@@ -3,7 +3,7 @@ name: Release
 # What a release builds and puts out, once publish.yml (Publish) has passed every check on its tag:
 # the container image (ghcr.io/eigen-hq/eigen-office) and the desktop apps on the GitHub release
 # with their update feeds – Linux (x64, arm64) always, the Mac (Apple Silicon only) signed once the
-# Apple secrets are set (see the desktop job). Apart from deploy.yml, which waits for the same run:
+# Apple secrets are set (see the desktop job) – and the Android tablet app's APK. Apart from deploy.yml, which waits for the same run:
 # a Mac that fails to notarize keeps nothing from going live, and the server never waits for the
 # apps.
 #
@@ -447,3 +447,51 @@ jobs:
             desktop/dist/sender/Sender-*.AppImage
             desktop/dist/sender/Sender-*.deb
           retention-days: 14
+
+  # The Android tablet app (mobile/android): an APK on the release, installed by hand (allow
+  # unknown sources once). Signed with the repository's key (secrets ANDROID_KEYSTORE_BASE64,
+  # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) – an APK signed by another
+  # key does not update the one installed. Without the key nothing goes on the release. The iPad
+  # app is not built here: iPadOS installs nothing from a download (TestFlight or App Store only).
+  android:
+    name: Android app
+    if: >-
+      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        working-directory: mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No Android signing key (ANDROID_KEYSTORE_BASE64): no APK on the release."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks" APP_VERSION="${TAG#v}" ./gradlew --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/Eigen-Office-Android.apk
+      - name: Put the APK on the release
+        working-directory: mobile/android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f dist/Eigen-Office-Android.apk ] || exit 0
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" dist/Eigen-Office-Android.apk

@@ -3687,8 +3687,15 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   kotlin plugin), Gradle 9.9 wrapper in the repo, compileSdk/targetSdk 37, minSdk 30 (the insets code needs 30; `./gradlew :app:lintDebug` catches such – `assembleRelease` does not), id
   `dev.bertro.office`. Build with Android Studio's JDK:
   `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug`
-  (`local.properties` with `sdk.dir` is not in git). `assembleRelease` builds unsigned – no
-  signing key yet.
+  (`local.properties` with `sdk.dir` is not in git). `assembleRelease` signs only with
+  `ANDROID_KEYSTORE` (+ `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`)
+  set, else unsigned; `APP_VERSION` sets versionName and versionCode (1.2.3 → 10203, 0.0.0 on a
+  machine). release.yml's „Android app“ puts `Eigen-Office-Android.apk` on each release, signed
+  with the repository's secrets (`ANDROID_KEYSTORE_BASE64` etc., key made 2026-11-27, kept by the
+  owner) – without them it puts nothing there. Another key cannot update an installed app.
+- The iPad app is in no release (2026-11-27): iPadOS installs no `.ipa` from a download – only
+  TestFlight, the App Store, ad hoc with registered devices, or Xcode; each needs the Apple
+  developer account set up first.
 - Signing in (`Session.kt`) as the iPad app: a Custom Tab on `/desktop-anmelden?app=tablet`,
   `slider-tablet://auth` back into the `singleTask` activity (verifier and state on disk – Android
   may end the app meanwhile), the token from `/api/auth/desktop/token` as the session cookie
