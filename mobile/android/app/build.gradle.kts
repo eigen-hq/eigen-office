@@ -2,6 +2,12 @@ plugins {
   id("com.android.application")
 }
 
+// The release's version (release.yml: APP_VERSION from its tag), else 0.0.0 on a machine.
+val appVersion = System.getenv("APP_VERSION") ?: "0.0.0"
+// The signing key (release.yml, from the repository's secrets): without it the release builds
+// unsigned. Keep the key – an app signed by another one does not update, it must be removed first.
+val keystore = System.getenv("ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
+
 android {
   namespace = "dev.bertro.office"
   compileSdk = 37
@@ -10,13 +16,26 @@ android {
     applicationId = "dev.bertro.office"
     minSdk = 30
     targetSdk = 37
-    versionCode = 1
-    versionName = "0.1.0"
+    // 1.2.3 → 10203: each release above the one before.
+    versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }.coerceAtLeast(1)
+    versionName = appVersion
+  }
+
+  signingConfigs {
+    if (keystore != null) {
+      create("release") {
+        storeFile = file(keystore)
+        storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+        keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+      }
+    }
   }
 
   buildTypes {
     release {
       isMinifyEnabled = false
+      if (keystore != null) signingConfig = signingConfigs.getByName("release")
     }
   }
 
