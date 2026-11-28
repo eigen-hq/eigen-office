@@ -1124,6 +1124,23 @@ async function summaries(
     deps,
     rows.map((row) => row.id),
   );
+  // What waits for the caller's yes, the first asked first: ✨'s panel names it.
+  const asking = new Map<string, string>();
+  for (const ask of await deps.db
+    .select({ agentId: cloudAgentAsks.agentId, text: cloudAgentAsks.text })
+    .from(cloudAgentAsks)
+    .where(
+      and(
+        inArray(
+          cloudAgentAsks.agentId,
+          rows.map((row) => row.id),
+        ),
+        eq(cloudAgentAsks.userId, userId),
+        eq(cloudAgentAsks.state, 'open'),
+      ),
+    )
+    .orderBy(asc(cloudAgentAsks.createdAt)))
+    if (!asking.has(ask.agentId)) asking.set(ask.agentId, ask.text);
   /** What it said last, for its card: its first chat's answer before another's. */
   const saidLast = (agentId: string) => {
     const answers = last.filter((each) => each.agentId === agentId && each.role === 'assistant');
@@ -1151,6 +1168,7 @@ async function summaries(
         interrupted: last.some(
           (each) => each.agentId === row.id && each.role === 'user' && !runs.has(each.chatId),
         ),
+        asking: asking.get(row.id) ?? null,
         openFiles: open.filter((each) => each.agentId === row.id).length,
         memoryFiles: memoryFiles.get(row.id) ?? 0,
         desk: shown(row.id).map(({ id, name, kind, nodeId, deckId }) => ({

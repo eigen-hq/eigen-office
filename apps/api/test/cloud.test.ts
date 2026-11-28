@@ -1737,6 +1737,13 @@ describe('Cloud – the workspace’s files', () => {
       mine: true,
     });
     expect((await askedIn(ben.cookie))?.asks?.find((one) => one.id === ask?.id)?.mine).toBe(false);
+    // ✨'s panel names what waits for her (`asking`) – hers alone, gone once decided.
+    const askingOf = async (cookie: string) =>
+      (
+        (await (await ctx.request(`/api${agentsUrl}`, { cookie })).json()) as CloudAgentSummary[]
+      ).find((one) => one.id === agentId)?.asking;
+    expect(await askingOf(anna.cookie)).toBe('„Bericht.md“ löschen?');
+    expect(await askingOf(ben.cookie)).toBeNull();
     const decide = (confirm: boolean, cookie: string) =>
       post(`/cloud/agents/${agentId}/asks/${ask?.id}`, { confirm }, cookie);
     expect((await decide(true, ben.cookie)).status).toBe(403);
@@ -1746,6 +1753,7 @@ describe('Cloud – the workspace’s files', () => {
       doneWord: 'Gelöscht',
     });
     expect((await decide(false, anna.cookie)).status).toBe(400);
+    expect(await askingOf(anna.cookie)).toBeNull();
     expect(names(await list({}, anna.cookie))).toEqual(['Ablage']);
     // What changed since the card was asked (a name now meaning another, a draft rewritten) is
     // not done on its click: the card says so.

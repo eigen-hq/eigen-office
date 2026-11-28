@@ -366,6 +366,11 @@ export interface CloudAgentSummary {
   running: boolean;
   /** It stopped in the middle of its work (the server started anew): write to it to go on. */
   interrupted: boolean;
+  /**
+   * What it waits for the caller to confirm (`CloudAgentAsk`, still open, the caller's to decide):
+   * the first such question – ✨'s panel says it („wartet auf dich“).
+   */
+  asking?: string | null;
   /** Things lying on its desk, not yet taken over. */
   openFiles: number;
   /** Files in its memory („Gedächtnis“) – shared, it starts without them (asked first). */
