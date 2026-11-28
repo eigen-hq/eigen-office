@@ -1,7 +1,7 @@
 import type { WriterAiAsk } from '@slider/shared';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { PAGE_AGENT_STATE } from '@/features/pages';
+import { PAGE_AGENT_STATE, type PageAgentArrival } from '@/features/pages';
 import { useSenderOrNull } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { cn, Icon } from '@/ui';
@@ -67,10 +67,14 @@ export function AiSessions({
                     ? 'Arbeitet'
                     : agent.interrupted
                       ? 'Unterbrochen'
-                      : 'Erledigt'
+                      : agent.ended === 'failed'
+                        ? 'Hat nicht geklappt'
+                        : agent.ended === 'stopped'
+                          ? 'Abgebrochen'
+                          : 'Erledigt'
               }
               said={agent.asking ?? (agent.running ? null : agent.summary)}
-              tone={agent.asking ? 'waiting' : undefined}
+              tone={agent.asking ? 'waiting' : agent.ended === 'failed' ? 'danger' : undefined}
               onPicked={onPicked}
             />
           </li>
@@ -87,7 +91,11 @@ export function AiSessions({
                 }
                 // A page opens in Bearbeiten with the ask's state in its bar.
                 state={ASK_STATES[ask.status]}
-                linkState={page ? { [PAGE_AGENT_STATE]: { asked: ask.id } } : undefined}
+                linkState={
+                  page
+                    ? { [PAGE_AGENT_STATE]: { asked: ask.id } satisfies PageAgentArrival }
+                    : undefined
+                }
                 leading={
                   <span className="relative mt-px flex size-6 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-muted">
                     <Icon name={page ? 'notes' : 'article'} size={16} />

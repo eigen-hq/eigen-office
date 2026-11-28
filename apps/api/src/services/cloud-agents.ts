@@ -1142,12 +1142,20 @@ async function summaries(
     .orderBy(asc(cloudAgentAsks.createdAt)))
     if (!asking.has(ask.agentId)) asking.set(ask.agentId, ask.text);
   /** What it said last, for its card: its first chat's answer before another's. */
-  const saidLast = (agentId: string) => {
+  const lastAnswer = (agentId: string) => {
     const answers = last.filter((each) => each.agentId === agentId && each.role === 'assistant');
-    const answer = answers.find((each) => each.chatId === agentId) ?? answers[0];
+    return answers.find((each) => each.chatId === agentId) ?? answers[0];
+  };
+  const saidLast = (agentId: string) => {
+    const answer = lastAnswer(agentId);
     // A call with it: its entry, not what it remembers of it.
     if (answer?.callId) return 'Anruf';
     return answer ? summaryOf(answer.text || answer.error || '') : null;
+  };
+  /** That answer did not end well – ✨'s panel says so instead of „Erledigt“. */
+  const endedOf = (agentId: string) => {
+    const state = lastAnswer(agentId)?.state;
+    return state === 'failed' || state === 'stopped' ? state : null;
   };
   return rows.flatMap((row) => {
     const owner = owners.find((each) => each.id === row.userId);
@@ -1169,6 +1177,7 @@ async function summaries(
           (each) => each.agentId === row.id && each.role === 'user' && !runs.has(each.chatId),
         ),
         asking: asking.get(row.id) ?? null,
+        ended: endedOf(row.id),
         openFiles: open.filter((each) => each.agentId === row.id).length,
         memoryFiles: memoryFiles.get(row.id) ?? 0,
         desk: shown(row.id).map(({ id, name, kind, nodeId, deckId }) => ({

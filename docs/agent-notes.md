@@ -1039,7 +1039,8 @@ one setting for all.
   `sessions`, from `CloudChat`/`WorkspaceChat`/`CompanionChat`/`HomeChat`) lists on top
   („Agenten“, `AiSessions`): what waits, works, or finished within the hour (5 agents at most),
   each with „Wartet auf dich | <question>“, „Arbeitet“, „Erledigt | <its last words>“,
-  „Unterbrochen“, or an ask's „Hat geantwortet | …“/„Hat nicht geklappt | <error>“. A pick opens
+  „Unterbrochen“, „Hat nicht geklappt“/„Abgebrochen“ (`CloudAgentSummary.ended`: its last answer
+  failed or was stopped), or an ask's „Hat geantwortet | …“/„Hat nicht geklappt | <error>“. A pick opens
   where it lives and closes the panel: an agent in Sender as its conversation, elsewhere its page;
   a page's ask the page in Bearbeiten with the ask's state in its bar (`PAGE_AGENT_STATE`
   `asked`); an .odt's ask its comment (`routes.document`). Not known: a question an agent asks

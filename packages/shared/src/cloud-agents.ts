@@ -371,6 +371,8 @@ export interface CloudAgentSummary {
    * the first such question – ✨'s panel says it („wartet auf dich“).
    */
   asking?: string | null;
+  /** Its last answer (the one `summary` shows) failed or was stopped; `null`: done, or none yet. */
+  ended?: 'failed' | 'stopped' | null;
   /** Things lying on its desk, not yet taken over. */
   openFiles: number;
   /** Files in its memory („Gedächtnis“) – shared, it starts without them (asked first). */

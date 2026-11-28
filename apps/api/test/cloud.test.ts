@@ -4342,6 +4342,21 @@ describe('Cloud – the workspace’s files', () => {
     expect(prompt).toContain('mailboxes are set up only in their own private agent');
     expect(seen[0]).toMatch(/^ERROR Not here: a person's connections work only in their own/);
     expect(lagerHits.length).toBe(hitsBefore);
+    // A run that broke off says so in its summary (`ended`) – ✨'s panel reads „Hat nicht
+    // geklappt“, not „Erledigt“.
+    const kimsSummary = async () =>
+      (
+        (await (
+          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/agents`, {
+            cookie: kim.cookie,
+          })
+        ).json()) as CloudAgentSummary[]
+      ).find((one) => one.id === kimsAgent);
+    expect((await kimsSummary())?.ended).toBeNull();
+    answers = [];
+    await post(`/cloud/agents/${kimsAgent}/messages`, { text: 'Noch was?' }, kim.cookie);
+    await ctx.deps.background?.idle();
+    expect(await kimsSummary()).toMatchObject({ running: false, ended: 'failed' });
   });
 
   it('keeps deleted things 30 days with where they were, brings them back, and clears what is due', async () => {
