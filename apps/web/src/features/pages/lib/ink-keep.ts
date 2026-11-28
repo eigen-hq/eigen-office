@@ -20,7 +20,7 @@ import {
   type NodeKey,
   type RangeSelection,
 } from 'lexical';
-import { liftInk } from './ink';
+import { moveStroke, parseInk, replaceStrokes } from './ink';
 import { $isOverInk, columnOf, INK_EDIT_TAG } from './ink-edit';
 import { $createRawBlockNode, RawBlockNode } from './nodes';
 import { NOTHING_HELD, setPen } from './pen';
@@ -31,12 +31,20 @@ import { NOTHING_HELD, setPen } from './pen';
  *   their ink move down together.
  * - ⌫ at the start of that block (or Entf at the end of the one before): an empty line before it
  *   goes, the words and their ink move up together; a line with words joins it past the ink, the
- *   ink staying where it was on the screen – on the joined block now.
+ *   ink going along with the words to the end of that line – on the joined block now.
  * - Anything else that takes the ink's fence out (a selection deleted, cut, typed over): it is put
  *   back, before the block it lay on (or the next one still there) – in the same step back.
  * Undo, redo, the file read anew (someone else's change, the AI's) and the ink tools' own changes
  * are left as they are.
  */
+
+/** Ink over the text, every stroke moved by (dx, dy) units. */
+function moveInk(text: string, dx: number, dy: number): string {
+  const moved = new Map(
+    parseInk(text).strokes.map(({ stroke }, index) => [index, [moveStroke(stroke, dx, dy)]]),
+  );
+  return replaceStrokes(text, moved);
+}
 
 const LEFT_ALONE = [HISTORIC_TAG, COLLABORATION_TAG, INK_EDIT_TAG, 'page-load'];
 
@@ -67,9 +75,17 @@ function atEnd(selection: RangeSelection, block: ElementNode): boolean {
   return true;
 }
 
+/** The client rects of an element's text, in order (none for an empty one). */
+function textRects(element: HTMLElement): DOMRectList {
+  const range = element.ownerDocument.createRange();
+  range.selectNodeContents(element);
+  return range.getClientRects();
+}
+
 /**
- * Ink lying on `from` laid on `to` instead, where it was on the screen: each fence before `to`, its
- * strokes moved by how far apart the two blocks' tops are (measured as the page stands now).
+ * Ink lying on `from` laid on `to`, which `from`'s words join at its end: each fence before `to`,
+ * its strokes moved along with the words – from where they start now to the end of `to`'s last
+ * line (measured as the page stands, before the join).
  */
 function $carry(
   editor: LexicalEditor,
@@ -80,12 +96,18 @@ function $carry(
   const root = editor.getRootElement();
   const a = editor.getElementByKey(from.getKey());
   const b = editor.getElementByKey(to.getKey());
-  const dy =
-    root && a && b
-      ? (a.getBoundingClientRect().top - b.getBoundingClientRect().top) * columnOf(root).unit
-      : 0;
+  let dx = 0;
+  let dy = 0;
+  if (root && a && b) {
+    const { unit } = columnOf(root);
+    const words = textRects(a)[0];
+    const tail = [...textRects(b)].at(-1);
+    const shift = words && tail ? [tail.right - words.left, tail.top - words.top] : [0, 0];
+    dx = shift[0]! * unit;
+    dy = (a.getBoundingClientRect().top - b.getBoundingClientRect().top + shift[1]!) * unit;
+  }
   for (const fence of fences) {
-    if (Math.abs(dy) >= 0.5) fence.setText(liftInk(fence.getText(), dy));
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) fence.setText(moveInk(fence.getText(), dx, dy));
     to.insertBefore(fence);
   }
 }

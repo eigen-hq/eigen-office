@@ -337,6 +337,50 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   near((await milk.boundingBox())!.y, at.y);
   near((await ink.boundingBox())!.y, inkAt.y);
   await expect(milk).toHaveText('Milch und Brot');
+  // Words above joined to them (Entf at the end of the line above): the ink goes along with them.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.type('Vor');
+  await page.keyboard.press('Delete');
+  await expect(milk).toHaveText('VorMilch und Brot');
+  const joined = await milk.evaluate((element) => {
+    const range = document.createRange();
+    const text = element.querySelector('span')!.firstChild!;
+    range.setStart(text, 3);
+    range.setEnd(text, 4);
+    return range.getBoundingClientRect().left;
+  });
+  near((await ink.boundingBox())!.y, inkAt.y);
+  near((await ink.boundingBox())!.x - inkAt.x, joined - at.x);
+  // One step back undoes the join, ink and all.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(milk).toHaveText('Milch und Brot');
+  near((await ink.boundingBox())!.y - inkAt.y, (await milk.boundingBox())!.y - at.y);
+  near((await ink.boundingBox())!.x, inkAt.x);
+  // Typed over a selection that takes the ink's place along: the ink is put back, once.
+  const vor = page.locator('.page-body .page-p', { hasText: /^Vor$/ });
+  await vor.click();
+  await page.waitForTimeout(100);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.type('x');
+  await expect(page.locator('.page-body .page-p', { hasText: /^Vorx.*Brot$/ })).toHaveCount(1);
+  await expect(over).toHaveCount(1);
+  await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(milk).toHaveText('Milch und Brot');
+  await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
+  near((await ink.boundingBox())!.y - inkAt.y, (await milk.boundingBox())!.y - at.y);
+  // The line above emptied and gone (Entf): all as it was.
+  await vor.click();
+  await page.waitForTimeout(100);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Delete');
+  near((await milk.boundingBox())!.y, at.y);
+  near((await ink.boundingBox())!.y, inkAt.y);
+  await expect(page.locator('.page-body .page-p')).toHaveCount(2);
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
   const endAt = (await end.boundingBox())!;
   await tools.getByRole('button', { name: 'Stift' }).click();
