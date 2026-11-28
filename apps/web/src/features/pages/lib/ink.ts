@@ -14,7 +14,8 @@ import { getStroke, type StrokeOptions } from 'perfect-freehand';
  *   ```
  *
  * The block is INK_WIDTH units wide at any width it is shown; the number after `ink` is its height
- * in the same units. A stroke: `draw`, its tool, its colour (`text` – the page's text colour – or an
+ * in the same units. `ink 0` takes no room: its ink lies over the page's text, y 0 at the top of the
+ * block after it (its words) – reaching above it, below it and into the margins. A stroke: `draw`, its tool, its colour (`text` – the page's text colour – or an
  * accent), its width and its points as whole numbers, each `x y force` (force 1–100 as the pen
  * pressed; 0 where nothing measured it – a mouse – and the line is thinned by its speed). Longer
  * than a line holds, it goes on in `more` lines of points. `shape`: a form drawn true (a line, a
@@ -54,6 +55,7 @@ export interface InkEntry {
 }
 
 export interface Ink {
+  /** Its room on the page (units); 0: none – ink over the page's text (`isOverInk`). */
   height: number;
   strokes: InkEntry[];
   /** What the handwriting says, and the mark of the strokes it was read from. */
@@ -148,7 +150,12 @@ export function parseInk(text: string): Ink {
     if (open) strokes.push(open);
   }
   return {
-    height: Number.isFinite(height) && height > 0 ? Math.min(height, INK_MAX_HEIGHT) : INK_HEIGHT,
+    height:
+      height === 0 && OPEN.exec(lines[0] ?? '')?.[2] !== undefined
+        ? 0
+        : Number.isFinite(height) && height > 0
+          ? Math.min(height, INK_MAX_HEIGHT)
+          : INK_HEIGHT,
     strokes,
     transcript,
   };
@@ -233,10 +240,14 @@ export function liftInk(text: string, dy: number): string {
   return setHeight(replaceStrokes(text, moved), ink.height + dy);
 }
 
+/** Ink over the page's text (```ink 0): no room of its own, it never gets any. */
+export const isOverInk = (text: string) => parseInk(text).height === 0;
+
 /** The block at this height: its first line written anew, the rest as it stands. */
 export function setHeight(text: string, height: number): string {
   const lines = text.split('\n');
   const open = OPEN.exec(lines[0] ?? '');
+  if (open?.[2] !== undefined && Number(open[2]) === 0) return text;
   const fence = open?.[1] ?? '```';
   lines[0] = `${fence}ink ${round(Math.min(Math.max(height, 80), INK_MAX_HEIGHT))}`;
   return lines.join('\n');

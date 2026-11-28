@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { $pageMarkdown, PageCodec } from './codec';
 import {
   addStrokes,
+  INK_HEIGHT,
   lassoHolds,
   liftInk,
   parseInk,
@@ -502,6 +503,32 @@ describe('page codec', () => {
     ]);
     const ink = parseInk(drawnInk.map((line) => line.text).join('\n'));
     expect(ink.height).toBe(300);
+    // Ink over the text (```ink 0, before the block it lies on): read and written as it stands,
+    // no room of its own ever (`setHeight`, `liftInk`); a fence without a height has the old room.
+    const over = opened([
+      'Vor',
+      '',
+      '```ink 0',
+      'draw pen text 4 10 -40 0 900 30 0',
+      '```',
+      'Nach',
+      '',
+    ]);
+    expect(written(over.editor, over.codec).map((line) => line.text)).toEqual([
+      'Vor',
+      '',
+      '```ink 0',
+      'draw pen text 4 10 -40 0 900 30 0',
+      '```',
+      'Nach',
+      '',
+    ]);
+    const overInk = '```ink 0\ndraw pen text 4 10 -40 0 900 30 0\n```';
+    expect(parseInk(overInk).height).toBe(0);
+    expect(parseInk(overInk).strokes[0]?.stroke.points[0]).toEqual([10, -40]);
+    expect(setHeight(overInk, 600)).toBe(overInk);
+    expect(liftInk(overInk, 20)).toBe('```ink 0\ndraw pen text 4 10 -20 0 900 50 0\n```');
+    expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
     expect(ink.strokes.map(({ lines }) => lines)).toEqual([[1], [2]]);
     expect(
       removeLines(

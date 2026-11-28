@@ -629,8 +629,12 @@ describe('Writer – text documents', () => {
       '```ink 300',
       'pen text 4 1 2',
       '```',
+      // Ink over the text (no room of its own) – strokes all the same.
+      '```ink 0',
+      'draw pen text 4 1 -2 0',
+      '```',
     ];
-    expect([...inkStrokeLines(fenced)]).toEqual([5]);
+    expect([...inkStrokeLines(fenced)]).toEqual([5, 8]);
     expect(text((await open()).content.blocks[3])).toBe('Ein **neuer** Absatz.');
   });
 });
