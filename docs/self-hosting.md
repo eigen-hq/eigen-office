@@ -113,6 +113,14 @@ Adresse eintragen, z. B. `https://slider.firma.de` (https). Die Anmeldung öffne
 den Browser mit den Logins der Instanz; danach liegen die Workspaces und Präsentationen des Kontos
 als Kopien auf dem Computer und werden abgeglichen. Auf dem Server ist nichts einzurichten.
 
+Cloud, Writer, Sender, Reader und die Tablet-Apps (iPad, Android) starten mit **Anmelden** beim
+zuletzt benutzten Server, sonst bei office.bertro.dev; **Server ändern** darunter nimmt eine
+andere Adresse. Wer die Apps selbst baut, setzt den Standard beim Bauen: iPad mit dem
+Build-Setting `OFFICE_SERVER` (`mobile/ios/project.yml`, oder
+`xcodebuild … OFFICE_SERVER=https://slider.firma.de`), Android mit `./gradlew assembleRelease -PofficeServer=https://slider.firma.de` oder der
+Umgebungsvariable `OFFICE_SERVER`, die Desktop-Apps zur Laufzeit mit `CLOUD_SERVER`,
+`WRITER_SERVER`, `SENDER_SERVER` bzw. `READER_SERVER`.
+
 ## Cloud
 
 Cloud, die Dateiablage des Workspaces, ist Teil desselben Servers (`/cloud`, im Kopf der App
