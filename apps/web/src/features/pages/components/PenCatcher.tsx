@@ -290,15 +290,21 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       const onDown = (event: PointerEvent) => {
         if (event.pointerType === 'touch' || (event.button !== 0 && event.button !== 5)) return;
         const target = event.target as Element;
-        if (target.closest(OWN)) return;
         const isPen = event.pointerType === 'pen';
         const editable = editor.isEditable();
         if (!editable && !(isPen && canEdit)) return;
         const use: PenTool | null =
           (event.buttons & 32) !== 0 ? 'eraser' : toolFor(event.pointerType);
         if (!use) return;
+        // A drawing with room of its own draws and lassos with its own pen; the eraser on it wipes
+        // its strokes and the ink over the text lying there both.
+        const own = target.closest(OWN);
+        if (own && !(use === 'eraser' && own.matches('.page-ink-editing'))) return;
         const draws = use === 'pen' || use === 'marker';
         if (!editable && !draws) return;
+        // From Lesen on such a drawing: the stroke goes on in it once Bearbeiten stands (`InkBlock`).
+        const old = editable ? null : target.closest<HTMLElement>('.page-ink');
+        const oldKey = old ? keyAt(editor, old) : null;
         const anchorElement = blockAt(root, event.clientY);
         const anchorKey = anchorElement ? keyAt(editor, anchorElement) : null;
         if (draws && !anchorKey) return;
@@ -318,6 +324,8 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         let begun = false;
         let ready = false;
         let done = false;
+        /** Handed to the drawing with room of its own it began on (`oldKey`). */
+        let handed = false;
         let gesture: Gesture | null = null;
         // A pinch waits while the pen writes (`usePageScale`).
         setPen({ start: { key: null, pointerId: id, points: [], done: false } });
@@ -515,6 +523,19 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           if (gesture || !begun) return;
           ready = true;
           const points = pending.splice(0);
+          if (oldKey) {
+            handed = true;
+            setPen({
+              start: {
+                key: oldKey,
+                pointerId: id,
+                points: points.map(([x, y, pressure]): InkPoint => [x, y, pressure]),
+                done,
+              },
+            });
+            if (done) letGo();
+            return;
+          }
           if (draws) {
             const tool = inkToolOf(use);
             const { color, size } = penState()[tool];
@@ -607,9 +628,43 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           edit();
         };
 
+        /** Handed on: what the pen does from here is the drawing's, once it took the stroke. */
+        const handedOn = (more: Client[], up: boolean) => {
+          const start = penState().start;
+          if (start?.pointerId !== id || start.key !== oldKey) {
+            stop();
+            return;
+          }
+          const points = more.map(([x, y, pressure]): InkPoint => [x, y, pressure]);
+          setPen({ start: { ...start, points: [...start.points, ...points], done: up } });
+          if (up) letGo();
+        };
+        /** The pen up before the drawing took the stroke: it takes it whole, or it is let go. */
+        const letGo = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onCancel);
+          held = false;
+          penDown = false;
+          window.setTimeout(() => {
+            if (penState().start?.pointerId === id) setPen({ start: null });
+          }, 1000);
+        };
+
         const onMove = (move: PointerEvent) => {
           if (move.pointerId !== id) return;
           const events = move.getCoalescedEvents?.() ?? [];
+          if (handed) {
+            handedOn(
+              (events.length > 0 ? events : [move]).map((each) => [
+                each.clientX,
+                each.clientY,
+                each.pressure,
+              ]),
+              false,
+            );
+            return;
+          }
           for (const each of events.length > 0 ? events : [move]) {
             const point: Client = [each.clientX, each.clientY, each.pressure];
             if (ready) more(point);
@@ -639,6 +694,10 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
             return;
           }
           done = true;
+          if (handed) {
+            handedOn([], true);
+            return;
+          }
           // A mouse let go on a link after a stroke: no click follows it.
           if (!isPen) swallowClick();
           if (ready) finish();

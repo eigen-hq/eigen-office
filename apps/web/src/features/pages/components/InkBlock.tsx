@@ -270,12 +270,16 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     commit(now.stroke);
   };
 
-  // A stroke begun outside the drawing (the Pencil anywhere on the page – `PenCatcher`) goes on here.
+  // A stroke the Pencil began on this drawing in Lesen (`PenCatcher`) goes on here in Bearbeiten.
   useEffect(() => {
     if (!editable || pen.start?.key !== nodeKey) return;
     const start: PenStart | null = claimPenStart(nodeKey);
-    if (!start || start.points.length === 0) return;
-    startDraw(start.pointerId, start.points);
+    const points = (start?.points ?? []).flatMap(([clientX, clientY, pressure]) => {
+      const point = pointOf({ clientX, clientY, pressure, pointerType: 'pen' });
+      return point ? [point] : [];
+    });
+    if (!start || points.length === 0) return;
+    startDraw(start.pointerId, points);
     const now = action.current as Extract<Action, { kind: 'draw' }>;
     if (start.done) {
       endDraw(now);

@@ -18,13 +18,14 @@ export interface PenState {
   marker: { color: InkColor; size: number };
   /** What the lasso holds: each drawing's strokes (their keys, `InkEntry.key`). */
   held: ReadonlyMap<NodeKey, ReadonlySet<string>>;
-  /** A stroke the Pencil began outside any drawing, for the drawing made for it to go on with. */
+  /** The Pencil's stroke under way; one begun on a drawing with room of its own is for it to take. */
   start: PenStart | null;
 }
 
 /**
- * A stroke begun where no drawing was (`PenCatcher`): its points so far in the drawing's units, the
- * drawing it goes on in (`null` while that is being made), and whether the pen is already up.
+ * The Pencil down on the page (`PenCatcher`) – a pinch waits, the others' changes wait. Begun in
+ * Lesen on a drawing with room of its own, the stroke goes on in it: `key` is that drawing, the
+ * points so far on the screen (client px), and whether the pen is already up.
  */
 export interface PenStart {
   key: NodeKey | null;
