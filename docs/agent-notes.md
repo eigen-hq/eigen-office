@@ -1786,22 +1786,24 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   The sheet's height counts ink below the text (`usePageScale` `tallOf`). Its keeper
   (`lib/ink-keep.ts`): Enter at the start of the block it lies on puts the new paragraph above
   the fences; ⌫ there (Entf at the end of the one before) removes an empty block above or joins
-  the two past the fences, the ink moved by the blocks' top distance (`$carry`, `liftInk`); any
+  the two past the fences, the ink moved along with the words to the end of the line above (x and
+  y, measured from the text's client rects before the join – `$carry`); any
   other untagged update that destroys a fence (range delete, cut, typed over) re-inserts it
   before the first surviving next block, `history-merge`. Undo/redo, `page-load`, collaboration
   and `INK_EDIT_TAG` (the ink tools' own updates) are left alone.
 - One router for pen, mouse and eraser (`components/PenCatcher.tsx`, on `.page-sheet`): the
   Pencil ALWAYS draws (Auswählen counts as Stift for it), the mouse only with a drawing tool, a
   finger never (it scrolls, selects, pinches) – so a phone without a pen does not draw. Ink is in
-  `ink 0` units (1000 = the 864-px column) from the anchor block's top; the live stroke, the lasso
+  `ink 0` units (1000 = the 864-px column) from the anchor block's top – a top-level block, so ink
+  on a list's 3rd item or a long paragraph's 4th line does not follow edits inside that block; the live stroke, the lasso
   loop and the held box draw in one page layer (`svg.page-ink-layer`); wipe/move preview through
   `setInkPreview` (one tagged update at the end). Radierer and Lasso never make a stroke. The lasso
   holds per fence (not across a „/Zeichnung“ box and ink over text); moved, the strokes go to the
   block under the box's new top. A pen in Lesen (with rights) switches to Bearbeiten (`onEdit`,
   then waits for editable), scrolls back by the anchor's drift, draws on. A tap (< 4 px) places
   the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart` is prevented (no
-  scroll, no Scribble). In e2e a click places the caret only with the browser's
-  `selectionchange` – wait a moment before typing. Checked with a CDP pen and the mouse in
+  scroll, no Scribble). In e2e, after a mouse stroke, a click placed the caret only with the
+  browser's `selectionchange` a moment later – wait ~100 ms before typing. Checked with a CDP pen and the mouse in
   Chromium only; on an iPad (Scribble, Safari's scroll cancel, palm) not yet.
 - The sheet (`components/usePageScale.ts`): 960 px wide inside, margins 48 (column 864), drawn
   scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
