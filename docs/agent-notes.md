@@ -1024,16 +1024,28 @@ one setting for all.
   What the agent does by itself (repeat, watches) is still left out while it works. The field
   (`AgentComposer`) shows „Stoppen“ beside „Senden“ (`working`); `busy` only while an order is
   being placed. The route's 10 asks a minute per person (`aiLimits.materialQuestions`) count.
-- Cloud's side bar row „Agenten“ shows only whether anything works (`AgentsGroup` in
-  `CloudSidebar.tsx`, user 2026-11-27: „eine Art Progress-Leiste, wo ich sehe, arbeitet da gerade
-  jemand“): an `ai-scan-wash` line along the row's foot (folded bar too) while one of one's agents
-  is `running` (`SenderHome.agents`) or an own ask of a page's/document's AI runs
-  (`GET /workspaces/:id/document-ai-proposals`, `listOwnDocumentAi`: running or finished within
-  24 h, 5 at most, only documents one still reaches). No list folds out under it – tried and
-  dropped (the user, 2026-11-28: the fold-out „kacke“, a second listing beside the chats
-  „ergibt keinen Sinn“). `useOwnAiAsks` polls 2 s while one runs, else 30 s;
-  `createDocumentAiProposal` tells it when one is made. (`PAGE_AGENT_STATE` with `askedAt` still
-  opens a page in Bearbeiten with an ask's state in its bar.)
+- What of one's own the AI does shows at ✨ in the header, not in the side bar (user 2026-11-28:
+  „auf der Seite sehen, wo ich bin, dass da gearbeitet wird … gucken, was er jetzt von mir will“;
+  the line under „Agenten“ before was hidden with the bar below `lg` and 26 px under the icon
+  folded). `useAiSessions` (`features/cloud/hooks/ai-sessions.ts`) reads `useCloudAgents` and
+  `useOwnAiAsks` (`GET /workspaces/:id/document-ai-proposals`, `listOwnDocumentAi`: running or
+  finished within 24 h, 5 at most, only documents one still reaches; polls 2 s while one runs,
+  else 30 s; `createDocumentAiProposal` tells it). The stars (`AiButton` `working`: `ai-rim` round
+  it; `waiting`: a `bg-logo` dot) light while one's own agent (`mine`) runs or an ask runs; the
+  dot while an agent waits for one's yes – `CloudAgentSummary.asking`, the first open
+  `cloud_agent_asks` text that is the caller's to decide. Fed in `CloudChatButton` and
+  `HomeChatButton`, so only where ✨ stands: Cloud, Sender, Slider's start – not Writer's/Reader's
+  lists, the Bibliothek, settings or the editors (no ✨ there). The panel (`ChatPanel`
+  `sessions`, from `CloudChat`/`WorkspaceChat`/`CompanionChat`/`HomeChat`) lists on top
+  („Agenten“, `AiSessions`): what waits, works, or finished within the hour (5 agents at most),
+  each with „Wartet auf dich | <question>“, „Arbeitet“, „Erledigt | <its last words>“,
+  „Unterbrochen“, or an ask's „Hat geantwortet | …“/„Hat nicht geklappt | <error>“. A pick opens
+  where it lives and closes the panel: an agent in Sender as its conversation, elsewhere its page;
+  a page's ask the page in Bearbeiten with the ask's state in its bar (`PAGE_AGENT_STATE`
+  `asked`); an .odt's ask its comment (`routes.document`). Not known: a question an agent asks
+  in plain words (only its last words show), and a document ask has no „waits“ state
+  (`answered` shows its summary). No list folds out under „Agenten“ – tried and dropped (the
+  user, 2026-11-28: a second listing beside the chats „ergibt keinen Sinn“).
 - „Agenten“ (`/w/:id/dateien/agenten[/:agentId]`, side bar row under „Zuletzt“): an order to the AI
   that runs in the server (`runInBackground`), not in a request – the page only polls (1.5 s
   while `running`, `lib/api/cloud-agents.ts`). Server: `services/cloud-agents.ts` +

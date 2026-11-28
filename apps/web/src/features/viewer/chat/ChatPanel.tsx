@@ -69,6 +69,8 @@ interface ChatPanelProps {
   starters: readonly string[];
   /** Above the intro while the chat is empty: one's earlier chats. */
   earlier?: ReactNode;
+  /** Over the chat, always: what of one's own the AI does (`AiSessions`, ✨ in the header). */
+  sessions?: ReactNode;
   /** A run of an answer's text, drawn (sources as chips). */
   renderText?: (run: string) => ReactNode;
   /** An answer as it is copied. */
@@ -89,6 +91,7 @@ export function ChatPanel({
   intro,
   starters,
   earlier,
+  sessions,
   renderText,
   copyText,
   toast,
@@ -203,6 +206,7 @@ export function ChatPanel({
       >
         <CurrentCallBoxes className="flex shrink-0 flex-col gap-2 px-3 pt-3" />
       </div>
+      {sessions}
 
       {empty ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">

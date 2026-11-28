@@ -2,9 +2,12 @@ import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from '@/features/viewer';
+import { useActiveWorkspace } from '@/features/workspaces';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
 import { useCloud } from '../hooks/useCloud';
+import { useAiSessions } from '../hooks/ai-sessions';
+import { AiSessions } from './AiSessions';
 
 /*
  * The AI in Cloud: ✨ in the header opens a chat in a side panel over the whole height, as
@@ -47,12 +50,15 @@ const COMPANION_STARTERS = [
   'Finde passende Dateien dazu',
 ];
 
-/** ✨ in the app's header, in Cloud. */
+/** ✨ in the app's header, in Cloud and Sender – lit while something of one's own works. */
 export function CloudChatButton({ name }: { name?: string | undefined }) {
+  const sessions = useAiSessions(useActiveWorkspace()?.id ?? '');
   return (
     <AiButton
       name={name}
       calling={useCallInBackground()}
+      working={sessions.working}
+      waiting={sessions.waiting}
       onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
     />
   );
@@ -195,6 +201,7 @@ function Panel({
       panel={{ 'data-cloud-panel': true }}
       intro={`${aiInSentence(workspace.aiName, true)} findet Dateien, liest hinein, benennt sie passend und räumt Ordner auf, baut und ändert Präsentationen in Slider, sieht und ändert dabei nur, was du darfst. Gelöschtes liegt ${CLOUD_TRASH_DAYS} Tage unter „Gelöscht“.`}
       starters={starters}
+      sessions={<AiSessions workspaceId={workspace.id} onPicked={onClose} />}
       toast={notify}
       onClose={onClose}
     />

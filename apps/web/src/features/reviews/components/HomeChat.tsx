@@ -2,8 +2,10 @@ import { aiInSentence, aiNameOf } from '@slider/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
+import { AiSessions, useAiSessions } from '@/features/cloud';
 import { ChatPanel, useAgentChat } from '@/features/viewer';
 import { chatHome, queryKeys } from '@/lib/api';
+import { useActiveWorkspace } from '@/features/workspaces';
 import { AiButton } from '@/ui';
 
 /*
@@ -22,12 +24,15 @@ const STARTERS = [
   'Erstell eine neue Präsentation',
 ];
 
-/** ✨ in the app's header, on Slider's start. */
+/** ✨ in the app's header, on Slider's start – lit while something of one's own works. */
 export function HomeChatButton({ name }: { name?: string | undefined }) {
+  const sessions = useAiSessions(useActiveWorkspace()?.id ?? '');
   return (
     <AiButton
       name={name}
       calling={useCallInBackground()}
+      working={sessions.working}
+      waiting={sessions.waiting}
       onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
     />
   );
@@ -75,6 +80,7 @@ function Panel({ workspace, onFilter, toast, onClose }: HomeChatProps & { onClos
       panel={{ 'data-cloud-panel': true }}
       intro={`${aiInSentence(workspace.aiName, true)} findet Präsentationen, zeigt sie in der Liste, benennt sie um, räumt sie in Ordner und legt neue an, sieht und ändert dabei nur, was du darfst.`}
       starters={STARTERS}
+      sessions={<AiSessions workspaceId={workspace.id} onPicked={onClose} />}
       toast={toast}
       onClose={onClose}
     />

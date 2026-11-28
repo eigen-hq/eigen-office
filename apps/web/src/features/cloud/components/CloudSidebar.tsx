@@ -21,7 +21,7 @@ import {
 } from '@slider/shared';
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
-import { useMailThreads, useOwnAiAsks, usePinCloudNode, useTodos } from '@/lib/api';
+import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartLink } from '@/shell/BarStartLink';
@@ -215,40 +215,6 @@ function NavRow({
         </span>
       ) : null}
     </NavLink>
-  );
-}
-
-/**
- * „Agenten“ – and while any of one's agents or asks of a page's or document's AI is at work, a
- * light along the row's foot (in a folded bar too). What works is listed where it lives: agents
- * among the chats, an ask in its page's bar.
- */
-function AgentsGroup() {
-  const ui = useCloud();
-  const sender = useSenderOrNull();
-  const folded = use(Folded);
-  const asks = useOwnAiAsks(ui.workspace.id).data ?? [];
-  const working =
-    (sender?.home?.agents ?? []).some((agent) => agent.running) ||
-    asks.some((ask) => ask.status === 'running');
-  return (
-    <div className="relative flex shrink-0 flex-col">
-      <NavRow to={routes.cloudAgents(ui.workspace.id)} icon="autoAwesome">
-        Agenten
-      </NavRow>
-      {working && (
-        <span
-          role="progressbar"
-          aria-label="Agenten arbeiten"
-          className={cn(
-            'pointer-events-none absolute bottom-0.5 h-0.5 overflow-hidden rounded-full bg-hover',
-            folded ? 'inset-x-2.5 lg:inset-x-1.5' : 'inset-x-2.5',
-          )}
-        >
-          <span className="ai-scan-wash ai-scan-wash-bright absolute inset-0" />
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -824,7 +790,10 @@ export function CloudSidebar({
                   Seiten
                 </NavRow>
               )}
-              <AgentsGroup />
+              {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
+              <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
+                Agenten
+              </NavRow>
               <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
                 Aufgaben
               </NavRow>
