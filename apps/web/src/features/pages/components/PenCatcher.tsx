@@ -56,7 +56,8 @@ const isStylus = (event: TouchEvent) =>
   );
 
 /** What a pen's touch must leave to the page: tools, fields, a drawing being edited. */
-const OWN = '.page-ink-editing, button, input, textarea, select, [role="button"], [role="menu"]';
+const OWN =
+  '.page-ink-editing, .page-ink-rail, button, input, textarea, select, [role="button"], [role="menu"]';
 
 function scrollerOf(element: HTMLElement): HTMLElement {
   for (let at = element.parentElement; at; at = at.parentElement) {
