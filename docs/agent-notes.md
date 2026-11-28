@@ -3616,6 +3616,19 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   of the real `~/Library/Application Support/Slider`; `SLIDER_NO_INSTALLED_LIBRECLOUD=1` and
   `SLIDER_LIBRECLOUD_ANSWER=load|later` drive the LibreOffice question. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
+- Start screen of the apps without a local server (Cloud, Writer, Sender, Reader `start.html`,
+  the iPad's `StartView`, Android's `startView`) – one look, the web login's (2026-11-28): dot
+  grid, mark + name, one line, „Anmelden“ (44 px, radius 12, glow) at the server shown small under
+  it (host only when https) – the one signed in to last (desktop: `server.txt` in userData, kept
+  after signing out; iPad: UserDefaults `server`; Android: prefs `server`), else the default
+  (desktop `<APP>_SERVER` env, iPad build setting `OFFICE_SERVER` → Info.plist `OfficeServer`,
+  Android `-PofficeServer=` / `OFFICE_SERVER` → `BuildConfig.SERVER`). „Server ändern“ opens the
+  field („Adresse des Eigen-Office-Servers“, prefilled), „Abbrechen“ (Esc, Android back) closes it
+  and drops what was typed; an error keeps it open. The four `start.html`/`start.js` are copies –
+  change all four (`diff` them: only title, mark size, name, line, bridge name differ). Look at it
+  without Electron: Playwright on the `file://` page with `window.cloud` (etc.) stubbed by
+  `addInitScript` (`onState`, `ready`, `signIn`). Slider itself has no such screen: /konto's
+  „Server ändern“.
 
 ## Tablet app (`mobile/ios`)
 
@@ -3672,7 +3685,8 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   https server would get; `OFFICE_PENCIL_PROBE` double-taps once the page loads; `OFFICE_OPEN=<path>`
   goes on from the start page to a page (create one with curl at
   `/api/workspaces/:id/cloud/files?name=X.md`, open `/w/:id/dateien/seite/:node?neu`),
-  `OFFICE_FOCUS_PROBE` focuses its first field and leaves it. Note a dev-login
+  `OFFICE_FOCUS_PROBE` focuses its first field and leaves it, `OFFICE_CHANGE_SERVER` opens the
+  start screen's „Server ändern“. Note a dev-login
   server signs in every request from this machine – `OFFICE_COOKIES` shows the cookie
   was set, the page alone proves nothing.
 - Needs the server's web app from after 0.1.0 (`app=tablet`, `window.sliderInk` reading, the
@@ -3734,7 +3748,9 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   `adb shell am start -a android.intent.action.VIEW -d 'slider-tablet://auth?code=…&state=…'`),
   `open <path>`, `inkProbe <file>` / `js <file>` (a file in the app's `files/`: `adb shell "cat
   /data/local/tmp/x | run-as dev.bertro.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
-  start page load – guard it to run once), `signOutProbe 1`. A scratch web server on the Mac is
+  start page load – guard it to run once), `signOutProbe 1`, `changeServer 1` (start screen's
+  „Server ändern“ open). An emulator with a release build installed (or its data kept) refuses the
+  debug APK (signature, version code): `adb shell pm uninstall dev.bertro.office` first. A scratch web server on the Mac is
   `http://localhost:<port>` in the emulator after `adb reverse tcp:<port> tcp:<port>`. Each page
   logs `OFFICE_PAGE` and `OFFICE_COOKIES` (names only). Chrome's first-run screen comes up before
   the first Custom Tab („Stay signed out“). Tablet size: `adb shell wm size 1600x2560` and
