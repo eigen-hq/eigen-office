@@ -300,7 +300,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const at = (await milk.boundingBox())!;
   // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
   // draws once „Stift“ is picked.
-  const tools = page.getByRole('toolbar', { name: 'Zeichnen' });
+  const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -371,6 +371,24 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(milk).toHaveText('Milch und Brot');
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
   near((await ink.boundingBox())!.y - inkAt.y, (await milk.boundingBox())!.y - at.y);
+  // Cut takes the ink along (as Figma), paste brings it back – once, not a second time.
+  await vor.click();
+  await page.waitForTimeout(100);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+x');
+  await expect(over).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(milk).toHaveText('Milch und Brot');
+  await expect(over).toHaveCount(1);
+  await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
+  near((await ink.boundingBox())!.y - inkAt.y, (await milk.boundingBox())!.y - at.y);
+  // Both undone: as before the cut.
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('.page-body .page-p')).toHaveCount(3);
+  await expect(vor).toHaveCount(1);
+  await expect(over).toHaveCount(1);
   // The line above emptied and gone (Entf): all as it was.
   await vor.click();
   await page.waitForTimeout(100);
@@ -381,10 +399,94 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   near((await milk.boundingBox())!.y, at.y);
   near((await ink.boundingBox())!.y, inkAt.y);
   await expect(page.locator('.page-body .page-p')).toHaveCount(2);
+  // Joined to a line too full for „Milch“: it wraps to the line below, its ink with it to where it
+  // lands. Where the text from the n-th character of „Milch“ on is drawn:
+  const glyphs = (element: Element, [at, length]: [number, number]) => {
+    const text = element.querySelector('span')!.firstChild!;
+    const from = text.textContent!.indexOf('Milch') + at;
+    const range = document.createRange();
+    range.setStart(text, from);
+    range.setEnd(text, from + length);
+    const { left, top, width } = range.getClientRects()[0]!;
+    return { left, top, width };
+  };
+  const word = (await milk.evaluate(glyphs, [0, 5])).width;
+  const m = await milk.evaluate(glyphs, [0, 1]);
+  await milk.click({ position: { x: 2, y: at.height / 2 } });
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  const first = page.locator('.page-body .page-p').first();
+  const full = () =>
+    first.evaluate((element, room) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const tail = [...range.getClientRects()].at(-1);
+      return tail ? tail.right + room > element.getBoundingClientRect().right : false;
+    }, word);
+  for (let words = 0; words < 60 && !(await full()); words += 1)
+    await page.keyboard.type(words === 0 ? 'Wort' : ' Wort');
+  await page.keyboard.press('Delete');
+  await expect(first).toContainText('WortMilch und Brot');
+  const wrapped = await first.evaluate(glyphs, [0, 1]);
+  // Measured once the join is drawn: a moment after it.
+  await expect
+    .poll(async () => {
+      const now = (await ink.boundingBox())!;
+      return [now.x - wrapped.left - (inkAt.x - m.left), now.y - wrapped.top - (inkAt.y - m.top)]
+        .map((off) => Math.abs(off) < 1.5)
+        .join();
+    })
+    .toBe('true,true');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(milk).toHaveText('Milch und Brot');
+  await page.keyboard.press('Shift+Home');
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Delete');
+  near((await milk.boundingBox())!.y, at.y);
+  near((await ink.boundingBox())!.y, inkAt.y);
+  await expect(page.locator('.page-body .page-p')).toHaveCount(2);
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
   const endAt = (await end.boundingBox())!;
   await tools.getByRole('button', { name: 'Stift' }).click();
-  await drag(endAt.x + 10, endAt.y + endAt.height / 2 - 2, wave(4));
+  // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
+  const pageId = /\/seite\/([^/?]+)/.exec(page.url())![1]!;
+  const blocks = ((await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened)
+    .content.blocks;
+  await page.mouse.move(endAt.x + 10, endAt.y + endAt.height / 2 - 2);
+  await page.mouse.down();
+  const strokeTo = async (points: [number, number][]) => {
+    for (const [dx, dy] of points)
+      await page.mouse.move(endAt.x + 10 + dx, endAt.y + endAt.height / 2 - 2 + dy);
+  };
+  await strokeTo(wave(4).slice(0, 5));
+  const plainLine = (text: string) => ({ kind: 'text', runs: text ? [{ text }] : [] });
+  const remote = await page.request.post(`/api/documents/${pageId}/edits`, {
+    data: {
+      operations: [
+        {
+          type: 'insertParagraph',
+          id: 'premote1',
+          afterId: blocks.at(-1)!.id,
+          paragraph: plainLine(''),
+        },
+        {
+          type: 'insertParagraph',
+          id: 'premote2',
+          afterId: 'premote1',
+          paragraph: plainLine('Von woanders'),
+        },
+      ],
+      clientEditId: crypto.randomUUID(),
+    },
+  });
+  expect(remote.ok()).toBe(true);
+  await page.waitForTimeout(1000);
+  await strokeTo(wave(4).slice(5));
+  await page.mouse.up();
+  await expect(body.getByText('Von woanders')).toBeVisible();
   await expect(over).toHaveCount(2);
   await tools.getByRole('button', { name: 'Lasso' }).click();
   await drag(endAt.x - 4, endAt.y - 1, [
@@ -395,11 +497,27 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   ]);
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
   await shot(page, 'ink-lasso');
+  // Moved by less than a unit (the page drawn four times as large): nothing moves, nothing goes.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 4000, height: viewport.height });
+  await page.waitForTimeout(300);
+  const heldAt = (await page.locator('.page-ink-anchor .page-ink-held').boundingBox())!;
+  const grab = [heldAt.x + heldAt.width / 2, heldAt.y + heldAt.height / 2] as const;
+  await page.mouse.move(grab[0], grab[1]);
+  await page.mouse.down();
+  await page.mouse.move(grab[0] + 6, grab[1]);
+  await page.mouse.move(grab[0] + 1.5, grab[1]);
+  await page.mouse.up();
+  await expect(over).toHaveCount(2);
+  await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(300);
   await tools.getByRole('button', { name: 'Löschen' }).click();
   await expect(over).toHaveCount(1);
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
   // A drawing with room of its own („/Zeichnung“) keeps its own pen.
   await end.click();
+  await page.waitForTimeout(100);
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
@@ -418,8 +536,50 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   await expect(over).toHaveCount(1);
   await shot(page, 'ink-eraser');
-  await tools.getByRole('button', { name: 'Auswählen' }).click();
+  // The caret nowhere (the Pencil opened Bearbeiten): Tab steps through the tools, ⌘Z and ⇧⌘Z
+  // go back and forth, Esc lets go of what the lasso holds, then ends Bearbeiten.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Tab');
+  await expect(tools.getByRole('button', { name: 'Lasso' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('Shift+Tab');
+  await expect(tools.getByRole('button', { name: 'Radierer' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  const lassoMilk = async () => {
+    const milkNow = (await milk.boundingBox())!;
+    await tools.getByRole('button', { name: 'Lasso' }).click();
+    await drag(milkNow.x - 4, milkNow.y - 1, [
+      [240, 0],
+      [240, milkNow.height + 2],
+      [0, milkNow.height + 2],
+      [0, 0],
+    ]);
+    await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
+  };
+  await lassoMilk();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible();
+  // (Esc closes the diagram's preview beside the page first, then ends Bearbeiten.)
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Fertig' })).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  // Held by the lasso as Bearbeiten ends: let go – ⌫ in Lesen deletes nothing.
+  await lassoMilk();
   await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
+  await page.keyboard.press('Backspace');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
   await expect(over).toHaveCount(1);
   await page
