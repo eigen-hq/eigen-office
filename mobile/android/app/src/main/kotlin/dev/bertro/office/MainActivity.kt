@@ -27,6 +27,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -34,6 +35,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
 import androidx.browser.customtabs.CustomTabsIntent
@@ -67,6 +69,17 @@ class MainActivity : Activity() {
       WindowInsets.CONSUMED
     }
     setContentView(root)
+    // From Android 15 every app is edge to edge; below, it asks for that – the same look on 11–14.
+    if (Build.VERSION.SDK_INT < 35) {
+      window.setDecorFitsSystemWindows(false)
+      @Suppress("DEPRECATION")
+      window.statusBarColor = Color.TRANSPARENT
+      @Suppress("DEPRECATION")
+      window.navigationBarColor = Color.TRANSPARENT
+      window.attributes = window.attributes.apply {
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+      }
+    }
     // The bars' room is the page's (`paint`): no scrim of the system's over it.
     window.isNavigationBarContrastEnforced = false
     window.isStatusBarContrastEnforced = false
@@ -99,6 +112,7 @@ class MainActivity : Activity() {
     web = null
     message = null
     changing = null
+    serverField = null
     root.removeAllViews()
     val account = session.signedIn
     // Until the page says its colour: the canvas of the system's light or dark.
@@ -117,9 +131,25 @@ class MainActivity : Activity() {
     }
   }
 
+  /** The start screen anew (light or dark, size changed) – what is typed and said stays. */
+  private fun redrawStart() {
+    val open = choosing
+    val typed = serverField?.text?.toString()
+    val said = message?.text
+    root.removeAllViews()
+    paint(if (night()) Color.BLACK else CANVAS_LIGHT)
+    root.addView(startView())
+    if (open) {
+      changeServer(true)
+      if (typed != null) serverField?.apply { setText(typed); setSelection(typed.length) }
+    }
+    message?.text = said
+  }
+
   /** The start screen's „Server ändern“: open (its field) or closed (the server shown small). */
   private var changing: ((Boolean) -> Unit)? = null
   private var choosing = false
+  private var serverField: EditText? = null
 
   fun changeServer(open: Boolean) {
     changing?.invoke(open)
@@ -159,6 +189,11 @@ class MainActivity : Activity() {
         if (stroke != null) setStroke(dp(1), stroke)
       }
     }
+    // Narrow (a phone, a split screen): the column takes what is there, the title row shrinks.
+    val room = dp(resources.configuration.screenWidthDp) - dp(48)
+    val wide = minOf(dp(380), room)
+    val narrow = minOf(dp(320), room)
+    val scale = minOf(1f, room / dp(340).toFloat())
     val wrap = { width: Int, top: Int ->
       LinearLayout.LayoutParams(width, WRAP_CONTENT).apply { topMargin = dp(top) }
     }
@@ -170,10 +205,16 @@ class MainActivity : Activity() {
     val logo = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      addView(ImageView(context).apply { setImageResource(R.drawable.cloud_mark) }, LinearLayout.LayoutParams(dp(62), dp(55)))
       addView(
-        label("Eigen Office", 44f, fg, 600).apply { letterSpacing = -0.02f },
-        LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(14) },
+        ImageView(context).apply { setImageResource(R.drawable.cloud_mark) },
+        LinearLayout.LayoutParams((dp(62) * scale).toInt(), (dp(55) * scale).toInt()),
+      )
+      addView(
+        label("Eigen Office", 44f * scale, fg, 600).apply {
+          letterSpacing = -0.02f
+          maxLines = 1
+        },
+        LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = (dp(14) * scale).toInt() },
       )
     }
     column.addView(logo, wrap(WRAP_CONTENT, 0))
@@ -182,12 +223,12 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setLineSpacing(dp(3).toFloat(), 1f)
       },
-      wrap(dp(380), 24),
+      wrap(wide, 24),
     )
 
     val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val field =
-      EditText(this).apply {
+      EditText(this).also { serverField = it }.apply {
         setText(session.lastServer)
         hint = "office.firma.de"
         setHintTextColor(subtle)
@@ -234,9 +275,9 @@ class MainActivity : Activity() {
       addView(back)
     }
     form.addView(line, wrap(MATCH_PARENT, 12))
-    column.addView(form, wrap(dp(320), 24))
+    column.addView(form, wrap(narrow, 24))
     val said = label("", 14f, fg, 400).apply { gravity = Gravity.CENTER }
-    column.addView(said, wrap(dp(320), 24))
+    column.addView(said, wrap(narrow, 24))
     message = said
 
     val keyboard = getSystemService(InputMethodManager::class.java)
@@ -264,10 +305,16 @@ class MainActivity : Activity() {
     field.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_GO).also { if (it) go() } }
     // Under the system bars too: the root's padding is theirs.
     root.background = LayerDrawable(arrayOf(ColorDrawable(canvas), dotGrid(dp(22), dp(1), ink(0.14f, 0.12f))))
-    return FrameLayout(this).apply {
-      // A little above the middle, as the web app's login.
-      setPadding(dp(24), dp(24), dp(24), dp(24) + dp(96))
-      addView(column, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+    // Short (a phone on its side, the keyboard up): it scrolls rather than cut off the form.
+    return ScrollView(this).apply {
+      isFillViewport = true
+      addView(
+        FrameLayout(context).apply {
+          // A little above the middle, as the web app's login.
+          setPadding(dp(24), dp(24), dp(24), dp(24) + dp(96))
+          addView(column, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+        },
+      )
     }
   }
 
@@ -329,10 +376,7 @@ class MainActivity : Activity() {
   // `uiMode` and the size are the activity's own (manifest): the start screen follows them anew.
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
-    if (web != null) return
-    val open = choosing
-    show()
-    if (open) changeServer(true)
+    if (web == null) redrawStart()
   }
 
   @Deprecated("Below Android 13 only; above, OnBackInvokedDispatcher.")
