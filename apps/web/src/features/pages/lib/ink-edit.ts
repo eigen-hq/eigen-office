@@ -112,6 +112,8 @@ const watch = (watcher: () => void) => {
   watchers.add(watcher);
   return () => watchers.delete(watcher);
 };
-const previewNow = () => preview;
-
-export const useInkPreview = (): InkPreview => useSyncExternalStore(watch, previewNow, previewNow);
+/** One part of it (a drawing's own): told only when that part changes. */
+export function useInkPreviewOf<T>(select: (now: InkPreview) => T): T {
+  const now = () => select(preview);
+  return useSyncExternalStore(watch, now, now);
+}

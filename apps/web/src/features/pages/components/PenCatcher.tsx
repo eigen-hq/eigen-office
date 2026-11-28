@@ -10,6 +10,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { isTextTarget } from '@/lib/dom';
 import {
   addStrokes,
+  boundsOf,
   densify,
   lassoHolds,
   moveStroke,
@@ -62,6 +63,7 @@ const TAP_SLACK = 4;
 const GRAB = 12;
 
 type Client = readonly [x: number, y: number, pressure: number];
+type Box = [x0: number, y0: number, x1: number, y1: number];
 
 /** What a pointer's touch must leave to the page: tools, fields, a drawing with its own pen. */
 const OWN =
@@ -145,7 +147,7 @@ type Gesture =
     }
   | {
       kind: 'wipe';
-      fences: { key: NodeKey; ink: Ink; origin: number }[];
+      fences: { key: NodeKey; ink: Ink; origin: number; boxes: (Box | null)[] }[];
       last: Client;
       changes: Map<NodeKey, Map<number, InkStroke[]>>;
     }
@@ -407,16 +409,35 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           const mode = penState().eraser;
           const radius = ERASER[mode];
           let changed = false;
+          // Each drawing's changes copied once it changes here: the ink that did not change keeps
+          // its own (`InkOver` draws anew only what changed).
+          const copied = new Set<NodeKey>();
+          const changesOf = (key: NodeKey) => {
+            if (!copied.has(key)) {
+              copied.add(key);
+              now.changes.set(key, new Map(now.changes.get(key) ?? []));
+            }
+            return now.changes.get(key)!;
+          };
           // Walked in small steps from the last point: a fast eraser leaves nothing between.
           for (const [x, y] of densify([now.last, point], radius / 2 / unit).slice(1)) {
             for (const fence of now.fences) {
               const at: InkPoint = [(x - column.left) * unit, (y - fence.origin) * unit];
-              const changes = now.changes.get(fence.key) ?? new Map<number, InkStroke[]>();
               fence.ink.strokes.forEach(({ stroke }, index) => {
-                const was = changes.get(index);
+                // Far from the stroke's box: nothing to look at.
+                const box = fence.boxes[index];
+                if (
+                  !box ||
+                  at[0] < box[0] - radius ||
+                  at[0] > box[2] + radius ||
+                  at[1] < box[1] - radius ||
+                  at[1] > box[3] + radius
+                )
+                  return;
+                const was = now.changes.get(fence.key)?.get(index);
                 if (mode === 'stroke') {
                   if (!was && touches(stroke, at, radius)) {
-                    changes.set(index, []);
+                    changesOf(fence.key).set(index, []);
                     changed = true;
                   }
                   return;
@@ -424,14 +445,13 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
                 const pieces = was ?? [stroke];
                 const next = pieces.flatMap((piece) => wipePoints(piece, at, radius));
                 if (next.length !== pieces.length || next.some((piece, n) => piece !== pieces[n])) {
-                  changes.set(
+                  changesOf(fence.key).set(
                     index,
                     next.filter((piece) => piece.points.length > 0),
                   );
                   changed = true;
                 }
               });
-              if (changes.size > 0) now.changes.set(fence.key, changes);
             }
           }
           now.last = point;
@@ -568,7 +588,10 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           if (use === 'eraser') {
             const now: Extract<Gesture, { kind: 'wipe' }> = {
               kind: 'wipe',
-              fences: fencesOf(editor),
+              fences: fencesOf(editor).map((fence) => ({
+                ...fence,
+                boxes: fence.ink.strokes.map(({ stroke }) => boundsOf([stroke])),
+              })),
               last: points[0]!,
               changes: new Map(),
             };

@@ -240,8 +240,15 @@ export function liftInk(text: string, dy: number): string {
   return setHeight(replaceStrokes(text, moved), ink.height + dy);
 }
 
-/** Ink over the page's text (```ink 0): no room of its own, it never gets any. */
-export const isOverInk = (text: string) => parseInk(text).height === 0;
+/**
+ * Ink over the page's text (```ink 0): no room of its own, it never gets any – read from its first
+ * line alone.
+ */
+export function isOverInk(text: string): boolean {
+  const end = text.indexOf('\n');
+  const open = OPEN.exec(end < 0 ? text : text.slice(0, end));
+  return open?.[2] !== undefined && Number(open[2]) === 0;
+}
 
 /** The block at this height: its first line written anew, the rest as it stands. */
 export function setHeight(text: string, height: number): string {

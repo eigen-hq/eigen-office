@@ -1,10 +1,10 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import type { NodeKey } from 'lexical';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/ui';
 import { boundsOf, inkShape, keptShape, parseInk, type InkStroke } from '../lib/ink';
-import { columnOf, originOf, useInkPreview } from '../lib/ink-edit';
-import { usePen } from '../lib/pen';
+import { columnOf, originOf, useInkPreviewOf } from '../lib/ink-edit';
+import { penState, subscribePen } from '../lib/pen';
 import { StrokePath } from './InkBlock';
 
 /*
@@ -19,8 +19,11 @@ const PAD = 40;
 
 export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
   const [editor] = useLexicalComposerContext();
-  const pen = usePen();
-  const preview = useInkPreview();
+  // Only what concerns this ink: a stroke elsewhere, the lasso moving other ink draw nothing here.
+  const heldNow = () => penState().held.get(nodeKey);
+  const held = useSyncExternalStore(subscribePen, heldNow, heldNow);
+  const wiped = useInkPreviewOf((now) => now.wiped.get(nodeKey));
+  const moved = useInkPreviewOf((now) => (held ? now.moved : null));
   const ink = useMemo(() => parseInk(text), [text]);
   const anchor = useRef<HTMLDivElement>(null);
   // How far below this place the block it lies on starts, and the column's width (page px).
@@ -49,8 +52,6 @@ export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
     };
   }, [editor]);
 
-  const held = pen.held.get(nodeKey);
-  const wiped = preview.wiped.get(nodeKey);
   const shown = ink.strokes.flatMap((entry, index) => wiped?.get(index) ?? [entry.stroke]);
   const bounds = boundsOf(shown as InkStroke[]);
   const k = place.width / 1000;
@@ -59,7 +60,7 @@ export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
   const pad = PAD + widest;
   const [x0, y0, x1, y1] = [bounds[0] - pad, bounds[1] - pad, bounds[2] + pad, bounds[3] + pad];
   // Moved by the lasso: room for where it goes, too.
-  const by = held && preview.moved ? preview.moved : null;
+  const by = held && moved ? moved : null;
   const box = by
     ? [
         Math.min(x0, x0 + by[0]),
@@ -103,7 +104,7 @@ export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
       <svg
         className="page-ink-surface"
         role="img"
-        aria-label="Zeichnung"
+        aria-label={ink.transcript?.text || 'Zeichnung'}
         viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
         style={{
           left: left * k,
