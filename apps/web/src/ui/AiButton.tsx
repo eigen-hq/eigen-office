@@ -1,4 +1,5 @@
 import { aiInSentence, aiNameOf } from '@slider/shared';
+import { useId } from 'react';
 import { AI_ICON } from './ai-icon';
 import { IconButton, type IconButtonProps } from './IconButton';
 
@@ -20,8 +21,13 @@ export function AiButton({
   working = false,
   waiting = false,
   title,
+  'aria-describedby': describedBy,
   ...props
 }: AiButtonProps) {
+  // What it shows besides ✨ is said with the button, not beside it.
+  const stateId = useId();
+  const state =
+    [working && 'Arbeitet', waiting && 'Wartet auf dich'].filter(Boolean).join(', ') || null;
   // Always in its frame: the button stays the same node (and keeps the focus) as these come and go.
   return (
     <span className="relative flex shrink-0 rounded-control">
@@ -35,25 +41,25 @@ export function AiButton({
             ? 'Im Anruf – zeigt ihn in der Seitenleiste'
             : (title ?? `${aiInSentence(name, true)} fragen`)
         }
+        aria-describedby={[describedBy, state && stateId].filter(Boolean).join(' ') || undefined}
         {...props}
       />
       {working && (
-        <>
-          <span
-            aria-hidden
-            className="ai-rim pointer-events-none absolute inset-0 rounded-[inherit]"
-          />
-          <span className="sr-only">Arbeitet</span>
-        </>
+        <span
+          aria-hidden
+          className="ai-rim pointer-events-none absolute inset-0 rounded-[inherit]"
+        />
       )}
       {waiting && (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-logo"
-          />
-          <span className="sr-only">Wartet auf dich</span>
-        </>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-logo"
+        />
+      )}
+      {state && (
+        <span id={stateId} hidden>
+          {state}
+        </span>
       )}
     </span>
   );
