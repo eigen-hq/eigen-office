@@ -64,14 +64,15 @@ export function PageScreen({
     setShownAsk(askedAt);
     if (askedAt) setEditing(true);
   }
-  // A tablet held across: the side bar folds once as the page opens (unfolded again by hand).
+  // A tablet held across: the side bar folds as the page opens, and as the tablet is turned across
+  // (`foldForPage` changes with it) – unless unfolded by hand this session (`page-fold.ts`).
   const foldForPage = use(FoldForPage);
   const { pathname } = useLocation();
   useEffect(() => {
     foldForPage?.(pathname);
-    // Once per page opened – not again when the bar is unfolded.
+    // Per page opened and per turn – not again as the path's search changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId]);
+  }, [pageId, foldForPage]);
   const [sync, setSync] = useState<PageSyncState>('saved');
   const [named, setNamed] = useState<string | null>(null);
 

@@ -14,7 +14,7 @@ import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
 import { CloudChat } from './components/CloudChat';
 import { BarFolded } from './lib/crumb-search';
-import { FoldForPage } from './lib/page-fold';
+import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
@@ -62,13 +62,14 @@ export function Component() {
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
   const touch = useMediaQuery('(any-pointer: coarse)');
+  const across = useMediaQuery('(orientation: landscape)');
   const [foldedFor, setFoldedFor] = useState<string | null>(null);
   const folded = sidebar === 'icons' || foldedFor === location.pathname;
   const foldForPage = useCallback(
     (path: string) => {
-      if (touch && !narrow) setFoldedFor(path);
+      if (touch && !narrow && across && foldedByPage.allowed) setFoldedFor(path);
     },
-    [touch, narrow],
+    [touch, narrow, across],
   );
   // Sender lives in Cloud: an area's channels are its „Chat“, people and groups under the areas.
   const chatPath = (channel: ChannelPlace) =>
@@ -133,6 +134,8 @@ export function Component() {
                   className="h-full"
                   folded={folded}
                   onFold={(fold) => {
+                    // Unfolded by hand: open from now on, till folded by hand again.
+                    foldedByPage.allowed = fold;
                     if (!fold) setFoldedFor(null);
                     setSidebar(fold ? 'icons' : 'open');
                   }}
