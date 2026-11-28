@@ -6,14 +6,25 @@ import SwiftUI
 @main
 struct OfficeApp: App {
   @StateObject private var session = Session()
+  /// The page's colour, behind the status bar (`OfficeWebView.painted`).
+  @State private var pageColor: Color?
 
   var body: some Scene {
     WindowGroup {
       Group {
         if let account = session.signedIn {
-          OfficeWebView(account: account) { Task { await session.signedOut() } }
-            .id(account.token)
-            .ignoresSafeArea(.container, edges: .bottom)
+          OfficeWebView(
+            account: account,
+            signedOut: {
+              pageColor = nil
+              Task { await session.signedOut() }
+            },
+            painted: { pageColor = $0 }
+          )
+          .id(account.token)
+          .ignoresSafeArea(.container, edges: .bottom)
+          // The status bar's room in the page's colour – before the page tells it, the canvas.
+          .background { (pageColor ?? canvas).ignoresSafeArea() }
         } else {
           StartView(session: session)
             #if DEBUG
@@ -37,6 +48,13 @@ struct OfficeApp: App {
   }
 }
 
+/// `--color-canvas` of the web app's dark and light theme (`apps/web/src/styles/index.css`).
+let canvas = Color(
+  uiColor: UIColor {
+    $0.userInterfaceStyle == .dark
+      ? .black : UIColor(red: 0xf4 / 255, green: 0xf4 / 255, blue: 0xf5 / 255, alpha: 1)
+  })
+
 /// Before signing in – as the desktop apps' start (`desktop/cloud/start.html`): the web login's
 /// dot grid, „Anmelden“ at the server shown small under it (the one signed in to last, else
 /// `hostedServer`), „Server ändern“ opens its field and „Abbrechen“ goes back.
@@ -50,7 +68,6 @@ struct StartView: View {
 
   // The web app's tokens (`apps/web/src/styles/index.css`), dark and light.
   private var dark: Bool { scheme == .dark }
-  private var canvas: Color { dark ? .black : Color(red: 0xf4 / 255, green: 0xf4 / 255, blue: 0xf5 / 255) }
   private func ink(_ dim: Double, _ light: Double) -> Color {
     dark ? .white.opacity(dim) : .black.opacity(light)
   }

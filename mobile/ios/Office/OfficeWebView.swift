@@ -23,6 +23,8 @@ private let inkScript = """
 struct OfficeWebView: UIViewRepresentable {
   let account: SignedIn
   let signedOut: () -> Void
+  /// The page's colour (its `theme-color`, the canvas of its theme), each time it changes.
+  var painted: (Color) -> Void = { _ in }
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -42,6 +44,9 @@ struct OfficeWebView: UIViewRepresentable {
     view.navigationDelegate = context.coordinator
     view.uiDelegate = context.coordinator
     view.allowsBackForwardNavigationGestures = false
+    // Until the page paints: what lies behind it (the canvas), not white.
+    view.isOpaque = false
+    view.backgroundColor = .clear
     #if DEBUG
       view.isInspectable = true
     #endif
@@ -60,6 +65,11 @@ struct OfficeWebView: UIViewRepresentable {
 
   func updateUIView(_ view: WKWebView, context: Context) {}
 
+  /// Signed out: the status bar follows the system again.
+  static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+    coordinator.window?.overrideUserInterfaceStyle = .unspecified
+  }
+
   final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate,
     WKScriptMessageHandlerWithReply, WKDownloadDelegate, UIPencilInteractionDelegate,
     UIScribbleInteractionDelegate
@@ -67,6 +77,10 @@ struct OfficeWebView: UIViewRepresentable {
     let parent: OfficeWebView
     private let reader: HandwritingReader = VisionReader()
     private var watching: NSKeyValueObservation?
+    private var colorWatch: NSKeyValueObservation?
+    private var systemWatch: UITraitChangeRegistration?
+    /// The window whose status bar follows the page.
+    private(set) weak var window: UIWindow?
     private var downloads: [WKDownload: URL] = [:]
     private let origin: URL
     private weak var view: WKWebView?
@@ -94,6 +108,30 @@ struct OfficeWebView: UIViewRepresentable {
         else { return }
         DispatchQueue.main.async { self.parent.signedOut() }
       }
+      colorWatch = view.observe(\.themeColor, options: [.new]) { [weak self] view, _ in
+        DispatchQueue.main.async { self?.paint(view) }
+      }
+    }
+
+    /// The status bar's room in the page's colour, its text light on a dark page – the window
+    /// takes the page's light or dark for that; the page itself keeps seeing the system's
+    /// (`prefers-color-scheme`, its „System“).
+    @MainActor private func paint(_ view: WKWebView) {
+      guard let color = view.themeColor else { return }
+      parent.painted(Color(uiColor: color))
+      guard let window = view.window, let scene = window.windowScene else { return }
+      self.window = window
+      view.overrideUserInterfaceStyle = scene.traitCollection.userInterfaceStyle
+      if systemWatch == nil {
+        systemWatch = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+          [weak view] (scene: UIWindowScene, _) in
+          view?.overrideUserInterfaceStyle = scene.traitCollection.userInterfaceStyle
+        }
+      }
+      var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+      color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+      let light = 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.5
+      window.overrideUserInterfaceStyle = light ? .light : .dark
     }
 
     // MARK: Handwriting
