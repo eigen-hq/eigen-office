@@ -12,4 +12,7 @@
     pref === 'light' ||
     (pref === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  // The browser's chrome and the tablet apps' system bars take the canvas from the first paint.
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', light ? '#f4f4f5' : '#000000');
 })();
