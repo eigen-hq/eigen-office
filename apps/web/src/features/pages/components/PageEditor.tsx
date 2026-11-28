@@ -16,13 +16,16 @@ import {
   COMMAND_PRIORITY_HIGH,
   KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
+  REDO_COMMAND,
+  UNDO_COMMAND,
   type EditorThemeClasses,
 } from 'lexical';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { documentLiveUrl, fetchDocument, sendDocumentEdit, writerKeys } from '@/lib/api/writer';
+import { isTextTarget, tabStep } from '@/lib/dom';
 import { INK_READ_TAG } from '../lib/ink-read';
-import { penState } from '../lib/pen';
+import { PEN_TOOLS, penState, setPen } from '../lib/pen';
 import { PageSync, type PageSyncState } from '../lib/sync';
 import { PAGE_NODES, PAGE_TRANSFORMERS } from '../lib/transformers';
 import { PageAgent } from './PageAgent';
@@ -192,6 +195,35 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       ),
     [editor],
   );
+  // The same keys with the caret outside the text (the Pencil opened Bearbeiten, a drawing tool
+  // was picked): Esc and ⌘↵ end Bearbeiten, ⌘Z and ⇧⌘Z go back and forth, Tab steps through
+  // the tools (as the viewer's „Werkzeuge (Tab wechselt)“).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !editor.isEditable() || isTextTarget(event.target)) return;
+      // A dialog open answers its own keys.
+      if (document.querySelector('dialog[open]')) return;
+      const root = editor.getRootElement();
+      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      const mod = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+      const step = tabStep(event);
+      if (step) {
+        event.preventDefault();
+        const at = PEN_TOOLS.indexOf(penState().tool);
+        setPen({ tool: PEN_TOOLS[(at + step + PEN_TOOLS.length) % PEN_TOOLS.length]! });
+      } else if (event.key === 'Escape' || (mod && event.key === 'Enter')) {
+        event.preventDefault();
+        done();
+      } else if (mod && !event.altKey && (key === 'z' || key === 'y')) {
+        event.preventDefault();
+        const redo = key === 'y' || event.shiftKey;
+        editor.dispatchCommand(redo ? REDO_COMMAND : UNDO_COMMAND, undefined);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editor]);
 
   // ── The others ────────────────────────────────────────────────────────────
   useEffect(() => {

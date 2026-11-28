@@ -31,6 +31,7 @@ import { $isRawBlockNode } from '../lib/nodes';
 import {
   inkToolOf,
   NOTHING_HELD,
+  PEN_TOOLS,
   setPen,
   SIZES,
   usePen,
@@ -46,13 +47,14 @@ import { usePageHost } from './PageHost';
  * „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all pages (`lib/pen.ts`).
  */
 
-const TOOLS: { tool: PenTool; icon: IconName; label: string }[] = [
-  { tool: 'select', icon: 'cursor', label: 'Auswählen' },
-  { tool: 'pen', icon: 'gesture', label: 'Stift' },
-  { tool: 'marker', icon: 'marker', label: 'Marker' },
-  { tool: 'eraser', icon: 'eraser', label: 'Radierer' },
-  { tool: 'lasso', icon: 'highlightAlt', label: 'Lasso' },
-];
+const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string }> = {
+  select: { icon: 'cursor', label: 'Auswählen' },
+  pen: { icon: 'gesture', label: 'Stift' },
+  marker: { icon: 'marker', label: 'Marker' },
+  eraser: { icon: 'eraser', label: 'Radierer' },
+  lasso: { icon: 'highlightAlt', label: 'Lasso' },
+};
+const TOOLS = PEN_TOOLS.map((tool) => ({ tool, ...TOOL_LOOK[tool] }));
 const COLORS: AccentColor[] = ['red', 'blue', 'green', 'violet', 'yellow'];
 const ERASER_MODES = [
   { value: 'stroke', label: 'Ganze Striche' },
@@ -199,7 +201,7 @@ export function InkPalette() {
   const colorShown = tool !== 'eraser' && tool !== 'select';
   return (
     <Toolbar
-      label="Zeichnen"
+      label="Werkzeuge (Tab wechselt)"
       tone="elevated"
       className="page-palette pointer-events-auto max-w-full overflow-x-auto"
       // The page keeps its caret and its selection while a tool is picked.
