@@ -29,6 +29,7 @@ import {
 import { recognize } from './shapes';
 import { inkLines } from './ink-read';
 import { pencilTap, penState, setPen } from './pen';
+import { moveInk } from './ink-keep';
 import {
   $isCalloutNode,
   $isLiveBlockNode,
@@ -528,6 +529,13 @@ describe('page codec', () => {
     expect(parseInk(overInk).strokes[0]?.stroke.points[0]).toEqual([10, -40]);
     expect(setHeight(overInk, 600)).toBe(overInk);
     expect(liftInk(overInk, 20)).toBe('```ink 0\ndraw pen text 4 10 -20 0 900 50 0\n```');
+    // Moved with its words (⌫ joining lines, `$carry`): no further than the sheet's edge – a
+    // stroke in the margin, not moved sideways, stays out there.
+    const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
+    expect(moveInk(margin, 0, 20, 100)).toBe('```ink 0\ndraw pen text 4 -56 30 0 300 60 0\n```');
+    expect(moveInk(margin, 2000, 0, 100)).toBe('```ink 0\ndraw pen text 4 698 10 0 1054 40 0\n```');
+    expect(moveInk(margin, -100, 0, 100)).toBe(margin);
+    expect(moveInk(margin, 2000, 0, 5)).toBe(margin);
     expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
     expect(ink.strokes.map(({ lines }) => lines)).toEqual([[1], [2]]);
     expect(
