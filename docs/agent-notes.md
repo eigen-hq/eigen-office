@@ -3399,7 +3399,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
   last (kept in `cloud.json` after signing out, too), else `SLIDER_CLOUD_URL` (default
-  office.bertro.dev); „Anderer Server“ on /konto sends `{ server }` – origin only, https unless
+  office.bertro.dev); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
   server starts the links (`cloud-sync.json`) afresh. Dev: `SLIDER_CLOUD_URL=http://localhost:5173
 bun run desktop`, or type `http://localhost:5173` there. `slider://`

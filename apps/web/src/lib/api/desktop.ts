@@ -58,7 +58,7 @@ export const useCloudStatus = (enabled: boolean) => {
 
 /**
  * „Anmelden“: opens the server's sign-in page in the system browser – the one signed in to last,
- * or `server`, a self-hosted one („Anderer Server“, like Bitwarden).
+ * or `server`, a self-hosted one („Server ändern“, like Bitwarden).
  */
 export const useStartCloudSignIn = () =>
   useMutation({

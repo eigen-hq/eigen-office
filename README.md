@@ -40,7 +40,7 @@ Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
 Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
 deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
 works offline, keeps presentations on your computer and can sign in to office.bertro.dev or your
-own server („Anderer Server“ on the account page). On a Mac it loads LibreOffice on first start if none is
+own server („Server ändern“ on the account page). On a Mac it loads LibreOffice on first start if none is
 installed; on Linux install it with your package manager.
 
 ## Develop

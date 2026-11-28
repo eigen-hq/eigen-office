@@ -108,7 +108,7 @@ Firmen-Login (SSO) in ihren Einstellungen verbinden.
 ## Desktop-App
 
 Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig bei
-office.bertro.dev an. Für die eigene Instanz: in der App unter Konto → **Anderer Server** die
+office.bertro.dev an. Für die eigene Instanz: in der App unter Konto → **Server ändern** die
 Adresse eintragen, z. B. `https://slider.firma.de` (https). Die Anmeldung öffnet
 den Browser mit den Logins der Instanz; danach liegen die Workspaces und Präsentationen des Kontos
 als Kopien auf dem Computer und werden abgeglichen. Auf dem Server ist nichts einzurichten.
@@ -347,7 +347,7 @@ der Version davor bekommen dort weiter ihre Antworten. Was nicht mitkommt: Brows
 der neuen Adresse neu an (das Cookie gehört zur Adresse), Passkeys gelten nur auf der Adresse, auf
 der sie angelegt wurden (neu anlegen unter Konto), und eine Anmeldung über Microsoft oder Google
 aus einem Fenster einer alten Desktop-App heraus (z. B. ein Postfach verbinden) geht erst mit der
-neuen Version oder der neuen Adresse unter **Anderer Server**. KI-Apps bei Gelegenheit mit der
+neuen Version oder der neuen Adresse unter **Server ändern**. KI-Apps bei Gelegenheit mit der
 neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `SLIDER_OLD_DOMAINS` leeren.
 
 ## Datenschutz

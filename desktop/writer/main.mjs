@@ -120,7 +120,7 @@ async function setCookie({ server, token }) {
   });
 }
 
-/** Origin only, https unless this machine – as Slider's „Anderer Server“. */
+/** Origin only, https unless this machine – as Slider's „Server ändern“. */
 function serverOf(text) {
   const raw = String(text ?? '').trim();
   let url;

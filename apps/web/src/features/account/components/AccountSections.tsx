@@ -115,7 +115,7 @@ export function NameField({ name }: { name: string }) {
 /**
  * The desktop app has no login of its own (BER-201): its account is the one on its Slider server,
  * signed in in the browser – there with Microsoft, Google, Nextcloud or a passkey. „Anmelden“ as
- * in the account menu, to the server signed in to last; „Anderer Server“ for a self-hosted one,
+ * in the account menu, to the server signed in to last; „Server ändern“ for a self-hosted one,
  * like Bitwarden. „Abmelden“ stays in the account menu.
  */
 export function CloudLoginSection() {
@@ -230,7 +230,7 @@ export function CloudLoginSection() {
                     setChoosing(true);
                   }}
                 >
-                  Anderer Server
+                  Server ändern
                 </Button>
               </li>
             ))}
