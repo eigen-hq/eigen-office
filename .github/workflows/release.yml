@@ -486,8 +486,15 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks" APP_VERSION="${TAG#v}" ./gradlew --no-daemon assembleRelease
           rm -f "$RUNNER_TEMP/release.jks"
+          ls app/build/outputs/apk/release
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::No signed APK – the signing key was not taken (app-release-unsigned.apk?)."
+            exit 1
+          fi
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify "$apk"
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/Eigen-Office-Android.apk
+          cp "$apk" dist/Eigen-Office-Android.apk
       - name: Put the APK on the release
         working-directory: mobile/android
         env:
