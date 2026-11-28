@@ -1772,20 +1772,42 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   what the handwriting says (last line before the fence). 1.6.18's `pen|marker color width x y …`
   still reads. Strokes are perfect-freehand outlines (`simulatePressure` when no force), live
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
-  One pen for every drawing (`lib/pen.ts`, a store): Stift, Marker, Lasso (moves, recolours,
-  ⌫ deletes; ≥ 60 % of a stroke's points inside), Radierer „Ganze Striche“/„Genau“ (splits); its
-  palette floats above the drawing drawn in (`pen.at`). The pen's eraser button (buttons & 32)
-  wipes. Near its foot it grows by 240; the grip sets its height. Read, it is as tall as its ink
-  and gone when empty.
-- The Pencil writes anywhere (`components/PenCatcher.tsx`), only where `(any-pointer: coarse)`
-  (a desk's Wacom stays a mouse, „/Zeichnung“ only): a pen moved > 4 px where no drawing is makes
-  one (before the block under it, at the end, or the drawing within 56 px made taller / given
-  room above its strokes – `liftInk`), switches Lesen → Bearbeiten first (`onEdit`, then the next
-  frame), scrolls back by the drift and hands the stroke over (`pen.start`, `claimPenStart`). A
-  tap places the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart`/`touchmove`
-  are prevented (no scroll, no Scribble – the tldraw/Excalidraw way); a finger scrolls. Checked
-  with a CDP pen in Chromium only; on an iPad (Scribble, Safari's scroll cancel, palm) not yet.
-  Pencil double-tap/squeeze does not reach the web.
+  One pen for every drawing (`lib/pen.ts`, a store): Auswählen (the mouse's text tool), Stift,
+  Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of a stroke's points inside), Radierer
+  „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Zeichnen“) stands in
+  Bearbeiten always, over the agent bar. The pen's eraser button (buttons & 32) wipes. A
+  „/Zeichnung“ box (```` ```ink <h> ````, `InkBlock`) keeps its room: near its foot it grows by
+  240, the grip sets its height; read, it is as tall as its ink and gone when empty.
+- Ink over the text (```` ```ink 0 ````, `components/InkOver.tsx`) – what the pen/mouse draws
+  anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
+  that block's top (measured from the DOM, `originOf`), it may reach above/below/into the
+  margins. The fence's element is `div.page-block.page-ink-over` (height 0, margin 0 – margins
+  collapse past it, the text does not move); `RawBlockNode.isIsolated()` so the caret skips it.
+  The sheet's height counts ink below the text (`usePageScale` `tallOf`). Its keeper
+  (`lib/ink-keep.ts`): Enter at the start of the block it lies on puts the new paragraph above
+  the fences; ⌫ there (Entf at the end of the one before) removes an empty block above or joins
+  the two past the fences, the ink moved by the blocks' top distance (`$carry`, `liftInk`); any
+  other untagged update that destroys a fence (range delete, cut, typed over) re-inserts it
+  before the first surviving next block, `history-merge`. Undo/redo, `page-load`, collaboration
+  and `INK_EDIT_TAG` (the ink tools' own updates) are left alone.
+- One router for pen, mouse and eraser (`components/PenCatcher.tsx`, on `.page-sheet`): the
+  Pencil ALWAYS draws (Auswählen counts as Stift for it), the mouse only with a drawing tool, a
+  finger never (it scrolls, selects, pinches) – so a phone without a pen does not draw. Ink is in
+  `ink 0` units (1000 = the 864-px column) from the anchor block's top; the live stroke, the lasso
+  loop and the held box draw in one page layer (`svg.page-ink-layer`); wipe/move preview through
+  `setInkPreview` (one tagged update at the end). Radierer and Lasso never make a stroke. The lasso
+  holds per fence (not across a „/Zeichnung“ box and ink over text); moved, the strokes go to the
+  block under the box's new top. A pen in Lesen (with rights) switches to Bearbeiten (`onEdit`,
+  then waits for editable), scrolls back by the anchor's drift, draws on. A tap (< 4 px) places
+  the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart` is prevented (no
+  scroll, no Scribble). In e2e a click places the caret only with the browser's
+  `selectionchange` – wait a moment before typing. Checked with a CDP pen and the mouse in
+  Chromium only; on an iPad (Scribble, Safari's scroll cancel, palm) not yet.
+- The sheet (`components/usePageScale.ts`): 960 px wide inside, margins 48 (column 864), drawn
+  scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
+  (960 − 48), its text on the title's left edge. Two fingers zoom the sheet alone from fit to
+  2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
+  again; no pinch while a pen is down or on the tools. Pinch checked with CDP touch only.
 - Handwriting read on the device only (`components/InkReader.tsx`, `lib/ink-read.ts`) – never
   sent to a server or an AI for it (the user's call): an installed app's own recognition first –
   it puts `window.sliderInk = { recognize(lines, languages) → Promise<string[]> }` on the page
