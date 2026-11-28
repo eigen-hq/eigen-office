@@ -20,8 +20,12 @@
         --border: rgb(255 255 255 / 0.12);
         --fg: rgb(255 255 255 / 0.9);
         --fg-subtle: rgb(255 255 255 / 0.5);
-        --primary: #fff;
+        --fg-muted: rgb(255 255 255 / 0.7);
+        --dot: rgb(255 255 255 / 0.14);
+        --primary: rgb(255 255 255 / 0.9);
+        --primary-hover: #fff;
         --on-primary: #000;
+        --glow: 0 0 20px rgb(255 255 255 / 0.14), 0 0 56px rgb(255 255 255 / 0.07);
       }
       @media (prefers-color-scheme: light) {
         :root {
@@ -31,15 +35,22 @@
           --border: rgb(0 0 0 / 0.12);
           --fg: rgb(0 0 0 / 0.88);
           --fg-subtle: rgb(0 0 0 / 0.5);
-          --primary: #000;
+          --fg-muted: rgb(0 0 0 / 0.62);
+          --dot: rgb(0 0 0 / 0.12);
+          --primary: rgb(0 0 0 / 0.88);
+          --primary-hover: #000;
           --on-primary: #fff;
+          --glow: 0 2px 12px rgb(0 0 0 / 0.12);
         }
       }
       html,
       body {
         height: 100%;
         margin: 0;
-        background: var(--canvas);
+        /* The web app's dot grid (index.css `dot-grid`): 22px, its dots at 1px. */
+        background:
+          radial-gradient(var(--dot) 1px, transparent 1.2px) 0 0 / 22px 22px,
+          var(--canvas);
         color: var(--fg);
         font-family:
           'Inter Variable',
@@ -58,6 +69,8 @@
         justify-items: center;
         gap: 24px;
         width: 320px;
+        /* A little above the middle, as the web app's login. */
+        margin-bottom: 12vh;
       }
       .logo {
         display: inline-flex;
@@ -94,7 +107,7 @@
         height: 40px;
         padding: 0 12px;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        border-radius: 12px;
         background: var(--surface);
         color: var(--fg);
         font: inherit;
@@ -106,16 +119,45 @@
         outline: 2px solid var(--fg);
         outline-offset: 2px;
       }
-      button {
+      .primary {
         height: 44px;
         border: 0;
-        border-radius: 999px;
+        border-radius: 12px;
         background: var(--primary);
+        box-shadow: var(--glow);
         color: var(--on-primary);
         font: inherit;
-        font-size: 15px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 500;
         cursor: pointer;
+      }
+      .primary:hover {
+        background: var(--primary-hover);
+      }
+      /* The server, small: only who wants another one needs it. */
+      .server {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--fg-subtle);
+      }
+      .link {
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--fg-muted);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .link:hover {
+        color: var(--fg);
+      }
+      [hidden] {
+        display: none !important;
       }
       #message {
         min-height: 21px;
@@ -126,13 +168,24 @@
   <body>
     <main>
       <div class="logo"><img src="./mark.svg" alt="" />Sender</div>
-      <p>Deine Nachrichten als App. Melde dich an deinem Server an.</p>
+      <p>Deine Nachrichten als App. Melde dich bei deinem Konto an.</p>
       <form id="form">
-        <label>
-          Server
-          <input id="server" name="server" autocomplete="url" spellcheck="false" />
+        <label id="field" hidden>
+          Adresse des Eigen-Office-Servers
+          <input
+            id="server"
+            name="server"
+            placeholder="office.firma.de"
+            autocomplete="url"
+            spellcheck="false"
+          />
         </label>
-        <button type="submit">Anmelden</button>
+        <button class="primary" type="submit">Anmelden</button>
+        <div class="server">
+          <span id="host"></span><span id="bar" aria-hidden="true">|</span>
+          <button class="link" id="change" type="button">Server ändern</button>
+          <button class="link" id="back" type="button" hidden>Abbrechen</button>
+        </div>
       </form>
       <p id="message" role="status"></p>
     </main>
