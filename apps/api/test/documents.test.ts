@@ -19,7 +19,7 @@ import {
   type WriterParagraphBlock,
 } from '@slider/shared';
 import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
-import { documentAiIdle } from '../src/services/document-ai';
+import { documentAiIdle, keepInkWithItsText } from '../src/services/document-ai';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
 /** The AI as far as a document uses it: scripted answers, the requests recorded. */
@@ -636,5 +636,42 @@ describe('Writer – text documents', () => {
     ];
     expect([...inkStrokeLines(fenced)]).toEqual([5, 8]);
     expect(text((await open()).content.blocks[3])).toBe('Ein **neuer** Absatz.');
+    // Ink over the text stays with the paragraph after it, whatever the AI sends.
+    const page = ['# A', '```ink 0', 'draw pen text 4 1 2 0', '```', '', 'Milch', '', 'Ende'].map(
+      (line, index) => ({
+        type: 'paragraph',
+        id: `K${index}`,
+        kind: 'text',
+        runs: [{ text: line }],
+      }),
+    ) as unknown as Parameters<typeof keepInkWithItsText>[0];
+    const ids = (changes: ReturnType<typeof keepInkWithItsText>) =>
+      changes.map((change) => `${change.action} ${change.id}${change.before ? ' before' : ''}`);
+    // Its paragraph deleted: the drawing, strokes and all, goes with it.
+    expect(ids(keepInkWithItsText(page, [{ action: 'delete', id: 'K5' }]))).toEqual([
+      'delete K5',
+      'delete K1',
+      'delete K2',
+      'delete K3',
+    ]);
+    // A fence line deleted: the whole drawing, once – no stroke left as text.
+    expect(ids(keepInkWithItsText(page, [{ action: 'delete', id: 'K3' }]))).toEqual([
+      'delete K1',
+      'delete K2',
+      'delete K3',
+    ]);
+    // Put in between (after the fence, before its paragraph): above the drawing.
+    expect(
+      ids(
+        keepInkWithItsText(page, [
+          { action: 'insert', id: 'K3', text: 'x' },
+          { action: 'insert', id: 'K5', before: true, text: 'y' },
+          { action: 'insert', id: 'K5', text: 'z' },
+        ]),
+      ),
+    ).toEqual(['insert K1 before', 'insert K1 before', 'insert K5']);
+    expect(() => keepInkWithItsText(page, [{ action: 'replace', id: 'K1', text: 'x' }])).toThrow(
+      /fence/,
+    );
   });
 });
