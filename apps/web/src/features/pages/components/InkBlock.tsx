@@ -7,7 +7,17 @@ import {
   type LexicalNode,
   type NodeKey,
 } from 'lexical';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { accentColor, ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { isTextTarget } from '@/lib/dom';
 import {
@@ -171,6 +181,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const [loop, setLoop] = useState<InkPoint[] | null>(null);
   const [moved, setMoved] = useState<[number, number] | null>(null);
   const surface = useRef<SVGSVGElement>(null);
+  const own = useRef<HTMLDivElement>(null);
   const live = useRef<SVGPathElement>(null);
   const hover = useRef<SVGCircleElement>(null);
   const action = useRef<Action | null>(null);
@@ -801,6 +812,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   return (
     <div
+      ref={own}
       className={cn(
         'page-ink page-ink-editing',
         active && 'page-ink-active',
@@ -809,107 +821,109 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       contentEditable={false}
     >
       {active && (
-        <div className="page-ink-bar">
-          <Toolbar label="Zeichnen" tone="elevated" className="page-ink-tools">
-            {TOOLS.map((option) => (
-              <IconButton
-                key={option.tool}
-                size="sm"
-                icon={option.icon}
-                label={option.label}
-                active={tool === option.tool}
-                onClick={() => pickTool(option.tool)}
-              />
-            ))}
-            <ToolbarDivider />
-            <button
-              type="button"
-              aria-label="Farbe Text"
-              title="Farbe Text"
-              aria-pressed={tool !== 'eraser' && color === 'text'}
-              onClick={() => pickColor('text')}
-              className="flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover"
-            >
-              <span
-                className={cn(
-                  'size-4 rounded-full bg-fg inset-ring inset-ring-surface-4',
-                  tool !== 'eraser' &&
-                    color === 'text' &&
-                    'ring-2 ring-fg ring-offset-2 ring-offset-placeholder',
-                )}
-              />
-            </button>
-            <ColorSwatches
-              variant="dot"
-              label="Farben"
-              colors={COLORS}
-              value={tool === 'eraser' || color === 'text' ? null : color}
-              swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
-              onChange={pickColor}
-              className="gap-1"
-            />
-            <ToolbarDivider />
-            {tool === 'eraser' ? (
-              <SegmentedControl
-                size="xs"
-                label="Radieren"
-                segments={ERASER_MODES}
-                value={pen.eraser}
-                onChange={(next) => setPen({ eraser: next })}
-              />
-            ) : tool === 'lasso' ? (
-              <IconButton
-                size="sm"
-                icon="delete"
-                label="Auswahl löschen"
-                disabled={held.length === 0}
-                onClick={deleteHeld}
-              />
-            ) : (
-              sizes.map((each, n) => (
-                <button
-                  key={each}
-                  type="button"
-                  aria-label={['Fein', 'Mittel', 'Breit'][n]}
-                  title={['Fein', 'Mittel', 'Breit'][n]}
-                  aria-pressed={size === each}
-                  onClick={() => pickSize(each)}
+        <InkRail anchor={own}>
+          <div className="page-ink-bar">
+            <Toolbar label="Zeichnen" tone="elevated" className="page-ink-tools">
+              {TOOLS.map((option) => (
+                <IconButton
+                  key={option.tool}
+                  size="sm"
+                  icon={option.icon}
+                  label={option.label}
+                  active={tool === option.tool}
+                  onClick={() => pickTool(option.tool)}
+                />
+              ))}
+              <ToolbarDivider />
+              <button
+                type="button"
+                aria-label="Farbe Text"
+                title="Farbe Text"
+                aria-pressed={tool !== 'eraser' && color === 'text'}
+                onClick={() => pickColor('text')}
+                className="flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover"
+              >
+                <span
                   className={cn(
-                    'flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover',
-                    size === each && 'bg-selected',
+                    'size-4 rounded-full bg-fg inset-ring inset-ring-surface-4',
+                    tool !== 'eraser' &&
+                      color === 'text' &&
+                      'ring-2 ring-fg ring-offset-2 ring-offset-placeholder',
                   )}
-                >
-                  <span
-                    className="rounded-full bg-fg"
-                    style={{ width: 4 + n * 3, height: 4 + n * 3 }}
+                />
+              </button>
+              <ColorSwatches
+                variant="dot"
+                label="Farben"
+                colors={COLORS}
+                value={tool === 'eraser' || color === 'text' ? null : color}
+                swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
+                onChange={pickColor}
+                className="gap-1"
+              />
+              <ToolbarDivider />
+              {tool === 'eraser' ? (
+                <SegmentedControl
+                  size="xs"
+                  label="Radieren"
+                  segments={ERASER_MODES}
+                  value={pen.eraser}
+                  onChange={(next) => setPen({ eraser: next })}
+                />
+              ) : tool === 'lasso' ? (
+                <IconButton
+                  size="sm"
+                  icon="delete"
+                  label="Auswahl löschen"
+                  disabled={held.length === 0}
+                  onClick={deleteHeld}
+                />
+              ) : (
+                sizes.map((each, n) => (
+                  <button
+                    key={each}
+                    type="button"
+                    aria-label={['Fein', 'Mittel', 'Breit'][n]}
+                    title={['Fein', 'Mittel', 'Breit'][n]}
+                    aria-pressed={size === each}
+                    onClick={() => pickSize(each)}
+                    className={cn(
+                      'flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover',
+                      size === each && 'bg-selected',
+                    )}
+                  >
+                    <span
+                      className="rounded-full bg-fg"
+                      style={{ width: 4 + n * 3, height: 4 + n * 3 }}
+                    />
+                  </button>
+                ))
+              )}
+              <ToolbarDivider />
+              {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
+              {readable && (
+                <>
+                  <IconButton
+                    size="sm"
+                    icon="contentCopy"
+                    label="Als Text kopieren"
+                    disabled={!hasInk || reading}
+                    onClick={copyText}
                   />
-                </button>
-              ))
-            )}
-            <ToolbarDivider />
-            {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
-            {readable && (
-              <>
-                <IconButton
-                  size="sm"
-                  icon="contentCopy"
-                  label="Als Text kopieren"
-                  disabled={!hasInk || reading}
-                  onClick={copyText}
-                />
-                <IconButton
-                  size="sm"
-                  icon="textFields"
-                  label="In Text umwandeln"
-                  disabled={!hasInk || reading}
-                  onClick={() => void toText()}
-                />
-              </>
-            )}
-            {/* The drawing whole, picked – ⌫ deletes it, as a picture. */}
-            <IconButton size="sm" icon="cursorBox" label="Zeichnung auswählen" onClick={pick} />
-          </Toolbar>
-        </div>
+                  <IconButton
+                    size="sm"
+                    icon="textFields"
+                    label="In Text umwandeln"
+                    disabled={!hasInk || reading}
+                    onClick={() => void toText()}
+                  />
+                </>
+              )}
+              {/* The drawing whole, picked – ⌫ deletes it, as a picture. */}
+              <IconButton size="sm" icon="cursorBox" label="Zeichnung auswählen" onClick={pick} />
+            </Toolbar>
+          </div>
+        </InkRail>
       )}
       {drawn}
       <div
@@ -927,5 +941,71 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
         }}
       />
     </div>
+  );
+}
+
+/**
+ * Where a drawing's tools hang: a box over the drawing in the page's frame, outside the scaled
+ * sheet (`usePageScale`) – there they keep their own size and stick under the top as the drawing
+ * is scrolled through (sticky does not work inside a transform).
+ */
+function InkRail({
+  anchor,
+  children,
+}: {
+  anchor: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}) {
+  const [place, setPlace] = useState<{
+    layer: HTMLElement;
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const element = anchor.current;
+    const layer = element?.closest<HTMLElement>('.page-frame');
+    if (!element || !layer) return;
+    const measure = () => {
+      const at = element.getBoundingClientRect();
+      const base = layer.getBoundingClientRect();
+      const next = {
+        layer,
+        top: at.top - base.top,
+        left: at.left - base.left,
+        width: at.width,
+        height: at.height,
+      };
+      setPlace((now) =>
+        now &&
+        now.top === next.top &&
+        now.left === next.left &&
+        now.width === next.width &&
+        now.height === next.height
+          ? now
+          : next,
+      );
+    };
+    measure();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(element);
+    observer.observe(layer);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [anchor]);
+  if (!place) return null;
+  const { layer, ...box } = place;
+  return createPortal(
+    <div className="page-ink-rail" style={box}>
+      {children}
+    </div>,
+    layer,
   );
 }

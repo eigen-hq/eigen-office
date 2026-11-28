@@ -31,9 +31,9 @@ import { penState, setPen, type PenStart } from '../lib/pen';
 
 /** Moved further than this (px) a pen's touch is a stroke, not a tap. */
 const TAP_SLACK = 4;
-/** A drawing this close (px) to the pen – above it or below – is drawn on, not a new one made. */
+/** A drawing this close (page px) to the pen – above or below – is drawn on, not a new one made. */
 const NEAR_INK = 56;
-/** Room (px) a new drawing leaves above the first touch – for the tall letters of a line. */
+/** Room (page px) a new drawing leaves above the first touch – for the tall letters of a line. */
 const HEAD_ROOM = 40;
 
 type Client = readonly [x: number, y: number, pressure: number];
@@ -67,9 +67,24 @@ function scrollerOf(element: HTMLElement): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
+/** How large the page is drawn: its sheet is scaled to the room (`usePageScale`). */
+const scaleOf = (root: HTMLElement) =>
+  root.getBoundingClientRect().width / Math.max(root.offsetWidth, 1) || 1;
+
+/** The text column's width on the screen – a drawing's 1000 units. */
+function columnOf(root: HTMLElement): number {
+  const style = getComputedStyle(root);
+  const inner = root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return Math.max(inner, 1) * scaleOf(root);
+}
+
 /** Where the drawing for a touch at y goes – read from the page as it stands. */
 function planFor(editor: LexicalEditor, root: HTMLElement, y: number): Plan {
-  const unit = INK_WIDTH / Math.max(root.clientWidth, 1);
+  const unit = INK_WIDTH / columnOf(root);
+  // The page's distances, as far apart as the page is drawn.
+  const scale = scaleOf(root);
+  const nearInk = NEAR_INK * scale;
+  const headRoom = HEAD_ROOM * scale;
   const blocks = Array.from(root.children) as HTMLElement[];
   const keyOf = (element: HTMLElement) =>
     editor.read(() => $getNearestNodeFromDOMNode(element)?.getTopLevelElement()?.getKey() ?? null);
@@ -84,7 +99,7 @@ function planFor(editor: LexicalEditor, root: HTMLElement, y: number): Plan {
     const sheet = inkOf(near);
     if (!near || !sheet) continue;
     const box = sheet.getBoundingClientRect();
-    if (y >= box.top && y <= box.bottom + NEAR_INK) {
+    if (y >= box.top && y <= box.bottom + nearInk) {
       return {
         key: keyOf(near),
         extend: true,
@@ -93,14 +108,14 @@ function planFor(editor: LexicalEditor, root: HTMLElement, y: number): Plan {
         lift: 0,
       };
     }
-    if (y < box.top && y >= box.top - NEAR_INK) {
-      const lift = (box.top - y + HEAD_ROOM) * unit;
+    if (y < box.top && y >= box.top - nearInk) {
+      const lift = (box.top - y + headRoom) * unit;
       const top = box.top - lift / unit;
       return { key: keyOf(near), extend: true, top, height: 0, lift };
     }
   }
   if (under) {
-    const top = Math.min(under.getBoundingClientRect().top, y - HEAD_ROOM);
+    const top = Math.min(under.getBoundingClientRect().top, y - headRoom);
     return {
       key: keyOf(under),
       extend: false,
@@ -110,7 +125,10 @@ function planFor(editor: LexicalEditor, root: HTMLElement, y: number): Plan {
     };
   }
   const last = blocks.at(-1)?.getBoundingClientRect();
-  const top = Math.min(last ? last.bottom + 8 : root.getBoundingClientRect().top, y - HEAD_ROOM);
+  const top = Math.min(
+    last ? last.bottom + 8 * scale : root.getBoundingClientRect().top,
+    y - headRoom,
+  );
   return {
     key: null,
     extend: false,

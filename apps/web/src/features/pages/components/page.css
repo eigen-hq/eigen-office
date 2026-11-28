@@ -1,8 +1,10 @@
 /*
- * A page as Notion draws one, at full width: as wide as the page area (the margins of Cloud's
- * file list), the text 16 px on 1.5, headings that breathe above, blocks a few pixels apart. Lesen
- * and Bearbeiten are the same picture – only the caret, the slash menu and the format bar tell
- * them apart (and a picked block's ring). Colours are the theme's tokens.
+ * A page as OneNote keeps one: a sheet of its own width (800 px, 40 px margins round a 720 px
+ * column), so its lines break the same on every screen and ink drawn over them stays on its
+ * words; shown scaled to the room there is (`usePageScale`, at most 1.25×, centred), the dots on
+ * the sheet itself. The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
+ * Lesen and Bearbeiten are the same picture – only the caret, the slash menu and the format bar
+ * tell them apart (and a picked block's ring). Colours are the theme's tokens.
  */
 
 .page-frame {
@@ -11,6 +13,33 @@
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* The scaled sheet's box in the page's flow: as large as the sheet is drawn, centred. */
+.page-fit {
+  margin-inline: auto;
+  max-width: 100%;
+}
+.page-sheet {
+  position: relative;
+  width: 800px;
+  transform-origin: 0 0;
+  border-radius: 12px;
+  background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  background-position: 9px 9px;
+}
+/* The dots are the sheet's: the room round it is plain while a page is open. */
+.dot-grid:has(.page-sheet) {
+  background-image: none;
+}
+.page-sheet .page-body {
+  padding-top: 40px;
+  padding-inline: 40px;
+}
+.page-sheet .page-placeholder {
+  top: 40px;
+  left: 40px;
 }
 
 .page-body {
@@ -665,7 +694,13 @@ a.page-diagram-embed:hover {
   cursor: default;
 }
 /* The tools float just above the drawing drawn in (as Apple's palette) – no room taken, nothing
-   jumps, the sheet free to draw on – and stay in sight while it is scrolled through. */
+   jumps, the sheet free to draw on – and stay in sight while it is scrolled through. They hang
+   in a box over the drawing outside the scaled sheet (`InkRail`): their own size, sticky. */
+.page-ink-rail {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
 .page-ink-bar {
   position: sticky;
   /* Its tools (40px high) hang above it: stuck, they stand 6px under the top. */
@@ -680,6 +715,7 @@ a.page-diagram-embed:hover {
 .page-ink-tools {
   flex-wrap: wrap;
   max-width: 100%;
+  pointer-events: auto;
   transform: translateY(calc(-100% - 6px));
 }
 .page-ink-live {
