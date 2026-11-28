@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { penState } from '../lib/pen';
 
 /** The page's own width (px): its lines break the same on every screen. */
 export const PAGE_WIDTH = 960;
@@ -31,6 +32,9 @@ function tallOf(page: HTMLElement): number {
   return tall;
 }
 
+/** What a touch on the page's own tools is left to. */
+const TOOLS = '.page-ink-rail, .page-palette, button, input, textarea, select, [role="menu"]';
+
 const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).touchType !== 'stylus';
 
 /**
@@ -56,6 +60,10 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     const page = sheet.current;
     if (!room || !area || !box || !page) return;
     const scroller = scrollBoxOf(room);
+    // Room kept for a scroll bar that comes and goes: else the page, scaled to the room left, would
+    // shrink till it is gone and grow till it is back.
+    const gutter = scroller?.style.scrollbarGutter ?? '';
+    if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
 
@@ -110,8 +118,22 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       x: (a.clientX + b.clientX) / 2,
       y: (a.clientY + b.clientY) / 2,
     });
+    // A pen down (or a stroke going on): a hand resting beside it is no pinch.
+    let pens = 0;
+    const penDown = (event: PointerEvent) => {
+      if (event.pointerType === 'pen') pens += 1;
+    };
+    const penUp = (event: PointerEvent) => {
+      if (event.pointerType === 'pen') pens = Math.max(0, pens - 1);
+    };
+    const writing = () => pens > 0 || penState().start !== null;
     const onStart = (event: TouchEvent) => {
       const [a, b] = [event.touches[0], event.touches[1]];
+      if (writing() || (event.target as Element).closest(TOOLS)) {
+        pinch = null;
+        tapStart = null;
+        return;
+      }
       if (event.touches.length === 1 && a && isFinger(a))
         tapStart = { at: event.timeStamp, x: a.clientX, y: a.clientY };
       else tapStart = null;
@@ -121,7 +143,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     };
     const onMove = (event: TouchEvent) => {
       const [a, b] = [event.touches[0], event.touches[1]];
-      if (!pinch || event.touches.length !== 2 || !a || !b) return;
+      if (!pinch || event.touches.length !== 2 || !a || !b || writing()) return;
       event.preventDefault();
       const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
       const { x, y } = middle(a, b);
@@ -155,6 +177,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     };
     // Safari's own pinch (and the iPad app's): the page's two fingers, not the browser's.
     const keep = (event: Event) => event.preventDefault();
+    window.addEventListener('pointerdown', penDown, true);
+    window.addEventListener('pointerup', penUp, true);
+    window.addEventListener('pointercancel', penUp, true);
     area.addEventListener('touchstart', onStart, { passive: false });
     area.addEventListener('touchmove', onMove, { passive: false });
     area.addEventListener('touchend', onEnd, { passive: false });
@@ -164,6 +189,10 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frameId);
+      if (scroller) scroller.style.scrollbarGutter = gutter;
+      window.removeEventListener('pointerdown', penDown, true);
+      window.removeEventListener('pointerup', penUp, true);
+      window.removeEventListener('pointercancel', penUp, true);
       area.removeEventListener('touchstart', onStart);
       area.removeEventListener('touchmove', onMove);
       area.removeEventListener('touchend', onEnd);
