@@ -3657,6 +3657,13 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   (`__Host-slider_session` on https, `slider_session` on http, httpOnly, Lax) before the first
   load; token in the keychain (this device only). The pages going to `/login` (their „Abmelden“,
   a session over) sign the app out too – `/api/auth/desktop/logout`, cookie gone, start screen.
+- The status bar (2026-11-28): the web view stays under it, its room behind it in the page's
+  colour (`WKWebView.themeColor`, the web app's `theme-color` = its canvas, set before the first
+  paint by `theme-init.js`); the window's `overrideUserInterfaceStyle` follows that colour (bar
+  text light on a dark page), the web view's is pinned to the scene's so `prefers-color-scheme`
+  (the page's „System“) stays the system's; signing out resets it. Pages are not drawn under the
+  bars (no `viewport-fit=cover`): an older server could not pad itself. Tried with a stand-in
+  server (health, token, a page with `theme-color`; `/login` signs out) on the probes.
 - `OfficeWebView.swift`: other sites, `mailto:`, `tel:` go to Safari/their app; own `window.open`
   loads in the view; camera and microphone only for the server's origin; downloads go to the
   share sheet; `window.sliderInk` is a user script in the page world answering through
@@ -3720,6 +3727,10 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   machine). release.yml's „Android app“ puts `Eigen-Office-Android.apk` on each release, signed
   with the repository's secrets (`ANDROID_KEYSTORE_BASE64` etc., key made 2026-11-27, kept by the
   owner) – without them it puts nothing there. Another key cannot update an installed app.
+- System bars (2026-11-28): edge-to-edge, their room in the page's colour – the document-start
+  script posts `theme-color` (and its changes) as `{themeColor}`, `MainActivity.paint` sets the
+  root's background and light/dark bar icons; the start screen's grid reaches under them. Contrast
+  scrims off (`is…BarContrastEnforced = false`).
 - The iPad app is in no release (2026-11-27): iPadOS installs no `.ipa` from a download – only
   TestFlight, the App Store, ad hoc with registered devices, or Xcode; each needs the Apple
   developer account set up first.
