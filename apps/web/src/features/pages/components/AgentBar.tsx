@@ -98,6 +98,8 @@ export interface AgentBarProps {
   askedAt?: string | null;
   /** The microphone's button and, while one speaks, the voice bar in the field's place. */
   voice?: { button: ReactNode; bar: ReactNode | null };
+  /** What stands over the bar, centred with it (the page's drawing tools). */
+  above?: ReactNode;
 }
 
 export function AgentBar({
@@ -114,6 +116,7 @@ export function AgentBar({
   asked: askedBefore = null,
   askedAt = null,
   voice,
+  above,
 }: AgentBarProps) {
   const queryClient = useQueryClient();
   const column = useColumn(frame);
@@ -251,9 +254,10 @@ export function AgentBar({
   if (!column) return null;
   return (
     <div
-      className="pointer-events-none fixed bottom-4 z-(--z-chrome) flex -translate-x-1/2 justify-center"
+      className="pointer-events-none fixed bottom-4 z-(--z-chrome) flex -translate-x-1/2 flex-col items-center gap-2"
       style={{ left: column.left, width: Math.max(0, column.width - 32) }}
     >
+      {above}
       {voice?.bar ?? (
         <section
           aria-label="Agent"

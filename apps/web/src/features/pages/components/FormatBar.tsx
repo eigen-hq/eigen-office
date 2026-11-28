@@ -65,7 +65,7 @@ export function FormatBar() {
   useLayoutEffect(() => {
     const element = bar.current;
     if (!element || !at) return;
-    const half = element.offsetWidth / 2 + EDGE;
+    const half = Math.min(element.offsetWidth / 2 + EDGE, window.innerWidth / 2);
     element.style.left = `${Math.min(Math.max(at.left, half), window.innerWidth - half)}px`;
   }, [at]);
 
@@ -74,8 +74,14 @@ export function FormatBar() {
     <div
       ref={bar}
       data-popover-panel=""
-      className="glass-elevated fixed z-(--z-raised) rounded-panel"
-      style={{ left: at.left, top: at.top, transform: 'translate(-50%, -100%)' }}
+      className="page-format-bar glass-elevated fixed z-(--z-raised) rounded-panel"
+      style={{
+        left: at.left,
+        top: at.top,
+        transform: 'translate(-50%, -100%)',
+        // A phone narrower than the bar: it scrolls sideways, nothing sticks out.
+        maxWidth: `calc(100vw - ${2 * EDGE}px)`,
+      }}
     >
       <RichFormatToolbar
         chat

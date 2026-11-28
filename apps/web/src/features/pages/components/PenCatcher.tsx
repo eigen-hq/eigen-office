@@ -19,7 +19,7 @@ import {
   type InkPoint,
 } from '../lib/ink';
 import { $createRawBlockNode, $isRawBlockNode } from '../lib/nodes';
-import { penState, setPen, type PenStart } from '../lib/pen';
+import { penState, setPen, toolFor, type PenStart } from '../lib/pen';
 
 /*
  * The Pencil writes anywhere on a page (as in Apple's Notes): put down where no drawing is, it
@@ -57,7 +57,7 @@ const isStylus = (event: TouchEvent) =>
 
 /** What a pen's touch must leave to the page: tools, fields, a drawing being edited. */
 const OWN =
-  '.page-ink-editing, .page-ink-rail, button, input, textarea, select, [role="button"], [role="menu"]';
+  '.page-ink-editing, .page-palette, button, input, textarea, select, [role="button"], [role="menu"]';
 
 function scrollerOf(element: HTMLElement): HTMLElement {
   for (let at = element.parentElement; at; at = at.parentElement) {
@@ -260,11 +260,17 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
             return pressure > 0 ? [ux, uy, pressure] : [ux, uy];
           };
           start = { key, pointerId: id, points: seen.map(toUnits), done };
-          setPen({ start, at: key });
+          setPen({ start });
         };
 
         const begin = () => {
           begun = true;
+          // The eraser and the lasso take what is drawn – where nothing is, they make nothing.
+          const use = (event.buttons & 32) !== 0 ? 'eraser' : toolFor('pen');
+          if (use !== 'pen' && use !== 'marker') {
+            stop();
+            return;
+          }
           const plan = planFor(editor, root, down.y);
           const go = () => {
             // Cancelled while Bearbeiten was coming: nothing is put on the page.

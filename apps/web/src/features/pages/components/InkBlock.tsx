@@ -1,34 +1,8 @@
-import type { AccentColor } from '@slider/shared';
-import {
-  $createParagraphNode,
-  $createTextNode,
-  $getNodeByKey,
-  ElementNode,
-  type LexicalNode,
-  type NodeKey,
-} from 'lexical';
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { accentColor, ACCENT_COLOR_NAMES } from '@/lib/accent';
+import { $getNodeByKey, type NodeKey } from 'lexical';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { accentColor } from '@/lib/accent';
 import { isTextTarget } from '@/lib/dom';
-import {
-  cn,
-  ColorSwatches,
-  IconButton,
-  SegmentedControl,
-  Toolbar,
-  ToolbarDivider,
-  type IconName,
-} from '@/ui';
+import { cn } from '@/ui';
 import {
   addStrokes,
   boundsOf,
@@ -54,17 +28,15 @@ import { $isRawBlockNode } from '../lib/nodes';
 import {
   claimPenStart,
   inkToolOf,
+  NOTHING_HELD,
   penState,
   setPen,
-  SIZES,
+  toolFor,
   usePen,
   type EraserMode,
   type PenStart,
-  type PenTool,
 } from '../lib/pen';
-import { readInkNow, readStrokesNow, useInkRecognizer } from '../lib/ink-read';
 import { recognize } from '../lib/shapes';
-import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 
 /*
@@ -78,17 +50,6 @@ import { useBlockPick } from './useBlockPick';
  * below makes it taller or shorter.
  */
 
-const TOOLS: { tool: PenTool; icon: IconName; label: string }[] = [
-  { tool: 'pen', icon: 'gesture', label: 'Stift' },
-  { tool: 'marker', icon: 'marker', label: 'Marker' },
-  { tool: 'lasso', icon: 'highlightAlt', label: 'Lasso' },
-  { tool: 'eraser', icon: 'eraser', label: 'Radierer' },
-];
-const COLORS: AccentColor[] = ['red', 'blue', 'green', 'violet', 'yellow'];
-const ERASER_MODES = [
-  { value: 'stroke', label: 'Ganze Striche' },
-  { value: 'point', label: 'Genau' },
-] as const satisfies readonly { value: EraserMode; label: string }[];
 /** Room the eraser wipes around the pointer, in the drawing's units. */
 const ERASER: Record<EraserMode, number> = { stroke: 10, point: 9 };
 /** Points closer than this (units) to the last are left out – smooth lines, short files. */
@@ -177,11 +138,9 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const ink = useMemo(() => parseInk(text), [text]);
   const [tall, setTall] = useState<number | null>(null);
   const [wiped, setWiped] = useState<ReadonlyMap<number, InkStroke[]> | null>(null);
-  const [chosen, setSelection] = useState<ReadonlySet<string>>(NONE);
   const [loop, setLoop] = useState<InkPoint[] | null>(null);
   const [moved, setMoved] = useState<[number, number] | null>(null);
   const surface = useRef<SVGSVGElement>(null);
-  const own = useRef<HTMLDivElement>(null);
   const live = useRef<SVGPathElement>(null);
   const hover = useRef<SVGCircleElement>(null);
   const action = useRef<Action | null>(null);
@@ -191,9 +150,10 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const tool = pen.tool;
   const inkTool = inkToolOf(tool);
   const { color, size } = pen[inkTool];
-  const active = editable && (pen.at === nodeKey || picked);
-  // Another tool, or another drawing: nothing stays picked by the lasso.
-  const selection = tool === 'lasso' && pen.at === nodeKey && editable ? chosen : NONE;
+  // What the lasso holds here (another tool: nothing – `setPen` lets go).
+  const selection = (editable && pen.held.get(nodeKey)) || NONE;
+  const setSelection = (keys: ReadonlySet<string>) =>
+    setPen({ held: keys.size > 0 ? new Map([[nodeKey, keys]]) : NOTHING_HELD });
 
   /** The pointer in the drawing's units, with how hard a pen pressed. */
   const pointOf = (event: {
@@ -260,12 +220,6 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       paint(live.current, null);
     }
   }, [ink]);
-
-  // A drawing new on the page (empty) is the one drawn in: its tools show.
-  useEffect(() => {
-    if (editable && ink.strokes.length === 0 && penState().at === null) setPen({ at: nodeKey });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it comes
-  }, []);
 
   // The Pencil draws, a finger scrolls: a stylus's touch is kept from scrolling the page and from
   // Scribble (iPad's Safari would take a pen's stroke down the page as a scroll and cancel it).
@@ -371,7 +325,6 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     if (!editable || pen.start?.key !== nodeKey) return;
     const start: PenStart | null = claimPenStart(nodeKey);
     if (!start || start.points.length === 0) return;
-    setPen({ at: nodeKey });
     startDraw(start.pointerId, start.points);
     const now = action.current as Extract<Action, { kind: 'draw' }>;
     if (start.done) {
@@ -434,39 +387,27 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     y >= heldBox[1] - 12 &&
     y <= heldBox[3] + 12;
 
-  const recolor = (next: InkColor) => {
-    const changes = new Map<string, InkStroke[]>();
-    for (const entry of held) changes.set(entry.key, [{ ...entry.stroke, color: next }]);
-    rewrite(changes);
-    setSelection(new Set(held.map((entry) => keyOf({ ...entry.stroke, color: next }))));
-  };
-
-  const deleteHeld = () => {
-    rewrite(new Map(held.map((entry) => [entry.key, []])));
-    setSelection(NONE);
-  };
-
   // ── Pointer ─────────────────────────────────────────────────────────
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
-    // A finger scrolls; only the main button (or a pen's eraser end) draws.
-    if (!editable || event.pointerType === 'touch' || (event.button !== 0 && event.button !== 5))
-      return;
+    // A finger scrolls, a mouse with „Auswählen“ picks the drawing; only the main button (or a
+    // pen's eraser end) draws.
+    const use = toolFor(event.pointerType);
+    if (!editable || !use || (event.button !== 0 && event.button !== 5)) return;
     const point = pointOf(event);
     if (!point || action.current) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    if (pen.at !== nodeKey) setPen({ at: nodeKey });
     if (hover.current) hover.current.style.opacity = '0';
     // The Pencil's other end, or a pen's eraser button, wipes.
-    if (tool === 'eraser' || (event.buttons & 32) !== 0) {
+    if (use === 'eraser' || (event.buttons & 32) !== 0) {
       const now: Action = { kind: 'wipe', id: event.pointerId, last: point, changes: new Map() };
       action.current = now;
       wipeAt(now, point);
       return;
     }
-    if (tool === 'lasso') {
+    if (use === 'lasso') {
       if (selection.size > 0 && insideHeld(point)) {
         action.current = { kind: 'move', id: event.pointerId, from: point, by: [0, 0] };
         setMoved([0, 0]);
@@ -605,96 +546,6 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     return () => window.removeEventListener('touchmove', still);
   }, [editable]);
 
-  // ── Tools ───────────────────────────────────────────────────────────
-
-  const pickTool = (next: PenTool) => setPen({ tool: next, at: nodeKey });
-  const pickColor = (next: InkColor) => {
-    if (tool === 'lasso' && held.length > 0) {
-      recolor(next);
-      return;
-    }
-    setPen((now) => {
-      const forTool = inkToolOf(now.tool);
-      return {
-        [forTool]: { ...now[forTool], color: next },
-        tool: now.tool === 'eraser' || now.tool === 'lasso' ? forTool : now.tool,
-      };
-    });
-  };
-  const pickSize = (next: number) =>
-    setPen((now) => ({ [inkToolOf(now.tool)]: { ...now[inkToolOf(now.tool)], size: next } }));
-
-  // ── What the handwriting says: copied, or the drawing turned into its text (as Notes does).
-
-  const host = usePageHost();
-  const [reading, setReading] = useState(false);
-  const readable = useInkRecognizer();
-  const hasInk = ink.strokes.length > 0;
-  /** The words, line by line – `null` (told) when there are none or they could not be read. */
-  /** The lasso's strokes, or the drawing whole. */
-  const words = async (): Promise<string | null> => {
-    setReading(true);
-    const said = await (
-      held.length > 0 ? readStrokesNow(editor, held) : readInkNow(editor, nodeKey)
-    ).finally(() => setReading(false));
-    if (said === null) host.notify('Die Handschrift ließ sich nicht lesen.', 'danger');
-    else if (!said.trim())
-      host.notify(
-        held.length > 0
-          ? 'In der Auswahl steht kein Text.'
-          : 'In dieser Zeichnung steht kein Text.',
-      );
-    return said?.trim() ? said.trim() : null;
-  };
-  const copyText = () => {
-    // Asked while the click still counts (Safari): the text follows once read.
-    const read = words();
-    const blob = read.then((said) => {
-      if (said === null) throw new Error('Nothing to copy');
-      return new Blob([said], { type: 'text/plain' });
-    });
-    navigator.clipboard
-      .write([new ClipboardItem({ 'text/plain': blob })])
-      .then(() => host.notify('Text kopiert'))
-      .catch(async () => {
-        const said = await read;
-        if (said === null) return;
-        await navigator.clipboard.writeText(said);
-        host.notify('Text kopiert');
-      })
-      .catch(() => host.notify('Der Text ließ sich nicht kopieren.', 'danger'));
-  };
-  /**
-   * The words as lines of text under the drawing, their strokes gone: the lasso's, or all but the
-   * forms drawn true (boxes, arrows stay). Nothing left, the drawing goes.
-   */
-  const toText = async () => {
-    const chosen = new Set(held.map((entry) => entry.key));
-    const said = await words();
-    if (said === null) return;
-    editor.update(() => {
-      const node = $getNodeByKey(nodeKey);
-      if (!$isRawBlockNode(node)) return;
-      const now = node.getText();
-      const strokes = parseInk(now).strokes;
-      const gone = new Map<number, readonly InkStroke[]>();
-      strokes.forEach((entry, index) => {
-        if (chosen.size > 0 ? chosen.has(entry.key) : !entry.stroke.exact) gone.set(index, []);
-      });
-      let at: LexicalNode = node;
-      for (const line of said.split('\n').filter((each) => each.trim())) {
-        const paragraph = $createParagraphNode().append($createTextNode(line.trim()));
-        at.insertAfter(paragraph);
-        at = paragraph;
-      }
-      if (at !== node && at instanceof ElementNode) at.selectEnd();
-      if (gone.size === strokes.length) node.remove();
-      else node.setText(replaceStrokes(now, gone));
-    });
-    setSelection(NONE);
-    setPen({ at: null });
-  };
-
   // ── The grip below: dragged, the drawing is as tall as it is pulled (not shorter than its ink).
 
   const grip = useRef<{ id: number; y: number; from: number } | null>(null);
@@ -808,123 +659,15 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   if (!editable) return ink.strokes.length > 0 ? <div className="page-ink">{drawn}</div> : null;
 
-  const sizes = SIZES[inkTool];
-
   return (
     <div
-      ref={own}
-      className={cn(
-        'page-ink page-ink-editing',
-        active && 'page-ink-active',
-        picked && 'page-picked',
-      )}
+      className={cn('page-ink page-ink-editing', picked && 'page-picked')}
       contentEditable={false}
+      // „Auswählen“: a click picks the drawing whole – ⌫ deletes it, as a picture.
+      onClick={(event) => {
+        if (penState().tool === 'select') pick(event);
+      }}
     >
-      {active && (
-        <InkRail anchor={own}>
-          <div className="page-ink-bar">
-            <Toolbar label="Zeichnen" tone="elevated" className="page-ink-tools">
-              {TOOLS.map((option) => (
-                <IconButton
-                  key={option.tool}
-                  size="sm"
-                  icon={option.icon}
-                  label={option.label}
-                  active={tool === option.tool}
-                  onClick={() => pickTool(option.tool)}
-                />
-              ))}
-              <ToolbarDivider />
-              <button
-                type="button"
-                aria-label="Farbe Text"
-                title="Farbe Text"
-                aria-pressed={tool !== 'eraser' && color === 'text'}
-                onClick={() => pickColor('text')}
-                className="flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover"
-              >
-                <span
-                  className={cn(
-                    'size-4 rounded-full bg-fg inset-ring inset-ring-surface-4',
-                    tool !== 'eraser' &&
-                      color === 'text' &&
-                      'ring-2 ring-fg ring-offset-2 ring-offset-placeholder',
-                  )}
-                />
-              </button>
-              <ColorSwatches
-                variant="dot"
-                label="Farben"
-                colors={COLORS}
-                value={tool === 'eraser' || color === 'text' ? null : color}
-                swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
-                onChange={pickColor}
-                className="gap-1"
-              />
-              <ToolbarDivider />
-              {tool === 'eraser' ? (
-                <SegmentedControl
-                  size="xs"
-                  label="Radieren"
-                  segments={ERASER_MODES}
-                  value={pen.eraser}
-                  onChange={(next) => setPen({ eraser: next })}
-                />
-              ) : tool === 'lasso' ? (
-                <IconButton
-                  size="sm"
-                  icon="delete"
-                  label="Auswahl löschen"
-                  disabled={held.length === 0}
-                  onClick={deleteHeld}
-                />
-              ) : (
-                sizes.map((each, n) => (
-                  <button
-                    key={each}
-                    type="button"
-                    aria-label={['Fein', 'Mittel', 'Breit'][n]}
-                    title={['Fein', 'Mittel', 'Breit'][n]}
-                    aria-pressed={size === each}
-                    onClick={() => pickSize(each)}
-                    className={cn(
-                      'flex size-7 items-center justify-center rounded-full transition-colors hover:bg-hover',
-                      size === each && 'bg-selected',
-                    )}
-                  >
-                    <span
-                      className="rounded-full bg-fg"
-                      style={{ width: 4 + n * 3, height: 4 + n * 3 }}
-                    />
-                  </button>
-                ))
-              )}
-              <ToolbarDivider />
-              {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
-              {readable && (
-                <>
-                  <IconButton
-                    size="sm"
-                    icon="contentCopy"
-                    label="Als Text kopieren"
-                    disabled={!hasInk || reading}
-                    onClick={copyText}
-                  />
-                  <IconButton
-                    size="sm"
-                    icon="textFields"
-                    label="In Text umwandeln"
-                    disabled={!hasInk || reading}
-                    onClick={() => void toText()}
-                  />
-                </>
-              )}
-              {/* The drawing whole, picked – ⌫ deletes it, as a picture. */}
-              <IconButton size="sm" icon="cursorBox" label="Zeichnung auswählen" onClick={pick} />
-            </Toolbar>
-          </div>
-        </InkRail>
-      )}
       {drawn}
       <div
         className="page-ink-grip"
@@ -941,71 +684,5 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
         }}
       />
     </div>
-  );
-}
-
-/**
- * Where a drawing's tools hang: a box over the drawing in the page's frame, outside the scaled
- * sheet (`usePageScale`) – there they keep their own size and stick under the top as the drawing
- * is scrolled through (sticky does not work inside a transform).
- */
-function InkRail({
-  anchor,
-  children,
-}: {
-  anchor: RefObject<HTMLElement | null>;
-  children: ReactNode;
-}) {
-  const [place, setPlace] = useState<{
-    layer: HTMLElement;
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  } | null>(null);
-  useLayoutEffect(() => {
-    const element = anchor.current;
-    const layer = element?.closest<HTMLElement>('.page-frame');
-    if (!element || !layer) return;
-    const measure = () => {
-      const at = element.getBoundingClientRect();
-      const base = layer.getBoundingClientRect();
-      const next = {
-        layer,
-        top: at.top - base.top,
-        left: at.left - base.left,
-        width: at.width,
-        height: at.height,
-      };
-      setPlace((now) =>
-        now &&
-        now.top === next.top &&
-        now.left === next.left &&
-        now.width === next.width &&
-        now.height === next.height
-          ? now
-          : next,
-      );
-    };
-    measure();
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    });
-    observer.observe(element);
-    observer.observe(layer);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [anchor]);
-  if (!place) return null;
-  const { layer, ...box } = place;
-  return createPortal(
-    <div className="page-ink-rail" style={box}>
-      {children}
-    </div>,
-    layer,
   );
 }

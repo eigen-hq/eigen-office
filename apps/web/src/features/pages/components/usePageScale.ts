@@ -33,7 +33,7 @@ function tallOf(page: HTMLElement): number {
 }
 
 /** What a touch on the page's own tools is left to. */
-const TOOLS = '.page-ink-rail, .page-palette, button, input, textarea, select, [role="menu"]';
+const TOOLS = '.page-palette, button, input, textarea, select, [role="menu"]';
 
 const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).touchType !== 'stylus';
 

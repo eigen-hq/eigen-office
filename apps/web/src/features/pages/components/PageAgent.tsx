@@ -1,6 +1,6 @@
 import type { WriterOpened } from '@slider/shared';
 import type { LexicalEditor } from 'lexical';
-import { use, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { use, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { VoiceBarView, VoiceContext } from '@/features/viewer';
 import { DocumentVoiceProvider, useWriterVoice, type DocumentVoiceLook } from '@/features/writer';
@@ -24,9 +24,11 @@ export interface PageAgentProps {
   sync: RefObject<PageSync | null>;
   document: WriterOpened['document'];
   frame: RefObject<HTMLElement | null>;
+  /** Over the bar: the page's drawing tools. */
+  tools?: ReactNode;
 }
 
-export function PageAgent({ editor, sync, document: file, frame }: PageAgentProps) {
+export function PageAgent({ editor, sync, document: file, frame, tools }: PageAgentProps) {
   // Arrived with an ask to show (the side bar's „Agenten“) – again on the page already open: kept
   // with the arrival's key, then taken out of the history (a reload asks nothing again).
   const location = useLocation();
@@ -74,7 +76,14 @@ export function PageAgent({ editor, sync, document: file, frame }: PageAgentProp
         if (item.paragraphId) look.show(item.paragraphId);
       }}
     >
-      <Bar editor={editor} sync={sync} document={file} frame={frame} arrival={arrival} />
+      <Bar
+        editor={editor}
+        sync={sync}
+        document={file}
+        frame={frame}
+        arrival={arrival}
+        tools={tools}
+      />
     </DocumentVoiceProvider>
   );
 }
@@ -85,6 +94,7 @@ function Bar({
   document: file,
   frame,
   arrival,
+  tools,
 }: PageAgentProps & { arrival: (PageAgentArrival & { key: string }) | null }) {
   const host = usePageHost();
   // Inside `DocumentVoiceProvider`, always there.
@@ -112,6 +122,7 @@ function Bar({
       asked={arrival?.asked ?? null}
       askedAt={arrival?.key ?? null}
       frame={frame}
+      above={tools}
       flush={() => sync.current?.flush()}
       anchor={() => {
         const page = sync.current;

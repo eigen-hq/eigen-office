@@ -690,10 +690,6 @@ a.page-diagram-embed:hover {
     border-color 0.15s,
     background-color 0.15s;
 }
-.page-ink-active {
-  border-color: var(--color-hairline-strong);
-  background: var(--color-canvas);
-}
 .page-ink-editing .page-ink-surface {
   /* A finger scrolls the page; the pen and the mouse draw. */
   touch-action: pan-y pinch-zoom;
@@ -704,33 +700,20 @@ a.page-diagram-embed:hover {
 .page-ink-editing .page-ink-eraser {
   cursor: cell;
 }
-.page-ink-editing .page-ink-lasso {
+.page-ink-editing .page-ink-lasso,
+.page-ink-editing .page-ink-select {
   cursor: default;
 }
-/* The tools float just above the drawing drawn in (as Apple's palette) – no room taken, nothing
-   jumps, the sheet free to draw on – and stay in sight while it is scrolled through. They hang
-   in a box over the drawing outside the scaled sheet (`InkRail`): their own size, sticky. */
-.page-ink-rail {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
+/* The drawing tools (`InkPalette`): one row over the agent bar; narrower than they are, they
+   scroll sideways – never cut, never two rows. */
+.page-palette,
+.page-format-bar {
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.page-ink-bar {
-  position: sticky;
-  /* Its tools (40px high) hang above it: stuck, they stand 6px under the top. */
-  top: 46px;
-  z-index: 2;
-  height: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  overflow: visible;
-}
-.page-ink-tools {
-  flex-wrap: wrap;
-  max-width: 100%;
-  pointer-events: auto;
-  transform: translateY(calc(-100% - 6px));
+.page-palette::-webkit-scrollbar,
+.page-format-bar::-webkit-scrollbar {
+  display: none;
 }
 .page-ink-live {
   pointer-events: none;

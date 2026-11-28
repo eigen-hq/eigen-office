@@ -3,12 +3,12 @@ import { useSyncExternalStore } from 'react';
 import type { InkColor, InkPoint, InkTool } from './ink';
 
 /*
- * The pen in hand, the same for every drawing on every page (as Apple's tool picker): the tool,
- * each tool's colour and size, how the eraser wipes – and the drawing it is at (its palette shows
- * while one is). Kept for the tab; a new drawing starts with the pen last picked.
+ * The pen in hand, the same for every page (as Apple's tool picker; the palette in Bearbeiten,
+ * `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
+ * holds. Kept for the tab. „Auswählen“ is the mouse's text tool – the Pencil draws with the pen then.
  */
 
-export type PenTool = InkTool | 'eraser' | 'lasso';
+export type PenTool = 'select' | InkTool | 'eraser' | 'lasso';
 export type EraserMode = 'stroke' | 'point';
 
 export interface PenState {
@@ -16,8 +16,8 @@ export interface PenState {
   eraser: EraserMode;
   pen: { color: InkColor; size: number };
   marker: { color: InkColor; size: number };
-  /** The drawing drawn in last, its palette shown; `null`: none. */
-  at: NodeKey | null;
+  /** What the lasso holds: each drawing's strokes (their keys, `InkEntry.key`). */
+  held: ReadonlyMap<NodeKey, ReadonlySet<string>>;
   /** A stroke the Pencil began outside any drawing, for the drawing made for it to go on with. */
   start: PenStart | null;
 }
@@ -39,22 +39,27 @@ export const SIZES: Record<InkTool, readonly [number, number, number]> = {
   marker: [14, 24, 36],
 };
 
+export const NOTHING_HELD: ReadonlyMap<NodeKey, ReadonlySet<string>> = new Map();
+
 let state: PenState = {
-  tool: 'pen',
+  tool: 'select',
   eraser: 'stroke',
   pen: { color: 'text', size: SIZES.pen[1] },
   marker: { color: 'yellow', size: SIZES.marker[1] },
-  at: null,
+  held: NOTHING_HELD,
   start: null,
 };
 const listeners = new Set<() => void>();
 /** The tool in hand before this one – what the Pencil's double tap goes back to. */
-let before: PenTool = 'pen';
+let before: PenTool = 'select';
 
 export const penState = () => state;
 
 export function setPen(change: Partial<PenState> | ((now: PenState) => Partial<PenState>)) {
-  const next = { ...state, ...(typeof change === 'function' ? change(state) : change) };
+  const patch = typeof change === 'function' ? change(state) : change;
+  const next = { ...state, ...patch };
+  // Another tool: the lasso lets go.
+  if (next.tool !== state.tool && !('held' in patch)) next.held = NOTHING_HELD;
   if (
     Object.keys(next).every((key) => next[key as keyof PenState] === state[key as keyof PenState])
   )
@@ -74,6 +79,20 @@ export const usePen = (): PenState => useSyncExternalStore(subscribe, penState, 
 /** The tool that lays ink down – the pen unless the marker is in hand. */
 export const inkToolOf = (tool: PenTool): InkTool => (tool === 'marker' ? 'marker' : 'pen');
 
+/**
+ * What a pointer does with the tool in hand: the Pencil always draws (the pen while „Auswählen“
+ * is the mouse's), a mouse draws only with a drawing tool, a finger never (it scrolls).
+ */
+export function toolFor(pointerType: string, tool: PenTool = state.tool): PenTool | null {
+  if (pointerType === 'touch') return null;
+  if (tool === 'select') return pointerType === 'pen' ? 'pen' : null;
+  return tool;
+}
+
+/** Strokes the lasso holds in a drawing. */
+export const heldIn = (key: NodeKey): ReadonlySet<string> => state.held.get(key) ?? EMPTY;
+const EMPTY: ReadonlySet<string> = new Set();
+
 /** The stroke begun outside, taken by the drawing it was meant for (once). */
 export function claimPenStart(key: NodeKey): PenStart | null {
   const start = state.start;
@@ -89,7 +108,9 @@ export function claimPenStart(key: NodeKey): PenStart | null {
  */
 export function pencilTap(action: string) {
   if (action === 'eraser')
-    setPen({ tool: state.tool === 'eraser' ? (before === 'eraser' ? 'pen' : before) : 'eraser' });
+    setPen({
+      tool: state.tool === 'eraser' ? (before === 'eraser' ? 'select' : before) : 'eraser',
+    });
   else if (action === 'previous') setPen({ tool: before });
 }
 

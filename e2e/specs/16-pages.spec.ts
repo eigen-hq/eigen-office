@@ -298,13 +298,45 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.press('Enter');
   const sheet = page.locator('svg.page-ink-surface');
   const sheetBox = (await sheet.boundingBox())!;
-  await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
-  await page.mouse.down();
-  for (let step = 1; step <= 10; step += 1) {
-    await page.mouse.move(sheetBox.x + 40 + step * 20, sheetBox.y + 80 + (step % 2) * 30);
-  }
-  await page.mouse.up();
+  // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
+  // draws once „Stift“ is picked.
+  const tools = page.getByRole('toolbar', { name: 'Zeichnen' });
+  await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await tools.getByRole('button', { name: 'Stift' }).click();
+  const drag = async (x: number, y: number, points: [number, number][]) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const [dx, dy] of points) await page.mouse.move(x + dx, y + dy);
+    await page.mouse.up();
+  };
+  const zigzag = Array.from(
+    { length: 10 },
+    (_, n) => [(n + 1) * 20, ((n + 1) % 2) * 16] as [number, number],
+  );
+  await drag(sheetBox.x + 40, sheetBox.y + 80, zigzag);
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
+  await drag(sheetBox.x + 40, sheetBox.y + 140, zigzag);
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(2);
+  await tools.getByRole('button', { name: 'Lasso' }).click();
+  await drag(sheetBox.x + 20, sheetBox.y + 125, [
+    [260, 0],
+    [260, 50],
+    [0, 50],
+    [0, 0],
+  ]);
+  await expect(sheet.locator('.page-ink-held')).toHaveCount(1);
+  await tools.getByRole('button', { name: 'Löschen' }).click();
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  // The eraser where no drawing is makes nothing – no stroke, no drawing.
+  await tools.getByRole('button', { name: 'Radierer' }).click();
+  await drag(sheetBox.x + 40, sheetBox.y + sheetBox.height + 24, zigzag);
+  await expect(page.locator('svg.page-ink-surface')).toHaveCount(1);
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  await tools.getByRole('button', { name: 'Auswählen' }).click();
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
   await page

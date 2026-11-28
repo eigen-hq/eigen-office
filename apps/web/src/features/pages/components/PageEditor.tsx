@@ -29,6 +29,7 @@ import { PageAgent } from './PageAgent';
 import { DiagramPlugin } from './DiagramBlock';
 import { FormatBar } from './FormatBar';
 import { InAppLinks } from './InAppLinks';
+import { InkPalette } from './InkPalette';
 import { InkReader } from './InkReader';
 import { usePageHost } from './PageHost';
 import { PenCatcher } from './PenCatcher';
@@ -232,10 +233,10 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
 
   const canAsk = opened.document.permissions.canEdit;
   return (
-    // Bearbeiten: room under the last line for the agent bar floating over it.
+    // Bearbeiten: room under the last line for the drawing tools and the agent bar floating over it.
     <div
       ref={frame}
-      className={editing && canAsk ? 'page-frame pb-32' : 'page-frame'}
+      className={editing && canAsk ? 'page-frame pb-44' : 'page-frame'}
       data-editing={editing || undefined}
     >
       <div ref={pan} className="page-pan">
@@ -275,7 +276,13 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       {editing && <FormatBar />}
       {editing && <WebLinkBar />}
       {editing && canAsk && (
-        <PageAgent editor={editor} sync={sync} document={opened.document} frame={frame} />
+        <PageAgent
+          editor={editor}
+          sync={sync}
+          document={opened.document}
+          frame={frame}
+          tools={<InkPalette />}
+        />
       )}
     </div>
   );
