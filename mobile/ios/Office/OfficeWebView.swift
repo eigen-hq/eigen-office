@@ -67,7 +67,7 @@ struct OfficeWebView: UIViewRepresentable {
 
   /// Signed out: the status bar follows the system again.
   static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
-    coordinator.window?.overrideUserInterfaceStyle = .unspecified
+    coordinator.release()
   }
 
   final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate,
@@ -78,9 +78,9 @@ struct OfficeWebView: UIViewRepresentable {
     private let reader: HandwritingReader = VisionReader()
     private var watching: NSKeyValueObservation?
     private var colorWatch: NSKeyValueObservation?
-    private var systemWatch: UITraitChangeRegistration?
+    private var systemWatch: (scene: UIWindowScene, registration: UITraitChangeRegistration)?
     /// The window whose status bar follows the page.
-    private(set) weak var window: UIWindow?
+    private weak var window: UIWindow?
     private var downloads: [WKDownload: URL] = [:]
     private let origin: URL
     private weak var view: WKWebView?
@@ -123,15 +123,23 @@ struct OfficeWebView: UIViewRepresentable {
       self.window = window
       view.overrideUserInterfaceStyle = scene.traitCollection.userInterfaceStyle
       if systemWatch == nil {
-        systemWatch = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+        let registration = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
           [weak view] (scene: UIWindowScene, _) in
           view?.overrideUserInterfaceStyle = scene.traitCollection.userInterfaceStyle
         }
+        systemWatch = (scene, registration)
       }
       var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
       color.getRed(&red, green: &green, blue: &blue, alpha: nil)
       let light = 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.5
       window.overrideUserInterfaceStyle = light ? .light : .dark
+    }
+
+    /// Signed out: the status bar follows the system again, the scene is no longer watched.
+    @MainActor func release() {
+      window?.overrideUserInterfaceStyle = .unspecified
+      if let (scene, registration) = systemWatch { scene.unregisterForTraitChanges(registration) }
+      systemWatch = nil
     }
 
     // MARK: Handwriting

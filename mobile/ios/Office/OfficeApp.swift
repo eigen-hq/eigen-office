@@ -73,18 +73,34 @@ struct StartView: View {
   }
 
   var body: some View {
+    // Short (an iPhone on its side, the keyboard up): it scrolls rather than cut off the form.
+    GeometryReader { room in
+      ScrollView {
+        column
+          .frame(maxWidth: .infinity, minHeight: room.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background { DotGrid(dot: ink(0.14, 0.12)).background(canvas).ignoresSafeArea() }
+    #if DEBUG
+      .onAppear { if Probe.changeServer { choose(true) } }
+    #endif
+  }
+
+  private var column: some View {
     VStack(spacing: 24) {
-      HStack(spacing: 14) {
-        Image("CloudMark").resizable().scaledToFit().frame(width: 62, height: 55)
-        Text("Eigen Office").font(.system(size: 44, weight: .semibold)).tracking(-0.88)
-          .foregroundStyle(ink(0.9, 0.88))
+      // Narrow (an iPhone, Slide Over, ⅓ Split View): the title row shrinks as one.
+      ViewThatFits(in: .horizontal) {
+        title(1)
+        title(0.75)
+        title(0.55)
       }
       Text("Deine Präsentationen, Dateien und Seiten als App. Melde dich bei deinem Konto an.")
         .font(.system(size: 14))
         .lineSpacing(3)
         .multilineTextAlignment(.center)
         .foregroundStyle(ink(0.5, 0.46))
-        .frame(width: 360)
+        .frame(maxWidth: 360)
       VStack(spacing: 12) {
         if choosing { field }
         Button(action: go) {
@@ -105,22 +121,27 @@ struct StartView: View {
         }
         .font(.system(size: 13))
       }
-      .frame(width: 320)
+      .frame(maxWidth: 320)
       Text(session.message)
         .font(.system(size: 14))
         .multilineTextAlignment(.center)
         .foregroundStyle(ink(0.9, 0.88))
-        .frame(width: 320, alignment: .top)
+        .frame(maxWidth: 320, alignment: .top)
         .frame(minHeight: 20)
     }
     // A little above the middle, as the web app's login.
     .padding(.bottom, 96)
     .padding(24)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background { DotGrid(dot: ink(0.14, 0.12)).background(canvas).ignoresSafeArea() }
-    #if DEBUG
-      .onAppear { if Probe.changeServer { choose(true) } }
-    #endif
+  }
+
+  /// Cloud's mark and „Eigen Office“, at `scale` of their size.
+  private func title(_ scale: CGFloat) -> some View {
+    HStack(spacing: 14 * scale) {
+      Image("CloudMark").resizable().scaledToFit().frame(width: 62 * scale, height: 55 * scale)
+      Text("Eigen Office").font(.system(size: 44 * scale, weight: .semibold)).tracking(-0.88 * scale)
+        .foregroundStyle(ink(0.9, 0.88))
+        .fixedSize()
+    }
   }
 
   private var field: some View {
