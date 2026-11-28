@@ -26,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -42,6 +43,9 @@ import kotlinx.coroutines.launch
 
 // Eigen Office on an Android tablet: the server's pages (`OfficeWebView`), signed in as the desktop
 // apps are (`Session`), with handwriting read on the device (`InkReading`).
+
+/** `--color-canvas` of the web app's light theme (`apps/web/src/styles/index.css`). */
+private val CANVAS_LIGHT = Color.rgb(0xf4, 0xf4, 0xf5)
 
 class MainActivity : Activity() {
   private val scope = MainScope()
@@ -63,6 +67,9 @@ class MainActivity : Activity() {
       WindowInsets.CONSUMED
     }
     setContentView(root)
+    // The bars' room is the page's (`paint`): no scrim of the system's over it.
+    window.isNavigationBarContrastEnforced = false
+    window.isStatusBarContrastEnforced = false
     if (Build.VERSION.SDK_INT >= 33) {
       onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
     }
@@ -94,8 +101,11 @@ class MainActivity : Activity() {
     changing = null
     root.removeAllViews()
     val account = session.signedIn
+    // Until the page says its colour: the canvas of the system's light or dark.
+    paint(if (night()) Color.BLACK else CANVAS_LIGHT)
     if (account != null) {
-      val shown = OfficeWebView(this, scope, account) { scope.launch { session.signOut(); show() } }
+      val shown = OfficeWebView(this, scope, account, { scope.launch { session.signOut(); show() } }) { paint(it) }
+      shown.view.setBackgroundColor(Color.TRANSPARENT)
       web = shown
       root.addView(shown.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
       shown.start()
@@ -126,11 +136,11 @@ class MainActivity : Activity() {
       TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
     }
     // The web app's tokens (`apps/web/src/styles/index.css`), dark and light.
-    val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val dark = night()
     val ink = { dim: Float, light: Float ->
       if (dark) Color.argb((dim * 255).toInt(), 255, 255, 255) else Color.argb((light * 255).toInt(), 0, 0, 0)
     }
-    val canvas = if (dark) Color.BLACK else Color.rgb(0xf4, 0xf4, 0xf5)
+    val canvas = if (dark) Color.BLACK else CANVAS_LIGHT
     val fg = ink(0.9f, 0.88f)
     val subtle = ink(0.5f, 0.46f)
     val weight = { w: Int -> Typeface.create(Typeface.DEFAULT, w, false) }
@@ -252,12 +262,27 @@ class MainActivity : Activity() {
     val go = { signIn(if (choosing) field.text.toString() else session.lastServer) }
     button.setOnClickListener { go() }
     field.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_GO).also { if (it) go() } }
+    // Under the system bars too: the root's padding is theirs.
+    root.background = LayerDrawable(arrayOf(ColorDrawable(canvas), dotGrid(dp(22), dp(1), ink(0.14f, 0.12f))))
     return FrameLayout(this).apply {
-      background = LayerDrawable(arrayOf(ColorDrawable(canvas), dotGrid(dp(22), dp(1), ink(0.14f, 0.12f))))
       // A little above the middle, as the web app's login.
       setPadding(dp(24), dp(24), dp(24), dp(24) + dp(96))
       addView(column, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
     }
+  }
+
+  private fun night() =
+    (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+  /**
+   * The system bars' room (the root's padding) in the page's colour, their icons dark on a light
+   * one – the page goes on under them, as in a browser's own app.
+   */
+  private fun paint(color: Int) {
+    root.background = ColorDrawable(color)
+    val light = Color.luminance(color) > 0.5f
+    val both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+    window.insetsController?.setSystemBarsAppearance(if (light) both else 0, both)
   }
 
   /** The web app's `dot-grid`: a dot in the middle of every `cell`, tiled. */

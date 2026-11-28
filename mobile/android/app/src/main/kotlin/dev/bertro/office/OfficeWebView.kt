@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -82,6 +83,17 @@ private const val INK_SCRIPT =
     window.sliderSaveBlob(link.href, link.download);
     return true;
   };
+  // The page's colour (`meta[name=theme-color]`, the canvas of its theme – lib/theme.ts): the app
+  // paints the system bars' room with it.
+  const watchColor = () => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const tell = () => native.postMessage(JSON.stringify({ themeColor: meta.content }));
+    tell();
+    new MutationObserver(tell).observe(meta, { attributes: true, attributeFilter: ['content'] });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchColor, { once: true });
+  else watchColor();
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (!saved(this)) click.call(this);
@@ -102,6 +114,8 @@ class OfficeWebView(
   private val scope: CoroutineScope,
   private val account: SignedIn,
   private val signedOut: () -> Unit,
+  /** The page's colour (its `theme-color`), each time it changes. */
+  private val painted: (Int) -> Unit = {},
 ) {
   private val origin: Uri = Uri.parse(account.server)
   private val originRule = account.server
@@ -157,6 +171,10 @@ class OfficeWebView(
 
   private fun answer(message: WebMessageCompat, reply: JavaScriptReplyProxy) {
     val body = runCatching { JSONObject(message.data ?: "") }.getOrNull() ?: return
+    if (body.has("themeColor")) {
+      runCatching { Color.parseColor(body.getString("themeColor")) }.onSuccess(painted)
+      return
+    }
     body.optJSONObject("save")?.let {
       // Decoding and writing a big file off the main thread (no „App antwortet nicht“).
       scope.launch(Dispatchers.IO) { save(it) }
