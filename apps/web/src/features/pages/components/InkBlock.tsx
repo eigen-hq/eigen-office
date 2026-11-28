@@ -1,7 +1,5 @@
 import { $getNodeByKey, type NodeKey } from 'lexical';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { accentColor } from '@/lib/accent';
-import { isTextTarget } from '@/lib/dom';
 import { cn } from '@/ui';
 import {
   addStrokes,
@@ -19,7 +17,6 @@ import {
   strokeLines,
   touches,
   wipePoints,
-  type InkColor,
   type InkPoint,
   type InkShape,
   type InkStroke,
@@ -33,10 +30,18 @@ import {
   setPen,
   toolFor,
   usePen,
-  type EraserMode,
   type PenStart,
 } from '../lib/pen';
 import { recognize } from '../lib/shapes';
+import {
+  colorOf,
+  ERASER,
+  HOLD_MS,
+  HOLD_SLACK,
+  MARKER_OPACITY,
+  paint,
+  STEP,
+} from '../lib/ink-paint';
 import { useBlockPick } from './useBlockPick';
 
 /*
@@ -50,18 +55,6 @@ import { useBlockPick } from './useBlockPick';
  * below makes it taller or shorter.
  */
 
-/** Room the eraser wipes around the pointer, in the drawing's units. */
-const ERASER: Record<EraserMode, number> = { stroke: 10, point: 9 };
-/** Points closer than this (units) to the last are left out – smooth lines, short files. */
-const STEP = 1.2;
-/** Held this long still at its end, a stroke becomes its form (Apple's own pause). */
-const HOLD_MS = 550;
-/** Moved less than this (units) the pen is held still. */
-const HOLD_SLACK = 3;
-
-/** The marker: see-through, the writing under it read through it. */
-const MARKER_OPACITY = 0.45;
-const colorOf = (color: InkColor) => (color === 'text' ? 'var(--color-fg)' : accentColor(color));
 const keyOf = (stroke: InkStroke) => strokeLines(stroke).join('\n');
 const NONE: ReadonlySet<string> = new Set();
 
@@ -81,7 +74,7 @@ type Action =
   | { kind: 'lasso'; id: number; loop: InkPoint[] }
   | { kind: 'move'; id: number; from: InkPoint; by: [number, number] };
 
-function StrokePath({
+export function StrokePath({
   shape,
   stroke,
   className,
@@ -106,30 +99,6 @@ function StrokePath({
   ) : (
     <path className={className} d={shape.d} fill={color} fillOpacity={opacity} />
   );
-}
-
-/** Paints a stroke into a path element as it is drawn – no React render on every move. */
-function paint(path: SVGPathElement | null, stroke: InkStroke | null, last = false) {
-  if (!path) return;
-  if (!stroke || stroke.points.length === 0) {
-    path.setAttribute('d', '');
-    return;
-  }
-  const shape = inkShape(stroke, last);
-  const color = colorOf(stroke.color);
-  const opacity = String(stroke.tool === 'marker' ? MARKER_OPACITY : 1);
-  path.setAttribute('d', shape.d);
-  if (shape.line) {
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', color);
-    path.setAttribute('stroke-width', String(stroke.width));
-    path.setAttribute('stroke-opacity', opacity);
-    path.removeAttribute('fill-opacity');
-  } else {
-    path.setAttribute('fill', color);
-    path.setAttribute('fill-opacity', opacity);
-    path.removeAttribute('stroke');
-  }
 }
 
 export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
@@ -237,25 +206,6 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       element.removeEventListener('touchmove', hold);
     };
   }, [editable]);
-
-  // ⌫ deletes what the lasso holds, Esc lets it go.
-  useEffect(() => {
-    if (selection.size === 0) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (isTextTarget(event.target)) return;
-      if (event.key === 'Backspace' || event.key === 'Delete') {
-        event.preventDefault();
-        event.stopPropagation();
-        rewrite(new Map([...selection].map((key) => [key, []])));
-        setSelection(NONE);
-      } else if (event.key === 'Escape') {
-        event.stopPropagation();
-        setSelection(NONE);
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  });
 
   // ── Drawing ─────────────────────────────────────────────────────────
 

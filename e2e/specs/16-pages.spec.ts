@@ -291,13 +291,13 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Neue Seite');
   await page.getByRole('textbox', { name: 'Titel' }).fill('Einkauf');
   await page.getByRole('textbox', { name: 'Titel' }).press('Enter');
-  // Drawn by hand („/Zeichnung“): a stroke with the pointer is a stroke on the page, kept.
-  await page.keyboard.type('/');
-  await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
-  await page.keyboard.type('Zeichnung');
+  // Ink over the text: drawn on the words, it stays on them – the text does not move for it.
+  await page.keyboard.type('Milch und Brot');
   await page.keyboard.press('Enter');
-  const sheet = page.locator('svg.page-ink-surface');
-  const sheetBox = (await sheet.boundingBox())!;
+  await page.keyboard.type('Ende der Liste');
+  const milk = page.locator('.page-body .page-p', { hasText: 'Milch und Brot' });
+  const end = page.locator('.page-body .page-p', { hasText: 'Ende der Liste' });
+  const at = (await milk.boundingBox())!;
   // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
   // draws once „Stift“ is picked.
   const tools = page.getByRole('toolbar', { name: 'Zeichnen' });
@@ -312,33 +312,72 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
     for (const [dx, dy] of points) await page.mouse.move(x + dx, y + dy);
     await page.mouse.up();
   };
-  const zigzag = Array.from(
-    { length: 10 },
-    (_, n) => [(n + 1) * 20, ((n + 1) % 2) * 16] as [number, number],
-  );
-  await drag(sheetBox.x + 40, sheetBox.y + 80, zigzag);
-  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  const wave = (high: number) =>
+    Array.from({ length: 10 }, (_, n) => [(n + 1) * 20, ((n + 1) % 2) * high] as [number, number]);
+  const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1.5);
+  await drag(at.x + 10, at.y + at.height / 2 - 2, wave(4));
+  const over = page.locator('.page-ink-anchor .page-ink-stroke');
+  await expect(over).toHaveCount(1);
+  near((await milk.boundingBox())!.y, at.y);
+  const ink = page.locator('.page-ink-anchor svg').first();
+  const inkAt = (await ink.boundingBox())!;
+  expect(inkAt.y).toBeLessThan(at.y + at.height);
+  expect(inkAt.y + inkAt.height).toBeGreaterThan(at.y);
+  // Enter at the start of its line: the words go down, their ink with them; ⌫ brings both back.
+  await tools.getByRole('button', { name: 'Auswählen' }).click();
+  await milk.click({ position: { x: 2, y: at.height / 2 } });
+  // The caret reaches the editor with the browser's selectionchange, a moment later.
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  const down = (await milk.boundingBox())!.y - at.y;
+  expect(down).toBeGreaterThan(8);
+  near((await ink.boundingBox())!.y - inkAt.y, down);
+  await page.keyboard.press('Backspace');
+  near((await milk.boundingBox())!.y, at.y);
+  near((await ink.boundingBox())!.y, inkAt.y);
+  await expect(milk).toHaveText('Milch und Brot');
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
-  await drag(sheetBox.x + 40, sheetBox.y + 140, zigzag);
-  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(2);
+  const endAt = (await end.boundingBox())!;
+  await tools.getByRole('button', { name: 'Stift' }).click();
+  await drag(endAt.x + 10, endAt.y + endAt.height / 2 - 2, wave(4));
+  await expect(over).toHaveCount(2);
   await tools.getByRole('button', { name: 'Lasso' }).click();
-  await drag(sheetBox.x + 20, sheetBox.y + 125, [
-    [260, 0],
-    [260, 50],
-    [0, 50],
+  await drag(endAt.x - 4, endAt.y - 1, [
+    [240, 0],
+    [240, endAt.height + 2],
+    [0, endAt.height + 2],
     [0, 0],
   ]);
-  await expect(sheet.locator('.page-ink-held')).toHaveCount(1);
+  await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
+  await shot(page, 'ink-lasso');
   await tools.getByRole('button', { name: 'Löschen' }).click();
+  await expect(over).toHaveCount(1);
+  await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
+  // A drawing with room of its own („/Zeichnung“) keeps its own pen.
+  await end.click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/');
+  await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
+  await page.keyboard.type('Zeichnung');
+  await page.keyboard.press('Enter');
+  const sheet = page.locator('.page-ink-editing svg.page-ink-surface');
+  const sheetBox = (await sheet.boundingBox())!;
+  await tools.getByRole('button', { name: 'Stift' }).click();
+  await drag(sheetBox.x + 40, sheetBox.y + 40, wave(16));
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
-  // The eraser where no drawing is makes nothing – no stroke, no drawing.
+  // The eraser where no ink is makes nothing – no stroke, no drawing.
   await tools.getByRole('button', { name: 'Radierer' }).click();
-  await drag(sheetBox.x + 40, sheetBox.y + sheetBox.height + 24, zigzag);
-  await expect(page.locator('svg.page-ink-surface')).toHaveCount(1);
+  await drag(sheetBox.x + 40, sheetBox.y + sheetBox.height + 24, wave(16));
+  await expect(page.locator('svg.page-ink-surface')).toHaveCount(2);
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  await expect(over).toHaveCount(1);
+  await shot(page, 'ink-eraser');
   await tools.getByRole('button', { name: 'Auswählen' }).click();
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
+  await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
     .getByRole('link', { name: 'Seiten' })
@@ -354,6 +393,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await home.getByRole('link', { name: 'Einkauf' }).first().click();
   await expect(page).toHaveURL(/\/seite\//);
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
+  await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
     .getByRole('link', { name: 'Seiten' })

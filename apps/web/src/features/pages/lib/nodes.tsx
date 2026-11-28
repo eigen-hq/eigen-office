@@ -15,11 +15,13 @@ import {
 import type { ReactNode } from 'react';
 import { DiagramBlock } from '../components/DiagramBlock';
 import { InkBlock } from '../components/InkBlock';
+import { InkOver } from '../components/InkOver';
 import { DiagramEmbed } from '../components/DiagramEmbed';
 import { LiveBlock } from '../components/LiveBlock';
 import { PageLinkChip } from '../components/PageLinkChip';
 import { RawBlock } from '../components/RawBlock';
 import { WebCardView, WebChipView } from '../components/WebLink';
+import { isOverInk } from './ink';
 
 /*
  * The page's own nodes, beside Lexical's headings, lists, quotes, code and links:
@@ -436,18 +438,34 @@ export class RawBlockNode extends DecoratorNode<ReactNode> {
     return { ...super.exportJSON(), text: this.__text, raw: this.__raw };
   }
 
+  /** Ink over the text (```ink 0): no room, no caret – it lies over the block after it. */
+  isOverInk() {
+    const latest = this.getLatest();
+    return latest.__raw === 'ink' && isOverInk(latest.__text);
+  }
+
   override createDOM(): HTMLElement {
     const div = document.createElement('div');
-    div.className = 'page-block';
+    div.className = this.isOverInk() ? 'page-block page-ink-over' : 'page-block';
     return div;
   }
 
-  override updateDOM() {
-    return false;
+  override updateDOM(prev: RawBlockNode) {
+    return (prev.__raw === 'ink' && isOverInk(prev.__text)) !== this.isOverInk();
   }
 
   override isInline() {
     return false;
+  }
+
+  // Typing never takes ink over the text along: ⌫ and Entf go past it (`InkPage` joins the blocks
+  // on both sides), the arrows never stop on it.
+  override isIsolated() {
+    return this.isOverInk();
+  }
+
+  override isKeyboardSelectable() {
+    return !this.isOverInk();
   }
 
   getText() {
@@ -473,7 +491,12 @@ export class RawBlockNode extends DecoratorNode<ReactNode> {
 
   override decorate(): ReactNode {
     if (this.__raw === 'diagram') return <DiagramBlock text={this.__text} nodeKey={this.__key} />;
-    if (this.__raw === 'ink') return <InkBlock text={this.__text} nodeKey={this.__key} />;
+    if (this.__raw === 'ink')
+      return isOverInk(this.__text) ? (
+        <InkOver text={this.__text} nodeKey={this.__key} />
+      ) : (
+        <InkBlock text={this.__text} nodeKey={this.__key} />
+      );
     return <RawBlock text={this.__text} raw={this.__raw} nodeKey={this.__key} />;
   }
 }

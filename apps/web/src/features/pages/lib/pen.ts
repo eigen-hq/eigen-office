@@ -69,12 +69,15 @@ export function setPen(change: Partial<PenState> | ((now: PenState) => Partial<P
   for (const listener of listeners) listener();
 }
 
-const subscribe = (listener: () => void) => {
+/** Told whenever the pen changes (outside React). */
+export const subscribePen = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-export const usePen = (): PenState => useSyncExternalStore(subscribe, penState, penState);
+export const usePen = (): PenState => useSyncExternalStore(subscribePen, penState, penState);
 
 /** The tool that lays ink down – the pen unless the marker is in hand. */
 export const inkToolOf = (tool: PenTool): InkTool => (tool === 'marker' ? 'marker' : 'pen');

@@ -1,6 +1,7 @@
-import { $getNodeByKey, type LexicalEditor, type NodeKey } from 'lexical';
-import { parseInk, replaceStrokes, type InkEntry, type InkStroke } from './ink';
-import { $isRawBlockNode } from './nodes';
+import { $getNodeByKey, type LexicalEditor, type LexicalNode, type NodeKey } from 'lexical';
+import { useSyncExternalStore } from 'react';
+import { INK_WIDTH, parseInk, replaceStrokes, type InkEntry, type InkStroke } from './ink';
+import { $isRawBlockNode, type RawBlockNode } from './nodes';
 import { NOTHING_HELD, penState, setPen } from './pen';
 
 /*
@@ -58,3 +59,59 @@ export function deleteHeld(editor: LexicalEditor) {
   );
   setPen({ held: NOTHING_HELD });
 }
+
+// ── Ink over the text (```ink 0) ────────────────────────────────────────
+
+/** Ink over the text: no room of its own, it lies over the block after it. */
+export const $isOverInk = (node: LexicalNode | null | undefined): node is RawBlockNode =>
+  $isRawBlockNode(node) && node.isOverInk();
+
+/** The class the element of such ink has (`RawBlockNode.createDOM`). */
+export const OVER_INK = 'page-ink-over';
+
+/**
+ * Where ink over the text starts on the screen (its y 0): the top of the block it lies on – the
+ * next one that is not ink over the text – or its own place, last on the page.
+ */
+export function originOf(fence: Element): number {
+  let next = fence.nextElementSibling;
+  while (next?.classList.contains(OVER_INK)) next = next.nextElementSibling;
+  return (next ?? fence).getBoundingClientRect().top;
+}
+
+/** The text column on the screen – 1000 units of ink wide – and how large the page is drawn. */
+export function columnOf(root: HTMLElement) {
+  const box = root.getBoundingClientRect();
+  const scale = box.width / Math.max(root.offsetWidth, 1) || 1;
+  const style = getComputedStyle(root);
+  const left = parseFloat(style.paddingLeft) || 0;
+  const right = parseFloat(style.paddingRight) || 0;
+  const width = Math.max(root.clientWidth - left - right, 1) * scale;
+  return { left: box.left + left * scale, width, scale, unit: INK_WIDTH / width };
+}
+
+// ── What a stroke being wiped or moved looks like meanwhile ──────────────
+
+export interface InkPreview {
+  /** Strokes being wiped: by drawing, by stroke index, what is left of each. */
+  wiped: ReadonlyMap<NodeKey, ReadonlyMap<number, readonly InkStroke[]>>;
+  /** What the lasso holds being moved, this far (units). */
+  moved: readonly [number, number] | null;
+}
+
+const RESTING: InkPreview = { wiped: new Map(), moved: null };
+let preview = RESTING;
+const watchers = new Set<() => void>();
+
+export function setInkPreview(next: Partial<InkPreview> | null) {
+  preview = next ? { ...preview, ...next } : RESTING;
+  for (const watcher of watchers) watcher();
+}
+
+const watch = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
+};
+const previewNow = () => preview;
+
+export const useInkPreview = (): InkPreview => useSyncExternalStore(watch, previewNow, previewNow);

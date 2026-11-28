@@ -20,12 +20,12 @@ function scrollBoxOf(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** How tall the sheet is drawn: its text, or the ink reaching below it (`ink 0` drawings). */
+/** How tall the sheet is drawn: its text, or ink over the text reaching below it (`InkOver`). */
 function tallOf(page: HTMLElement): number {
   let tall = page.offsetHeight;
   const top = page.getBoundingClientRect().top;
   const scale = page.getBoundingClientRect().height / Math.max(page.offsetHeight, 1) || 1;
-  for (const ink of page.querySelectorAll<SVGElement>('.page-ink-overlay .page-ink-surface')) {
+  for (const ink of page.querySelectorAll<SVGElement>('.page-ink-anchor .page-ink-surface')) {
     const bottom = (ink.getBoundingClientRect().bottom - top) / scale;
     if (bottom + 24 > tall) tall = bottom + 24;
   }
@@ -78,7 +78,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       const scale = fitted * zoom;
       area.style.marginLeft = `${-PAGE_MARGIN * fitted}px`;
       area.style.width = `${PAGE_WIDTH * fitted}px`;
-      page.style.transform = `scale(${scale})`;
+      // Only when it changes: the page's own style is watched for ink (below).
+      const transform = `scale(${scale})`;
+      if (page.style.transform !== transform) page.style.transform = transform;
       box.style.width = `${PAGE_WIDTH * scale}px`;
       box.style.height = `${tallOf(page) * scale}px`;
       if (zoom > 1) area.dataset.zoomed = '';
@@ -109,6 +111,12 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     observer.observe(room);
     observer.observe(page);
     if (scroller) observer.observe(scroller);
+    // Ink drawn below the text: the page grows with it (its picture is placed by its style).
+    const inked = new MutationObserver(() => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(measure);
+    });
+    inked.observe(page, { subtree: true, attributeFilter: ['style'], childList: true });
 
     // ── Two fingers ──────────────────────────────────────────────────────
     let pinch: { distance: number; zoom: number } | null = null;
@@ -188,6 +196,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     area.addEventListener('gesturechange', keep);
     return () => {
       observer.disconnect();
+      inked.disconnect();
       cancelAnimationFrame(frameId);
       if (scroller) scroller.style.scrollbarGutter = gutter;
       window.removeEventListener('pointerdown', penDown, true);
