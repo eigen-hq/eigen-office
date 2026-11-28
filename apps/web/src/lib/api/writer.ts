@@ -288,6 +288,7 @@ export function useOwnAiAsks(workspaceId: string) {
       api.get<WriterAiAsk[]>(
         `/workspaces/${encodeURIComponent(workspaceId)}/document-ai-proposals`,
       ),
+    enabled: !!workspaceId,
     refetchInterval: (query) =>
       query.state.data?.some((ask) => ask.status === 'running') ? 2_000 : 30_000,
   });

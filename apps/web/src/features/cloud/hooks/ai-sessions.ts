@@ -8,9 +8,9 @@ const AGENTS_SHOWN = 5;
 
 const recent = (at: string, now: number) => now - new Date(at).getTime() < RECENT_MS;
 
-/** One's sessions as the panel lists them, and what the stars show of them. */
+/** One's sessions as the panel lists them, and what the stars show of them; none without a workspace. */
 export function useAiSessions(workspaceId: string) {
-  const agentsQuery = useCloudAgents(workspaceId);
+  const agentsQuery = useCloudAgents(workspaceId, { own: true });
   const asksQuery = useOwnAiAsks(workspaceId);
   const all = agentsQuery.data ?? [];
   // „Now“ is when each was asked: a finished one goes on the next look after its hour.

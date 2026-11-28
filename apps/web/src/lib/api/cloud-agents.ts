@@ -41,12 +41,23 @@ export const cloudAgentKeys = {
     [...cloudKeys.all(workspaceId), 'agents', agentId, 'file', fileId] as const,
 };
 
-export function useCloudAgents(workspaceId: string) {
+/**
+ * The workspace's agents (their summaries: not light). `own`: the caller minds one's own alone
+ * (✨ in the header, on every page of Cloud, Sender, Slider's start, Writer, Reader) – it asks
+ * again quickly only while one of one's own runs or waits for one, not while someone else's is at
+ * work. Each caller polls by its own clock: a list of all agents beside it keeps its pace.
+ */
+export function useCloudAgents(workspaceId: string, { own = false }: { own?: boolean } = {}) {
   return useQuery({
     queryKey: cloudAgentKeys.list(workspaceId),
     queryFn: () => api.get<CloudAgentSummary[]>(`/workspaces/${workspaceId}/cloud/agents`),
+    enabled: !!workspaceId,
     refetchInterval: (query) =>
-      query.state.data?.some((agent) => agent.running) ? LIST_MS : 30_000,
+      query.state.data?.some((agent) =>
+        own ? (agent.mine && agent.running) || !!agent.asking : agent.running,
+      )
+        ? LIST_MS
+        : 30_000,
   });
 }
 
