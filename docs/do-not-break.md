@@ -270,6 +270,18 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   (Esc-only unpick), `CloudLayout`. Check: by hand – open a to-do, click through the side bar, the
   panel's node stays (no slide-in), ✕ and Esc close it.
 
+## Pages (Markdown files in Cloud)
+
+- **Tinte bleibt auf ihren Wörtern** (the user, 2026-11-28) – ink drawn over the text
+  (```` ```ink 0 ````) stays on the words it was drawn on: the text never moves for it, Enter at
+  the start of its block puts the new line above the ink and both move down, ⌫ brings them back,
+  and no typing (⌫, Entf, a selection deleted or typed over) deletes ink – only the Radierer, the
+  lasso's „Löschen“ or ⌫ on lassoed ink do. Radierer and Lasso never make a stroke; a
+  „/Zeichnung“ box keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
+  `components/PenCatcher.tsx`, `RawBlockNode` in `lib/nodes.tsx`. Check: e2e `16-pages` (the
+  ink part: stroke over „Milch und Brot“, Enter/⌫, lasso + „Löschen“, Radierer beside a drawing),
+  web `codec.test.ts`.
+
 ## Writer (text documents)
 
 - **The file stays a real text file, and what Writer does not know stays in it** – an edit is
