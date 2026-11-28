@@ -19,7 +19,7 @@ import {
   type EditorThemeClasses,
 } from 'lexical';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { documentLiveUrl, fetchDocument, sendDocumentEdit, writerKeys } from '@/lib/api/writer';
 import { INK_READ_TAG } from '../lib/ink-read';
 import { penState } from '../lib/pen';
@@ -33,6 +33,7 @@ import { InkReader } from './InkReader';
 import { usePageHost } from './PageHost';
 import { PenCatcher } from './PenCatcher';
 import { SlashMenu } from './SlashMenu';
+import { usePageScale } from './usePageScale';
 import { WebLinkBar } from './WebLinkBar';
 import './page.css';
 
@@ -83,48 +84,6 @@ type LiveEvent = { type: 'step'; step: WriterStep } | { type: 'restored' } | { t
 
 const RECONNECT_MS = 3000;
 
-/** The page's own width (px): its lines break the same on every screen. */
-const PAGE_WIDTH = 800;
-/** Wider room shows it larger, but not beyond this. */
-const MAX_SCALE = 1.25;
-
-/**
- * The fixed page scaled to the room it has: the sheet stays PAGE_WIDTH wide inside (same line
- * breaks everywhere) and is drawn at `scale` – a transform, not `zoom` (iOS Safari wraps zoomed
- * text anew). Its box outside takes the scaled size, so the page under it flows as before. What
- * lies over the page at its own size (a drawing's tools, `InkRail`) hangs outside the sheet.
- */
-function usePageScale(frame: RefObject<HTMLDivElement | null>) {
-  const fit = useRef<HTMLDivElement>(null);
-  const sheet = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const room = frame.current;
-    const box = fit.current;
-    const page = sheet.current;
-    if (!room || !box || !page) return;
-    const measure = () => {
-      const scale = Math.min(MAX_SCALE, room.clientWidth / PAGE_WIDTH) || 1;
-      page.style.transform = `scale(${scale})`;
-      box.style.width = `${PAGE_WIDTH * scale}px`;
-      box.style.height = `${page.offsetHeight * scale}px`;
-    };
-    measure();
-    // Set in the next frame: the frame's own height follows the box (no resize loop).
-    let frameId = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(measure);
-    });
-    observer.observe(room);
-    observer.observe(page);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frameId);
-    };
-  }, [frame]);
-  return { fit, sheet };
-}
-
 export interface PageEditorProps {
   opened: WriterOpened;
   editing: boolean;
@@ -162,7 +121,7 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
   const host = usePageHost();
   const sync = useRef<PageSync | null>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const { fit, sheet } = usePageScale(frame);
+  const { pan, fit, sheet } = usePageScale(frame);
   const queryClient = useQueryClient();
   const id = opened.document.id;
 
@@ -279,25 +238,27 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       className={editing && canAsk ? 'page-frame pb-32' : 'page-frame'}
       data-editing={editing || undefined}
     >
-      <div ref={fit} className="page-fit">
-        <div ref={sheet} className="page-sheet">
-          <RichTextPlugin
-            contentEditable={
-              <ContentEditable
-                className="page-body"
-                aria-label={opened.document.title}
-                aria-placeholder={placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
-                placeholder={(isEditable) =>
-                  isEditable ? (
-                    <div className="page-placeholder">
-                      {placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
-                    </div>
-                  ) : null
-                }
-              />
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
+      <div ref={pan} className="page-pan">
+        <div ref={fit} className="page-fit">
+          <div ref={sheet} className="page-sheet">
+            <RichTextPlugin
+              contentEditable={
+                <ContentEditable
+                  className="page-body"
+                  aria-label={opened.document.title}
+                  aria-placeholder={placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
+                  placeholder={(isEditable) =>
+                    isEditable ? (
+                      <div className="page-placeholder">
+                        {placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
+                      </div>
+                    ) : null
+                  }
+                />
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+          </div>
         </div>
       </div>
       <HistoryPlugin />

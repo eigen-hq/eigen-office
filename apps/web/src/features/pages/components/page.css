@@ -1,8 +1,7 @@
 /*
- * A page as OneNote keeps one: a sheet of its own width (800 px, 40 px margins round a 720 px
+ * A page as OneNote keeps one: a sheet of its own width (960 px, 48 px margins round an 864 px
  * column), so its lines break the same on every screen and ink drawn over them stays on its
- * words; shown scaled to the room there is (`usePageScale`, at most 1.25×, centred), the dots on
- * the sheet itself. The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
+ * words; shown scaled to the whole room there is (`usePageScale`), the dots on the sheet itself. The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
  * Lesen and Bearbeiten are the same picture – only the caret, the slash menu and the format bar
  * tell them apart (and a picked block's ring). Colours are the theme's tokens.
  */
@@ -15,25 +14,40 @@
   overflow-wrap: anywhere;
 }
 
-/* The scaled sheet's box in the page's flow: as large as the sheet is drawn, centred. */
-.page-fit {
-  margin-inline: auto;
-  max-width: 100%;
+/* The sheet's room: from its left margin (out beside the title) to the scroll box's right edge
+   (`usePageScale` sets both); zoomed by two fingers, it pans sideways. */
+.page-pan {
+  position: relative;
+  /* The page's two fingers zoom the sheet, not the browser the whole window. */
+  touch-action: pan-x pan-y;
+}
+.page-pan[data-zoomed] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 .page-sheet {
   position: relative;
-  width: 800px;
+  width: 960px;
   transform-origin: 0 0;
-  border-radius: 12px;
   background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  background-position: 9px 9px;
+  background-size: 24px 24px;
+  background-position: 12px 12px;
 }
 /* The dots are the sheet's: the room round it is plain while a page is open. */
 .dot-grid:has(.page-sheet) {
   background-image: none;
 }
 .page-sheet .page-body {
+  padding-top: 32px;
+  padding-inline: 48px;
+}
+.page-sheet .page-placeholder {
+  top: 32px;
+  left: 48px;
+}
+
+.page-body {
   padding-top: 40px;
   padding-inline: 40px;
 }
