@@ -202,6 +202,12 @@ async function signOut({ ask = true } = {}) {
   const { server, token } = signedIn;
   signedIn = null;
   keepSession(null);
+  // Signed in before server.txt was kept, too.
+  try {
+    writeFileSync(serverFile, server);
+  } catch {
+    // The default next time.
+  }
   clearInterval(signalTimer);
   await drive(['signout']).catch(() => {});
   await fetch(`${server}/api/auth/desktop/logout`, {
