@@ -1774,8 +1774,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
   One pen for every drawing (`lib/pen.ts`, a store): Auswählen (the mouse's text tool), Stift,
   Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of a stroke's points inside), Radierer
-  „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Zeichnen“) stands in
-  Bearbeiten always, over the agent bar. The pen's eraser button (buttons & 32) wipes. A
+  „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
+  wechselt)“ as the viewer's) stands in Bearbeiten always, over the agent bar. With the caret
+  outside the text (the Pencil opened Bearbeiten, nothing focused) `PageEditor`'s window keys take
+  Esc/⌘↵ (Fertig), ⌘Z/⇧⌘Z and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
+  (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
   „/Zeichnung“ box (```` ```ink <h> ````, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.
 - Ink over the text (```` ```ink 0 ````, `components/InkOver.tsx`) – what the pen/mouse draws
@@ -1786,11 +1789,23 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   The sheet's height counts ink below the text (`usePageScale` `tallOf`). Its keeper
   (`lib/ink-keep.ts`): Enter at the start of the block it lies on puts the new paragraph above
   the fences; ⌫ there (Entf at the end of the one before) removes an empty block above or joins
-  the two past the fences, the ink moved along with the words to the end of the line above (x and
-  y, measured from the text's client rects before the join – `$carry`); any
-  other untagged update that destroys a fence (range delete, cut, typed over) re-inserts it
-  before the first surviving next block, `history-merge`. Undo/redo, `page-load`, collaboration
-  and `INK_EDIT_TAG` (the ink tools' own updates) are left alone.
+  the two past the fences, the ink moved along with the words to where their first letter lands
+  (`$carry`: measured once the join is drawn, `$onUpdate` → a second update tagged
+  `history-merge`, so one ⌘Z takes both; strokes on the first line move in x and y, those below
+  in y only; `moveInk` moves no stroke past the sheet's edge, margins included, and leaves one
+  already out there). Any other untagged update that destroys a fence (range delete, typed over)
+  re-inserts it before the block it lay on if still there, else the caret's block,
+  `history-merge`. Cut (`CUT_TAG`) is left alone as Figma does: the ink goes with its words onto
+  the clipboard, ⌘V brings it once. Undo/redo, `page-load`, collaboration and `INK_EDIT_TAG` (the
+  ink tools' own updates) are left alone. Lexical's own ⌫ at a fence (list item, heading) is
+  not handled: the isolated fence stops it, the ink stays. A stroke, eraser or lasso under way
+  (`penState().start`) holds others' steps back (`PageSync.settle`) – `page-load` gives every node
+  a new key; read once the pen is up. The lasso lets go on `page-load` and when Bearbeiten ends.
+  The caret is restored by its index among the blocks without ink 0. The AI writes such pages
+  raw: `MARKDOWN_NOTE` tells it ink 0 belongs to the paragraph after it, and
+  `keepInkWithItsText` (`document-ai.ts`, raw only) keeps its plan so – fence lines not
+  replaced, the drawing deleted whole with its paragraph or a fence line, inserts in between
+  moved above it. MCP `edit_document` (`planChanges` without raw) does not get it.
 - One router for pen, mouse and eraser (`components/PenCatcher.tsx`, on `.page-sheet`): the
   Pencil ALWAYS draws (Auswählen counts as Stift for it), the mouse only with a drawing tool, a
   finger never (it scrolls, selects, pinches) – so a phone without a pen does not draw. Ink is in
@@ -1799,8 +1814,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   loop and the held box draw in one page layer (`svg.page-ink-layer`); wipe/move preview through
   `setInkPreview` (one tagged update at the end). Radierer and Lasso never make a stroke. The lasso
   holds per fence (not across a „/Zeichnung“ box and ink over text); moved, the strokes go to the
-  block under the box's new top. A pen in Lesen (with rights) switches to Bearbeiten (`onEdit`,
-  then waits for editable), scrolls back by the anchor's drift, draws on. A tap (< 4 px) places
+  block under the box's new top (moved less than a unit: nothing). A pen in Lesen (with rights)
+  switches to Bearbeiten (`onEdit`, then waits for editable), scrolls back by the anchor's drift,
+  draws on – begun on a „/Zeichnung“ box, it hands the stroke to that box (`PenStart.key`, client
+  px; `InkBlock` claims it once editable). A tap (< 4 px) places
   the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart` is prevented (no
   scroll, no Scribble). In e2e, after a mouse stroke, a click placed the caret only with the
   browser's `selectionchange` a moment later – wait ~100 ms before typing. Checked with a CDP pen and the mouse in
@@ -1809,7 +1826,14 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
   (960 − 48), its text on the title's left edge. Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
-  again; no pinch while a pen is down or on the tools. Pinch checked with CDP touch only.
+  again (not in Bearbeiten's text: two taps pick a word there); no pinch while a pen is down or on
+  the tools. A „/Zeichnung“ surface has the same `touch-action: pan-x pan-y`. Pinch checked with
+  CDP touch only. Its left margin (48 × scale) lies out in Cloud's scroll box's `pl-10`: above
+  scale ≈ 0.83 (48 × scale > 40) the outer strip is cut – ink drawn far out in the margin loses
+  that strip (about 11 px at 1280, 44 px at 1920). Fitting the sheet into the room instead moved
+  the text off the title's edge (tried, dropped). The side bar folds for a page only on a touch
+  tablet held across (`FoldForPage`, as a page opens and when turned across); unfolded by hand
+  it stays open for the session (`foldedByPage`).
 - Handwriting read on the device only (`components/InkReader.tsx`, `lib/ink-read.ts`) – never
   sent to a server or an AI for it (the user's call): an installed app's own recognition first –
   it puts `window.sliderInk = { recognize(lines, languages) → Promise<string[]> }` on the page
