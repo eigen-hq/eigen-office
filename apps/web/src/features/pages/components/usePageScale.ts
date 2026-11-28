@@ -46,8 +46,9 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * (the drawing tools) stands outside the sheet.
  *
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
- * then; a double tap brings it back. The same in the browser and both apps (the page's own touch,
- * not the browser's zoom). A finger still scrolls, the Pencil still draws.
+ * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
+ * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
+ * scrolls, the Pencil still draws.
  */
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
@@ -170,9 +171,12 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         lastTap = null;
         return;
       }
+      // In Bearbeiten's text two taps pick a word, as anywhere one types.
+      const typing = (event.target as Element).closest('[contenteditable="true"]');
       if (
         lastTap &&
         zoom > 1 &&
+        !typing &&
         tap.at - lastTap.at < DOUBLE_TAP_MS &&
         Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < DOUBLE_TAP_SLACK
       ) {

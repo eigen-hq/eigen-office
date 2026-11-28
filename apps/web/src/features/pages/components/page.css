@@ -727,8 +727,9 @@ a.page-diagram-embed:hover {
     background-color 0.15s;
 }
 .page-ink-editing .page-ink-surface {
-  /* A finger scrolls the page; the pen and the mouse draw. */
-  touch-action: pan-y pinch-zoom;
+  /* A finger scrolls the page (sideways too, zoomed) and two zoom the sheet, as on the rest of
+     it (`.page-pan`); the pen and the mouse draw. */
+  touch-action: pan-x pan-y;
   cursor: crosshair;
   -webkit-user-select: none;
   user-select: none;
