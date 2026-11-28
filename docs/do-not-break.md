@@ -279,9 +279,10 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   lasso's „Löschen“ or ⌫ on lassoed ink do. Radierer and Lasso never make a stroke; a
   „/Zeichnung“ box keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
   `components/PenCatcher.tsx`, `RawBlockNode` in `lib/nodes.tsx`. Check: e2e `16-pages` (the
-  ink part: stroke over „Milch und Brot“, Enter/⌫, words joined from above and ⌘Z, a selection
-  typed over, lasso + „Löschen“, Radierer beside a drawing),
-  web `codec.test.ts`.
+  ink part: stroke over „Milch und Brot“, Enter/⌫, words joined from above and ⌘Z, cut and
+  paste, a join to a full line, a selection typed over, someone's step during a stroke, a lasso
+  nudge, lasso + „Löschen“, Radierer beside a drawing, the lasso let go as Bearbeiten ends),
+  web `codec.test.ts` (`moveInk`), api `documents.test.ts` (`keepInkWithItsText`).
 
 ## Writer (text documents)
 
