@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import {
@@ -14,6 +14,7 @@ import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
 import { CloudChat } from './components/CloudChat';
 import { BarFolded } from './lib/crumb-search';
+import { FoldForPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
@@ -59,6 +60,16 @@ export function Component() {
   }, [open]);
   // Beside the page it folds in to its icons; how it opens is one's own setting (`/einstellungen`).
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+  // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
+  const touch = useMediaQuery('(any-pointer: coarse)');
+  const [foldedFor, setFoldedFor] = useState<string | null>(null);
+  const folded = sidebar === 'icons' || foldedFor === location.pathname;
+  const foldForPage = useCallback(
+    (path: string) => {
+      if (touch && !narrow) setFoldedFor(path);
+    },
+    [touch, narrow],
+  );
   // Sender lives in Cloud: an area's channels are its „Chat“, people and groups under the areas.
   const chatPath = (channel: ChannelPlace) =>
     channel.areaId
@@ -120,8 +131,11 @@ export function Component() {
               >
                 <CloudSidebar
                   className="h-full"
-                  folded={sidebar === 'icons'}
-                  onFold={(folded) => setSidebar(folded ? 'icons' : 'open')}
+                  folded={folded}
+                  onFold={(fold) => {
+                    if (!fold) setFoldedFor(null);
+                    setSidebar(fold ? 'icons' : 'open');
+                  }}
                 />
               </div>
             )}
@@ -132,7 +146,7 @@ export function Component() {
               At once, not eased: a grid of tiles drawn anew each frame flickers. */}
             {/* Its dots fade out towards the side bar; a page's own grid (the Bibliothek's) gives way. */}
             <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-4 [--dot-fade-l:120px] [&_.dot-grid]:bg-none md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pr-6 lg:pl-9">
-              <BarFolded value={!narrow && sidebar === 'icons'}>
+              <BarFolded value={!narrow && folded}>
                 {/* Below lg the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
                 <SenderMenuContext.Provider
@@ -146,7 +160,9 @@ export function Component() {
                       : null
                   }
                 >
-                  <Page />
+                  <FoldForPage value={foldForPage}>
+                    <Page />
+                  </FoldForPage>
                 </SenderMenuContext.Provider>
               </BarFolded>
             </div>

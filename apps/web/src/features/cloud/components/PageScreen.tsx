@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { use, useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
 import { Button, LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
+import { FoldForPage } from '../lib/page-fold';
 import { pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
@@ -62,6 +64,14 @@ export function PageScreen({
     setShownAsk(askedAt);
     if (askedAt) setEditing(true);
   }
+  // A tablet held across: the side bar folds once as the page opens (unfolded again by hand).
+  const foldForPage = use(FoldForPage);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    foldForPage?.(pathname);
+    // Once per page opened – not again when the bar is unfolded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId]);
   const [sync, setSync] = useState<PageSyncState>('saved');
   const [named, setNamed] = useState<string | null>(null);
 
