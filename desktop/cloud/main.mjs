@@ -25,6 +25,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 app.setName('Cloud');
 app.setPath('userData', process.env.CLOUD_USER_DATA || path.join(app.getPath('appData'), 'Cloud'));
 const sessionFile = path.join(app.getPath('userData'), 'session.bin');
+/** The server signed in to last, kept after signing out: the start screen's next time. */
+const serverFile = path.join(app.getPath('userData'), 'server.txt');
 
 /** The window with its tabs (`../tabs.mjs`, as Slider's): home is the files, a folder a tab. */
 let tabsWindow = null;
@@ -87,6 +89,15 @@ function keepSession(value) {
   }
   mkdirSync(path.dirname(sessionFile), { recursive: true });
   writeFileSync(sessionFile, safeStorage.encryptString(JSON.stringify(value)), { mode: 0o600 });
+  writeFileSync(serverFile, value.server);
+}
+
+function lastServer() {
+  try {
+    return readFileSync(serverFile, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /** The server's session cookie, as it names it itself (apps/api/src/auth/cookies.ts). */
@@ -328,7 +339,12 @@ function showStart(message) {
 
 function tellStart(message) {
   page?.send('cloud:start', {
-    server: pending?.server ?? signedIn?.server ?? readSession()?.server ?? DEFAULT_SERVER,
+    server:
+      pending?.server ??
+      signedIn?.server ??
+      readSession()?.server ??
+      lastServer() ??
+      DEFAULT_SERVER,
     message: message ?? null,
     waiting: Boolean(pending),
   });
