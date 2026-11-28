@@ -19,6 +19,8 @@ object Probe {
   fun started(activity: MainActivity) {
     Log.i(OfficeWebView.TAG, "OFFICE_START")
     extra(activity, "signInTo")?.let { activity.signIn(it) }
+    // `--es changeServer 1`: the start screen with „Server ändern“ open.
+    extra(activity, "changeServer")?.let { activity.changeServer(true) }
   }
 
   /** `--es noBrowser 1`: the login's link in logcat instead of the browser. */

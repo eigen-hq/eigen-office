@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud's mark (desktop/cloud/mark.svg, the web app's CloudMark) for the start screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="62dp"
+  android:height="55dp"
+  android:viewportWidth="212"
+  android:viewportHeight="188">
+  <path android:fillColor="#6A3FC4" android:pathData="M40,65a64,64 0 1,0 128,0a64,64 0 1,0 -128,0z" />
+  <path android:fillColor="#FFFFFF" android:fillAlpha="0.6" android:pathData="M40,65a64,64 0 1,0 128,0a64,64 0 1,0 -128,0z" />
+  <path android:fillColor="#6A3FC4" android:pathData="M4,97a46,46 0 1,0 92,0a46,46 0 1,0 -92,0z" />
+  <path android:fillColor="#FFFFFF" android:fillAlpha="0.5" android:pathData="M4,97a46,46 0 1,0 92,0a46,46 0 1,0 -92,0z" />
+  <path android:fillColor="#6A3FC4" android:pathData="M45,101h100a43,43 0 0,1 0,86h-100a43,43 0 0,1 0,-86z" />
+  <path android:fillColor="#FFFFFF" android:fillAlpha="0.4" android:pathData="M45,101h100a43,43 0 0,1 0,86h-100a43,43 0 0,1 0,-86z" />
+  <path android:strokeColor="#6A3FC4" android:strokeWidth="6" android:pathData="M41,163V133M54,146L41,133L28,146" />
+  <path
+    android:fillColor="#6A3FC4"
+    android:pathData="M54.2,61.66C54.2,42.5731 69.673,27.1 88.76,27.1H175.14C194.227,27.1 209.7,42.573 209.7,61.66V89.74C209.7,108.827 194.227,124.3 175.14,124.3H62.8399C58.0682,124.3 54.2,120.432 54.2,115.66V61.66Z" />
+</vector>

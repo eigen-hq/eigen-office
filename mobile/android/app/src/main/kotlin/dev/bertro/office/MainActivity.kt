@@ -3,6 +3,20 @@ package dev.bertro.office
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -13,9 +27,11 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
@@ -75,6 +91,7 @@ class MainActivity : Activity() {
     web?.view?.destroy()
     web = null
     message = null
+    changing = null
     root.removeAllViews()
     val account = session.signedIn
     if (account != null) {
@@ -90,46 +107,170 @@ class MainActivity : Activity() {
     }
   }
 
-  /** Before signing in – as the iPad app's start (`OfficeApp.swift`). */
+  /** The start screen's „Server ändern“: open (its field) or closed (the server shown small). */
+  private var changing: ((Boolean) -> Unit)? = null
+  private var choosing = false
+
+  fun changeServer(open: Boolean) {
+    changing?.invoke(open)
+  }
+
+  /**
+   * Before signing in – as the iPad app's start (`OfficeApp.swift`) and the desktop apps'
+   * (`desktop/cloud/start.html`): the web login's dot grid, „Anmelden“ at the server shown small
+   * under it (the one signed in to last, else `HOSTED_SERVER`), „Server ändern“ opens its field
+   * and „Abbrechen“ (or back) goes back.
+   */
   private fun startView(): View {
     val dp = { value: Int ->
       TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
     }
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val gap = { view: View, top: Int ->
-      column.addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) })
+    // The web app's tokens (`apps/web/src/styles/index.css`), dark and light.
+    val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val ink = { dim: Float, light: Float ->
+      if (dark) Color.argb((dim * 255).toInt(), 255, 255, 255) else Color.argb((light * 255).toInt(), 0, 0, 0)
     }
-    gap(TextView(this).apply {
-      text = "Eigen Office"
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
-      setTypeface(typeface, android.graphics.Typeface.BOLD)
-    }, 0)
-    gap(TextView(this).apply {
-      text = "Deine Präsentationen, Dateien und Seiten als App. Melde dich an deinem Server an."
-      alpha = 0.7f
-    }, 12)
-    gap(TextView(this).apply { text = "Server" }, 20)
+    val canvas = if (dark) Color.BLACK else Color.rgb(0xf4, 0xf4, 0xf5)
+    val fg = ink(0.9f, 0.88f)
+    val subtle = ink(0.5f, 0.46f)
+    val weight = { w: Int -> Typeface.create(Typeface.DEFAULT, w, false) }
+    val label = { value: String, size: Float, color: Int, w: Int ->
+      TextView(this).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        setTextColor(color)
+        typeface = weight(w)
+      }
+    }
+    val rounded = { fill: Int, stroke: Int? ->
+      GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        setColor(fill)
+        if (stroke != null) setStroke(dp(1), stroke)
+      }
+    }
+    val wrap = { width: Int, top: Int ->
+      LinearLayout.LayoutParams(width, WRAP_CONTENT).apply { topMargin = dp(top) }
+    }
+
+    val column = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_HORIZONTAL
+    }
+    val logo = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      addView(ImageView(context).apply { setImageResource(R.drawable.cloud_mark) }, LinearLayout.LayoutParams(dp(62), dp(55)))
+      addView(
+        label("Eigen Office", 44f, fg, 600).apply { letterSpacing = -0.02f },
+        LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(14) },
+      )
+    }
+    column.addView(logo, wrap(WRAP_CONTENT, 0))
+    column.addView(
+      label("Deine Präsentationen, Dateien und Seiten als App.\nMelde dich bei deinem Konto an.", 14f, subtle, 400).apply {
+        gravity = Gravity.CENTER
+        setLineSpacing(dp(3).toFloat(), 1f)
+      },
+      wrap(dp(380), 24),
+    )
+
+    val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val field =
       EditText(this).apply {
         setText(session.lastServer)
-        hint = "office.bertro.dev"
+        hint = "office.firma.de"
+        setHintTextColor(subtle)
+        setTextColor(fg)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        background = rounded(ink(0.06f, 0.04f), ink(0.12f, 0.12f))
+        setPadding(dp(12), 0, dp(12), 0)
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         imeOptions = EditorInfo.IME_ACTION_GO
       }
-    gap(field, 4)
-    val button = Button(this).apply { text = "Anmelden" }
-    gap(button, 12)
-    val said = TextView(this)
-    gap(said, 12)
+    val fieldBox = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      visibility = View.GONE
+      addView(label("Adresse des Eigen-Office-Servers", 12f, subtle, 500))
+      addView(field, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(6) })
+    }
+    form.addView(fieldBox, wrap(MATCH_PARENT, 0))
+    // The web login's primary button: 44 high, 12 round.
+    val button = Button(this).apply {
+      text = "Anmelden"
+      isAllCaps = false
+      stateListAnimator = null
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+      typeface = weight(500)
+      setTextColor(if (dark) Color.BLACK else Color.WHITE)
+      val pressed = if (dark) Color.argb(40, 0, 0, 0) else Color.argb(60, 255, 255, 255)
+      background = RippleDrawable(ColorStateList.valueOf(pressed), rounded(ink(0.9f, 0.88f), null), null)
+      elevation = dp(if (dark) 0 else 2).toFloat()
+    }
+    form.addView(button, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply { topMargin = dp(12) })
+    val host = label(shown(session.lastServer), 13f, subtle, 400)
+    val bar = label("|", 13f, subtle, 400).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+    val link = { value: String -> label(value, 13f, ink(0.7f, 0.62f), 500).apply { isClickable = true; isFocusable = true } }
+    val change = link("Server ändern")
+    val back = link("Abbrechen").apply { visibility = View.GONE }
+    val line = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+      val gap = { LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(6) } }
+      addView(host)
+      addView(bar, gap())
+      addView(change, gap())
+      addView(back)
+    }
+    form.addView(line, wrap(MATCH_PARENT, 12))
+    column.addView(form, wrap(dp(320), 24))
+    val said = label("", 14f, fg, 400).apply { gravity = Gravity.CENTER }
+    column.addView(said, wrap(dp(320), 24))
     message = said
-    val go = { signIn(field.text.toString()) }
+
+    val keyboard = getSystemService(InputMethodManager::class.java)
+    changing = { open ->
+      choosing = open
+      fieldBox.visibility = if (open) View.VISIBLE else View.GONE
+      for (shownSmall in listOf(host, bar, change)) shownSmall.visibility = if (open) View.GONE else View.VISIBLE
+      back.visibility = if (open) View.VISIBLE else View.GONE
+      said.text = ""
+      if (open) {
+        field.requestFocus()
+        field.selectAll()
+        keyboard.showSoftInput(field, 0)
+      } else {
+        field.setText(session.lastServer)
+        keyboard.hideSoftInputFromWindow(field.windowToken, 0)
+      }
+    }
+    choosing = false
+    change.setOnClickListener { changeServer(true) }
+    back.setOnClickListener { changeServer(false) }
+    // „Anmelden“ goes to the server shown: the one small, or the one typed.
+    val go = { signIn(if (choosing) field.text.toString() else session.lastServer) }
     button.setOnClickListener { go() }
     field.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_GO).also { if (it) go() } }
     return FrameLayout(this).apply {
-      setPadding(dp(24), dp(24), dp(24), dp(24))
-      addView(column, FrameLayout.LayoutParams(minOf(dp(420), resources.displayMetrics.widthPixels - dp(48)), WRAP_CONTENT, Gravity.CENTER))
+      background = LayerDrawable(arrayOf(ColorDrawable(canvas), dotGrid(dp(22), dp(1), ink(0.14f, 0.12f))))
+      // A little above the middle, as the web app's login.
+      setPadding(dp(24), dp(24), dp(24), dp(24) + dp(96))
+      addView(column, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
     }
+  }
+
+  /** The web app's `dot-grid`: a dot in the middle of every `cell`, tiled. */
+  private fun dotGrid(cell: Int, radius: Int, color: Int): BitmapDrawable {
+    val tile = Bitmap.createBitmap(cell, cell, Bitmap.Config.ARGB_8888)
+    Canvas(tile).drawCircle(cell / 2f, cell / 2f, radius.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    return BitmapDrawable(resources, tile).apply { setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
+  }
+
+  /** The server as it is shown small: its host, the whole origin when it is not https. */
+  private fun shown(server: String): String {
+    val url = Uri.parse(server)
+    return if (url.scheme == "https") url.authority ?: server else server
   }
 
   fun signIn(server: String) {
@@ -155,8 +296,18 @@ class MainActivity : Activity() {
   }
 
   private fun back() {
+    if (web == null && choosing) return changeServer(false)
     val view = web?.view
     if (view != null && view.canGoBack()) view.goBack() else finish()
+  }
+
+  // `uiMode` and the size are the activity's own (manifest): the start screen follows them anew.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    if (web != null) return
+    val open = choosing
+    show()
+    if (open) changeServer(true)
   }
 
   @Deprecated("Below Android 13 only; above, OnBackInvokedDispatcher.")

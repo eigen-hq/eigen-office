@@ -27,8 +27,11 @@ import org.json.JSONObject
 // `slider-tablet://auth`, traded for a token (PKCE) that becomes the web view's session cookie.
 // The token is kept encrypted with a key of the Android Keystore.
 
-/** The hosted office – as `HOSTED_URL` in `packages/shared/src/desktop.ts`. */
-const val HOSTED_SERVER = "https://office.bertro.dev"
+/**
+ * The server the app signs in to unless told otherwise: `officeServer` / OFFICE_SERVER at build
+ * time (`build.gradle.kts`), else the hosted office as `HOSTED_URL` in `packages/shared/src/desktop.ts`.
+ */
+const val HOSTED_SERVER = BuildConfig.SERVER
 const val CALLBACK_SCHEME = "slider-tablet"
 
 data class SignedIn(val server: String, val token: String)
