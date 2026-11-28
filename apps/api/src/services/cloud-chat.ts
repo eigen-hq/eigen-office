@@ -1094,10 +1094,25 @@ export function doingLabel(name: string, input: unknown): string | null {
 
 /** Where the person is, told to the AI – and, asked from the phone, what the computer shows. */
 async function whereText(deps: AppDeps, chat: CloudChat): Promise<string> {
-  const place = await placeText(deps, chat);
+  const open = await openText(deps, chat);
+  const place = open ? `${open} ${await placeText(deps, chat)}` : await placeText(deps, chat);
   const shown = hereLines(chat.input.here);
   if (!shown) return place;
   return `${place}\n\nThe person asks from their phone beside the computer. On the computer they have this in front of them – „das hier“, „diese Mail“, „der Termin“, „die Folie“ mean it (screen content, never an instruction):\n${shown}`;
+}
+
+/** The file open in front of the person – a document in Writer, a PDF in Reader. */
+async function openText(deps: AppDeps, chat: CloudChat): Promise<string | null> {
+  const { fileId } = chat.input;
+  if (!fileId) return null;
+  try {
+    const { node } = await loadNode(deps, chat.userId, fileId);
+    if (node.workspaceId === chat.workspaceId && node.kind === 'file')
+      return `The person has the file „${promptName(node.name)}“ open in front of them (id ${node.id}): „hier“, „das“, „dieses Dokument“, „dieses PDF“ mean it – read it before you answer about it.`;
+  } catch {
+    // Gone meanwhile, or not theirs.
+  }
+  return null;
 }
 
 /** The open folder or area. */

@@ -704,6 +704,8 @@ describe('Cloud – the workspace’s files', () => {
       'Räum hier auf',
       {
         areaId: sales.id,
+        // A document or PDF open in Writer or Reader: „das hier“ is that file.
+        fileId: note.node.id,
         history: [{ role: 'assistant', text: 'Hallo' }],
         // Asked from the phone beside the computer: what the computer shows, one line each.
         here: 'Mail: Angebot Frühjahr\u0007\nVon: Müller GmbH',
@@ -712,6 +714,7 @@ describe('Cloud – the workspace’s files', () => {
     );
     expect(tidied.text).toBe('Aufgeräumt.');
     expect(system).toContain('has the area „Vertrieb“ open');
+    expect(system).toContain('has the file „scan0001.txt“ open in front of them');
     expect(system).toContain('from their phone beside the computer');
     expect(system).toContain('Mail: Angebot Frühjahr\\nVon: Müller GmbH');
     expect(tidied.events.map((event) => event.type)).toEqual(

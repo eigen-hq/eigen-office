@@ -34,6 +34,8 @@ export const cloudChatInputSchema = z.object({
   /** Where the person is: the open folder, or the area whose top is open. */
   folderId: z.string().min(1).max(100).nullable().optional(),
   areaId: z.string().min(1).max(100).nullable().optional(),
+  /** The file open in front of the person (a document in Writer, a PDF in Reader): „das hier“. */
+  fileId: z.string().min(1).max(100).nullable().optional(),
   /**
    * Asked from the phone beside the computer (`features/companion`): what the computer's page
    * shows (its `useCallHere` lines) – „das hier“, „diese Mail“ mean that.
