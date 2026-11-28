@@ -189,7 +189,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const { held, tool } = penState();
-      if (held.size === 0) return;
+      if (held.size === 0 || !editor.isEditable()) return;
       const inText = isTextTarget(event.target) && event.target !== editor.getRootElement();
       if (inText || (tool !== 'lasso' && isTextTarget(event.target))) return;
       if (event.key === 'Backspace' || event.key === 'Delete') {
@@ -232,7 +232,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       const showBox = () => {
         const { tool, held } = penState();
         const paths =
-          tool === 'lasso' && held.size > 0
+          tool === 'lasso' && held.size > 0 && editor.isEditable()
             ? Array.from(root.querySelectorAll('.page-ink-anchor .page-ink-held'))
             : [];
         if (paths.length === 0) {
@@ -264,8 +264,18 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         showTool();
         showBoxSoon();
       });
-      const offEditable = editor.registerEditableListener(showTool);
-      const offUpdate = editor.registerUpdateListener(showBoxSoon);
+      // Out of Bearbeiten the lasso lets go: nothing held where nothing is saved.
+      const offEditable = editor.registerEditableListener((editable) => {
+        if (!editable) setPen({ held: NOTHING_HELD });
+        showTool();
+        showBoxSoon();
+      });
+      // Read anew from the file (someone else's step): every block has a new key, what was held by
+      // the old ones is let go – else ⌫ would delete nothing and still be taken from the text.
+      const offUpdate = editor.registerUpdateListener(({ tags }) => {
+        if (tags.has('page-load') && penState().held.size > 0) setPen({ held: NOTHING_HELD });
+        showBoxSoon();
+      });
 
       /** What the lasso holds on the screen, room to grab it round it. */
       const heldBox = (): DOMRect | null => {
