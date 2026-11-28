@@ -5,7 +5,6 @@ import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { AiSessions, useAiSessions } from '@/features/cloud';
 import { ChatPanel, useAgentChat } from '@/features/viewer';
 import { chatHome, queryKeys } from '@/lib/api';
-import { useActiveWorkspace } from '@/features/workspaces';
 import { AiButton } from '@/ui';
 
 /*
@@ -25,8 +24,14 @@ const STARTERS = [
 ];
 
 /** ✨ in the app's header, on Slider's start – lit while something of one's own works. */
-export function HomeChatButton({ name }: { name?: string | undefined }) {
-  const sessions = useAiSessions(useActiveWorkspace()?.id ?? '');
+export function HomeChatButton({
+  workspaceId,
+  name,
+}: {
+  workspaceId: string;
+  name?: string | undefined;
+}) {
+  const sessions = useAiSessions(workspaceId);
   return (
     <AiButton
       name={name}

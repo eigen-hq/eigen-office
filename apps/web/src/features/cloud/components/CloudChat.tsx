@@ -2,7 +2,6 @@ import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from '@/features/viewer';
-import { useActiveWorkspace } from '@/features/workspaces';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
 import { useCloud } from '../hooks/useCloud';
@@ -51,8 +50,14 @@ const COMPANION_STARTERS = [
 ];
 
 /** ✨ in the app's header, in Cloud and Sender – lit while something of one's own works. */
-export function CloudChatButton({ name }: { name?: string | undefined }) {
-  const sessions = useAiSessions(useActiveWorkspace()?.id ?? '');
+export function CloudChatButton({
+  workspaceId,
+  name,
+}: {
+  workspaceId: string;
+  name?: string | undefined;
+}) {
+  const sessions = useAiSessions(workspaceId);
   return (
     <AiButton
       name={name}

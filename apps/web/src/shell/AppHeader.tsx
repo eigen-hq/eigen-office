@@ -194,8 +194,12 @@ export function AppHeader({
         <CompanionButton />
         {(inCloud || inSender) && workspace && <MeetingNotice workspaceId={workspace.id} />}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
-        {(inCloud || inSender) && <CloudChatButton name={workspace?.aiName} />}
-        {atSliderStart && <HomeChatButton name={workspace?.aiName} />}
+        {(inCloud || inSender) && workspace && (
+          <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
+        )}
+        {atSliderStart && workspace && (
+          <HomeChatButton workspaceId={workspace.id} name={workspace.aiName} />
+        )}
         <OnlineMembers />
         <AccountMenu />
       </div>
