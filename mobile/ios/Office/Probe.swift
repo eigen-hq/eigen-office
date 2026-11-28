@@ -13,6 +13,8 @@
     /// `OFFICE_CALLBACK_FILE`: the `slider-tablet://auth` link, once written there (the
     /// simulator asks before opening a scheme, and no test can tap).
     static let callbackFile = env["OFFICE_CALLBACK_FILE"]
+    /// `OFFICE_CHANGE_SERVER`: the start screen with „Server ändern“ open.
+    static let changeServer = env["OFFICE_CHANGE_SERVER"] != nil
     /// `OFFICE_INK_PROBE`: a JSON file of lines – asked of `window.sliderInk` once a page loads.
     static let inkProbe = env["OFFICE_INK_PROBE"]
 

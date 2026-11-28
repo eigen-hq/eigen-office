@@ -9,8 +9,13 @@ import WebKit
 // back through `slider-tablet://auth`, traded for a token (PKCE) that becomes the web view's
 // session cookie. The token is kept in the keychain.
 
-/// The hosted office – as `HOSTED_URL` in `packages/shared/src/desktop.ts`.
-let hostedServer = "https://office.bertro.dev"
+/// The server the app signs in to unless told otherwise: the build setting `OFFICE_SERVER`
+/// (`project.yml`, Info.plist `OfficeServer`) – the hosted office as `HOSTED_URL` in
+/// `packages/shared/src/desktop.ts`, another for a self-hosted build.
+let hostedServer =
+  (Bundle.main.object(forInfoDictionaryKey: "OfficeServer") as? String).flatMap {
+    $0.isEmpty ? nil : $0
+  } ?? "https://office.bertro.dev"
 let callbackScheme = "slider-tablet"
 
 struct SignedIn: Codable, Equatable {

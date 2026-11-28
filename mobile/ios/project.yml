@@ -32,9 +32,13 @@ targets:
             CFBundleURLSchemes: [slider-tablet]
         NSCameraUsageDescription: Für Videoanrufe und Videokommentare.
         NSMicrophoneUsageDescription: Für Anrufe, Sprach- und Videokommentare und um mit der KI zu sprechen.
+        # The server it signs in to unless told otherwise (`Session.swift`).
+        OfficeServer: $(OFFICE_SERVER)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:
+      # A self-hosted build: `xcodebuild … OFFICE_SERVER=https://office.firma.de`.
+      OFFICE_SERVER: https://office.bertro.dev
       PRODUCT_BUNDLE_IDENTIFIER: dev.bertro.office
       PRODUCT_NAME: Office
       TARGETED_DEVICE_FAMILY: "1,2"
