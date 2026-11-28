@@ -19,6 +19,8 @@ import {
 import { applySteps, inRequests, stepsBetween } from '@/features/writer';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
 import { PageCodec, sameLines } from './codec';
+import { $isOverInk } from './ink-edit';
+import { penState, subscribePen } from './pen';
 import type { Line } from './units';
 
 /*
@@ -76,6 +78,17 @@ export class PageSync {
   /** Typed since the last send (`changed`): only then is there anything to send. */
   private typed = false;
   private state: PageSyncState = 'saved';
+  /**
+   * A stroke, the eraser or the lasso under way holds the others' steps back: read anew, every
+   * block gets a new key and what the pen holds by its block's key would be lost. Read once the
+   * pen is up – after its own update has landed (and is sent first).
+   */
+  private readonly offPen = subscribePen(() => {
+    if (!this.stale || penState().start) return;
+    window.setTimeout(() => {
+      if (!this.gone && this.stale) this.settle();
+    });
+  });
 
   constructor(
     private readonly editor: LexicalEditor,
@@ -120,7 +133,7 @@ export class PageSync {
     // Nothing typed since the last send: opening, reading, leaving write nothing (and a reader is
     // never refused for steps they did not make).
     if (!this.typed) {
-      if (this.stale && !this.busy) this.reload();
+      if (this.stale) this.settle();
       return;
     }
     this.typed = false;
@@ -128,7 +141,7 @@ export class PageSync {
     // The lines now, and the blocks measured against them from here on (`$commit`).
     const next = this.editor.getEditorState().read(() => this.codec.$commit());
     if (sameLines(next, before)) {
-      if (this.stale && !this.busy) this.reload();
+      if (this.stale) this.settle();
       return;
     }
     const ops = stepsBetween(this.blocks(before), this.blocks(next));
@@ -189,6 +202,7 @@ export class PageSync {
   dispose() {
     this.flush();
     this.gone = true;
+    this.offPen();
     window.clearTimeout(this.timer);
     // A retry waiting (offline) keeps going: what was typed is still sent once back (`pump`).
   }
@@ -197,7 +211,7 @@ export class PageSync {
 
   /** Read anew from the file once nothing of one's own is on its way or waiting. */
   private settle() {
-    if (this.busy) return;
+    if (this.busy || penState().start) return;
     if (this.typed) {
       // Typed meanwhile: sent first, read anew after.
       this.flush();
@@ -289,7 +303,12 @@ export class PageSync {
     const anchor = selection.anchor.getNode();
     const top = anchor.getTopLevelElement();
     if (!top) return null;
-    const block = top.getIndexWithinParent();
+    // Counted without ink over the text: someone's drawing above does not move the caret.
+    const block = $getRoot()
+      .getChildren()
+      .filter((node) => !$isOverInk(node))
+      .indexOf(top);
+    if (block < 0) return null;
     // How far into the block: the text before the caret inside it.
     let offset = 0;
     for (const text of top.getAllTextNodes()) {
@@ -303,8 +322,10 @@ export class PageSync {
   }
 
   private $restore(at: { block: number; offset: number }) {
-    const root = $getRoot();
-    const top = root.getChildAtIndex(Math.min(at.block, root.getChildrenSize() - 1));
+    const blocks = $getRoot()
+      .getChildren()
+      .filter((node) => !$isOverInk(node));
+    const top = blocks[Math.min(at.block, blocks.length - 1)];
     if (!$isElementNode(top)) {
       $setSelection(null);
       return;
