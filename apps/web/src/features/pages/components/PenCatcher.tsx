@@ -465,7 +465,8 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         const commitMove = (now: Extract<Gesture, { kind: 'move' }>) => {
           setInkPreview(null);
           const [dx, dy] = now.by;
-          if (Math.hypot(dx, dy) < 1) return;
+          // Less than a unit (a page drawn large): the file's whole units would not change.
+          if (Math.abs(dx * unit) < 1 && Math.abs(dy * unit) < 1) return;
           const target = blockAt(root, now.box.top + dy);
           const targetKey = target ? keyAt(editor, target) : null;
           if (!target || !targetKey) return;
@@ -477,21 +478,28 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
             () => {
               const anchor = $getNodeByKey(targetKey);
               if (!anchor) return;
+              const before = anchor.getPreviousSibling();
+              const into = $isOverInk(before) ? before : $createRawBlockNode(newInk(0), 'ink');
               const moved: InkStroke[] = [];
+              const gone = new Map<NodeKey, Set<string>>();
               for (const [key, keys] of holding) {
                 const fence = fences.get(key);
                 if (!fence) continue;
                 const shift = (fence.origin - targetTop) * unit;
-                for (const entry of fence.ink.strokes)
-                  if (keys.has(entry.key))
-                    moved.push(moveStroke(entry.stroke, dx * unit, dy * unit + shift));
+                for (const entry of fence.ink.strokes) {
+                  if (!keys.has(entry.key)) continue;
+                  const stroke = moveStroke(entry.stroke, dx * unit, dy * unit + shift);
+                  // Written where it was, as it was: it stays (taken out by its text, it and its
+                  // copy would both go).
+                  if (key === into.getKey() && keyOf(stroke) === entry.key) continue;
+                  moved.push(stroke);
+                  gone.set(key, (gone.get(key) ?? new Set()).add(entry.key));
+                }
               }
               if (moved.length === 0) return;
-              const before = anchor.getPreviousSibling();
-              const into = $isOverInk(before) ? before : $createRawBlockNode(newInk(0), 'ink');
               if (into !== before) anchor.insertBefore(into);
               into.setText(addStrokes(into.getText(), moved));
-              for (const [key, keys] of holding)
+              for (const [key, keys] of gone)
                 $rewriteInk(key, new Map([...keys].map((each) => [each, []])));
               kept = new Map([[into.getKey(), new Set(moved.map(keyOf))]]);
             },
