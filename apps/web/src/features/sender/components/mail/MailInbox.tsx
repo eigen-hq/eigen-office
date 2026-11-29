@@ -34,7 +34,7 @@ import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { useSender } from '../../hooks/useSender';
-import { mailGroupName, mailName, OVERVIEW, spamActions, spamMarkOf } from '../../lib/mail';
+import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { pinnedFirst } from '../../lib/pins';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../SenderSidebar';
@@ -180,8 +180,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
   const listKey = `${scope}|${folder}`;
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
-  // „Übersicht“ is no folder on the server: there the list only stands for a search.
-  const threads = useMailFolder(ui.workspace.id, folder === OVERVIEW ? '' : scope, folder, limit);
+  const threads = useMailFolder(ui.workspace.id, scope, folder, limit);
   // Searched (the toolbar's field): what the words find in this mailbox (in „Alle“ in every one),
   // whatever its folder – in what the mails say too.
   const query = useDebounced(view.query.trim(), 150);

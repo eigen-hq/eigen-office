@@ -45,7 +45,7 @@ export function Component() {
             editing && '-mx-5 -mt-3 px-5 pt-5',
           )}
         >
-          <Triage place="aktuell" editing={editing} onEdit={setEditing} />
+          <Triage editing={editing} onEdit={setEditing} />
         </div>
       )}
     </section>

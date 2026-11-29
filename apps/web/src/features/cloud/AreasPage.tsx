@@ -273,8 +273,8 @@ export function Component() {
             />
           ) : (
             <>
-              {/* Level with the side bar's search, as a toolbar (`CloudPage`). */}
-              <div className="-mt-2.5 flex flex-wrap items-center gap-3">
+              {/* Level with the side bar's search, as every page's first row (`CloudPage`). */}
+              <div className="flex flex-wrap items-center gap-3">
                 <SegmentedControl
                   label="Ansicht"
                   segments={VIEWS}
