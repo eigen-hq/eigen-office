@@ -350,8 +350,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   before it scrolls) goes between its new neighbours (half their positions) and into that
   group's milestone; one put into another milestone or place without a `position` (panel, agents,
   new ones) goes last (`lastPosition`, same rule in the optimistic update). Agents/apps: `update_todo`'s
-  `before` (`positionBefore`), `list_todos` in that order. A milestone picked on
-  the Zeitplan (its name clicked) is where „Neue Aufgabe“ puts new ones – of the place made in only.
+  `before` (`positionBefore`), `list_todos` in that order. New to-dos have no field
+  at the top: each group's „+“ (status in rows/tiles, place on „Alle“, milestone line on the
+  Zeitplan – of the place made in or the one filtered by) types one as its first row; „Zu tun“
+  stays shown, empty, where one may add. „Neu › Neue Aufgabe“ navigates with `state.newTodo`,
+  which opens the first group's row once.
 - Settings (`services/agent-settings.ts`): only what the server keeps – name, colour (comments
   follow), call voice, mail check interval; mailbox settings are `update_mailbox`, an area's
   `update_area`. Look, notifications, how things open live in the browser – the tool says so.

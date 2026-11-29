@@ -61,8 +61,10 @@ export function useCloudNewActions(): MenuAction[] {
       label: 'Neue Aufgabe',
       icon: 'checklist',
       onSelect: () =>
+        // There, the first group's new one opens, ready to type.
         void navigate(
           area ? routes.cloudAreaTodos(workspace.id, area.id) : routes.cloudTodos(workspace.id),
+          { state: { newTodo: true } },
         ),
     },
     {
