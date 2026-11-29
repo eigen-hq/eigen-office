@@ -32,9 +32,8 @@ export function useCollectionSelection(
   const selection = useMultiSelect(visibleIds, () => {
     const container = containerRef.current;
     if (!container) return null;
-    return Array.from(
-      container.querySelectorAll(`[${SELECT_ID}]`),
-      (el) => el.getAttribute(SELECT_ID)!,
+    return Array.from(container.querySelectorAll(`[${SELECT_ID}]`), (el) =>
+      el.getAttribute(SELECT_ID)!,
     );
   });
   const boxRef = useRef<HTMLDivElement>(null);

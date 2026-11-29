@@ -187,7 +187,9 @@ export function DraftList({
       {deleting && deleting.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={deleting.length === 1 ? 'Entwurf löschen?' : `${deleting.length} Entwürfe löschen?`}
+          title={
+            deleting.length === 1 ? 'Entwurf löschen?' : `${deleting.length} Entwürfe löschen?`
+          }
           description={
             deleting.length === 1
               ? `Was du in „${name(deleting[0] ?? '')}“ geschrieben hast, ist dann weg.`
