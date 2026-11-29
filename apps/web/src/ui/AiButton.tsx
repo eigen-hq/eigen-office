@@ -1,6 +1,7 @@
 import { aiInSentence, aiNameOf } from '@slider/shared';
 import { useId } from 'react';
 import { AI_ICON } from './ai-icon';
+import { cn } from './cn';
 import { IconButton, type IconButtonProps } from './IconButton';
 
 export interface AiButtonProps extends Omit<IconButtonProps, 'icon' | 'label'> {
@@ -53,7 +54,11 @@ export function AiButton({
       {waiting && (
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-logo"
+          className={cn(
+            'pointer-events-none absolute size-2 rounded-full bg-logo',
+            // As far out from the stars at every size: by the button's padding.
+            props.size === 'sm' ? 'top-1 right-1' : 'top-1.5 right-1.5',
+          )}
         />
       )}
       {state && (
