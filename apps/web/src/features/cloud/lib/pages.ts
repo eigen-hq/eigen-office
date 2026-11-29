@@ -5,8 +5,9 @@ import { cloudKeys } from '@/lib/api';
 import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-client';
 
 /*
- * Pages: Markdown files read as Notion pages (`features/pages`). They are files like any other –
- * they lie in folders and areas, are shared, moved and deleted as files are. Each place has its
+ * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
+ * are shared and deleted as files are, but belong to „Seiten“ (`app: 'pages'`): no list of the
+ * files shows them, nor the diagrams drawn on them – a page's menu downloads it. Each place has its
  * Startseite, the page „Startseite“ where its pages lie: an area's at its top, one's own in „Meine
  * Dateien“'s folder „Notizen“. Pages made from a page lie beside it.
  */
@@ -78,6 +79,8 @@ export interface NewPage {
 
 export async function createPage(workspaceId: string, input: NewPage): Promise<CloudNode> {
   const params = new URLSearchParams({ name: `${input.title.trim() || 'Neue Seite'}.md` });
+  // „Seiten“'s, not a file among the files (and „Notizen“ made on the way with it).
+  params.set('app', 'pages');
   if (input.onlyNew) params.set('ifVersion', 'none');
   else params.set('keepBoth', '1');
   if (input.parentId) params.set('parentId', input.parentId);

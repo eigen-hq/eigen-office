@@ -86,6 +86,17 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const embeds = page.locator('.page-diagram-embed');
   await expect(embeds.first()).toContainText('Angebot');
   await shot(page, 'page-read');
+  // Fetched from where they stand – a page and what is drawn on it are no files among the files:
+  // a right click on the diagram, the page's ⋯.
+  await embeds.first().click({ button: 'right' });
+  const diagramSaved = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
+  expect((await diagramSaved).suggestedFilename()).toBe('Ablauf.diagram');
+  await page.getByRole('button', { name: 'Aktionen für „Willkommen“' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Löschen' })).toBeVisible();
+  const pageSaved = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
+  expect((await pageSaved).suggestedFilename()).toBe('Willkommen.md');
   const agent = page.getByRole('region', { name: 'Agent' });
   await expect(agent).toHaveCount(0);
 
@@ -247,10 +258,10 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(body).toHaveAttribute('contenteditable', 'false');
   await shot(page, 'area-home-written');
 
-  // „Dateien“: the area's files, Startseite.md among them.
+  // „Dateien“: the area's files – its Startseite is no file among them, it belongs to „Seiten“.
   await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
-  await expect(page.getByText('Startseite', { exact: true })).toBeVisible();
+  await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
   await shot(page, 'area-files');
   // „Neu“ › „Neues Diagramm“ makes one here and opens it; closed, it lies among the files.
   await page.getByRole('button', { name: 'Neu', exact: true }).first().click();

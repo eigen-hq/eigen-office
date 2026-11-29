@@ -1732,6 +1732,20 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
   „/Seite“ + Enter took the live list „Seiten“ before.
+- Pages belong to „Seiten“, not to the files (the user, 2026-11-29): `cloud_nodes.app = 'pages'`
+  on what „Seiten“ makes – pages (`createPage` sends `app=pages`, and „Notizen“ made on the way
+  gets it too via `ensurePath`) and diagrams made on a page (`createDiagram` with `app: 'pages'`).
+  Marked by origin only: Cloud's „Neu“, uploads, MCP `write_file`/`create_diagram` stay files.
+  Every file listing filters `asFile`/`isFileRow` (`tree.ts`): folder lists, Zuletzt, search,
+  counts, peek, archive, the desktop's changes (`accessOn` → removed), the activity feed, share
+  views, the agents' trees. Not filtered: trash, by-id access, storage bytes, `siblingsIn` (so a
+  name check still sees the page – an upload of the same name becomes its next version). Page
+  lists ask `cloud/nodes?…&app=pages` (`CloudPlace.app`). Fetched where they stand: the page's ⋯
+  (`PageScreen`: Herunterladen, Löschen) and the diagram's ⋯/right click (`DiagramEmbed`).
+  Pages from before: `backfillPageNodes` (`pages-backfill.ts`, at start) marks every Startseite
+  and the `.md` beside it, `.md` under own „Notizen“ (the folder too when only pages lie in it)
+  and, transitively, `.md`/`.diagram` they link in the same realm – once per workspace (skipped
+  as soon as one node there has an app).
 - New pages: `POST /workspaces/:id/cloud/files?name=…&keepBoth=1[&path=Notizen]` with the
   Markdown as raw body – `apiRequest` JSON-stringifies non-FormData bodies, hence a plain `fetch`
   in `cloud/lib/pages.ts`. Invalidate `cloudKeys.all` after (`useCreatePage`): without it the

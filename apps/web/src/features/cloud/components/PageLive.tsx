@@ -87,7 +87,7 @@ const More = ({ to, label }: { to: string; label: string }) => (
 );
 
 function Pages({ place }: { place: PagePlace }) {
-  const list = useCloudList(place.workspaceId, listPlace(place));
+  const list = useCloudList(place.workspaceId, { ...listPlace(place), app: 'pages' });
   const pages = (list.data?.nodes ?? []).filter(
     (node) =>
       node.kind === 'file' &&
@@ -114,7 +114,8 @@ function Pages({ place }: { place: PagePlace }) {
 function Files({ place }: { place: PagePlace }) {
   const list = useCloudList(place.workspaceId, listPlace(place));
   if (!list.data) return null;
-  const nodes = list.data.nodes.filter((node) => !(node.kind === 'file' && isPageName(node.name)));
+  // Its files: pages are not among them (`app: 'pages'`) – an uploaded Markdown file is.
+  const { nodes } = list.data;
   const all = place.parentId
     ? routes.cloudFolder(place.workspaceId, place.parentId)
     : place.areaId
@@ -235,8 +236,8 @@ export function useCloudPageHost(place: PagePlace): PageHost {
   const { workspaceId, areaId, parentId, selfId } = place;
   const createPage = useCreatePage(workspaceId);
   const { mutateAsync: createDiagram } = useCreateDiagram(workspaceId);
-  // What lies beside the page (the list its „Seiten“ block reads): a linked page's name as it is now.
-  const beside = useCloudList(workspaceId, listPlace(place)).data?.nodes;
+  // The pages beside it (the list its „Seiten“ block reads): a linked page's name as it is now.
+  const beside = useCloudList(workspaceId, { ...listPlace(place), app: 'pages' }).data?.nodes;
   return useMemo<PageHost>(
     () => ({
       linkTo: (kind: PageLinkKind, id: string, name: string) =>
@@ -260,8 +261,10 @@ export function useCloudPageHost(place: PagePlace): PageHost {
       },
       createDiagram: async (title, diagram) => {
         try {
+          // Drawn on the page, it is the page's – no file among the files.
           const file = await createDiagram({
             title,
+            app: 'pages',
             ...(diagram && { diagram }),
             ...(parentId ? { parentId } : areaId ? { areaId } : {}),
           });
