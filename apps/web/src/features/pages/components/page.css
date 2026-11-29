@@ -411,10 +411,13 @@
   color: var(--color-fg-subtle);
   font-size: 14px;
 }
-/* Nothing there yet (pages, files): read, the page is just blank; in Bearbeiten the block still
-   says what it is, to be seen and picked. */
-.page-frame:not([data-editing]) .page-live-quiet {
+/* Nothing there yet (pages, files): no words, read or in Bearbeiten. */
+.page-live-quiet {
   display: none;
+}
+/* Bearbeiten: an empty block keeps a line's height, to be picked (and deleted). */
+.page-frame[data-editing] .page-live:empty {
+  min-height: 28px;
 }
 .page-live-more {
   display: inline-block;
