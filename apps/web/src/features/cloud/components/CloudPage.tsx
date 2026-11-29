@@ -452,8 +452,8 @@ export function CloudPage({
 
   return (
     <div
-      // As high as the window leaves under the app's header (88) and the gap above the title.
-      className="relative flex h-[calc(100dvh-84px)] flex-col gap-5"
+      // As high as the window leaves under the app's header (68) and the row of its path above the title.
+      className="relative flex h-[calc(100dvh-100px)] flex-col gap-5"
       // An empty list's picture stands at the same height on every page (`Empty`).
       data-empty-frame=""
       style={selectionStyle(user.color)}
@@ -538,7 +538,7 @@ export function CloudPage({
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
         // agents' order field) is not cut: up to the title above, towards the side bar, and as
         // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        className="-mt-5 -mr-4 -ml-10 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pt-5 pr-4 pb-6 pl-10"
+        className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pt-5 pr-4 pb-6 pl-6"
       >
         <div
           ref={contentRef}

@@ -126,7 +126,9 @@ export function AppHeader({
       )}
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <div className="flex shrink-0 items-center gap-0.5">
+        {/* Over Cloud's folded side bar the mark (24px) stands on the axis of its icons (38px
+          wide from the edge), gliding along as the bar folds. */}
+        <div className="flex shrink-0 items-center gap-0.5 lg:transition-[margin] lg:duration-200 lg:ease-emphasized motion-reduce:transition-none lg:[body:has([data-cloud-sidebar][data-folded])_&]:ml-[7px]">
           <AppSwitcher
             workspaceId={workspace?.id ?? null}
             link={
