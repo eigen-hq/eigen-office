@@ -22,7 +22,15 @@ import {
   type NodeKey,
   type RangeSelection,
 } from 'lexical';
-import { boundsOf, INK_WIDTH, moveStroke, parseInk, replaceStrokes } from './ink';
+import {
+  boundsOf,
+  INK_WIDTH,
+  moveStroke,
+  PAGE_MARGIN,
+  PAGE_WIDTH,
+  parseInk,
+  replaceStrokes,
+} from './ink';
 import { $isOverInk, columnOf, INK_EDIT_TAG } from './ink-edit';
 import { $createRawBlockNode, RawBlockNode } from './nodes';
 import { NOTHING_HELD, setPen } from './pen';
@@ -41,8 +49,8 @@ import { NOTHING_HELD, setPen } from './pen';
  * are left as they are.
  */
 
-/** The sheet's margin beside the text column, in units (48 of its 864 px, `usePageScale`). */
-const MARGIN = (48 / 864) * INK_WIDTH;
+/** The sheet's margin beside the text column, in units. */
+const MARGIN = (PAGE_MARGIN / (PAGE_WIDTH - 2 * PAGE_MARGIN)) * INK_WIDTH;
 
 /**
  * Ink over the text moved with its words: by `dy` units, and the strokes on the first line (above

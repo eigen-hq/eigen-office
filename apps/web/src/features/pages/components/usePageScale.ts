@@ -1,10 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
 
-/** The page's own width (px): its lines break the same on every screen. */
-export const PAGE_WIDTH = 960;
-/** Its margin left and right (px), inside the sheet: the text column is 864 wide. */
-export const PAGE_MARGIN = 48;
 /** Two fingers bring the page up to this many times its fitted size (a phone: 16 px text). */
 export const MAX_ZOOM = 2.5;
 /** Two taps this close in time (ms) and place (px) are a double tap. */

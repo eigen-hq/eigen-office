@@ -24,6 +24,10 @@ import { getStroke, type StrokeOptions } from 'perfect-freehand';
  * points as `x y` – are read as they are. A line the page does not read is kept as it stands.
  */
 
+/** The page's sheet (`usePageScale`): its own width (px), its lines break the same on every screen… */
+export const PAGE_WIDTH = 960;
+/** …and its margin left and right (px), inside it: the text column between is INK_WIDTH units. */
+export const PAGE_MARGIN = 48;
 export const INK_WIDTH = 1000;
 export const INK_HEIGHT = 360;
 /** Drawn near its foot, the block grows by this much (no fixed sheet to write off). */
