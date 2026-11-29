@@ -7,7 +7,7 @@ import { AreaHome, PlaceHome, type PlaceChrome } from './components/PlaceHome';
 import { ScopeTabs } from './components/ScopeTabs';
 import { useCloud } from './hooks/useCloud';
 import { isWorkspaceOwn } from './lib/areas';
-import { NOTES_FOLDER, OWN_TEMPLATE } from './lib/pages';
+import { NOTES_FOLDER } from './lib/pages';
 import { OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 
 /*
@@ -89,7 +89,6 @@ function OwnHome({ chrome }: { chrome: PlaceChrome }) {
       onTaken={() => void (folder ? inside.refetch() : top.refetch())}
       place={folder ? { areaId: null, parentId: folder.id } : null}
       newHome={folder ? { parentId: folder.id } : { path: NOTES_FOLDER }}
-      template={OWN_TEMPLATE}
       canWrite
       chrome={chrome}
     />

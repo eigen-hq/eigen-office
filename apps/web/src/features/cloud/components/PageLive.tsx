@@ -14,7 +14,7 @@ import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
 import { Avatar, Icon } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
-import { HOME_PAGE_NAME, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
+import { isHomePage, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
 import { FileIcon } from './FileIcon';
 
 /*
@@ -83,7 +83,7 @@ function Pages({ place }: { place: PagePlace }) {
       isPageName(node.name) &&
       node.id !== place.selfId &&
       // The place's Startseite is where one comes from, not one of its pages.
-      node.name.toLowerCase() !== HOME_PAGE_NAME.toLowerCase(),
+      !isHomePage(node.name),
   );
   if (!list.data) return null;
   return (

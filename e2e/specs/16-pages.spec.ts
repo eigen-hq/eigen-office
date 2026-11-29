@@ -249,11 +249,11 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   expect(page.context().pages()).toHaveLength(1);
   await shot(page, 'page-reloaded');
 
-  // An area opens on its Startseite; before there is one it shows what the first will say.
+  // An area opens on its Startseite; before there is one it is empty – nothing filled in.
   await page.goto(`/w/${workspace!.id}/dateien/meine`);
   await page.getByRole('navigation').getByRole('link', { name: 'Mein Workspace' }).first().click();
   await expect(page.getByRole('link', { name: 'Dateien', exact: true }).last()).toBeVisible();
-  await expect(page.locator('.page-frame')).toContainText('Aufgaben');
+  await expect(page.locator('.page-frame .page-body')).toBeEmpty();
   await shot(page, 'area-home-empty');
 
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
@@ -261,6 +261,12 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.type('Willkommen im Bereich');
   await page.keyboard.press('Escape');
   await expect(body).toHaveAttribute('contenteditable', 'false');
+  await expect(body).toHaveText('Willkommen im Bereich');
+  // The place's own page: downloaded, emptied – never deleted.
+  await page.getByRole('button', { name: 'Aktionen für „Startseite“' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Löschen' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await shot(page, 'area-home-written');
 
   // „Dateien“: the area's files – its Startseite is no file among them, it belongs to „Seiten“.
@@ -280,21 +286,17 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.getByRole('button', { name: 'Diagramm schließen' }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien(\?|$)/);
 
-  // „Seiten“: one's own Startseite, no list – before it is written it shows what it would say;
+  // „Seiten“: one's own Startseite, no list – empty before it is written;
   // „Bearbeiten“ makes it; „/Seite“ makes a page from it, linked where it was typed.
   await page.getByRole('link', { name: 'Seiten', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await expect(page.locator('[aria-current="page"]', { hasText: 'Meine' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Alle', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Termine' })).toBeVisible();
+  await expect(page.locator('.page-frame .page-body')).toBeEmpty();
   await shot(page, 'own-home-empty');
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
   const own = page.locator('.page-body[contenteditable="true"]');
   await expect(own).toBeVisible();
-  await own.getByRole('heading', { name: 'Aufgaben' }).click();
-  await page.keyboard.press('Home');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowUp');
   await page.keyboard.type('Meine Woche');
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
@@ -662,8 +664,6 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const home = page.locator('.page-body');
   await expect(home).toContainText('Meine Woche');
   await expect(home.getByRole('link', { name: 'Einkauf' }).first()).toBeVisible();
-  // The Startseite is not one of its own pages.
-  await expect(home.getByText('Startseite', { exact: true })).toHaveCount(0);
   await shot(page, 'own-home');
   await home.getByRole('link', { name: 'Einkauf' }).first().click();
   await expect(page).toHaveURL(/\/seite\//);

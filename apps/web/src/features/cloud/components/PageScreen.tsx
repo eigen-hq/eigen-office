@@ -8,7 +8,7 @@ import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pag
 import { Button, LoadingState, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
-import { pageTitle } from '../lib/pages';
+import { isHomePage, pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
@@ -18,7 +18,8 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
  * It opens to be read; „Bearbeiten“ makes the title and the page typable where they stand,
  * „Fertig“ (or Esc, ⌘↵) ends it – the page is the same picture either way. Who may not change
  * the file has no button. Its ⋯ downloads it (a page is no file among the files to fetch it
- * from) and deletes it – into „Papierkorb“, „Rückgängig“ in the toast.
+ * from) and deletes it – into „Papierkorb“, „Rückgängig“ in the toast. A place's Startseite is
+ * not deleted: it is the place's, emptied in Bearbeiten.
  */
 
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
@@ -135,7 +136,7 @@ export function PageScreen({
   const menu: MenuAction[] = node
     ? [
         { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
-        ...(cloudAccessAtLeast(node.access, 'edit')
+        ...(cloudAccessAtLeast(node.access, 'edit') && !isHomePage(node.name)
           ? [
               {
                 label: 'Löschen',

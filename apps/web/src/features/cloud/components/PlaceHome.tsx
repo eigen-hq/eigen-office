@@ -4,41 +4,22 @@ import { Navigate } from 'react-router';
 import { useCloudList } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
-import { LIVE_KINDS, type LiveKind } from '@/features/pages';
 import { Button, LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { areaTrail } from '../lib/areas';
-import { HOME_PAGE_NAME, HOME_TEMPLATE, useCreatePage, type NewPage } from '../lib/pages';
+import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
 import { AreaViews } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
-import { useCloudPageHost } from './PageLive';
 import { PageScreen } from './PageScreen';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page
  * „Startseite.md“ where the place's pages lie, read first, „Bearbeiten“ beside. Its pages are made
- * from it („/Seite“) and lie beside it, as Notion's under a page. Before anyone wrote one it shows
- * what the first would – what lives in the place – and „Bearbeiten“ makes it so and opens it to be
- * written in.
+ * from it („/Seite“) and lie beside it, as Notion's under a page. It starts empty – nothing filled
+ * in for anyone: before anyone wrote one it is an empty page, „Bearbeiten“ makes it (empty) and
+ * opens it to be written in. It is the place's, so it is not deleted, only emptied.
  */
-
-/** What lies where the place's pages lie – nothing yet while that folder is not made. */
-const IN_PLACE = new Set<LiveKind>(['unterseiten', 'dateien']);
-
-const isHome = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
-
-/** The template's lines as the page will show them: its headings and its live blocks. */
-type TemplateBlock = { live: LiveKind; heading?: never } | { live: null; heading: string };
-const blocksOf = (template: string) =>
-  template.split('\n').flatMap((line): TemplateBlock[] => {
-    const live = /^\{\{(\w+)\}\}$/.exec(line)?.[1];
-    if (live && (LIVE_KINDS as readonly string[]).includes(live)) {
-      return [{ live: live as LiveKind }];
-    }
-    const heading = /^## (.+)$/.exec(line)?.[1];
-    return heading ? [{ live: null, heading }] : [];
-  });
 
 export interface PlaceChrome {
   docTitle: string;
@@ -53,7 +34,6 @@ export function PlaceHome({
   onTaken,
   place,
   newHome,
-  template,
   canWrite,
   chrome,
 }: {
@@ -65,23 +45,16 @@ export function PlaceHome({
   place: { areaId: string | null; parentId: string | null } | null;
   /** Where the first Startseite is made. */
   newHome: Omit<NewPage, 'title' | 'markdown' | 'onlyNew'>;
-  template: string;
   canWrite: boolean;
   chrome: PlaceChrome;
 }) {
   const ui = useCloud();
   const { workspace } = ui;
   const createPage = useCreatePage(workspace.id);
-  const host = useCloudPageHost({
-    workspaceId: workspace.id,
-    areaId: place?.areaId ?? null,
-    parentId: place?.parentId ?? null,
-    selfId: null,
-  });
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
   const [making, setMaking] = useState(false);
 
-  const home = nodes?.find((node) => node.kind === 'file' && isHome(node.name));
+  const home = nodes?.find((node) => node.kind === 'file' && isHomePage(node.name));
   // The one made here stays open while one is on it, whatever the list says meanwhile.
   const pageId = made?.id ?? home?.id;
   const { crumbs, ...frame } = chrome;
@@ -109,7 +82,6 @@ export function PlaceHome({
       const node = await createPage({
         title: 'Startseite',
         ...newHome,
-        markdown: template,
         onlyNew: true,
       });
       setMade({ id: node.id, parentId: node.parentId });
@@ -147,25 +119,9 @@ export function PlaceHome({
     >
       {() =>
         nodes ? (
-          // What the first Startseite says, as it will look: the template's blocks, live.
+          // Not written yet: an empty page, as an empty one reads.
           <div className="page-frame w-full pt-2">
-            <div className="page-body">
-              {blocksOf(template).map((block) =>
-                block.live ? (
-                  <div key={block.live} className="page-live">
-                    {place || !IN_PLACE.has(block.live) ? (
-                      host.live(block.live)
-                    ) : (
-                      <p className="page-live-empty page-live-quiet">Noch nichts hier.</p>
-                    )}
-                  </div>
-                ) : (
-                  <h2 key={block.heading} className="page-h2">
-                    {block.heading}
-                  </h2>
-                ),
-              )}
-            </div>
+            <div className="page-body" />
           </div>
         ) : (
           <LoadingState />
@@ -220,7 +176,6 @@ export function AreaHome({
       onTaken={() => void list.refetch()}
       place={{ areaId, parentId: null }}
       newHome={{ areaId }}
-      template={HOME_TEMPLATE}
       canWrite={cloudAccessAtLeast(list.data?.access ?? area?.access ?? null, 'edit')}
       chrome={chrome}
     />
