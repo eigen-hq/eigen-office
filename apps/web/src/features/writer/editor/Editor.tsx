@@ -298,6 +298,12 @@ export function Editor({
   const [current, setCurrent] = useState(0);
   const [draft, setDraft] = useState<WriterAnchor | null>(null);
   const [active, setActive] = useState<string | null>(linked);
+  // A link to a comment followed while the document is open (✨'s list, a notice) opens it too.
+  const [linkedAt, setLinkedAt] = useState(linked);
+  if (linked !== linkedAt) {
+    setLinkedAt(linked);
+    if (linked) setActive(linked);
+  }
   // Threads picked with ⌘/⇧-click, as under the slides; ids of ones gone drop out on their own.
   const [selectedThreads, setSelectedThreads] = useState<ReadonlySet<string>>(new Set());
   const [selectionMenuAt, setSelectionMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -722,12 +728,12 @@ export function Editor({
   }
 
   // A link to a comment leads to its words.
-  const led = useRef(false);
+  const led = useRef<string | null>(null);
   useEffect(() => {
-    if (led.current || !linked) return;
+    if (!linked || led.current === linked) return;
     const anchor = threads.find((thread) => thread.root.id === linked)?.root.anchor;
     if (!anchor || !paragraphOf(blocks, anchor.paragraphId)) return;
-    led.current = true;
+    led.current = linked;
     engine.select(
       {
         anchor: { id: anchor.paragraphId, offset: anchor.start },

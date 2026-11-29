@@ -438,6 +438,12 @@ function Open({
   // ── Comments at their places ──────────────────────────────────────────────
   const [draft, setDraft] = useState<ReaderAnchor | null>(null);
   const [active, setActive] = useState<string | null>(linked);
+  // A link to a comment followed while the PDF is open (✨'s list, a notice) opens it too.
+  const [linkedAt, setLinkedAt] = useState(linked);
+  if (linked !== linkedAt) {
+    setLinkedAt(linked);
+    if (linked) setActive(linked);
+  }
   const [showDone, setShowDone] = useState(false);
   const threads = useMemo(() => threadsOf(comments.comments), [comments.comments]);
   const shownThreads = useMemo(
@@ -539,12 +545,12 @@ function Open({
   const filledPages = useMemo(() => new Set(state.marks.map((mark) => mark.page)), [state.marks]);
 
   // A link to a comment leads to its place.
-  const led = useRef(false);
+  const led = useRef<string | null>(null);
   useEffect(() => {
-    if (led.current || !linked) return;
+    if (!linked || led.current === linked) return;
     const anchor = threads.find((thread) => thread.root.id === linked)?.root.anchor;
     if (!anchor) return;
-    led.current = true;
+    led.current = linked;
     showPage(anchor.page, boxOf(anchor)?.y ?? 0);
   }, [linked, threads, showPage]);
 
