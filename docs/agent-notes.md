@@ -3635,7 +3635,8 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   Silicon only, for every app (Desktop, Cloud, Writer, Sender): no Intel build is to come back.
 - The release chain (2026-11-29): a published GitHub release → publish.yml („Publish“, the full
   ci.yml on its tag) → on success, by `workflow_run`: release.yml (image and desktop apps), whose
-  job `deploy` calls deploy.yml (`workflow_call`) once `image-tags` is done – the server pulls
+  job `deploy` calls deploy.yml (`workflow_call`) once `image-tags` is done (not when Release is
+  run again by hand: an older tag would take the server back) – the server pulls
   `ghcr.io/eigen-hq/eigen-office:<version>` (`SLIDER_IMAGE` in deploy/.env, written by deploy.yml)
   instead of building: each release built on the server had filled the build cache (12 GB beside
   32 GB used, 2026-11-29). The package is private, so deploy.sh logs in for that one pull with the
