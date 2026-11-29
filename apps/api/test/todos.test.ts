@@ -503,9 +503,9 @@ describe('To-dos', () => {
     await ok(send('DELETE', `/todo-milestones/${launch.id}`), 204);
     expect((await app('read_todo', { todo: standNumber })).text).not.toContain('milestone');
 
-    // Projects: a place's plans beside its „Allgemein“ – a to-do or milestone goes only into its
+    // Projects: a place's plans beside its „Standard“ – a to-do or milestone goes only into its
     // own place's; another project drops the old one's milestone; who views makes none; apps name
-    // them; deleted, its to-dos and milestones go back to „Allgemein“.
+    // them; deleted, its to-dos and milestones go back to „Standard“.
     const fairProject = await ok<TodoProject>(
       send('POST', `/workspaces/${ctx.workspaceId}/todo-projects`, {
         name: ' Messe ',
@@ -589,11 +589,26 @@ describe('To-dos', () => {
       (await ok<Todo>(send('PATCH', `/todos/${flyerId}`, { areaId: null }))).project,
     ).toBeNull();
     await ok(send('DELETE', `/todos/${flyerId}`), 204);
+    // The place's own project by its name, „Default“ or its former „Allgemein“ – none made.
+    for (const name of ['standard', 'Default', 'Allgemein']) {
+      const poster = await app('create_todo', { title: 'Plakat', area: sales.id, project: name });
+      expect(poster.text).toContain('project „Standard“');
+      await ok(send('DELETE', `/todos/${/^Made: (\S+) #/.exec(poster.text)?.[1]}`), 204);
+    }
+    expect(
+      (
+        await ok<TodoProject[]>(
+          send('GET', `/workspaces/${ctx.workspaceId}/todo-projects?area=${sales.id}`),
+        )
+      )
+        .map((one) => one.name.toLowerCase())
+        .filter((name) => ['standard', 'default', 'allgemein'].includes(name)),
+    ).toEqual([]);
     await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Messe 2027' }));
     expect((await app('read_todo', { todo: standNumber })).text).toContain('project „Messe 2027“');
     await ok(send('DELETE', `/todo-projects/${fairProject.id}`), 204);
     expect((await app('read_todo', { todo: standNumber })).text).toContain(
-      'project „Allgemein“, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
+      'project „Standard“, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
     );
 
     // The person's own beyond the files: settings (only what is on the server), Sender, mail, agents.

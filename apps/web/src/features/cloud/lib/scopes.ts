@@ -23,7 +23,7 @@ export function useScope() {
 
 /**
  * The project open in an area's „Aufgaben“ (`?projekt=`): none – or one not of that area – its
- * „Allgemein“. Kept through a switch of the overview's tabs; an area without it falls back.
+ * „Standard“. Kept through a switch of the overview's tabs; an area without it falls back.
  */
 const PROJECT_PARAM = 'projekt';
 export function useProjectParam() {

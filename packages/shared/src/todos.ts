@@ -2,7 +2,7 @@
  * To-dos – a workspace's tasks, as Linear's issues at their simplest: a title, words to it, a
  * status, a priority, who does it, from when and by when, the milestone it leads to. One's own
  * (only one sees them) or an area's (whoever sees the area) – an area's list is its project plan
- * („Allgemein“) beside the projects made in it, each with its milestones and dates on a timeline
+ * („Standard“) beside the projects made in it, each with its milestones and dates on a timeline
  * („Zeitplan“). Read and changed by agents as the person
  * they work for may.
  */
@@ -47,17 +47,19 @@ export const MAX_PROJECT_NAME = 120;
 export const MAX_BLOCKED_BY = 50;
 
 /**
- * An area's to-dos stand in projects: the area's own one – „Allgemein“, every to-do without a
+ * An area's to-dos stand in projects: the area's own one – „Standard“, every to-do without a
  * project (`projectId` null) – and those made beside it, each with its own to-dos, milestones and
  * timeline. One's own to-dos have none.
  */
-export const DEFAULT_PROJECT_NAME = 'Allgemein';
+export const DEFAULT_PROJECT_NAME = 'Standard';
+/** Its former name, still read as it (by agents and apps naming it). */
+export const LEGACY_DEFAULT_PROJECT_NAME = 'Allgemein';
 
-/** A project of an area: a plan of its own beside the area's „Allgemein“. */
+/** A project of an area: a plan of its own beside the area's „Standard“. */
 export interface TodoProject {
   id: string;
   workspaceId: string;
-  /** `null`: one's own (beside one's own „Allgemein“). */
+  /** `null`: one's own (beside one's own „Standard“). */
   areaId: string | null;
   name: string;
   canEdit: boolean;
@@ -84,7 +86,7 @@ export interface TodoMilestone {
   id: string;
   workspaceId: string;
   areaId: string | null;
-  /** Of one of the area's projects; `null`: its „Allgemein“ (or one's own). */
+  /** Of one of the area's projects; `null`: its „Standard“ (or one's own). */
   projectId: string | null;
   name: string;
   /** `YYYY-MM-DD`: when it is to be reached. */
@@ -101,7 +103,7 @@ const day = z
 export const milestoneInputSchema = z.object({
   name: z.string().trim().min(1).max(MAX_MILESTONE_NAME),
   areaId: z.string().min(1).max(100).nullable().optional(),
-  /** One of the area's projects; none: its „Allgemein“. */
+  /** One of the area's projects; none: its „Standard“. */
   projectId: z.string().min(1).max(100).nullable().optional(),
   dueOn: day.optional(),
 });
@@ -117,7 +119,7 @@ export interface Todo {
   workspaceId: string;
   /** In an area – its people's; `null`: one's own. */
   areaId: string | null;
-  /** The area's project it stands in; `null`: the area's „Allgemein“ (or one's own). */
+  /** The area's project it stands in; `null`: the area's „Standard“ (or one's own). */
   project: { id: string; name: string } | null;
   /** Counted per workspace: „#12“. */
   number: number;
@@ -158,7 +160,7 @@ const todoFields = {
   title: z.string().trim().min(1).max(MAX_TODO_TITLE),
   description: z.string().max(MAX_TODO_DESCRIPTION),
   areaId: z.string().min(1).max(100).nullable(),
-  /** One of its area's projects; `null`: the area's „Allgemein“. Moved to another area, it leaves it. */
+  /** One of its area's projects; `null`: the area's „Standard“. Moved to another area, it leaves it. */
   projectId: z.string().min(1).max(100).nullable(),
   status: z.enum(TODO_STATUSES),
   priority: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),

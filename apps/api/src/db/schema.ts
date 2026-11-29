@@ -3278,9 +3278,9 @@ export const pushSubscriptions = pgTable(
 );
 
 /**
- * A project (`@slider/shared` todos): a plan of its own beside a place's „Allgemein“ (to-dos and
+ * A project (`@slider/shared` todos): a plan of its own beside a place's „Standard“ (to-dos and
  * milestones without a project) – an area's (whoever may edit in the area changes it) or, without
- * an area, its owner's alone. Deleted, its to-dos and milestones go back to „Allgemein“.
+ * an area, its owner's alone. Deleted, its to-dos and milestones go back to „Standard“.
  */
 export const todoProjects = pgTable(
   'todo_projects',
@@ -3305,7 +3305,7 @@ export type TodoProjectRow = typeof todoProjects.$inferSelect;
 
 /**
  * A milestone (`@slider/shared` todos): a point a place's to-dos lead to, by a date – an area's
- * (whoever may edit there changes it; in one of its projects or its „Allgemein“) or, without an
+ * (whoever may edit there changes it; in one of its projects or its „Standard“) or, without an
  * area, its owner's alone, as to-dos are.
  */
 export const todoMilestones = pgTable(
@@ -3317,7 +3317,7 @@ export const todoMilestones = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     areaId: text('area_id').references(() => cloudAreas.id, { onDelete: 'cascade' }),
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'cascade' }),
-    /** One of the area's projects; `null`: its „Allgemein“. */
+    /** One of the area's projects; `null`: its „Standard“. */
     projectId: text('project_id').references(() => todoProjects.id, { onDelete: 'set null' }),
     name: encryptedText('todo_milestones', 'name').notNull(),
     /** `YYYY-MM-DD`. */
@@ -3348,7 +3348,7 @@ export const todos = pgTable(
     areaId: text('area_id').references(() => cloudAreas.id, { onDelete: 'cascade' }),
     /** One's own (no area): whose; goes with their account. */
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'cascade' }),
-    /** One of the area's projects; `null`: its „Allgemein“. */
+    /** One of the area's projects; `null`: its „Standard“. */
     projectId: text('project_id').references(() => todoProjects.id, { onDelete: 'set null' }),
     number: integer('number').notNull(),
     title: encryptedText('todos', 'title').notNull(),

@@ -282,7 +282,7 @@ const todoProperties = {
   project: {
     type: ['string', 'null'],
     description:
-      'The project it stands in, by name – of its area, or of the person’s own to-dos (made if there is none of that name yet); „Allgemein“ or null: the place’s own list. Moved to another place without one: „Allgemein“.',
+      'The project it stands in, by name – of its area, or of the person’s own to-dos (made if there is none of that name yet); „Standard“ or null: the place’s own list. Moved to another place without one: „Standard“.',
   },
 } as const;
 
