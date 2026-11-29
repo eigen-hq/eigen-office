@@ -797,10 +797,12 @@ function WidgetBox({
             aria-hidden
             title="Größe ziehen"
             onPointerDown={onCorner}
-            className="absolute -right-5 -bottom-5 z-(--z-overlay) size-10 cursor-nwse-resize touch-none"
+            // 16 px out at most: the page's scroller keeps that much room right (`CloudPage`) –
+            // further, a full-width widget made the page scroll sideways.
+            className="absolute -right-4 -bottom-4 z-(--z-overlay) size-10 cursor-nwse-resize touch-none"
           >
             {/* The line's own corner, drawn over it. */}
-            <span className="absolute right-3 bottom-3 size-4 rounded-br-xl border-r-2 border-b-2 border-fg-muted" />
+            <span className="absolute right-2 bottom-2 size-4 rounded-br-xl border-r-2 border-b-2 border-fg-muted" />
           </div>
         </>
       )}
