@@ -117,10 +117,10 @@ export function AccountMenu() {
               <span aria-hidden className="size-8 shrink-0" />
             </div>
             {!desktop && hintWanted && passkeys.data?.length === 0 && (
-              // A row's width and inset (`MenuItem`): its mark and words stand on the rows' lines.
+              // Set in from the panel's edge, with room inside: a card of its own, not a row.
               <div
                 data-passkey-hint
-                className="mb-1.5 flex items-start gap-2.5 rounded-control-sm bg-surface-1 py-2.5 pr-1.5 pl-2.5"
+                className="mx-1 mb-1.5 flex items-start gap-2.5 rounded-control bg-surface-1 py-2.5 pr-1.5 pl-3"
               >
                 <PasskeyMark size={18} className="mt-0.5 text-fg-muted" />
                 <button
