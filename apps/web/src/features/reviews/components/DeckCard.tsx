@@ -245,7 +245,7 @@ export function DeckRow({ deck, selected = false, onNotify, searchHit }: DeckIte
     <article
       onContextMenu={onContextMenu}
       className={cn(
-        'group relative flex flex-col rounded-control-sm px-3 py-2.5 transition-colors',
+        'group relative flex flex-col rounded-control px-3 py-2.5 transition-colors',
         // Only the stretched title link lights up the row – not the controls on top of it.
         'has-[[data-deck-hover]:hover]:bg-surface-1',
         'has-[a:focus-visible]:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
