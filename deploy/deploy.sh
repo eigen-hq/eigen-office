@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 # Starts the release that GitHub Actions has just copied to this server, together with deploy/.env
-# (.github/workflows/deploy.yml): rebuilds Slider, restarts the Compose stack (deploy/.env decides
-# which files, e.g. with the website – which deploys on its own), waits until Slider reports
-# healthy and drops old images.
+# (.github/workflows/deploy.yml): pulls Slider's image – the release's, built by CI, named by
+# SLIDER_IMAGE in deploy/.env; without it Slider is built here –, restarts the Compose stack
+# (deploy/.env decides which files, e.g. with the website – which deploys on its own), waits until
+# Slider reports healthy and drops old images.
 # Migrations run on Slider's start. Installs Docker first on a fresh server.
 #
 # By hand, as root, with a copy of the repository in /opt/slider and deploy/.env filled in:
 #
 #   /opt/slider/deploy/deploy.sh
+#
+# A private image: GHCR_USER set and a token that may read it on stdin (the workflow passes its
+# own). It is used for this one pull and kept nowhere on the server.
 set -euo pipefail
+
+token=
+if [[ -n ${GHCR_USER:-} ]]; then
+  IFS= read -r token || true
+fi
 
 # One deploy at a time on this server, Slider's or the website's (deploy-website.sh: same lock).
 exec 9>/var/lock/slider-deploy.lock
@@ -39,7 +48,24 @@ fi
 
 echo "→ building and starting"
 docker compose pull --quiet postgres caddy
-docker compose build slider
+image=$(sed -n 's/^SLIDER_IMAGE=//p' .env | tail -n 1 | tr -d "\"' \t")
+if [[ -n $image ]]; then
+  # The release's image from CI (release.yml): nothing of Slider is built on this server, so no
+  # build cache grows here with each release.
+  if [[ -n $token ]]; then
+    # A login of its own for this pull, gone afterwards: no credential stays in /root/.docker.
+    registry_config=$(mktemp -d)
+    trap 'rm -rf "$registry_config"' EXIT
+    printf '%s\n' "$token" |
+      DOCKER_CONFIG=$registry_config docker login "${image%%/*}" -u "$GHCR_USER" --password-stdin >/dev/null
+    DOCKER_CONFIG=$registry_config docker pull --quiet "$image" >/dev/null
+    rm -rf "$registry_config"
+  else
+    docker pull --quiet "$image" >/dev/null
+  fi
+else
+  docker compose build slider
+fi
 # The product website ships on its own (deploy/deploy-website.sh): a Slider release leaves the
 # running site alone and only builds it while there is no image yet.
 # Services read first: piping compose into `grep -q` fails at random under pipefail.
@@ -74,8 +100,18 @@ if [[ $status != healthy ]]; then
   exit 1
 fi
 
+# A pulled release keeps its tag, so `image prune` would never drop it: every other tag of its
+# image goes (about 2 GB each), and slider:local, built here before the image came from CI.
+if [[ -n $image ]]; then
+  old=$(docker images --format '{{.Repository}}:{{.Tag}}' "${image%:*}" | grep -vxF -e "$image" -e "${image%:*}:<none>" || true)
+  if [[ -n $old ]]; then
+    xargs docker rmi >/dev/null <<<"$old" || true
+  fi
+  docker rmi slider:local >/dev/null 2>&1 || true
+fi
 docker image prune -f >/dev/null
-# Each release builds on the server and leaves its layers in the build cache, which nothing else
-# drops (46 GB on a 75 GB disk). Cache used in the last day stays, so the next build stays quick.
+# What still builds here (speech to text once, the spam filter's resolver, Slider without
+# SLIDER_IMAGE) leaves its layers in the build cache, which nothing else drops (46 GB on a 75 GB
+# disk once). Cache used in the last day stays, so the next build stays quick.
 docker builder prune -f --filter until=24h >/dev/null
 echo "✓ live"

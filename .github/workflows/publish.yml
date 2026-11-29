@@ -1,11 +1,11 @@
 name: Publish
 
 # A release published here (eigen-hq/eigen-office) is checked first: the full CI (ci.yml) on its
-# tag. Only when every check passes does anything go out – deploy.yml puts it on the server and
-# release.yml builds the container image and the desktop apps, both waiting for this workflow.
+# tag. Only when every check passes does anything go out – release.yml, waiting for this workflow,
+# builds the container image and the desktop apps and puts the image on the server (deploy.yml).
 # Runs only in eigen-hq/eigen-office, never in a fork.
 #
-# The name „Publish“ is what deploy.yml and release.yml wait for: renaming it stops both.
+# The name „Publish“ is what release.yml waits for: renaming it stops releases and deploys.
 
 on:
   release:

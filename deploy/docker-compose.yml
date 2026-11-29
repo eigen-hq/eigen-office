@@ -12,7 +12,9 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: slider:local
+    # Built from this checkout, unless SLIDER_IMAGE in .env names a published one – the server's
+    # deploy (deploy.sh) pulls the release's ghcr.io/eigen-hq/eigen-office:<version> built by CI.
+    image: ${SLIDER_IMAGE:-slider:local}
     restart: unless-stopped
     env_file: .env
     environment:

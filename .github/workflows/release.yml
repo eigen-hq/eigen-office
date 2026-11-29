@@ -3,8 +3,9 @@ name: Release
 # What a release builds and puts out, once publish.yml (Publish) has passed every check on its tag:
 # the container image (ghcr.io/eigen-hq/eigen-office) and the desktop apps on the GitHub release
 # with their update feeds – Linux (x64, arm64) always, the Mac (Apple Silicon only) signed once the
-# Apple secrets are set (see the desktop job) – and the Android tablet app's APK. Apart from deploy.yml, which waits for the same run:
-# a Mac that fails to notarize keeps nothing from going live, and the server never waits for the
+# Apple secrets are set (see the desktop job) – and the Android tablet app's APK. Once the image is
+# tagged, the job `deploy` (deploy.yml) puts that image on the server – nothing is built there. A
+# Mac that fails to notarize keeps nothing from going live, and the server never waits for the
 # apps.
 #
 # Again for a release (e.g. after a fix of this file): Actions → Release → Run workflow with its
@@ -120,6 +121,19 @@ jobs:
             -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" \
             $(printf "$image@sha256:%s " *)
           docker buildx imagetools inspect "$image:$version"
+
+  # The server runs the image just tagged (deploy.yml): it pulls instead of building, so no build
+  # cache grows there with each release. Waits for the image only, never for the apps.
+  deploy:
+    name: Deploy
+    needs: image-tags
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ github.event.workflow_run.head_branch || inputs.tag }}
+    secrets: inherit
 
   # The desktop app (desktop/), each build on a runner of its own system and architecture: the
   # API's native packages (@napi-rs/canvas) and the bundled bun are per platform. Linux (AppImage,

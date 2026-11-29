@@ -334,6 +334,10 @@ docker image prune -f
 docker builder prune -f --filter until=24h   # Build-Cache, wächst sonst mit jedem Build
 ```
 
+Ohne Bauen auf dem Server: `SLIDER_IMAGE=ghcr.io/eigen-hq/eigen-office:<version>` in `.env`, dann
+`docker compose pull slider && docker compose up -d` statt `up -d --build` – das fertige Image
+des Releases, kein Build-Cache.
+
 Vorher ein Backup ziehen: Migrationen lassen sich nicht zurückdrehen.
 
 Von einer Version vor 1.6: OneDrive, SharePoint und Google Drive gibt es nicht mehr, Microsoft und
