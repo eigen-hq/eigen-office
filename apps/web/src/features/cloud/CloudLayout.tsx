@@ -100,7 +100,7 @@ export function Component() {
       <CloudProvider workspace={workspace}>
         <PageBefore value={before}>
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
-          <div className="relative flex min-h-0 flex-1 items-start bg-canvas">
+          <div className="relative flex min-h-0 flex-1 items-start bg-ground">
             {narrow ? (
               open && (
                 // The panel of the file's details (`SidePanel`), at the left.

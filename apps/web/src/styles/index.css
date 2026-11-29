@@ -17,6 +17,9 @@
 
   /* Surfaces */
   --color-canvas: #000000;
+  /* A page's own ground (body, the apps' frames, the dot grid): the canvas – see-through while a
+     background picture lies behind everything (`:root[data-backdrop]`, `lib/theme.ts`). */
+  --color-ground: var(--color-canvas);
   --color-glass: rgb(77 77 77 / 0.3);
   /* Hover on clickable glass cards: same frost, a touch lighter. */
   --color-glass-hover: rgb(110 110 110 / 0.38);
@@ -693,7 +696,7 @@
    The fade lies over
    the dots, not over what stands on them. Inherited, so a page's own grid fades like its frame's. */
 @utility dot-grid {
-  background-color: var(--color-canvas);
+  background-color: var(--color-ground);
   background-image:
     linear-gradient(
       var(--color-canvas) var(--dot-gap-t, 0px),
@@ -1210,7 +1213,7 @@
   }
 
   body {
-    @apply bg-canvas font-sans text-fg antialiased;
+    @apply bg-ground font-sans text-fg antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
 
@@ -2520,6 +2523,132 @@
   .skeleton {
     background-image: linear-gradient(90deg, #e9e9eb 0%, #f4f4f5 50%, #e9e9eb 100%);
   }
+}
+
+/*
+ * Themes within light and dark („Einstellungen › Darstellung“, `lib/theme.ts`): the same ladders,
+ * only the grounds tinted – canvas, glass and the opaque surfaces. `data-palette` is set on the
+ * root next to `data-theme`; „Standard“ is the plain light or dark above and sets nothing. The
+ * canvases are mirrored in `lib/palette.ts` (`THEME_CANVAS`) for the browser's chrome.
+ */
+:root[data-theme='dark'][data-palette='graphit'] {
+  --color-canvas: #161618;
+  --color-glass: rgb(92 92 98 / 0.3);
+  --color-glass-hover: rgb(122 122 130 / 0.38);
+  --color-glass-solid: #222226;
+  --color-placeholder: #27272b;
+  --color-surface-raised: #35353b;
+  --color-glass-panel: rgb(38 38 42 / 0.55);
+  --color-glass-control: rgb(52 52 58 / 0.3);
+  --color-glass-elevated: rgb(30 30 34 / 0.66);
+}
+:root[data-theme='dark'][data-palette='mitternacht'] {
+  --color-canvas: #0a0f1c;
+  --color-glass: rgb(72 86 122 / 0.28);
+  --color-glass-hover: rgb(102 118 158 / 0.36);
+  --color-glass-solid: #131b2d;
+  --color-placeholder: #182137;
+  --color-surface-raised: #232d46;
+  --color-glass-panel: rgb(18 26 46 / 0.55);
+  --color-glass-control: rgb(32 42 68 / 0.3);
+  --color-glass-elevated: rgb(14 20 38 / 0.66);
+}
+:root[data-theme='dark'][data-palette='wald'] {
+  --color-canvas: #0b1410;
+  --color-glass: rgb(76 102 88 / 0.28);
+  --color-glass-hover: rgb(106 136 118 / 0.36);
+  --color-glass-solid: #14211b;
+  --color-placeholder: #192921;
+  --color-surface-raised: #25362d;
+  --color-glass-panel: rgb(18 32 26 / 0.55);
+  --color-glass-control: rgb(32 50 42 / 0.3);
+  --color-glass-elevated: rgb(14 26 20 / 0.66);
+}
+:root[data-theme='light'][data-palette='sand'] {
+  --color-canvas: #f3efe7;
+  --color-glass: rgb(255 252 245 / 0.6);
+  --color-glass-hover: rgb(255 253 249 / 0.8);
+  --color-glass-solid: #fffcf6;
+  --color-placeholder: #e9e3d7;
+  --color-surface-raised: #e1d9cb;
+  --color-glass-panel: rgb(250 246 238 / 0.62);
+  --color-glass-control: rgb(255 252 245 / 0.55);
+  --color-glass-elevated: rgb(255 252 245 / 0.68);
+}
+:root[data-theme='light'][data-palette='nebel'] {
+  --color-canvas: #edf1f6;
+  --color-glass: rgb(251 253 255 / 0.6);
+  --color-glass-hover: rgb(255 255 255 / 0.82);
+  --color-glass-solid: #fbfdff;
+  --color-placeholder: #e0e6ee;
+  --color-surface-raised: #d7dee9;
+  --color-glass-panel: rgb(243 247 252 / 0.62);
+  --color-glass-control: rgb(251 253 255 / 0.55);
+  --color-glass-elevated: rgb(251 253 255 / 0.68);
+}
+:root[data-theme='light'][data-palette='salbei'] {
+  --color-canvas: #ecf2ed;
+  --color-glass: rgb(251 255 252 / 0.6);
+  --color-glass-hover: rgb(255 255 255 / 0.82);
+  --color-glass-solid: #fbfffc;
+  --color-placeholder: #dfe8e1;
+  --color-surface-raised: #d4e0d7;
+  --color-glass-panel: rgb(243 249 245 / 0.62);
+  --color-glass-control: rgb(251 255 252 / 0.55);
+  --color-glass-elevated: rgb(251 255 252 / 0.68);
+}
+/* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
+:root[data-palette] .skeleton {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-placeholder) 0%,
+    var(--color-surface-raised) 50%,
+    var(--color-placeholder) 100%
+  );
+}
+
+/*
+ * A background picture behind everything (`lib/theme.ts`): the root keeps the canvas, the pages'
+ * own grounds turn see-through, and the picture lies between them – blurred by a fixed amount
+ * (stored small, so the blur is cheap), as strong as „Transparenz“ (`--backdrop-opacity`). The dot
+ * grid keeps its dots but not its fades, which would paint canvas-coloured bands over it.
+ */
+:root[data-backdrop] {
+  --color-ground: transparent;
+  background-color: var(--color-canvas);
+}
+:root[data-backdrop] body::before {
+  content: '';
+  position: fixed;
+  inset: -80px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--backdrop-image) center / cover no-repeat;
+  filter: blur(32px);
+  opacity: var(--backdrop-opacity, 0.5);
+}
+/* What stays put over a scrolling page (the slides' row above the comments, a composer at the
+   foot): the canvas – over a background picture see-through, blurring what scrolls beneath it on
+   a `::before` (not on itself, so fixed panels inside it keep the window as their frame). */
+@utility ground-cover {
+  background-color: var(--color-canvas);
+}
+:root[data-backdrop] .ground-cover {
+  isolation: isolate;
+  background-color: transparent;
+}
+:root[data-backdrop] .ground-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(32px);
+}
+:root[data-backdrop] .dot-grid {
+  background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  background-attachment: scroll;
 }
 
 /* The picture of an empty list at work (`EmptyScene`): a page rises into the cloud and the cloud

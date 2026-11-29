@@ -330,7 +330,7 @@ export function AgentChat({
           // under it.
           className={cn(
             'flex shrink-0 flex-col gap-1.5',
-            inline && 'sticky bottom-0 z-10 bg-canvas pt-2',
+            inline && 'sticky bottom-0 z-10 ground-cover pt-2',
           )}
         >
           {replying && (

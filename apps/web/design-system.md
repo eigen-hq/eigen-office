@@ -4,8 +4,13 @@ One source of truth for how the web app looks and how its code is laid out. Toke
 `apps/web/src/styles/index.css` (`@theme`), primitives in `apps/web/src/ui/`. If a value or a
 pattern is not in here, it is either added here first or it is a documented exception.
 
-Slider is dark-only: the slides are the only bright surface on screen. Everything else is black
-canvas, frosted glass and white at fixed opacities.
+Slider is dark by default: the slides are the only bright surface on screen. Everything else is
+black canvas, frosted glass and white at fixed opacities. A light theme (`:root[data-theme='light']`)
+turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers themes
+(`data-palette`: dark Graphit, Mitternacht, Wald; light Sand, Nebel, Salbei) that only tint the
+surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the ladders stay.
+A background picture (`data-backdrop`) lies blurred behind everything; the pages' `ground` turns
+see-through over it. All of it per browser, in `lib/theme.ts` and `public/theme-init.js`.
 
 ## 1. Rules
 
@@ -32,6 +37,7 @@ canvas, frosted glass and white at fixed opacities.
 | Token            | Value                  | Use                                                     |
 | ---------------- | ---------------------- | ------------------------------------------------------- |
 | `canvas`         | `#000`                 | Page background, dot grid base                          |
+| `ground`         | `canvas`               | A page's own ground (body, app frames, dot grid): see-through over a background picture |
 | `glass-solid`    | `#141414`              | Opaque glass (tooltips, image backdrops, pending tiles) |
 | `placeholder`    | `#1a1a1a`              | Image placeholders                                      |
 | `surface-raised` | `#2a2a2a`              | Opaque raised chip (avatar `+N`)                        |
@@ -116,6 +122,7 @@ white-on-colour spots listed in §12 (count bubbles, slide chrome, brand marks).
 | `field-well`           | Inset quote / reply well: `surface-1` + strong hairline ring          |
 | `focus-field`          | Field focus: inset `border-focus` ring on `:focus-within`             |
 | `dot-grid`             | Canvas with the 22px dot grid (`--color-dot`)                         |
+| `ground-cover`         | Canvas under what stays put over a scrolling page (sticky rows, a composer at the foot); over a background picture see-through, blurring what scrolls beneath |
 | `hero-glow`            | Featured card: deep space, light from above, sage horizon below       |
 | `fade-x`               | Content fading out towards the left and right edge (CSS mask)         |
 | `pointer-light`        | Featured card hover: soft light at the pointer (`--mx`/`--my`)        |

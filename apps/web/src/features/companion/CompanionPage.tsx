@@ -100,7 +100,7 @@ export function Component() {
   });
 
   return (
-    <div className="flex h-dvh flex-col bg-canvas">
+    <div className="flex h-dvh flex-col bg-ground">
       <header className="flex shrink-0 items-center gap-2 border-b border-hairline px-3 py-2">
         <Icon name="devices" size={20} className="shrink-0 text-fg-muted" />
         <div className="flex min-w-0 flex-1 flex-col">

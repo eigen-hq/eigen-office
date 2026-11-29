@@ -7,6 +7,16 @@
 /** `--color-canvas`: page background, dot-grid base. */
 export const CANVAS = '#000000';
 
+/**
+ * `--color-canvas` of each theme within light and dark (`styles/index.css`, `data-palette`): the
+ * browser's chrome (`theme-color`) and the swatches of „Einstellungen › Darstellung“. Mirrored in
+ * `public/theme-init.js` for the first paint.
+ */
+export const THEME_CANVAS = {
+  dark: { standard: '#000000', graphit: '#161618', mitternacht: '#0a0f1c', wald: '#0b1410' },
+  light: { standard: '#f4f4f5', sand: '#f3efe7', nebel: '#edf1f6', salbei: '#ecf2ed' },
+} as const;
+
 /** `--color-glass-solid`: opaque glass (tooltips, image backdrops, pending tiles). */
 export const GLASS_SOLID = '#141414';
 

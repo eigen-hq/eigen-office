@@ -492,7 +492,7 @@ export function Timeline({
                 }
           }
           className={cn(
-            'relative isolate min-h-full min-w-full bg-canvas',
+            'relative isolate min-h-full min-w-full bg-ground',
             layout && 'w-(--content-w)',
             layout && sidePanelOpen && 'md:w-[calc(var(--content-w)+424px)]',
           )}
@@ -524,7 +524,7 @@ export function Timeline({
               controls and thumbnails. The comment area starts where the split handle puts it. */}
           <div
             data-timeline-header
-            className="sticky top-0 z-(--z-overlay) bg-canvas"
+            className="sticky top-0 z-(--z-overlay) ground-cover"
             style={{ paddingTop: TRACK_PAD_TOP }}
           >
             {layout && context ? (

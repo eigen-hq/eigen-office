@@ -5,6 +5,7 @@ import { CompanionPreferences } from '@/features/companion';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { Button, Icon, Section, useToast, type IconName } from '@/ui';
+import { BackdropChoice, ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
 import {
   AppsSection,
@@ -57,6 +58,8 @@ export function Component() {
           <div className="pb-3">
             <ColorPicker color={user.color} onNotify={showToast} />
           </div>
+          <ThemeChoice />
+          <BackdropChoice onNotify={showToast} />
           <ViewDefaultChoice />
           <PageAlignChoice />
         </div>

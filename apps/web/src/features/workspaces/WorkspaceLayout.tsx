@@ -32,7 +32,7 @@ export function Component() {
   // The header is the layout's, not each page's: switching views (Projekte ⇄ Bibliothek, a master)
   // keeps it as it is – logo, switcher and avatar aren't built again, so they don't flash.
   return (
-    <div className="flex min-h-full flex-col bg-canvas">
+    <div className="flex min-h-full flex-col bg-ground">
       <PlanBanner workspace={workspace} userId={user.id} />
       <AppHeader />
       {/* The page fills what is left below the header (its drop zone, marquee). The dots lie
