@@ -76,7 +76,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATA_DIR: dataDir,
         // Fresh per run: the data folder is wiped anyway, so nothing signed outlives it.
-        SLIDER_SECRET: randomBytes(32).toString('base64url'),
+        OFFICE_SECRET: randomBytes(32).toString('base64url'),
         WEB_ORIGIN,
         AUTH_DEV_LOGIN: 'true',
         // Deterministic and fast: the built-in SVG preview, even where LibreOffice is installed.
@@ -93,7 +93,7 @@ export default defineConfig({
             url: WEB_ORIGIN,
             reuseExistingServer: false,
             timeout: 60_000,
-            env: { SLIDER_API_URL: API_ORIGIN },
+            env: { OFFICE_API_URL: API_ORIGIN },
           },
         ]),
   ],

@@ -44,14 +44,14 @@ const appRoot = path.join(resources, 'app');
 const bunBinary = path.join(resources, 'bin', 'bun');
 
 // Tests run on a data folder of their own (the e2e of the desktop app).
-if (process.env.SLIDER_USER_DATA) app.setPath('userData', process.env.SLIDER_USER_DATA);
+if (process.env.OFFICE_USER_DATA) app.setPath('userData', process.env.OFFICE_USER_DATA);
 const userData = app.getPath('userData');
 /**
  * What the family's apps share – the service's data, LibreOffice, logs, the port: Slider's own
  * data folder, so it is where it has always been.
  */
 const service = servicePaths(
-  process.env.SLIDER_USER_DATA ? userData : sharedFolder(app.getPath('appData')),
+  process.env.OFFICE_USER_DATA ? userData : sharedFolder(app.getPath('appData')),
 );
 const { dataDir, logDir } = service;
 const keysFile = path.join(service.root, 'keys.bin');
@@ -65,7 +65,7 @@ let tabsWindow = null;
 let origin = null;
 /** The Slider server signed in to (BER-201): its pages open in the tabs too. */
 let cloudOrigin = null;
-/** The API's SLIDER_SECRET: proves Electron to it (`/desktop/cloud/session`). */
+/** The API's OFFICE_SECRET: proves Electron to it (`/desktop/cloud/session`). */
 let apiSecret = null;
 /** Online and signed in: the tabs show the server's pages, live (live.mjs). */
 let live = false;
@@ -718,7 +718,7 @@ async function readCloud({ force = false } = {}) {
 
 // ── Keys: generated once, kept encrypted by the keychain ──────────────────────────────────────
 
-/** `{ secret, dataKey }` – the API's SLIDER_SECRET and SLIDER_DATA_KEY. */
+/** `{ secret, dataKey }` – the API's OFFICE_SECRET and OFFICE_DATA_KEY. */
 async function loadKeys() {
   if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     throw new Error(
@@ -775,21 +775,21 @@ function serviceEnv(port, keys, soffice) {
       ':',
     ),
     NODE_ENV: 'production',
-    SLIDER_DESKTOP: 'true',
+    OFFICE_DESKTOP: 'true',
     HOST: '127.0.0.1',
     PORT: String(port),
-    SLIDER_URL: `http://127.0.0.1:${port}`,
+    OFFICE_URL: `http://127.0.0.1:${port}`,
     DATA_DIR: dataDir,
     WEB_DIST_DIR: path.join(appRoot, 'apps/web/dist'),
     ...(soffice && { LIBREOFFICE_PATH: soffice }),
-    SLIDER_SECRET: keys.secret,
-    SLIDER_DATA_KEY: keys.dataKey,
+    OFFICE_SECRET: keys.secret,
+    OFFICE_DATA_KEY: keys.dataKey,
     DEV_OWNER_NAME: fullName(),
     DEV_OWNER_EMAIL: 'ich@slider.desktop',
     // The Slider server „Anmelden“ signs in to; unset: office.bertro.dev.
-    ...(process.env.SLIDER_CLOUD_URL && { SLIDER_CLOUD_URL: process.env.SLIDER_CLOUD_URL }),
+    ...(process.env.OFFICE_CLOUD_URL && { OFFICE_CLOUD_URL: process.env.OFFICE_CLOUD_URL }),
     // The release (CI sets it from the tag); from the repo package.json's 0.1.0 would mislead.
-    ...(app.isPackaged && { SLIDER_VERSION: app.getVersion() }),
+    ...(app.isPackaged && { OFFICE_VERSION: app.getVersion() }),
   };
 }
 
@@ -1024,10 +1024,10 @@ async function saveFromMenu() {
 
 // ── LibreOffice ───────────────────────────────────────────────────────────────────────────────
 
-// Tests: SLIDER_NO_INSTALLED_LIBREOFFICE=1 ignores an installed one, SLIDER_LIBREOFFICE_ANSWER
+// Tests: OFFICE_NO_INSTALLED_LIBREOFFICE=1 ignores an installed one, OFFICE_LIBREOFFICE_ANSWER
 // (load | later) answers the question without showing it.
-const lookFor = { installed: !process.env.SLIDER_NO_INSTALLED_LIBREOFFICE };
-const testAnswer = process.env.SLIDER_LIBREOFFICE_ANSWER;
+const lookFor = { installed: !process.env.OFFICE_NO_INSTALLED_LIBREOFFICE };
+const testAnswer = process.env.OFFICE_LIBREOFFICE_ANSWER;
 
 /** The line under „Slider“ in the start window. */
 function showStatus(text) {

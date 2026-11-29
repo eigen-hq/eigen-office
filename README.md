@@ -25,7 +25,7 @@ Needs a Linux server with Docker and a domain that points at it.
 ```bash
 git clone https://github.com/eigen-hq/eigen-office.git
 cd eigen-office/deploy
-cp .env.example .env          # set SLIDER_DOMAIN and POSTGRES_PASSWORD
+cp .env.example .env          # set OFFICE_DOMAIN and POSTGRES_PASSWORD
 docker compose up -d --build
 docker compose logs slider    # setup page address and "Setup token: …"
 ```

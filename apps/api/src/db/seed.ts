@@ -14,6 +14,7 @@ import { EncryptedBlobStorage } from '../storage/encrypted-blob-storage';
 import { consoleLogger } from '../logger';
 import { setUpDataKey } from '../services/content-encryption';
 import { openDatabase, type Database, type Transaction } from './client';
+import { adoptOldEnvNames } from '../env-names';
 import {
   comments,
   decks,
@@ -225,6 +226,7 @@ async function copyAsset(storage: BlobStorage, fileName: string): Promise<string
 
 /** `bun run seed`: wipes the local database and files, then seeds fresh demo data. */
 async function main(): Promise<void> {
+  adoptOldEnvNames(process.env);
   const config = loadConfig();
   const { dbDir, blobsDir } = dataPaths(config);
   await rm(dbDir, { recursive: true, force: true });

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openText, SEALED_PREFIX, sealText } from '../src/crypto/content-crypto';
 import { sodium } from '../src/crypto/sodium';
 import { dataKeyFromBytes, generateDataKey, loadDataKey } from '../src/crypto/data-key';
+import { adoptOldEnvNames } from '../src/env-names';
 import {
   comments,
   decks,
@@ -410,13 +411,20 @@ describe('data key', () => {
     }
 
     const text = generateDataKey();
-    expect(loadDataKey({ SLIDER_DATA_KEY: text }, root)).toMatchObject({ source: 'env' });
+    expect(loadDataKey({ OFFICE_DATA_KEY: text }, root)).toMatchObject({ source: 'env' });
 
     const file = path.join(root, 'outside.key');
     await writeFile(file, `${text}\n`);
-    const fromFile = loadDataKey({ SLIDER_DATA_KEY_FILE: file }, root);
+    const fromFile = loadDataKey({ OFFICE_DATA_KEY_FILE: file }, root);
     expect(fromFile).toMatchObject({ source: 'file', file });
-    expect(fromFile.key.id).toBe(loadDataKey({ SLIDER_DATA_KEY: text }, root).key.id);
+    expect(fromFile.key.id).toBe(loadDataKey({ OFFICE_DATA_KEY: text }, root).key.id);
+    // A server whose .env still says SLIDER_DATA_KEY (up to 0.1.2) opens with the same key.
+    expect(loadDataKey(adoptOldEnvNames({ SLIDER_DATA_KEY: text }), root).key.id).toBe(
+      fromFile.key.id,
+    );
+    expect(loadDataKey(adoptOldEnvNames({ SLIDER_DATA_KEY_FILE: file }), root).key.id).toBe(
+      fromFile.key.id,
+    );
 
     const generated = loadDataKey({}, path.join(root, 'data'));
     expect(generated).toMatchObject({ source: 'data-dir', created: true });
@@ -425,7 +433,7 @@ describe('data key', () => {
     expect(again).toMatchObject({ created: false });
     expect(again.key.id).toBe(generated.key.id);
 
-    expect(() => loadDataKey({ SLIDER_DATA_KEY: 'too-short' }, root)).toThrow(/no usable data key/);
+    expect(() => loadDataKey({ OFFICE_DATA_KEY: 'too-short' }, root)).toThrow(/no usable data key/);
   });
 });
 

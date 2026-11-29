@@ -15,7 +15,7 @@
 //
 // The database bears one process only. The lock keeps apps from starting two services, and
 // should it ever fail the service itself refuses: the server holds a port of its own for as long
-// as it has the data open (`SLIDER_GUARD_PORT`, apps/api/src/desktop-apps.ts) – a second one
+// as it has the data open (`OFFICE_GUARD_PORT`, apps/api/src/desktop-apps.ts) – a second one
 // ends before it opens anything.
 // No Electron in here: the check (scripts/check-service.mjs) runs it with plain Node.
 import { execFileSync, spawn } from 'node:child_process';
@@ -472,8 +472,8 @@ async function start(paths, own, env, port) {
     cwd: own.appRoot,
     env: {
       ...env(port),
-      SLIDER_APPS_DIR: paths.appsDir,
-      SLIDER_GUARD_PORT: String(guardPortOf(port)),
+      OFFICE_APPS_DIR: paths.appsDir,
+      OFFICE_GUARD_PORT: String(guardPortOf(port)),
     },
     detached: true,
     stdio: ['ignore', log, log],

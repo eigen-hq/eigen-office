@@ -14,6 +14,7 @@ import {
   workspaceMembers,
 } from '../src/db/schema';
 import { loadBootConfig, loadConfig } from '../src/config';
+import { adoptOldEnvNames } from '../src/env-names';
 import { silentLogger, type Logger } from '../src/logger';
 import { addressBucket } from '../src/http/rate-limit';
 import { MAX_TOKEN_FAILURES } from '../src/routes/setup';
@@ -221,7 +222,7 @@ describe('setup page and the environment', () => {
 
     // No admin address in production – BOOTSTRAP_EMAIL is no setting any more.
     await teardown();
-    await setup({ NODE_ENV: 'production', SLIDER_URL: 'https://slider.firma.de' });
+    await setup({ NODE_ENV: 'production', OFFICE_URL: 'https://slider.firma.de' });
     expect((await save(LOGIN, withToken())).status).toBe(200);
     expect((await save({ BOOTSTRAP_EMAIL: 'robert@firma.de' }, withToken())).status).toBe(400);
     expect((await status(withToken())).body.settings?.fields).not.toHaveProperty('BOOTSTRAP_EMAIL');
@@ -316,7 +317,7 @@ describe('server start', () => {
     const env = {
       OIDC_ISSUER: 'https://sso.firma.de',
       OIDC_CLIENT_ID: 'o-id',
-      SLIDER_SECRET: ctx.deps.config.secret,
+      OFFICE_SECRET: ctx.deps.config.secret,
     };
     expect(() => loadConfig(env, () => {})).toThrow(/OIDC_CLIENT_SECRET/);
     const boot = loadBootConfig(env);
@@ -328,9 +329,9 @@ describe('server start', () => {
     // Desktop app: no login in production, this machine only, nothing deleted for being unused.
     const desktopEnv = {
       NODE_ENV: 'production',
-      SLIDER_DESKTOP: 'true',
-      SLIDER_URL: 'http://127.0.0.1:47821',
-      SLIDER_SECRET: ctx.deps.config.secret,
+      OFFICE_DESKTOP: 'true',
+      OFFICE_URL: 'http://127.0.0.1:47821',
+      OFFICE_SECRET: ctx.deps.config.secret,
     };
     const desktop = loadConfig(desktopEnv, () => {});
     expect(desktop.auth.devLogin).toBe(true);
@@ -341,7 +342,7 @@ describe('server start', () => {
     expect(desktop.limited).toBe(false);
     for (const url of ['https://office.bertro.dev', 'https://slider.bertro.dev']) {
       expect(
-        loadConfig({ ...env, SLIDER_URL: url, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
+        loadConfig({ ...env, OFFICE_URL: url, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
       ).toBe(true);
     }
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
@@ -352,7 +353,7 @@ describe('server start', () => {
       ...env,
       OIDC_CLIENT_SECRET: 'x',
       NODE_ENV: 'production',
-      SLIDER_URL: 'https://slider.firma.de',
+      OFFICE_URL: 'https://slider.firma.de',
       DATA_DIR: lkData,
     };
     expect(loadConfig(hosted, () => {}).calls?.sfu ?? null).toBeNull();
@@ -391,16 +392,39 @@ describe('server start', () => {
 
     // The release shown in the settings: from the tag, without its `v`; none from a checkout.
     expect(desktop.version).toBeNull();
-    expect(loadConfig({ ...desktopEnv, SLIDER_VERSION: 'v1.6.3' }, () => {}).version).toBe('1.6.3');
+    expect(loadConfig({ ...desktopEnv, OFFICE_VERSION: 'v1.6.3' }, () => {}).version).toBe('1.6.3');
+    // The names up to 0.1.2 (SLIDER_…) still work; set both, the new one wins (env-names.ts).
+    const warn = vi.fn();
+    const fromOld = loadConfig(
+      adoptOldEnvNames({
+        NODE_ENV: 'production',
+        SLIDER_DESKTOP: 'true',
+        SLIDER_URL: desktopEnv.OFFICE_URL,
+        SLIDER_SECRET: desktopEnv.OFFICE_SECRET,
+        SLIDER_VERSION: 'v1.6.3',
+      }),
+      () => {},
+    );
+    expect([fromOld.desktop, fromOld.webOrigin, fromOld.secret, fromOld.version]).toEqual([
+      true,
+      desktop.webOrigin,
+      desktop.secret,
+      '1.6.3',
+    ]);
+    expect(
+      adoptOldEnvNames({ SLIDER_URL: 'https://a.firma.de', OFFICE_URL: 'https://b.firma.de' }, warn)
+        .OFFICE_URL,
+    ).toBe('https://b.firma.de');
+    expect(warn).toHaveBeenCalledWith('SLIDER_URL and OFFICE_URL differ – OFFICE_URL wins.');
     expect(() => loadConfig({ ...desktopEnv, HOST: '0.0.0.0' }, () => {})).toThrow(/HOST/);
     expect(() =>
-      loadConfig({ ...desktopEnv, SLIDER_DESKTOP: 'false', AUTH_DEV_LOGIN: 'true' }, () => {}),
+      loadConfig({ ...desktopEnv, OFFICE_DESKTOP: 'false', AUTH_DEV_LOGIN: 'true' }, () => {}),
     ).toThrow(/AUTH_DEV_LOGIN/);
 
     // BOOTSTRAP_EMAIL: one info line that it is ignored and how to claim instead.
     const info = vi.fn<Logger['info']>();
     const log = { ...silentLogger, info };
-    const bare = { SLIDER_SECRET: ctx.deps.config.secret };
+    const bare = { OFFICE_SECRET: ctx.deps.config.secret };
     const notices = () =>
       info.mock.calls.filter(([message]) => String(message).includes('BOOTSTRAP_EMAIL'));
 

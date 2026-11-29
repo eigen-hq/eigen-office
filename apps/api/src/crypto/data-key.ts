@@ -6,10 +6,10 @@ import { sodium } from './sodium';
 
 /**
  * The key content is encrypted with at rest (BER-149): files in the blob stores and the content
- * columns of the database. Kept apart from `SLIDER_SECRET`, which lives in the data volume and
+ * columns of the database. Kept apart from `OFFICE_SECRET`, which lives in the data volume and
  * its backups – a key next to the data it locks protects nothing.
  *
- * Sources, first wins: `SLIDER_DATA_KEY` (32 bytes, base64url), `SLIDER_DATA_KEY_FILE`, else
+ * Sources, first wins: `OFFICE_DATA_KEY` (32 bytes, base64url), `OFFICE_DATA_KEY_FILE`, else
  * `<dataDir>/data-key`, generated on the first start.
  *
  * Subkeys come from libsodium's key derivation (`crypto_kdf`), one per use.
@@ -33,7 +33,7 @@ const KDF_CONTEXT = 'sliderdk';
 const FIELD_SUBKEY = 1;
 const BLOB_SUBKEY = 2;
 const EMAIL_HASH_SUBKEY = 3;
-/** Like `config.ts`: `.env` lives in the repo root, so a relative `SLIDER_DATA_KEY_FILE` is meant from there. */
+/** Like `config.ts`: `.env` lives in the repo root, so a relative `OFFICE_DATA_KEY_FILE` is meant from there. */
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 
 /** Needs libsodium loaded (`loadSodium`). */
@@ -75,13 +75,13 @@ export interface LoadedDataKey {
 }
 
 export function loadDataKey(env: NodeJS.ProcessEnv, dataDir: string): LoadedDataKey {
-  const inline = env.SLIDER_DATA_KEY?.trim();
+  const inline = env.OFFICE_DATA_KEY?.trim();
   if (inline)
-    return { key: parseDataKey(inline, 'SLIDER_DATA_KEY'), source: 'env', created: false };
-  const configured = env.SLIDER_DATA_KEY_FILE?.trim();
+    return { key: parseDataKey(inline, 'OFFICE_DATA_KEY'), source: 'env', created: false };
+  const configured = env.OFFICE_DATA_KEY_FILE?.trim();
   if (configured) {
     const file = path.resolve(REPO_ROOT, configured);
-    if (!existsSync(file)) throw new Error(`SLIDER_DATA_KEY_FILE=${configured} does not exist.`);
+    if (!existsSync(file)) throw new Error(`OFFICE_DATA_KEY_FILE=${configured} does not exist.`);
     return {
       key: parseDataKey(readFileSync(file, 'utf8'), file),
       source: 'file',

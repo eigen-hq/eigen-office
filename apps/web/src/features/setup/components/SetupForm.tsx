@@ -705,7 +705,7 @@ function EnvTab({ settings }: { settings: Settings }) {
           description="Alle Links und Weiterleitungen zeigen dorthin."
           aside={<EnvBadge />}
         >
-          <LockedField label="Öffentliche Adresse (SLIDER_URL)" value={settings.url} />
+          <LockedField label="Öffentliche Adresse (OFFICE_URL)" value={settings.url} />
         </Section>
       </Group>
       <Group

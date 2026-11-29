@@ -64,7 +64,7 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-/** All stored settings, secrets decrypted. Unreadable ones (another SLIDER_SECRET) are skipped. */
+/** All stored settings, secrets decrypted. Unreadable ones (another OFFICE_SECRET) are skipped. */
 export async function readStoredSettings(
   db: Executor,
   secret: string,
@@ -82,7 +82,7 @@ export async function readStoredSettings(
     try {
       settings[key] = await decryptToken(secret, row.value, PURPOSE);
     } catch {
-      log?.warn(`Stored setting ${key} cannot be decrypted (SLIDER_SECRET changed?) – ignored.`);
+      log?.warn(`Stored setting ${key} cannot be decrypted (OFFICE_SECRET changed?) – ignored.`);
     }
   }
   return settings;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the release that GitHub Actions has just copied to this server, together with deploy/.env
 # (.github/workflows/deploy.yml): pulls Slider's image – the release's, built by CI, named by
-# SLIDER_IMAGE in deploy/.env; without it Slider is built here –, restarts the Compose stack
+# OFFICE_IMAGE in deploy/.env; without it Slider is built here –, restarts the Compose stack
 # (deploy/.env decides which files, e.g. with the website – which deploys on its own), waits until
 # Slider reports healthy and drops old images.
 # Migrations run on Slider's start. Installs Docker first on a fresh server.
@@ -48,7 +48,7 @@ fi
 
 echo "→ building and starting"
 docker compose pull --quiet postgres caddy
-image=$(sed -n 's/^SLIDER_IMAGE=//p' .env | tail -n 1 | tr -d "\"' \t")
+image=$(sed -n -E 's/^(OFFICE|SLIDER)_IMAGE=//p' .env | tail -n 1 | tr -d "\"' \t") # SLIDER_: up to 0.1.2
 if [[ -n $image ]]; then
   # The release's image from CI (release.yml): nothing of Slider is built on this server, so no
   # build cache grows here with each release.
@@ -111,7 +111,7 @@ if [[ -n $image ]]; then
 fi
 docker image prune -f >/dev/null
 # What still builds here (speech to text once, the spam filter's resolver, Slider without
-# SLIDER_IMAGE) leaves its layers in the build cache, which nothing else drops (46 GB on a 75 GB
+# OFFICE_IMAGE) leaves its layers in the build cache, which nothing else drops (46 GB on a 75 GB
 # disk once). Cache used in the last day stays, so the next build stays quick.
 docker builder prune -f --filter until=24h >/dev/null
 echo "✓ live"

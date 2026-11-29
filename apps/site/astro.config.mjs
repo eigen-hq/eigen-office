@@ -65,7 +65,7 @@ function personalPageInDev() {
  * Vite's `server.proxy`: it streams, so the live comments' event stream passes through.
  */
 function sliderApiInDev() {
-  const target = new URL(process.env.SLIDER_API_URL ?? 'http://localhost:8787');
+  const target = new URL(process.env.OFFICE_API_URL ?? 'http://localhost:8787');
   return {
     name: 'slider-api-in-dev',
     configureServer(server) {

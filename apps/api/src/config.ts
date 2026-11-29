@@ -37,28 +37,28 @@ export interface Config {
    */
   host?: string | null;
   /**
-   * `SLIDER_DESKTOP`: the API runs inside the desktop app for one person on this machine – no
+   * `OFFICE_DESKTOP`: the API runs inside the desktop app for one person on this machine – no
    * login (dev login allowed in production), nothing deleted for being unused, loopback only.
    */
   desktop?: boolean;
   /**
-   * `SLIDER_CLOUD_URL`, desktop only: the Slider server „Anmelden“ signs in to (BER-201), by
+   * `OFFICE_CLOUD_URL`, desktop only: the Slider server „Anmelden“ signs in to (BER-201), by
    * default `https://office.bertro.dev` (`HOSTED_URL`); `null` off the desktop.
    */
   cloudUrl?: string | null;
   /**
-   * `SLIDER_VERSION`: the release this server runs (e.g. `1.6.3`), shown in the settings. Set by
+   * `OFFICE_VERSION`: the release this server runs (e.g. `1.6.3`), shown in the settings. Set by
    * the deploy (from the tag) and by the packaged desktop app; `null` from a checkout.
    */
   version?: string | null;
   /** Holds `db/` (PGlite) and `blobs/` (file storage). */
   dataDir: string;
   /**
-   * Signs cookies and login codes, encrypts Microsoft tokens and stored settings. `SLIDER_SECRET`,
+   * Signs cookies and login codes, encrypts Microsoft tokens and stored settings. `OFFICE_SECRET`,
    * else (production) generated once into `<dataDir>/secret`.
    */
   secret: string;
-  /** The public address (`SLIDER_URL`, formerly `WEB_ORIGIN`), without a trailing slash. */
+  /** The public address (`OFFICE_URL`, formerly `WEB_ORIGIN`), without a trailing slash. */
   webOrigin: string;
   maxUploadBytes: number;
   /**
@@ -124,7 +124,7 @@ export interface Config {
    */
   libreOfficePath?: string | null;
   /**
-   * `SLIDER_TEMPLATES_DIR`: the templates Slider brings along, as `packages/templates` builds
+   * `OFFICE_TEMPLATES_DIR`: the templates Slider brings along, as `packages/templates` builds
    * them (`index.json`, `<slug>.otp`, `<slug>/<n>.jpg`). Unset → that package's `library`.
    */
   sliderTemplatesDir?: string;
@@ -215,7 +215,7 @@ export interface RetentionConfig {
 export interface BillingConfig {
   /** `sk_…` / `rk_…` (restricted key). */
   secretKey: string;
-  /** `whsec_…` of the webhook endpoint `<SLIDER_URL>/api/billing/webhook`. */
+  /** `whsec_…` of the webhook endpoint `<OFFICE_URL>/api/billing/webhook`. */
   webhookSecret: string;
   /** `price_…` of the paid plan (per workspace, monthly or yearly – decided in Stripe). */
   priceId: string;
@@ -351,16 +351,16 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   HOST: z.string().min(1).optional(),
-  SLIDER_DESKTOP: booleanEnv.optional(),
-  SLIDER_CLOUD_URL: z.url({ protocol: /^https?$/ }).optional(),
-  SLIDER_VERSION: z.string().trim().min(1).max(40).optional(),
+  OFFICE_DESKTOP: booleanEnv.optional(),
+  OFFICE_CLOUD_URL: z.url({ protocol: /^https?$/ }).optional(),
+  OFFICE_VERSION: z.string().trim().min(1).max(40).optional(),
   DATA_DIR: z.string().min(1).default(DEFAULT_DATA_DIR),
-  SLIDER_SECRET: z
+  OFFICE_SECRET: z
     .string()
-    .min(32, 'SLIDER_SECRET muss mindestens 32 Zeichen lang sein.')
+    .min(32, 'OFFICE_SECRET muss mindestens 32 Zeichen lang sein.')
     .optional(),
   /** The public address; `WEB_ORIGIN` is the older name of the same setting. */
-  SLIDER_URL: z.url().optional(),
+  OFFICE_URL: z.url().optional(),
   WEB_ORIGIN: z.url().optional(),
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(MAX_UPLOAD_BYTES),
   CLOUD_MAX_FILE_BYTES: z.coerce.number().int().positive().optional(),
@@ -402,7 +402,7 @@ const envSchema = z.object({
   MEDIA_QUOTA_BYTES: z.coerce.number().int().min(0).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   /** Forces the demo's limits on (`true`) or off (`false`); see {@link isLimitedInstance}. */
-  SLIDER_DEMO: booleanEnv.optional(),
+  OFFICE_DEMO: booleanEnv.optional(),
   PLAN_FREE_MAX_MEMBERS: z.coerce.number().int().min(0).optional(),
   PLAN_FREE_MAX_DECKS: z.coerce.number().int().min(0).optional(),
   /** `0` = unlimited. Every file of a workspace's reviews counts (BER-151). */
@@ -411,7 +411,7 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(),
   LIBREOFFICE_PATH: z.string().min(1).optional(),
-  SLIDER_TEMPLATES_DIR: z.string().min(1).optional(),
+  OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   LIBREOFFICE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(LIBREOFFICE_TIMEOUT_MS),
   LIBREOFFICE_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
@@ -463,7 +463,7 @@ export const DEMO_HOSTS = [HOSTED_URL, ...FORMER_HOSTED_URLS].map((url) => new U
 
 /**
  * Limits only apply on the hosted demo, where hosting costs money: recognised by its address,
- * or forced with `SLIDER_DEMO=true`. Every other instance – self-hosted, and development too –
+ * or forced with `OFFICE_DEMO=true`. Every other instance – self-hosted, and development too –
  * runs without limits; the `PLAN_FREE_*` variables still set some
  * explicitly.
  */
@@ -498,11 +498,11 @@ export type BootConfig = Pick<Config, 'env' | 'dataDir' | 'secret' | 'hosting'>;
  */
 export function loadBootConfig(env: NodeJS.ProcessEnv = process.env): BootConfig {
   const parsed = envSchema
-    .pick({ NODE_ENV: true, DATA_DIR: true, SLIDER_SECRET: true })
+    .pick({ NODE_ENV: true, DATA_DIR: true, OFFICE_SECRET: true })
     .parse(stripEmpty(env));
   const dataDir = path.resolve(REPO_ROOT, parsed.DATA_DIR);
   const secret =
-    parsed.SLIDER_SECRET ??
+    parsed.OFFICE_SECRET ??
     (parsed.NODE_ENV === 'production' ? loadOrCreateSecret(dataDir) : DEV_SECRET);
   return {
     env: parsed.NODE_ENV,
@@ -518,10 +518,10 @@ export function loadConfig(
 ): Config {
   const parsed = envSchema.parse(stripEmpty(env));
   const dataDir = path.resolve(REPO_ROOT, parsed.DATA_DIR);
-  const configuredUrl = parsed.SLIDER_URL ?? parsed.WEB_ORIGIN;
+  const configuredUrl = parsed.OFFICE_URL ?? parsed.WEB_ORIGIN;
   if (!configuredUrl && parsed.NODE_ENV === 'production') {
     throw new Error(
-      'SLIDER_URL must be set in production: the public address, e.g. SLIDER_URL=https://slider.firma.de',
+      'OFFICE_URL must be set in production: the public address, e.g. OFFICE_URL=https://slider.firma.de',
     );
   }
   const webOrigin = (configuredUrl ?? 'http://localhost:5173').replace(/\/+$/, '');
@@ -529,13 +529,13 @@ export function loadConfig(
     // Login cookies are `Secure` in production; a browser drops them on a plain-http address,
     // so nobody could ever sign in – and nothing else would say why.
     throw new Error(
-      `SLIDER_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put Slider behind HTTPS, e.g. with the Caddy setup in deploy/.`,
+      `OFFICE_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put Slider behind HTTPS, e.g. with the Caddy setup in deploy/.`,
     );
   }
-  let secret = parsed.SLIDER_SECRET;
+  let secret = parsed.OFFICE_SECRET;
   if (!secret) {
     if (parsed.NODE_ENV === 'production') secret = loadOrCreateSecret(dataDir);
-    else warn('SLIDER_SECRET is not set – using an insecure development secret.');
+    else warn('OFFICE_SECRET is not set – using an insecure development secret.');
   }
   const microsoft: MicrosoftConfig | null =
     parsed.MS_CLIENT_ID && parsed.MS_CLIENT_SECRET
@@ -597,7 +597,7 @@ export function loadConfig(
     parsed.SMTP_URL && parsed.MAIL_FROM ? { url: parsed.SMTP_URL, from: parsed.MAIL_FROM } : null;
   const hasLoginProvider = Boolean(microsoft || oidc || google || nextcloudLogin);
   // Production without any login starts anyway: the setup page (`/einrichtung`) configures one.
-  const desktop = parsed.SLIDER_DESKTOP ?? false;
+  const desktop = parsed.OFFICE_DESKTOP ?? false;
   if (parsed.NODE_ENV === 'production' && parsed.AUTH_DEV_LOGIN && !desktop) {
     throw new Error('AUTH_DEV_LOGIN cannot be enabled in production.');
   }
@@ -607,7 +607,7 @@ export function loadConfig(
   const host = parsed.HOST ?? (desktop ? '127.0.0.1' : null);
   if (desktop && devLogin && host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
     throw new Error(
-      'SLIDER_DESKTOP without a login listens on this machine only (HOST=127.0.0.1).',
+      'OFFICE_DESKTOP without a login listens on this machine only (HOST=127.0.0.1).',
     );
   }
   const signupDomains = (parsed.SIGNUP_DOMAINS ?? '')
@@ -617,7 +617,7 @@ export function loadConfig(
   if (parsed.SIGNUP === 'domains' && signupDomains.length === 0) {
     throw new Error('SIGNUP=domains needs SIGNUP_DOMAINS, e.g. SIGNUP_DOMAINS=firma.de,firma.com');
   }
-  const limited = isLimitedInstance(webOrigin, parsed.SLIDER_DEMO);
+  const limited = isLimitedInstance(webOrigin, parsed.OFFICE_DEMO);
   const planDefaults = limited ? DEFAULT_PLAN_LIMITS.free : UNLIMITED_PLAN;
   const stripeKeys = [
     parsed.STRIPE_SECRET_KEY,
@@ -645,8 +645,8 @@ export function loadConfig(
     port: parsed.PORT,
     host,
     desktop,
-    cloudUrl: desktop ? (parsed.SLIDER_CLOUD_URL ?? DEFAULT_CLOUD_URL).replace(/\/+$/, '') : null,
-    version: parsed.SLIDER_VERSION?.replace(/^v/, '') ?? null,
+    cloudUrl: desktop ? (parsed.OFFICE_CLOUD_URL ?? DEFAULT_CLOUD_URL).replace(/\/+$/, '') : null,
+    version: parsed.OFFICE_VERSION?.replace(/^v/, '') ?? null,
     dataDir,
     secret: secret ?? DEV_SECRET,
     webOrigin,
@@ -700,8 +700,8 @@ export function loadConfig(
     libreOfficePath: parsed.LIBREOFFICE_PATH
       ? path.resolve(REPO_ROOT, expandHome(parsed.LIBREOFFICE_PATH))
       : null,
-    ...(parsed.SLIDER_TEMPLATES_DIR && {
-      sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.SLIDER_TEMPLATES_DIR)),
+    ...(parsed.OFFICE_TEMPLATES_DIR && {
+      sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.OFFICE_TEMPLATES_DIR)),
     }),
     libreOfficeTimeoutMs: parsed.LIBREOFFICE_TIMEOUT_MS,
     libreOfficeWorkers: parsed.LIBREOFFICE_WORKERS,
@@ -751,7 +751,7 @@ export const withStoredSettings = (
 const SECRET_FILE = 'secret';
 
 /**
- * Without `SLIDER_SECRET`, production generates one on the first start and keeps it in the data
+ * Without `OFFICE_SECRET`, production generates one on the first start and keeps it in the data
  * volume (readable by the server only) – so `docker run` needs no secret at all.
  */
 function loadOrCreateSecret(dataDir: string): string {

@@ -1769,7 +1769,7 @@ export type UserRow = typeof users.$inferSelect;
 export type NextcloudConnectionRow = typeof nextcloudConnections.$inferSelect;
 /**
  * Settings saved on the setup page (`/einrichtung`), keyed by their env name (`MS_CLIENT_ID`, …).
- * Secrets (`*_SECRET`) are AES-GCM encrypted with SLIDER_SECRET. The environment
+ * Secrets (`*_SECRET`) are AES-GCM encrypted with OFFICE_SECRET. The environment
  * always wins over these rows – see `services/instance-settings`.
  */
 export const instanceSettings = pgTable('instance_settings', {

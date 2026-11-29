@@ -254,7 +254,7 @@ export interface MeResponse {
    * Always `true` for the dev owner of the dev login (development without a login).
    */
   instanceClaimed: boolean;
-  /** The release the server runs (`SLIDER_VERSION`, e.g. `1.6.3`); `null` from a checkout. */
+  /** The release the server runs (`OFFICE_VERSION`, e.g. `1.6.3`); `null` from a checkout. */
   version?: string | null;
 }
 

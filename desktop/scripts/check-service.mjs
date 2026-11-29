@@ -21,14 +21,14 @@ const serviceEnv = (paths, port, [secret, dataKey]) => ({
   // Bun, and no LibreOffice: the check is about the service's life, not its drawing.
   PATH: [path.dirname(process.env.BUN ?? ''), '/usr/bin', '/bin'].join(':'),
   NODE_ENV: 'production',
-  SLIDER_DESKTOP: 'true',
+  OFFICE_DESKTOP: 'true',
   HOST: '127.0.0.1',
   PORT: String(port),
-  SLIDER_URL: `http://127.0.0.1:${port}`,
+  OFFICE_URL: `http://127.0.0.1:${port}`,
   DATA_DIR: paths.dataDir,
   WEB_DIST_DIR: path.join(repo, 'apps/web/dist'),
-  SLIDER_SECRET: secret,
-  SLIDER_DATA_KEY: dataKey,
+  OFFICE_SECRET: secret,
+  OFFICE_DATA_KEY: dataKey,
   DEV_OWNER_NAME: 'Check',
   DEV_OWNER_EMAIL: 'ich@slider.desktop',
 });
@@ -187,8 +187,8 @@ try {
     cwd: repo,
     env: {
       ...serviceEnv(paths, a.port + 1, keys),
-      SLIDER_APPS_DIR: paths.appsDir,
-      SLIDER_GUARD_PORT: String(a.port + 1000),
+      OFFICE_APPS_DIR: paths.appsDir,
+      OFFICE_GUARD_PORT: String(a.port + 1000),
     },
     stdio: 'ignore',
   });

@@ -6,7 +6,7 @@ name: Deploy
 # deploy nothing, and neither does Release run again by hand. The desktop apps are not waited for.
 # The product website is not part of it: it deploys on every push to main (deploy-website.yml).
 # The job copies the tagged checkout to /opt/slider on the server, writes deploy/.env from a
-# secret (with SLIDER_IMAGE, the release's image) and runs deploy/deploy.sh there (pull, restart,
+# secret (with OFFICE_IMAGE, the release's image) and runs deploy/deploy.sh there (pull, restart,
 # wait for the health check) – nothing of Slider is built on the server. Nothing has to be set up
 # on the server by hand. Runs only in eigen-hq/eigen-office, never in a fork.
 #
@@ -29,8 +29,8 @@ on:
         description: Release tag to deploy again, e.g. v1.2.0
         required: true
 
-# packages: read – the server pulls the release's image with this run's token (the package is
-# private). Called by release.yml, its job grants the same.
+# packages: read – the server pulls the release's image with this run's token (needed while the
+# package is private, harmless once public). Called by release.yml, its job grants the same.
 permissions:
   contents: read
   packages: read
@@ -81,8 +81,12 @@ jobs:
           TAG: ${{ inputs.tag }}
         # COMPOSE_PROFILES named in both are joined (rembg in the secret + stt here = both). Any
         # other key named in DEPLOY_SETTINGS wins over the secret's line for it, which is left
-        # out – e.g. SLIDER_DOMAIN moved to another address without rewriting the secret.
+        # out – e.g. OFFICE_DOMAIN moved to another address without rewriting the secret. Keys
+        # still named SLIDER_… (up to 0.1.2) are written as OFFICE_…, so the server's .env has the
+        # new names only.
         run: |
+          DEPLOY_ENV=$(printf '%s\n' "$DEPLOY_ENV" | sed -E 's/^SLIDER_/OFFICE_/')
+          DEPLOY_SETTINGS=$(printf '%s\n' "$DEPLOY_SETTINGS" | sed -E 's/^SLIDER_/OFFICE_/')
           profiles=$(printf '%s\n%s\n' "$DEPLOY_ENV" "$DEPLOY_SETTINGS" |
             sed -n 's/^COMPOSE_PROFILES=//p' | tr ',' '\n' | sed '/^$/d' | sort -u | paste -sd, -)
           {
@@ -97,9 +101,9 @@ jobs:
             printf '%s\n' "$DEPLOY_SETTINGS" | awk '!/^COMPOSE_PROFILES=/'
             if [ -n "$profiles" ]; then printf 'COMPOSE_PROFILES=%s\n' "$profiles"; fi
             # The release the settings show (Einstellungen → Version).
-            printf 'SLIDER_VERSION=%s\n' "${TAG#v}"
+            printf 'OFFICE_VERSION=%s\n' "${TAG#v}"
             # The release's image, built and pushed by release.yml – deploy.sh pulls it.
-            printf 'SLIDER_IMAGE=ghcr.io/eigen-hq/eigen-office:%s\n' "${TAG#v}"
+            printf 'OFFICE_IMAGE=ghcr.io/eigen-hq/eigen-office:%s\n' "${TAG#v}"
           } | ssh server 'umask 077 && cat > /opt/slider/deploy/.env'
 
       # The token on stdin, not in the command line: deploy.sh logs in for its one pull only.

@@ -111,7 +111,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   every build – text fit is only visible there.
 - The API offers that folder as Slider's own templates (`services/slider-templates.ts`,
   `GET /api/slider-templates`, „Folie einfügen“ → Slider): files only, nothing in the database,
-  read again when `index.json` changes; `SLIDER_TEMPLATES_DIR` points elsewhere. An `addSlide`
+  read again when `index.json` changes; `OFFICE_TEMPLATES_DIR` points elsewhere. An `addSlide`
   names one as `design.id` = `slider:<slug>`. The library's „Vorlagen“ lists them under the
   workspace's own (`SliderTemplateCollection`); `POST /decks/blank` takes the same id as
   `masterId` (the deck's `master_id` stays null – no row to point at). No folder → the tab says there are none.
@@ -141,6 +141,17 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `ps -axo comm=,args= | awk '$1 ~ /(^|\/)(node|bun)$/ && /vitest|tsc --noEmit|playwright/'`.
 - Prettier only on your own files, never on a directory: `prettier --write apps/web/src/features/x`
   reformatted three other agents' files once (undo with `git diff -- f | git apply -R`).
+
+## Naming of the environment
+
+- Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
+  one, in code, compose, Caddy, scripts, workflows or GitHub variables. The names up to 0.1.2
+  (`SLIDER_X`) still count as `OFFICE_X`: `apps/api/src/env-names.ts` (server and supervisor,
+  first thing), compose `${OFFICE_X:-${SLIDER_X}}`, `deploy.yml` writes the secret's keys as
+  `OFFICE_…`. „Slider“ stays only where the presentations app itself is meant: code constants
+  (`SLIDER_NAMES`, `SLIDER_TEMPLATE_PREFIX`), stored ids (`SLIDER_NS` in files, `slider:` ids,
+  `slider_at_` tokens) and the compose project, volumes and Postgres user `slider` – renaming those
+  starts production on empty volumes.
 
 ## Bun
 
@@ -1023,7 +1034,7 @@ one setting for all.
   `live.log`: „start: here (server none)“, the usual reason it „opens in the browser“): then it
   asks „Slider an <host> anmelden?“ (`offerSignIn`), starts the sign-in at that server and
   shows the page after (`pageWaiting`). The question seen (2026-11-18, a second instance:
-  `open -n -g …/.slider-dev/Slider.app --env SLIDER_USER_DATA=<scratch> --args "slider://open?url=…"`
+  `open -n -g …/.slider-dev/Slider.app --env OFFICE_USER_DATA=<scratch> --args "slider://open?url=…"`
   – the lock goes by the data folder); its answers and the page after signing in not run.
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).
@@ -1991,7 +2002,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `sender_members.muted` (0175): an area channel's first row gets the `readSeq` of what came before
   one joined, else muting would make the whole channel unread.
 - Web Push (`services/web-push.ts`, `push_subscriptions` 0176): own RFC 8291/8292 code, no
-  library; VAPID keys come from `SLIDER_SECRET` (HKDF), nothing to configure. `pushNew` in
+  library; VAPID keys come from `OFFICE_SECRET` (HKDF), nothing to configure. `pushNew` in
   `sender.ts` pushes only to who has no `senderLive` stream in the workspace (an open tab tells by
   itself), same rule as `worthTelling`. The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
@@ -3478,10 +3489,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   window not in front, 2 min without input, no call (`holdReload` in `CallProvider`), no
   `beforeunload` guard (a synthetic event asks them all: editor outbox, uploads, reader) and no
   text in a textarea/contenteditable; till then Einstellungen → Version shows „Neu laden“. A
-  checkout has no `SLIDER_VERSION`, so nothing happens in dev. Desktop on the Mac (ad-hoc signed)
+  checkout has no `OFFICE_VERSION`, so nothing happens in dev. Desktop on the Mac (ad-hoc signed)
   does not update itself – the web pages inside do, by the same check.
 
-- Moved with 1.7: `SLIDER_DOMAIN=office.bertro.dev`, `SLIDER_OLD_DOMAINS=slider.bertro.dev` in
+- Moved with 1.7: `OFFICE_DOMAIN=office.bertro.dev`, `OFFICE_OLD_DOMAINS=slider.bertro.dev` in
   the repo variable `DEPLOY_SETTINGS` (a key there wins over the `DEPLOY_ENV` secret's line,
   `deploy.yml`). On the old host Caddy 308s browser page loads only (GET/HEAD, `Sec-Fetch-Mode`
   navigate or none, `/api/*` only when navigate; never `/.well-known`, never `Electron/` in the
@@ -3505,12 +3516,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 ## Desktop app (`desktop/`)
 
 - Electron shell around the self-hosted setup: `main.mjs` has the staged Bun API
-  (`apps/api/src/supervisor.ts`) started with `NODE_ENV=production SLIDER_DESKTOP=true` – as a
+  (`apps/api/src/supervisor.ts`) started with `NODE_ENV=production OFFICE_DESKTOP=true` – as a
   service of its own, see „One service per computer“ – and loads the web app it serves. Not a bun workspace: own `package.json`/`bun.lock`. From the root `bun run desktop` installs,
   stages and starts it (`bun run open` in `desktop/` starts the last stage without building).
   Started from the repo it runs a clone of Electron.app named `node_modules/.slider-dev/Slider.app`
   (`scripts/dev-name.mjs`): the Dock takes the bundle folder's name, the Info.plist alone is not enough.
-- `SLIDER_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
+- `OFFICE_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
   the owner is instance admin (AI keys via the normal Integrationen page), unused accounts never
   deleted. The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
   cwd, so testing the API from the repo root picks up the dev logins and turns dev login off.
@@ -3519,10 +3530,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   5 min, taken once) → `slider://auth?code&state` → Electron `open-url` → local
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
-  last (kept in `cloud.json` after signing out, too), else `SLIDER_CLOUD_URL` (default
+  last (kept in `cloud.json` after signing out, too), else `OFFICE_CLOUD_URL` (default
   office.bertro.dev); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
-  server starts the links (`cloud-sync.json`) afresh. Dev: `SLIDER_CLOUD_URL=http://localhost:5173
+  server starts the links (`cloud-sync.json`) afresh. Dev: `OFFICE_CLOUD_URL=http://localhost:5173
 bun run desktop`, or type `http://localhost:5173` there. `slider://`
   from `electron .` registers the dev Electron; the real test is the packaged app.
 - Signed in, the account's holdings live here as copies (`services/cloud-sync.ts`, a pass every
@@ -3585,7 +3596,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
     (`refuseOlder`, noted once the newer one answered; repo starts are not counted and not
     refused). The version is the service's: the family's apps count on one line of versions.
   - The last app to go ends it (`leaveService`); with no app left it ends itself after three
-    looks of 5 s (`SLIDER_APPS_DIR` → `watchApps` in `apps/api/src/supervisor.ts`,
+    looks of 5 s (`OFFICE_APPS_DIR` → `watchApps` in `apps/api/src/supervisor.ts`,
     `desktop-apps.ts`), and the server ends when its supervisor is gone (`server.ts`,
     `process.ppid`) – killed alone it would hold port and data with nothing to end it.
   - A process is named by id _and_ start (`startedAt` / `processStarted`, the same words on
@@ -3602,7 +3613,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
     there first: it is the only place that side runs.
   - The database bears one process: besides the lock the _server_ – the process that has the
     data open – holds a port of its own from before it opens anything until it is gone
-    (`SLIDER_GUARD_PORT` = port + 1000, `holdData`; taken → exit 76). So the lock can fail
+    (`OFFICE_GUARD_PORT` = port + 1000, `holdData`; taken → exit 76). So the lock can fail
     without two services on one data folder, and a server on its way out keeps the next one
     off: `useService` tries its start again (4 × 5 s) before it says the port is taken.
   - An app only uses a service the state names. One that answers on the port without
@@ -3613,8 +3624,8 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
     up to 10 s for a start under way (it holds the lock).
     Check: `bun run --cwd desktop check:service` (real processes on a folder of its own, the
     repo's API without LibreOffice, ~2 min, needs `apps/web/dist`) and api `desktop-apps.test.ts`.
-    In the app: start with `SLIDER_USER_DATA=<folder> SLIDER_NO_INSTALLED_LIBREOFFICE=1
-SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (service gone,
+    In the app: start with `OFFICE_USER_DATA=<folder> OFFICE_NO_INSTALLED_LIBREOFFICE=1
+OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (service gone,
     `service/` empty but `apps/`). `service.mjs` is in `build.files` – a file `main.mjs` imports
     and that list lacks only fails in the packed app. Never stage (`bun run desktop`, `app`)
     while a desktop app from the repo runs: its service runs out of `desktop/build/app`.
@@ -3635,7 +3646,7 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   `open-file` behind it, so there is nothing to follow. Cloud's app does not hand Reader pages on
   yet (`APP_PAGES` there knows Slider and Writer only).
 - Fixed port per install (`port` in that folder, from 47821): the page origin, and with it the
-  IndexedDB outbox and service worker, hang on it. `SLIDER_SECRET`/`SLIDER_DATA_KEY` are generated
+  IndexedDB outbox and service worker, hang on it. `OFFICE_SECRET`/`OFFICE_DATA_KEY` are generated
   once and kept in `userData/keys.bin`, encrypted by the keychain (`safeStorage`, async API).
 - `bun run app` = `scripts/stage.mjs` + electron-builder. The stage is built like the Dockerfile
   (production install of `@slider/api` with `--linker hoisted`, sources, web built into the
@@ -3671,11 +3682,11 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   ci.yml on its tag) → on success, by `workflow_run`: release.yml (image and desktop apps), whose
   job `deploy` calls deploy.yml (`workflow_call`) once `image-tags` is done (not when Release is
   run again by hand: an older tag would take the server back) – the server pulls
-  `ghcr.io/eigen-hq/eigen-office:<version>` (`SLIDER_IMAGE` in deploy/.env, written by deploy.yml)
+  `ghcr.io/eigen-hq/eigen-office:<version>` (`OFFICE_IMAGE` in deploy/.env, written by deploy.yml)
   instead of building: each release built on the server had filled the build cache (12 GB beside
   32 GB used, 2026-11-29). The package is private, so deploy.sh logs in for that one pull with the
   run's token (stdin, a throwaway `DOCKER_CONFIG`), then drops every other tag of the image and
-  the old `slider:local`. Without `SLIDER_IMAGE` (an old tag, a self-hosted install) Slider is
+  the old `slider:local`. Without `OFFICE_IMAGE` (an old tag, a self-hosted install) Slider is
   built as before. The website (deploy-website.yml) is built in CI too, for the server's
   platform (arm64), and handed to `deploy-website.sh --load` as a `docker save` on stdin. Still
   built on the server: speech to text (once, its image holds the model), the spam filter's small
@@ -3743,9 +3754,9 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   the web app's logo animations: `scripts/logo-css.mjs` (run by the stage) copies them, the easing
   curves and logo colours out of `apps/web/src/styles/index.css` into `generated/` – rename its
   markers there and the script fails loudly.
-- e2e of the shell: Playwright `_electron.launch` with `SLIDER_USER_DATA=<folder>` keeps tests out
-  of the real `~/Library/Application Support/Slider`; `SLIDER_NO_INSTALLED_LIBRECLOUD=1` and
-  `SLIDER_LIBRECLOUD_ANSWER=load|later` drive the LibreOffice question. Its key presses go
+- e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
+  of the real `~/Library/Application Support/Slider`; `OFFICE_NO_INSTALLED_LIBREOFFICE=1` and
+  `OFFICE_LIBREOFFICE_ANSWER=load|later` drive the LibreOffice question. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
 - Start screen of the apps without a local server (Cloud, Writer, Sender, Reader `start.html`,
   the iPad's `StartView`, Android's `startView`) – one look, the web login's (2026-11-28): dot

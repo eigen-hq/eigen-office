@@ -134,7 +134,7 @@ export interface CloudSession {
   workspaces: Record<string, string>;
 }
 
-/** The header Electron proves itself with to its local server (the app's `SLIDER_SECRET`). */
+/** The header Electron proves itself with to its local server (the app's `OFFICE_SECRET`). */
 export const DESKTOP_SECRET_HEADER = 'x-slider-desktop-secret';
 
 /**

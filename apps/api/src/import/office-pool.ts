@@ -195,7 +195,7 @@ export async function createOfficePool({
       );
       await copyFile(WORKER_SCRIPT, path.join(scripts, 'office-worker.py'));
       const socketPath = path.join(this.dir, 's');
-      const env = { ...process.env, SLIDER_OFFICE_SOCKET: socketPath };
+      const env = { ...process.env, OFFICE_LIBREOFFICE_SOCKET: socketPath };
       const failed = new Promise<never>((_, reject) => {
         this.failStart = reject;
       });

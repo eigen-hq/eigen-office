@@ -20,7 +20,7 @@ exec 9>/var/lock/slider-deploy.lock
 flock 9
 
 site=$(cd "$(dirname "$0")/.." && pwd)
-stack=${SLIDER_DIR:-/opt/slider}/deploy
+stack=${OFFICE_DIR:-${SLIDER_DIR:-/opt/slider}}/deploy
 
 if [[ ! -f $stack/.env ]]; then
   echo "Slider is not deployed yet ($stack/.env is missing): publish a release first" >&2

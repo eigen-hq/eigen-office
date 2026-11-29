@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 if (process.env.FAKE_SOFFICE_START === 'fail') process.exit(1);
 const PDF = '%PDF-1.4\n% fake\n%%EOF\n';
-const socket = createConnection(process.env.SLIDER_OFFICE_SOCKET);
+const socket = createConnection(process.env.OFFICE_LIBREOFFICE_SOCKET);
 socket.setEncoding('utf8');
 const say = (message) => socket.write(`${JSON.stringify(message)}\n`);
 socket.on('connect', () => say({ ready: true }));

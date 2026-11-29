@@ -5,7 +5,7 @@ import path from 'node:path';
 
 /**
  * On a desktop the service runs once for every app of the family (desktop/service.mjs): each app
- * using it lays a file named by its process id into `SLIDER_APPS_DIR` – in it when that process
+ * using it lays a file named by its process id into `OFFICE_APPS_DIR` – in it when that process
  * started – and takes it away when it goes. The last app to go ends the service itself; this is
  * for the app that could not – it crashed, or was killed: with no app left, the service ends.
  */
@@ -108,7 +108,7 @@ export function watchApps(
 export const GUARDED_EXIT_CODE = 76;
 
 /**
- * Takes the port that stands for the data folder (`SLIDER_GUARD_PORT`); resolves to whether this
+ * Takes the port that stands for the data folder (`OFFICE_GUARD_PORT`); resolves to whether this
  * process has it. Held until the process is gone, whatever way it goes – nothing to clean up,
  * nothing left behind. The database bears one process only: who holds this may open it.
  */

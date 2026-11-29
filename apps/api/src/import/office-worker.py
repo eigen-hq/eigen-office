@@ -4,7 +4,7 @@ One LibreOffice kept running for Slider's edit renders (`office-pool.ts`).
 Runs inside `soffice` itself, as a script of its profile (`user/Scripts/python`), started with
 `vnd.sun.star.script:office-worker.py$serve?language=Python&location=user` – so it needs no
 Python of its own (macOS does not let LibreOffice's be started on its own). It connects to the
-Unix socket the pool listens on (`SLIDER_OFFICE_SOCKET`) and converts one job per line, answering
+Unix socket the pool listens on (`OFFICE_LIBREOFFICE_SOCKET`) and converts one job per line, answering
 one JSON line each:
 
   in:  {"id": 1, "input": "file:///…/deck.odp", "output": "file:///…/deck.pdf",
@@ -76,7 +76,7 @@ def warm_up(desktop):
         "private:factory/simpress", "_blank", 0, props(Hidden=True)
     )
     try:
-        output = os.path.join(os.path.dirname(os.environ["SLIDER_OFFICE_SOCKET"]), "warm-up.pdf")
+        output = os.path.join(os.path.dirname(os.environ["OFFICE_LIBREOFFICE_SOCKET"]), "warm-up.pdf")
         document.storeToURL(
             uno.systemPathToFileUrl(output), props(FilterName="impress_pdf_Export")
         )
@@ -93,7 +93,7 @@ def serve(*args):
         pass  # only slower
     connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
-        connection.connect(os.environ["SLIDER_OFFICE_SOCKET"])
+        connection.connect(os.environ["OFFICE_LIBREOFFICE_SOCKET"])
         stream = connection.makefile("rw", encoding="utf-8", newline="\n")
 
         def say(message):

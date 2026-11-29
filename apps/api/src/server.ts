@@ -65,12 +65,14 @@ import { resumeTranscripts } from './services/transcripts';
 import { resumeExtractions } from './services/material-extract';
 import { DocumentLive } from './services/documents';
 import { SyncService } from './sync/sync-service';
+import { adoptOldEnvNames } from './env-names';
 
 /** Exit code that asks `supervisor.ts` to start the server again (settings were saved); same there. */
 const RESTART_EXIT_CODE = 75;
 
 async function main(): Promise<void> {
-  const env = process.env;
+  // Old SLIDER_… names count as OFFICE_… (env-names.ts) – before anything reads the environment.
+  const env = adoptOldEnvNames(process.env, (message) => console.warn(message));
   // Read first: killed during the start, the supervisor must not be taken for whoever comes after.
   const supervisor = process.ppid;
   // Data folder, database and secret come from the environment only; then the settings saved on
@@ -80,9 +82,9 @@ async function main(): Promise<void> {
   const clock = systemClock;
   // The desktop's service: the database bears one process only. Held from before it is opened
   // until this process is gone – a second service on the same data ends here.
-  if (env['SLIDER_GUARD_PORT'] && !(await holdData(Number(env['SLIDER_GUARD_PORT'])))) {
+  if (env['OFFICE_GUARD_PORT'] && !(await holdData(Number(env['OFFICE_GUARD_PORT'])))) {
     log.error(
-      `Slider already runs on this data (port ${env['SLIDER_GUARD_PORT']} is taken), not starting a second time.`,
+      `Slider already runs on this data (port ${env['OFFICE_GUARD_PORT']} is taken), not starting a second time.`,
     );
     process.exit(GUARDED_EXIT_CODE);
   }
@@ -296,7 +298,7 @@ async function main(): Promise<void> {
     instance: {
       env,
       restart:
-        env['SLIDER_SUPERVISED'] === '1' ? () => shutdown('Restart', RESTART_EXIT_CODE) : null,
+        env['OFFICE_SUPERVISED'] === '1' ? () => shutdown('Restart', RESTART_EXIT_CODE) : null,
     },
   };
   // Presentations and their folders from before Cloud get their place there, once.
@@ -431,7 +433,7 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   // The desktop's service (desktop/service.mjs): its supervisor ends it when no app is left and
   // is the process the apps know. With that one gone – killed alone – nothing would end this.
-  if (env['SLIDER_APPS_DIR']) {
+  if (env['OFFICE_APPS_DIR']) {
     setInterval(() => {
       if (process.ppid !== supervisor) shutdown('Supervisor gone');
     }, 5_000).unref();

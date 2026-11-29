@@ -24,7 +24,7 @@ cd /opt/slider/deploy
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
 chmod 600 .env
-nano .env                                    # SLIDER_DOMAIN eintragen
+nano .env                                    # OFFICE_DOMAIN eintragen
 docker compose up -d --build                 # baut das Image (einige Minuten)
 docker compose logs slider                   # Einrichtungsseite und „Setup token: …“
 ```
@@ -41,14 +41,14 @@ Compose-Datei nimmt, Coolify, Portainer, ein eigener Reverse-Proxy – gibt es
 
 ```bash
 cd deploy
-SLIDER_URL=https://slider.firma.de POSTGRES_PASSWORD=$(openssl rand -hex 24) \
+OFFICE_URL=https://slider.firma.de POSTGRES_PASSWORD=$(openssl rand -hex 24) \
   docker compose -f docker-compose.image.yml up -d
 docker compose -f docker-compose.image.yml logs slider   # Einrichtungsseite und „Setup token: …“
 ```
 
-- In eine Plattform eingefügt (ohne `.env`): `SLIDER_URL` und `POSTGRES_PASSWORD` direkt in die
-  Datei schreiben. Der Proxy der Plattform leitet `SLIDER_URL` auf Port 8787 des Dienstes `slider`.
-- Feste Version statt `latest`: `SLIDER_VERSION=0.1.0`. Update: `docker compose … pull` und
+- In eine Plattform eingefügt (ohne `.env`): `OFFICE_URL` und `POSTGRES_PASSWORD` direkt in die
+  Datei schreiben. Der Proxy der Plattform leitet `OFFICE_URL` auf Port 8787 des Dienstes `slider`.
+- Feste Version statt `latest`: `OFFICE_VERSION=0.1.0`. Update: `docker compose … pull` und
   `up -d`; die Migrationen laufen beim Start.
 - Port 8787 nie direkt ins Internet: `TRUST_PROXY=1` glaubt dem Proxy davor die Adresse des
   Besuchers.
@@ -162,7 +162,7 @@ Dienst.
 
 Claude, ChatGPT und Claude Code verbinden sich über MCP mit Eigen Office: Adresse
 `https://slider.firma.de/api/mcp`, Anmeldung per OAuth oder mit einem Token aus Konto →
-**KI-Apps**. Auf dem Server ist nichts einzurichten, die Adressen kommen aus `SLIDER_URL`. Die
+**KI-Apps**. Auf dem Server ist nichts einzurichten, die Adressen kommen aus `OFFICE_URL`. Die
 OAuth-Erkennung liegt im Wurzelverzeichnis der Domain (`/.well-known/oauth-…`): Der mitgelieferte
 Caddy leitet alles durch, ein eigener Proxy, der nur einzelne Pfade weiterreicht, braucht
 `/.well-known/` dazu. Claude und ChatGPT rufen Eigen Office aus ihrer Cloud auf; eine Instanz nur im Firmennetz erreicht
@@ -279,13 +279,13 @@ nicht läuft. Mit dem gemeinsamen Caddy aus `deploy/proxy/` steht die Site in
 
 ## Schlüssel sichern
 
-Eigen Office verschlüsselt Inhalte (Dateien, Kommentare, Folientexte) mit `SLIDER_DATA_KEY`. Ohne ihn
+Eigen Office verschlüsselt Inhalte (Dateien, Kommentare, Folientexte) mit `OFFICE_DATA_KEY`. Ohne ihn
 erzeugt Eigen Office ihn beim ersten Start in `/data/data-key`. Dann liegt er aber im selben Volume
 wie die Daten und schützt die Backups nicht. Deshalb nach dem ersten Start auslagern:
 
 ```bash
 cd /opt/slider/deploy
-echo "SLIDER_DATA_KEY=$(docker compose exec -T slider cat /data/data-key)" >> .env
+echo "OFFICE_DATA_KEY=$(docker compose exec -T slider cat /data/data-key)" >> .env
 docker compose up -d slider
 docker compose exec slider rm /data/data-key
 ```
@@ -295,7 +295,7 @@ Eigen Office nicht, ohne ihn sind alle Inhalte verloren, auch in jedem Backup.
 
 ## Backups
 
-Zu sichern sind die Datenbank, das Volume `/data` und getrennt davon `SLIDER_DATA_KEY`.
+Zu sichern sind die Datenbank, das Volume `/data` und getrennt davon `OFFICE_DATA_KEY`.
 
 ```bash
 cd /opt/slider/deploy
@@ -312,7 +312,7 @@ Backups rotieren.
 
 Datenbank und `/data` gehören zusammen: `/data/secret` verschlüsselt die gespeicherten
 Einstellungen und Verbindungen in der Datenbank, ohne das passende `secret` sind sie unlesbar.
-Außerdem muss derselbe `SLIDER_DATA_KEY` gesetzt sein.
+Außerdem muss derselbe `OFFICE_DATA_KEY` gesetzt sein.
 
 ```bash
 cd /opt/slider/deploy
@@ -334,7 +334,7 @@ docker image prune -f
 docker builder prune -f --filter until=24h   # Build-Cache, wächst sonst mit jedem Build
 ```
 
-Ohne Bauen auf dem Server: `SLIDER_IMAGE=ghcr.io/eigen-hq/eigen-office:<version>` in `.env`, dann
+Ohne Bauen auf dem Server: `OFFICE_IMAGE=ghcr.io/eigen-hq/eigen-office:<version>` in `.env`, dann
 `docker compose pull slider && docker compose up -d` statt `up -d --build` – das fertige Image
 des Releases, kein Build-Cache.
 
@@ -348,7 +348,7 @@ entfernen und bei Google den Bereich `drive.file` sowie Drive-, Picker- und Slid
 
 ## Domain wechseln
 
-Neue Adresse in `SLIDER_DOMAIN`, die alte in `SLIDER_OLD_DOMAINS` (mehrere mit Leerzeichen), DNS
+Neue Adresse in `OFFICE_DOMAIN`, die alte in `OFFICE_OLD_DOMAINS` (mehrere mit Leerzeichen), DNS
 beider auf den Server, `docker compose up -d`. Vorher die neuen Weiterleitungs-URIs bei Microsoft,
 Google, OIDC und Nextcloud eintragen (siehe [Anmeldung](#anmeldung); die alten stehen lassen),
 Workspaces mit eigenem Firmen-Login (SSO) tragen sie bei ihrem Anbieter ein.
@@ -360,7 +360,7 @@ der neuen Adresse neu an (das Cookie gehört zur Adresse), Passkeys gelten nur a
 der sie angelegt wurden (neu anlegen unter Konto), und eine Anmeldung über Microsoft oder Google
 aus einem Fenster einer alten Desktop-App heraus (z. B. ein Postfach verbinden) geht erst mit der
 neuen Version oder der neuen Adresse unter **Server ändern**. KI-Apps bei Gelegenheit mit der
-neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `SLIDER_OLD_DOMAINS` leeren.
+neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `OFFICE_OLD_DOMAINS` leeren.
 
 ## Datenschutz
 
@@ -396,7 +396,7 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `SLIDER_OLD_DOMA
   ```bash
   docker build -t slider:local .
   docker run -d --name slider --restart unless-stopped -p 127.0.0.1:8787:8787 \
-    -v slider-data:/data -e SLIDER_URL=https://slider.firma.de -e TRUST_PROXY=1 slider:local
+    -v slider-data:/data -e OFFICE_URL=https://slider.firma.de -e TRUST_PROXY=1 slider:local
   ```
 
   Ohne `DATABASE_URL` nutzt Eigen Office die eingebettete Datenbank in `/data/db`. Der Proxy sollte
@@ -420,23 +420,27 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `SLIDER_OLD_DOMA
 
 ## Umgebungsvariablen
 
-In `deploy/.env` (Vorlage: `deploy/.env.example`). `NODE_ENV`, `PORT`, `DATA_DIR`, `SLIDER_URL`,
+In `deploy/.env` (Vorlage: `deploy/.env.example`). `NODE_ENV`, `PORT`, `DATA_DIR`, `OFFICE_URL`,
 `DATABASE_URL` und `TRUST_PROXY` setzt `docker-compose.yml` selbst. Mit „Seite“ markierte Werte
 gehen auch auf der Einrichtungsseite.
 
+Bis 0.1.2 hießen die Variablen `SLIDER_…` (`SLIDER_URL`, `SLIDER_DOMAIN`, `SLIDER_SECRET`,
+`SLIDER_DATA_KEY` …). Die alten Namen gelten weiter; steht beides da, gewinnt `OFFICE_…`. Das Image
+bis 0.1.2 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
+
 | Variable                                                          | Pflicht           | Bedeutung                                                                                                         |
 | ----------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `SLIDER_DOMAIN`                                                   | ja (Compose)      | Öffentlicher Hostname; Eigen Office läuft unter `https://<domain>`.                                                     |
+| `OFFICE_DOMAIN`                                                   | ja (Compose)      | Öffentlicher Hostname; Eigen Office läuft unter `https://<domain>`.                                                     |
 | `POSTGRES_PASSWORD`                                               | ja (Compose)      | Nur Hex (`openssl rand -hex 24`).                                                                                 |
-| `SLIDER_URL`                                                      | ja (ohne Compose) | Öffentliche URL, z. B. `https://slider.firma.de` (früher `WEB_ORIGIN`).                                           |
-| `SLIDER_SECRET`                                                   | nein              | Signiert Sessions, verschlüsselt Tokens und Einstellungen. Leer: in `DATA_DIR/secret` erzeugt.                    |
-| `SLIDER_DATA_KEY`, `SLIDER_DATA_KEY_FILE`                         | nein              | Schlüssel der Inhalte (oder Datei damit). Siehe [Schlüssel sichern](#schlüssel-sichern).                          |
+| `OFFICE_URL`                                                      | ja (ohne Compose) | Öffentliche URL, z. B. `https://slider.firma.de` (früher `WEB_ORIGIN`).                                           |
+| `OFFICE_SECRET`                                                   | nein              | Signiert Sessions, verschlüsselt Tokens und Einstellungen. Leer: in `DATA_DIR/secret` erzeugt.                    |
+| `OFFICE_DATA_KEY`, `OFFICE_DATA_KEY_FILE`                         | nein              | Schlüssel der Inhalte (oder Datei damit). Siehe [Schlüssel sichern](#schlüssel-sichern).                          |
 | `DATABASE_URL`                                                    | nein              | `postgres://…`. Leer: eingebettete Datenbank in `DATA_DIR/db`.                                                    |
 | `DATA_DIR`, `MEDIA_DIR`, `WEB_DIST_DIR`                           | nein              | Datenordner (Container: `/data`), Ordner für Aufnahmen, gebaute Web-App.                                          |
 | `TRUST_PROXY`                                                     | nein              | `1` hinter einem Proxy, wenn Port 8787 nicht öffentlich ist.                                                      |
 | `HOST`                                                            | nein              | Adresse, auf der die API lauscht; leer: alle Schnittstellen. Im Container leer lassen.                            |
 | `TRUSTED_PROXIES`                                                 | nein (Compose)    | Adressen, deren Client-IP-Header Caddy glaubt (Cloudflare).                                                       |
-| `SLIDER_OLD_DOMAINS`                                              | nein (Compose)    | Frühere Hostnamen (Leerzeichen dazwischen), siehe [Domain wechseln](#domain-wechseln).                            |
+| `OFFICE_OLD_DOMAINS`                                              | nein (Compose)    | Frühere Hostnamen (Leerzeichen dazwischen), siehe [Domain wechseln](#domain-wechseln).                            |
 | `SIGNUP`, `SIGNUP_DOMAINS`                                        | nein (Seite)      | `open` (Standard), `invite`, `domains` (mit Liste, z. B. `firma.de,firma.com`) oder `company`.                    |
 | `DELETE_UNUSED`                                                   | nein (Seite)      | `false` schaltet das Löschen ungenutzter Konten und Präsentationen aus.                                           |
 | `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT`                   | Login (Seite)     | Microsoft-Login.                                                                                                  |
@@ -474,8 +478,8 @@ gehen auch auf der Einrichtungsseite.
 | `IMPORT_WORKERS`                                                  | nein              | Gleichzeitige Importe, Standard 1 (je ~1 Kern, 1 GB RAM).                                                         |
 | `PLAN_FREE_MAX_MEMBERS`, `PLAN_FREE_MAX_DECKS`                    | nein              | Grenzen pro Workspace, Standard unbegrenzt.                                                                       |
 | `PLAN_FREE_MAX_STORAGE_BYTES`                                     | nein              | Speicher pro Workspace, Standard unbegrenzt (früher `MEDIA_QUOTA_BYTES`).                                         |
-| `SLIDER_DEMO`                                                     | nein              | `true` schaltet die Grenzen der gehosteten Instanz ein.                                                           |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`   | nein              | Bezahlung, nur für eine Instanz mit Grenzen. Webhook: `${SLIDER_URL}/api/billing/webhook`.                        |
+| `OFFICE_DEMO`                                                     | nein              | `true` schaltet die Grenzen der gehosteten Instanz ein.                                                           |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`   | nein              | Bezahlung, nur für eine Instanz mit Grenzen. Webhook: `${OFFICE_URL}/api/billing/webhook`.                        |
 
 ## Fehlersuche
 

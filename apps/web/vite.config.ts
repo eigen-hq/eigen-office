@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-const apiTarget = process.env.SLIDER_API_URL ?? 'http://localhost:8787';
+const apiTarget = process.env.OFFICE_API_URL ?? 'http://localhost:8787';
 
 /** Where speaking to the AI finds the pause detector's files (`VAD_BASE` in `voice/lib/vad`). */
 const VAD_BASE = '/vad/';

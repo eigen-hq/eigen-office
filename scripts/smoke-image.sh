@@ -4,7 +4,7 @@
 #
 #   docker build -t slider:local . && scripts/smoke-image.sh slider:local
 #
-# Starts the image the way docs/self-hosting.md does (production, nothing but SLIDER_URL) and
+# Starts the image the way docs/self-hosting.md does (production, nothing but OFFICE_URL) and
 # checks what only shows up at runtime: the API answers /api/health, the built web app is served,
 # the first start prints the setup link, tini is PID 1, @napi-rs/canvas and LibreOffice load, the
 # sample deck goes through the default slide renderer (LibreOffice → PDF → WebP, on Bun, as user
@@ -38,7 +38,7 @@ log_has() {
 
 # shellcheck disable=SC2086 # empty without SMOKE_PLATFORM
 docker run -d $platform --name "$name" -p "127.0.0.1:${port}:8787" \
-  -e NODE_ENV=production -e SLIDER_URL="http://localhost:${port}" \
+  -e NODE_ENV=production -e OFFICE_URL="http://localhost:${port}" \
   "$image" >/dev/null
 
 echo "Waiting for ${base}/api/health …"

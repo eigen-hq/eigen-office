@@ -17,7 +17,7 @@ import { badRequest } from '../http/errors';
  * Web Push (RFC 8030): Sender tells a browser while no tab of it is open – the service worker
  * (`public/sw.js`) shows the notification. The message is encrypted for the browser (RFC 8291,
  * `aes128gcm`) and the server names itself with VAPID (RFC 8292). Its key pair comes from
- * `SLIDER_SECRET`: nothing to configure, the same after a restart – a new secret means every
+ * `OFFICE_SECRET`: nothing to configure, the same after a restart – a new secret means every
  * browser subscribes anew (the page does that by itself when the key it holds differs).
  */
 

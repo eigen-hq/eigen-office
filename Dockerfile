@@ -2,7 +2,7 @@
 #
 # Slider as one container: the Bun API also serves the built web app (apps/web/dist).
 #   docker build -t slider:local .
-#   docker run -d -p 8787:8787 -v slider-data:/data -e SLIDER_URL=https://slider.firma.de slider:local
+#   docker run -d -p 8787:8787 -v slider-data:/data -e OFFICE_URL=https://slider.firma.de slider:local
 # Nothing else is required: the secret is generated into /data, the database is PGlite in /data
 # (or DATABASE_URL), and the login is set up in the browser via the link in the log.
 # CI builds and smoke-tests it (scripts/smoke-image.sh) but publishes nothing: everyone builds

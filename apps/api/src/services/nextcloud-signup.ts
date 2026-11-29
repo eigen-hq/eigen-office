@@ -15,7 +15,7 @@ import { sendMail } from './data-requests';
  * invitation meant for it.
  *
  * Like the data requests (`services/data-requests`), the link carries a signed token (HMAC with
- * `SLIDER_SECRET`) and nothing is stored: identity, address, name, invitation, way back, expiry.
+ * `OFFICE_SECRET`) and nothing is stored: identity, address, name, invitation, way back, expiry.
  *
  * The link only works in the browser that started the sign-in: the token carries a hash of that
  * browser's signed cookie (`routes/auth`, `NEXTCLOUD_SIGNUP_COOKIE`). Else someone could put a

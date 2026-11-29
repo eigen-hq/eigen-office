@@ -19,7 +19,7 @@ import { maskEmail } from './workspaces/invites';
  * The answer to a request never tells whether there is an account: a mail goes out when there is
  * an account or an invitation to the address, else nothing happens.
  *
- * The link carries a signed token (HMAC with `SLIDER_SECRET`): purpose, address, expiry and the
+ * The link carries a signed token (HMAC with `OFFICE_SECRET`): purpose, address, expiry and the
  * account if there is one. Nothing is stored. For an account the address must still be its
  * address when the link is used.
  */

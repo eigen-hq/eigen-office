@@ -710,7 +710,7 @@ export type CreateWorkspaceInviteInput = z.input<typeof createWorkspaceInviteInp
 /** `POST /workspaces/:id/invites` – the only time the plain link is visible. */
 export const createdWorkspaceInviteSchema = z.object({
   invite: workspaceInviteSchema,
-  /** `${SLIDER_URL}/join/<token>` */
+  /** `${OFFICE_URL}/join/<token>` */
   url: z.string(),
   /** The invitation went out by mail (SMTP configured); otherwise the link is sent by hand. */
   emailSent: z.boolean(),

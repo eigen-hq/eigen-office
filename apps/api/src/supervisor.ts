@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { watchApps } from './desktop-apps';
+import { adoptOldEnvNames } from './env-names';
 
 /**
  * Entry point of the Docker image: runs `server.ts` and starts it again when it exits with
@@ -8,12 +9,15 @@ import { watchApps } from './desktop-apps';
  * login clients are built once at start. Signals are passed on; any other exit ends the container.
  *
  * On a desktop it is the service the family's apps share (desktop/service.mjs): it ends once no
- * app uses it any more (`SLIDER_APPS_DIR`).
+ * app uses it any more (`OFFICE_APPS_DIR`).
  */
 
 /** Same value as in `server.ts`. */
 const RESTART_EXIT_CODE = 75;
 const SERVER = fileURLToPath(new URL('./server.ts', import.meta.url));
+
+// Old SLIDER_… names count as OFFICE_… (env-names.ts) – for this process and the server it starts.
+adoptOldEnvNames(process.env, (message) => console.warn(message));
 
 let child: ChildProcess | null = null;
 let stopping = false;
@@ -21,7 +25,7 @@ let stopping = false;
 function start(): void {
   child = spawn(process.execPath, [SERVER], {
     stdio: 'inherit',
-    env: { ...process.env, SLIDER_SUPERVISED: '1' },
+    env: { ...process.env, OFFICE_SUPERVISED: '1' },
   });
   child.on('exit', (code, signal) => {
     if (!stopping && code === RESTART_EXIT_CODE) {
@@ -42,7 +46,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 }
 
 function run(): void {
-  const appsDir = process.env['SLIDER_APPS_DIR'];
+  const appsDir = process.env['OFFICE_APPS_DIR'];
   if (appsDir) {
     watchApps(appsDir, () => {
       console.info('No app uses Slider any more, stopping…');

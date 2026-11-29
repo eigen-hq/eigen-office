@@ -38,7 +38,7 @@ export class WrongDataKeyError extends Error {
   constructor(keyId: string) {
     super(
       `The data key (fingerprint ${keyId}) is not the one this instance's data was encrypted with. ` +
-        'Start with the original key (SLIDER_DATA_KEY, SLIDER_DATA_KEY_FILE or <DATA_DIR>/data-key) – with another one, files and comments cannot be read.',
+        'Start with the original key (OFFICE_DATA_KEY, OFFICE_DATA_KEY_FILE or <DATA_DIR>/data-key) – with another one, files and comments cannot be read.',
     );
     this.name = 'WrongDataKeyError';
   }
@@ -61,7 +61,7 @@ export async function setUpDataKey(
   if (loaded.created) log.info(`Generated a data key for encryption at rest in ${loaded.file}.`);
   if (production && loaded.source === 'data-dir') {
     log.warn(
-      `The data key lies in the data folder (${loaded.file}) – backups of that folder carry the key next to the files it encrypts. Keep a copy elsewhere and set SLIDER_DATA_KEY or SLIDER_DATA_KEY_FILE (see docs/self-hosting.md).`,
+      `The data key lies in the data folder (${loaded.file}) – backups of that folder carry the key next to the files it encrypts. Keep a copy elsewhere and set OFFICE_DATA_KEY or OFFICE_DATA_KEY_FILE (see docs/self-hosting.md).`,
     );
   }
   await checkDataKey(db, loaded.key);

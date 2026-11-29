@@ -337,7 +337,7 @@ export class NextcloudAccounts implements NextcloudAccess {
     try {
       appPassword = await decryptToken(this.deps.secret, row.appPassword, PURPOSE);
     } catch {
-      // SLIDER_SECRET changed: connect again.
+      // OFFICE_SECRET changed: connect again.
       throw nextcloudLoginRequired(row.serverUrl);
     }
     return { server: row.serverUrl, loginName: row.loginName, userId: row.ncUserId, appPassword };

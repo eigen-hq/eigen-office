@@ -29,7 +29,7 @@ cloudflare=$(sed -n 's/^# TRUSTED_PROXIES=//p' "${root}/deploy/.env.example")
 # adapt <Caddyfile> <sites dir> <TRUSTED_PROXIES> [website dir]
 adapt() {
   local config=$1 sites=$2 trusted=$3 website=${4:-}
-  local env=(SLIDER_DOMAIN=slider.example.com WEBSITE_DOMAIN=example.com "TRUSTED_PROXIES=${trusted}")
+  local env=(OFFICE_DOMAIN=slider.example.com WEBSITE_DOMAIN=example.com "TRUSTED_PROXIES=${trusted}")
   if [ -n "${CADDY:-}" ]; then
     local tmp
     tmp=$(mktemp -d)

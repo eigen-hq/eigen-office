@@ -42,7 +42,7 @@ import {
 
 /**
  * Setup page (`/einrichtung`): logins, mail and sign-up stored in the database, so a self-hosted
- * Slider starts with nothing but `SLIDER_URL`. Until an instance admin exists, the one-time token
+ * Slider starts with nothing but `OFFICE_URL`. Until an instance admin exists, the one-time token
  * from the server log opens it – typed in on the page, sent as a header, never in a URL. A
  * signed-in account instead claims the instance with that token (`POST /setup/claim`) and is
  * admin from then on; signing in alone makes nobody admin. Until then signed-in accounts can do

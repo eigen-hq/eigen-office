@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Setup page (`/einrichtung`): logins, mail and sign-up configured in the browser instead of
- * environment variables, so a self-hosted Slider needs nothing but `SLIDER_URL` to start.
+ * environment variables, so a self-hosted Slider needs nothing but `OFFICE_URL` to start.
  * Until an instance admin exists it is opened with the one-time setup token from the server log;
  * a signed-in account becomes instance admin by entering that token (`POST /setup/claim`) –
  * signing in alone never does. Afterwards only the instance admin may use it. Values set by the
@@ -69,7 +69,7 @@ export const setupStatusSchema = z.object({
   /** Only when authorized. */
   settings: z
     .object({
-      /** `SLIDER_URL`, the public address. */
+      /** `OFFICE_URL`, the public address. */
       url: z.string(),
       /** `automatic`: the server restarts itself after saving; `manual`: restart it yourself. */
       restart: z.enum(['automatic', 'manual']),

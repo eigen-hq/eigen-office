@@ -1,7 +1,7 @@
 /**
  * Encrypts Microsoft refresh tokens and stored settings at rest (AES-256-GCM, key derived from
- * SLIDER_SECRET; one key per `purpose`).
- * Format: `v1.<iv>.<ciphertext+tag>`, both base64url. Changing SLIDER_SECRET makes stored
+ * OFFICE_SECRET; one key per `purpose`).
+ * Format: `v1.<iv>.<ciphertext+tag>`, both base64url. Changing OFFICE_SECRET makes stored
  * tokens unreadable – people simply sign in again.
  */
 
