@@ -1,3 +1,4 @@
+import { deleteEach } from './delete-each';
 import type {
   Attachment,
   MilestoneChange,
@@ -149,12 +150,15 @@ export function useSendTodoAgent(workspaceId: string) {
   });
 }
 
-export function useDeleteTodo(workspaceId: string) {
+/** Several to-dos deleted at once (picked together): gone at once, the lists asked again once. */
+export function useDeleteTodos(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/todos/${id}`),
-    onMutate: (id) =>
-      updateLists(queryClient, workspaceId, (list) => list.filter((each) => each.id !== id)),
+    mutationFn: (ids: readonly string[]) => deleteEach(ids, (id) => api.delete(`/todos/${id}`)),
+    onMutate: (ids) =>
+      updateLists(queryClient, workspaceId, (list) =>
+        list.filter((each) => !ids.includes(each.id)),
+      ),
     onSettled: settle(queryClient, workspaceId),
   });
 }

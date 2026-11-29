@@ -6,7 +6,7 @@ import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
   prefetchMailThread,
-  useDeleteMailThread,
+  useDeleteMailThreads,
   useMailFolder,
   useMailSearch,
   useMailSearchOnServer,
@@ -220,7 +220,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
   const spam = useMailSpam(ui.workspace.id);
   const read = useReadMailThread(ui.workspace.id);
   const unreadAgain = useUnreadMailThread(ui.workspace.id);
-  const remove = useDeleteMailThread(ui.workspace.id);
+  const remove = useDeleteMailThreads(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
   const [deleting, setDeleting] = useState<readonly MailThreadSummary[] | null>(null);
@@ -521,11 +521,13 @@ export function MailInbox({ view }: { view: MailViewState }) {
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);
-            Promise.all(gone.map((each) => remove.mutateAsync(each.id))).then(
-              () =>
-                ui.notify(gone.length === 1 ? 'Mail gelöscht' : `${gone.length} Mails gelöscht`),
-              fail,
-            );
+            remove
+              .mutateAsync(gone.map((each) => each.id))
+              .then(
+                () =>
+                  ui.notify(gone.length === 1 ? 'Mail gelöscht' : `${gone.length} Mails gelöscht`),
+                fail,
+              );
           }}
         />
       )}

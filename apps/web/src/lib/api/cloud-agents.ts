@@ -1,3 +1,4 @@
+import { deleteEach } from './delete-each';
 import type {
   Attachment,
   CloudAgentAuto,
@@ -424,19 +425,13 @@ export function useDeleteCloudAgent(workspaceId: string) {
 
 /**
  * Several agents deleted at once (picked on „Agenten“): all gone at once, the lists asked again
- * only when every one is through – none comes back for a moment. Refused ones: the first refusal
- * is the error, the others come back with the list.
+ * only when every one is through (`deleteEach`) – refused ones come back with the list.
  */
 export function useDeleteCloudAgents(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (agentIds: readonly string[]) => {
-      const results = await Promise.allSettled(
-        agentIds.map((agentId) => api.delete(`/cloud/agents/${agentId}`)),
-      );
-      const refused = results.find((result) => result.status === 'rejected');
-      if (refused) throw refused.reason;
-    },
+    mutationFn: (agentIds: readonly string[]) =>
+      deleteEach(agentIds, (agentId) => api.delete(`/cloud/agents/${agentId}`)),
     onMutate: (agentIds) => dropAgents(queryClient, workspaceId, agentIds),
     onSettled: () => refetchAgents(queryClient, workspaceId),
   });

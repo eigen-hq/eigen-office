@@ -1,13 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import type { Todo } from '@slider/shared';
-import { useDeleteTodo } from '@/lib/api';
+import { useDeleteTodos } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { ConfirmDialog, ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import type { CloudPicks } from '../CloudPage';
-
-/** Of many asked about at once, the dialog names this many. */
-const LISTED_TITLES = 5;
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -15,7 +12,7 @@ const LISTED_TITLES = 5;
  */
 function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose: () => void }) {
   const ui = useCloud();
-  const remove = useDeleteTodo(ui.workspace.id);
+  const remove = useDeleteTodos(ui.workspace.id);
   const [first] = todos;
   const single = todos.length === 1 && first;
   return (
@@ -28,14 +25,11 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
         ) : (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col gap-0.5 text-fg">
-              {todos.slice(0, LISTED_TITLES).map((todo) => (
+              {todos.map((todo) => (
                 <li key={todo.id} className="truncate">
                   „{todo.title}“
                 </li>
               ))}
-              {todos.length > LISTED_TITLES && (
-                <li className="text-fg-subtle">und {todos.length - LISTED_TITLES} weitere</li>
-              )}
             </ul>
             <span>Sie sind dann für alle weg.</span>
           </div>
@@ -45,7 +39,7 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
       confirmIcon="delete"
       onConfirm={() => {
         onClose();
-        Promise.all(todos.map((todo) => remove.mutateAsync(todo.id))).then(
+        remove.mutateAsync(todos.map((todo) => todo.id)).then(
           () =>
             ui.notify(single ? `„${first.title}“ gelöscht` : `${todos.length} Aufgaben gelöscht`),
           (error: Error) => ui.notify(error.message, 'danger'),

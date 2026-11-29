@@ -1,3 +1,4 @@
+import { deleteEach } from './delete-each';
 import type {
   CalendarEvent,
   LinkedMailAccount,
@@ -418,6 +419,20 @@ export function useDeleteMailThread(workspaceId: string) {
     mutationFn: (threadId: string) => api.delete(`/mail/threads/${threadId}`),
     onMutate: (threadId) =>
       updateLists(queryClient, workspaceId, (list) => list.filter((each) => each.id !== threadId)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
+  });
+}
+
+/** Several conversations deleted at once (picked together): gone at once, asked again once. */
+export function useDeleteMailThreads(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (threadIds: readonly string[]) =>
+      deleteEach(threadIds, (threadId) => api.delete(`/mail/threads/${threadId}`)),
+    onMutate: (threadIds) =>
+      updateLists(queryClient, workspaceId, (list) =>
+        list.filter((each) => !threadIds.includes(each.id)),
+      ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
   });
 }
