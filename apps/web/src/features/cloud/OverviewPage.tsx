@@ -170,7 +170,7 @@ export function Component() {
               <Figure value={formatFileSize(data.totals.versionBytes)} label="Ältere Fassungen" />
               <Figure
                 value={formatFileSize(data.totals.trashBytes)}
-                label={`Gelöscht (${data.totals.trashCount})`}
+                label={`Papierkorb (${data.totals.trashCount})`}
               />
               <Figure value={String(data.totals.shares)} label="Freigaben an Personen" />
               {showLinks && <Figure value={String(data.totals.links)} label="Offene Links" />}

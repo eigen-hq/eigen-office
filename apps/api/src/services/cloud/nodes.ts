@@ -990,11 +990,11 @@ export async function trashNodes(
 async function loadTrashed(deps: CloudDeps, userId: string, id: string) {
   const [node] = await deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id));
   if (!node?.deletedAt || node.deletedRootId !== node.id) {
-    throw badRequest('Das liegt nicht (mehr) in „Gelöscht“.');
+    throw badRequest('Das liegt nicht (mehr) im Papierkorb.');
   }
   const ctx = await cloudContext(deps.db, node.workspaceId, userId);
   const access = (await trashRights(deps.db, ctx, [node], deps.clock.now())).get(node.id);
-  if (!access) throw badRequest('Das liegt nicht (mehr) in „Gelöscht“.');
+  if (!access) throw badRequest('Das liegt nicht (mehr) im Papierkorb.');
   return { node, ctx, access };
 }
 

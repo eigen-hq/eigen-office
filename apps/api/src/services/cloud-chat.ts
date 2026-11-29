@@ -49,7 +49,7 @@ import { hereLines } from './calls';
  * The AI in Cloud (`cloud-chat.ts` in shared): one person's chat beside the files. It works with
  * the person's own rights – every tool goes through the same functions as the page's buttons
  * (`services/cloud`), so it sees and changes what they may, nothing else, and only in the
- * workspace the chat is in. What it deletes lies in „Gelöscht“ for 30 days, as when deleted by
+ * workspace the chat is in. What it deletes lies in the „Papierkorb“ for 30 days, as when deleted by
  * hand. The chat is not kept: the page sends the talk so far with each message.
  *
  * Presentations it reads, comments and changes through Slider's own tools (`mcp.ts`, run as the
@@ -216,7 +216,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'delete',
     description:
-      'Deletes files and folders: they lie in „Gelöscht“ for 30 days and can be brought back there. Only when the person asked for exactly these to go.',
+      'Deletes files and folders: they lie in the „Papierkorb“ for 30 days and can be brought back there. Only when the person asked for exactly these to go.',
     input_schema: {
       type: 'object',
       properties: {
