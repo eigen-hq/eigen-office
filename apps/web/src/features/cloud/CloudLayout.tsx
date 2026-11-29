@@ -53,7 +53,10 @@ export function Component() {
     if (!open) return;
     panelRef.current?.focus({ preventScroll: true });
     const leave = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenu(null);
+      if (event.key !== 'Escape') return;
+      // Taken: the page's own Esc (ending Bearbeiten) waits for the next.
+      event.preventDefault();
+      setMenu(null);
     };
     window.addEventListener('keydown', leave);
     return () => window.removeEventListener('keydown', leave);

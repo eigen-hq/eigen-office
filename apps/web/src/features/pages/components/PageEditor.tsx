@@ -201,8 +201,9 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !editor.isEditable() || isTextTarget(event.target)) return;
-      // A dialog open answers its own keys.
+      // A dialog open answers its own keys, a panel beside the page (focus in it) its own.
       if (document.querySelector('dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest('aside, [role="dialog"]')) return;
       const root = editor.getRootElement();
       if (root && event.target instanceof Node && root.contains(event.target)) return;
       const mod = event.metaKey || event.ctrlKey;
@@ -212,7 +213,13 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
         event.preventDefault();
         const at = PEN_TOOLS.indexOf(penState().tool);
         setPen({ tool: PEN_TOOLS[(at + step + PEN_TOOLS.length) % PEN_TOOLS.length]! });
-      } else if (event.key === 'Escape' || (mod && event.key === 'Enter')) {
+      } else if (event.key === 'Escape') {
+        // A panel beside the page listening on the window too (the side bar, a preview, an
+        // event) closes first, heard before this or after: Bearbeiten ends once none took it.
+        window.setTimeout(() => {
+          if (!event.defaultPrevented && editor.isEditable()) done();
+        });
+      } else if (mod && event.key === 'Enter') {
         event.preventDefault();
         done();
       } else if (mod && !event.altKey && (key === 'z' || key === 'y')) {
