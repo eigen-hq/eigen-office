@@ -1579,6 +1579,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Desktop: `desktop/writer` is Writer's own app (scheme `slider-writer`), tabs from
   `desktop/tabs.mjs` with its own bar (`app.bar`); menu and bar speak to the page through the
   `writer:desktop` event (`hooks/useWriterDesktop.ts`).
+- Desktop apps' sign-in (Cloud, Writer, Sender, Reader): the session/server code is one shared
+  `desktop/session.mjs` (`readSession`, `keepSession`, `keepServer`, `lastServer`, `serverOf`,
+  cookie helpers), listed in each app's `builder.json` `files` like `hosted.mjs`/`tabs.mjs` – a new
+  shared module must be added there or the packaged app misses it. Paths are read on call, after
+  the app has set `userData`.
 - Bibliothek (`/w/:id/dokumente/bibliothek`): Slider's library pages (`useLibrary().app ===
 'writer'`). „Vorlagen“ there shows only what a text document starts from (`DocumentTemplates`,
   the four of `lib/templates.ts` = „Neues Dokument“; a click makes a document) – no presentation
