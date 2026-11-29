@@ -65,11 +65,12 @@ import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
 import { useSenderOrNull } from '@/features/sender';
 import { RichText } from '@/features/viewer';
-import { canCreateDecks, ViewSearch } from '@/features/workspaces';
+import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
   AutosizeTextarea,
   Avatar,
   Button,
+  buttonClasses,
   ConfirmDialog,
   Icon,
   IconButton,
@@ -94,7 +95,9 @@ import {
   ALL_SCOPE,
   OWN_SCOPE,
   scopeTabs,
+  NO_MILESTONE,
   useAssignedOnly,
+  useMilestoneParam,
   useProjectParam,
   useScope,
   WORKSPACE_SCOPE,
@@ -120,41 +123,31 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const ui = useCloud();
   const workspaceId = ui.workspace.id;
   const todos = useTodos(workspaceId, area?.id ?? null);
-  const milestones = useMilestones(workspaceId, area?.id ?? null);
-  const projects = useProjects(workspaceId, area?.id ?? null);
-  const [projectParam, setProject] = useProjectParam();
+  const {
+    projects,
+    setProject,
+    tabs,
+    areas,
+    scope,
+    target,
+    own,
+    projectPlace,
+    placeProjects,
+    project,
+    projectId,
+    lost,
+    milestones: shownMilestones,
+    filter,
+  } = useTodoPlace(area);
   const shown = useShownTodo();
   const [view, setView] = useViewChoice('slider.cloud.todos-view', TODO_VIEWS, 'list');
-  // The overview's open tab (the page's title); in an area all are the area's.
-  const { tabs, current } = useTodoScope();
   const [assignedOnly] = useAssignedOnly();
-  const areas = ui.home?.areas ?? [];
-  const scope = area || current === ALL_SCOPE ? null : current;
-  // Where a new one goes: the area open – in the overview the tab's, one's own on „Alle“.
-  const target =
-    area ??
-    (scope === WORKSPACE_SCOPE
-      ? (areas.find((each) => each.root) ?? null)
-      : scope && scope !== OWN_SCOPE
-        ? (areas.find((each) => each.id === scope) ?? null)
-        : null);
-  // Projects: an area's, or one's own on „Meine“ – never on „Alle“.
-  const own = !area && scope === OWN_SCOPE;
-  const projectPlace = target || own;
-  const placeProjects = projectPlace
-    ? (projects.data ?? []).filter((each) => each.areaId === (target?.id ?? null))
-    : [];
-  // The project open – the place's „Allgemein“ unless one of its own is picked.
-  const project = placeProjects.find((each) => each.id === projectParam) ?? null;
-  const projectId = project?.id ?? null;
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
   // On the timeline: the milestone new ones go to – one of the place they are made in (gone or of
   // another place: none).
   const [pickedId, setPicked] = useState<string | null>(null);
   const all = todos.data ?? [];
-  // A tab whose place is not known (yet): nothing of it – never one's own under its name.
-  const lost = !!scope && scope !== OWN_SCOPE && !target;
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
   const placed = !(area || scope)
     ? all
@@ -166,7 +159,13 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         );
   // „Mir zugeteilt“ (the page's title row): only those given to oneself.
   const mineOnly = !area && assignedOnly;
-  const scoped = mineOnly ? placed.filter((todo) => todo.assignee?.id === ui.userId) : placed;
+  const assigned = mineOnly ? placed.filter((todo) => todo.assignee?.id === ui.userId) : placed;
+  // The milestone filter beside it: one milestone's, or those without one – in every view.
+  const scoped = filter.milestone
+    ? assigned.filter((todo) => todo.milestone?.id === filter.milestone?.id)
+    : filter.without
+      ? assigned.filter((todo) => !todo.milestone)
+      : assigned;
   const list = todosSaying(scoped, query);
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
   // Not on the timeline: its bars have their own drags, nothing picked stays there unseen.
@@ -174,19 +173,17 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const selection = usePagePicks(picks) ?? undefined;
   if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
-  const shownMilestones = (milestones.data ?? []).filter(
-    (milestone) =>
-      !(area || scope) ||
-      (milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId),
-  );
-  const picked =
-    view === 'timeline'
-      ? (shownMilestones.find(
-          (milestone) =>
-            milestone.id === pickedId &&
-            milestone.areaId === (target?.id ?? null) &&
-            milestone.projectId === projectId,
-        ) ?? null)
+  const ofPlace = (milestone: TodoMilestone) =>
+    milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId;
+  // Where new ones go: the milestone filtered by (one of the place they are made in), else on the
+  // timeline the one picked there – filtered by those without one, none.
+  const picked = filter.milestone
+    ? ofPlace(filter.milestone)
+      ? filter.milestone
+      : null
+    : view === 'timeline' && !filter.without
+      ? (shownMilestones.find((milestone) => milestone.id === pickedId && ofPlace(milestone)) ??
+        null)
       : null;
   const tab = tabs.find((each) => each.key === scope);
   const none =
@@ -247,7 +244,19 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         </div>
       )}
       {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do. */}
-      {(scope || mineOnly) && scoped.length === 0 ? (
+      {(filter.milestone || filter.without) && scoped.length === 0 && assigned.length > 0 ? (
+        <Empty
+          icon="flag"
+          title={
+            filter.milestone ? `Nichts in „${filter.milestone.name}“` : 'Nichts ohne Meilenstein'
+          }
+          message={
+            filter.milestone
+              ? 'Diesem Meilenstein ist hier noch keine Aufgabe zugeordnet.'
+              : 'Hier gehört jede Aufgabe zu einem Meilenstein.'
+          }
+        />
+      ) : (scope || mineOnly) && scoped.length === 0 ? (
         <Empty
           icon="checklist"
           title={mineOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
@@ -276,7 +285,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         // place's).
         <TodoTimeline
           todos={list}
-          milestones={shownMilestones}
+          milestones={filter.milestone ? [filter.milestone] : filter.without ? [] : shownMilestones}
           openId={shown.id}
           onToggle={shown.toggle}
           newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
@@ -482,6 +491,162 @@ export function AssignedFilter() {
   );
 }
 
+/**
+ * „Meilenstein“ beside „Mir zugeteilt“: only one milestone's to-dos, or those without one – in
+ * rows, tiles and on the timeline. Shown while the place open has milestones; on „Alle“ every
+ * place's, under its name.
+ */
+export function MilestoneFilter({ area }: { area: CloudArea | null }) {
+  const ui = useCloud();
+  const narrow = useMediaQuery('(max-width: 639px)');
+  const { milestones, filter, projects } = useTodoPlace(area);
+  const [, set] = useMilestoneParam();
+  if (milestones.length === 0) return null;
+  const name = filter.milestone?.name ?? (filter.without ? 'Ohne Meilenstein' : null);
+  const pick = (next: string | null, close: () => void) => {
+    set(next);
+    close();
+  };
+  // Each place's under its name („Bereich | Projekt“, as the overview's groups) – one place: none.
+  const placeOf = (milestone: TodoMilestone) =>
+    `${milestone.areaId ?? ''}/${milestone.projectId ?? ''}`;
+  const places = [...new Set(milestones.map(placeOf))];
+  const titleOf = (milestone: TodoMilestone) => {
+    const where = milestone.areaId
+      ? (ui.home?.areas.find((each) => each.id === milestone.areaId)?.name ?? '')
+      : MINE;
+    const projectName = (projects.data ?? []).find((each) => each.id === milestone.projectId)?.name;
+    return projectName ? `${where} | ${projectName}` : where;
+  };
+  return (
+    <HeaderPopover
+      label={name ? `Meilenstein: ${name}` : 'Nach Meilenstein filtern'}
+      align="right"
+      triggerClassName={cn(
+        buttonClasses({ variant: 'ghost', size: 'sm' }),
+        'max-w-56 min-w-0',
+        name && 'bg-selected text-fg',
+      )}
+      trigger={() => (
+        <>
+          <Icon name="flag" size={18} className="shrink-0" />
+          <span className={cn('truncate', narrow && !name && 'sr-only')}>
+            {name ?? 'Meilensteine'}
+          </span>
+          <Icon name="expandMore" size={16} className="shrink-0" />
+        </>
+      )}
+    >
+      {(close) => (
+        <div className="-m-1 flex max-h-80 flex-col overflow-y-auto p-1">
+          <MenuItem icon="flag" selected={!name} onClick={() => pick(null, close)}>
+            Alle Meilensteine
+          </MenuItem>
+          <MenuDivider />
+          {places.map((place) => {
+            const here = milestones.filter((milestone) => placeOf(milestone) === place);
+            return (
+              <div key={place} className="flex flex-col">
+                {places.length > 1 && here[0] && (
+                  <MenuHeading className="truncate normal-case">{titleOf(here[0])}</MenuHeading>
+                )}
+                {here.map((milestone) => (
+                  <MenuItem
+                    key={milestone.id}
+                    icon="flag"
+                    selected={filter.milestone?.id === milestone.id}
+                    truncate
+                    title={milestone.name}
+                    trailing={
+                      milestone.dueOn && (
+                        <span className="text-xs text-fg-subtle tabular-nums">
+                          {dueLabel(milestone.dueOn)}
+                        </span>
+                      )
+                    }
+                    onClick={() => pick(milestone.id, close)}
+                  >
+                    {milestone.name}
+                  </MenuItem>
+                ))}
+              </div>
+            );
+          })}
+          <MenuDivider />
+          <MenuItem icon="flag" selected={filter.without} onClick={() => pick(NO_MILESTONE, close)}>
+            Ohne Meilenstein
+          </MenuItem>
+        </div>
+      )}
+    </HeaderPopover>
+  );
+}
+
+/**
+ * Where „Aufgaben“ stands: the area open – in the overview the open tab's place – its project
+ * open, the milestones there and the one filtered by. The list and the filter above it share it.
+ */
+function useTodoPlace(area: CloudArea | null) {
+  const ui = useCloud();
+  const workspaceId = ui.workspace.id;
+  const projects = useProjects(workspaceId, area?.id ?? null);
+  const allMilestones = useMilestones(workspaceId, area?.id ?? null);
+  const [projectParam, setProject] = useProjectParam();
+  const [milestoneParam] = useMilestoneParam();
+  // The overview's open tab (the page's title); in an area all are the area's.
+  const { tabs, current } = useTodoScope();
+  const areas = ui.home?.areas ?? [];
+  const scope = area || current === ALL_SCOPE ? null : current;
+  // Where a new one goes: the area open – in the overview the tab's, one's own on „Alle“.
+  const target =
+    area ??
+    (scope === WORKSPACE_SCOPE
+      ? (areas.find((each) => each.root) ?? null)
+      : scope && scope !== OWN_SCOPE
+        ? (areas.find((each) => each.id === scope) ?? null)
+        : null);
+  // Projects: an area's, or one's own on „Meine“ – never on „Alle“.
+  const own = !area && scope === OWN_SCOPE;
+  const projectPlace = !!target || own;
+  const placeProjects = projectPlace
+    ? (projects.data ?? []).filter((each) => each.areaId === (target?.id ?? null))
+    : [];
+  // The project open – the place's „Allgemein“ unless one of its own is picked.
+  const project = placeProjects.find((each) => each.id === projectParam) ?? null;
+  const projectId = project?.id ?? null;
+  // A tab whose place is not known (yet): nothing of it – never one's own under its name.
+  const lost = !!scope && scope !== OWN_SCOPE && !target;
+  // The place's milestones, area and project (on „Alle“ every place's).
+  const milestones = lost
+    ? []
+    : (allMilestones.data ?? []).filter(
+        (milestone) =>
+          !(area || scope) ||
+          (milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId),
+      );
+  // Filtered by one of them – or by none while there are some.
+  const filter = {
+    milestone: milestones.find((milestone) => milestone.id === milestoneParam) ?? null,
+    without: milestoneParam === NO_MILESTONE && milestones.length > 0,
+  };
+  return {
+    projects,
+    setProject,
+    tabs,
+    areas,
+    scope,
+    target,
+    own,
+    projectPlace,
+    placeProjects,
+    project,
+    projectId,
+    lost,
+    milestones,
+    filter,
+  };
+}
+
 /** The overview's tabs (`ScopeTabs`) and the open one – as „Agenten“'s. */
 export function useTodoScope() {
   const ui = useCloud();
@@ -614,7 +779,7 @@ function Group({
 
 /**
  * Typed where it stands: Enter puts it in – one's own in the overview, the area's in an area, in
- * the project open there; on the timeline into the milestone picked there.
+ * the project open there; into the milestone filtered by, or on the timeline the one picked there.
  */
 function NewTodo({
   areaId,
