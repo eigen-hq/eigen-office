@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, URL */
 // The start screen: „Anmelden“ at the server shown small – the one signed in to last, else the
 // default (`DEFAULT_SERVER` in main.mjs); „Server ändern“ opens its field, „Abbrechen“ goes back.
 const form = document.getElementById('form');
