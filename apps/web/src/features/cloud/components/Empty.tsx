@@ -65,7 +65,17 @@ export function Empty({
 }) {
   const { ref, shift } = useFramedShift(!inline);
   return (
-    <div ref={ref} style={shift ? { marginTop: shift } : undefined}>
+    // Pulled up, its empty room can lie over the controls above it – clicks pass through, only its
+    // own controls take them.
+    <div
+      ref={ref}
+      style={shift ? { marginTop: shift } : undefined}
+      className={
+        shift
+          ? 'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto'
+          : undefined
+      }
+    >
       <EmptyState
         illustration={
           <span className="text-fg-muted">
