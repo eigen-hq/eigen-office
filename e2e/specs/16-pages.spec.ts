@@ -375,15 +375,29 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   near((await ink.boundingBox())!.x, inkAt.x);
   // Typed over a selection that takes the ink's place along: the ink is put back, once.
   const vor = page.locator('.page-body .page-p', { hasText: /^Vor$/ });
-  // „Vor“ picked from its end with `keys` – again until the pick holds: right after an undo a slow
-  // machine may still be drawing the line, and the keys land before the caret.
+  // „Vor“ picked from its end with `keys` – again until the pick holds where the editor's keys read
+  // it: Lexical's own selection, which a slow machine takes over from the DOM's a moment later.
   const pickVor = async (keys: string) =>
     expect(async () => {
       await vor.click();
       await page.waitForTimeout(100);
       await page.keyboard.press('End');
       await page.keyboard.press(keys);
-      expect(await page.evaluate(() => getSelection()?.isCollapsed)).toBe(false);
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              type Picked = { getTextContent(): string } | null;
+              type State = { _selection: Picked; read<T>(read: () => T): T };
+              const root = document.querySelector('.page-body') as HTMLElement & {
+                __lexicalEditor: { getEditorState(): State };
+              };
+              const state = root.__lexicalEditor.getEditorState();
+              return state.read(() => state._selection?.getTextContent() ?? '');
+            }),
+          { timeout: 2000 },
+        )
+        .not.toBe('');
     }).toPass();
   await pickVor('Shift+ArrowDown');
   await page.keyboard.type('x');
