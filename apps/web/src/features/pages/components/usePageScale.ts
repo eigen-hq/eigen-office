@@ -79,22 +79,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
-      // A short page still reaches the room's foot: its dots (the sheet's own) cover the room, not
-      // a strip under the title. Read from where things lie – the scroll box's inner foot, the
-      // sheet's top, the frame's own room under it – never from the sheet's height, so it shrinks
-      // again with the window.
-      if (scroller) {
-        const outer = scroller.getBoundingClientRect();
-        const foot =
-          outer.top +
-          scroller.clientTop +
-          scroller.clientHeight -
-          parseFloat(getComputedStyle(scroller).paddingBottom);
-        const fitAt = box.getBoundingClientRect();
-        const under = room.getBoundingClientRect().bottom - fitAt.bottom;
-        const least = `${Math.max(0, Math.floor((foot - fitAt.top - under - 1) / scale))}px`;
-        if (page.style.minHeight !== least) page.style.minHeight = least;
-      }
       box.style.width = `${PAGE_WIDTH * scale}px`;
       box.style.height = `${tallOf(page) * scale}px`;
       if (zoom > 1) area.dataset.zoomed = '';

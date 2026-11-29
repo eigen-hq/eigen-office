@@ -1,7 +1,8 @@
 /*
  * A page as OneNote keeps one: a sheet of its own width (960 px, 48 px margins round an 864 px
  * column), so its lines break the same on every screen and ink drawn over them stays on its
- * words; shown scaled to the whole room there is (`usePageScale`), the dots on the sheet itself. The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
+ * words; shown scaled to the whole room there is (`usePageScale`). Only what lies on the sheet scales –
+ * the dots behind are the room's, as on every other page (`dot-grid`). The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
  * Lesen and Bearbeiten are the same picture – only the caret, the slash menu and the format bar
  * tell them apart (and a picked block's ring). Colours are the theme's tokens.
  */
@@ -30,13 +31,6 @@
   position: relative;
   width: 960px;
   transform-origin: 0 0;
-  background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
-  background-size: 24px 24px;
-  background-position: 12px 12px;
-}
-/* The dots are the sheet's: the room round it is plain while a page is open. */
-.dot-grid:has(.page-sheet) {
-  background-image: none;
 }
 .page-sheet .page-body {
   padding-top: 32px;
