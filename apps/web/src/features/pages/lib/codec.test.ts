@@ -15,10 +15,8 @@ import {
   addStrokes,
   INK_HEIGHT,
   lassoHolds,
-  liftInk,
   parseInk,
   parseStroke,
-  removeLines,
   replaceStrokes,
   setHeight,
   setTranscript,
@@ -505,7 +503,7 @@ describe('page codec', () => {
     const ink = parseInk(drawnInk.map((line) => line.text).join('\n'));
     expect(ink.height).toBe(300);
     // Ink over the text (```ink 0, before the block it lies on): read and written as it stands,
-    // no room of its own ever (`setHeight`, `liftInk`); a fence without a height has the old room.
+    // no room of its own ever (`setHeight`); a fence without a height has the old room.
     const over = opened([
       'Vor',
       '',
@@ -528,7 +526,6 @@ describe('page codec', () => {
     expect(parseInk(overInk).height).toBe(0);
     expect(parseInk(overInk).strokes[0]?.stroke.points[0]).toEqual([10, -40]);
     expect(setHeight(overInk, 600)).toBe(overInk);
-    expect(liftInk(overInk, 20)).toBe('```ink 0\ndraw pen text 4 10 -20 0 900 50 0\n```');
     // Moved with its words (⌫ joining lines, `$carry`): no further than the sheet's edge – a
     // stroke in the margin, not moved sideways, stays out there.
     const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
@@ -539,12 +536,12 @@ describe('page codec', () => {
     expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
     expect(ink.strokes.map(({ lines }) => lines)).toEqual([[1], [2]]);
     expect(
-      removeLines(
+      replaceStrokes(
         drawnInk
           .map((line) => line.text)
           .slice(0, 4)
           .join('\n'),
-        new Set([1]),
+        new Map([[0, []]]),
       ),
     ).toBe('```ink 300\ndraw marker yellow 22 5 5 0 50 6 0\n```');
     // The pen's press is kept per point (1–100), a mouse's stroke without; a stroke longer than a
@@ -621,10 +618,6 @@ describe('page codec', () => {
     ] as const;
     expect(lassoHolds({ ...line, points: [...line.points] }, [...loop])).toBe(false);
     expect(lassoHolds({ ...line, points: line.points.slice(0, 3) }, [...loop])).toBe(true);
-    // Drawn on just above a drawing: its strokes move down, the drawing grows by as much.
-    const lifted = parseInk(liftInk('```ink 300\npen text 4 10 10 20 20\n```', 40));
-    expect(lifted.height).toBe(340);
-    expect(lifted.strokes[0]!.stroke.points[0]).toEqual([10, 50]);
     // Read on the device, line by line: pen strokes in the order drawn, a line those whose middles
     // lie within its height; the marker and a form drawn true are no writing.
     const page = parseInk(

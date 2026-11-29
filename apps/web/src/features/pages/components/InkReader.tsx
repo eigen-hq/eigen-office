@@ -110,7 +110,8 @@ export function InkReader() {
           if (busy.get(key) === run) busy.delete(key);
         }
       };
-      readers.set(editor, { drawing: read, strokes: ask });
+      const reader = { strokes: ask };
+      readers.set(editor, reader);
 
       /** What stands now is what was opened (or came in): seen, not read. */
       const see = (state: EditorState) =>
@@ -159,7 +160,7 @@ export function InkReader() {
       unlisten = () => {
         offUpdates();
         offEditable();
-        if (readers.get(editor)?.drawing === read) readers.delete(editor);
+        if (readers.get(editor) === reader) readers.delete(editor);
       };
     });
 

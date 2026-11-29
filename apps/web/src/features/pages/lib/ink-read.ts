@@ -1,4 +1,4 @@
-import type { LexicalEditor, NodeKey } from 'lexical';
+import type { LexicalEditor } from 'lexical';
 import { useEffect, useState } from 'react';
 import { boundsOf, type InkEntry } from './ink';
 
@@ -143,21 +143,13 @@ export function inkLines(strokes: readonly InkEntry[]): InkLine[] {
     );
 }
 
-/** A page's reader: a drawing read at once, or some of its strokes (a lasso's). */
+/** A page's reader: some of its strokes (a lasso's) read at once. */
 export interface InkReading {
-  drawing: (key: NodeKey) => Promise<string | null>;
   strokes: (strokes: readonly InkEntry[]) => Promise<string | null>;
 }
 
-/** Each page's reader, for a drawing to be read at once („Als Text kopieren“). */
+/** Each page's reader, for strokes to be read at once („Als Text kopieren“). */
 export const readers = new WeakMap<LexicalEditor, InkReading>();
-
-/**
- * What the drawing says now, line by line – kept when its strokes are as read, else read at
- * once; `null`: it could not be read (this device does not). Empty: no words in it.
- */
-export const readInkNow = (editor: LexicalEditor, key: NodeKey): Promise<string | null> =>
-  readers.get(editor)?.drawing(key) ?? Promise.resolve(null);
 
 /** What some strokes say (a lasso's), read at once – not kept. */
 export const readStrokesNow = (

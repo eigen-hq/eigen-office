@@ -200,8 +200,5 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
   return { lead, units };
 }
 
-/** The file's text as lines (without ids). */
-export const textLines = (text: string): string[] => text.split(/\r?\n/);
-
 /** What a block says, as one text. */
 export const unitText = (unit: Pick<Unit, 'lines'>) => unit.lines.map((line) => line.text).join('\n');

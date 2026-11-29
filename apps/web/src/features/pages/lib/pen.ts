@@ -95,10 +95,6 @@ export function toolFor(pointerType: string, tool: PenTool = state.tool): PenToo
   return tool;
 }
 
-/** Strokes the lasso holds in a drawing. */
-export const heldIn = (key: NodeKey): ReadonlySet<string> => state.held.get(key) ?? EMPTY;
-const EMPTY: ReadonlySet<string> = new Set();
-
 /** The stroke begun outside, taken by the drawing it was meant for (once). */
 export function claimPenStart(key: NodeKey): PenStart | null {
   const start = state.start;

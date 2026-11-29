@@ -199,14 +199,6 @@ export function addStrokes(text: string, strokes: readonly InkStroke[]): string 
   return lines.join('\n');
 }
 
-/** The block without these lines (as `parseInk` numbered them). */
-export function removeLines(text: string, gone: ReadonlySet<number>): string {
-  return text
-    .split('\n')
-    .filter((_, index) => !gone.has(index))
-    .join('\n');
-}
-
 /**
  * The block with strokes changed where they stand (their place is their order on the sheet):
  * each stroke named – by its index in `parseInk` – by what takes its place, none to wipe it.
@@ -229,15 +221,6 @@ export function replaceStrokes(text: string, changes: ReadonlyMap<number, readon
       return gone.has(index) ? [] : [line];
     })
     .join('\n');
-}
-
-/** The block with room above its strokes: every one moved down `dy`, the block that much taller. */
-export function liftInk(text: string, dy: number): string {
-  const ink = parseInk(text);
-  const moved = new Map(
-    ink.strokes.map(({ stroke }, index) => [index, [moveStroke(stroke, 0, dy)]]),
-  );
-  return setHeight(replaceStrokes(text, moved), ink.height + dy);
 }
 
 /**
