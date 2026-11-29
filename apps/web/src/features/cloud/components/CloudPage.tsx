@@ -362,12 +362,12 @@ export function CloudPage({
       ? picks.actions(selection.selectedIds)
       : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details'))
   ).map((action) => ({
-      ...action,
-      onSelect: () => {
-        action.onSelect();
-        selection.clear();
-      },
-    }));
+    ...action,
+    onSelect: () => {
+      action.onSelect();
+      selection.clear();
+    },
+  }));
   // In the toolbar's place, as over Slider's presentations; what does not fit beside the details
   // goes behind its „…“.
   const selectionBar =
@@ -533,9 +533,7 @@ export function CloudPage({
       {/* Its filters level with the side bar's search: the title's row stands on „Zuletzt“'s
           (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20. */}
       {toolbar && (
-        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>
-          {selectionBar ?? toolbar}
-        </div>
+        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
       )}
       <div
         ref={scrollRef}
