@@ -221,15 +221,23 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   return (
     <div className="flex w-full flex-col gap-6 pb-16">
-      {/* A place's projects: its „Standard“ and those made beside it, one open – and „+“. */}
-      {projectPlace && (placeProjects.length > 0 || canAdd) && (
-        <ProjectTabs
-          own={own}
-          projects={placeProjects}
-          current={project}
-          onPick={setProject}
-          newIn={canAdd ? (target?.id ?? null) : undefined}
-        />
+      {/* A place's projects: its „Standard“ and those made beside it, one open – and „+“; the
+          milestone filter on the right of that row. */}
+      {((projectPlace && (placeProjects.length > 0 || canAdd)) || shownMilestones.length > 0) && (
+        <div className="-mb-2 flex min-w-0 flex-wrap items-center gap-2">
+          {projectPlace && (placeProjects.length > 0 || canAdd) && (
+            <ProjectTabs
+              own={own}
+              projects={placeProjects}
+              current={project}
+              onPick={setProject}
+              newIn={canAdd ? (target?.id ?? null) : undefined}
+            />
+          )}
+          <div className="ml-auto flex min-w-0 items-center">
+            <MilestoneFilter area={area} />
+          </div>
+        </div>
       )}
       {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
       {selection?.bar}
@@ -519,7 +527,7 @@ export function AssignedFilter() {
  * rows, tiles and on the timeline. Shown while the place open has milestones; on „Alle“ every
  * place's, under its name.
  */
-export function MilestoneFilter({ area }: { area: CloudArea | null }) {
+function MilestoneFilter({ area }: { area: CloudArea | null }) {
   const ui = useCloud();
   const narrow = useMediaQuery('(max-width: 639px)');
   const { milestones, filter, projects } = useTodoPlace(area);
@@ -1903,7 +1911,7 @@ function ProjectTabs({
       else menu.close();
     };
   return (
-    <div className="-mb-2 flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       {!renaming && (
         // The segments and „+“ in one pill, as Post's folders and „Weitere“.
         <GlassPanel

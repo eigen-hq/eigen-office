@@ -3,7 +3,7 @@ import { routes } from '@/lib/routes';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
-import { MilestoneFilter, TodoList } from './components/todos/TodoList';
+import { TodoList } from './components/todos/TodoList';
 import { useCloud } from './hooks/useCloud';
 import { areaTrail } from './lib/areas';
 
@@ -27,7 +27,6 @@ export function Component() {
           ? [...areaTrail(workspace.id, areas ?? [], area).slice(0, -1), { label: area.name }]
           : undefined
       }
-      actions={area ? <MilestoneFilter area={area} /> : undefined}
       nodes={[]}
     >
       {() => (area ? <TodoList area={area} /> : null)}
