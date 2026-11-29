@@ -341,7 +341,7 @@ function CommandBody({
           page('shared', 'Geteilt', 'folderShared', routes.cloudShared(workspace.id)),
           page('drafts', 'Entwürfe', 'edit', routes.cloudDrafts(workspace.id)),
           page('connections', 'Verbindungen', 'link', routes.cloudConnections(workspace.id)),
-          page('trash', 'Gelöscht', 'delete', routes.cloudTrash(workspace.id), 'papierkorb'),
+          page('trash', 'Papierkorb', 'delete', routes.cloudTrash(workspace.id), 'gelöscht'),
           {
             key: 'workspace-settings',
             group: 'Gehe zu',

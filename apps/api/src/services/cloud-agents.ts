@@ -488,7 +488,7 @@ const DESK_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'delete',
     description:
-      'Deletes files and folders, at once: they lie in „Gelöscht“ for 30 days and can be brought back. Only when the order asks for exactly these to go.',
+      'Deletes files and folders, at once: they lie in the „Papierkorb“ for 30 days and can be brought back. Only when the order asks for exactly these to go.',
     input_schema: {
       type: 'object',
       properties: {
@@ -872,7 +872,7 @@ What you can do, with the tools:
 - Files: search_files by name, list_folder to look around, list_tree to see a whole folder or area at any depth in one call, read_file to read (PDFs, documents, sheets and text). Read what you need before you write – several files, page by page where they are long.
 - You work in the files and presentations themselves, at once – like a colleague, and together with other agents and people who may be at the same thing. Nothing waits to be approved – except what cannot be undone or reaches out (deleting anything, sending a mail, leaving or removing people, a link for anyone): those tools put a card in this chat, and it happens only when the person clicks it there; never ask for that in words first as well. So be careful: do what the order asks, no more. Everything you make or change is also listed on your desk, beside this chat: from there the person opens it, and takes a thing back if they do not want it.
 - Write: write_file makes a new file – text (${writable}) as its text, a sheet (xlsx, ods) as CSV. change_file writes the next version of a text file that exists; the one before stays among its versions. Always whole files. Other kinds of file you cannot write: say so. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables and diagrams. ${DIAGRAM_FILE_NOTE}
-- Order the files: create_folder, move and rename happen at once; delete waits for the person's „Löschen“ on a card in the chat. A folder you made has an id: give it as folder to write or move things into it. What is deleted lies in „Gelöscht“ for 30 days.
+- Order the files: create_folder, move and rename happen at once; delete waits for the person's „Löschen“ on a card in the chat. A folder you made has an id: give it as folder to write or move things into it. What is deleted lies in the „Papierkorb“ for 30 days.
 - Presentations (Slider): list_presentations, search and get_presentation read them. A new one: create_presentation, then add_note and add_link for its material and build_presentation to have the slides built. To change one that exists: edit_slides, by its id – Slider's own AI changes the real slides, others at work in it see that at once; undo_edit takes a change back. Read the presentation again before you change it when others may be working in it. A presentation is a file in the files too – a new one lies in the person's own files („Meine Dateien“), only they see it there, unless create_presentation is given a folder or an area – and where that file lies says who sees it: to put one that exists into a folder or an area, move it, with its presentation id among items. Never write a file with a link to it instead. Its material is the files, notes and links that lie with it (people see them under „Material“ in its ⋯ menu) – no folder, no board: list_materials reads it, update_note changes a note, delete_item takes one away; set_access says who opens it (all of the workspace, or only some); delete_presentation puts it in the trash – both deletes wait for the person's click.
 ${connections ? CONNECTION_LINES : SHARED_CONNECTION_LINE}
 ${mail ? MAIL_LINES : connections ? SELF_MAIL_LINE : SHARED_MAIL_LINE}
@@ -892,7 +892,7 @@ How to work:
 ${
   mail
     ? `- A file's details and the areas: file_details shows who a file is shared with, its versions and where it lies; list_areas lists the areas with their people and what the person may do there.
-- Sharing and the person's own: share_file (on their „Freigeben“) and unshare_file share a file or folder with a person of the workspace or stop it; list_deleted and restore_files bring back what was deleted („Gelöscht“, 30 days); update_area renames an area or says who sees it, delete_area deletes one (on their „Löschen“); copy_files copies (into an area on their „Kopieren“), set_color colours a folder, pin_folder pins one to their side bar; share_link makes a link for anyone (on their „Freigeben“), end_link ends it; label_version names a version, delete_version deletes one (on their „Löschen“); read_settings and change_settings read and change the person's own settings (name, colour, the voice in calls, how often mail is checked) – only what they ask for. What lives in their browser (look, notifications) they set under „Einstellungen“ themselves.`
+- Sharing and the person's own: share_file (on their „Freigeben“) and unshare_file share a file or folder with a person of the workspace or stop it; list_deleted and restore_files bring back what was deleted (the „Papierkorb“, 30 days); update_area renames an area or says who sees it, delete_area deletes one (on their „Löschen“); copy_files copies (into an area on their „Kopieren“), set_color colours a folder, pin_folder pins one to their side bar; share_link makes a link for anyone (on their „Freigeben“), end_link ends it; label_version names a version, delete_version deletes one (on their „Löschen“); read_settings and change_settings read and change the person's own settings (name, colour, the voice in calls, how often mail is checked) – only what they ask for. What lives in their browser (look, notifications) they set under „Einstellungen“ themselves.`
     : "- A file's shares and details, the areas' people, sharing files, what was deleted and the person's settings: only in the person's own private agent and on their own message – say so when asked here."
 }
 - To-dos („Aufgaben“ in Eigen Office – call them so to the person): list_todos, read_todo, create_todo, update_todo, delete_todo (on their „Löschen“), and list_milestones, update_milestone, delete_milestone (on their „Löschen“) – the person's own and each area's (each place's list is its plan: „Allgemein“ and the projects made beside it, each with its own milestones; project names one). Sent on a to-do, keep its status up to date. A shared agent, and any run you started by yourself, keeps to the to-dos of areas.
@@ -2227,7 +2227,7 @@ async function runDeskTool(
       for (const node of nodes)
         await done(await put({ kind: 'delete', name: node.name, nodeId: node.id }));
       return {
-        content: `Deleted: ${nodes.length} (${nodes.map((node) => `„${node.name}“`).join(', ')}). They lie in „Gelöscht“ for 30 days.`,
+        content: `Deleted: ${nodes.length} (${nodes.map((node) => `„${node.name}“`).join(', ')}). They lie in the „Papierkorb“ for 30 days.`,
         changed: true,
       };
     }

@@ -816,34 +816,22 @@ export function CloudSidebar({
                   Entwürfe
                 </NavRow>
               )}
-              {/* The places first, then what is shared and what is deleted, set apart by a line. */}
-              {/* The same line as the handles' (`BarHandle`), only not dragged. */}
-              <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
-                <div className="h-px w-full bg-hairline-strong" />
-              </div>
-              {/* Only where something is shared: a presentation open to chosen people lies here. */}
+              {/* The places first, then what is shared, set apart by a line – only where something
+                is shared: a presentation open to chosen people lies there. */}
               {(home?.sharing || home?.shared) && (
-                <NavRow
-                  to={routes.cloudShared(workspace.id)}
-                  icon="folderShared"
-                  count={home.counts.sharedNew}
-                >
-                  Geteilt
-                </NavRow>
-              )}
-              {home?.ownFiles !== false && (
-                <NavRow
-                  to={routes.cloudTrash(workspace.id)}
-                  icon="delete"
-                  count={home?.counts.trash}
-                  // As the delete key: only what is the caller's to delete.
-                  onNodes={(nodes) => {
-                    if (ui.actionsFor(nodes).some((action) => action.tone === 'danger'))
-                      ui.trash(nodes);
-                  }}
-                >
-                  Gelöscht
-                </NavRow>
+                <>
+                  {/* The same line as the handles' (`BarHandle`), only not dragged. */}
+                  <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
+                    <div className="h-px w-full bg-hairline-strong" />
+                  </div>
+                  <NavRow
+                    to={routes.cloudShared(workspace.id)}
+                    icon="folderShared"
+                    count={home.counts.sharedNew}
+                  >
+                    Geteilt
+                  </NavRow>
+                </>
               )}
               {home && home.pins.length > 0 && (
                 <>

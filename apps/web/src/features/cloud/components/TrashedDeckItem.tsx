@@ -1,0 +1,113 @@
+import type { Deck } from '@slider/shared';
+import { useTrashedDeck } from '@/features/reviews';
+import { formatDateTime, formatRelativeTime } from '@/lib/format';
+import { Avatar, Badge, cn, IconButton, Menu, type ShowToast } from '@/ui';
+import { ROW_GRID } from './FileBrowser';
+import { FileIcon } from './FileIcon';
+
+const SHOW_ON_HOVER =
+  'opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100';
+
+/**
+ * A deleted presentation in Cloud's „Papierkorb“, drawn as a deleted file there (`FileRow`,
+ * `FileTile`) in the same list: its symbol or picture, the name, when it went, whose it is, the
+ * days it stays – „Wiederherstellen“ on hover and the menu at the end. It does not take part in
+ * the files' selection.
+ */
+export function TrashedDeckItem({
+  deck,
+  view,
+  onNotify,
+}: {
+  deck: Deck;
+  view: 'list' | 'tiles';
+  onNotify: ShowToast;
+}) {
+  const { actions, label, daysLeft, restore, onContextMenu, dialogs } = useTrashedDeck(
+    deck,
+    onNotify,
+  );
+  const when = deck.deletedAt ?? deck.updatedAt;
+  const soon = daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>;
+  const controls = (className?: string) => (
+    <span className={cn('relative flex items-center justify-end', className)}>
+      <IconButton
+        icon="history"
+        label={`„${deck.title}“ wiederherstellen`}
+        title="Wiederherstellen"
+        size="sm"
+        iconSize={18}
+        onClick={restore}
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+      />
+      <Menu label={label} actions={actions} />
+    </span>
+  );
+  if (view === 'tiles') {
+    return (
+      <li className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
+        <div className="relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline group-hover:bg-surface-2">
+          {deck.thumbnailUrl ? (
+            // As a presentation file's tile: the top of its first slide, lying on it.
+            <span className="block size-full overflow-hidden px-[14%] pt-[9%]">
+              <img
+                src={deck.thumbnailUrl}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                className="w-full rounded-t-thumb shadow-float"
+              />
+            </span>
+          ) : (
+            <span className="flex size-full items-center justify-center">
+              <FileIcon kind="file" type="presentation" size={56} />
+            </span>
+          )}
+        </div>
+        <div className="flex min-w-0 items-center gap-1 px-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-body font-medium text-fg">{deck.title}</span>
+              {soon}
+            </span>
+            <span className="truncate text-xs text-fg-muted">
+              {deck.owner.name} | {formatRelativeTime(when)}
+            </span>
+          </div>
+          {controls(cn('-mr-1.5 shrink-0', SHOW_ON_HOVER))}
+        </div>
+        {dialogs}
+      </li>
+    );
+  }
+  return (
+    <li
+      className={cn(
+        'group relative grid h-13 items-center gap-3 rounded-control px-3 transition-colors hover:bg-surface-1',
+        ROW_GRID.trash,
+      )}
+      onContextMenu={onContextMenu}
+    >
+      <div className="flex max-w-full min-w-0 items-center gap-3.5 justify-self-start">
+        <FileIcon kind="file" type="presentation" size={32} />
+        <span className="truncate text-sm font-medium text-fg">{deck.title}</span>
+      </div>
+      <span className="flex shrink-0 items-center gap-1.5">{soon}</span>
+      <span
+        className="truncate text-body text-fg-muted @max-xl:hidden"
+        title={formatDateTime(when)}
+      >
+        {formatRelativeTime(when)}
+      </span>
+      <span className="flex min-w-0 items-center gap-2.5 text-body text-fg-muted @max-4xl:hidden">
+        <Avatar author={deck.owner} size={24} nativeTitle={false} />
+        <span className="truncate">{deck.owner.name}</span>
+      </span>
+      <span className="text-right text-body text-fg-subtle tabular-nums @max-4xl:hidden">
+        {daysLeft} {daysLeft === 1 ? 'Tag' : 'Tage'}
+      </span>
+      {controls()}
+      {dialogs}
+    </li>
+  );
+}
