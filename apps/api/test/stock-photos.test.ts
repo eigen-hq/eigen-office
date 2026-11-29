@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StockPhotoRecord } from '../src/db/schema';
 import type { AppDeps } from '../src/deps';
 import { randomPhotos, searchPhotos, type StockPhotoSource } from '../src/services/stock-photos';
-import { TestClock, testConfig } from './helpers';
+import { createTestContext, signedInUser, TestClock, testConfig } from './helpers';
 
 const record = (id: string): StockPhotoRecord => ({
   id,
@@ -86,6 +86,55 @@ describe('stock photos', () => {
       failing = false;
       expect(await searchPhotos(deps, 'w', 'kaputt')).toHaveLength(1);
       expect(asked).toEqual(['Leuchtturm', 'kaputt', 'kaputt']);
+    }
+    {
+      // One's background picture (Einstellungen › Darstellung): searched without a word to
+      // Unsplash's download count, taken – its picture back, not wider than needed – counted once.
+      const pictures: string[] = [];
+      const tracked: string[] = [];
+      const source: StockPhotoSource = {
+        search: async (query) => [record(`hintergrund-${query}`)],
+        random: async () => [],
+        photo: async () => null,
+        picture: async (url) => {
+          pictures.push(url);
+          return new Uint8Array([0xff, 0xd8, 0xff, 7]);
+        },
+        track: async (location) => {
+          tracked.push(location);
+        },
+      };
+      const ctx = await createTestContext({ stockPhotos: source });
+      try {
+        expect(await (await ctx.request('/api/me/backdrop')).json()).toEqual({
+          source: 'unsplash',
+        });
+        const found = await ctx.request('/api/me/backdrop/photos?q=Fjord');
+        expect(await found.json()).toMatchObject({ photos: [{ id: 'hintergrund-Fjord' }] });
+        expect(tracked).toEqual([]);
+        const taken = await ctx.request('/api/me/backdrop/photos/hintergrund-Fjord', {
+          method: 'POST',
+        });
+        expect(taken.status).toBe(200);
+        expect(taken.headers.get('Content-Type')).toBe('image/jpeg');
+        expect([...new Uint8Array(await taken.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 7]);
+        expect(pictures).toHaveLength(1);
+        expect(pictures[0]).toContain('w=1280');
+        await expect
+          .poll(() => tracked)
+          .toEqual(['https://api.unsplash.com/photos/hintergrund-Fjord/download']);
+        // Someone in none of the workspaces: no photo service for them.
+        const stranger = await signedInUser(ctx, { name: 'Fremd', email: 'fremd@firma.de' });
+        expect(
+          await (await ctx.request('/api/me/backdrop', { cookie: stranger.cookie })).json(),
+        ).toEqual({ source: null });
+        expect(
+          (await ctx.request('/api/me/backdrop/photos?q=Fjord', { cookie: stranger.cookie }))
+            .status,
+        ).toBe(404);
+      } finally {
+        await ctx.cleanup();
+      }
     }
   });
 });
