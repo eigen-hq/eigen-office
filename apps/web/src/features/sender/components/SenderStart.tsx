@@ -79,7 +79,7 @@ export function UnreadRow({ item }: { item: SenderUnreadItem }) {
         // The whole row opens the conversation.
         <Link
           to={place(item)}
-          className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus"
+          className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
         >
           {item.name}
         </Link>

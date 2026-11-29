@@ -475,7 +475,7 @@ function Agenda({ agenda }: { agenda: TriageAgendaItem[] }) {
             title={
               <Link
                 to={hrefOf(each)}
-                className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus"
+                className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
               >
                 {each.text}
               </Link>
@@ -688,7 +688,7 @@ function Row({
       title={
         <Link
           to={to}
-          className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus"
+          className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
         >
           {title}
         </Link>

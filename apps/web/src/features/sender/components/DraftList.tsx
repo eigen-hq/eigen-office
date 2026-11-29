@@ -167,7 +167,7 @@ export function DraftList({
                 <Link
                   data-grip
                   to={pathOf(place)}
-                  className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus"
+                  className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
                 >
                   {title}
                 </Link>

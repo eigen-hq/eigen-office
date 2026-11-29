@@ -426,7 +426,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   actions={actions}
                   aria-current={open ? 'page' : undefined}
                   className={cn(
-                    'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus',
+                    'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
                     unread && 'font-semibold',
                   )}
                 >
