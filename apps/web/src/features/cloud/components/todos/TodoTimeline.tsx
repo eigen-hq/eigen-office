@@ -112,8 +112,8 @@ export function TodoTimeline({
   openId,
   onToggle,
   newIn,
-  picked = null,
-  onPick,
+  addTo,
+  openAdd = null,
   lead,
 }: {
   todos: readonly Todo[];
@@ -122,9 +122,10 @@ export function TodoTimeline({
   onToggle: (id: string) => void;
   /** Where a new milestone goes (the place shown); `undefined`: none can be made here. */
   newIn: { areaId: string | null; projectId: string | null } | undefined;
-  /** Where a new to-do goes (a milestone of the place made in; `null`: without one) – picked here. */
-  picked?: string | null;
-  onPick?: (milestoneId: string | null) => void;
+  /** A line's „+“: a new to-do typed into that milestone (`null`: without one) – where it may go. */
+  addTo?: (milestone: TodoMilestone | null) => ((title: string) => void) | undefined;
+  /** Changed: the first line one may add to opens its new one („Neu › Neue Aufgabe“). */
+  openAdd?: string | null;
   /** Its place's mark beside a milestone – on the overview, where places mix. */
   lead?: (areaId: string | null) => ReactNode;
 }) {
@@ -420,17 +421,11 @@ export function TodoTimeline({
     })),
     { key: 'none', milestone: null, todos: linesOf('none') },
     // Without one: shown while it has some – or new ones go there.
-  ].filter((group) => group.milestone || group.todos.length > 0 || (picked === null && !!onPick));
-  /** A milestone new to-dos may go to: the place's they are made in. */
-  const pickable = (milestone: TodoMilestone | null) =>
-    !!newIn &&
-    !!onPick &&
-    (!milestone || (milestone.areaId === newIn.areaId && milestone.projectId === newIn.projectId));
-  const pick = (key: string, milestone: TodoMilestone | null) => {
-    onPick?.(milestone?.id ?? null);
-    // Picked, it shows what is in it.
-    setShut((now) => (now.has(key) ? new Set([...now].filter((each) => each !== key)) : now));
-  };
+  ].filter((group) => group.milestone || group.todos.length > 0 || !!addTo?.(null));
+  // „Neu › Neue Aufgabe“: „Ohne Meilenstein“'s new one, else the first one may add to.
+  const opener =
+    groups.find((group) => !group.milestone && addTo?.(null)) ??
+    groups.find((group) => addTo?.(group.milestone));
 
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
@@ -698,10 +693,8 @@ export function TodoTimeline({
                 {slot === null && slotLine('bottom-0')}
                 <MilestoneLine
                   milestone={group.milestone}
-                  picked={pickable(group.milestone) && picked === (group.milestone?.id ?? null)}
-                  onPick={
-                    pickable(group.milestone) ? () => pick(group.key, group.milestone) : undefined
-                  }
+                  onAdd={addTo?.(group.milestone)}
+                  openAdd={opener?.key === group.key ? openAdd : null}
                   names={names}
                   width={count * DAY}
                   folded={folded}
@@ -990,8 +983,6 @@ export function TodoTimeline({
               names={names}
               areaId={newIn.areaId}
               projectId={newIn.projectId}
-              // Made, it is where new to-dos go – those to be put into it come next.
-              onMade={(made) => onPick?.(made.id)}
             />
           )}
         </div>
@@ -1011,8 +1002,8 @@ export function TodoTimeline({
 /** A milestone's line: fold, its flag and name (renamed where it stands), done of all, its menu. */
 function MilestoneLine({
   milestone,
-  picked,
-  onPick,
+  onAdd,
+  openAdd,
   names,
   width,
   folded,
@@ -1022,10 +1013,10 @@ function MilestoneLine({
   marker,
 }: {
   milestone: TodoMilestone | null;
-  /** Where new to-dos go: marked. */
-  picked: boolean;
-  /** Its name clicked: new ones go here; none (not the place made in): it folds. */
-  onPick?: () => void;
+  /** Its „+“: a new to-do typed in its name's place, put into it with Enter. */
+  onAdd?: ((title: string) => void) | undefined;
+  /** Changed: its new one opens („Neu › Neue Aufgabe“). */
+  openAdd: string | null;
   names: number;
   width: number;
   folded: boolean;
@@ -1040,6 +1031,19 @@ function MilestoneLine({
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState(milestone?.name ?? '');
   const [deleting, setDeleting] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const startAdding = () => {
+    if (folded) onFold();
+    setNaming(false);
+    setAdding(true);
+  };
+  // Each new arrival opens it once (none seen yet: one already there on mount counts).
+  const [seenAdd, setSeenAdd] = useState<string | null>(null);
+  if (openAdd !== seenAdd) {
+    setSeenAdd(openAdd);
+    if (openAdd && onAdd) setAdding(true);
+  }
   // Its name as it is now (renamed elsewhere meanwhile), not as it was when the line came.
   const startNaming = () => {
     setName(milestone?.name ?? '');
@@ -1055,25 +1059,11 @@ function MilestoneLine({
     );
   };
   return (
-    <div
-      className={cn('group/milestone flex border-t border-hairline', picked && 'bg-surface-2')}
-      style={{ height: LINE }}
-    >
+    <div className="group/milestone flex border-t border-hairline" style={{ height: LINE }}>
       <div
         className="sticky left-0 z-(--z-raised) flex shrink-0 items-center gap-1.5 border-r border-hairline bg-canvas pr-1.5 pl-2"
         style={{ width: names }}
       >
-        {/* Where new ones go: over its canvas, as a picked line's – and a bar at its edge, that it
-            is not taken for the to-do open. */}
-        {picked && (
-          <>
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-surface-2" />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-fg"
-            />
-          </>
-        )}
         <IconButton
           icon="chevronRight"
           label={folded ? 'Aufklappen' : 'Zuklappen'}
@@ -1088,11 +1078,36 @@ function MilestoneLine({
           size="sm"
           className={cn(
             'shrink-0',
-            picked ? 'text-fg' : milestone ? 'text-fg-muted' : 'text-fg-faint',
+            milestone ? 'text-fg-muted' : 'text-fg-faint',
             lead && 'max-sm:hidden',
           )}
         />
-        {naming && milestone ? (
+        {adding && onAdd ? (
+          <input
+            autoFocus
+            value={title}
+            maxLength={300}
+            placeholder="Neue Aufgabe …"
+            aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={() => {
+              if (!title.trim()) setAdding(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setTitle('');
+                setAdding(false);
+              }
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              const text = title.trim();
+              if (!text) return;
+              setTitle('');
+              onAdd(text);
+            }}
+            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+          />
+        ) : naming && milestone ? (
           <input
             autoFocus
             value={name}
@@ -1113,22 +1128,24 @@ function MilestoneLine({
           <button
             type="button"
             onDoubleClick={milestone?.canEdit ? startNaming : undefined}
-            onClick={onPick ?? onFold}
-            aria-pressed={onPick ? picked : undefined}
-            title={
-              [
-                onPick && (picked ? 'Neue Aufgaben kommen hierher' : 'Neue Aufgaben hierher'),
-                milestone?.canEdit && 'Doppelklick: umbenennen',
-              ]
-                .filter(Boolean)
-                .join(' | ') || undefined
-            }
+            onClick={onFold}
+            title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
             className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-fg"
           >
             {milestone?.name ?? 'Ohne Meilenstein'}
           </button>
         )}
         <span className="text-xs text-fg-faint tabular-nums">{count}</span>
+        {onAdd && !adding && (
+          <IconButton
+            icon="add"
+            label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+            size="xs"
+            iconSize={16}
+            onClick={startAdding}
+            className="shrink-0 text-fg-subtle"
+          />
+        )}
         {milestone?.canEdit && (
           <Menu
             label="Mehr zum Meilenstein"
@@ -1187,12 +1204,10 @@ function NewMilestone({
   names,
   areaId,
   projectId,
-  onMade,
 }: {
   names: number;
   areaId: string | null;
   projectId: string | null;
-  onMade: (milestone: TodoMilestone) => void;
 }) {
   const ui = useCloud();
   const create = useCreateMilestone(ui.workspace.id);
@@ -1217,7 +1232,7 @@ function NewMilestone({
             setName('');
             create.mutate(
               { name: text, areaId, projectId },
-              { onSuccess: onMade, onError: (error) => ui.notify(error.message, 'danger') },
+              { onError: (error) => ui.notify(error.message, 'danger') },
             );
           }}
           className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"

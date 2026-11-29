@@ -16,6 +16,7 @@ import {
   type CloudPerson,
   type Todo,
   type TodoChange,
+  type TodoInput,
   type TodoMilestone,
   type TodoProject,
 } from '@slider/shared';
@@ -85,7 +86,6 @@ import {
   PopoverPanel,
   SegmentedControl,
   SidePanel,
-  TextField,
   TextLink,
   cn,
   selectedRowClass,
@@ -146,10 +146,20 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const [assignedOnly] = useAssignedOnly();
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
-  // On the timeline: the milestone new ones go to – one of the place they are made in (gone or of
-  // another place: none).
-  const [pickedId, setPicked] = useState<string | null>(null);
-  const [, setMilestone] = useMilestoneParam();
+  const create = useCreateTodo(workspaceId);
+  // „Neu › Neue Aufgabe“ comes here with `newTodo`: the first group's „+“ opens, ready to type –
+  // once (the state goes, a reload or a view switch doesn't open it again).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openAdd = (location.state as { newTodo?: boolean } | null)?.newTodo ? location.key : null;
+  useEffect(() => {
+    if (openAdd)
+      void navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
+  }, [openAdd]);
   const all = todos.data ?? [];
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
   const placed = !(area || scope)
@@ -178,19 +188,20 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const ofPlace = (milestone: TodoMilestone) =>
     milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId;
-  // Where new ones go: the milestone filtered by (one of the place they are made in), else on the
-  // timeline the one picked there – filtered by those without one, none.
-  const picked = filter.milestone
-    ? ofPlace(filter.milestone)
-      ? filter.milestone
-      : null
-    : view === 'timeline' && !filter.without
-      ? (shownMilestones.find((milestone) => milestone.id === pickedId && ofPlace(milestone)) ??
-        null)
-      : null;
-  // Filtered by a milestone of another place („Alle“, an area's on a tab): a new one goes where
-  // that milestone is, into it – else it would leave the list as it is made.
-  const into = filter.milestone && !picked ? filter.milestone : null;
+  // Where new ones go: into the milestone filtered by – of another place („Alle“, an area's on a
+  // tab), to where that milestone is, else it would leave the list as it is made.
+  const into = filter.milestone;
+  // Made under „Mir zugeteilt“: given to oneself, it stays in sight.
+  const addTodo = (title: string, fields: Omit<TodoInput, 'title'>) =>
+    create.mutate(
+      { title, ...(mineOnly ? { assigneeId: ui.userId } : {}), ...fields },
+      { onError: (error) => ui.notify(error.message, 'danger') },
+    );
+  const newFields = into
+    ? { areaId: into.areaId, projectId: into.projectId, milestoneId: into.id }
+    : { areaId: target?.id ?? null, projectId, milestoneId: null };
+  // New ones are typed into their group (its „+“): where none could be seen, „Zu tun“ stays for it.
+  const addable = canAdd && !query.trim();
   const tab = tabs.find((each) => each.key === scope);
   const none =
     mineOnly && (placed.length > 0 || !scope)
@@ -221,10 +232,20 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   return (
     <div className="flex w-full flex-col gap-6 pb-16">
-      {/* A place's projects: its „Standard“ and those made beside it, one open – and „+“; the
-          milestone filter on the right of that row. */}
-      {((projectPlace && (placeProjects.length > 0 || canAdd)) || shownMilestones.length > 0) && (
-        <div className="-mb-2 flex min-w-0 flex-wrap items-center gap-2">
+      {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
+      {selection?.bar}
+      {/* One row over the list: the place's projects („Standard“, those made beside it, „+“) on
+          the left; the milestone filter, the search and tiles or rows on the right. Under the
+          bar it stays as typed (hidden, not gone). */}
+      {((projectPlace && (placeProjects.length > 0 || canAdd)) ||
+        shownMilestones.length > 0 ||
+        all.length > 0) && (
+        <div
+          className={cn(
+            '-mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
+            selection?.bar && 'hidden',
+          )}
+        >
           {projectPlace && (placeProjects.length > 0 || canAdd) && (
             <ProjectTabs
               own={own}
@@ -234,42 +255,27 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               newIn={canAdd ? (target?.id ?? null) : undefined}
             />
           )}
-          <div className="ml-auto flex min-w-0 items-center">
+          <div className="ml-auto flex min-w-0 items-center gap-3 max-sm:w-full">
             <MilestoneFilter area={area} />
-          </div>
-        </div>
-      )}
-      {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
-      {selection?.bar}
-      {/* The new one's field, the search and tiles or rows: one line, as on „Agenten“. Under the
-          bar it stays as typed (hidden, not gone: its field would take the focus back). */}
-      {(canAdd || all.length > 0) && (
-        <div className={cn('flex flex-wrap items-center gap-3', selection?.bar && 'hidden')}>
-          {/* On a phone the new to-do takes its own row, search and view under it. */}
-          <div className="min-w-48 flex-1 max-sm:basis-full">
-            {canAdd && (
-              <NewTodo
-                areaId={target?.id ?? null}
-                project={project}
-                milestone={picked}
-                into={into}
+            {/* The search on the right, as Post's. */}
+            {all.length > 0 && (
+              <ViewSearch
+                label="Aufgaben durchsuchen"
+                value={query}
+                onChange={setQuery}
+                className="w-72 min-w-36 shrink max-sm:w-auto max-sm:flex-1"
               />
             )}
+            {all.length > 0 && <TodoViewToggle view={view} onChange={setView} />}
           </div>
-          {/* The search on the right, in the row – as Post's. */}
-          {all.length > 0 && (
-            <ViewSearch
-              label="Aufgaben durchsuchen"
-              value={query}
-              onChange={setQuery}
-              className="min-w-36 shrink max-sm:flex-1"
-            />
-          )}
-          {all.length > 0 && <TodoViewToggle view={view} onChange={setView} />}
         </div>
       )}
-      {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do. */}
-      {(filter.milestone || filter.without) && scoped.length === 0 && assigned.length > 0 ? (
+      {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do.
+          Where one may add, „Zu tun“ shows instead, its „+“ to type the first. */}
+      {(filter.milestone || filter.without) &&
+      scoped.length === 0 &&
+      assigned.length > 0 &&
+      !addable ? (
         <Empty
           icon="flag"
           title={
@@ -281,7 +287,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               : 'Hier gehört jede Aufgabe zu einem Meilenstein.'
           }
         />
-      ) : (scope || mineOnly) && scoped.length === 0 ? (
+      ) : (scope || mineOnly) && scoped.length === 0 && !addable ? (
         <Empty
           icon="checklist"
           title={mineOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
@@ -293,16 +299,14 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           title={`Keine Treffer für „${query.trim()}“`}
           message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
         />
-      ) : list.length === 0 ? (
+      ) : list.length === 0 && !addable ? (
         <Empty
           icon="checklist"
           title="Noch keine Aufgabe"
           message={
             !area
               ? 'Deine und die aus deinen Bereichen stehen hier.'
-              : canAdd
-                ? `Schreib oben, was in ${project ? 'diesem Projekt' : 'diesem Bereich'} zu tun ist.`
-                : `Hier stehen die Aufgaben ${project ? 'dieses Projekts' : 'dieses Bereichs'}.`
+              : `Hier stehen die Aufgaben ${project ? 'dieses Projekts' : 'dieses Bereichs'}.`
           }
         />
       ) : view === 'timeline' ? (
@@ -314,14 +318,26 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           openId={shown.id}
           onToggle={shown.toggle}
           newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
-          // Filtered by one: that one (no empty „Ohne Meilenstein“ under it, even where new ones
-          // can't go into it).
-          picked={filter.milestone?.id ?? picked?.id ?? null}
-          onPick={(id) => {
-            setPicked(id);
-            // Made or picked here while filtered by one: the filter follows, it stays in sight.
-            if (filter.milestone && id) setMilestone(id);
-          }}
+          // Each line's „+“: into that milestone – one of the place made in, or the one filtered
+          // by; „Ohne Meilenstein“ while not filtered by one.
+          addTo={
+            addable
+              ? (milestone) =>
+                  milestone
+                    ? ofPlace(milestone) || milestone.id === into?.id
+                      ? (title) =>
+                          addTodo(title, {
+                            areaId: milestone.areaId,
+                            projectId: milestone.projectId,
+                            milestoneId: milestone.id,
+                          })
+                      : undefined
+                    : into
+                      ? undefined
+                      : (title) => addTodo(title, newFields)
+              : undefined
+          }
+          openAdd={openAdd}
           lead={
             area || scope
               ? undefined
@@ -332,10 +348,12 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           }
         />
       ) : area || scope ? (
-        // One place – an area or a tab of the overview: by status, as a project's plan.
+        // One place – an area or a tab of the overview: by status, as a project's plan. The open
+        // ones' „+“ types a new one into it; „Zu tun“ stays, empty, where one may add.
         BY_STATUS.map((status) => {
           const here = list.filter((todo) => todo.status === status);
-          if (here.length === 0) return null;
+          const always = status === 'todo' && addable;
+          if (here.length === 0 && !always) return null;
           return (
             <Group
               key={status}
@@ -344,13 +362,45 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               count={here.length}
               folded={!isOpenTodo(status)}
               tiles={tiles}
+              add={
+                addable && isOpenTodo(status)
+                  ? (title) => addTodo(title, { ...newFields, status })
+                  : undefined
+              }
+              openAdd={status === 'todo' ? openAdd : null}
             >
               {rows(here)}
             </Group>
           );
         })
       ) : (
-        <Overview list={list} projects={projects.data ?? []} rows={rows} tiles={tiles} />
+        <Overview
+          list={list}
+          projects={projects.data ?? []}
+          rows={rows}
+          tiles={tiles}
+          // Each place's „+“: one may add there – filtered by a milestone, only into its place.
+          addTo={
+            addable
+              ? (areaId, projectIdOf) => {
+                  const place = areas.find((each) => each.id === areaId);
+                  if (areaId && place?.access !== 'edit' && place?.access !== 'manage')
+                    return undefined;
+                  const by = filter.milestone;
+                  if (by && (by.areaId !== areaId || by.projectId !== projectIdOf))
+                    return undefined;
+                  return (title) =>
+                    addTodo(title, {
+                      areaId,
+                      projectId: projectIdOf,
+                      milestoneId: by?.id ?? null,
+                    });
+                }
+              : undefined
+          }
+          keepOwn={addable && !filter.milestone}
+          openAdd={openAdd}
+        />
       )}
       {dialog}
     </div>
@@ -696,24 +746,47 @@ function Overview({
   projects,
   rows,
   tiles,
+  addTo,
+  keepOwn,
+  openAdd,
 }: {
   list: readonly Todo[];
   projects: readonly TodoProject[];
   rows: (each: readonly Todo[]) => ReactNode;
   tiles: boolean;
+  /** A place's „+“ – where one may add there. */
+  addTo?: (areaId: string | null, projectId: string | null) => ((title: string) => void) | undefined;
+  /** One's own „Standard“ shown even empty: where the first is typed. */
+  keepOwn: boolean;
+  openAdd: string | null;
 }) {
   const ui = useCloud();
   const areas = ui.home?.areas ?? [];
-  const places: { key: string; title: string; lead: ReactNode; todos: Todo[] }[] = [];
+  const places: {
+    key: string;
+    title: string;
+    lead: ReactNode;
+    todos: Todo[];
+    areaId: string | null;
+    projectId: string | null;
+  }[] = [];
   // Each place's „Standard“ under its name, then each of its projects as „Bereich | Projekt“ –
   // one's own first.
   const order = (id: string) => {
     const at = projects.findIndex((each) => each.id === id);
     return at < 0 ? projects.length : at;
   };
-  const place = (key: string, title: string, lead: ReactNode, here: Todo[]) => {
+  const place = (
+    key: string,
+    areaId: string | null,
+    title: string,
+    lead: ReactNode,
+    here: Todo[],
+    keep = false,
+  ) => {
     const general = here.filter((todo) => !todo.project);
-    if (general.length) places.push({ key, title, lead, todos: general });
+    if (general.length || keep)
+      places.push({ key, title, lead, todos: general, areaId, projectId: null });
     const inProjects = [
       ...new Map(here.flatMap((todo) => (todo.project ? [[todo.project.id, todo.project]] : []))),
     ]
@@ -725,24 +798,29 @@ function Overview({
         title: `${title} | ${each.name}`,
         lead,
         todos: here.filter((todo) => todo.project?.id === each.id),
+        areaId,
+        projectId: each.id,
       });
     }
   };
   place(
     'own',
+    null,
     MINE,
     <MeAvatar />,
     list.filter((todo) => todo.areaId === null),
+    keepOwn,
   );
   for (const area of areas) {
     place(
+      area.id,
       area.id,
       area.name,
       <AreaDot color={area.color} />,
       list.filter((todo) => todo.areaId === area.id),
     );
   }
-  return places.map((place) => {
+  return places.map((place, at) => {
     const open = place.todos.filter((todo) => isOpenTodo(todo.status));
     const finished = place.todos.filter((todo) => !isOpenTodo(todo.status));
     return (
@@ -752,6 +830,8 @@ function Overview({
         title={place.title}
         count={open.length}
         tiles={tiles}
+        add={addTo?.(place.areaId, place.projectId)}
+        openAdd={at === 0 ? openAdd : null}
       >
         {rows(open)}
         {finished.length > 0 && (
@@ -771,6 +851,8 @@ function Group({
   folded = false,
   nested = false,
   tiles = false,
+  add,
+  openAdd = null,
   children,
 }: {
   lead?: ReactNode;
@@ -780,93 +862,117 @@ function Group({
   nested?: boolean;
   /** Its to-dos as tiles side by side; a group in it spans the whole row. */
   tiles?: boolean;
+  /** Its „+“: a new one typed as its first row, put in with Enter. */
+  add?: ((title: string) => void) | undefined;
+  /** Changed: its new row opens („Neu › Neue Aufgabe“). */
+  openAdd?: string | null;
   children: ReactNode;
 }) {
   const [shut, setShut] = useState(folded);
+  const [typing, setTyping] = useState(false);
+  const startTyping = () => {
+    setShut(false);
+    setTyping(true);
+  };
+  // Each new arrival opens it once (none seen yet: one already there on mount counts).
+  const [seenAdd, setSeenAdd] = useState<string | null>(null);
+  if (openAdd !== seenAdd) {
+    setSeenAdd(openAdd);
+    if (openAdd && add) startTyping();
+  }
   return (
     <section className={cn('flex flex-col', tiles && 'gap-2', tiles && nested && 'col-span-full')}>
-      <button
-        type="button"
-        aria-expanded={!shut}
-        onClick={() => setShut((now) => !now)}
-        className={cn(
-          'flex h-8 items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
-          nested ? 'text-fg-muted' : 'font-medium text-fg',
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-expanded={!shut}
+          onClick={() => setShut((now) => !now)}
+          className={cn(
+            'flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
+            nested ? 'text-fg-muted' : 'font-medium text-fg',
+          )}
+        >
+          <Icon
+            name="chevronRight"
+            size="xs"
+            className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
+          />
+          {lead}
+          <span className="truncate">{title}</span>
+          <span className="text-fg-faint tabular-nums">{count}</span>
+        </button>
+        {add && (
+          <IconButton
+            icon="add"
+            label={`Neue Aufgabe in „${title}“`}
+            size="sm"
+            onClick={startTyping}
+            className="shrink-0 text-fg-subtle"
+          />
         )}
-      >
-        <Icon
-          name="chevronRight"
-          size="xs"
-          className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
-        />
-        {lead}
-        <span className="truncate">{title}</span>
-        <span className="text-fg-faint tabular-nums">{count}</span>
-      </button>
-      {!shut && <ul className={tiles ? GRID : 'flex flex-col'}>{children}</ul>}
+      </div>
+      {!shut && (
+        <ul className={tiles ? GRID : 'flex flex-col'}>
+          {typing && add && (
+            <NewTodoRow
+              placeholder={`Neue Aufgabe in „${title}“ …`}
+              tiles={tiles}
+              onAdd={add}
+              onClose={() => setTyping(false)}
+            />
+          )}
+          {children}
+        </ul>
+      )}
     </section>
   );
 }
 
 /**
- * Typed where it stands: Enter puts it in – one's own in the overview, the area's in an area, in
- * the project open there; into the milestone filtered by, or on the timeline the one picked there.
- * `into`: a milestone filtered by of another place – the new one goes to its place, into it.
+ * A new to-do typed where it goes, as its group's first row: Enter puts it in and stays for the
+ * next one; Esc, or leaving it empty, closes it.
  */
-function NewTodo({
-  areaId,
-  project,
-  milestone,
-  into = null,
+function NewTodoRow({
+  placeholder,
+  tiles,
+  onAdd,
+  onClose,
 }: {
-  areaId: string | null;
-  project: TodoProject | null;
-  milestone: TodoMilestone | null;
-  into?: TodoMilestone | null;
+  placeholder: string;
+  tiles: boolean;
+  onAdd: (title: string) => void;
+  onClose: () => void;
 }) {
-  const ui = useCloud();
-  const create = useCreateTodo(ui.workspace.id);
   const [title, setTitle] = useState('');
-  const add = () => {
-    const text = title.trim();
-    if (!text) return;
-    setTitle('');
-    create.mutate(
-      into
-        ? { title: text, areaId: into.areaId, projectId: into.projectId, milestoneId: into.id }
-        : {
-            title: text,
-            areaId,
-            projectId: project?.id ?? null,
-            milestoneId: milestone?.id ?? null,
-          },
-      { onError: (error) => ui.notify(error.message, 'danger') },
-    );
-  };
-  // The field at a page's top, as every other there (`TextField`).
   return (
-    <TextField
-      icon="add"
-      value={title}
-      onChange={(event) => setTitle(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) add();
-        if (event.key === 'Escape') setTitle('');
-      }}
-      maxLength={300}
-      placeholder={
-        into
-          ? `Neue Aufgabe für „${into.name}“`
-          : (project
-              ? `Neue Aufgabe in „${project.name}“`
-              : areaId
-                ? 'Neue Aufgabe im Bereich'
-                : 'Neue Aufgabe') + (milestone ? ` für „${milestone.name}“` : '')
-      }
-      aria-label="Neue Aufgabe"
-      // Ready to type, as „Agenten“'s order field – also where „Neu › Neue Aufgabe“ leads.
-      autoFocus
-    />
+    <li className={cn(tiles && 'col-span-full')}>
+      <label className="flex h-10 items-center gap-2 rounded-control border border-hairline bg-surface-1 px-3 focus-within:ring-2 focus-within:ring-focus">
+        <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
+        <input
+          autoFocus
+          value={title}
+          maxLength={300}
+          placeholder={placeholder}
+          aria-label="Neue Aufgabe"
+          onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              onClose();
+            }
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            const text = title.trim();
+            if (!text) return;
+            setTitle('');
+            onAdd(text);
+          }}
+          onBlur={() => {
+            if (!title.trim()) onClose();
+          }}
+          className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+        />
+      </label>
+    </li>
   );
 }
 
