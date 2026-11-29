@@ -98,7 +98,7 @@ export function AiSessions({
                 }
                 leading={
                   <span className="relative mt-px flex size-6 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-muted">
-                    <Icon name={page ? 'description' : 'article'} size={16} />
+                    <Icon name={page ? 'noteStack' : 'article'} size={16} />
                     {ask.status === 'running' && (
                       <span
                         aria-hidden
