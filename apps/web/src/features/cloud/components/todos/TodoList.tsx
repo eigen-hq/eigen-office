@@ -696,25 +696,35 @@ function TodoRow({
       <TodoActions todo={todo} {...contextMenu} />
       <div
         className={cn(
-          'group flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover',
+          'group relative flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover',
+          // Its title opens it from anywhere on the row; its pickers and marks stand over that.
+          '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
           open && 'bg-selected hover:bg-selected',
           selected && selectedRowClass,
         )}
       >
-        <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
-        <StatusPicker todo={todo} onChange={change} />
-        <button
-          type="button"
-          data-item-opens
-          onClick={onToggle}
-          aria-pressed={open}
-          className={cn(
-            'min-w-0 flex-1 truncate text-left text-sm',
-            isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through decoration-fg-faint',
-          )}
-        >
-          {todo.title}
-        </button>
+        {/* Its number, state and title are the row's, as an agent's face and name: a box starts
+            from the rest of it. */}
+        <div className="flex min-w-0 flex-1">
+          <span data-grip className="flex max-w-full min-w-0 items-center gap-2">
+            <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
+            <StatusPicker todo={todo} onChange={change} />
+            <button
+              type="button"
+              data-item-opens
+              onClick={onToggle}
+              aria-pressed={open}
+              className={cn(
+                'min-w-0 truncate text-left text-sm after:absolute after:inset-0',
+                isOpenTodo(todo.status)
+                  ? 'text-fg'
+                  : 'text-fg-muted line-through decoration-fg-faint',
+              )}
+            >
+              {todo.title}
+            </button>
+          </span>
+        </div>
         {area && (
           <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-fg-muted">
             <AreaDot color={area.color} />
