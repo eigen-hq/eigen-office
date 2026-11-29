@@ -149,6 +149,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   // On the timeline: the milestone new ones go to – one of the place they are made in (gone or of
   // another place: none).
   const [pickedId, setPicked] = useState<string | null>(null);
+  const [, setMilestone] = useMilestoneParam();
   const all = todos.data ?? [];
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
   const placed = !(area || scope)
@@ -295,8 +296,14 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           openId={shown.id}
           onToggle={shown.toggle}
           newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
-          picked={picked?.id ?? null}
-          onPick={setPicked}
+          // Filtered by one: that one (no empty „Ohne Meilenstein“ under it, even where new ones
+          // can't go into it).
+          picked={filter.milestone?.id ?? picked?.id ?? null}
+          onPick={(id) => {
+            setPicked(id);
+            // Made or picked here while filtered by one: the filter follows, it stays in sight.
+            if (filter.milestone && id) setMilestone(id);
+          }}
           lead={
             area || scope
               ? undefined
@@ -1878,7 +1885,7 @@ function ProjectTabs({
       {!renaming && (
         // The segments and „+“ in one pill, as Post's folders and „Weitere“.
         <GlassPanel
-          className={cn('flex w-fit max-w-full min-w-0 items-center gap-1 p-1', ROW_MENU_CLASS)}
+          className="flex w-fit max-w-full min-w-0 items-center gap-1 p-1"
           onContextMenu={onProject(menu.props.onContextMenu)}
           onKeyDown={(event) => {
             // Shift+F10 or the menu key: under the focused segment, as a right click there.
@@ -1912,7 +1919,7 @@ function ProjectTabs({
             ]}
             value={current?.id ?? ''}
             onChange={(value) => onPick(value || null)}
-            className="min-w-0 overflow-x-auto [scrollbar-width:none]"
+            className={cn('min-w-0 overflow-x-auto [scrollbar-width:none]', ROW_MENU_CLASS)}
           />
           {newIn !== undefined && <NewProject areaId={newIn} onMade={onPick} />}
         </GlassPanel>
