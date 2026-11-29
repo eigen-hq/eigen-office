@@ -2957,7 +2957,7 @@
  * A background picture behind everything (`lib/theme.ts`): the root keeps the canvas, the pages'
  * own grounds turn see-through, and the picture lies between them – blurred by a fixed amount
  * (stored small, so the blur is cheap), as strong as „Transparenz“ (`--backdrop-opacity`). The dot
- * grid keeps its dots but not its fades, which would paint canvas-coloured bands over it.
+ * grid keeps its dots and fades, the fades as a mask instead of canvas-coloured bands.
  */
 :root[data-backdrop] {
   --color-ground: transparent;
@@ -2991,16 +2991,57 @@
   pointer-events: none;
   backdrop-filter: blur(32px);
 }
+/* Over the picture the grid's fades can't paint canvas-coloured bands; its dots lie on a
+   `::before` instead, faded out by a mask along the same edges and curves (`dot-grid`). The
+   bottom fade follows the grid's own foot there, not the window's (a mask has no `fixed`). Under
+   its content (`z-index: -1`, no stacking context of its own: the grid's z-indexed content still
+   meets the header and side bar as before), over the picture (`body::before`, earlier). */
 :root[data-backdrop] .dot-grid {
-  background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  background-attachment: scroll;
+  background-image: none;
+}
+:root[data-backdrop] .dot-grid:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+:root[data-backdrop] .dot-grid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(var(--color-dot) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  mask-image:
+    linear-gradient(
+      transparent var(--dot-gap-t, 0px),
+      #000 calc(var(--dot-gap-t, 0px) + var(--dot-fade-t, 0px))
+    ),
+    linear-gradient(
+      90deg,
+      transparent,
+      rgb(0 0 0 / 0.55) calc(var(--dot-fade-l, 0px) * 0.08),
+      rgb(0 0 0 / 0.75) calc(var(--dot-fade-l, 0px) * 0.35),
+      #000 var(--dot-fade-l, 0px)
+    ),
+    linear-gradient(
+      270deg,
+      transparent,
+      rgb(0 0 0 / 0.55) calc(var(--dot-fade-r, 0px) * 0.08),
+      rgb(0 0 0 / 0.75) calc(var(--dot-fade-r, 0px) * 0.35),
+      #000 var(--dot-fade-r, 0px)
+    ),
+    linear-gradient(
+      0deg,
+      transparent,
+      rgb(0 0 0 / 0.55) calc(var(--dot-fade-b, 0px) * 0.08),
+      rgb(0 0 0 / 0.75) calc(var(--dot-fade-b, 0px) * 0.35),
+      #000 var(--dot-fade-b, 0px)
+    );
+  mask-composite: intersect;
 }
 /* Without the picture an inner grid or a page's ground covers the outer grid (the app frame's
    under Cloud's side bar and page, the viewer's round the slides); see-through, both would show –
    dots twice, dots where none belong. So a grid holding either draws none of its own. */
-:root[data-backdrop] .dot-grid:has(.dot-grid, .bg-ground) {
-  background-image: none;
+:root[data-backdrop] .dot-grid:has(.dot-grid, .bg-ground)::before {
+  content: none;
 }
 
 /* The picture of an empty list at work (`EmptyScene`): a page rises into the cloud and the cloud
