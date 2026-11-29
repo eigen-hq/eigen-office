@@ -172,7 +172,9 @@ async function folderChoices(
   ) => {
     const top = (
       await siblingsIn(deps.db, { workspaceId: ctx.workspaceId, ...place, parentId: null })
-    ).filter((each) => each.kind === 'folder' && each.name !== CHAT_FILES_FOLDER);
+    ).filter(
+      (each) => each.kind === 'folder' && each.app === null && each.name !== CHAT_FILES_FOLDER,
+    );
     for (const folder of top) {
       add({ areaId: place.areaId, parentId: folder.id, place: `${label} / ${folder.name}` });
       const inner = (

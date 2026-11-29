@@ -218,9 +218,12 @@ export async function syncChanges(
   const more = rows.length > query.limit;
   const page = more ? rows.slice(0, query.limit) : rows;
 
-  /** The caller's right on a file: where it lies, or a share on it or above – the stronger. */
+  /**
+   * The caller's right on a file: where it lies, or a share on it or above – the stronger. An
+   * app's (a page, a diagram drawn on one) is no file a computer keeps: none, so a copy goes.
+   */
   const accessOn = (node: CloudNodeRow) =>
-    node.deletedAt
+    node.deletedAt || node.app !== null
       ? null
       : strongerCloudAccess(baseAccess(ctx, node), shares.access.get(node.id) ?? null);
   const told = (node: CloudNodeRow, access: CloudAccess, sha256: string | null): CloudDriveNode => {

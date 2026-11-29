@@ -37,7 +37,7 @@ import { nodeEvents, recordEvent } from './events';
 import { versionToServe, versionsOf } from './files';
 import { nodeDto, touchRecent } from './nodes';
 import { officePreviewable } from './pictures';
-import { folderStats, live, siblingsIn } from './tree';
+import { folderStats, isFileRow, live, siblingsIn } from './tree';
 
 /**
  * Sharing a file or folder beyond where it lies: with someone of the workspace („Kann
@@ -528,12 +528,14 @@ export async function publicView(
   }
   const children =
     node.kind === 'folder'
-      ? await siblingsIn(deps.db, {
-          workspaceId: node.workspaceId,
-          areaId: node.areaId,
-          ownerId: node.ownerId,
-          parentId: node.id,
-        })
+      ? (
+          await siblingsIn(deps.db, {
+            workspaceId: node.workspaceId,
+            areaId: node.areaId,
+            ownerId: node.ownerId,
+            parentId: node.id,
+          })
+        ).filter(isFileRow)
       : [];
   const stats = await folderStats(
     deps.db,

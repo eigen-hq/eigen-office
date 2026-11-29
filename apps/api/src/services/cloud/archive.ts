@@ -43,9 +43,11 @@ export async function archiveOf(
     taken.add(cloudNameKey(name));
     paths.set(root.id, name);
   }
+  // A folder's files – its pages are downloaded one by one from where they are read.
   const inside = await descendantsOf(
     deps.db,
     roots.filter((root) => root.kind === 'folder').map((root) => root.id),
+    { filesOnly: true },
   );
   const entries = [...roots, ...inside];
   const files = entries.filter((entry) => entry.kind === 'file');

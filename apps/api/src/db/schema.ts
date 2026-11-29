@@ -35,6 +35,7 @@ import type {
   CloudAgentUndo,
   CloudAgentFileStatus,
   CloudEventKind,
+  CloudApp,
   CloudNodeKind,
   CloudShareRole,
   ShowRun,
@@ -1948,6 +1949,12 @@ export const cloudNodes = pgTable(
       onDelete: 'cascade',
     }),
     kind: text('kind').$type<CloudNodeKind>().notNull(),
+    /**
+     * The app it belongs to instead of the files (`pages`: a page, a diagram drawn on one, the
+     * folder one's own pages lie in) – set when it is made, carried along on copies. `null`: a
+     * file. Lists, counts, the search and computers of the files leave such nodes out.
+     */
+    app: text('app').$type<CloudApp>(),
     name: encryptedText('cloud_nodes', 'name').notNull(),
     /** Lower case, without the dot; `''` for none and for folders. Plain: filters count by it. */
     extension: text('extension').notNull().default(''),

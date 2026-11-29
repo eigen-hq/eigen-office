@@ -289,6 +289,16 @@ export const CLOUD_NODE_KINDS = ['file', 'folder'] as const;
 export const cloudNodeKindSchema = z.enum(CLOUD_NODE_KINDS);
 export type CloudNodeKind = z.infer<typeof cloudNodeKindSchema>;
 
+/**
+ * An app a file belongs to instead of the files: `pages` – a page made in „Seiten“, what was drawn
+ * on one (a diagram) and the folder one's own pages lie in. Such files lie in a place and are
+ * shared, versioned and deleted as files are, but no list, count, search or computer of the files
+ * shows them – they are reached through their pages.
+ */
+export const CLOUD_APPS = ['pages'] as const;
+export const cloudAppSchema = z.enum(CLOUD_APPS);
+export type CloudApp = z.infer<typeof cloudAppSchema>;
+
 /** Where a file lies, for lists across folders (Zuletzt, the search, Gelöscht). */
 export const cloudLocationSchema = z.object({
   /** `null`: someone's own files („Meine Dateien“). */
@@ -317,6 +327,8 @@ export const cloudNodeSchema = z.object({
   fileCount: z.number().int().nullable(),
   /** A folder's own colour; `null` (or absent): the plain one. */
   color: cloudAreaColorSchema.nullable().optional(),
+  /** The app it belongs to instead of the files (`CLOUD_APPS`); `null` (or absent): a file. */
+  app: cloudAppSchema.nullable().optional(),
   /** Folders in a list: the newest few files lying directly in it – what its card lets one guess. */
   peek: z
     .array(
@@ -375,6 +387,8 @@ export const cloudListQuerySchema = z.object({
   scope: cloudScopeSchema.default('folder'),
   folder: z.string().min(1).optional(),
   area: z.string().min(1).optional(),
+  /** `scope=folder` only: what of that app lies there (a place's pages) instead of its files. */
+  app: cloudAppSchema.optional(),
 });
 export type CloudListQuery = z.input<typeof cloudListQuerySchema>;
 
@@ -467,6 +481,8 @@ export const cloudUploadQuerySchema = z.object({
    * the computer keeps both.
    */
   ifVersion: z.string().min(1).max(64).optional(),
+  /** A new file: made by that app, it belongs to it (folders made on the way too), not to the files. */
+  app: cloudAppSchema.optional(),
 });
 export type CloudUploadQuery = z.input<typeof cloudUploadQuerySchema>;
 

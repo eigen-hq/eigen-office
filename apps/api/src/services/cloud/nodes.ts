@@ -8,6 +8,7 @@ import {
   cloudNameKey,
   strongerCloudAccess,
   type CloudAccess,
+  type CloudApp,
   type CloudBatchResult,
   type CloudListing,
   type CloudLocation,
@@ -56,10 +57,12 @@ import {
 import { recordEvent } from './events';
 import { healThumbnails, searchText } from './pictures';
 import {
+  asFile,
   assertDepth,
   descendantsOf,
   findByName,
   folderStats,
+  isFileRow,
   live,
   nameKeys,
   nameTaken,
@@ -107,6 +110,7 @@ async function peekInto(
           inArray(cloudNodes.parentId, folderIds.slice(at, at + 500)),
           eq(cloudNodes.kind, 'file'),
           live,
+          asFile,
         ),
       )
       .orderBy(desc(cloudNodes.updatedAt));
@@ -156,6 +160,7 @@ export async function toNodeDtos(
       sizeBytes: folder ? folder.bytes : row.sizeBytes,
       fileCount: folder ? folder.files : null,
       color: row.color,
+      app: row.app,
       ...(folder && !options.trashed
         ? {
             peek: (peeks.get(row.id) ?? []).map((file) => ({
@@ -353,7 +358,7 @@ export async function listNodes(
   deps: CloudDeps,
   userId: string,
   workspaceId: string,
-  query: { scope: CloudScope; folder?: string; area?: string },
+  query: { scope: CloudScope; folder?: string; area?: string; app?: CloudApp },
 ): Promise<CloudListing> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   if (query.scope === 'folder') return listFolder(deps, ctx, query);
@@ -372,13 +377,19 @@ export async function listNodes(
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
 }
 
+/**
+ * A folder's (an area's, one's own top's) files – or, with `app`, what of that app lies there (a
+ * place's pages): never both in one list.
+ */
 async function listFolder(
   deps: CloudDeps,
   ctx: CloudCtx,
-  query: { folder?: string; area?: string },
+  query: { folder?: string; area?: string; app?: CloudApp },
 ): Promise<CloudListing> {
   const target = await resolveTarget(deps, ctx, { parentId: query.folder, areaId: query.area });
-  const rows = (await siblingsIn(deps.db, target.place)).sort(byName);
+  const rows = (await siblingsIn(deps.db, target.place))
+    .filter((row) => (query.app ? row.app === query.app : isFileRow(row)))
+    .sort(byName);
   healThumbnails(deps, rows);
   // A share on a single thing in here can only add to the folder's right.
   const own =
@@ -432,7 +443,10 @@ async function withAccess(
   return { rows: kept, access };
 }
 
-/** Conditions for the living files in the areas open to the caller and in their own files. */
+/**
+ * Conditions for the living files in the areas open to the caller and in their own files – an
+ * app's (pages and what is drawn on them) left out: no list across folders shows them as files.
+ */
 export function reachable(ctx: CloudCtx) {
   const open = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
   // Who only looks has no files of their own.
@@ -442,6 +456,7 @@ export function reachable(ctx: CloudCtx) {
   return and(
     eq(cloudNodes.workspaceId, ctx.workspaceId),
     live,
+    asFile,
     open.length ? or(inArray(cloudNodes.areaId, open), own) : own,
   );
 }
@@ -462,6 +477,7 @@ async function listRecent(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> 
           eq(cloudNodes.workspaceId, ctx.workspaceId),
           eq(cloudNodes.kind, 'file'),
           live,
+          asFile,
         ),
       )
       .orderBy(desc(cloudRecents.at))
@@ -702,6 +718,7 @@ export async function insertFolder(
   name: string,
   userId: string,
   now: Date,
+  app: CloudApp | null = null,
 ): Promise<CloudNodeRow> {
   const [row] = await db
     .insert(cloudNodes)
@@ -713,6 +730,7 @@ export async function insertFolder(
       ownerId: place.areaId ? userId : place.ownerId,
       parentId: place.parentId,
       kind: 'folder',
+      app,
       name,
       createdAt: now,
       updatedAt: now,
@@ -1193,7 +1211,10 @@ export async function searchNodes(
     sharedRoots.filter((row) => row.kind === 'folder').map((row) => row.id),
   );
   const candidates = new Map<string, CloudNodeRow>();
-  for (const row of [...sharedRoots, ...sharedInside]) candidates.set(row.id, row);
+  // Files only: pages and what is drawn on them are found through their pages.
+  for (const row of [...sharedRoots, ...sharedInside]) {
+    if (isFileRow(row)) candidates.set(row.id, row);
+  }
   const own = await deps.db.select().from(cloudNodes).where(reachable(ctx));
   const reached = new Set(own.map((row) => row.id));
   for (const row of own) candidates.set(row.id, row);

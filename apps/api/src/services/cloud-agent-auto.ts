@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CLOUD_AGENT_REPEATS,
@@ -347,6 +347,8 @@ export async function lookWhereWatched(
           eq(cloudEvents.workspaceId, row.workspaceId),
           gt(cloudEvents.createdAt, new Date(Math.min(...watches.map(sinceOf)))),
           lte(cloudEvents.createdAt, now),
+          // Pages and what is drawn on them are no files arriving (`cloud_nodes.app`).
+          sql`not exists (select 1 from ${cloudNodes} where ${cloudNodes.id} = ${cloudEvents.nodeId} and ${cloudNodes.app} is not null)`,
         ),
       )
       .orderBy(desc(cloudEvents.createdAt))

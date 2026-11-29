@@ -48,6 +48,7 @@ import {
 } from './services/content-encryption';
 import { upsertUser } from './services/users';
 import { retireFileConnections } from './services/retired-connections';
+import { backfillPageNodes } from './services/cloud/pages-backfill';
 import { backfillMasterColors } from './services/workspace-masters';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
@@ -241,6 +242,10 @@ async function main(): Promise<void> {
   // Designs uploaded before their theme's colours were read get them once (Bibliothek → Farben).
   backfillMasterColors({ db, storage, log }).catch((error: unknown) =>
     log.error('Reading the colours of older designs failed', error),
+  );
+  // Pages from before they belonged to „Seiten“ leave the files' lists once (`cloud_nodes.app`).
+  backfillPageNodes({ db, storage, log }).catch((error: unknown) =>
+    log.error('Marking older pages as pages failed', error),
   );
   // What was stored before encryption at rest gets sealed once, in the background.
   backfillContentEncryption({ db, stores: [storage, media], log }).catch((error: unknown) =>
