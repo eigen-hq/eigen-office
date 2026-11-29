@@ -15,6 +15,7 @@
     "tabbar/**",
     "tabs.mjs",
     "hosted.mjs",
+    "session.mjs",
     "package.json"
   ],
   "mac": {

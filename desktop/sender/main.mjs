@@ -16,10 +16,18 @@ import {
   shell,
 } from 'electron';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOSTED_SERVER, movedSession } from '../hosted.mjs';
+import { HOSTED_SERVER } from '../hosted.mjs';
+import {
+  cookieName,
+  keepServer,
+  keepSession,
+  lastServer,
+  readSession,
+  serverOf,
+  setCookie,
+} from '../session.mjs';
 import { createTabWindow } from '../tabs.mjs';
 
 /** As `DESKTOP_SCHEMES.sender` (@slider/shared desktop.ts): `slider-sender://auth?code=…&state=…`. */
@@ -35,9 +43,6 @@ app.setPath(
   'userData',
   process.env.SENDER_USER_DATA || path.join(app.getPath('appData'), 'Sender'),
 );
-const sessionFile = path.join(app.getPath('userData'), 'session.bin');
-/** The server signed in to last, kept after signing out: the start screen's next time. */
-const serverFile = path.join(app.getPath('userData'), 'server.txt');
 
 /** The window (`../tabs.mjs`, as the family's): its bar, and home – Sender – with no tabs beside. */
 let tabsWindow = null;
@@ -82,66 +87,6 @@ function toFront() {
 }
 
 // ── The session ──────────────────────────────────────────────────────────────────────────────
-
-function readSession() {
-  try {
-    if (!existsSync(sessionFile) || !safeStorage.isEncryptionAvailable()) return null;
-    // Kept for the hosted Slider's old address: its new one (`../hosted.mjs`).
-    return movedSession(
-      JSON.parse(safeStorage.decryptString(readFileSync(sessionFile))),
-      keepSession,
-    );
-  } catch {
-    return null;
-  }
-}
-
-function keepSession(value) {
-  if (!value) {
-    rmSync(sessionFile, { force: true });
-    return;
-  }
-  mkdirSync(path.dirname(sessionFile), { recursive: true });
-  writeFileSync(sessionFile, safeStorage.encryptString(JSON.stringify(value)), { mode: 0o600 });
-  writeFileSync(serverFile, value.server);
-}
-
-function lastServer() {
-  try {
-    return readFileSync(serverFile, 'utf8').trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-/** The server's session cookie, as it names it itself (apps/api/src/auth/cookies.ts). */
-const cookieName = (server) => `${server.startsWith('https://') ? '__Host-' : ''}slider_session`;
-
-async function setCookie({ server, token }) {
-  await session.defaultSession.cookies.set({
-    url: server,
-    name: cookieName(server),
-    value: token,
-    path: '/',
-    secure: server.startsWith('https://'),
-    httpOnly: true,
-    sameSite: 'lax',
-  });
-}
-
-/** Origin only, https unless this machine – as Slider's „Server ändern“. */
-function serverOf(text) {
-  const raw = String(text ?? '').trim();
-  let url;
-  try {
-    url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-  } catch {
-    throw new Error('Das ist keine Adresse.');
-  }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.protocol !== 'https:' && !local) throw new Error('Der Server braucht https.');
-  return url.origin;
-}
 
 async function startSignIn(serverText) {
   const server = serverOf(serverText || DEFAULT_SERVER);
@@ -230,7 +175,7 @@ async function signOut({ ask = true } = {}) {
   keepSession(null);
   // Signed in before server.txt was kept, too.
   try {
-    writeFileSync(serverFile, server);
+    keepServer(server);
   } catch {
     // The default next time.
   }
