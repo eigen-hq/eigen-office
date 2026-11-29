@@ -109,11 +109,8 @@ test('Sender: a message is formatted, answered with its quote, found from the si
   const agent = (await made.json()) as { id: string };
   await page.request.post(`/api/cloud/agents/${agent.id}/messages`, { data: { text: 'Hallo' } });
   await page.goto(`/w/${workspace!.id}/dateien`);
-  // Its chat row – the last: while it works it also stands under „Agenten“.
-  const row = page
-    .getByRole('navigation', { name: 'Cloud' })
-    .locator(`a[href$="${agent.id}"]`)
-    .last();
+  // Its chat row: the only link to it in the side bar.
+  const row = page.getByRole('navigation', { name: 'Cloud' }).locator(`a[href$="${agent.id}"]`);
   await row.dispatchEvent('drop', { dataTransfer: await filesOf('Rechnung.txt') });
   await expect(
     page.getByRole('form', { name: 'Nachricht an den Agenten' }).getByText('Rechnung.txt'),
