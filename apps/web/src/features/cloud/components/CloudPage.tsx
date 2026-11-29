@@ -331,9 +331,9 @@ export function CloudPage({
       // As the menu: only when every one of them is the caller's to delete.
       if (!ui.actionsFor(selected).some((action) => action.tone === 'danger')) return;
       event.preventDefault();
+      // Asked first; the picks stay on „Abbrechen“ and leave with what goes, as over Slider's.
       if (selected[0]?.deleted) ui.purge(selected);
       else ui.trash(selected);
-      selection.clear();
     } else if (
       event.key === 'Enter' &&
       selected.length === 1 &&
@@ -398,7 +398,8 @@ export function CloudPage({
     return () => window.removeEventListener('keydown', onArrow);
   }, []);
 
-  // Each action clears the selection: what it was about is done. „Details“ only while they are
+  // Each action clears the selection: what it was about is done – but a delete only asks: the
+  // picks stay on „Abbrechen“ and leave the list with what goes. „Details“ only while they are
   // not beside already.
   const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
   const selectionActions = (
@@ -409,7 +410,7 @@ export function CloudPage({
     ...action,
     onSelect: () => {
       action.onSelect();
-      selection.clear();
+      if (picks || action.tone !== 'danger') selection.clear();
     },
   }));
   // In the toolbar's place, as over Slider's presentations; what does not fit beside the details

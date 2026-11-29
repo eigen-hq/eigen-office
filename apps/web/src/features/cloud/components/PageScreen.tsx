@@ -144,15 +144,15 @@ export function PageScreen({
                 label: 'Löschen',
                 icon: 'delete',
                 tone: 'danger' as const,
-                onSelect: () => {
-                  ui.trash([node]);
-                  void navigate(barRow ?? routes.cloudPages(workspace.id), { replace: true });
-                  // Gone from where one lands: said, with the way back.
-                  ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
-                    label: 'Rückgängig',
-                    run: () => ui.restore([node]),
-                  });
-                },
+                onSelect: () =>
+                  ui.trash([node], () => {
+                    void navigate(barRow ?? routes.cloudPages(workspace.id), { replace: true });
+                    // Gone from where one lands: said, with the way back.
+                    ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
+                      label: 'Rückgängig',
+                      run: () => ui.restore([node]),
+                    });
+                  }),
               },
             ]
           : []),
