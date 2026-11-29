@@ -175,9 +175,11 @@ interface FilterChipProps {
 
 /** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
-  sm: 'h-7 gap-1.5 rounded-chip px-2.5 text-body',
-  md: 'h-8 gap-1.5 rounded-control px-2.5 text-body',
+  sm: 'h-7 gap-1.5 rounded-chip text-body',
+  md: 'h-8 gap-1.5 rounded-control text-body',
 };
+/** Only an icon: square, as the tool bar's `IconButton` beside it. */
+const squareClasses: Record<SegmentSize, string> = { sm: 'w-7', md: 'w-8' };
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 
@@ -203,6 +205,7 @@ export function FilterChip({
   iconOnly = false,
 }: FilterChipProps) {
   const tab = role === 'tab';
+  const square = iconOnly && count === undefined && !fill;
   return (
     <button
       type="button"
@@ -221,6 +224,7 @@ export function FilterChip({
       className={cn(
         'inline-flex shrink-0 items-center whitespace-nowrap transition-colors',
         sizeClasses[size],
+        square ? cn(squareClasses[size], 'justify-center') : 'px-2.5',
         fill && 'flex-auto justify-center',
         disabled
           ? 'cursor-not-allowed text-fg-muted opacity-40'
