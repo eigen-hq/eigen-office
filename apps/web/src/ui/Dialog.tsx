@@ -11,6 +11,13 @@ export interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /**
+   * `center` (default): the card in the middle. `panel`: the side panel's card at the right edge
+   * (`SidePanel`'s place and size, a bottom sheet on phones), its footer pinned below a list that
+   * scrolls – for questions that are confirmed („X löschen?“). It lies over the page and over a
+   * panel open there: the page does not give way (no `data-cloud-panel`).
+   */
+  placement?: 'center' | 'panel';
 }
 
 /**
@@ -26,7 +33,9 @@ export function Dialog({
   children,
   footer,
   className,
+  placement = 'center',
 }: DialogProps) {
+  const panel = placement === 'panel';
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -77,38 +86,77 @@ export function Dialog({
       }}
       className={cn(
         // `text-left`: the <dialog> inherits from where it sits in the DOM (e.g. a centred column).
-        'glass-elevated m-auto w-[min(480px,calc(100vw-32px))] rounded-panel p-0 text-left text-fg',
-        'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain',
-        'backdrop:bg-scrim backdrop:backdrop-blur-sm open:animate-pop-in',
+        'p-0 text-left text-fg',
+        panel
+          ? cn(
+              'glass-floating m-0 max-w-none overflow-hidden outline-none',
+              'transition-transform duration-300 ease-out',
+              // The page stays as it is and visible: a faint scrim, no blur.
+              'backdrop:bg-scrim/30',
+              // Phone: bottom sheet.
+              'inset-x-0 top-auto bottom-0 h-auto max-h-[85dvh] w-full rounded-t-panel starting:translate-y-full',
+              // Tablet and up: the side panel's card at the right edge.
+              'md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-panel md:starting:translate-x-[calc(100%+12px)] md:starting:translate-y-0',
+            )
+          : cn(
+              'glass-elevated m-auto w-[min(480px,calc(100vw-32px))] rounded-panel',
+              'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain',
+              'backdrop:bg-scrim backdrop:backdrop-blur-sm open:animate-pop-in',
+            ),
         className,
       )}
     >
-      <div className="flex flex-col gap-5 p-6">
-        <header className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 id={titleId} className="text-lg font-semibold text-fg">
+      {panel ? (
+        <div className="flex max-h-[85dvh] flex-col md:h-full md:max-h-none">
+          {/* As Cloud's details (`Preview`): head over a hairline, the content scrolls below. */}
+          <header className="flex shrink-0 items-center gap-3 border-b border-hairline p-3 pl-4">
+            <h2 id={titleId} className="min-w-0 flex-1 text-body font-semibold text-fg">
               {title}
             </h2>
+            <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={onClose} />
+          </header>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
             {description && (
               <div id={descriptionId} className="text-body text-fg-subtle">
                 {description}
               </div>
             )}
+            {children}
           </div>
-          <IconButton
-            icon="close"
-            label="Schließen"
-            size="sm"
-            onClick={onClose}
-            className="-mt-1 -mr-2"
-          />
-        </header>
-        {children}
-        {footer && (
-          // Wraps on narrow screens instead of pushing "Abbrechen" off the start edge.
-          <footer className="flex flex-wrap items-center justify-end gap-2">{footer}</footer>
-        )}
-      </div>
+          {footer && (
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline p-3">
+              {footer}
+            </footer>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5 p-6">
+          <header className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 id={titleId} className="text-lg font-semibold text-fg">
+                {title}
+              </h2>
+              {description && (
+                <div id={descriptionId} className="text-body text-fg-subtle">
+                  {description}
+                </div>
+              )}
+            </div>
+            <IconButton
+              icon="close"
+              label="Schließen"
+              size="sm"
+              onClick={onClose}
+              className="-mt-1 -mr-2"
+            />
+          </header>
+          {children}
+          {footer && (
+            // Wraps on narrow screens instead of pushing "Abbrechen" off the start edge.
+            <footer className="flex flex-wrap items-center justify-end gap-2">{footer}</footer>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

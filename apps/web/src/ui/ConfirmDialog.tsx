@@ -33,6 +33,12 @@ export interface ConfirmDialogProps {
   /** Extra content between header and footer (a list, a select, a type-to-confirm field). */
   children?: ReactNode;
   className?: string;
+  /**
+   * Where it opens (`Dialog`). Defaults to `panel` – the side panel at the right – for a question
+   * confirmed by a danger action („X löschen?“, „verlassen?“, „abmelden?“), else `center` (forms
+   * and `primary` questions: rename, colour, save).
+   */
+  placement?: 'center' | 'panel';
 }
 
 /** `Dialog` with the standard footer: ghost "Abbrechen" and a danger (or primary) action. */
@@ -53,6 +59,7 @@ export function ConfirmDialog({
   cancelLabel = 'Abbrechen',
   children,
   className,
+  placement = tone === 'danger' && form === undefined ? 'panel' : 'center',
 }: ConfirmDialogProps) {
   const hasError = error !== undefined && error !== null && error !== false && error !== '';
   return (
@@ -62,6 +69,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       className={className}
+      placement={placement}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

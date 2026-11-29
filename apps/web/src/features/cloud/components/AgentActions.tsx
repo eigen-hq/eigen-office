@@ -56,9 +56,6 @@ export function DeleteAgentDialog({
   );
 }
 
-/** Names listed in „3 Agenten löschen?“ before „und 2 weitere“ – as for documents. */
-const LISTED_TITLES = 5;
-
 /** „3 Agenten löschen?“ – the same question as for one, asked once for all those picked. */
 function DeleteAgentsDialog({
   agents,
@@ -80,14 +77,11 @@ function DeleteAgentsDialog({
         ) : (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col gap-0.5 text-fg">
-              {agents.slice(0, LISTED_TITLES).map((agent) => (
+              {agents.map((agent) => (
                 <li key={agent.id} className="truncate">
                   „{agent.title}“
                 </li>
               ))}
-              {agents.length > LISTED_TITLES && (
-                <li className="text-fg-subtle">und {agents.length - LISTED_TITLES} weitere</li>
-              )}
             </ul>
             <span>
               Ihre Chats und Schreibtische sind dann weg. Was sie angelegt und geändert haben,
