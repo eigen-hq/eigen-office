@@ -1,17 +1,15 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { THEME_CANVAS } from '@/lib/palette';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { THEMES, type ThemeSwatch } from '@/lib/palette';
 import {
   backdropFromFile,
   NOT_A_PICTURE,
-  PALETTES,
   TRANSPARENCY,
   useBackdrop,
   useThemePalettes,
   useThemePreference,
-  type ThemeMode,
   type ThemePreference,
 } from '@/lib/theme';
-import { Button, ConfirmDialog, SegmentedControl, type Segment, type ShowToast } from '@/ui';
+import { Button, cn, ConfirmDialog, SegmentedControl, type Segment, type ShowToast } from '@/ui';
 
 /**
  * „Einstellungen › Darstellung“: light or dark (the same choice as in the account menu), the theme
@@ -24,29 +22,109 @@ const MODES: readonly Segment<ThemePreference>[] = [
   { value: 'dark', label: 'Dunkel', icon: 'darkMode' },
 ];
 
-/** A theme's canvas as a dot before its name. */
-function Swatch({ mode, palette }: { mode: ThemeMode; palette: string }) {
-  const color = (THEME_CANVAS[mode] as Record<string, string>)[palette];
+const STEP_KEYS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
+
+/**
+ * The themes of one mode as small pictures of themselves – ground, a panel on it, two lines of its
+ * text – named below. A radio group like `ColorSwatches`: one Tab stop, the arrow keys, Home and
+ * End pick and move.
+ */
+function ThemeTiles<P extends string>({
+  label,
+  themes,
+  value,
+  onChange,
+}: {
+  label: string;
+  themes: Record<P, ThemeSwatch>;
+  value: P;
+  onChange: (next: P) => void;
+}) {
+  const keys = Object.keys(themes) as P[];
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!STEP_KEYS.includes(event.key)) return;
+    // Handled: page shortcuts skip prevented keys.
+    event.preventDefault();
+    const index = Math.max(0, keys.indexOf(value));
+    const to =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? keys.length - 1
+          : index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1);
+    const next = keys[(to + keys.length) % keys.length]!;
+    onChange(next);
+    event.currentTarget.querySelector<HTMLElement>(`[data-theme-tile="${next}"]`)?.focus();
+  };
   return (
-    <span
-      aria-hidden
-      className="size-3.5 shrink-0 rounded-full ring-hairline-strong"
-      style={{ backgroundColor: color }}
-    />
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-2 gap-y-3"
+    >
+      {keys.map((key) => {
+        const theme = themes[key];
+        const selected = key === value;
+        return (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            data-theme-tile={key}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(key)}
+            className="group flex min-w-0 flex-col gap-1.5 rounded-control text-left"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                'relative block h-14 w-full overflow-hidden rounded-control transition-transform duration-150 group-hover:scale-[1.03]',
+                selected ? 'outline-2 outline-offset-2 outline-fg' : 'ring-hairline-strong',
+              )}
+              style={{ backgroundColor: theme.canvas }}
+            >
+              <span
+                className="absolute inset-y-2 right-2 left-5 flex flex-col justify-center gap-1.5 rounded-chip px-2"
+                style={{ backgroundColor: theme.panel }}
+              >
+                <span
+                  className="block h-1 w-3/4 rounded-full opacity-80"
+                  style={{ backgroundColor: theme.text }}
+                />
+                <span
+                  className="block h-1 w-1/2 rounded-full opacity-40"
+                  style={{ backgroundColor: theme.text }}
+                />
+              </span>
+            </span>
+            <span className={cn('truncate text-xs', selected ? 'text-fg' : 'text-fg-muted')}>
+              {theme.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function Row({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint: string;
-  children: ReactNode;
-}) {
+function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <span className="text-sm text-fg">
+        {title}
+        <span className="block text-xs text-fg-subtle">{hint}</span>
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** A heading with its tiles under it, the row's full width. */
+function TileRow({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 py-3">
       <span className="text-sm text-fg">
         {title}
         <span className="block text-xs text-fg-subtle">{hint}</span>
@@ -60,14 +138,6 @@ function Row({
 export function ThemeChoice() {
   const [preference, setPreference] = useThemePreference();
   const [palettes, setPalette] = useThemePalettes();
-  const darkSegments = PALETTES.dark.map((each) => ({
-    ...each,
-    lead: <Swatch mode="dark" palette={each.value} />,
-  }));
-  const lightSegments = PALETTES.light.map((each) => ({
-    ...each,
-    lead: <Swatch mode="light" palette={each.value} />,
-  }));
   return (
     <>
       <Row title="Hell oder dunkel" hint="System folgt der Einstellung deines Geräts">
@@ -78,22 +148,28 @@ export function ThemeChoice() {
           onChange={setPreference}
         />
       </Row>
-      <Row title="Theme hell" hint="Die Farbe der Flächen, wenn es hell ist – in diesem Browser">
-        <SegmentedControl
+      <TileRow
+        title="Theme hell"
+        hint="Wenn es hell ist – eigene und nach beliebten Editor-Themes, in diesem Browser"
+      >
+        <ThemeTiles
           label="Theme hell"
-          segments={lightSegments}
+          themes={THEMES.light}
           value={palettes.light}
           onChange={(next) => setPalette('light', next)}
         />
-      </Row>
-      <Row title="Theme dunkel" hint="Die Farbe der Flächen, wenn es dunkel ist – in diesem Browser">
-        <SegmentedControl
+      </TileRow>
+      <TileRow
+        title="Theme dunkel"
+        hint="Wenn es dunkel ist – eigene und nach beliebten Editor-Themes, in diesem Browser"
+      >
+        <ThemeTiles
           label="Theme dunkel"
-          segments={darkSegments}
+          themes={THEMES.dark}
           value={palettes.dark}
           onChange={(next) => setPalette('dark', next)}
         />
-      </Row>
+      </TileRow>
     </>
   );
 }

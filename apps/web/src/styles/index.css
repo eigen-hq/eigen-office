@@ -2529,7 +2529,7 @@
  * Themes within light and dark („Einstellungen › Darstellung“, `lib/theme.ts`): the same ladders,
  * only the grounds tinted – canvas, glass and the opaque surfaces. `data-palette` is set on the
  * root next to `data-theme`; „Standard“ is the plain light or dark above and sets nothing. The
- * canvases are mirrored in `lib/palette.ts` (`THEME_CANVAS`) for the browser's chrome.
+ * canvases are mirrored in `lib/palette.ts` (`THEMES`) for the picker and the browser's chrome.
  */
 :root[data-theme='dark'][data-palette='graphit'] {
   --color-canvas: #161618;
@@ -2597,6 +2597,352 @@
   --color-glass-control: rgb(251 255 252 / 0.55);
   --color-glass-elevated: rgb(251 255 252 / 0.68);
 }
+/*
+ * Themes after the best-liked editor and terminal schemes (Dracula, One Dark, Nord, Tokyo Night,
+ * Catppuccin, Gruvbox, Solarized, Monokai, Rosé Pine, Night Owl, Ayu): their ground, side bar,
+ * selection and text – grounds and text tinted, the ladders as ever. Made from four colours each
+ * (canvas, panel, raised, text; `THEMES` in `lib/palette.ts`), the rest derived alike for all.
+ */
+/* Dracula */
+:root[data-theme='dark'][data-palette='dracula'] {
+  --color-canvas: #282a36;
+  --color-glass: rgb(68 71 90 / 0.45);
+  --color-glass-hover: rgb(100 103 117 / 0.5);
+  --color-glass-solid: #21222c;
+  --color-placeholder: #2d2f3c;
+  --color-surface-raised: #44475a;
+  --color-glass-panel: rgb(33 34 44 / 0.6);
+  --color-glass-control: rgb(68 71 90 / 0.3);
+  --color-glass-elevated: rgb(33 34 44 / 0.72);
+  --color-fg: rgb(248 248 242 / 0.9);
+  --color-fg-muted: rgb(248 248 242 / 0.7);
+  --color-fg-subtle: rgb(248 248 242 / 0.5);
+  --color-fg-faint: rgb(248 248 242 / 0.3);
+  --color-primary: rgb(248 248 242 / 0.9);
+  --color-primary-hover: #f8f8f2;
+  --color-on-primary: #282a36;
+  --color-dot: rgb(248 248 242 / 0.14);
+}
+/* One Dark */
+:root[data-theme='dark'][data-palette='one-dark'] {
+  --color-canvas: #282c34;
+  --color-glass: rgb(62 68 81 / 0.45);
+  --color-glass-hover: rgb(82 88 101 / 0.5);
+  --color-glass-solid: #21252b;
+  --color-placeholder: #2b3038;
+  --color-surface-raised: #3e4451;
+  --color-glass-panel: rgb(33 37 43 / 0.6);
+  --color-glass-control: rgb(62 68 81 / 0.3);
+  --color-glass-elevated: rgb(33 37 43 / 0.72);
+  --color-fg: rgb(171 178 191 / 0.9);
+  --color-fg-muted: rgb(171 178 191 / 0.7);
+  --color-fg-subtle: rgb(171 178 191 / 0.5);
+  --color-fg-faint: rgb(171 178 191 / 0.3);
+  --color-primary: rgb(171 178 191 / 0.9);
+  --color-primary-hover: #abb2bf;
+  --color-on-primary: #282c34;
+  --color-dot: rgb(171 178 191 / 0.14);
+}
+/* Nord */
+:root[data-theme='dark'][data-palette='nord'] {
+  --color-canvas: #2e3440;
+  --color-glass: rgb(67 76 94 / 0.45);
+  --color-glass-hover: rgb(97 105 121 / 0.5);
+  --color-glass-solid: #3b4252;
+  --color-placeholder: #3e4656;
+  --color-surface-raised: #434c5e;
+  --color-glass-panel: rgb(59 66 82 / 0.6);
+  --color-glass-control: rgb(67 76 94 / 0.3);
+  --color-glass-elevated: rgb(59 66 82 / 0.72);
+  --color-fg: rgb(236 239 244 / 0.9);
+  --color-fg-muted: rgb(236 239 244 / 0.7);
+  --color-fg-subtle: rgb(236 239 244 / 0.5);
+  --color-fg-faint: rgb(236 239 244 / 0.3);
+  --color-primary: rgb(236 239 244 / 0.9);
+  --color-primary-hover: #eceff4;
+  --color-on-primary: #2e3440;
+  --color-dot: rgb(236 239 244 / 0.14);
+}
+/* Tokyo Night */
+:root[data-theme='dark'][data-palette='tokyo-night'] {
+  --color-canvas: #1a1b26;
+  --color-glass: rgb(41 46 66 / 0.45);
+  --color-glass-hover: rgb(68 74 98 / 0.5);
+  --color-glass-solid: #16161e;
+  --color-placeholder: #1d1e2b;
+  --color-surface-raised: #292e42;
+  --color-glass-panel: rgb(22 22 30 / 0.6);
+  --color-glass-control: rgb(41 46 66 / 0.3);
+  --color-glass-elevated: rgb(22 22 30 / 0.72);
+  --color-fg: rgb(192 202 245 / 0.9);
+  --color-fg-muted: rgb(192 202 245 / 0.7);
+  --color-fg-subtle: rgb(192 202 245 / 0.5);
+  --color-fg-faint: rgb(192 202 245 / 0.3);
+  --color-primary: rgb(192 202 245 / 0.9);
+  --color-primary-hover: #c0caf5;
+  --color-on-primary: #1a1b26;
+  --color-dot: rgb(192 202 245 / 0.14);
+}
+/* Catppuccin */
+:root[data-theme='dark'][data-palette='catppuccin'] {
+  --color-canvas: #1e1e2e;
+  --color-glass: rgb(49 50 68 / 0.45);
+  --color-glass-hover: rgb(77 80 100 / 0.5);
+  --color-glass-solid: #181825;
+  --color-placeholder: #212130;
+  --color-surface-raised: #313244;
+  --color-glass-panel: rgb(24 24 37 / 0.6);
+  --color-glass-control: rgb(49 50 68 / 0.3);
+  --color-glass-elevated: rgb(24 24 37 / 0.72);
+  --color-fg: rgb(205 214 244 / 0.9);
+  --color-fg-muted: rgb(205 214 244 / 0.7);
+  --color-fg-subtle: rgb(205 214 244 / 0.5);
+  --color-fg-faint: rgb(205 214 244 / 0.3);
+  --color-primary: rgb(205 214 244 / 0.9);
+  --color-primary-hover: #cdd6f4;
+  --color-on-primary: #1e1e2e;
+  --color-dot: rgb(205 214 244 / 0.14);
+}
+/* Gruvbox */
+:root[data-theme='dark'][data-palette='gruvbox'] {
+  --color-canvas: #282828;
+  --color-glass: rgb(60 56 54 / 0.45);
+  --color-glass-hover: rgb(92 85 76 / 0.5);
+  --color-glass-solid: #1d2021;
+  --color-placeholder: #282828;
+  --color-surface-raised: #3c3836;
+  --color-glass-panel: rgb(29 32 33 / 0.6);
+  --color-glass-control: rgb(60 56 54 / 0.3);
+  --color-glass-elevated: rgb(29 32 33 / 0.72);
+  --color-fg: rgb(235 219 178 / 0.9);
+  --color-fg-muted: rgb(235 219 178 / 0.7);
+  --color-fg-subtle: rgb(235 219 178 / 0.5);
+  --color-fg-faint: rgb(235 219 178 / 0.3);
+  --color-primary: rgb(235 219 178 / 0.9);
+  --color-primary-hover: #ebdbb2;
+  --color-on-primary: #282828;
+  --color-dot: rgb(235 219 178 / 0.14);
+}
+/* Solarized */
+:root[data-theme='dark'][data-palette='solarized'] {
+  --color-canvas: #002b36;
+  --color-glass: rgb(11 68 82 / 0.45);
+  --color-glass-hover: rgb(35 85 96 / 0.5);
+  --color-glass-solid: #073642;
+  --color-placeholder: #083b48;
+  --color-surface-raised: #0b4452;
+  --color-glass-panel: rgb(7 54 66 / 0.6);
+  --color-glass-control: rgb(11 68 82 / 0.3);
+  --color-glass-elevated: rgb(7 54 66 / 0.72);
+  --color-fg: rgb(147 161 161 / 0.9);
+  --color-fg-muted: rgb(147 161 161 / 0.7);
+  --color-fg-subtle: rgb(147 161 161 / 0.5);
+  --color-fg-faint: rgb(147 161 161 / 0.3);
+  --color-primary: rgb(147 161 161 / 0.9);
+  --color-primary-hover: #93a1a1;
+  --color-on-primary: #002b36;
+  --color-dot: rgb(147 161 161 / 0.14);
+}
+/* Monokai */
+:root[data-theme='dark'][data-palette='monokai'] {
+  --color-canvas: #272822;
+  --color-glass: rgb(62 61 50 / 0.45);
+  --color-glass-hover: rgb(95 95 85 / 0.5);
+  --color-glass-solid: #1e1f1c;
+  --color-placeholder: #292a24;
+  --color-surface-raised: #3e3d32;
+  --color-glass-panel: rgb(30 31 28 / 0.6);
+  --color-glass-control: rgb(62 61 50 / 0.3);
+  --color-glass-elevated: rgb(30 31 28 / 0.72);
+  --color-fg: rgb(248 248 242 / 0.9);
+  --color-fg-muted: rgb(248 248 242 / 0.7);
+  --color-fg-subtle: rgb(248 248 242 / 0.5);
+  --color-fg-faint: rgb(248 248 242 / 0.3);
+  --color-primary: rgb(248 248 242 / 0.9);
+  --color-primary-hover: #f8f8f2;
+  --color-on-primary: #272822;
+  --color-dot: rgb(248 248 242 / 0.14);
+}
+/* Rosé Pine */
+:root[data-theme='dark'][data-palette='rose-pine'] {
+  --color-canvas: #191724;
+  --color-glass: rgb(38 35 58 / 0.45);
+  --color-glass-hover: rgb(71 69 91 / 0.5);
+  --color-glass-solid: #1f1d2e;
+  --color-placeholder: #211f32;
+  --color-surface-raised: #26233a;
+  --color-glass-panel: rgb(31 29 46 / 0.6);
+  --color-glass-control: rgb(38 35 58 / 0.3);
+  --color-glass-elevated: rgb(31 29 46 / 0.72);
+  --color-fg: rgb(224 222 244 / 0.9);
+  --color-fg-muted: rgb(224 222 244 / 0.7);
+  --color-fg-subtle: rgb(224 222 244 / 0.5);
+  --color-fg-faint: rgb(224 222 244 / 0.3);
+  --color-primary: rgb(224 222 244 / 0.9);
+  --color-primary-hover: #e0def4;
+  --color-on-primary: #191724;
+  --color-dot: rgb(224 222 244 / 0.14);
+}
+/* Night Owl */
+:root[data-theme='dark'][data-palette='night-owl'] {
+  --color-canvas: #011627;
+  --color-glass: rgb(29 59 83 / 0.45);
+  --color-glass-hover: rgb(62 88 110 / 0.5);
+  --color-glass-solid: #0b2942;
+  --color-placeholder: #112f48;
+  --color-surface-raised: #1d3b53;
+  --color-glass-panel: rgb(11 41 66 / 0.6);
+  --color-glass-control: rgb(29 59 83 / 0.3);
+  --color-glass-elevated: rgb(11 41 66 / 0.72);
+  --color-fg: rgb(214 222 235 / 0.9);
+  --color-fg-muted: rgb(214 222 235 / 0.7);
+  --color-fg-subtle: rgb(214 222 235 / 0.5);
+  --color-fg-faint: rgb(214 222 235 / 0.3);
+  --color-primary: rgb(214 222 235 / 0.9);
+  --color-primary-hover: #d6deeb;
+  --color-on-primary: #011627;
+  --color-dot: rgb(214 222 235 / 0.14);
+}
+/* Solarized */
+:root[data-theme='light'][data-palette='solarized'] {
+  --color-canvas: #eee8d5;
+  --color-glass: rgb(253 246 227 / 0.6);
+  --color-glass-hover: rgb(253 246 227 / 0.82);
+  --color-glass-solid: #fdf6e3;
+  --color-placeholder: #e8e2cd;
+  --color-surface-raised: #e2dbc5;
+  --color-glass-panel: rgb(253 246 227 / 0.62);
+  --color-glass-control: rgb(253 246 227 / 0.55);
+  --color-glass-elevated: rgb(253 246 227 / 0.7);
+  --color-fg: rgb(88 110 117 / 0.88);
+  --color-fg-muted: rgb(88 110 117 / 0.62);
+  --color-fg-subtle: rgb(88 110 117 / 0.46);
+  --color-fg-faint: rgb(88 110 117 / 0.28);
+  --color-primary: rgb(88 110 117 / 0.88);
+  --color-primary-hover: #586e75;
+  --color-on-primary: #fdf6e3;
+  --color-dot: rgb(88 110 117 / 0.12);
+}
+/* Catppuccin */
+:root[data-theme='light'][data-palette='catppuccin'] {
+  --color-canvas: #e6e9ef;
+  --color-glass: rgb(239 241 245 / 0.6);
+  --color-glass-hover: rgb(239 241 245 / 0.82);
+  --color-glass-solid: #eff1f5;
+  --color-placeholder: #d9dce4;
+  --color-surface-raised: #ccd0da;
+  --color-glass-panel: rgb(239 241 245 / 0.62);
+  --color-glass-control: rgb(239 241 245 / 0.55);
+  --color-glass-elevated: rgb(239 241 245 / 0.7);
+  --color-fg: rgb(76 79 105 / 0.88);
+  --color-fg-muted: rgb(76 79 105 / 0.62);
+  --color-fg-subtle: rgb(76 79 105 / 0.46);
+  --color-fg-faint: rgb(76 79 105 / 0.28);
+  --color-primary: rgb(76 79 105 / 0.88);
+  --color-primary-hover: #4c4f69;
+  --color-on-primary: #eff1f5;
+  --color-dot: rgb(76 79 105 / 0.12);
+}
+/* One Light */
+:root[data-theme='light'][data-palette='one-light'] {
+  --color-canvas: #eaeaeb;
+  --color-glass: rgb(250 250 250 / 0.6);
+  --color-glass-hover: rgb(250 250 250 / 0.82);
+  --color-glass-solid: #fafafa;
+  --color-placeholder: #e2e2e4;
+  --color-surface-raised: #dbdbdc;
+  --color-glass-panel: rgb(250 250 250 / 0.62);
+  --color-glass-control: rgb(250 250 250 / 0.55);
+  --color-glass-elevated: rgb(250 250 250 / 0.7);
+  --color-fg: rgb(56 58 66 / 0.88);
+  --color-fg-muted: rgb(56 58 66 / 0.62);
+  --color-fg-subtle: rgb(56 58 66 / 0.46);
+  --color-fg-faint: rgb(56 58 66 / 0.28);
+  --color-primary: rgb(56 58 66 / 0.88);
+  --color-primary-hover: #383a42;
+  --color-on-primary: #fafafa;
+  --color-dot: rgb(56 58 66 / 0.12);
+}
+/* Gruvbox */
+:root[data-theme='light'][data-palette='gruvbox'] {
+  --color-canvas: #f2e5bc;
+  --color-glass: rgb(251 241 199 / 0.6);
+  --color-glass-hover: rgb(251 241 199 / 0.82);
+  --color-glass-solid: #fbf1c7;
+  --color-placeholder: #ecddb2;
+  --color-surface-raised: #e6d5a8;
+  --color-glass-panel: rgb(251 241 199 / 0.62);
+  --color-glass-control: rgb(251 241 199 / 0.55);
+  --color-glass-elevated: rgb(251 241 199 / 0.7);
+  --color-fg: rgb(60 56 54 / 0.88);
+  --color-fg-muted: rgb(60 56 54 / 0.62);
+  --color-fg-subtle: rgb(60 56 54 / 0.46);
+  --color-fg-faint: rgb(60 56 54 / 0.28);
+  --color-primary: rgb(60 56 54 / 0.88);
+  --color-primary-hover: #3c3836;
+  --color-on-primary: #fbf1c7;
+  --color-dot: rgb(60 56 54 / 0.12);
+}
+/* Nord */
+:root[data-theme='light'][data-palette='nord'] {
+  --color-canvas: #e5e9f0;
+  --color-glass: rgb(236 239 244 / 0.6);
+  --color-glass-hover: rgb(236 239 244 / 0.82);
+  --color-glass-solid: #eceff4;
+  --color-placeholder: #dee4ec;
+  --color-surface-raised: #d8dee9;
+  --color-glass-panel: rgb(236 239 244 / 0.62);
+  --color-glass-control: rgb(236 239 244 / 0.55);
+  --color-glass-elevated: rgb(236 239 244 / 0.7);
+  --color-fg: rgb(46 52 64 / 0.88);
+  --color-fg-muted: rgb(46 52 64 / 0.62);
+  --color-fg-subtle: rgb(46 52 64 / 0.46);
+  --color-fg-faint: rgb(46 52 64 / 0.28);
+  --color-primary: rgb(46 52 64 / 0.88);
+  --color-primary-hover: #2e3440;
+  --color-on-primary: #eceff4;
+  --color-dot: rgb(46 52 64 / 0.12);
+}
+/* Rosé Pine */
+:root[data-theme='light'][data-palette='rose-pine'] {
+  --color-canvas: #f2e9e1;
+  --color-glass: rgb(255 250 243 / 0.6);
+  --color-glass-hover: rgb(255 250 243 / 0.82);
+  --color-glass-solid: #fffaf3;
+  --color-placeholder: #e8e2dd;
+  --color-surface-raised: #dfdad9;
+  --color-glass-panel: rgb(255 250 243 / 0.62);
+  --color-glass-control: rgb(255 250 243 / 0.55);
+  --color-glass-elevated: rgb(255 250 243 / 0.7);
+  --color-fg: rgb(87 82 121 / 0.88);
+  --color-fg-muted: rgb(87 82 121 / 0.62);
+  --color-fg-subtle: rgb(87 82 121 / 0.46);
+  --color-fg-faint: rgb(87 82 121 / 0.28);
+  --color-primary: rgb(87 82 121 / 0.88);
+  --color-primary-hover: #575279;
+  --color-on-primary: #fffaf3;
+  --color-dot: rgb(87 82 121 / 0.12);
+}
+/* Ayu */
+:root[data-theme='light'][data-palette='ayu'] {
+  --color-canvas: #f3f4f5;
+  --color-glass: rgb(252 252 252 / 0.6);
+  --color-glass-hover: rgb(252 252 252 / 0.82);
+  --color-glass-solid: #fcfcfc;
+  --color-placeholder: #ececee;
+  --color-surface-raised: #e4e5e6;
+  --color-glass-panel: rgb(252 252 252 / 0.62);
+  --color-glass-control: rgb(252 252 252 / 0.55);
+  --color-glass-elevated: rgb(252 252 252 / 0.7);
+  --color-fg: rgb(92 97 102 / 0.88);
+  --color-fg-muted: rgb(92 97 102 / 0.62);
+  --color-fg-subtle: rgb(92 97 102 / 0.46);
+  --color-fg-faint: rgb(92 97 102 / 0.28);
+  --color-primary: rgb(92 97 102 / 0.88);
+  --color-primary-hover: #5c6166;
+  --color-on-primary: #fcfcfc;
+  --color-dot: rgb(92 97 102 / 0.12);
+}
 /* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
 :root[data-palette] .skeleton {
   background-image: linear-gradient(
@@ -2649,6 +2995,12 @@
   background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
   background-size: 22px 22px;
   background-attachment: scroll;
+}
+/* Without the picture an inner grid or a page's ground covers the outer grid (the app frame's
+   under Cloud's side bar and page, the viewer's round the slides); see-through, both would show –
+   dots twice, dots where none belong. So a grid holding either draws none of its own. */
+:root[data-backdrop] .dot-grid:has(.dot-grid, .bg-ground) {
+  background-image: none;
 }
 
 /* The picture of an empty list at work (`EmptyScene`): a page rises into the cloud and the cloud

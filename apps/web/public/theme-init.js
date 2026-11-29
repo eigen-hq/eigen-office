@@ -3,10 +3,37 @@
 // theme within it (`slider.theme.palettes`) and the background picture (`slider.backdrop`, its
 // „Transparenz“ under `slider.backdrop.transparency`).
 (function () {
-  // `--color-canvas` per theme – mirrors `THEME_CANVAS` in src/lib/palette.ts.
+  // `--color-canvas` per theme – mirrors `THEMES` in src/lib/palette.ts.
   var CANVAS = {
-    dark: { standard: '#000000', graphit: '#161618', mitternacht: '#0a0f1c', wald: '#0b1410' },
-    light: { standard: '#f4f4f5', sand: '#f3efe7', nebel: '#edf1f6', salbei: '#ecf2ed' },
+    dark: {
+      standard: '#000000',
+      graphit: '#161618',
+      mitternacht: '#0a0f1c',
+      wald: '#0b1410',
+      dracula: '#282a36',
+      'one-dark': '#282c34',
+      nord: '#2e3440',
+      'tokyo-night': '#1a1b26',
+      catppuccin: '#1e1e2e',
+      gruvbox: '#282828',
+      solarized: '#002b36',
+      monokai: '#272822',
+      'rose-pine': '#191724',
+      'night-owl': '#011627',
+    },
+    light: {
+      standard: '#f4f4f5',
+      sand: '#f3efe7',
+      nebel: '#edf1f6',
+      salbei: '#ecf2ed',
+      solarized: '#eee8d5',
+      catppuccin: '#e6e9ef',
+      'one-light': '#eaeaeb',
+      gruvbox: '#f2e5bc',
+      nord: '#e5e9f0',
+      'rose-pine': '#f2e9e1',
+      ayu: '#f3f4f5',
+    },
   };
   var read = function (key) {
     try {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { THEME_CANVAS } from './palette';
+import { THEMES, type ThemeSwatch } from './palette';
 import { createStoredStore, readString } from './storage';
 
 /** The account menu's choice: a fixed theme, or the system's. */
@@ -7,8 +7,8 @@ export type ThemePreference = 'light' | 'system' | 'dark';
 /** What is shown: light or dark. */
 export type ThemeMode = 'light' | 'dark';
 /** The themes within dark and within light („Einstellungen › Darstellung“). */
-export type DarkPalette = keyof typeof THEME_CANVAS.dark;
-export type LightPalette = keyof typeof THEME_CANVAS.light;
+export type DarkPalette = keyof typeof THEMES.dark;
+export type LightPalette = keyof typeof THEMES.light;
 export interface ThemePalettes {
   dark: DarkPalette;
   light: LightPalette;
@@ -22,21 +22,8 @@ const PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];
 
 /** Each mode's themes, in the order they are offered; the first is the plain one. */
 export const PALETTES = {
-  dark: [
-    { value: 'standard', label: 'Standard' },
-    { value: 'graphit', label: 'Graphit' },
-    { value: 'mitternacht', label: 'Mitternacht' },
-    { value: 'wald', label: 'Wald' },
-  ],
-  light: [
-    { value: 'standard', label: 'Standard' },
-    { value: 'sand', label: 'Sand' },
-    { value: 'nebel', label: 'Nebel' },
-    { value: 'salbei', label: 'Salbei' },
-  ],
-} as const satisfies {
-  dark: readonly { value: DarkPalette; label: string }[];
-  light: readonly { value: LightPalette; label: string }[];
+  dark: Object.keys(THEMES.dark) as DarkPalette[],
+  light: Object.keys(THEMES.light) as LightPalette[],
 };
 
 /** „Transparenz“ of the background picture: how much of it shows through the canvas. */
@@ -59,8 +46,8 @@ const paletteStore = createStoredStore<ThemePalettes>({
     const dark = stored.dark as DarkPalette;
     const light = stored.light as LightPalette;
     return {
-      dark: dark in THEME_CANVAS.dark ? dark : 'standard',
-      light: light in THEME_CANVAS.light ? light : 'standard',
+      dark: dark in THEMES.dark ? dark : 'standard',
+      light: light in THEMES.light ? light : 'standard',
     };
   },
   fallback: STANDARD,
@@ -69,8 +56,7 @@ const paletteStore = createStoredStore<ThemePalettes>({
 
 const backdropStore = createStoredStore<string | null>({
   key: BACKDROP_KEY,
-  parse: (value) =>
-    typeof value === 'string' && value.startsWith('data:image/') ? value : null,
+  parse: (value) => (typeof value === 'string' && value.startsWith('data:image/') ? value : null),
   fallback: null,
   crossTab: true,
 });
@@ -98,7 +84,7 @@ function apply() {
   const palette = paletteStore.getSnapshot()[theme];
   if (palette === 'standard') delete root.dataset.palette;
   else root.dataset.palette = palette;
-  const canvas: string = (THEME_CANVAS[theme] as Record<string, string>)[palette]!;
+  const canvas = (THEMES[theme] as Record<string, ThemeSwatch>)[palette]!.canvas;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
 
   const backdrop = backdropStore.getSnapshot();
