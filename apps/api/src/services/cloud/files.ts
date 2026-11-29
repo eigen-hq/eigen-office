@@ -6,6 +6,7 @@ import {
   cloudExtension,
   cloudFreeName,
   cloudNameSchema,
+  type CloudApp,
   type CloudBatchResult,
   type CloudNode,
   type CloudUploadResult,
@@ -133,6 +134,8 @@ export interface UploadInput {
   path?: string;
   /** The version the sender's change was made on, `none` for a new file: else refused. */
   ifVersion?: string;
+  /** A new file (and the folders of `path` made for it) belongs to this app, not to the files. */
+  app?: CloudApp;
 }
 
 const changedMeanwhile = () =>
@@ -145,6 +148,7 @@ async function ensurePath(
   target: Target,
   path: string,
   userId: string,
+  app: CloudApp | null,
 ): Promise<Target> {
   const names = path
     .split('/')
@@ -159,7 +163,9 @@ async function ensurePath(
       await advisoryXactLock(tx, placeKey(current.place));
       const existing = findByName(await siblingsIn(tx, current.place), name);
       if (existing && existing.kind !== 'folder') throw nameTaken(name);
-      return existing ?? (await insertFolder(tx, current.place, name, userId, deps.clock.now()));
+      return (
+        existing ?? (await insertFolder(tx, current.place, name, userId, deps.clock.now(), app))
+      );
     });
     current = await resolveTarget(deps, ctx, { parentId: folder.id }, 'edit');
   }
@@ -179,8 +185,8 @@ export async function storeUpload(
 ): Promise<CloudUploadResult> {
   // Known as on its way while its bytes come: who watches the place sees it before it is there.
   const coming = crypto.randomUUID();
-  // What an agent writes is its own doing, not something that arrives.
-  if (agentWorks()) return storeComing(deps, userId, workspaceId, input, source);
+  // What an agent writes is its own doing, not something that arrives – nor is a page.
+  if (agentWorks() || input.app) return storeComing(deps, userId, workspaceId, input, source);
   uploadComes(
     coming,
     {
@@ -226,7 +232,9 @@ async function storeComing(
     place = placeOf(loaded.node);
   } else {
     let target = await resolveTarget(deps, ctx, input, 'edit');
-    if (input.path) target = await ensurePath(deps, ctx, target, input.path, userId);
+    if (input.path) {
+      target = await ensurePath(deps, ctx, target, input.path, userId, input.app ?? null);
+    }
     assertDepth(target);
     place = target.place;
   }
@@ -350,6 +358,7 @@ async function storeComing(
           ownerId: place.areaId ? userId : place.ownerId,
           parentId: place.parentId,
           kind: 'file',
+          app: input.app ?? null,
           name,
           extension: cloudExtension(name),
           mimeType,
@@ -796,6 +805,8 @@ async function copyFile(
           ownerId: place.areaId ? userId : place.ownerId,
           parentId: place.parentId,
           kind: 'file',
+          // A page copied stays a page.
+          app: source.app,
           name,
           extension: cloudExtension(name),
           mimeType: version.mimeType,
@@ -853,7 +864,7 @@ export async function copyNodes(
         copy = await copyFile(deps, node, target.place, name, userId);
         scheduleThumbnail(deps, copy.id);
       } else {
-        copy = await insertFolder(deps.db, target.place, name, userId, deps.clock.now());
+        copy = await insertFolder(deps.db, target.place, name, userId, deps.clock.now(), node.app);
         // Folder by folder, outermost first: each copy's children find their new parent.
         const copies = new Map([[node.id, copy]]);
         for (const child of inside) {
@@ -863,7 +874,7 @@ export async function copyNodes(
           if (child.kind === 'folder') {
             copies.set(
               child.id,
-              await insertFolder(deps.db, place, child.name, userId, deps.clock.now()),
+              await insertFolder(deps.db, place, child.name, userId, deps.clock.now(), child.app),
             );
           } else {
             const made = await copyFile(deps, child, place, child.name, userId);

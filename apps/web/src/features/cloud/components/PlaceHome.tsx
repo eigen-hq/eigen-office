@@ -194,7 +194,12 @@ export function AreaHome({
   const { workspace } = ui;
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
-  const list = useCloudList(workspace.id, { scope: 'folder', area: areaId }, Boolean(areaId));
+  // Its pages – they are not among its files.
+  const list = useCloudList(
+    workspace.id,
+    { scope: 'folder', area: areaId, app: 'pages' },
+    Boolean(areaId),
+  );
 
   // Gone or not one's to see: its files' page says so.
   if (areas && !area) return <Navigate to={routes.cloudAreaFiles(workspace.id, areaId)} replace />;

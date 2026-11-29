@@ -1543,8 +1543,8 @@ a layout kept with both keeps „Für dich“. Every overview is a board (user 2
 übersichts seiten sollen so widgety customizable sein“): `HomeBoard` takes a `BoardKit` (`kit.ts`:
 spec with store key, kinds, defaults – plus names and views); „Heute“ and „Notiz“ are on every
 board (`frame.tsx`, with the contexts and `WidgetHead`). Sender's „Aktuell“
-(`slider.sender.aktuell.v1`) and „Post“'s „Übersicht“ (`slider.sender.post.v1`, one arrangement
-for every mailbox, in Sender and in Cloud – „Anpassen“ only while it shows) are `Triage`'s kits:
+(`slider.sender.aktuell.v1`) is `Triage`'s kit (Post's „Übersicht“ with `slider.sender.post.v1`
+was taken out again 2026-11-29 – the user: „mach aus post die übersicht seite wieder raus“):
 „Für dich“ (field + sentence) or „Auftrag“ (the field alone, its rival), „Heute und diese Woche“, „Ungelesen“ (the groups, one widget – they
 come and go); one `useTriageState` per page in a context. Kits are made on first draw, not at
 module load: Sender reaches Cloud's board through `@/features/cloud`, which imports Sender – a
@@ -1740,6 +1740,20 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
   „/Seite“ + Enter took the live list „Seiten“ before.
+- Pages belong to „Seiten“, not to the files (the user, 2026-11-29): `cloud_nodes.app = 'pages'`
+  on what „Seiten“ makes – pages (`createPage` sends `app=pages`, and „Notizen“ made on the way
+  gets it too via `ensurePath`) and diagrams made on a page (`createDiagram` with `app: 'pages'`).
+  Marked by origin only: Cloud's „Neu“, uploads, MCP `write_file`/`create_diagram` stay files.
+  Every file listing filters `asFile`/`isFileRow` (`tree.ts`): folder lists, Zuletzt, search,
+  counts, peek, archive, the desktop's changes (`accessOn` → removed), the activity feed, share
+  views, the agents' trees. Not filtered: trash, by-id access, storage bytes, `siblingsIn` (so a
+  name check still sees the page – an upload of the same name becomes its next version). Page
+  lists ask `cloud/nodes?…&app=pages` (`CloudPlace.app`). Fetched where they stand: the page's ⋯
+  (`PageScreen`: Herunterladen, Löschen) and the diagram's ⋯/right click (`DiagramEmbed`).
+  Pages from before: `backfillPageNodes` (`pages-backfill.ts`, at start) marks every Startseite
+  and the `.md` beside it, `.md` under own „Notizen“ (the folder too when only pages lie in it)
+  and, transitively, `.md`/`.diagram` they link in the same realm – once per workspace (skipped
+  as soon as one node there has an app).
 - New pages: `POST /workspaces/:id/cloud/files?name=…&keepBoth=1[&path=Notizen]` with the
   Markdown as raw body – `apiRequest` JSON-stringifies non-FormData bodies, hence a plain `fetch`
   in `cloud/lib/pages.ts`. Invalidate `cloudKeys.all` after (`useCreatePage`): without it the
@@ -2509,8 +2523,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Gmail's scope is restricted – its verification needs a yearly CASA audit; app password till then.
 - Calls: see „Calls“ below (also calling an agent and the agent that writes along).
 
-- Sender's start („Aktuell“) and each mailbox's „Übersicht“ (the user 2026-11-24: „kompakt sehen
-  was es zu tun gibt … komplett AI-native“) are one to-do list, `components/Triage.tsx` over
+- Sender's start („Aktuell“; the user 2026-11-24: „kompakt sehen was es zu tun gibt … komplett
+  AI-native“) is a to-do list, `components/Triage.tsx` over
   `GET /sender/triage?ai=0|1&mailbox=` (`services/sender-triage.ts`): everything unread – chats,
   agents, mail incl. spam – in `TRIAGE_GROUPS` (mentions, direct, requests, conversations, agents,
   mail, notices, newsletters, spam). `ai=0` sorts at once by rules (mention, direct, a mail's
@@ -2538,8 +2552,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   per mail since 0179 (`mail_messages.unsubscribe`); older mails get it once from the server
   (`MailServers.headers`). „An Agent geben“ orders a Cloud agent with the items by id (one mail:
   `mailThreadId`) and reads them; „Besprechen“ opens the direct chat with the items as its draft.
-  The tab is `?ordner=uebersicht` (`OVERVIEW`), not a server folder; Posteingang stays the default.
-- Under the headline of „Aktuell“, a mailbox's „Übersicht“ and Cloud's „Für dich“ (the user
+  Post had it per mailbox as „Übersicht“ (`?ordner=uebersicht`) – taken out 2026-11-29 (the user:
+  „mach aus post die übersicht seite wieder raus“): a mailbox opens on its Posteingang (`INBOX`),
+  an old `?ordner=uebersicht` lands there too. The server still takes `mailbox=` (and an
+  `overview.mailbox`), the web no longer asks for it.
+- Under the headline of „Aktuell“ and Cloud's „Für dich“ (the user
   2026-11-25: „direkt drauf antworten … fragen stellen oder agenten losschicken“): „Nachfragen“ as
   beside a mail – `AsideAgent bare` (no heading, the chat in its own ≤ 480 px scroll so an answer
   never moves the page, `typeInto` off), the agent per workspace + overview in localStorage

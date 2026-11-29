@@ -14,7 +14,8 @@ import { OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
  * „Seiten“, as Notion: each place has its page – one's own, the workspace's, each area's – the
  * tabs as the title. No list of pages: one lands on the place's Startseite (`PlaceHome`) and makes
  * pages from it („/Seite“), which lie beside it. One's own lie in „Meine Dateien“'s folder
- * „Notizen“, an area's at its top; they are files, shared, moved and deleted as files are.
+ * „Notizen“, an area's at its top – as „Seiten“'s, not as files (`app: 'pages'`): no list of the
+ * files shows them, they are reached here and by their links.
  */
 
 export function Component() {
@@ -58,12 +59,15 @@ function OwnHome({ chrome }: { chrome: PlaceChrome }) {
   const ui = useCloud();
   const { workspace } = ui;
   const ownFiles = ui.home?.ownFiles !== false;
-  const top = useCloudList(workspace.id, { scope: 'folder' }, ownFiles);
-  const folder =
-    top.data?.nodes.find((node) => node.kind === 'folder' && node.name === NOTES_FOLDER) ?? null;
+  // „Notizen“ is „Seiten“'s – or, with files of one's own in it from before, still a folder of them.
+  const top = useCloudList(workspace.id, { scope: 'folder', app: 'pages' }, ownFiles);
+  const topFiles = useCloudList(workspace.id, { scope: 'folder' }, ownFiles);
+  const isNotes = (node: { kind: string; name: string }) =>
+    node.kind === 'folder' && node.name === NOTES_FOLDER;
+  const folder = top.data?.nodes.find(isNotes) ?? topFiles.data?.nodes.find(isNotes) ?? null;
   const inside = useCloudList(
     workspace.id,
-    { scope: 'folder', folder: folder?.id ?? '' },
+    { scope: 'folder', folder: folder?.id ?? '', app: 'pages' },
     Boolean(folder),
   );
   if (!ownFiles) {

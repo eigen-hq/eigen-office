@@ -75,6 +75,7 @@ import { sealText } from '../src/crypto/content-crypto';
 import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { standAlone } from '../src/services/cloud/files';
+import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
 import { placeOlderDecks } from '../src/services/deck-places';
 import { sweepCloud } from '../src/services/cloud';
 import { nextRun } from '../src/services/cloud-agent-repeat';
@@ -601,6 +602,68 @@ describe('Cloud – the workspace’s files', () => {
     expect(answer).toMatchObject({ tidy: false, note: 'Prüfung ergänzt.' });
     // The change without an id is left out; the rest stands.
     expect(answer.changes.map((change) => change.type)).toEqual(['add_box', 'connect']);
+
+    // Pages from before „Seiten“ owned them get the mark once: a Startseite, the page beside it,
+    // the diagram it links in its realm – not an uploaded Markdown file nobody links, nor a
+    // diagram made in Cloud. A restart leaves the workspace alone once it has pages.
+    const oldHome = await uploaded('Startseite.md', `Plan\n[[file:${drawing.id}|Ablauf.diagram]]`, {
+      path: 'Alt',
+    });
+    const oldBeside = await uploaded('Neben.md', 'Daneben', { parentId: oldHome.node.parentId! });
+    const readme = await uploaded('Liesmich.md', 'Nur eine Datei');
+    await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
+    const appOf = async (id: string) =>
+      (await ctx.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id)))[0]?.app ?? null;
+    expect(
+      await Promise.all([oldHome, oldBeside, readme].map((each) => appOf(each.node.id))),
+    ).toEqual(['pages', 'pages', null]);
+    expect(await appOf(drawing.id)).toBe('pages');
+    await ctx.deps.db
+      .update(cloudNodes)
+      .set({ app: null })
+      .where(eq(cloudNodes.id, readme.node.id));
+    await uploaded('Startseite.md', 'Neu', { path: 'Woanders' });
+    await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
+    expect(await appOf(readme.node.id)).toBe(null);
+
+    // „Seiten“'s own: a page made there (and „Notizen“ made on the way) and a diagram drawn on it
+    // lie in no list, count, search, Zuletzt or computer of the files – only among the place's
+    // pages, and by id.
+    const home = await uploaded('Startseite.md', '# Meine Seite', {
+      app: 'pages',
+      path: 'Notizen',
+      keepBoth: '1',
+    });
+    expect(home.node.app).toBe('pages');
+    const onPage = await post('/diagrams', {
+      workspaceId: ctx.workspaceId,
+      title: 'Skizze',
+      parentId: home.node.parentId,
+      app: 'pages',
+    });
+    const sketch = (await onPage.json()) as DiagramFile;
+    const filesTop = await list();
+    expect(names(filesTop)).not.toContain('Notizen');
+    expect(names(await list({ app: 'pages' }))).toEqual(expect.arrayContaining(['Notizen']));
+    const notes = home.node.parentId!;
+    expect(names(await list({ folder: notes }))).toEqual([]);
+    expect(names(await list({ folder: notes, app: 'pages' }))).toEqual([
+      'Skizze.diagram',
+      'Startseite.md',
+    ]);
+    const lately = (await list({ scope: 'recent' })).nodes.map((node) => node.id);
+    expect(lately).not.toContain(home.node.id);
+    expect(lately).not.toContain(sketch.id);
+    const searched = await ctx.request(
+      `/api/workspaces/${ctx.workspaceId}/cloud/search?q=${encodeURIComponent('Startseite')}`,
+    );
+    const hitIds = ((await searched.json()) as { nodes: CloudNode[] }).nodes.map((n) => n.id);
+    expect(hitIds).not.toContain(home.node.id);
+    expect(hitIds).not.toContain(oldHome.node.id);
+    const held = await changes();
+    expect([...held.nodes.keys()]).not.toContain(home.node.id);
+    expect([...held.nodes.keys()]).not.toContain(sketch.id);
+    expect(await (await content(home.node.id)).text()).toBe('# Meine Seite');
   });
 
   it('opens an area to its people by their role, keeps one’s own files one’s own, and shares add to that', async () => {

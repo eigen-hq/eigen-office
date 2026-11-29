@@ -217,6 +217,7 @@ export async function createDiagram(
       keepBoth: true,
       ...(input.parentId && { parentId: input.parentId }),
       ...(input.areaId && { areaId: input.areaId }),
+      ...(input.app && { app: input.app }),
     },
     { data: once(bytes), size: bytes.byteLength, mimeType: DIAGRAM_MIME },
   );
@@ -268,8 +269,7 @@ async function saveOnce(
     // Someone saved meanwhile: theirs and mine joined on what I drew on – where that version is
     // gone (drawn on by them since), joined on nothing: mine wins where both differ, and nothing
     // of theirs I never had is taken for deleted by me.
-    const base =
-      (await readVersion(deps, node.id, input.baseVersionId))?.diagram ?? emptyDiagram();
+    const base = (await readVersion(deps, node.id, input.baseVersionId))?.diagram ?? emptyDiagram();
     diagram = mergeDiagrams(base, input.diagram, current.diagram);
     joined = true;
   }

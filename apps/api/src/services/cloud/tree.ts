@@ -54,6 +54,14 @@ export function inPlace(place: Place): SQL {
 
 export const live = isNull(cloudNodes.deletedAt);
 
+/**
+ * Not an app's (a page, a diagram drawn on one – `cloud_nodes.app`): what the files' lists, counts,
+ * search and computers show. Name checks, rights, the trash and what goes along with a folder
+ * still see them all.
+ */
+export const asFile = isNull(cloudNodes.app);
+export const isFileRow = (row: Pick<CloudNodeRow, 'app'>) => row.app === null;
+
 /** The living files and folders directly in `place`. */
 export async function siblingsIn(db: Executor, place: Place): Promise<CloudNodeRow[]> {
   return db
@@ -81,7 +89,7 @@ export const nameKeys = (siblings: readonly CloudNodeRow[]) =>
 export async function descendantsOf(
   db: Executor,
   rootIds: readonly string[],
-  { deleted = false }: { deleted?: boolean } = {},
+  { deleted = false, filesOnly = false }: { deleted?: boolean; filesOnly?: boolean } = {},
 ): Promise<(CloudNodeRow & { rootId: string })[]> {
   const result: (CloudNodeRow & { rootId: string })[] = [];
   let frontier = new Map(rootIds.map((id) => [id, id]));
@@ -93,7 +101,11 @@ export async function descendantsOf(
         .select()
         .from(cloudNodes)
         .where(
-          and(inArray(cloudNodes.parentId, ids.slice(at, at + 500)), deleted ? undefined : live),
+          and(
+            inArray(cloudNodes.parentId, ids.slice(at, at + 500)),
+            deleted ? undefined : live,
+            filesOnly ? asFile : undefined,
+          ),
         );
       for (const row of rows) {
         const rootId = frontier.get(row.parentId ?? '') ?? '';
@@ -127,7 +139,12 @@ export async function folderStats(
         })
         .from(cloudNodes)
         .where(
-          and(inArray(cloudNodes.parentId, ids.slice(at, at + 500)), deleted ? undefined : live),
+          and(
+            inArray(cloudNodes.parentId, ids.slice(at, at + 500)),
+            deleted ? undefined : live,
+            // What is shown in it: an app's pages and drawings are not counted as its files.
+            asFile,
+          ),
         );
       for (const row of rows) {
         const rootId = frontier.get(row.parentId ?? '') ?? '';

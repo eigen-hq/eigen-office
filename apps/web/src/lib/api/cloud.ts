@@ -12,6 +12,7 @@ import {
   type CloudOverview,
   type CloudPerson,
   type CloudPublic,
+  type CloudApp,
   type CloudScope,
   type CloudSearchResult,
   type CloudShare,
@@ -47,7 +48,16 @@ export const cloudKeys = {
   home: (workspaceId: string) => ['cloud', workspaceId, 'home'] as const,
   lists: (workspaceId: string) => ['cloud', workspaceId, 'nodes'] as const,
   list: (workspaceId: string, place: CloudPlace) =>
-    ['cloud', workspaceId, 'nodes', place.scope, place.folder ?? place.area ?? ''] as const,
+    place.app
+      ? ([
+          'cloud',
+          workspaceId,
+          'nodes',
+          place.scope,
+          place.folder ?? place.area ?? '',
+          place.app,
+        ] as const)
+      : (['cloud', workspaceId, 'nodes', place.scope, place.folder ?? place.area ?? ''] as const),
   node: (workspaceId: string, nodeId: string) => ['cloud', workspaceId, 'node', nodeId] as const,
   nodes: (workspaceId: string) => ['cloud', workspaceId, 'node'] as const,
   search: (workspaceId: string, query: string, filter: CloudSearchFilter = {}) =>
@@ -72,6 +82,8 @@ export interface CloudPlace {
   scope: CloudScope;
   folder?: string;
   area?: string;
+  /** `scope: 'folder'`: what of that app lies there (a place's pages) instead of its files. */
+  app?: CloudApp;
 }
 
 const base = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}/cloud`;
@@ -98,7 +110,7 @@ export const cloudListQuery = (workspaceId: string, place: CloudPlace) => ({
   queryKey: cloudKeys.list(workspaceId, place),
   queryFn: () =>
     api.get<CloudListing>(
-      `${base(workspaceId)}/nodes${queryOf({ scope: place.scope, folder: place.folder, area: place.area })}`,
+      `${base(workspaceId)}/nodes${queryOf({ scope: place.scope, folder: place.folder, area: place.area, app: place.app })}`,
     ),
   // Others work here too: what they change shows without a reload.
   refetchInterval: 30_000,

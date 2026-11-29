@@ -1,6 +1,7 @@
 import dagre from '@dagrejs/dagre';
 import { z } from 'zod';
 import { authorSchema } from './model';
+import { cloudAppSchema } from './cloud';
 
 /*
  * A diagram („Diagramm“) – a Cloud file of its own (`Name.diagram`, JSON), drawn and changed on a
@@ -810,6 +811,8 @@ export const createDiagramInputSchema = z.object({
   areaId: z.string().optional(),
   /** What it starts with (a diagram drawn elsewhere, turned into a file); empty without. */
   diagram: diagramSchema.optional(),
+  /** Drawn on a page: it belongs to „Seiten“, not to the files (`CLOUD_APPS`). */
+  app: cloudAppSchema.optional(),
 });
 export type CreateDiagramInput = z.infer<typeof createDiagramInputSchema>;
 

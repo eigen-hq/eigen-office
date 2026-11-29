@@ -632,7 +632,7 @@ async function candidates(deps: AppDeps, account: MailAccountRow, words: string[
       parentId: null,
     });
     for (const folder of inside) {
-      if (folder.kind !== 'folder' || inTops >= MAX_TOP_FOLDERS) continue;
+      if (folder.kind !== 'folder' || folder.app !== null || inTops >= MAX_TOP_FOLDERS) continue;
       inTops += 1;
       folders.set(`${top.areaId}:${folder.id}`, {
         areaId: top.areaId,

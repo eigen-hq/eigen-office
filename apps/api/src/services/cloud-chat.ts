@@ -832,6 +832,7 @@ export async function runTool(
       const below = await descendantsOf(
         deps.db,
         listing.nodes.flatMap((node) => (node.kind === 'folder' ? [node.id] : [])),
+        { filesOnly: true },
       );
       for (const row of below) {
         const at = row.parentId ?? TOP;

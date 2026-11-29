@@ -86,6 +86,22 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const embeds = page.locator('.page-diagram-embed');
   await expect(embeds.first()).toContainText('Angebot');
   await shot(page, 'page-read');
+  // Fetched from where they stand – a page and what is drawn on it are no files among the files:
+  // a right click on the diagram, the page's ⋯.
+  // In view first: the scroll's event comes a frame late and would close the menu (as it should).
+  await embeds.first().scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await embeds.first().click({ button: 'right' });
+  const diagramSaved = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
+  expect((await diagramSaved).suggestedFilename()).toBe('Ablauf.diagram');
+  await page.getByRole('button', { name: 'Aktionen für „Willkommen“' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Löschen' })).toBeVisible();
+  const pageSaved = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
+  expect((await pageSaved).suggestedFilename()).toBe('Willkommen.md');
   const agent = page.getByRole('region', { name: 'Agent' });
   await expect(agent).toHaveCount(0);
 
@@ -226,7 +242,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   );
   await page.reload();
   // A page named in the text leads to it, read first.
-  await body.getByRole('link', { name: 'Protokolle' }).click();
+  await body.getByRole('link', { name: 'Protokolle', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/seite/${sub}$`));
   await expect(page.locator('.page-body')).toContainText('Alles von den Treffen.');
   // In place, as every link in the app – not in a new tab as well (Lexical's ClickableLinkPlugin).
@@ -247,10 +263,10 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(body).toHaveAttribute('contenteditable', 'false');
   await shot(page, 'area-home-written');
 
-  // „Dateien“: the area's files, Startseite.md among them.
+  // „Dateien“: the area's files – its Startseite is no file among them, it belongs to „Seiten“.
   await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
-  await expect(page.getByText('Startseite', { exact: true })).toBeVisible();
+  await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
   await shot(page, 'area-files');
   // „Neu“ › „Neues Diagramm“ makes one here and opens it; closed, it lies among the files.
   await page.getByRole('button', { name: 'Neu', exact: true }).first().click();

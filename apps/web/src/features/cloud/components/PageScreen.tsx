@@ -1,9 +1,11 @@
+import { cloudAccessAtLeast } from '@slider/shared';
 import { use, useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
-import { useDocument, useRenameCloudNode } from '@/lib/api';
+import { useLocation, useNavigate } from 'react-router';
+import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
+import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { Button, LoadingState } from '@/ui';
+import { Button, LoadingState, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
 import { pageTitle } from '../lib/pages';
@@ -15,7 +17,8 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
  * A page open in Cloud: its title, „Bearbeiten“ right of it, the page under it in one column.
  * It opens to be read; „Bearbeiten“ makes the title and the page typable where they stand,
  * „Fertig“ (or Esc, ⌘↵) ends it – the page is the same picture either way. Who may not change
- * the file has no button.
+ * the file has no button. Its ⋯ downloads it (a page is no file among the files to fetch it
+ * from) and deletes it – into „Gelöscht“, „Rückgängig“ in the toast.
  */
 
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
@@ -54,8 +57,11 @@ export function PageScreen({
   editing: startEditing = false,
   askedAt = null,
 }: PageScreenProps) {
-  const { workspace } = useCloud();
+  const ui = useCloud();
+  const { workspace } = ui;
+  const navigate = useNavigate();
   const opened = useDocument(pageId);
+  const node = useCloudNode(workspace.id, pageId).data?.node;
   const rename = useRenameCloudNode(workspace.id);
   const host = useCloudPageHost({ ...place, selfId: pageId });
   const [editing, setEditing] = useState(startEditing);
@@ -129,6 +135,29 @@ export function PageScreen({
     ));
 
   const label = SYNC_LABEL[sync];
+  const menu: MenuAction[] = node
+    ? [
+        { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
+        ...(cloudAccessAtLeast(node.access, 'edit')
+          ? [
+              {
+                label: 'Löschen',
+                icon: 'delete',
+                tone: 'danger' as const,
+                onSelect: () => {
+                  ui.trash([node]);
+                  void navigate(barRow ?? routes.cloudPages(workspace.id), { replace: true });
+                  // Gone from where one lands: said, with the way back.
+                  ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
+                    label: 'Rückgängig',
+                    run: () => ui.restore([node]),
+                  });
+                },
+              },
+            ]
+          : []),
+      ]
+    : [];
   const actions = (
     <div className="flex items-center gap-3">
       {aside}
@@ -142,6 +171,7 @@ export function PageScreen({
           Bearbeiten
         </Button>
       )}
+      {menu.length > 0 && <Menu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
     </div>
   );
 

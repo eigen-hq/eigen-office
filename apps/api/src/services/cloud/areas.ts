@@ -62,7 +62,8 @@ export async function toAreaDtos(
     deps.db
       .select({
         areaId: cloudNodes.areaId,
-        files: sql<number>`count(*) filter (where ${cloudNodes.kind} = 'file')::int`,
+        // Its files – pages and what is drawn on them are not (`cloud_nodes.app`); their bytes count.
+        files: sql<number>`count(*) filter (where ${cloudNodes.kind} = 'file' and ${cloudNodes.app} is null)::int`,
         bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
         activeAt: max(cloudNodes.updatedAt),
       })

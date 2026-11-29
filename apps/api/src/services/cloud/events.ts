@@ -195,6 +195,8 @@ export async function listActivity(
         eq(cloudEvents.workspaceId, workspaceId),
         scope,
         query.node ? undefined : stillSeen,
+        // Pages and what is drawn on them are no files: their making and saving is not told here.
+        query.node ? undefined : or(isNull(cloudEvents.nodeId), isNull(cloudNodes.app)),
         query.before ? lt(cloudEvents.createdAt, new Date(query.before)) : undefined,
       ),
     )
