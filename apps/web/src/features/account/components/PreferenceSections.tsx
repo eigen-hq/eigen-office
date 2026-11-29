@@ -10,6 +10,7 @@ import {
   type PlacedApp,
 } from '@/features/cloud';
 import { loadStoredBoxMode, storeBoxMode } from '@/lib/preferences/box-mode';
+import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import {
   loadWorkPreferences,
   storeWorkPreferences,
@@ -77,7 +78,7 @@ export function ViewDefaultChoice() {
     writeString(VIEW_DEFAULT_KEY, next);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
       <span className="text-sm text-fg">
         Liste oder Kacheln
         <span className="block text-xs text-fg-subtle">
@@ -88,6 +89,39 @@ export function ViewDefaultChoice() {
       <SegmentedControl
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
+        value={choice}
+        onChange={pick}
+      />
+    </div>
+  );
+}
+
+const PAGE_ALIGN_SEGMENTS = [
+  { value: 'left', label: 'Linksbündig' },
+  { value: 'center', label: 'Zentriert' },
+] as const satisfies readonly { value: PageAlign; label: string }[];
+
+/**
+ * Where a page stands in a window wider than it (`usePageScale`), in this browser: left under its
+ * title with the room at the right, or in the middle. Never larger than its own size either way.
+ */
+export function PageAlignChoice() {
+  const [choice, setChoice] = useState(readPageAlign);
+  const pick = (next: PageAlign) => {
+    setChoice(next);
+    storePageAlign(next);
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+      <span className="text-sm text-fg">
+        Seiten im breiten Fenster
+        <span className="block text-xs text-fg-subtle">
+          In ihrer eigenen Größe, links mit Platz daneben oder in der Mitte – in diesem Browser
+        </span>
+      </span>
+      <SegmentedControl
+        label="Seiten im breiten Fenster"
+        segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
         onChange={pick}
       />

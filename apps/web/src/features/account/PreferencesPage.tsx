@@ -9,6 +9,7 @@ import { CallVoiceSection } from './components/CallVoiceSection';
 import {
   AppsSection,
   ColorPicker,
+  PageAlignChoice,
   ViewDefaultChoice,
   WorkSection,
 } from './components/PreferenceSections';
@@ -57,6 +58,7 @@ export function Component() {
             <ColorPicker color={user.color} onNotify={showToast} />
           </div>
           <ViewDefaultChoice />
+          <PageAlignChoice />
         </div>
       </Section>
       <CompanionPreferences onNotify={showToast} />
