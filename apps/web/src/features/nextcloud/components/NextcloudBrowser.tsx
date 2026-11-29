@@ -161,7 +161,6 @@ function FileList({ connection, onPick }: { connection: NextcloudConnection; onP
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           label="Ansicht"
-          size="sm"
           segments={[
             { value: 'files', label: 'Dateien', icon: 'folder' },
             { value: 'shared', label: 'Mit mir geteilt', icon: 'personAdd' },

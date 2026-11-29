@@ -80,7 +80,6 @@ export function FlowControls({ elements }: { elements: readonly EditableElement[
           }}
           label="Wie die Elemente der Gruppe stehen"
           size="sm"
-          track="soft"
           iconOnly
         />
       </Line>
@@ -138,7 +137,6 @@ export function FlowControls({ elements }: { elements: readonly EditableElement[
               onChange={(align) => align !== flow.align && set({ ...flow, align })}
               label="Wie die Elemente quer zum Fluss stehen"
               size="sm"
-              track="soft"
               iconOnly
             />
           </Line>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { GlassPanel, IconButton, SegmentedControl, Select, Toolbar } from '@/ui';
+import { SegmentedControl, Select } from '@/ui';
 import {
   CLOUD_SORTS,
   SORT_LABELS,
@@ -20,9 +20,9 @@ const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[val
 /**
  * Over a list: what kind of files, in which order, as rows or tiles; `lead` stands first, the
  * page's search (`ViewSearch`) right before the sort – as Post's and the presentations'.
- * The parts are Slider's (`ViewToolbar` over the presentations): the filter in a glass pill with
- * icons, the same sort select, tiles and list as two icon buttons – and columns where the list
- * is a place with folders to step into.
+ * The parts are Slider's (`ViewToolbar` over the presentations): the filter as a
+ * `SegmentedControl` with icons, the same sort select, tiles and list as one of icons only – and
+ * columns where the list is a place with folders to step into.
  *
  * One row as long as it fits: too narrow, the filter drops its labels (icons stay), then the
  * search narrows (352 → 200px), only then anything wraps – as `ViewToolbar` does, measured on
@@ -120,15 +120,13 @@ export function ListToolbar({
       {filter && onFilterChange && (
         <>
           {/* Even its icons too wide (a narrow phone): it scrolls sideways. */}
-          <GlassPanel className="max-w-full overflow-x-auto p-1 [scrollbar-width:none]">
-            <SegmentedControl
-              label="Nach Art filtern"
-              segments={segments}
-              value={filter}
-              onChange={onFilterChange}
-              iconOnly={iconOnly}
-            />
-          </GlassPanel>
+          <SegmentedControl
+            label="Nach Art filtern"
+            segments={segments}
+            value={filter}
+            onChange={onFilterChange}
+            iconOnly={iconOnly}
+          />
           {/* The filter with its labels, unseen: how wide it would be. */}
           <div
             ref={measureRef}
@@ -136,9 +134,7 @@ export function ListToolbar({
             inert
             className="pointer-events-none invisible absolute top-0 left-0 flex h-0 w-max overflow-hidden"
           >
-            <GlassPanel className="p-1">
-              <SegmentedControl label="" segments={segments} value={filter} onChange={() => {}} />
-            </GlassPanel>
+            <SegmentedControl label="" segments={segments} value={filter} onChange={() => {}} />
           </div>
           {/* And with its icons only. */}
           <div
@@ -147,15 +143,13 @@ export function ListToolbar({
             inert
             className="pointer-events-none invisible absolute top-0 left-0 flex h-0 w-max overflow-hidden"
           >
-            <GlassPanel className="p-1">
-              <SegmentedControl
-                label=""
-                segments={segments}
-                value={filter}
-                onChange={() => {}}
-                iconOnly
-              />
-            </GlassPanel>
+            <SegmentedControl
+              label=""
+              segments={segments}
+              value={filter}
+              onChange={() => {}}
+              iconOnly
+            />
           </div>
         </>
       )}
@@ -179,34 +173,25 @@ export function ListToolbar({
           />
         )}
         {view && (
-          <Toolbar role="group" label="Ansicht">
-            <IconButton
-              icon="gridView"
-              label="Kachelansicht"
-              size="sm"
-              iconSize={18}
-              active={view === 'tiles'}
-              onClick={() => onViewChange('tiles')}
-            />
-            <IconButton
-              icon="viewList"
-              label="Listenansicht"
-              size="sm"
-              iconSize={18}
-              active={view === 'list' || (view === 'columns' && !columns)}
-              onClick={() => onViewChange('list')}
-            />
-            {columns && (
-              <IconButton
-                icon="viewColumn"
-                label="Spaltenansicht"
-                size="sm"
-                iconSize={18}
-                active={view === 'columns'}
-                onClick={() => onViewChange('columns')}
-              />
-            )}
-          </Toolbar>
+          <SegmentedControl<CloudView>
+            label="Ansicht"
+            iconOnly
+            value={view === 'columns' && !columns ? 'list' : view}
+            onChange={onViewChange}
+            segments={[
+              { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+              { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+              ...(columns
+                ? [
+                    {
+                      value: 'columns' as const,
+                      label: 'Spaltenansicht',
+                      icon: 'viewColumn' as const,
+                    },
+                  ]
+                : []),
+            ]}
+          />
         )}
       </div>
     </div>

@@ -5,7 +5,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
-import { Avatar, cn, Icon, IconButton, Toolbar, Tooltip } from '@/ui';
+import { Avatar, cn, Icon, SegmentedControl, Tooltip } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
 import { AgentFace } from './AgentFace';
@@ -277,24 +277,17 @@ export function AgentViewToggle({
   onChange: (view: AgentView) => void;
 }) {
   return (
-    <Toolbar role="group" label="Ansicht" className="ml-auto shrink-0">
-      <IconButton
-        icon="gridView"
-        label="Kachelansicht"
-        size="sm"
-        iconSize={18}
-        active={view === 'tiles'}
-        onClick={() => onChange('tiles')}
-      />
-      <IconButton
-        icon="viewList"
-        label="Listenansicht"
-        size="sm"
-        iconSize={18}
-        active={view === 'list'}
-        onClick={() => onChange('list')}
-      />
-    </Toolbar>
+    <SegmentedControl<AgentView>
+      label="Ansicht"
+      iconOnly
+      value={view}
+      onChange={onChange}
+      segments={[
+        { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+        { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+      ]}
+      className="ml-auto shrink-0"
+    />
   );
 }
 

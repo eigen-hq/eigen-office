@@ -108,8 +108,6 @@ export function GrowthChart({
         aside={
           <SegmentedControl
             label="Was zeigen"
-            size="sm"
-            track="soft"
             segments={METRICS}
             value={metric}
             onChange={(next) => {

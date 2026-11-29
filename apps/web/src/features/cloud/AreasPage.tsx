@@ -8,7 +8,6 @@ import {
   Badge,
   Button,
   cn,
-  GlassPanel,
   Icon,
   Menu,
   SegmentedControl,
@@ -275,14 +274,12 @@ export function Component() {
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <GlassPanel className="p-1">
-                  <SegmentedControl
-                    label="Ansicht"
-                    segments={VIEWS}
-                    value={view}
-                    onChange={setView}
-                  />
-                </GlassPanel>
+                <SegmentedControl
+                  label="Ansicht"
+                  segments={VIEWS}
+                  value={view}
+                  onChange={setView}
+                />
                 {view === 'people' && (
                   <div className="ml-auto flex items-center gap-3">
                     {words !== '' && (

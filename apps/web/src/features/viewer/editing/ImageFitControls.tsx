@@ -127,7 +127,6 @@ function PictureFitChoice({
           }}
           label="Wie das Bild den Rahmen füllt"
           size="sm"
-          track="soft"
         />
       </Line>
       <div className="flex items-center gap-2">

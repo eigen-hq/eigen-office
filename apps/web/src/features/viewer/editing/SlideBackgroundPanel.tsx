@@ -176,7 +176,6 @@ function SlideBackgroundPanelView({ pageId, slideId }: { pageId: string; slideId
           label="Art des Hintergrunds"
           mode="tabs"
           size="sm"
-          track="soft"
           fill
         />
 

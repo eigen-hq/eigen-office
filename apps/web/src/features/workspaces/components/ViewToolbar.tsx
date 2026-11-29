@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { GlassPanel, IconButton, Toolbar } from '@/ui';
+import { SegmentedControl } from '@/ui';
 
 export type CollectionView = 'grid' | 'list';
 
 interface ViewToolbarProps {
-  /** The filter (a `SegmentedControl`, `iconOnly` when asked), set in a glass pill. */
+  /** The filter: a `SegmentedControl` (its own pill), `iconOnly` when asked. */
   filter: (iconOnly: boolean) => ReactNode;
   /** Right next to the filter – "Neue Präsentation", "Neues Asset"; only its icon when asked. */
   action?: ((iconOnly: boolean) => ReactNode) | undefined;
@@ -103,9 +103,9 @@ export function ViewToolbar({
   return (
     <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <GlassPanel className="p-1" data-view-part="filter">
+        <div className="flex max-w-full min-w-0" data-view-part="filter">
           {filter(labels >= 1)}
-        </GlassPanel>
+        </div>
         {action && (
           <div className="flex" data-view-part="action">
             {action(labels >= 2)}
@@ -122,26 +122,17 @@ export function ViewToolbar({
           {search}
         </div>
         <div data-view-part="sort">{sort}</div>
-        <Toolbar role="group" label="Ansicht" data-view-part="view">
-          <IconButton
-            icon="gridView"
-            label="Kachelansicht"
-            size="sm"
-            iconSize={18}
-            active={!listOnly && view === 'grid'}
-            disabled={listOnly}
-            onClick={() => onViewChange('grid')}
-          />
-          <IconButton
-            icon="viewList"
-            label="Listenansicht"
-            size="sm"
-            iconSize={18}
-            active={listOnly || view === 'list'}
-            disabled={listOnly}
-            onClick={() => onViewChange('list')}
-          />
-        </Toolbar>
+        <SegmentedControl<CollectionView>
+          label="Ansicht"
+          iconOnly
+          value={listOnly ? 'list' : view}
+          onChange={onViewChange}
+          segments={[
+            { value: 'grid', label: 'Kachelansicht', icon: 'gridView', disabled: listOnly },
+            { value: 'list', label: 'Listenansicht', icon: 'viewList', disabled: listOnly },
+          ]}
+          data-view-part="view"
+        />
       </div>
       {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
       <div
@@ -150,12 +141,12 @@ export function ViewToolbar({
         inert
         className="pointer-events-none invisible absolute top-0 left-0 flex h-0 w-max overflow-hidden"
       >
-        <GlassPanel className="w-max shrink-0 p-1" data-measure="filter">
+        <div className="w-max shrink-0" data-measure="filter">
           {filter(false)}
-        </GlassPanel>
-        <GlassPanel className="w-max shrink-0 p-1" data-measure="filter-icons">
+        </div>
+        <div className="w-max shrink-0" data-measure="filter-icons">
           {filter(true)}
-        </GlassPanel>
+        </div>
         {action && (
           <>
             <div className="flex w-max shrink-0" data-measure="action">

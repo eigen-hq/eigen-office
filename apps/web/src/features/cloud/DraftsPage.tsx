@@ -8,7 +8,7 @@ import {
   type DraftKind,
 } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { GlassPanel, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { CloudPage } from './components/CloudPage';
 import { ListToolbar } from './components/ListToolbar';
 
@@ -37,14 +37,13 @@ export function Component() {
         all.length > 0 && (
           <ListToolbar
             lead={
-              <GlassPanel className="shrink-0 p-1">
-                <SegmentedControl
-                  label="Nach Art filtern"
-                  segments={segments}
-                  value={kind}
-                  onChange={setKind}
-                />
-              </GlassPanel>
+              <SegmentedControl
+                label="Nach Art filtern"
+                segments={segments}
+                value={kind}
+                onChange={setKind}
+                className="shrink-0"
+              />
             }
             search={<ViewSearch label="Entwürfe durchsuchen" value={query} onChange={setQuery} />}
             view={view}

@@ -22,7 +22,6 @@ export function MediaTabs({
       label="Kommentarart"
       mode="tabs"
       size="sm"
-      track="soft"
       // Full width: flush with the field and the footer below.
       fill
       value={value}

@@ -38,8 +38,6 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
           </span>
           <SegmentedControl
             label="Seitenleiste"
-            size="sm"
-            track="soft"
             segments={SIDEBAR_SEGMENTS}
             value={sidebar}
             onChange={setSidebar}

@@ -87,8 +87,6 @@ export function ViewDefaultChoice() {
       </span>
       <SegmentedControl
         label="Liste oder Kacheln"
-        size="sm"
-        track="soft"
         segments={VIEW_DEFAULT_SEGMENTS}
         value={choice}
         onChange={pick}
@@ -171,8 +169,6 @@ export function AppsSection() {
               {placed.installed && (
                 <SegmentedControl<AppWhere>
                   label={`${what} öffnen`}
-                  size="sm"
-                  track="soft"
                   segments={[
                     { value: 'tab', label: 'In Cloud' },
                     { value: 'own', label: `In ${name}` },
@@ -281,8 +277,6 @@ export function WorkSection() {
           </span>
           <SegmentedControl<StatusFilter>
             label="Kommentare beim Öffnen"
-            size="sm"
-            track="soft"
             value={preferences.statusFilter}
             onChange={(statusFilter) => update({ statusFilter })}
             segments={[

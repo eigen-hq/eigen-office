@@ -37,8 +37,6 @@ export function CompanionPreferences({ onNotify }: { onNotify: ShowToast }) {
         </span>
         <SegmentedControl
           label="Begleiter öffnen"
-          size="sm"
-          track="soft"
           segments={SEGMENTS}
           value={mode}
           onChange={(value) =>

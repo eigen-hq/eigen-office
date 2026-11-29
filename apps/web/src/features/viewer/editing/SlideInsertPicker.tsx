@@ -168,7 +168,6 @@ export function SlideInsertPicker({
           label="Vorlagen aus"
           mode="tabs"
           size="sm"
-          track="soft"
           className="mx-auto"
         />
         <IconButton icon="close" label="Schließen" size="sm" onClick={onClose} />

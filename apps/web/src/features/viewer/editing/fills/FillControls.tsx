@@ -412,8 +412,7 @@ function LayerEditor({
         value={layer.type}
         onChange={becomes}
         label="Art der Ebene"
-        size="xs"
-        track="soft"
+        size="sm"
         fill
       />
       {/* The picker right here: one click on a shade or a swatch changes the colour – no dot
@@ -449,8 +448,7 @@ function LayerEditor({
               value={layer.fit}
               onChange={(fit) => onChange({ ...layer, fit })}
               label="Wie das Bild füllt"
-              size="xs"
-              track="soft"
+              size="sm"
               fill
             />
           )}

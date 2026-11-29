@@ -24,7 +24,6 @@ import {
   Badge,
   Button,
   ConfirmDialog,
-  GlassPanel,
   Icon,
   Notice,
   type IconName,
@@ -330,20 +329,19 @@ export function SetupForm({
 
   return (
     <div className="flex flex-col gap-8">
-      <GlassPanel className="scrollbar-none flex max-w-full min-w-0 items-center self-start overflow-x-auto p-1">
-        <SegmentedControl<SetupTab>
-          label="Einstellungen, Integrationen oder Umgebungsvariablen"
-          mode="tabs"
-          value={tab}
-          onChange={onTabChange}
-          segments={[
-            { value: 'settings', label: 'Einstellungen', icon: 'settings' },
-            { value: 'integrations', label: 'Integrationen', icon: 'link' },
-            // The address always comes from there.
-            { value: 'env', label: 'Umgebungsvariablen', icon: 'lock', count: envKeys.length + 1 },
-          ]}
-        />
-      </GlassPanel>
+      <SegmentedControl<SetupTab>
+        label="Einstellungen, Integrationen oder Umgebungsvariablen"
+        mode="tabs"
+        value={tab}
+        onChange={onTabChange}
+        segments={[
+          { value: 'settings', label: 'Einstellungen', icon: 'settings' },
+          { value: 'integrations', label: 'Integrationen', icon: 'link' },
+          // The address always comes from there.
+          { value: 'env', label: 'Umgebungsvariablen', icon: 'lock', count: envKeys.length + 1 },
+        ]}
+        className="self-start"
+      />
       {tab === 'env' ? (
         <EnvTab settings={settings} />
       ) : tab === 'integrations' ? (

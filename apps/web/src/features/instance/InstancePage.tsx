@@ -18,7 +18,6 @@ import {
   ButtonLink,
   cn,
   ErrorText,
-  GlassPanel,
   LoadingState,
   Notice,
   SegmentedControl,
@@ -126,14 +125,13 @@ export function Component() {
             segments={APP_SCOPES}
           />
           {/* The window's width scopes everything created over time; one row, above the charts. */}
-          <GlassPanel className="self-start p-1">
-            <SegmentedControl
-              label="Zeitraum"
-              segments={INTERVAL_SEGMENTS}
-              value={view.interval}
-              onChange={view.chooseInterval}
-            />
-          </GlassPanel>
+          <SegmentedControl
+            label="Zeitraum"
+            segments={INTERVAL_SEGMENTS}
+            value={view.interval}
+            onChange={view.chooseInterval}
+            className="self-start"
+          />
           {error ? (
             <ErrorText role="alert">{error.message}</ErrorText>
           ) : !data || !timeline.data ? (

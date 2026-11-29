@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, Button, cn, Dialog, Icon, IconButton, SegmentedControl, Toolbar } from '@/ui';
+import { Badge, Button, cn, Dialog, Icon, IconButton, SegmentedControl } from '@/ui';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
@@ -82,8 +82,6 @@ function DeskFileDialog({
       {original !== null && (
         <SegmentedControl
           label="Fassung"
-          size="sm"
-          track="soft"
           segments={SIDES}
           value={side}
           onChange={setSide}
@@ -369,24 +367,16 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
           </Button>
         )}
         {!empty && (
-          <Toolbar role="group" label="Ansicht">
-            <IconButton
-              icon="gridView"
-              label="Kachelansicht"
-              size="sm"
-              iconSize={18}
-              active={view === 'tiles'}
-              onClick={() => setView('tiles')}
-            />
-            <IconButton
-              icon="viewList"
-              label="Listenansicht"
-              size="sm"
-              iconSize={18}
-              active={view === 'list'}
-              onClick={() => setView('list')}
-            />
-          </Toolbar>
+          <SegmentedControl
+            label="Ansicht"
+            iconOnly
+            value={view}
+            onChange={setView}
+            segments={[
+              { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+              { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+            ]}
+          />
         )}
       </div>
       {empty ? (

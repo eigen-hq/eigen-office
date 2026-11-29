@@ -230,8 +230,6 @@ function ApiFields({
       <div className="-mx-1 overflow-x-auto p-1">
         <SegmentedControl
           label="Anmeldung"
-          size="sm"
-          track="soft"
           value={api.auth}
           onChange={(auth) => set({ auth })}
           segments={API_AUTHS.map((each) => ({ value: each, label: API_AUTH_LABELS[each] }))}

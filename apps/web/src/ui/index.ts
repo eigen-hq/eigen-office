@@ -81,13 +81,7 @@ export { PageStrip } from './PageStrip';
 export { ProgressBar } from './ProgressBar';
 export { Section, type SectionProps } from './Section';
 export { Subsection, type SubsectionProps } from './Subsection';
-export {
-  FilterChip,
-  SegmentedControl,
-  type Segment,
-  type SegmentSize,
-  type SegmentTone,
-} from './SegmentedControl';
+export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
 export { SelectionBar } from './SelectionBar';
 export { SelectedMark, SelectionBox } from './SelectionMarks';
 export {

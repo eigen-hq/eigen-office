@@ -1,4 +1,4 @@
-import { GlassPanel, SegmentedControl, type IconName } from '@/ui';
+import { SegmentedControl, type IconName } from '@/ui';
 
 /**
  * The button group at the top of the pages that speak for every app (settings, usage, the
@@ -16,14 +16,13 @@ export function AppTabs<T extends string>({
   segments: readonly { value: T; label: string; icon?: IconName }[];
 }) {
   return (
-    <GlassPanel className="flex items-center self-start p-1">
-      <SegmentedControl<T>
-        label={label}
-        mode="tabs"
-        value={value}
-        onChange={onChange}
-        segments={segments}
-      />
-    </GlassPanel>
+    <SegmentedControl<T>
+      label={label}
+      mode="tabs"
+      value={value}
+      onChange={onChange}
+      segments={segments}
+      className="self-start"
+    />
   );
 }

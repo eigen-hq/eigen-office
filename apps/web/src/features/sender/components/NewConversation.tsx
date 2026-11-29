@@ -143,7 +143,6 @@ export function NewConversation({ kind, inCloud = false }: { kind: NewKind; inCl
         <h1 className={cn(PAGE_TITLE, 'mr-3 shrink-0')}>Neu</h1>
         <SegmentedControl
           label="Was neu"
-          track="soft"
           value={picked}
           onChange={pick}
           segments={kinds.map((each) => ({ value: each, ...KIND_WORDS[each] }))}

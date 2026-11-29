@@ -36,8 +36,6 @@ export function CalendarPreferences({ onNotify }: { onNotify: ShowToast }) {
         </span>
         <SegmentedControl
           label="Meetings vorher zeigen"
-          size="sm"
-          track="soft"
           segments={SEGMENTS}
           value={minutes === null ? OFF : String(minutes)}
           onChange={(value) =>

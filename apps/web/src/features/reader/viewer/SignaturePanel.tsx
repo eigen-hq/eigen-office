@@ -220,7 +220,6 @@ function Maker({
       <SegmentedControl
         label="Wie unterschreiben"
         size="sm"
-        track="soft"
         fill
         value={way}
         onChange={setWay}

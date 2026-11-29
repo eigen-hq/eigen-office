@@ -195,8 +195,6 @@ function RuleGrid({
         <Labeled caption="Von der Instanz">
           <SegmentedControl
             label="Key von der Instanz"
-            size="sm"
-            track="soft"
             value={inherits ? 'yes' : 'no'}
             segments={[
               { value: 'yes', label: 'Ja', disabled },
@@ -213,8 +211,6 @@ function RuleGrid({
         <Labeled caption="Eigene ergänzen">
           <SegmentedControl
             label="Eigene Keys ergänzen"
-            size="sm"
-            track="soft"
             value={rule.ownKeys ? 'yes' : 'no'}
             segments={[
               { value: 'yes', label: 'Ja', disabled },
@@ -237,8 +233,6 @@ function RuleGrid({
               <>
                 <SegmentedControl
                   label="Modell des Instanz-Keys"
-                  size="sm"
-                  track="soft"
                   value={rule.inherit === 'key' ? 'key' : 'all'}
                   segments={[
                     { value: 'all', label: 'Von der Instanz', disabled },

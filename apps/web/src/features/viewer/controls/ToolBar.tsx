@@ -118,6 +118,7 @@ function ToolButtons() {
           <SegmentedControl
             label="Modus (R Besprechen, E Bearbeiten)"
             segments={MODES}
+            bare
             iconOnly
             value={mode}
             onChange={(next) => editing.setActive(next === 'edit')}

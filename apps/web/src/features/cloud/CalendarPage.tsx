@@ -313,20 +313,19 @@ export function Component() {
             {/* On a phone the views take a line of their own (scrolling sideways where even that
                 is too narrow), the title and the paging the next. */}
             <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
-              <GlassPanel className="shrink-0 p-1 max-sm:max-w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
-                <SegmentedControl
-                  label="Ansicht"
-                  value={view}
-                  onChange={(next) => navigate(next, anchor)}
-                  segments={CALENDAR_VIEWS.map((each) => ({
-                    value: each,
-                    label: VIEW_LABELS[each],
-                    title: `${VIEW_LABELS[each]} (${Object.keys(VIEW_KEYS)
-                      .find((key) => VIEW_KEYS[key] === each)!
-                      .toUpperCase()})`,
-                  }))}
-                />
-              </GlassPanel>
+              <SegmentedControl
+                label="Ansicht"
+                value={view}
+                onChange={(next) => navigate(next, anchor)}
+                segments={CALENDAR_VIEWS.map((each) => ({
+                  value: each,
+                  label: VIEW_LABELS[each],
+                  title: `${VIEW_LABELS[each]} (${Object.keys(VIEW_KEYS)
+                    .find((key) => VIEW_KEYS[key] === each)!
+                    .toUpperCase()})`,
+                }))}
+                className="shrink-0"
+              />
             </div>
             {/* Word by word: zoomed, a word both titles have moves to its place, the others fade
                 (`zoom.ts`). */}

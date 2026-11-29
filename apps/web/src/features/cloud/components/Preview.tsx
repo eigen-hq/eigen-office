@@ -269,8 +269,6 @@ export function Preview() {
           <SegmentedControl
             label="Zur Datei"
             mode="tabs"
-            size="sm"
-            track="soft"
             segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
             value={shownTab}
             onChange={setTab}

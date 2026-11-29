@@ -181,8 +181,7 @@ export function EffectControls({
               value={opened}
               onChange={(kind) => become(opened, kind)}
               label="Art des Effekts"
-              size="xs"
-              track="soft"
+              size="sm"
               fill
             />
           )}

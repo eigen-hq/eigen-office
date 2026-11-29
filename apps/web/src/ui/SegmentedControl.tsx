@@ -17,9 +17,12 @@ export interface Segment<T extends string> {
   title?: string;
 }
 
-/** xs 20px (segments inside a badge) | sm 28px (composer tabs) | md 32px (filter pills). */
-export type SegmentSize = 'xs' | 'sm' | 'md';
-export type SegmentTone = 'neutral' | 'warning';
+/**
+ * md (default): 32px segments in a 40px pill – pages, settings, dialogs, beside the other 40px
+ * controls. sm: 28px segments in a 36px pill – only in dense floating panels (the editors' format
+ * panels, a menu, the side bar). `xs` is pages' eraser row, bare as before, until it moves to sm.
+ */
+export type SegmentSize = 'sm' | 'md' | 'xs';
 
 interface SegmentedControlProps<T extends string> {
   segments: readonly Segment<T>[];
@@ -28,9 +31,11 @@ interface SegmentedControlProps<T extends string> {
   /** Accessible name of the group, e.g. "Kommentare filtern". */
   label: string;
   size?: SegmentSize;
-  tone?: SegmentTone;
-  /** `soft`: segments sit in a tinted, padded track. `none`: bare (inside a glass pill). */
-  track?: 'none' | 'soft';
+  /**
+   * It already stands in a pill that holds more (a `Toolbar`, the mail's folder pill with
+   * „Weitere“, a floating bar): that pill is its own, so it draws none. Never for a look of its own.
+   */
+  bare?: boolean;
   /**
    * `radio` (default): a radio group of filter chips. `tabs`: a tab list. Both have roving focus
    * (one Tab stop; arrow keys, Home/End select and focus the next segment, disabled ones are
@@ -42,18 +47,20 @@ interface SegmentedControlProps<T extends string> {
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
   iconOnly?: boolean;
   className?: string;
+  /** Hooks for styles and other code (`data-panel-tabs`, `data-view-part`). */
+  [data: `data-${string}`]: string | undefined;
 }
 
-/** Track padding/radius per size, concentric with the segment radius (docs §5). */
-const trackClasses: Record<SegmentSize, string> = {
-  xs: 'gap-0.5 rounded-badge p-0.5',
-  sm: 'gap-1 rounded-control p-1',
-  md: 'gap-1 rounded-panel p-1',
-};
-
-const trackTone: Record<SegmentTone, string> = {
-  neutral: 'bg-surface-1',
-  warning: 'bg-warning/10',
+/**
+ * The one pill every row of choices sits in (`GlassPanel` + `p-1`), concentric with its
+ * segments (docs §5): md 12 + 4 = 16, sm 8 + 4 = 12. Too narrow for its choices (a phone), it
+ * stays one line and scrolls sideways.
+ */
+const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
+const pillClasses: Record<SegmentSize, string> = {
+  xs: '',
+  sm: cn(PILL, 'rounded-control'),
+  md: cn(PILL, 'rounded-panel'),
 };
 
 /**
@@ -66,14 +73,15 @@ export function SegmentedControl<T extends string>({
   onChange,
   label,
   size = 'md',
-  tone = 'neutral',
-  track = 'none',
+  bare = false,
   mode = 'radio',
   fill = false,
   iconOnly = false,
   className,
+  ...data
 }: SegmentedControlProps<T>) {
   const tabs = mode === 'tabs';
+  const plain = bare || size === 'xs';
   const enabled = segments.filter((segment) => !segment.disabled);
   // Roving focus: the selected segment takes Tab; the first enabled one if none is selected.
   const focusable = enabled.some((segment) => segment.value === value) ? value : enabled[0]?.value;
@@ -114,13 +122,11 @@ export function SegmentedControl<T extends string>({
       role={tabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
+      {...data}
       className={cn(
         'flex items-center',
-        // Too narrow for its choices (a phone), the soft track takes a second line.
-        track === 'soft'
-          ? cn(!fill && 'w-fit', 'max-w-full flex-wrap', trackClasses[size], trackTone[tone])
-          : 'gap-1',
-        fill && 'w-full',
+        plain ? 'gap-1' : pillClasses[size],
+        fill ? 'w-full' : !plain && 'w-fit',
         className,
       )}
     >
@@ -135,7 +141,6 @@ export function SegmentedControl<T extends string>({
           disabled={segment.disabled}
           title={segment.title}
           size={size}
-          tone={tone}
           onClick={() => onChange(segment.value)}
           role={tabs ? 'tab' : 'radio'}
           tabIndex={segment.value === focusable ? 0 : -1}
@@ -161,7 +166,6 @@ interface FilterChipProps {
   /** `tab`: `aria-selected`, and disabled via `aria-disabled` (stays hoverable for its title). */
   role?: 'radio' | 'checkbox' | 'tab';
   size?: SegmentSize | undefined;
-  tone?: SegmentTone | undefined;
   tabIndex?: number | undefined;
   /** Identifies the chip for roving focus (`data-segment`). */
   value?: string | undefined;
@@ -171,29 +175,19 @@ interface FilterChipProps {
   iconOnly?: boolean | undefined;
 }
 
+/** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
   xs: 'h-5 gap-1 rounded-thumb px-1.5 text-caption font-medium',
-  sm: 'h-7 gap-1.5 rounded-chip pr-3 pl-2.5 text-xs font-medium',
+  sm: 'h-7 gap-1.5 rounded-chip px-2.5 text-body',
   md: 'h-8 gap-1.5 rounded-control px-2.5 text-body',
 };
 
 const ICON_PX: Record<SegmentSize, number> = { xs: 14, sm: 16, md: 18 };
 
-const toneClasses: Record<SegmentTone, { selected: string; idle: string }> = {
-  neutral: {
-    selected: 'bg-selected text-fg',
-    idle: 'text-fg-muted hover:bg-hover hover:text-fg',
-  },
-  warning: {
-    selected: 'bg-warning text-on-primary',
-    idle: 'text-warning hover:bg-warning/15',
-  },
-};
-
 /**
  * Filter chip with optional icon and count. Same states as the tool bar's `IconButton`:
- * selected is backed (`bg-selected`), the others stay bare until hover. Sits in a glass pill or a
- * `SegmentedControl` track.
+ * selected is backed (`bg-selected`) and medium, the others stay bare until hover. Sits in a
+ * `SegmentedControl`'s pill, or – as a toggle (`role="checkbox"`) – in a `GlassPanel` `p-1`.
  */
 export function FilterChip({
   selected,
@@ -206,14 +200,12 @@ export function FilterChip({
   children,
   role = 'checkbox',
   size = 'md',
-  tone = 'neutral',
   tabIndex,
   value,
   fill = false,
   iconOnly = false,
 }: FilterChipProps) {
   const tab = role === 'tab';
-  const states = toneClasses[tone];
   return (
     <button
       type="button"
@@ -236,24 +228,21 @@ export function FilterChip({
         disabled
           ? 'cursor-not-allowed text-fg-muted opacity-40'
           : selected
-            ? cn(states.selected, size === 'md' && 'font-medium')
-            : states.idle,
+            ? 'bg-selected font-medium text-fg'
+            : 'text-fg-muted hover:bg-hover hover:text-fg',
       )}
     >
       {lead ?? (icon && <Icon name={icon} size={ICON_PX[size]} />)}
-      {!iconOnly &&
-        (size === 'md' ? (
-          // The selected md chip is font-medium: an invisible medium copy holds that width, so
-          // selecting a segment never resizes it (or shifts its neighbours).
-          <span className="inline-grid">
-            <span className="col-start-1 row-start-1">{children}</span>
-            <span aria-hidden className="invisible col-start-1 row-start-1 font-medium">
-              {children}
-            </span>
+      {!iconOnly && (
+        // The selected chip is font-medium: an invisible medium copy holds that width, so
+        // selecting a segment never resizes it (or shifts its neighbours).
+        <span className="inline-grid">
+          <span className="col-start-1 row-start-1">{children}</span>
+          <span aria-hidden className="invisible col-start-1 row-start-1 font-medium">
+            {children}
           </span>
-        ) : (
-          children
-        ))}
+        </span>
+      )}
       {count !== undefined && (
         <span className={cn('text-xs font-medium', selected ? 'text-fg-muted' : 'text-fg-subtle')}>
           {count}

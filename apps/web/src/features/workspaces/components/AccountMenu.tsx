@@ -255,7 +255,6 @@ export function AccountMenu() {
                 value={theme}
                 onChange={setTheme}
                 size="sm"
-                track="soft"
                 fill
               />
             </div>

@@ -221,6 +221,7 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
     <GlassPanel data-mail-folders className="flex w-fit max-w-full shrink-0 items-center gap-1 p-1">
       <SegmentedControl
         label="Ordner"
+        bare
         value={folder}
         onChange={setFolder}
         segments={[

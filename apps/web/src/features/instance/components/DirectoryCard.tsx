@@ -41,8 +41,6 @@ export function DirectoryCard({
         <SegmentedControl
           label="Verzeichnis"
           mode="tabs"
-          size="sm"
-          track="soft"
           segments={TABS}
           value={tab}
           onChange={setTab}

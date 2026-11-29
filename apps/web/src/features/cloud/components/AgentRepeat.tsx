@@ -97,8 +97,6 @@ export function AgentRepeat({
           </div>
           <SegmentedControl
             label="Rhythmus"
-            size="sm"
-            track="soft"
             segments={RHYTHMS}
             value={every}
             onChange={setEvery}

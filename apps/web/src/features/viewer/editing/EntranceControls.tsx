@@ -77,7 +77,6 @@ export function EntranceControls({ element }: { element: EditableElement }) {
             }
             label="Wann es erscheint"
             size="sm"
-            track="soft"
           />
         </Line>
       )}
@@ -89,7 +88,6 @@ export function EntranceControls({ element }: { element: EditableElement }) {
             onChange={(from) => set({ effect: 'fly', start, from })}
             label="Woher es hereinfliegt"
             size="sm"
-            track="soft"
           />
         </Line>
       )}

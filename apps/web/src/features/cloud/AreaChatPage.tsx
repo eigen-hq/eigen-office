@@ -1,7 +1,7 @@
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { Conversation, useSenderOrNull } from '@/features/sender';
-import { GlassPanel, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
@@ -43,23 +43,21 @@ export function Component() {
       }
       toolbar={
         channels && open && channels.length > 1 ? (
-          <GlassPanel className="p-1">
-            <SegmentedControl
-              label="Kanäle"
-              value={open.id}
-              onChange={(id) =>
-                void navigate(
-                  routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
-                )
-              }
-              segments={channels.map((channel, index) => ({
-                value: channel.id,
-                label: index === 0 ? 'Allgemein' : channel.name,
-                icon: 'chatBubble',
-                count: channel.unread || undefined,
-              }))}
-            />
-          </GlassPanel>
+          <SegmentedControl
+            label="Kanäle"
+            value={open.id}
+            onChange={(id) =>
+              void navigate(
+                routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
+              )
+            }
+            segments={channels.map((channel, index) => ({
+              value: channel.id,
+              label: index === 0 ? 'Allgemein' : channel.name,
+              icon: 'chatBubble',
+              count: channel.unread || undefined,
+            }))}
+          />
         ) : undefined
       }
       nodes={[]}

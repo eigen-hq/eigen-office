@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ViewSearch } from '@/features/workspaces';
-import { GlassPanel, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { AcrossPage } from './components/AcrossPage';
 
 const TABS = [
@@ -20,15 +20,14 @@ export function Component() {
       query={query}
       search={<ViewSearch label="Geteiltes durchsuchen" value={query} onChange={setQuery} />}
       lead={
-        <GlassPanel className="shrink-0 p-1">
-          <SegmentedControl
-            label="Welche Freigaben"
-            mode="tabs"
-            segments={TABS}
-            value={tab}
-            onChange={setTab}
-          />
-        </GlassPanel>
+        <SegmentedControl
+          label="Welche Freigaben"
+          mode="tabs"
+          segments={TABS}
+          value={tab}
+          onChange={setTab}
+          className="shrink-0"
+        />
       }
       empty={
         tab === 'shared'

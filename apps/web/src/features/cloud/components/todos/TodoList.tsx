@@ -80,7 +80,6 @@ import {
   SidePanel,
   TextField,
   TextLink,
-  Toolbar,
   cn,
   useMediaQuery,
   usePopover,
@@ -430,25 +429,19 @@ function TodoViewToggle({
   view: TodoView;
   onChange: (view: TodoView) => void;
 }) {
-  const views: [TodoView, 'gridView' | 'viewList' | 'viewTimeline', string][] = [
-    ['tiles', 'gridView', 'Kachelansicht'],
-    ['list', 'viewList', 'Listenansicht'],
-    ['timeline', 'viewTimeline', 'Zeitplan'],
-  ];
   return (
-    <Toolbar role="group" label="Ansicht" className="ml-auto shrink-0">
-      {views.map(([key, icon, label]) => (
-        <IconButton
-          key={key}
-          icon={icon}
-          label={label}
-          size="sm"
-          iconSize={18}
-          active={view === key}
-          onClick={() => onChange(key)}
-        />
-      ))}
-    </Toolbar>
+    <SegmentedControl<TodoView>
+      label="Ansicht"
+      iconOnly
+      value={view}
+      onChange={onChange}
+      segments={[
+        { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+        { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+        { value: 'timeline', label: 'Zeitplan', icon: 'viewTimeline' },
+      ]}
+      className="ml-auto shrink-0"
+    />
   );
 }
 /**
@@ -1636,8 +1629,6 @@ function ProjectTabs({
         <SegmentedControl
           label="Projekte"
           mode="tabs"
-          size="sm"
-          track="soft"
           segments={[
             { value: '', label: DEFAULT_PROJECT_NAME },
             ...projects.map((each) => ({ value: each.id, label: each.name })),

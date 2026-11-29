@@ -48,7 +48,6 @@ export function Component() {
               segments={PURPOSES}
               value={purpose}
               onChange={setPurpose}
-              track="soft"
             />
             <TextField
               label="E-Mail-Adresse"

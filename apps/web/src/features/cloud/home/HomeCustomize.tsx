@@ -97,7 +97,6 @@ function Settings({
           <SegmentedControl
             label="Breite"
             size="sm"
-            track="soft"
             fill
             segments={WIDTHS.map((width) => ({ ...width }))}
             value={`${widget.w}`}
@@ -110,7 +109,6 @@ function Settings({
           <SegmentedControl
             label="Höhe"
             size="sm"
-            track="soft"
             className="flex-1"
             fill
             segments={[
@@ -145,7 +143,6 @@ function Settings({
         <SegmentedControl
           label="Hintergrund"
           size="sm"
-          track="soft"
           fill
           segments={LOOKS}
           value={widget.look}

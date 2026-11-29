@@ -308,8 +308,7 @@ function SlideCard({
       artControl={
         <SegmentedControl
           label="Format"
-          size="xs"
-          track="soft"
+          size="sm"
           segments={SLIDE_FORMATS}
           value={format}
           onChange={setFormat}

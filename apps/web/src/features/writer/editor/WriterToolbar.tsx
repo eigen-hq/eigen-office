@@ -265,7 +265,6 @@ function PageSetup() {
         <SegmentedControl
           label="Ausrichtung"
           size="sm"
-          track="soft"
           value={landscape ? 'landscape' : 'portrait'}
           onChange={(next) => {
             if ((next === 'landscape') !== landscape)

@@ -70,8 +70,6 @@ export function MailPreferences() {
           </span>
           <SegmentedControl
             label="Abstand"
-            size="sm"
-            track="soft"
             segments={SPACING_SEGMENTS}
             value={look.spacing}
             onChange={(spacing) => setLook({ spacing })}
@@ -86,8 +84,6 @@ export function MailPreferences() {
           </span>
           <SegmentedControl
             label="Vorschau"
-            size="sm"
-            track="soft"
             segments={PREVIEW_SEGMENTS}
             value={String(look.preview) as `${MailPreview}`}
             onChange={(preview) => setLook({ preview: Number(preview) as MailPreview })}
@@ -102,8 +98,6 @@ export function MailPreferences() {
           </span>
           <SegmentedControl
             label="Bilder von außen"
-            size="sm"
-            track="soft"
             segments={PICTURE_SEGMENTS}
             value={look.pictures}
             onChange={(pictures) => setLook({ pictures })}
@@ -118,8 +112,6 @@ export function MailPreferences() {
           </span>
           <SegmentedControl
             label="Senden verzögern"
-            size="sm"
-            track="soft"
             segments={DELAY_SEGMENTS}
             value={String(look.delay) as `${MailDelay}`}
             onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
@@ -136,8 +128,6 @@ export function MailPreferences() {
             </span>
             <SegmentedControl
               label="Abrufen"
-              size="sm"
-              track="soft"
               segments={SYNC_SEGMENTS}
               value={syncValue}
               onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
