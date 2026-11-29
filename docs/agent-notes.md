@@ -1818,13 +1818,20 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the clipboard, ⌘V brings it once. Undo/redo, `page-load`, collaboration and `INK_EDIT_TAG` (the
   ink tools' own updates) are left alone. Lexical's own ⌫ at a fence (list item, heading) is
   not handled: the isolated fence stops it, the ink stays. A stroke, eraser or lasso under way
-  (`penState().start`) holds others' steps back (`PageSync.settle`) – `page-load` gives every node
-  a new key; read once the pen is up. The lasso lets go on `page-load` and when Bearbeiten ends.
-  The caret is restored by its index among the blocks without ink 0. The AI writes such pages
-  raw: `MARKDOWN_NOTE` tells it ink 0 belongs to the paragraph after it, and
-  `keepInkWithItsText` (`document-ai.ts`, raw only) keeps its plan so – fence lines not
-  replaced, the drawing deleted whole with its paragraph or a fence line, inserts in between
-  moved above it. MCP `edit_document` (`planChanges` without raw) does not get it.
+  (`penBusy()`: PenCatcher's `start`, or `holdPen` from InkBlock's own pen in a „/Zeichnung“)
+  holds others' steps back (`PageSync.settle`) – `page-load` gives every node a new key; read
+  once the pen is up. That read clears undo (`load()` → CLEAR_HISTORY: old states hold old keys
+  and would undo the others' step too), so a stroke drawn while someone else's step came in is
+  not undoable – as anything typed before a remote step. The lasso lets go on `page-load` and
+  when Bearbeiten ends. Esc in Bearbeiten waits a tick: a panel's window listener (side bar,
+  preview, event) that `preventDefault`s takes it first. The caret is restored by its index
+  among the blocks without ink 0. The AI writes such pages raw: `MARKDOWN_NOTE` tells it ink 0
+  belongs to the paragraph after it, and `keepInkWithItsText` (`document-ai.ts`, raw only) keeps
+  its plan so – fence lines not replaced (sent back unchanged: dropped; `text …` lines are no
+  fence), the drawing deleted whole with its paragraph or a fence line, inserts in between moved
+  above it – or, the drawing going, kept where asked / after the nearest line that stays; a page
+  that would be emptied keeps its line, empty. ```ink 0 inside another code block is text (as
+  `inkStrokeLines`). MCP `edit_document` (`planChanges` without raw) does not get it.
 - One router for pen, mouse and eraser (`components/PenCatcher.tsx`, on `.page-sheet`): the
   Pencil ALWAYS draws (Auswählen counts as Stift for it), the mouse only with a drawing tool, a
   finger never (it scrolls, selects, pinches) – so a phone without a pen does not draw. Ink is in
