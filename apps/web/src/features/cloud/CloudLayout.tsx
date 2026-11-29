@@ -133,7 +133,7 @@ export function Component() {
               <div
                 data-cloud-sidebar
                 data-folded={folded ? '' : undefined}
-                className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-68px)] shrink-0 pt-8 pb-4 pl-4"
+                className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-60px)] shrink-0 pt-8 pb-4 pl-4"
               >
                 <CloudSidebar
                   className="h-full"
@@ -201,7 +201,7 @@ function Page() {
   if (searching) return <SearchResults />;
   if (sender && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-100px)] flex-col">
+      <div className="flex h-[calc(100dvh-92px)] flex-col">
         <NewConversation kind={asked} inCloud />
       </div>
     );

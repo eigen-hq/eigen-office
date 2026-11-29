@@ -124,7 +124,7 @@ export function Component() {
   return (
     <div className="dot-grid flex min-h-full flex-col">
       <title>{data ? `${data.root.name} | Cloud` : 'Cloud'}</title>
-      <header className="flex h-[68px] shrink-0 items-center justify-between px-4">
+      <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
         <CloudLogo />
         {data && (
           <p className="text-body text-fg-subtle max-sm:hidden">
