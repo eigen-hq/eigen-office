@@ -657,11 +657,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         };
         /** The pen up before the drawing took the stroke: it takes it whole, or it is let go. */
         const letGo = () => {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          window.removeEventListener('pointercancel', onCancel);
-          held = false;
-          penDown = false;
+          unlisten();
           window.setTimeout(() => {
             if (penState().start?.pointerId === id) setPen({ start: null });
           }, 1000);
@@ -734,12 +730,15 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           stop();
         };
 
-        function stop() {
+        function unlisten() {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           window.removeEventListener('pointercancel', onCancel);
           held = false;
           penDown = false;
+        }
+        function stop() {
+          unlisten();
           if (penState().start?.pointerId === id) setPen({ start: null });
         }
 
