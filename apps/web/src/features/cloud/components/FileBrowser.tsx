@@ -44,7 +44,7 @@ import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { NodeNameInput } from './NodeNameInput';
 
-/** What the columns beside the name say: in a folder, in a list across folders, in „Gelöscht“. */
+/** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
 
 /** The page's selection (`CloudPage`): `pickOne` makes a clicked file the one picked. */
@@ -684,7 +684,7 @@ export function Marks({ node }: { node: CloudNode }) {
   );
 }
 
-/** The menu (in „Gelöscht“ the way back too) at the end of a row or in a tile's corner – above the stretched link. */
+/** The menu (in „Papierkorb“ the way back too) at the end of a row or in a tile's corner – above the stretched link. */
 function ItemControls({ node, className }: { node: CloudNode; className?: string }) {
   const ui = useCloud();
   return (

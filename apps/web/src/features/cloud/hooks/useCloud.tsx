@@ -527,7 +527,7 @@ export function CloudProvider({
                 ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
               ),
           );
-          // Seen leaving the list: no word about it („Gelöscht“ holds it) – only about what stayed.
+          // Seen leaving the list: no word about it („Papierkorb“ holds it) – only about what stayed.
           if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
           else if (skipped) {
             notify(
@@ -604,7 +604,7 @@ export function CloudProvider({
   }, [client, workspace.id]);
   // The app's tab bar: files dropped onto this page's tab go where the page is.
   const droppedOnTab = useEffectEvent((event: Event) => {
-    // A page without a place of its own („Gelöscht“, a folder one may only look at, one still
+    // A page without a place of its own („Papierkorb“, a folder one may only look at, one still
     // loading) takes nothing – never silently into one's own files, out of everyone's sight.
     if (!place) return notify('Hier lässt sich nichts ablegen.', 'danger');
     takeFrom(String((event as CustomEvent<unknown>).detail), place);
@@ -613,7 +613,7 @@ export function CloudProvider({
     window.addEventListener(TAB_DROP_EVENT, droppedOnTab);
     return () => window.removeEventListener(TAB_DROP_EVENT, droppedOnTab);
   }, []);
-  // A file from the desktop over a place that takes none („Gelöscht“, „Geteilt“, a folder one may
+  // A file from the desktop over a place that takes none („Papierkorb“, „Geteilt“, a folder one may
   // only look at, the side bar): left to the browser it would open the file and the app is gone.
   // Whoever takes it has said so already (`preventDefault`) by the time it arrives here.
   useEffect(() => {

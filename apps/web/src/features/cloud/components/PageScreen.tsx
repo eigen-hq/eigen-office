@@ -18,7 +18,7 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
  * It opens to be read; „Bearbeiten“ makes the title and the page typable where they stand,
  * „Fertig“ (or Esc, ⌘↵) ends it – the page is the same picture either way. Who may not change
  * the file has no button. Its ⋯ downloads it (a page is no file among the files to fetch it
- * from) and deletes it – into „Gelöscht“, „Rückgängig“ in the toast.
+ * from) and deletes it – into „Papierkorb“, „Rückgängig“ in the toast.
  */
 
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
