@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { installEditOutbox } from '@/features/viewer';
+import { installViewSwitchWait } from '@/features/workspaces';
 import { followAccountSwitches } from '@/lib/api';
 import { appOfPath, showAppIcon } from '@/lib/apps';
 import { createQueryClient } from './query-client';
@@ -10,6 +11,8 @@ import { router } from './router';
 const queryClient = createQueryClient();
 // The editor's unsent edits go out whichever page is open – also those a closed tab left.
 installEditOutbox(queryClient);
+// A switch of views waits for the other view's first data, so it never morphs into an empty page.
+installViewSwitchWait(queryClient);
 // Another tab switched accounts or signed out: this one follows.
 followAccountSwitches();
 
