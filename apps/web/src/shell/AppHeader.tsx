@@ -34,8 +34,8 @@ interface AppHeaderProps {
 }
 
 /**
- * Top bar of the member area (G1, A1, A3): logo, workspace switcher and its AI left, page actions
- * right, who else of the workspace is online next to the avatar, account menu behind it.
+ * Top bar of the member area (G1, A1, A3): logo, workspace switcher and who else of it is online
+ * left, page actions right, account menu behind them.
  */
 export function AppHeader({
   leading,
@@ -191,6 +191,8 @@ export function AppHeader({
         </div>
         <ToolbarDivider spacing="none" className="max-sm:hidden" />
         <WorkspaceSwitcher />
+        {/* Who of the workspace is here right now: beside it, not beside one's own avatar. */}
+        <OnlineMembers />
         {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}
       </div>
       <div className="flex min-w-0 justify-center">{center}</div>
@@ -211,7 +213,6 @@ export function AppHeader({
         {atSliderStart && workspace && (
           <HomeChatButton workspaceId={workspace.id} name={workspace.aiName} />
         )}
-        <OnlineMembers />
         <AccountMenu />
       </div>
     </header>

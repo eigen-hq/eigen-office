@@ -3,8 +3,8 @@ import { AvatarStack } from '@/ui';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 
 /**
- * Who else of the active workspace is in Slider right now: their avatars left of your own in the
- * header, a little apart from it. Nothing while you're alone.
+ * Who else of the active workspace is online right now: their avatars right of the workspace
+ * switcher in the header, at most four and then „+n“. Nothing while you're alone.
  */
 export function OnlineMembers() {
   const workspace = useActiveWorkspace();
@@ -19,7 +19,7 @@ export function OnlineMembers() {
       size={28}
       max={4}
       interactive
-      className="mr-3 animate-fade-in max-sm:hidden"
+      className="shrink-0 animate-fade-in max-sm:hidden"
     />
   );
 }

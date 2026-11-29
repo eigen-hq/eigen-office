@@ -7,7 +7,7 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
-import { AvatarStack, Button, Icon, Menu, type MenuAction } from '@/ui';
+import { Button, Icon, Menu, type MenuAction } from '@/ui';
 import { AreaViews } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
 import { useChatFileFiling } from './components/ChatFileFiling';
@@ -320,9 +320,6 @@ function Place({
       target={target}
       actions={
         <>
-          {atAreaTop && area && area.members.length > 0 && (
-            <AvatarStack authors={area.members} max={4} size={28} interactive />
-          )}
           {folder && editable && ui.home?.sharing && (
             <Button variant="secondary" icon="personAdd" onClick={() => ui.share(folder)}>
               Teilen

@@ -37,8 +37,6 @@ export interface PageScreenProps {
   /** In the title's place (an area's views); the page's own title otherwise, renamed in it. */
   title?: ReactNode;
   docTitle?: string;
-  /** Before „Bearbeiten“ (an area's people). */
-  aside?: ReactNode;
   /** Opened to be written in at once (a page just made). */
   editing?: boolean;
   /** An ask opened from the side bar's „Agenten“ (its arrival's key): in Bearbeiten again, its bar there. */
@@ -53,7 +51,6 @@ export function PageScreen({
   lead,
   title,
   docTitle,
-  aside,
   editing: startEditing = false,
   askedAt = null,
 }: PageScreenProps) {
@@ -160,7 +157,6 @@ export function PageScreen({
     : [];
   const actions = (
     <div className="flex items-center gap-3">
-      {aside}
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
       {!canEdit ? null : editing ? (
         <Button variant="primary" size="sm" icon="check" onClick={() => setEditing(false)}>

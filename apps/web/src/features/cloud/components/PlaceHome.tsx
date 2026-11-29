@@ -5,7 +5,7 @@ import { useCloudList } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { LIVE_KINDS, type LiveKind } from '@/features/pages';
-import { AvatarStack, Button, LoadingState } from '@/ui';
+import { Button, LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { areaTrail } from '../lib/areas';
 import { HOME_PAGE_NAME, HOME_TEMPLATE, useCreatePage, type NewPage } from '../lib/pages';
@@ -46,8 +46,6 @@ export interface PlaceChrome {
   lead?: ReactNode;
   barRow?: string;
   crumbs: Crumb[];
-  /** Before „Bearbeiten“ (an area's people). */
-  aside?: ReactNode;
 }
 
 export function PlaceHome({
@@ -86,7 +84,7 @@ export function PlaceHome({
   const home = nodes?.find((node) => node.kind === 'file' && isHome(node.name));
   // The one made here stays open while one is on it, whatever the list says meanwhile.
   const pageId = made?.id ?? home?.id;
-  const { crumbs, aside, ...frame } = chrome;
+  const { crumbs, ...frame } = chrome;
 
   if (pageId) {
     return (
@@ -99,7 +97,6 @@ export function PlaceHome({
           parentId: place?.parentId ?? made?.parentId ?? null,
         }}
         crumbs={() => crumbs}
-        aside={aside}
         editing={made?.id === pageId}
         {...frame}
       />
@@ -134,7 +131,6 @@ export function PlaceHome({
       nodes={[]}
       actions={
         <div className="flex items-center gap-3">
-          {aside}
           {canWrite && nodes && (
             <Button
               variant="secondary"
@@ -204,12 +200,8 @@ export function AreaHome({
   // Gone or not one's to see: its files' page says so.
   if (areas && !area) return <Navigate to={routes.cloudAreaFiles(workspace.id, areaId)} replace />;
 
-  const people =
-    area && area.members.length > 0 ? (
-      <AvatarStack authors={area.members} max={4} size={28} interactive />
-    ) : null;
   const chrome: PlaceChrome = given
-    ? { ...given, aside: people }
+    ? given
     : area
       ? {
           docTitle: area.name,
@@ -220,7 +212,6 @@ export function AreaHome({
             ...areaTrail(workspace.id, areas ?? [], area).slice(0, -1),
             { label: area.name },
           ],
-          aside: people,
         }
       : { docTitle: 'Bereich', title: ' ', crumbs: [] };
   return (
