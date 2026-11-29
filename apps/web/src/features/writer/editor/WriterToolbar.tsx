@@ -477,6 +477,16 @@ function ZoomHandle({
   );
 }
 
+const MODES = [
+  { value: 'review', label: 'Besprechen', icon: 'chatBubble', title: 'Besprechen (R)' },
+  { value: 'edit', label: 'Bearbeiten', icon: 'editor', title: 'Bearbeiten (E)' },
+] as const;
+
+const MARKDOWN_LOOKS = [
+  { value: 'rendered', label: 'Formatiert', icon: 'article' },
+  { value: 'raw', label: 'Markdown', icon: 'code' },
+] as const;
+
 /**
  * The tools, on the right: how the document is worked on (talked about, written), what goes
  * back, what goes in, where things are found, how the page is cut, how large it is shown, how
@@ -521,23 +531,17 @@ export function WriterToolbar({
     >
       {canEdit ? (
         <Toolbar label="Werkzeuge" className="flex-col">
-          <IconButton
-            icon="chatBubble"
-            label="Besprechen (R)"
-            size="sm"
-            active={state.mode === 'review'}
-            aria-pressed={state.mode === 'review'}
-            onClick={() => engine.setMode('review')}
-          />
-          <IconButton
-            icon="editor"
-            label="Bearbeiten (E)"
-            size="sm"
-            active={state.mode === 'edit'}
-            aria-pressed={state.mode === 'edit'}
-            onClick={() => {
-              engine.setMode('edit');
-              engine.focus();
+          {/* The two modes, as the presentation's tool bar has them. */}
+          <SegmentedControl
+            label="Modus (R Besprechen, E Bearbeiten)"
+            segments={MODES}
+            bare
+            iconOnly
+            className="flex-col"
+            value={state.mode}
+            onChange={(next) => {
+              engine.setMode(next);
+              if (next === 'edit') engine.focus();
             }}
           />
           <Rule />
@@ -580,21 +584,14 @@ export function WriterToolbar({
         {markdownView && (
           <>
             {/* A Markdown file rendered, as it reads – or as it is written. */}
-            <IconButton
-              icon="article"
-              label="Formatiert"
-              size="sm"
-              active={markdownView === 'rendered'}
-              aria-pressed={markdownView === 'rendered'}
-              onClick={() => setMarkdown('rendered')}
-            />
-            <IconButton
-              icon="code"
-              label="Markdown"
-              size="sm"
-              active={markdownView === 'raw'}
-              aria-pressed={markdownView === 'raw'}
-              onClick={() => setMarkdown('raw')}
+            <SegmentedControl
+              label="Zeigen als"
+              segments={MARKDOWN_LOOKS}
+              bare
+              iconOnly
+              className="flex-col"
+              value={markdownView}
+              onChange={setMarkdown}
             />
             <Rule />
           </>
