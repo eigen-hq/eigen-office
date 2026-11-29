@@ -88,6 +88,11 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await shot(page, 'page-read');
   // Fetched from where they stand – a page and what is drawn on it are no files among the files:
   // a right click on the diagram, the page's ⋯.
+  // In view first: the scroll's event comes a frame late and would close the menu (as it should).
+  await embeds.first().scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   await embeds.first().click({ button: 'right' });
   const diagramSaved = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
@@ -237,7 +242,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   );
   await page.reload();
   // A page named in the text leads to it, read first.
-  await body.getByRole('link', { name: 'Protokolle' }).click();
+  await body.getByRole('link', { name: 'Protokolle', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/seite/${sub}$`));
   await expect(page.locator('.page-body')).toContainText('Alles von den Treffen.');
   // In place, as every link in the app – not in a new tab as well (Lexical's ClickableLinkPlugin).
