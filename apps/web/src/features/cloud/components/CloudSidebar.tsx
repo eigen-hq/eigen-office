@@ -740,8 +740,8 @@ export function CloudSidebar({
           {home?.ownFiles !== false ? <NewMenu start={<HomeButton />} /> : <HomeButton />}
         </div>
         {/* One field for all of it – files, areas, chats, people; the hits stand in the bar. */}
-        {/* Folded, the field's place keeps its height: a magnifier there opens what ⇧⌘F opens –
-          the rows below stand where they stand open. */}
+        {/* Folded, a magnifier opens what ⇧⌘F opens: a row's height (34px) on the field's middle
+          (3px down), the rows right under it – one step between all the bar's icons. */}
         <div className="mt-2 shrink-0">
           {folded ? (
             <button
@@ -749,7 +749,7 @@ export function CloudSidebar({
               title="Suchen"
               aria-label="Suchen"
               onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
-              className="glass flex h-10 w-[38px] items-center justify-center rounded-control text-fg-subtle transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+              className="glass mt-[3px] flex h-[34px] w-[38px] items-center justify-center rounded-control text-fg-subtle transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
               <Icon name="search" size={20} />
             </button>
@@ -762,7 +762,7 @@ export function CloudSidebar({
             />
           )}
         </div>
-        <div className="h-2 shrink-0" />
+        {!folded && <div className="h-2 shrink-0" />}
         {searching ? (
           <BarHits query={query} onPicked={() => setQuery('')} />
         ) : (

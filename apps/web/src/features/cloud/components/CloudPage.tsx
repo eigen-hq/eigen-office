@@ -452,8 +452,8 @@ export function CloudPage({
 
   return (
     <div
-      // As high as the window leaves under the app's header (68) and the row of its path above the title.
-      className="relative flex h-[calc(100dvh-100px)] flex-col gap-5"
+      // As high as the window leaves under the app's header (60) and the row of its path above the title.
+      className="relative flex h-[calc(100dvh-92px)] flex-col gap-5"
       // An empty list's picture stands at the same height on every page (`Empty`).
       data-empty-frame=""
       style={selectionStyle(user.color)}
@@ -530,8 +530,12 @@ export function CloudPage({
           </div>
         )}
       </header>
+      {/* Its filters level with the side bar's search: the title's row stands on „Zuletzt“'s
+          (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20. */}
       {toolbar && (
-        <div className={cn('shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
+        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>
+          {selectionBar ?? toolbar}
+        </div>
       )}
       <div
         ref={scrollRef}
