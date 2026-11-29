@@ -8,7 +8,10 @@ Slider is dark by default: the slides are the only bright surface on screen. Eve
 black canvas, frosted glass and white at fixed opacities. A light theme (`:root[data-theme='light']`)
 turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers themes
 (`data-palette`: dark Graphit, Mitternacht, Wald; light Sand, Nebel, Salbei) that only tint the
-surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the ladders stay.
+surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the ladders stay –
+and themes after well-liked editor schemes (Dracula, One Dark, Nord, Tokyo Night, Catppuccin,
+Gruvbox, Solarized, Monokai, Rosé Pine, Night Owl, One Light, Ayu) that also tint the text ladder
+(`fg*`, `primary*`, `dot`). Each is four colours in `THEMES` (`lib/palette.ts`), the rest derived.
 A background picture (`data-backdrop`) lies blurred behind everything; the pages' `ground` turns
 see-through over it. All of it per browser, in `lib/theme.ts` and `public/theme-init.js`.
 
