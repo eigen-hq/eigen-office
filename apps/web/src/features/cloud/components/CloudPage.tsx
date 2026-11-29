@@ -122,6 +122,8 @@ interface CloudPageProps {
   toolbar?: ReactNode;
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
+  /** Picked here instead of files: things that are not (the agents). */
+  picks?: CloudPicks | undefined;
   /** Where dropped files and „Neuer Ordner“ go; `null`: nothing can be put here. */
   target?: CloudTarget | null;
   /**
@@ -130,6 +132,18 @@ interface CloudPageProps {
    */
   fill?: boolean;
   children: (selection: CloudSelection) => ReactNode;
+}
+
+/**
+ * Things other than files picked on a page as files are – box, ⌘/Shift-click, ⌘A, Esc – with
+ * their bar in the toolbar's place: their ids in the order shown (what a search leaves), what the
+ * bar calls them, what can be done with those picked. ⌫ runs the action that deletes – it asks.
+ */
+export interface CloudPicks {
+  ids: readonly string[];
+  /** „Ausgewählte Agenten“. */
+  label: string;
+  actions: (ids: readonly string[]) => MenuAction[];
 }
 
 /**
@@ -156,6 +170,7 @@ export function CloudPage({
   actions,
   toolbar,
   nodes,
+  picks,
   target = null,
   fill = false,
   children,
@@ -171,10 +186,12 @@ export function CloudPage({
   const contentRef = useRef<HTMLDivElement>(null);
   const selection = useCollectionSelection(
     contentRef,
-    nodes.map((node) => node.id),
+    picks ? picks.ids : nodes.map((node) => node.id),
     scrollRef,
   );
   const selected = nodes.filter((node) => selection.selected.has(node.id));
+  // How many are picked – files, or what the page picks instead.
+  const count = picks ? selection.selectedIds.length : selected.length;
   // In a call, its agent knows where one is in Cloud and what is picked („die hier“).
   useCallHere('cloud', cloudHere(docTitle, crumbs, target, nodes, selected));
   // The file whose details stand beside: picked with one click, it is the selection – emptied by
@@ -252,6 +269,19 @@ export function CloudPage({
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || isTypingTarget(event.target)) return;
     if (document.querySelector('dialog[open], [role="menu"]')) return;
+    if (picks) {
+      // ⌫ asks to delete what is picked, as files' – when all of it is one's to delete.
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+      if (selection.selectedIds.length === 0) return;
+      const remove = picks
+        .actions(selection.selectedIds)
+        .find((action) => action.tone === 'danger' && !action.disabled);
+      if (!remove) return;
+      event.preventDefault();
+      remove.onSelect();
+      selection.clear();
+      return;
+    }
     if (selected.length === 0) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       // As the menu: only when every one of them is the caller's to delete.
@@ -327,10 +357,11 @@ export function CloudPage({
   // Each action clears the selection: what it was about is done. „Details“ only while they are
   // not beside already.
   const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
-  const selectionActions = ui
-    .actionsFor(selected)
-    .filter((action) => !(detailsShown && action.label === 'Details'))
-    .map((action) => ({
+  const selectionActions = (
+    picks
+      ? picks.actions(selection.selectedIds)
+      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details'))
+  ).map((action) => ({
       ...action,
       onSelect: () => {
         action.onSelect();
@@ -340,10 +371,10 @@ export function CloudPage({
   // In the toolbar's place, as over Slider's presentations; what does not fit beside the details
   // goes behind its „…“.
   const selectionBar =
-    selected.length > 0 ? (
+    count > 0 ? (
       <SelectionBar
-        label="Ausgewählte Dateien"
-        count={selected.length}
+        label={picks?.label ?? 'Ausgewählte Dateien'}
+        count={count}
         actions={selectionActions}
         onClear={selection.clear}
       />
@@ -422,7 +453,7 @@ export function CloudPage({
   return (
     <div
       // As high as the window leaves under the app's header (88) and the gap above the title.
-      className="relative flex h-[calc(100dvh-104px)] flex-col gap-5"
+      className="relative flex h-[calc(100dvh-84px)] flex-col gap-5"
       // An empty list's picture stands at the same height on every page (`Empty`).
       data-empty-frame=""
       style={selectionStyle(user.color)}
@@ -507,7 +538,7 @@ export function CloudPage({
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
         // agents' order field) is not cut: up to the title above, towards the side bar, and as
         // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        className="-mt-5 -mr-4 -ml-10 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pt-5 pr-4 pb-6 pl-10 lg:-mr-6 lg:pr-6"
+        className="-mt-5 -mr-4 -ml-10 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pt-5 pr-4 pb-6 pl-10"
       >
         <div
           ref={contentRef}
@@ -538,9 +569,9 @@ export function CloudPage({
         </div>
       </div>
 
-      {selectionMenuAt && selected.length > 0 && (
+      {selectionMenuAt && count > 0 && (
         <ContextMenu
-          label={`Aktionen für ${selected.length} ausgewählte Elemente`}
+          label={`Aktionen für ${count} ausgewählte Elemente`}
           actions={selectionActions}
           at={selectionMenuAt}
           onClose={() => setSelectionMenuAt(null)}

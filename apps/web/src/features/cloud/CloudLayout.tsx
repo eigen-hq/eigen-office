@@ -131,7 +131,7 @@ export function Component() {
               // `data-cloud-sidebar`: out of the page's crossfade when a view switches (index.css).
               <div
                 data-cloud-sidebar
-                className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-88px)] shrink-0 py-4 pl-6"
+                className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-68px)] shrink-0 py-4 pl-4"
               >
                 <CloudSidebar
                   className="h-full"
@@ -151,7 +151,7 @@ export function Component() {
               over instead: only the content gives way, as far as the panel reaches past it.
               At once, not eased: a grid of tiles drawn anew each frame flickers. */}
             {/* Its dots fade out towards the side bar; a page's own grid (the Bibliothek's) gives way. */}
-            <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-4 [--dot-fade-l:120px] [&_.dot-grid]:bg-none md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pr-6 lg:pl-9">
+            <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-4 [--dot-fade-l:120px] [&_.dot-grid]:bg-none md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-9">
               <BarFolded value={!narrow && folded}>
                 {/* Below lg the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
@@ -199,7 +199,7 @@ function Page() {
   if (searching) return <SearchResults />;
   if (sender && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-104px)] flex-col">
+      <div className="flex h-[calc(100dvh-84px)] flex-col">
         <NewConversation kind={asked} inCloud />
       </div>
     );
