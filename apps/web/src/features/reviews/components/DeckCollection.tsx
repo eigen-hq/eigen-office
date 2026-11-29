@@ -28,11 +28,7 @@ export function DeckCollection({
   const Item = view === 'grid' ? DeckCard : DeckRow;
   const selection = { selected, onModifiedClick, onSelectionMenu };
   return (
-    <ul
-      className={
-        view === 'grid' ? collectionGridClass : 'glass flex flex-col gap-1 rounded-panel p-1.5'
-      }
-    >
+    <ul className={view === 'grid' ? collectionGridClass : 'flex flex-col gap-1'}>
       {decks.map((deck) => (
         <li
           key={deck.id}
@@ -55,7 +51,7 @@ export function DeckCollectionSkeleton({ view, count = 6 }: { view: DeckView; co
   const items = Array.from({ length: count }, (_, index) => index);
   if (view === 'list') {
     return (
-      <div className="glass flex flex-col gap-1 rounded-panel p-1.5" aria-hidden>
+      <div className="flex flex-col gap-1" aria-hidden>
         {items.map((index) => (
           <div key={index} className="flex items-center gap-4 px-3 py-2.5">
             <div className="skeleton aspect-video w-24 rounded-badge" />
