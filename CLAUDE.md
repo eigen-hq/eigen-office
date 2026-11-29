@@ -49,6 +49,8 @@ facts go there, not into private agent memory.
   (sent away, done in the background), or one thing to do about it („Rückgängig“).
 - Panels/popovers/dialogs loop Tab via `useFocusLoop` (in `usePopover`, `Dialog`); rows of choices
   step via `tabStep` (`lib/dom.ts`), one always picked with its panel shown.
+- Rows of choices (filters, tabs, segments, grid/list) are always `SegmentedControl` – one look
+  everywhere (its own glass pill), nothing special; `bare` only inside a pill that holds more.
 - No spinners once a deck exists: every edit instant/optimistic through the outbox, refusals
   toast, panels close on pick. Spinners only for downloads and the AI.
 - Every shortcut works in every editor state (picked, typing, panel `<select>`, template editor,

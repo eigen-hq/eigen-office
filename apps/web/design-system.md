@@ -250,8 +250,8 @@ merging), so pick a size/variant prop instead of overriding classes with `classN
 
 | Component          | Props                                                                                                                                                                                                                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SegmentedControl` | `segments` (`{ value, label, count?, icon?, disabled?, title? }[]`), `value`, `onChange(value)`, `label` (group name); `size` xs 20 · sm 28 · **md 32**; `tone` **neutral** · warning; `track` **none** · soft (wraps when too narrow); `mode` **radio** (radiogroup) · tabs (tablist, roving focus, ←/→/Home/End skip disabled)       |
-| `FilterChip`       | `selected`, `onClick`, `children` (string); `icon`, `count`, `disabled`, `title`; `role` **checkbox** · radio · tab; `size` xs · sm · **md**; `tone` **neutral** · warning; `tabIndex`; `value` (`data-segment`)                                                                                                                       |
+| `SegmentedControl` | **The one row of choices** (filters, tabs, segments, grid/list): `segments` (`{ value, label, count?, icon?, lead?, iconOnly?, disabled?, title? }[]`), `value`, `onChange(value)`, `label` (group name); draws its own pill (`glass-control` `p-1`, scrolls sideways when too narrow); `size` **md** 32 in a 40 pill · sm 28 in a 36 pill (dense floating panels only: editor panels, menus, side bar); `bare` only in a pill that holds more (`Toolbar`, floating bar); `mode` **radio** · tabs (roving focus, ←/→/Home/End skip disabled); `fill`, `iconOnly`, `data-*` |
+| `FilterChip`       | The segment alone, for toggles (`role` **checkbox**) in a `GlassPanel p-1`: `selected`, `onClick`, `children` (string); `icon`, `count`, `disabled`, `title`, `size`, `iconOnly` – never a hand-made row of single choices |
 | `Toggle`           | `checked`, `onChange(checked)`, `label`, `description`, `disabled`, `size` sm 28×16 · **md 36×20** – `role="switch"` with a label row                                                                                                                                                                                                  |
 | `SwitchTrack`      | `checked`, `size` **sm** · md – decorative switch inside a row button that is itself `role="switch"`                                                                                                                                                                                                                                   |
 | `ColorSwatches`    | `value`, `onChange(color)`, `colors` (**the six accents**), `labelledBy` or `label`, `swatchLabel`, `swatchTitle`, `disabled` (wait cursor), `size` **28** · 32; `variant` **fill** (radiogroup, check mark) · dot (pressed buttons); `ringOffset` canvas · glass-solid (fill default) · placeholder (dot default) · well-dark · scrim |
@@ -337,9 +337,13 @@ to an agent (`Agenten`, „Zuletzt“, an area's agents, Sender's „Neu“). **
    `IconButton sm` inside a `Toolbar` (32), `field` next to a `TextField` (40), `md` in dialogs
    and settings (36), `xs` / `2xs` in dense comment rows.
 5. **A choice, not an action?** One of a few, always visible → `SegmentedControl`
-   (`mode="tabs"` when it switches panels). On/off → `Toggle` (`SwitchTrack` inside a row
-   button). An on/off tool in a toolbar → `IconButton active`. A colour → `ColorSwatches`. Many
-   options → `Select`.
+   (`mode="tabs"` when it switches panels) – every row of choices, grid/list too, so all look
+   alike: same pill, segment, picked state, type. No button group of one's own – no `GlassPanel`
+   around it, no track of its own, no hand-made tab buttons; variants only for meaning (icon,
+   count, `sm` in a dense panel, `bare` in a toolbar). The page title's tabs („Alle | Meine |
+   Workspace“, the mailboxes: `ScopeTabs`) are a title, not a row of choices. On/off → `Toggle`
+   (`SwitchTrack` inside a row button). An on/off tool in a toolbar → `IconButton active`. A
+   colour → `ColorSwatches`. Many options → `Select`.
 6. **More actions than fit?** A "…" → `Menu` (right click: `ContextMenu`). Free content in a
    floating panel → `usePopover` + `PopoverPanel` with `MenuItem` rows. A blocking question →
    `ConfirmDialog`; a form → `Dialog`.
