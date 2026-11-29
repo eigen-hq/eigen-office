@@ -795,12 +795,6 @@ export function CloudSidebar({
               <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
                 Aufgaben
               </NavRow>
-              {/* One's own pages – a folder in one's own files, so only where there are those. */}
-              {home?.ownFiles !== false && (
-                <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
-                  Seiten
-                </NavRow>
-              )}
               {home?.ownFiles !== false && (
                 // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                 <NavRow
@@ -810,6 +804,12 @@ export function CloudSidebar({
                   onFiles={(data) => filesInto(data, OWN_FILES)}
                 >
                   Dateien
+                </NavRow>
+              )}
+              {/* One's own pages – a folder in one's own files, so only where there are those. */}
+              {home?.ownFiles !== false && (
+                <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
+                  Seiten
                 </NavRow>
               )}
               {/* Mail from outside – a colleague's lands in the chat with them. */}
