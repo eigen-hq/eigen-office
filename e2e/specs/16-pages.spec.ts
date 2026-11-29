@@ -405,11 +405,15 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page.locator('.page-body .page-p')).toHaveCount(3);
   await expect(vor).toHaveCount(1);
   await expect(over).toHaveCount(1);
-  // The line above emptied and gone (Entf): all as it was.
-  await vor.click();
-  await page.waitForTimeout(100);
-  await page.keyboard.press('End');
-  await page.keyboard.press('Shift+Home');
+  // The line above emptied and gone (Entf): all as it was. Picked once the caret is in it – right
+  // after the two undos a slow machine may still be drawing it.
+  await expect(async () => {
+    await vor.click();
+    await page.waitForTimeout(100);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+Home');
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe('Vor');
+  }).toPass();
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Delete');
   near((await milk.boundingBox())!.y, at.y);
