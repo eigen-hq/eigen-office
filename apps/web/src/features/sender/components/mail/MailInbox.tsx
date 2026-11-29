@@ -15,7 +15,8 @@ import {
   useReadMailThread,
   useUnreadMailThread,
 } from '@/lib/api';
-import { Empty } from '@/features/cloud';
+import { Empty, usePagePicks } from '@/features/cloud';
+import { selectableItemProps } from '@/lib/collection-selection';
 import { formatRelativeTime } from '@/lib/format';
 import {
   ButtonLink,
@@ -26,6 +27,7 @@ import {
   ListRow,
   Menu,
   RowList,
+  selectedRowClass,
   useDebounced,
   type MenuAction,
 } from '@/ui';
@@ -222,7 +224,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
   const remove = useDeleteMailThread(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
-  const [deleting, setDeleting] = useState<MailThreadSummary | null>(null);
+  const [deleting, setDeleting] = useState<readonly MailThreadSummary[] | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
@@ -234,6 +236,54 @@ export function MailInbox({ view }: { view: MailViewState }) {
   if (kept.key !== filterKey) setKept({ key: filterKey, ids: new Set(unreadNow) });
   else if (unreadNow.some((id) => !kept.ids.has(id)))
     setKept({ key: filterKey, ids: new Set([...kept.ids, ...unreadNow]) });
+  const isSpam = folder === 'spam';
+  // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
+  // colleagues only on it stands among the chats, as a group.
+  const shown = pinnedFirst(
+    (listed ?? []).filter(
+      (each) =>
+        // Found: wherever it lies, spam too.
+        (query
+          ? true
+          : isSpam
+            ? each.spam
+            : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
+        (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
+    ),
+  );
+  const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
+  // On a Cloud page picked as files are – a box, ⌘/Shift-click, ⌘A –, then read, new again or
+  // deleted together.
+  const selection = usePagePicks({
+    ids: shown.map((each) => each.id),
+    label: 'Ausgewählte Mails',
+    actions: (ids) => {
+      const picked = pickedOf(ids);
+      const unreadOnes = picked.filter((each) => each.unread > 0);
+      return [
+        unreadOnes.length > 0
+          ? {
+              label: 'Als gelesen markieren',
+              icon: 'mail',
+              onSelect: () => {
+                for (const each of unreadOnes) read.mutate(each.id, { onError: fail });
+              },
+            }
+          : {
+              label: 'Als ungelesen markieren',
+              icon: 'markEmailUnread',
+              onSelect: () => {
+                for (const each of picked) unreadAgain.mutate(each.id, { onError: fail });
+              },
+            },
+        { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(picked) },
+      ];
+    },
+    remove: (ids) => {
+      const picked = pickedOf(ids);
+      return picked.length > 0 ? () => setDeleting(picked) : undefined;
+    },
+  });
   if (!view.accounts) return null;
   if (!scope) {
     return (
@@ -253,22 +303,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
     );
   }
   if (!listed) return null;
-  const isSpam = folder === 'spam';
   const folderName = view.folders.find((each) => each.key === folder)?.name ?? 'Posteingang';
-  // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
-  // colleagues only on it stands among the chats, as a group.
-  const shown = pinnedFirst(
-    listed.filter(
-      (each) =>
-        // Found: wherever it lies, spam too.
-        (query
-          ? true
-          : isSpam
-            ? each.spam
-            : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
-        (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
-    ),
-  );
   if (shown.length === 0) {
     if (searchingServer) return searchingLine;
     return (
@@ -349,7 +384,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
               label: 'Löschen',
               icon: 'delete',
               tone: 'danger',
-              onSelect: () => setDeleting(thread),
+              onSelect: () => setDeleting([thread]),
             },
           ];
           return (
@@ -357,6 +392,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
               key={thread.id}
               variant="hover"
               padding="wide"
+              itemProps={selection ? selectableItemProps(thread.id, selection) : undefined}
               // The open one: a list's picked row (`surface-2`).
               className={cn(
                 'relative',
@@ -364,6 +400,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 // Several lines: avatar, time and menu stand at the top, by the name.
                 look.preview > 1 && 'items-start!',
                 open && 'bg-surface-2 hover:bg-surface-2',
+                selection?.selected.has(thread.id) && selectedRowClass,
               )}
               titleWeight={unread ? 'medium' : 'normal'}
               titleTone={unread ? 'fg' : 'muted'}
@@ -381,9 +418,11 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 )
               }
               title={
-                // The whole row opens it; the menu stands above that.
+                // The whole row opens it; the menu stands above that. Its name is the row's, as
+                // a file's: a box starts from the rest of it.
                 <RowLink
                   {...linkProps(thread)}
+                  data-grip
                   menuLabel={`Aktionen für „${name}“`}
                   actions={actions}
                   aria-current={open ? 'page' : undefined}
@@ -469,17 +508,25 @@ export function MailInbox({ view }: { view: MailViewState }) {
           onLonger={() => setLonger({ key: listKey, limit: limit + MAIL_LISTED })}
         />
       )}
-      {deleting && (
+      {deleting && deleting.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title="Mail löschen?"
-          description="Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie."
+          title={deleting.length === 1 ? 'Mail löschen?' : `${deleting.length} Mails löschen?`}
+          description={
+            deleting.length === 1
+              ? 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
+              : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+          }
           confirmLabel="Löschen"
           confirmIcon="delete"
           onConfirm={() => {
-            const { id } = deleting;
+            const gone = deleting;
             setDeleting(null);
-            remove.mutate(id, { onSuccess: () => ui.notify('Mail gelöscht'), onError: fail });
+            Promise.all(gone.map((each) => remove.mutateAsync(each.id))).then(
+              () =>
+                ui.notify(gone.length === 1 ? 'Mail gelöscht' : `${gone.length} Mails gelöscht`),
+              fail,
+            );
           }}
         />
       )}
