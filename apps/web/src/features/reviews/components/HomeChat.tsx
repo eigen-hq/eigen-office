@@ -1,11 +1,10 @@
 import { aiInSentence, aiNameOf } from '@slider/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useCallInBackground, usePanelForCalls } from '@/features/calls';
-import { AiSessions, useAiSessions } from '@/features/cloud';
+import { usePanelForCalls } from '@/features/calls';
+import { AiSessions, CloudChatButton } from '@/features/cloud';
 import { ChatPanel, useAgentChat } from '@/features/viewer';
 import { chatHome, queryKeys } from '@/lib/api';
-import { AiButton } from '@/ui';
 
 /*
  * The AI on Slider's start: ✨ in the header opens a chat in a side panel over the whole
@@ -23,23 +22,10 @@ const STARTERS = [
   'Erstell eine neue Präsentation',
 ];
 
-/** ✨ in the app's header, on Slider's start – lit while something of one's own works. */
-export function HomeChatButton({
-  workspaceId,
-  name,
-}: {
-  workspaceId: string;
-  name?: string | undefined;
-}) {
-  const sessions = useAiSessions(workspaceId);
+/** ✨ in the app's header, on Slider's start – Cloud's button, lit alike; it opens this chat. */
+export function HomeChatButton(props: { workspaceId: string; name?: string | undefined }) {
   return (
-    <AiButton
-      name={name}
-      calling={useCallInBackground()}
-      working={sessions.working}
-      waiting={sessions.waiting}
-      onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
-    />
+    <CloudChatButton {...props} onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))} />
   );
 }
 

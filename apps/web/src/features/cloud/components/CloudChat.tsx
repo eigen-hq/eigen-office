@@ -53,15 +53,18 @@ const COMPANION_STARTERS = [
 /**
  * ✨ in the app's header, in Cloud, Sender and Writer's and Reader's lists – and beside a document
  * or PDF that is open (`size` `sm`, as its pill's buttons) – lit while something of one's own works.
+ * On Slider's start it opens that page's own chat (`onClick`, `HomeChatButton`).
  */
 export function CloudChatButton({
   workspaceId,
   name,
   size,
+  onClick = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT)),
 }: {
   workspaceId: string;
   name?: string | undefined;
   size?: 'sm' | undefined;
+  onClick?: () => void;
 }) {
   const sessions = useAiSessions(workspaceId);
   return (
@@ -71,7 +74,7 @@ export function CloudChatButton({
       calling={useCallInBackground()}
       working={sessions.working}
       waiting={sessions.waiting}
-      onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
+      onClick={onClick}
     />
   );
 }
