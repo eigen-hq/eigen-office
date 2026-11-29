@@ -85,7 +85,6 @@ import {
   TextField,
   TextLink,
   cn,
-  SelectedMark,
   selectedRowClass,
   useMediaQuery,
   usePopover,
@@ -823,7 +822,6 @@ function TodoCard({
         selected && 'scale-[0.97] ring-2 ring-(--selection)!',
       )}
     >
-      {selected && <SelectedMark />}
       <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
         <StatusPicker todo={todo} onChange={change} />
         <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
