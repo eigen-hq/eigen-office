@@ -1,6 +1,6 @@
 import type { Author, CalendarEvent, CompanionView, Workspace } from '@slider/shared';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   fetchDocumentComments,
@@ -147,6 +147,12 @@ function TodoBody({ workspace, id }: BodyProps & { id: string }) {
   const [, setParams] = useSearchParams();
   useCompanionTitle(todo?.title);
   useCallHere('companion-todo', todo ? `Aufgabe #${todo.number}: ${todo.title}` : null);
+  // Just made at the computer, it may not be in the list the phone holds yet – asked for once.
+  const missing = !todos.isPending && !todo;
+  const { refetch } = todos;
+  useEffect(() => {
+    if (missing) void refetch();
+  }, [missing, id, refetch]);
   if (todos.isPending) return null;
   if (!todo) return <TodayBody />;
   const due = todo.dueOn ? `fällig ${dayFormat.format(at(todo.dueOn))}` : null;
