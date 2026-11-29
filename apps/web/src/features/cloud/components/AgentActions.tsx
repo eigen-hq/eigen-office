@@ -120,12 +120,13 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
   dialog: ReactNode;
 } {
   const [deleting, setDeleting] = useState<readonly CloudAgentSummary[] | null>(null);
+  const pickedOf = (ids: readonly string[]) => agents.filter((agent) => ids.includes(agent.id));
   return {
     picks: {
       ids: agents.map((agent) => agent.id),
       label: 'Ausgewählte Agenten',
       actions: (ids) => {
-        const picked = agents.filter((agent) => ids.includes(agent.id));
+        const picked = pickedOf(ids);
         const deletable = picked.filter((agent) => agent.canDelete);
         return [
           {
@@ -136,6 +137,13 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
             onSelect: () => setDeleting(deletable),
           },
         ];
+      },
+      // As for presentations: ⌫ only when all of them are one's to delete.
+      remove: (ids) => {
+        const picked = pickedOf(ids);
+        return picked.length > 0 && picked.every((agent) => agent.canDelete)
+          ? () => setDeleting(picked)
+          : undefined;
       },
     },
     dialog: deleting && <DeleteAgentsDialog agents={deleting} onClose={() => setDeleting(null)} />,

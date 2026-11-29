@@ -137,13 +137,15 @@ interface CloudPageProps {
 /**
  * Things other than files picked on a page as files are – box, ⌘/Shift-click, ⌘A, Esc – with
  * their bar in the toolbar's place: their ids in the order shown (what a search leaves), what the
- * bar calls them, what can be done with those picked. ⌫ runs the action that deletes – it asks.
+ * bar calls them, what can be done with those picked, and ⌫.
  */
 export interface CloudPicks {
   ids: readonly string[];
   /** „Ausgewählte Agenten“. */
   label: string;
   actions: (ids: readonly string[]) => MenuAction[];
+  /** „Löschen“ for ⌫: there only when every one picked is the caller's to delete – it asks. */
+  remove: (ids: readonly string[]) => (() => void) | undefined;
 }
 
 /**
@@ -273,12 +275,10 @@ export function CloudPage({
       // ⌫ asks to delete what is picked, as files' – when all of it is one's to delete.
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       if (selection.selectedIds.length === 0) return;
-      const remove = picks
-        .actions(selection.selectedIds)
-        .find((action) => action.tone === 'danger' && !action.disabled);
+      const remove = picks.remove(selection.selectedIds);
       if (!remove) return;
       event.preventDefault();
-      remove.onSelect();
+      remove();
       selection.clear();
       return;
     }
