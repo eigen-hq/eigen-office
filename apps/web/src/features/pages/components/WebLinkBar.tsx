@@ -131,6 +131,7 @@ export function WebLinkBar() {
         onChange={choose}
         label="Link zeigen als"
         size="sm"
+        bare
       />
     </div>,
     document.body,
