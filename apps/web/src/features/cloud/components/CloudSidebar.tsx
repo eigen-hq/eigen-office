@@ -786,7 +786,7 @@ export function CloudSidebar({
               )}
               {/* One's own pages – a folder in one's own files, so only where there are those. */}
               {home?.ownFiles !== false && (
-                <NavRow to={routes.cloudPages(workspace.id)} icon="notes">
+                <NavRow to={routes.cloudPages(workspace.id)} icon="description">
                   Seiten
                 </NavRow>
               )}
