@@ -204,7 +204,7 @@ export function ShowBody({ show, notify }: { show: CompanionShow; notify: ShowTo
         )}
       </div>
       {/* Under the thumb, staying while the notes scroll. */}
-      <div className="sticky bottom-0 -mx-4 mt-auto flex items-center gap-2 border-t border-hairline bg-canvas px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-4 mt-auto flex items-center gap-2 border-t border-hairline ground-cover px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {/* Back and black small beside it, as on a presenter's remote; the same height. */}
         <IconButton
           icon="chevronLeft"

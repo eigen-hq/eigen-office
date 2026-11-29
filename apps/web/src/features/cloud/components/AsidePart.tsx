@@ -205,7 +205,7 @@ export function AsideAgent(props: AsideAgentProps) {
       {props.bare ? (
         field
       ) : (
-        <div className="sticky bottom-0 z-10 flex flex-col bg-canvas pt-2">{field}</div>
+        <div className="sticky bottom-0 z-10 flex flex-col ground-cover pt-2">{field}</div>
       )}
     </AskPart>
   );

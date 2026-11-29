@@ -83,7 +83,7 @@ function Layout() {
   }, [open]);
   return (
     // The side bar stands on the plain canvas, the dots behind the conversation only.
-    <div className="relative flex min-h-0 flex-1 items-start bg-canvas">
+    <div className="relative flex min-h-0 flex-1 items-start bg-ground">
       {ui && <Unread workspaceId={ui.workspace.id} count={unreadOf(ui.home)} />}
       {ui &&
         (narrow ? (
