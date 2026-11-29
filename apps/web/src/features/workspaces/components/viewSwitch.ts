@@ -1,22 +1,37 @@
-import type { Query, QueryClient } from '@tanstack/react-query';
 import { useLayoutEffect } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 
 /*
  * Switching between views whose labels are the page's title (`ViewTitles`, the mailboxes'
- * `MailboxTabs`): the labels morph into each other, the page crossfades (`styles/index.css`).
+ * `MailboxTabs`): the labels morph into each other at once, the page crossfades
+ * (`styles/index.css`), and what the other view shows comes in piece by piece as it is there
+ * (`watchEntering`) – read before, or only now on a first visit.
  */
 
 /**
  * A click that never turns into a view transition (the page refused, an error): its
  * `data-transition` goes after this. One that does keeps it until its transition is finished
- * (`installViewSwitchWait`) – a fixed time was cut short by a first visit's wait and lazy page.
+ * (`installViewSwitch`) – a fixed time was cut short when a page's code loads first.
  */
 const SWITCH_FALLBACK_MS = 4000;
+/** How long after a click what the other view puts on the page comes in – its first data too. */
+const ENTER_WINDOW_MS = 2500;
+/** One piece's way in, and how much later each next one starts. */
+const ENTER_MS = 300;
+const ENTER_STAGGER_MS = 40;
+/** Pieces that start one after another; the rest come with the last of them. */
+const ENTER_STAGGERED = 10;
+/** Taller than this, a piece comes as its parts – that many levels down at most. */
+const ENTER_BIG_PX = 240;
+const ENTER_DEPTH = 4;
 /**
- * Longest the switch waits for the other view's first data before it plays – meanwhile the old
- * view stands still, so a slow answer only shows the rest of it arriving after the crossfade.
+ * Never brought in: the chrome that stays (app header, side bar), what opens over the page, and
+ * what morphs in the switch by a name of its own (the mailboxes' folders and rows).
  */
-const FIRST_DATA_MS = 500;
+const STILL =
+  '[data-app-header], [data-cloud-sidebar], dialog, [popover], [role="dialog"], [aria-live], .fixed, [data-mail-folders], [data-mail-list]';
+/** A row of pieces in one: each of its entries comes in on its own. */
+const LIST = 'ul, ol, tbody, [role="list"], [role="grid"], [role="listbox"]';
 
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */
 let switching = false;
@@ -24,6 +39,9 @@ let switching = false;
 let switchClicks = 0;
 /** Clears `data-transition` after a click that led nowhere (`SWITCH_FALLBACK_MS`). */
 let transitionReset: ReturnType<typeof setTimeout> | undefined;
+/** Watches for what the other view puts on the page (`watchEntering`), and its end. */
+let entering: MutationObserver | undefined;
+let enteringEnd: ReturnType<typeof setTimeout> | undefined;
 
 /** The other views' labels: smaller and lighter than the open one, ink on hover. */
 export const VIEW_LINK_CLASS =
@@ -44,34 +62,22 @@ export function startViewSwitch() {
   // then fell back to the import stage's blur and the header to the crossfade.
   clearTimeout(transitionReset);
   transitionReset = setTimeout(() => delete root.dataset.transition, SWITCH_FALLBACK_MS);
+  watchEntering();
 }
 
 /**
- * A view opened for the first time – nothing of it read yet – showed its empty, loading state in
- * the switch's new picture, and its content popped in after the crossfade; a second visit, read
- * from the cache, morphed fine. So a switch's transition (React Router starts it) waits after
- * its update until the queries the new view started have their first answer – and the ones those
- * answers start in turn – at most `FIRST_DATA_MS`. Every row of views at once: the workspace's,
- * an area's, „Seiten“' places, the calendars, the mailboxes, a chat's.
+ * A switch's view transition (React Router starts it) keeps `data-transition` until it is
+ * finished – unless a later click set it anew for its own.
  */
-export function installViewSwitchWait(client: QueryClient) {
+export function installViewSwitch() {
   if (typeof document.startViewTransition !== 'function') return;
   const start = document.startViewTransition.bind(document);
   const root = document.documentElement;
   document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
-    if (root.dataset.transition !== 'workspace-view' || typeof update !== 'function') {
-      return start(update);
-    }
+    const transition = start(update);
+    if (root.dataset.transition !== 'workspace-view') return transition;
     clearTimeout(transitionReset);
     const clicks = switchClicks;
-    const before = new Set(firstLoads(client));
-    let skipped = false;
-    const transition = start(async () => {
-      await update();
-      await firstAnswers(client, before, () => skipped);
-    });
-    // Skipped (another click, one on a moving picture): nothing to wait for any more.
-    transition.ready.catch(() => (skipped = true));
     void transition.finished.finally(() => {
       if (switchClicks === clicks && root.dataset.transition === 'workspace-view') {
         delete root.dataset.transition;
@@ -81,28 +87,90 @@ export function installViewSwitchWait(client: QueryClient) {
   }) as typeof document.startViewTransition;
 }
 
-/** Queries on the page still waiting for their first answer. */
-function firstLoads(client: QueryClient): Query[] {
-  return client.getQueryCache().findAll({
-    predicate: (query) =>
-      query.state.status === 'pending' &&
-      query.state.fetchStatus === 'fetching' &&
-      query.getObserversCount() > 0,
+/**
+ * The title morphs at once; the page below doesn't wait for its data. Whatever the other view
+ * puts on the page in the next moments – at once from the cache, or when its first data comes,
+ * and again for what that data loads in turn – rises and fades in piece by piece: a page's
+ * sections, a list's rows, a group of buttons. Not the title's own block (it morphs), nor the
+ * chrome that stays (`STILL`).
+ */
+function watchEntering() {
+  entering?.disconnect();
+  clearTimeout(enteringEnd);
+  if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
+  const observer = new MutationObserver((records) => {
+    const added: Element[] = [];
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLElement && node.isConnected) added.push(node);
+      }
+    }
+    // Only the outermost of what came: the rest come with it.
+    const roots = added.filter(
+      (node) => !added.some((other) => other !== node && other.contains(node)),
+    );
+    const title = document.querySelector('h1');
+    const keep = title?.closest('header > *') ?? title;
+    const pieces: HTMLElement[] = [];
+    for (const root of roots) collectPieces(root, keep, pieces);
+    bringIn(pieces);
   });
+  observer.observe(document.body, { childList: true, subtree: true });
+  entering = observer;
+  enteringEnd = setTimeout(() => observer.disconnect(), ENTER_WINDOW_MS);
 }
 
 /**
- * Until none the new view started waits for its first answer – a few quiet turns in a row, as an
- * answer reaches React a turn later (`notifyManager`) and may start the next query (a place's
- * pages, then its Startseite).
+ * The pieces in what came (`splitPiece`). Around the title's block (or what stays) only its
+ * other parts.
  */
-async function firstAnswers(client: QueryClient, before: Set<Query>, skipped: () => boolean) {
-  const end = performance.now() + FIRST_DATA_MS;
-  let quiet = 0;
-  while (quiet < 3 && !skipped() && performance.now() < end) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const loading = firstLoads(client).some((query) => !before.has(query));
-    quiet = loading ? 0 : quiet + 1;
+function collectPieces(node: Element, keep: Element | null, pieces: HTMLElement[]) {
+  if (node.closest(STILL) || keep?.contains(node)) return;
+  if (node.contains(keep) || node.querySelector(STILL)) {
+    for (const child of node.children) collectPieces(child, keep, pieces);
+    return;
+  }
+  splitPiece(node, ENTER_DEPTH, pieces);
+}
+
+/**
+ * A piece, or – through wrappers of one – the row of several in it, when it is a list or too
+ * big to come as one (a page's text: its sections; a panel: its groups).
+ */
+function splitPiece(node: Element, depth: number, pieces: HTMLElement[]) {
+  let row: Element = node;
+  while (row.children.length === 1) row = row.children[0]!;
+  const big = node.getBoundingClientRect().height > ENTER_BIG_PX;
+  if (depth > 0 && row.children.length > 1 && (big || row.matches(LIST))) {
+    for (const child of row.children) splitPiece(child, depth - 1, pieces);
+  } else if (node instanceof HTMLElement) {
+    pieces.push(node);
+  }
+}
+
+/** Each piece on screen rises and fades in, one shortly after the other. */
+function bringIn(pieces: readonly HTMLElement[]) {
+  if (pieces.length === 0) return;
+  const easing =
+    getComputedStyle(document.documentElement).getPropertyValue('--ease-emphasized').trim() ||
+    'ease-out';
+  let at = 0;
+  for (const piece of pieces) {
+    const box = piece.getBoundingClientRect();
+    if (box.height === 0 || box.width === 0 || box.top > window.innerHeight) continue;
+    piece.animate(
+      [
+        { opacity: 0, translate: '0 8px' },
+        { opacity: 1, translate: '0 0' },
+      ],
+      {
+        duration: ENTER_MS,
+        delay: Math.min(at, ENTER_STAGGERED) * ENTER_STAGGER_MS,
+        easing,
+        fill: 'backwards',
+      },
+    );
+    at += 1;
   }
 }
 
