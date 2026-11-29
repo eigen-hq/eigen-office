@@ -45,7 +45,8 @@ export function useCollectionSelection(
   });
   return {
     ...selection,
-    onMouseDown: marquee.onMouseDown,
+    // Nothing to pick on the page (a calendar, a form): no box drawn over nothing.
+    onMouseDown: visibleIds.length > 0 ? marquee.onMouseDown : undefined,
     box: marquee.active ? <SelectionBox ref={boxRef} /> : null,
   };
 }

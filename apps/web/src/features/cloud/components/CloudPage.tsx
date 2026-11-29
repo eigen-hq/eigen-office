@@ -7,9 +7,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type DragEvent,
   type MouseEvent,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { CloudNode } from '@slider/shared';
@@ -158,7 +160,7 @@ export interface CloudSelection extends CloudItems {
 }
 
 const PagePicks = createContext<{
-  register: (picks: CloudPicks | null) => void;
+  register: Dispatch<SetStateAction<CloudPicks | null>>;
   selection: CloudSelection;
 } | null>(null);
 
@@ -181,13 +183,15 @@ export function usePagePicks(picks: CloudPicks): CloudSelection | null {
   useLayoutEffect(() => {
     if (!register) return;
     const { ids, label } = latest.current;
-    register({
+    const mine: CloudPicks = {
       ids,
       label,
       actions: (picked) => latest.current.actions(picked),
       remove: (picked) => latest.current.remove(picked),
-    });
-    return () => register(null);
+    };
+    register(mine);
+    // Gone, it takes only its own back – not what another list put there since.
+    return () => register((now) => (now === mine ? null : now));
   }, [register, shown]);
   return page?.selection ?? null;
 }
