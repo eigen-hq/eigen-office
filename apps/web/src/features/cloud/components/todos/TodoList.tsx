@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type SyntheticEvent,
 } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
@@ -63,7 +64,7 @@ import {
 } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
-import { useSenderOrNull } from '@/features/sender';
+import { ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/features/sender';
 import { RichText } from '@/features/viewer';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
@@ -72,13 +73,14 @@ import {
   Button,
   buttonClasses,
   ConfirmDialog,
+  ContextMenu,
+  GlassPanel,
   Icon,
   IconButton,
   iconButtonClasses,
   LoadingState,
   MenuDivider,
   MenuHeading,
-  Menu,
   MenuItem,
   PopoverPanel,
   SegmentedControl,
@@ -215,9 +217,15 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   return (
     <div className="flex w-full flex-col gap-6 pb-16">
-      {/* A place's projects: its „Allgemein“ and those made beside it, one open. */}
-      {projectPlace && placeProjects.length > 0 && (
-        <ProjectTabs own={own} projects={placeProjects} current={project} onPick={setProject} />
+      {/* A place's projects: its „Allgemein“ and those made beside it, one open – and „+“. */}
+      {projectPlace && (placeProjects.length > 0 || canAdd) && (
+        <ProjectTabs
+          own={own}
+          projects={placeProjects}
+          current={project}
+          onPick={setProject}
+          newIn={canAdd ? (target?.id ?? null) : undefined}
+        />
       )}
       {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
       {selection?.bar}
@@ -229,8 +237,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           <div className="min-w-48 flex-1 max-sm:basis-full">
             {canAdd && <NewTodo areaId={target?.id ?? null} project={project} milestone={picked} />}
           </div>
-          {/* Between the new to-do and the search: a new project, typed where it stands. */}
-          {canAdd && projectPlace && <NewProject areaId={target?.id ?? null} onMade={setProject} />}
           {/* The search on the right, in the row – as Post's. */}
           {all.length > 0 && (
             <ViewSearch
@@ -1804,69 +1810,129 @@ function BlockedByPicker({
 
 /**
  * A place's projects as tabs over its list: „Allgemein“ (its to-dos without a project) and those
- * made beside it, one open. The open one's menu renames it (typed where it stands) or deletes it.
+ * made beside it, one open – „+“ at the pill's end makes a new one. A project's menu (a right
+ * click, Shift+F10 or the menu key, a long press – as a row's) renames it (typed where it stands)
+ * or deletes it.
  */
 function ProjectTabs({
   own,
   projects,
   current,
   onPick,
+  newIn,
 }: {
   /** One's own (on „Meine“) – not an area's. */
   own: boolean;
   projects: readonly TodoProject[];
   current: TodoProject | null;
   onPick: (projectId: string | null) => void;
+  /** Where a new one goes (an area's id, one's own `null`); none: none may be made here. */
+  newIn?: string | null;
 }) {
   const ui = useCloud();
   const rename = useUpdateProject(ui.workspace.id);
   const remove = useDeleteProject(ui.workspace.id);
-  const [renaming, setRenaming] = useState(false);
+  const menu = useRowMenu();
+  // The project the menu is for: the segment it was opened on („Allgemein“ has none).
+  const [menuFor, setMenuFor] = useState<TodoProject | null>(null);
+  const [renaming, setRenaming] = useState<TodoProject | null>(null);
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<TodoProject | null>(null);
   // Esc drops what was typed – the blur that follows saves nothing.
   const dropped = useRef(false);
-  const start = () => {
+  const start = (project: TodoProject) => {
     dropped.current = false;
-    setName(current?.name ?? '');
-    setRenaming(true);
+    setName(project.name);
+    setRenaming(project);
   };
   // Kept on Enter and on leaving the field, as a milestone's name.
   const save = () => {
     const text = name.trim();
-    setRenaming(false);
-    if (dropped.current || !text || !current || text === current.name) return;
+    const project = renaming;
+    setRenaming(null);
+    if (dropped.current || !text || !project || text === project.name) return;
     rename.mutate(
-      { id: current.id, change: { name: text } },
+      { id: project.id, change: { name: text } },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   };
+  /** The project of the segment an event came from – one that may be changed. */
+  const projectAt = (target: EventTarget) => {
+    const id =
+      target instanceof Element
+        ? target.closest<HTMLElement>('[data-segment]')?.dataset.segment
+        : undefined;
+    return projects.find((each) => each.id === id && each.canEdit) ?? null;
+  };
+  /** A row menu's handler, on the segment's project only – elsewhere the browser's own. */
+  const onProject =
+    <E extends SyntheticEvent>(handler: (event: E) => void) =>
+    (event: E) => {
+      const project = projectAt(event.target);
+      setMenuFor(project);
+      if (project) handler(event);
+      else menu.close();
+    };
   return (
     <div className="-mb-2 flex min-w-0 flex-wrap items-center gap-2">
       {!renaming && (
-        <SegmentedControl
-          label="Projekte"
-          mode="tabs"
-          segments={[
-            { value: '', label: DEFAULT_PROJECT_NAME },
-            ...projects.map((each) => ({ value: each.id, label: each.name })),
-          ]}
-          value={current?.id ?? ''}
-          onChange={(value) => onPick(value || null)}
-          className="max-w-full overflow-x-auto [scrollbar-width:none]"
-        />
+        // The segments and „+“ in one pill, as Post's folders and „Weitere“.
+        <GlassPanel
+          className={cn('flex w-fit max-w-full min-w-0 items-center gap-1 p-1', ROW_MENU_CLASS)}
+          onContextMenu={onProject(menu.props.onContextMenu)}
+          onKeyDown={(event) => {
+            // Shift+F10 or the menu key: under the focused segment, as a right click there.
+            if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+            event.preventDefault();
+            const segment =
+              event.target instanceof Element ? event.target.closest('[data-segment]') : null;
+            const box = segment?.getBoundingClientRect();
+            if (!segment || !box) return;
+            segment.dispatchEvent(
+              new MouseEvent('contextmenu', {
+                bubbles: true,
+                clientX: box.left + 12,
+                clientY: box.bottom,
+              }),
+            );
+          }}
+          onPointerDown={onProject(menu.props.onPointerDown)}
+          onPointerMove={menu.props.onPointerMove}
+          onPointerUp={menu.props.onPointerUp}
+          onPointerCancel={menu.props.onPointerCancel}
+          onClickCapture={menu.props.onClickCapture}
+        >
+          <SegmentedControl
+            label="Projekte"
+            mode="tabs"
+            bare
+            segments={[
+              { value: '', label: DEFAULT_PROJECT_NAME },
+              ...projects.map((each) => ({ value: each.id, label: each.name })),
+            ]}
+            value={current?.id ?? ''}
+            onChange={(value) => onPick(value || null)}
+            className="min-w-0 overflow-x-auto [scrollbar-width:none]"
+          />
+          {newIn !== undefined && <NewProject areaId={newIn} onMade={onPick} />}
+        </GlassPanel>
       )}
-      {current?.canEdit && !renaming && (
-        <Menu
-          label={`Mehr zu „${current.name}“`}
-          triggerSize="xs"
+      {menu.at && menuFor && (
+        <ContextMenu
+          label={`Aktionen für „${menuFor.name}“`}
+          at={menu.at}
+          onClose={menu.close}
           actions={[
-            { label: 'Umbenennen', icon: 'driveFileRename', onSelect: start },
+            {
+              label: 'Umbenennen',
+              icon: 'driveFileRename',
+              onSelect: () => start(menuFor),
+            },
             {
               label: 'Löschen',
               icon: 'delete',
               tone: 'danger' as const,
-              onSelect: () => setDeleting(current),
+              onSelect: () => setDeleting(menuFor),
             },
           ]}
         />
@@ -1889,7 +1955,7 @@ function ProjectTabs({
             if (event.key === 'Escape') {
               event.stopPropagation();
               dropped.current = true;
-              setRenaming(false);
+              setRenaming(null);
             }
           }}
           className="h-9 w-56 rounded-control bg-surface-1 px-3 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
@@ -1905,7 +1971,7 @@ function ProjectTabs({
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);
-            onPick(null);
+            if (gone.id === current?.id) onPick(null);
             remove.mutateAsync(gone.id).then(
               () => ui.notify(`„${gone.name}“ gelöscht`),
               (error: Error) => ui.notify(error.message, 'danger'),
@@ -1918,8 +1984,8 @@ function ProjectTabs({
 }
 
 /**
- * „Neues Projekt“ in the list's tool row, between the new to-do and the search: typed where it
- * stands, made on Enter (Esc or leaving the field drops it, as a new milestone) and opened.
+ * „Neues Projekt“: „+“ at the end of the projects' pill – typed where it stands, made on Enter
+ * (Esc or leaving the field drops it, as a new milestone) and opened.
  */
 function NewProject({
   areaId,
@@ -1938,16 +2004,13 @@ function NewProject({
   };
   if (!typing)
     return (
-      <Button
-        variant="ghost"
+      <IconButton
         icon="add"
-        aria-label="Neues Projekt"
+        label="Neues Projekt"
+        size="sm"
         onClick={() => setTyping(true)}
         className="shrink-0"
-      >
-        {/* On a phone only its plus, so search and view keep one row. */}
-        <span className="max-sm:hidden">Neues Projekt</span>
-      </Button>
+      />
     );
   return (
     <input
@@ -1973,7 +2036,7 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="h-10 w-44 shrink-0 rounded-panel border border-border bg-surface px-3 text-sm text-fg outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-focus"
+      className="h-8 w-44 shrink-0 rounded-control bg-surface-1 px-3 text-body text-fg outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-focus"
     />
   );
 }
