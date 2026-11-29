@@ -46,8 +46,9 @@ const paletteStore = createStoredStore<ThemePalettes>({
     const dark = stored.dark as DarkPalette;
     const light = stored.light as LightPalette;
     return {
-      dark: dark in THEMES.dark ? dark : 'standard',
-      light: light in THEMES.light ? light : 'standard',
+      // Own keys only, as `theme-init.js`: never „constructor“ or the like.
+      dark: typeof dark === 'string' && Object.hasOwn(THEMES.dark, dark) ? dark : 'standard',
+      light: typeof light === 'string' && Object.hasOwn(THEMES.light, light) ? light : 'standard',
     };
   },
   fallback: STANDARD,
