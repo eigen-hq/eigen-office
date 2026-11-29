@@ -2650,6 +2650,12 @@
   background-size: 22px 22px;
   background-attachment: scroll;
 }
+/* Without the picture an inner grid or a page's ground covers the outer grid (the app frame's
+   under Cloud's side bar and page, the viewer's round the slides); see-through, both would show –
+   dots twice, dots where none belong. So a grid holding either draws none of its own. */
+:root[data-backdrop] .dot-grid:has(.dot-grid, .bg-ground) {
+  background-image: none;
+}
 
 /* The picture of an empty list at work (`EmptyScene`): a page rises into the cloud and the cloud
    gulps, a page drops into the folder, to-dos tick off one by one, the agent's sparks twinkle,
