@@ -1,0 +1,1 @@
+CREATE INDEX "cloud_agent_asks_user_state_idx" ON "cloud_agent_asks" USING btree ("user_id","state");

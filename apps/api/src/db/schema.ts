@@ -2293,7 +2293,11 @@ export const cloudAgentAsks = pgTable(
     createdAt: createdAt(),
     decidedAt: timestamptz('decided_at'),
   },
-  (t) => [index('cloud_agent_asks_chat_idx').on(t.chatId, t.createdAt)],
+  (t) => [
+    index('cloud_agent_asks_chat_idx').on(t.chatId, t.createdAt),
+    // One's open asks (✨'s „Wartet auf dich“, the focus): by person and state.
+    index('cloud_agent_asks_user_state_idx').on(t.userId, t.state),
+  ],
 );
 export type CloudAgentAskRow = typeof cloudAgentAsks.$inferSelect;
 
