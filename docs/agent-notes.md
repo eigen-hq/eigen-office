@@ -317,13 +317,13 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `startOn` to `dueOn` (either alone is one day); a drag counts from where it was grabbed
   (`Drag.origin`) – from the moved span it ran away.
 - To-do projects (`todo_projects`, migrations 0181/0182, user's call 2026-11-24): a place's plans
-  beside its „Allgemein“ (`DEFAULT_PROJECT_NAME`, `project_id` null – what every place had
+  beside its „Standard“ (`DEFAULT_PROJECT_NAME`, `project_id` null – what every place had
   before) – an area's (`area_id`) or one's own (`owner_id`, oneself alone). A to-do and a
   milestone take only their own place's project, another project (or place) drops the milestone;
-  deleted, the FKs set `project_id` null (back to „Allgemein“). Web: tabs over the list
+  deleted, the FKs set `project_id` null (back to „Standard“). Web: tabs over the list
   (`ProjectTabs`, `?projekt=`, a stale id falls back) on the area page, the overview's area tabs
   and „Meine“; „Neues Projekt“ (`NewProject`) sits in the tool row between the new to-do and the
-  search; „Alle“ groups „Bereich | Projekt“. Agents/apps: `project` by name (found or made, „Allgemein“ = null).
+  search; „Alle“ groups „Bereich | Projekt“. Agents/apps: `project` by name (found or made; „Standard“, „Default“ or the former „Allgemein“ = null).
 - To-do dependencies (`todo_dependencies`, migration 0184, user's call 2026-11-24): „Wartet auf“
   (`blockedBy`, set as it should stand) – to-dos of the same place (area + project / own) only, no
   self, no loop (`checkBlockers`); moved to another place its links go both ways, FKs cascade on

@@ -269,7 +269,7 @@ export function useDeleteMilestone(workspaceId: string) {
 }
 
 /**
- * Projects (`services/todos.ts`): an area's plans beside its „Allgemein“ – one area's, or every
+ * Projects (`services/todos.ts`): an area's plans beside its „Standard“ – one area's, or every
  * area's one sees (the overview).
  */
 export const projectKeys = {
@@ -313,7 +313,7 @@ function updateProjects(
 
 const settleProjects = (queryClient: QueryClient, workspaceId: string) => () => {
   void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
-  // Their to-dos carry the name; deleted, they and its milestones are „Allgemein“'s.
+  // Their to-dos carry the name; deleted, they and its milestones are „Standard“'s.
   void queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: milestoneKeys.all(workspaceId) });
 };
@@ -351,7 +351,7 @@ export function useUpdateProject(workspaceId: string) {
   });
 }
 
-/** Deleted: its to-dos and milestones stand in „Allgemein“ at once. */
+/** Deleted: its to-dos and milestones stand in „Standard“ at once. */
 export function useDeleteProject(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({

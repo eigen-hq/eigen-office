@@ -221,7 +221,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   return (
     <div className="flex w-full flex-col gap-6 pb-16">
-      {/* A place's projects: its „Allgemein“ and those made beside it, one open – and „+“. */}
+      {/* A place's projects: its „Standard“ and those made beside it, one open – and „+“. */}
       {projectPlace && (placeProjects.length > 0 || canAdd) && (
         <ProjectTabs
           own={own}
@@ -634,7 +634,7 @@ function useTodoPlace(area: CloudArea | null) {
   const placeProjects = projectPlace
     ? (projects.data ?? []).filter((each) => each.areaId === (target?.id ?? null))
     : [];
-  // The project open – the place's „Allgemein“ unless one of its own is picked.
+  // The project open – the place's „Standard“ unless one of its own is picked.
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
   const projectId = project?.id ?? null;
   // A tab whose place is not known (yet): nothing of it – never one's own under its name.
@@ -697,7 +697,7 @@ function Overview({
   const ui = useCloud();
   const areas = ui.home?.areas ?? [];
   const places: { key: string; title: string; lead: ReactNode; todos: Todo[] }[] = [];
-  // Each place's „Allgemein“ under its name, then each of its projects as „Bereich | Projekt“ –
+  // Each place's „Standard“ under its name, then each of its projects as „Bereich | Projekt“ –
   // one's own first.
   const order = (id: string) => {
     const at = projects.findIndex((each) => each.id === id);
@@ -1838,7 +1838,7 @@ function BlockedByPicker({
 }
 
 /**
- * A place's projects as tabs over its list: „Allgemein“ (its to-dos without a project) and those
+ * A place's projects as tabs over its list: „Standard“ (its to-dos without a project) and those
  * made beside it, one open – „+“ at the pill's end makes a new one. A project's menu (a right
  * click, Shift+F10 or the menu key, a long press – as a row's) renames it (typed where it stands)
  * or deletes it.
@@ -1862,7 +1862,7 @@ function ProjectTabs({
   const rename = useUpdateProject(ui.workspace.id);
   const remove = useDeleteProject(ui.workspace.id);
   const menu = useRowMenu();
-  // The project the menu is for: the segment it was opened on („Allgemein“ has none).
+  // The project the menu is for: the segment it was opened on („Standard“ has none).
   const [menuFor, setMenuFor] = useState<TodoProject | null>(null);
   const [renaming, setRenaming] = useState<TodoProject | null>(null);
   const [name, setName] = useState('');
@@ -2071,7 +2071,7 @@ function NewProject({
 }
 
 /**
- * Its project in its place: „Allgemein“ or one of the area's – or a new one typed where it stands
+ * Its project in its place: „Standard“ or one of the area's – or a new one typed where it stands
  * at the foot of the choice, made and given at once (as a milestone).
  */
 function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {

@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
+  LEGACY_DEFAULT_PROJECT_NAME,
   type MilestoneChange,
   type MilestoneInput,
   type ProjectChange,
@@ -43,7 +44,7 @@ import { areaAudience, senderLive } from './sender';
 /*
  * To-dos (`@slider/shared` todos): one's own – no area, the owner's alone – or an area's, seen by
  * whoever sees the area and changed by whoever may edit there (an area one only views: read). In
- * an area they stand in its „Allgemein“ (`projectId` null) or in one of its projects; a place is
+ * an area they stand in its „Standard“ (`projectId` null) or in one of its projects; a place is
  * area and project, milestones are a place's.
  * An agent works on them as the person it works for (`cloud-agents.ts`), its name on what it
  * wrote. Every change tells those who see it (`senderLive`, `todos`): their lists refetch.
@@ -239,7 +240,7 @@ function placeOf(ctx: CloudCtx, areaId: string | null | undefined) {
 }
 
 /**
- * Where it may go, with its project: one's own or an area one may edit in – its „Allgemein“
+ * Where it may go, with its project: one's own or an area one may edit in – its „Standard“
  * (`projectId` null) or one of its projects. `stays`: the area is the one it is
  * in already (only its project changes) – checked as when it came there.
  */
@@ -912,9 +913,9 @@ export async function milestoneNamed(
 }
 
 /*
- * Projects: a place's plans beside its „Allgemein“ – an area's seen by whoever sees the area, made,
+ * Projects: a place's plans beside its „Standard“ – an area's seen by whoever sees the area, made,
  * renamed and deleted by whoever may edit there; one's own by oneself alone. Deleted, its to-dos and milestones go back to
- * „Allgemein“ (the foreign keys set `project_id` null).
+ * „Standard“ (the foreign keys set `project_id` null).
  */
 
 const projectNotFound = () => notFound('Dieses Projekt gibt es nicht (mehr).');
@@ -1037,10 +1038,15 @@ export async function deleteProject(deps: AppDeps, userId: string, projectId: st
   await tellTodos(deps, row);
 }
 
+/** The names that mean a place's own project: „Standard“, „Default“ and its former „Allgemein“. */
+const DEFAULT_PROJECT_ALIASES = new Set(
+  [DEFAULT_PROJECT_NAME, 'Default', LEGACY_DEFAULT_PROJECT_NAME].map(fold),
+);
+
 /**
- * A project named by an agent or an app, in an area or one's own (`areaId` null): „Allgemein“ (or
- * nothing) is the place's own (`null`); else the one of that name (case and spaces aside), or a new
- * one – as milestones.
+ * A project named by an agent or an app, in an area or one's own (`areaId` null): „Standard“ (or
+ * `DEFAULT_PROJECT_ALIASES`, or nothing) is the place's own (`null`); else the one of that name
+ * (case and spaces aside), or a new one – as milestones.
  */
 export async function projectNamed(
   deps: AppDeps,
@@ -1049,7 +1055,7 @@ export async function projectNamed(
   areaId: string | null,
   name: string | null | undefined,
 ): Promise<string | null> {
-  if (!name || fold(name) === fold(DEFAULT_PROJECT_NAME)) return null;
+  if (!name || DEFAULT_PROJECT_ALIASES.has(fold(name))) return null;
   const found = (await listProjects(deps, userId, workspaceId, areaId ? { areaId } : {})).find(
     (one) => one.areaId === areaId && fold(one.name) === fold(name),
   );
