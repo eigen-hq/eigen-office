@@ -58,7 +58,7 @@ export function HeaderPopover({
           id={panelId}
           align={align === 'left' ? 'start' : 'end'}
           padding="md"
-          position={unfold ? 'none' : 'anchored'}
+          position={unfold ? 'around' : 'anchored'}
           className={cn(
             'w-[min(320px,calc(100vw-32px))]',
             unfold && ['absolute', align === 'left' ? 'origin-top-left' : 'origin-top-right'],

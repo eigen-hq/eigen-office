@@ -91,8 +91,9 @@ export function AccountMenu() {
         label={`Konto: ${user.name}`}
         align="right"
         unfold
-        // The header's room for the avatar (10px from the right, 8px from the top) plus the
-        // panel's 6px padding: the panel's corner lies around the avatar, not below it.
+        // The header's room around the avatar (16px from the right, 14px from the top) less the
+        // panel's 6px padding and its first row's inset: the panel's corner lies around the
+        // avatar, not below it – in the window's corner.
         panelClassName="-top-3.5 -right-4"
         triggerClassName="flex rounded-full transition-opacity hover:opacity-85"
         trigger={() => <Avatar author={me.viewer.author} size={32} />}
@@ -116,9 +117,10 @@ export function AccountMenu() {
               <span aria-hidden className="size-8 shrink-0" />
             </div>
             {!desktop && hintWanted && passkeys.data?.length === 0 && (
+              // A row's width and inset (`MenuItem`): its mark and words stand on the rows' lines.
               <div
                 data-passkey-hint
-                className="mx-1 mb-1.5 flex items-start gap-2.5 rounded-control bg-surface-1 py-2.5 pr-1.5 pl-3"
+                className="mb-1.5 flex items-start gap-2.5 rounded-control-sm bg-surface-1 py-2.5 pr-1.5 pl-2.5"
               >
                 <PasskeyMark size={18} className="mt-0.5 text-fg-muted" />
                 <button

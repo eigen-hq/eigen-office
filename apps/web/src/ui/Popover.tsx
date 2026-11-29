@@ -19,8 +19,12 @@ export interface PopoverPanelProps extends HTMLAttributes<HTMLElement> {
   side?: PopoverSide;
   /** Lines up with the trigger's left (`start`, default) or right (`end`) edge. */
   align?: PopoverAlign;
-  /** `anchored` (default): absolute next to the trigger; `none`: position it via `className`. */
-  position?: 'anchored' | 'none';
+  /**
+   * `anchored` (default): absolute next to the trigger; `none`: position it via `className`;
+   * `around`: as `none`, laid around its trigger (`HeaderPopover`'s `unfold`) – never moved off
+   * the screen's edge, or the trigger no longer sits in its corner.
+   */
+  position?: 'anchored' | 'none' | 'around';
   /** Distance to the trigger: `sm` 4px (menus), `md` 8px (popovers, default). */
   offset?: 'sm' | 'md';
   /** `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`. */
@@ -165,7 +169,7 @@ export function PopoverPanel({
         if (typeof ref === 'function') ref(panel);
         else if (ref) ref.current = panel;
         if (!panel) return;
-        keepOnScreen(panel);
+        if (position !== 'around') keepOnScreen(panel);
         if (anchored) keepInView(panel, side);
       }}
       {...props}
