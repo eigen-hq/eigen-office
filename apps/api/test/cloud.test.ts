@@ -632,6 +632,13 @@ describe('Cloud – the workspace’s files', () => {
       parentId: exported.node.parentId!,
     });
     const readme = await uploaded('Liesmich.md', 'Nur eine Datei');
+    // A Startseite in the Papierkorb makes no home: the file beside it stays a file.
+    const binned = await area('Ablage');
+    const binnedHome = await uploaded('Startseite.md', 'Alt', { areaId: binned.id });
+    expect((await post('/cloud/nodes/trash', { ids: [binnedHome.node.id] })).status).toBeLessThan(
+      300,
+    );
+    const binnedBeside = await uploaded('Notiz.md', 'Noch da', { areaId: binned.id });
     await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
     const appOf = async (id: string) =>
       (await ctx.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id)))[0]?.app ?? null;
@@ -642,6 +649,7 @@ describe('Cloud – the workspace’s files', () => {
         ),
       ),
     ).toEqual(['pages', 'pages', 'pages', null, null, null]);
+    expect(await appOf(binnedBeside.node.id)).toBe(null);
     // Linked in its realm a page's; one's own diagram, linked from the area, stays a file.
     expect([await appOf(wikiDrawing.id), await appOf(drawing.id)]).toEqual(['pages', null]);
     await ctx.deps.db

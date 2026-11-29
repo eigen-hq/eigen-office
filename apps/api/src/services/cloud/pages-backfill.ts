@@ -15,7 +15,8 @@ import type { BlobStorage } from '../../storage/blob-storage';
  * the pages and diagrams they link (`[[file:<id>|<name>]]`) in the same place's realm (the same
  * area, or the same person's own files). An uploaded `.md` nobody links stays a file.
  *
- * Pages in the Papierkorb are marked too, so one restored comes back as a page.
+ * Pages in the Papierkorb are marked too, so one restored comes back as a page – a Startseite
+ * there makes no place a home, though: the files beside one deleted stay files.
  *
  * Once per workspace: one that has a node of an app already is left alone, so a file linked
  * from a page later is never taken from the files by a restart.
@@ -82,7 +83,7 @@ export function pagesAmong(
       row.parentId ?? (row.areaId ? `area:${row.areaId}` : `own:${row.ownerId ?? ''}`);
     const homes = new Set(
       rows
-        .filter((row) => isPage(row) && cloudNameKey(row.name) === HOME)
+        .filter((row) => isPage(row) && !row.deletedAt && cloudNameKey(row.name) === HOME)
         .map(homeAt)
         .filter((place): place is string => place !== null),
     );
