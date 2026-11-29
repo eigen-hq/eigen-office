@@ -832,20 +832,6 @@ export function CloudSidebar({
                   Post
                 </NavRow>
               )}
-              {home?.ownFiles !== false && (
-                <NavRow
-                  to={routes.cloudTrash(workspace.id)}
-                  icon="delete"
-                  count={home?.counts.trash}
-                  // As the delete key: only what is the caller's to delete.
-                  onNodes={(nodes) => {
-                    if (ui.actionsFor(nodes).some((action) => action.tone === 'danger'))
-                      ui.trash(nodes);
-                  }}
-                >
-                  Gelöscht
-                </NavRow>
-              )}
               {home && home.pins.length > 0 && (
                 <>
                   <p
