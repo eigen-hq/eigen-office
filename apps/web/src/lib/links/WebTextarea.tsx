@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { AutosizeTextarea } from '@/ui/AutosizeTextarea';
 import { cn } from '@/ui/cn';
 import { WebText } from './WebText';
@@ -11,7 +18,8 @@ const HAS_WRITTEN_URL = /https?:\/\/\S/i;
  * as everywhere else (`WebText`: chip in a sentence, card alone on its line) while one is not
  * typing in it. A click beside a link (or Tab onto it) makes the same place the field again,
  * the caret at its end; a click on a link opens it, words dragged over stay selected to copy.
- * Without an address it is the field as ever.
+ * Without an address it is the field as ever. `shown` given: any words are shown that way while
+ * one is not typing (a to-do's Markdown formatted), the field holds them as written.
  */
 export function WebTextarea({
   value,
@@ -19,8 +27,11 @@ export function WebTextarea({
   className,
   onFocus,
   onBlur,
+  shown,
   ...props
-}: Omit<ComponentProps<typeof AutosizeTextarea>, 'ref'>) {
+}: Omit<ComponentProps<typeof AutosizeTextarea>, 'ref'> & {
+  shown?: (text: string) => ReactNode;
+}) {
   const [typing, setTyping] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // A button held down while the field is left: the shown text (its cards taller than the words)
@@ -48,7 +59,7 @@ export function WebTextarea({
     element.setSelectionRange(element.value.length, element.value.length);
   }, [typing]);
 
-  if (!typing && HAS_WRITTEN_URL.test(value)) {
+  if (!typing && (shown ? value.trim() !== '' : HAS_WRITTEN_URL.test(value))) {
     return (
       <div
         role="textbox"
@@ -57,7 +68,8 @@ export function WebTextarea({
         aria-label={props['aria-label']}
         tabIndex={readOnly ? undefined : 0}
         className={cn(
-          'block w-full break-words whitespace-pre-wrap',
+          'block w-full break-words',
+          !shown && 'whitespace-pre-wrap',
           !readOnly && 'cursor-text',
           className,
         )}
@@ -79,7 +91,7 @@ export function WebTextarea({
           setTyping(true);
         }}
       >
-        <WebText text={value} />
+        {shown ? shown(value) : <WebText text={value} />}
       </div>
     );
   }

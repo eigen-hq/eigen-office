@@ -107,8 +107,15 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
       ) : (
         <ul className={THEME.list.ul}>{children}</ul>
       );
-    case 'listitem':
-      return <li className={THEME.list.listitem}>{children}</li>;
+    case 'listitem': {
+      // An item that only holds the list under it: no bullet of its own (Lexical's nesting).
+      const holder = node.children?.length === 1 && node.children[0]?.type === 'list';
+      return (
+        <li className={cn(THEME.list.listitem, holder && THEME.list.nested.listitem)}>
+          {children}
+        </li>
+      );
+    }
     default: {
       const lone = node.children?.length === 1 ? bareUrl(node.children[0]) : null;
       if (lone) {

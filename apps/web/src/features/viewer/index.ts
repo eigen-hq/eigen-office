@@ -45,6 +45,7 @@ export {
   type Chat,
   type ChatEntry,
 } from './chat/ChatPanel';
+export { RichText } from './chat/rich-text';
 export { useAgentChat } from './chat/agent-chat';
 // Speaking to the AI: the microphone, its pieces, the live words and the bar – for a text document
 // too (Writer's `WriterVoiceProvider` gives the same `VoiceContext`).

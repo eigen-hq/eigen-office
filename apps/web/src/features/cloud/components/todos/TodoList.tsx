@@ -1,8 +1,10 @@
 import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
+  markdownToRich,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
+  richPlainText,
   searchFold,
   TODO_PRIORITIES,
   TODO_PRIORITY_LABELS,
@@ -61,6 +63,7 @@ import {
 import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
 import { useSenderOrNull } from '@/features/sender';
+import { RichText } from '@/features/viewer';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
 import {
   AutosizeTextarea,
@@ -806,7 +809,9 @@ function TodoCard({ todo, open, onToggle }: { todo: Todo; open: boolean; onToggl
         {todo.title}
       </button>
       {todo.description && (
-        <p className="line-clamp-2 text-xs leading-[17px] text-fg-muted">{todo.description}</p>
+        <p className="line-clamp-2 text-xs leading-[17px] text-fg-muted">
+          {richPlainText(markdownToRich(todo.description))}
+        </p>
       )}
       <TodoActions todo={todo} {...contextMenu} />
     </li>
@@ -2093,6 +2098,10 @@ function TodoDetail({
           maxHeight={Infinity}
           placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
           aria-label="Beschreibung"
+          // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
+          shown={(text) => (
+            <RichText rich={markdownToRich(text)} className="flex flex-col gap-2 [&_li+li]:mt-1" />
+          )}
           className="resize-none bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
         />
         {(todo.attachments?.length || attach.items.length > 0 || attach.enabled) && (
