@@ -217,9 +217,10 @@ export function CloudPage({
   fill = false,
   children,
 }: CloudPageProps) {
-  // What a list in the page picks for itself (`usePagePicks`), when the page names none.
+  // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
+  // picks no files of its own.
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
-  const picks = ownPicks ?? listPicks ?? undefined;
+  const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
   const ui = useCloud();
   const { user } = useAccount();
   const folded = use(BarFolded);
