@@ -73,6 +73,7 @@ import {
 import { carriedNodes, TAB_DROP_EVENT } from '../lib/drag';
 import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload';
 import { useUploads, type Uploads } from './useUploads';
+import { shownName, useShowExtensions } from './useShowExtensions';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
 export interface CloudTarget extends UploadTarget {
@@ -219,8 +220,9 @@ const named = (nodes: readonly CloudNode[], one: string, many: string) => {
 /** A page of „Seiten“ (Markdown; a drawing on one is its own file). */
 const isPage = (node: CloudNode) => node.app === 'pages' && pageTitle(node.name) !== node.name;
 
-/** A page by its title (without `.md`), any other file or folder by its name. */
-const shownName = (node: CloudNode) => (isPage(node) ? pageTitle(node.name) : node.name);
+/** As the lists show it: a page by its title, a file without its ending unless that is asked for. */
+const askedName = (node: CloudNode, extensions: boolean) =>
+  isPage(node) ? pageTitle(node.name) : shownName(node, extensions);
 
 /** What „Löschen“ does with them – said as for presentations and documents. */
 const inTrash = (nodes: readonly CloudNode[]) => {
@@ -275,6 +277,7 @@ export function CloudProvider({
   const { toast, notify, dismiss } = useCloudToast();
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const extensions = useShowExtensions();
   const [place, setPlace] = useState<CloudTarget | null>(null);
   const [barRow, setBarRow] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<CloudUi['renaming']>(null);
@@ -1056,7 +1059,7 @@ export function CloudProvider({
           onClose={close}
           title={
             dialog.nodes.length === 1
-              ? `„${shownName(dialog.nodes[0]!)}“ löschen?`
+              ? `„${askedName(dialog.nodes[0]!, extensions)}“ löschen?`
               : `${dialog.nodes.length} Elemente löschen?`
           }
           description={
@@ -1065,7 +1068,7 @@ export function CloudProvider({
                 <ul className="flex flex-col gap-0.5 text-fg">
                   {dialog.nodes.map((node) => (
                     <li key={node.id} className="truncate">
-                      „{shownName(node)}“
+                      „{askedName(node, extensions)}“
                     </li>
                   ))}
                 </ul>
