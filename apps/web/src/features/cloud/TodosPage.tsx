@@ -1,6 +1,11 @@
 import { CloudPage } from './components/CloudPage';
 import { ScopeTabs } from './components/ScopeTabs';
-import { AssignedFilter, TodoList, useTodoScope } from './components/todos/TodoList';
+import {
+  AssignedFilter,
+  MilestoneFilter,
+  TodoList,
+  useTodoScope,
+} from './components/todos/TodoList';
 
 /**
  * Cloud's „Aufgaben“: the overview – tabs as the title, as Post's mailboxes: all, one's own, the
@@ -13,7 +18,12 @@ export function Component() {
       docTitle="Aufgaben"
       title={<ScopeTabs tabs={tabs} current={current} />}
       crumbs={[{ label: 'Aufgaben' }]}
-      actions={<AssignedFilter />}
+      actions={
+        <>
+          <MilestoneFilter area={null} />
+          <AssignedFilter />
+        </>
+      }
       nodes={[]}
     >
       {() => <TodoList area={null} />}

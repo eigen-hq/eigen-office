@@ -60,6 +60,27 @@ export function useAssignedOnly() {
 }
 
 /**
+ * The milestone filter on „Aufgaben“ (`?meilenstein=`): a milestone's id, `ohne` those without
+ * one, none every one. One not of the place open counts as none – as `?projekt=`.
+ */
+const MILESTONE_PARAM = 'meilenstein';
+export const NO_MILESTONE = 'ohne';
+export function useMilestoneParam() {
+  const [params, setParams] = useSearchParams();
+  const set = (next: string | null) =>
+    setParams(
+      (now) => {
+        const after = new URLSearchParams(now);
+        if (next) after.set(MILESTONE_PARAM, next);
+        else after.delete(MILESTONE_PARAM);
+        return after;
+      },
+      { replace: true },
+    );
+  return [params.get(MILESTONE_PARAM), set] as const;
+}
+
+/**
  * The overview's tabs: „Alle“, „Meine“, „Workspace“, then every area one sees – as „Post“ shows
  * every mailbox; the workspace's own is „Workspace“. An area gone falls back to „Meine“.
  */
