@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { readPageAlign } from '@/lib/preferences/page-align';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
+
+/** The sheet is fitted to the room up to its own size (16 px text), never larger. */
+const MAX_FIT = 1;
 
 /** Two fingers bring the page up to this many times its fitted size (a phone: 16 px text). */
 export const MAX_ZOOM = 2.5;
@@ -35,17 +39,19 @@ const TOOLS = '.page-palette, button, input, textarea, select, [role="menu"]';
 const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).touchType !== 'stylus';
 
 /**
- * The fixed page shown as wide as the room is: the sheet stays PAGE_WIDTH wide inside (same line
- * breaks everywhere, ink stays on its words) and is drawn scaled – a transform, not `zoom` (iOS
- * Safari wraps zoomed text anew). Its text starts where the frame starts (under the page's title),
- * its left margin out in the room's own, its right edge at the scroll box's. The box outside takes
- * the scaled size, so the page under it flows as before; what lies over the page at its own size
- * (the drawing tools) stands outside the sheet.
+ * The fixed page shown as wide as the room is, up to its own size (MAX_FIT): the sheet stays
+ * PAGE_WIDTH wide inside (same line breaks everywhere, ink stays on its words) and is drawn scaled –
+ * a transform, not `zoom` (iOS Safari wraps zoomed text anew). Its left margin lies out in the
+ * room's own; a narrower room shrinks it, its right edge at the scroll box's. A wider room leaves
+ * the rest free – at the right, the text under the page's title (`left`, the default), or half on
+ * each side (`center`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
+ * outside takes the scaled size, so the page under it flows as before; what lies over the page at
+ * its own size (the drawing tools) stands outside the sheet.
  *
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
- * scrolls, the Pencil still draws.
+ * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
  */
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
@@ -64,6 +70,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
+    const centred = readPageAlign() === 'center';
 
     const measure = () => {
       const at = room.getBoundingClientRect();
@@ -72,14 +79,17 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         const outer = scroller.getBoundingClientRect();
         right = outer.left + scroller.clientLeft + scroller.clientWidth;
       }
-      fitted = Math.max(right - at.left, 1) / (PAGE_WIDTH - PAGE_MARGIN) || 1;
+      const across = Math.max(right - at.left, 1);
+      fitted = Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
       const scale = fitted * zoom;
+      const wide = across + PAGE_MARGIN * fitted;
       area.style.marginLeft = `${-PAGE_MARGIN * fitted}px`;
-      area.style.width = `${PAGE_WIDTH * fitted}px`;
+      area.style.width = `${wide}px`;
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
       box.style.width = `${PAGE_WIDTH * scale}px`;
+      box.style.marginLeft = centred ? `${Math.max(0, (wide - PAGE_WIDTH * scale) / 2)}px` : '';
       box.style.height = `${tallOf(page) * scale}px`;
       if (zoom > 1) area.dataset.zoomed = '';
       else delete area.dataset.zoomed;

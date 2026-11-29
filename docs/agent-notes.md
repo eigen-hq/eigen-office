@@ -1872,7 +1872,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Chromium only; on an iPad (Scribble, Safari's scroll cancel, palm) not yet.
 - The sheet (`components/usePageScale.ts`): 960 px wide inside, margins 48 (column 864), drawn
   scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
-  (960 − 48), its text on the title's left edge. Two fingers zoom the sheet alone from fit to
+  (960 − 48), capped at 1 (`MAX_FIT`: never above its own size, the user 2026-11-29), its text on
+  the title's left edge. A wider room is left free at the right, or the sheet stands in its middle
+  (`.page-fit` margin) – `/einstellungen` → Darstellung, `lib/preferences/page-align.ts`, default
+  links. Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
   again (not in Bearbeiten's text: two taps pick a word there); no pinch while a pen is down or on
   the tools. A „/Zeichnung“ surface has the same `touch-action: pan-x pan-y`. Pinch checked with
