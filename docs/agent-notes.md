@@ -715,6 +715,14 @@ one setting for all.
   `lib/marquee-select.ts`): the name's link is stretched over the row, so the grip is told by
   position, not by the event's target. A picked row (`data-selected`) drags as a whole. A row may
   have several grips (a presentation's list row: its picture and its title).
+- A new list of things on a Cloud page gets picking (box, ⌘/Shift-click, ⌘A, Esc, ⌫, the bar, a
+  right click on the picked) from the list itself, the page untouched: `usePagePicks({ ids, label,
+  actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
+  `data-grip` on a row's name (a button that opens the item: `data-item-opens`). One list per page;
+  a page picking files (`nodes`) keeps its files. Outside a `CloudPage` (Sender) it returns null –
+  the list shows as before. ⌘A and Shift ranges go by the items in the DOM, in shown order (a
+  folded group's stay out); a page with nothing to pick draws no box. Seen in: Aufgaben,
+  Entwürfe, Post (Agenten pass `picks` to the page instead).
 - Views of a place (`CLOUD_VIEWS`, one choice kept for all lists): list – folders are rows too;
   tiles – folders as cards above; columns (`ColumnBrowser`, only on `FilesPage`) – a click on a
   folder shows its content beside (`trail`, lists via `cloudListQuery` + `useQueries`), a double
