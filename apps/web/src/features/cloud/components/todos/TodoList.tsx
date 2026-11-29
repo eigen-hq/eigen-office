@@ -52,6 +52,7 @@ import {
   useUpdateProject,
   useUpdateTodo,
 } from '@/lib/api';
+import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { isTextTarget } from '@/lib/dom';
 import {
   CLOUD_CALL_PARAM,
@@ -84,6 +85,8 @@ import {
   TextField,
   TextLink,
   cn,
+  SelectedMark,
+  selectedRowClass,
   useMediaQuery,
   usePopover,
 } from '@/ui';
@@ -100,9 +103,10 @@ import {
 import { AgentAvatar } from '../AgentAvatar';
 import { GRID } from '../AgentList';
 import { AreaDot } from '../AreaDot';
+import { usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { DueCalendar } from './DueCalendar';
-import { TodoActions } from './TodoActions';
+import { TodoActions, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { heldUpBy } from './timeline';
@@ -149,8 +153,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   // On the timeline: the milestone new ones go to – one of the place they are made in (gone or of
   // another place: none).
   const [pickedId, setPicked] = useState<string | null>(null);
-  if (!todos.data) return <LoadingState padding="lg" />;
-  const all = todos.data;
+  const all = todos.data ?? [];
   // A tab whose place is not known (yet): nothing of it – never one's own under its name.
   const lost = !!scope && scope !== OWN_SCOPE && !target;
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
@@ -166,6 +169,10 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const mineOnly = !area && assignedOnly;
   const scoped = mineOnly ? placed.filter((todo) => todo.assignee?.id === ui.userId) : placed;
   const list = todosSaying(scoped, query);
+  // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
+  const { picks, dialog } = useTodoPicks(list);
+  const selection = usePagePicks(picks) ?? undefined;
+  if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const shownMilestones = (milestones.data ?? []).filter(
     (milestone) =>
@@ -197,6 +204,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           todo={todo}
           open={shown.id === todo.id}
           onToggle={() => shown.toggle(todo.id)}
+          selection={selection}
         />
       ) : (
         <TodoRow
@@ -204,6 +212,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           todo={todo}
           open={shown.id === todo.id}
           onToggle={() => shown.toggle(todo.id)}
+          selection={selection}
         />
       ),
     );
@@ -213,9 +222,12 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       {projectPlace && placeProjects.length > 0 && (
         <ProjectTabs own={own} projects={placeProjects} current={project} onPick={setProject} />
       )}
-      {/* The new one's field, the search and tiles or rows: one line, as on „Agenten“. */}
+      {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
+      {selection?.bar}
+      {/* The new one's field, the search and tiles or rows: one line, as on „Agenten“. Under the
+          bar it stays as typed (hidden, not gone: its field would take the focus back). */}
       {(canAdd || all.length > 0) && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={cn('flex flex-wrap items-center gap-3', selection?.bar && 'hidden')}>
           {/* On a phone the new to-do takes its own row, search and view under it. */}
           <div className="min-w-48 flex-1 max-sm:basis-full">
             {canAdd && <NewTodo areaId={target?.id ?? null} project={project} milestone={picked} />}
@@ -300,6 +312,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ) : (
         <Overview list={list} projects={projects.data ?? []} rows={rows} tiles={tiles} />
       )}
+      {dialog}
     </div>
   );
 }
@@ -658,12 +671,15 @@ function TodoRow({
   open,
   onToggle,
   showPlace = false,
+  selection,
 }: {
   todo: Todo;
   open: boolean;
   onToggle: () => void;
   /** Outside its list: where it stands, an area's dot and name. */
   showPlace?: boolean;
+  /** Picked with the others, as a file is – where the page picks. */
+  selection?: SelectableItems | undefined;
 }) {
   const change = useChange(todo);
   const ui = useCloud();
@@ -671,19 +687,25 @@ function TodoRow({
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
   // A right click opens its menu at the pointer, as on an agent – where it has one.
   const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const selected = selection?.selected.has(todo.id) ?? false;
   return (
-    <li onContextMenu={todo.canEdit ? onContextMenu : undefined}>
+    <li
+      {...(selection ? selectableItemProps(todo.id, selection) : {})}
+      onContextMenu={todo.canEdit ? onContextMenu : undefined}
+    >
       <TodoActions todo={todo} {...contextMenu} />
       <div
         className={cn(
           'group flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover',
           open && 'bg-selected hover:bg-selected',
+          selected && selectedRowClass,
         )}
       >
         <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
         <StatusPicker todo={todo} onChange={change} />
         <button
           type="button"
+          data-item-opens
           onClick={onToggle}
           aria-pressed={open}
           className={cn(
@@ -762,20 +784,36 @@ function TodoRow({
  * A to-do as a tile, as an agent's (`AgentCard`): its state, number and when it is due on top,
  * its title and the start of its words under them. A click opens it beside the page.
  */
-function TodoCard({ todo, open, onToggle }: { todo: Todo; open: boolean; onToggle: () => void }) {
+function TodoCard({
+  todo,
+  open,
+  onToggle,
+  selection,
+}: {
+  todo: Todo;
+  open: boolean;
+  onToggle: () => void;
+  /** Picked with the others, as a file is – where the page picks. */
+  selection?: SelectableItems | undefined;
+}) {
   const change = useChange(todo);
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
   const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const selected = selection?.selected.has(todo.id) ?? false;
   return (
     <li
+      {...(selection ? selectableItemProps(todo.id, selection) : {})}
       onContextMenu={todo.canEdit ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-colors hover:bg-glass-hover',
+        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-200 hover:bg-glass-hover',
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-(--z-raised) has-[button[data-card]:focus-visible]:ring-2 has-[button[data-card]:focus-visible]:ring-focus',
         open && 'bg-selected hover:bg-selected',
+        // Picked with others: as an agent's card.
+        selected && 'scale-[0.97] ring-2 ring-(--selection)!',
       )}
     >
+      {selected && <SelectedMark />}
       <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
         <StatusPicker todo={todo} onChange={change} />
         <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
@@ -799,6 +837,7 @@ function TodoCard({ todo, open, onToggle }: { todo: Todo; open: boolean; onToggl
       <button
         type="button"
         data-card
+        data-item-opens
         onClick={onToggle}
         aria-pressed={open}
         className={cn(
