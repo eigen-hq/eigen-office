@@ -1,5 +1,5 @@
 import { accentColor } from '@/lib/accent';
-import { inkShape, type InkColor, type InkStroke } from './ink';
+import { inkShape, touches, wipePoints, type InkColor, type InkPoint, type InkStroke } from './ink';
 import type { EraserMode } from './pen';
 
 /* How ink is drawn and taken by the pen – the same in a drawing with room (`InkBlock`) and over the
@@ -7,6 +7,8 @@ import type { EraserMode } from './pen';
 
 /** Room the eraser wipes around the pointer, in the drawing's units. */
 export const ERASER: Record<EraserMode, number> = { stroke: 10, point: 9 };
+/** Room (units) round what the lasso holds that still grabs it to move. */
+export const GRAB = 12;
 /** Points closer than this (units) to the last are left out – smooth lines, short files. */
 export const STEP = 1.2;
 /** Held this long still at its end, a stroke becomes its form (Apple's own pause). */
@@ -41,4 +43,23 @@ export function paint(path: SVGPathElement | null, stroke: InkStroke | null, las
     path.setAttribute('fill-opacity', opacity);
     path.removeAttribute('stroke');
   }
+}
+
+/**
+ * What is left of a stroke once the eraser was at `at` – `was`: what was left of it before (none:
+ * all of it); `null`: the eraser did not touch it. „Ganze Striche“ takes it whole, else the
+ * points under the eraser go.
+ */
+export function wipeStroke(
+  stroke: InkStroke,
+  was: readonly InkStroke[] | undefined,
+  at: InkPoint,
+  mode: EraserMode,
+): InkStroke[] | null {
+  const radius = ERASER[mode];
+  if (mode === 'stroke') return !was && touches(stroke, at, radius) ? [] : null;
+  const pieces = was ?? [stroke];
+  const next = pieces.flatMap((piece) => wipePoints(piece, at, radius));
+  if (next.length === pieces.length && next.every((piece, n) => piece === pieces[n])) return null;
+  return next.filter((piece) => piece.points.length > 0);
 }

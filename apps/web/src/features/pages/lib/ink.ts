@@ -169,6 +169,9 @@ const round = (value: number) => Math.round(value);
 const forceOf = (point: InkPoint) =>
   point[2] === undefined ? 0 : Math.max(1, Math.min(100, Math.round(point[2] * 100)));
 
+/** A stroke's key as it will be written (`InkEntry.key` once the file has it). */
+export const strokeKey = (stroke: InkStroke) => strokeLines(stroke).join('\n');
+
 /** A stroke as its lines – a `draw` and `more` lines when it is longer than a line holds. */
 export function strokeLines(stroke: InkStroke): string[] {
   const head = `${stroke.exact ? 'shape' : 'draw'} ${stroke.tool} ${stroke.color} ${round(stroke.width)}`;

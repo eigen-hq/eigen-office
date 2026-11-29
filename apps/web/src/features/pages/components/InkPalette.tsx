@@ -24,7 +24,7 @@ import {
   ToolbarDivider,
   type IconName,
 } from '@/ui';
-import { parseInk, strokeLines, type InkColor, type InkStroke } from '../lib/ink';
+import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { $rewriteInk, deleteHeld, heldStrokes, INK_EDIT_TAG } from '../lib/ink-edit';
 import { readStrokesNow, useInkRecognizer } from '../lib/ink-read';
 import { $isRawBlockNode } from '../lib/nodes';
@@ -63,7 +63,6 @@ const ERASER_MODES = [
 const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
 
 /** The key a stroke will have once written (`InkEntry.key`): its lines as the file has them. */
-const keyOf = (stroke: InkStroke) => strokeLines(stroke).join('\n');
 
 export function InkPalette() {
   const [editor] = useLexicalComposerContext();
@@ -112,7 +111,7 @@ export function InkPalette() {
           for (const entry of entries) {
             const stroke = { ...entry.stroke, color: next };
             changes.set(entry.key, [stroke]);
-            keys.add(keyOf(stroke));
+            keys.add(strokeKey(stroke));
           }
           $rewriteInk(key, changes);
           kept.set(key, keys);

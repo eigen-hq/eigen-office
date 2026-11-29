@@ -16,9 +16,7 @@ import {
   moveStroke,
   newInk,
   parseInk,
-  strokeLines,
-  touches,
-  wipePoints,
+  strokeKey,
   type Ink,
   type InkPoint,
   type InkStroke,
@@ -45,7 +43,7 @@ import {
   type PenTool,
 } from '../lib/pen';
 import { recognize } from '../lib/shapes';
-import { ERASER, HOLD_MS, HOLD_SLACK, paint, STEP } from '../lib/ink-paint';
+import { ERASER, GRAB, HOLD_MS, HOLD_SLACK, paint, STEP, wipeStroke } from '../lib/ink-paint';
 
 /*
  * The pen on the whole page (as OneNote's): the Pencil always draws – „Auswählen“ is the mouse's
@@ -59,8 +57,6 @@ import { ERASER, HOLD_MS, HOLD_SLACK, paint, STEP } from '../lib/ink-paint';
 
 /** Moved further than this (px) a touch is a stroke, not a tap. */
 const TAP_SLACK = 4;
-/** Room (units) round what the lasso holds that still grabs it to move. */
-const GRAB = 12;
 
 type Client = readonly [x: number, y: number, pressure: number];
 type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -70,7 +66,6 @@ const OWN =
   '.page-ink-editing, .page-palette, button, input, textarea, select, [role="button"], [role="menu"]';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const keyOf = (stroke: InkStroke) => strokeLines(stroke).join('\n');
 
 const isStylus = (event: TouchEvent) =>
   Array.from(event.changedTouches).some(
@@ -435,22 +430,10 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
                 )
                   return;
                 const was = now.changes.get(fence.key)?.get(index);
-                if (mode === 'stroke') {
-                  if (!was && touches(stroke, at, radius)) {
-                    changesOf(fence.key).set(index, []);
-                    changed = true;
-                  }
-                  return;
-                }
-                const pieces = was ?? [stroke];
-                const next = pieces.flatMap((piece) => wipePoints(piece, at, radius));
-                if (next.length !== pieces.length || next.some((piece, n) => piece !== pieces[n])) {
-                  changesOf(fence.key).set(
-                    index,
-                    next.filter((piece) => piece.points.length > 0),
-                  );
-                  changed = true;
-                }
+                const next = wipeStroke(stroke, was, at, mode);
+                if (!next) return;
+                changesOf(fence.key).set(index, next);
+                changed = true;
               });
             }
           }
@@ -529,7 +512,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
                   const stroke = moveStroke(entry.stroke, dx * unit, dy * unit + shift);
                   // Written where it was, as it was: it stays (taken out by its text, it and its
                   // copy would both go).
-                  if (key === into.getKey() && keyOf(stroke) === entry.key) continue;
+                  if (key === into.getKey() && strokeKey(stroke) === entry.key) continue;
                   moved.push(stroke);
                   gone.set(key, (gone.get(key) ?? new Set()).add(entry.key));
                 }
@@ -539,7 +522,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
               into.setText(addStrokes(into.getText(), moved));
               for (const [key, keys] of gone)
                 $rewriteInk(key, new Map([...keys].map((each) => [each, []])));
-              kept = new Map([[into.getKey(), new Set(moved.map(keyOf))]]);
+              kept = new Map([[into.getKey(), new Set(moved.map(strokeKey))]]);
             },
             { tag: INK_EDIT_TAG, discrete: true },
           );

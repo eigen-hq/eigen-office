@@ -14,9 +14,7 @@ import {
   parseInk,
   replaceStrokes,
   setHeight,
-  strokeLines,
-  touches,
-  wipePoints,
+  strokeKey,
   type InkPoint,
   type InkShape,
   type InkStroke,
@@ -36,11 +34,13 @@ import { recognize } from '../lib/shapes';
 import {
   colorOf,
   ERASER,
+  GRAB,
   HOLD_MS,
   HOLD_SLACK,
   MARKER_OPACITY,
   paint,
   STEP,
+  wipeStroke,
 } from '../lib/ink-paint';
 import { useBlockPick } from './useBlockPick';
 
@@ -55,7 +55,6 @@ import { useBlockPick } from './useBlockPick';
  * below makes it taller or shorter.
  */
 
-const keyOf = (stroke: InkStroke) => strokeLines(stroke).join('\n');
 const NONE: ReadonlySet<string> = new Set();
 
 type Action =
@@ -156,7 +155,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const lowestOf = (strokes: readonly InkStroke[]) => boundsOf(strokes)?.[3] ?? 0;
 
   const commit = (stroke: InkStroke) => {
-    const key = keyOf(stroke);
+    const key = strokeKey(stroke);
     landing.current = key;
     write((now) => grown(addStrokes(now, [stroke]), lowestOf([stroke])));
     // Should the file not take it (a refusal), the live stroke goes all the same.
@@ -303,23 +302,10 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     // Walked in small steps from the last point: a fast eraser leaves nothing between.
     for (const at of densify([now.last, point], radius / 2).slice(1)) {
       ink.strokes.forEach(({ stroke }, index) => {
-        const was = now.changes.get(index);
-        if (mode === 'stroke') {
-          if (!was && touches(stroke, at, radius)) {
-            now.changes.set(index, []);
-            changed = true;
-          }
-          return;
-        }
-        const pieces = was ?? [stroke];
-        const next = pieces.flatMap((piece) => wipePoints(piece, at, radius));
-        if (next.length !== pieces.length || next.some((piece, n) => piece !== pieces[n])) {
-          now.changes.set(
-            index,
-            next.filter((piece) => piece.points.length > 0),
-          );
-          changed = true;
-        }
+        const next = wipeStroke(stroke, now.changes.get(index), at, mode);
+        if (!next) return;
+        now.changes.set(index, next);
+        changed = true;
       });
     }
     now.last = point;
@@ -336,10 +322,10 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   const insideHeld = ([x, y]: InkPoint) =>
     heldBox !== null &&
-    x >= heldBox[0] - 12 &&
-    x <= heldBox[2] + 12 &&
-    y >= heldBox[1] - 12 &&
-    y <= heldBox[3] + 12;
+    x >= heldBox[0] - GRAB &&
+    x <= heldBox[2] + GRAB &&
+    y >= heldBox[1] - GRAB &&
+    y <= heldBox[3] + GRAB;
 
   // ── Pointer ─────────────────────────────────────────────────────────
 
@@ -469,7 +455,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     for (const entry of held) {
       const stroke = moveStroke(entry.stroke, dx, dy);
       changes.set(entry.key, [stroke]);
-      next.push(keyOf(stroke));
+      next.push(strokeKey(stroke));
     }
     rewrite(changes);
     setSelection(new Set(next));
