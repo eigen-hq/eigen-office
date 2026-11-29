@@ -3610,7 +3610,7 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   dereferenced (`cp -RL`) and copied in by `scripts/after-pack.cjs`. Output
   `desktop/dist/mac-arm64/Slider.app`, unsigned, arm64 (`bun run app`/`dmg` pass
   `-c.mac.identity=null`; the config itself is set up for signing).
-- Release (release.yml job `desktop`, after a release's Publish run passed, beside deploy.yml;
+- Release (release.yml job `desktop`, after a release's Publish run passed, beside the deploy;
   again by hand with its tag): `macos-14` builds the Mac (Apple Silicon only – no Intel build),
   `ubuntu-24.04` / `ubuntu-24.04-arm` Linux x64 / arm64 – never cross-build, `@napi-rs/canvas`
   and the staged bun are per platform. Artifact names are stable, so
@@ -3633,9 +3633,18 @@ SLIDER_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   native shells around the web app, `mobile/ios` (SwiftUI) and `mobile/android` (Kotlin), not yet
   in any release workflow (no Capacitor/React Native/Expo project). The Mac stays Apple
   Silicon only, for every app (Desktop, Cloud, Writer, Sender): no Intel build is to come back.
-- The release chain (2026-11-27): a published GitHub release → publish.yml („Publish“, the full
-  ci.yml on its tag) → on success, each by `workflow_run`: deploy.yml (server) and release.yml
-  (image and desktop apps). Those two run on main's workflow files with `TAG` from
+- The release chain (2026-11-29): a published GitHub release → publish.yml („Publish“, the full
+  ci.yml on its tag) → on success, by `workflow_run`: release.yml (image and desktop apps), whose
+  job `deploy` calls deploy.yml (`workflow_call`) once `image-tags` is done – the server pulls
+  `ghcr.io/eigen-hq/eigen-office:<version>` (`SLIDER_IMAGE` in deploy/.env, written by deploy.yml)
+  instead of building: each release built on the server had filled the build cache (12 GB beside
+  32 GB used, 2026-11-29). The package is private, so deploy.sh logs in for that one pull with the
+  run's token (stdin, a throwaway `DOCKER_CONFIG`), then drops every other tag of the image and
+  the old `slider:local`. Without `SLIDER_IMAGE` (an old tag, a self-hosted install) Slider is
+  built as before. The website (deploy-website.yml) is built in CI too, for the server's
+  platform (arm64), and handed to `deploy-website.sh --load` as a `docker save` on stdin. Still
+  built on the server: speech to text (once, its image holds the model), the spam filter's small
+  resolver. release.yml runs on main's workflow files with `TAG` from
   `workflow_run.head_branch` (GITHUB_REF_NAME is main there); the release event itself reads the
   tag's. Container image: release.yml builds each platform on its own runner (ubuntu-24.04,
   ubuntu-24.04-arm – the tag's smoke caches are out of main's reach), pushes by digest and tags

@@ -1,9 +1,11 @@
 name: Deploy website
 
 # The product website (apps/site) ships on its own, apart from Slider's releases: every push to main
-# that touches it is checked (astro check, build) and deployed right away. The job copies the
-# checkout to /opt/slider-site on the server and runs deploy/deploy-website.sh there, which swaps
-# only the website container; Slider keeps running on its release. Same secrets as deploy.yml.
+# that touches it is checked (astro check, build) and deployed right away. The job builds the
+# site's image here – for the server's platform, nothing is built there – copies the checkout to
+# /opt/slider-site on the server (the site's Caddy rules are read from it) and hands the image to
+# deploy/deploy-website.sh there, which swaps only the website container; Slider keeps running on
+# its release. Same secrets as deploy.yml.
 # Runs only in eigen-hq/eigen-office, never in a fork.
 
 on:
@@ -86,5 +88,25 @@ jobs:
         run: |
           rsync -az --delete --exclude=/.git/ --exclude=node_modules/ ./ server:/opt/slider-site/
 
-      - name: Build and swap
-        run: ssh server /opt/slider-site/deploy/deploy-website.sh
+      # The image for the server's own platform (arm64 there): only its last stage (Caddy and the
+      # built files, no RUN) is of that platform, so no emulation is needed.
+      - name: The server's platform
+        id: server
+        run: echo "arch=$(ssh server "docker version -f '{{.Server.Arch}}'")" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/website/Dockerfile
+          platforms: linux/${{ steps.server.outputs.arch }}
+          tags: slider-website:local
+          provenance: false
+          outputs: type=docker,dest=${{ runner.temp }}/website.tar
+          cache-from: type=gha,scope=website
+          cache-to: type=gha,mode=max,scope=website,ignore-error=true
+
+      - name: Swap it in
+        shell: bash
+        run: gzip -c "$RUNNER_TEMP/website.tar" | ssh server '/opt/slider-site/deploy/deploy-website.sh --load'
