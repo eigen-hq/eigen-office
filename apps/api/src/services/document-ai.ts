@@ -344,64 +344,126 @@ function paragraphFrom(
 
 /**
  * A Markdown page's ink over the text (```ink 0) kept with the paragraph after it, whatever the AI
- * sent: its fence lines are not rewritten; a fence line deleted takes the whole drawing (its strokes
- * are not shown – left, they would be text); the paragraph it lies on deleted (and with it the
- * block it starts) takes the drawing along; what is put in between goes above the drawing.
+ * sent: its fence lines are not rewritten (sent back as they are: nothing to do); a fence line
+ * deleted takes the whole drawing (its strokes are not shown – left, they would be text); the
+ * paragraph it lies on deleted (and with it the block it starts) takes the drawing along; what is
+ * put in between goes above the drawing – or, the drawing going, after the nearest line that
+ * stays. Fences are followed as `inkStrokeLines` does: a ```ink 0 line inside another code block is
+ * that block's text. A page that would be emptied so keeps its line, empty.
  */
 export function keepInkWithItsText(
   blocks: readonly WriterBlock[],
   changes: readonly Change[],
 ): Change[] {
   const lines = blocks.map((block) => (block.type === 'paragraph' ? writerText(block) : null));
-  const inks: { ids: string[]; open: string; between: Set<string>; on: number }[] = [];
-  const inside = new Map<string, (typeof inks)[number]>();
+  type Drawing = {
+    ids: string[];
+    fences: string[];
+    open: string;
+    between: Set<string>;
+    on: number;
+  };
+  const inks: Drawing[] = [];
+  const inside = new Map<string, Drawing>();
   for (let at = 0; at < lines.length; at += 1) {
-    if (!/^\s{0,3}(`{3,}|~{3,})\s*ink\s+0\s*$/i.test(lines[at] ?? '')) continue;
-    const fence = /^\s{0,3}([`~]{3,})/.exec(lines[at]!)![1]!;
+    const open = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(lines[at] ?? '');
+    if (!open) continue;
+    const fence = open[1]!;
     let end = at + 1;
-    while (end < lines.length && !(lines[end] ?? '').trim().startsWith(fence)) end += 1;
-    let on = end + 1;
-    while (on < lines.length && lines[on]?.trim() === '') on += 1;
-    const ids = blocks.slice(at, Math.min(end, lines.length - 1) + 1).map((block) => block.id);
-    const ink = {
-      ids,
-      open: blocks[at]!.id,
-      between: new Set([...ids, ...blocks.slice(end + 1, on).map((block) => block.id)]),
-      on,
-    };
-    inks.push(ink);
-    for (const id of ink.between) inside.set(id, ink);
+    while (end < lines.length) {
+      const trimmed = (lines[end] ?? '').trim();
+      if (trimmed.startsWith(fence) && /^[`~]+$/.test(trimmed)) break;
+      end += 1;
+    }
+    if (/^\s*ink\s+0\s*$/i.test(open[2]!)) {
+      let on = end + 1;
+      while (on < lines.length && lines[on]?.trim() === '') on += 1;
+      const last = Math.min(end, lines.length - 1);
+      const ids = blocks.slice(at, last + 1).map((block) => block.id);
+      const ink: Drawing = {
+        ids,
+        fences: [blocks[at]!.id, ...(end < lines.length ? [blocks[end]!.id] : [])],
+        open: blocks[at]!.id,
+        between: new Set([...ids, ...blocks.slice(end + 1, on).map((block) => block.id)]),
+        on,
+      };
+      inks.push(ink);
+      for (const id of ink.between) inside.set(id, ink);
+    }
     at = end;
   }
   if (inks.length === 0) return [...changes];
-  const deleting = new Set(changes.filter((c) => c.action === 'delete').map((c) => c.id));
+  const textOf = new Map(blocks.map((block, index) => [block.id, lines[index]]));
+  // A fence line sent back as it is: nothing to do.
+  const sent = changes.filter(
+    (c) =>
+      !(
+        c.action === 'replace' &&
+        inside.get(c.id)?.fences.includes(c.id) &&
+        c.text === textOf.get(c.id)
+      ),
+  );
+  const deleting = new Set(sent.filter((c) => c.action === 'delete').map((c) => c.id));
   const goes = (index: number) =>
     index >= lines.length || lines[index]?.trim() === '' || deleting.has(blocks[index]!.id);
   const extra = new Set<string>();
+  const gone = new Set<Drawing>();
   for (const ink of inks) {
     const on = blocks[ink.on];
-    const fenceGone = ink.ids.some((id) => deleting.has(id));
+    const fenceGone = ink.fences.some((id) => deleting.has(id));
     const textGone = on !== undefined && deleting.has(on.id) && goes(ink.on + 1);
-    if (fenceGone || textGone) for (const id of ink.ids) extra.add(id);
+    if (!fenceGone && !textGone) continue;
+    gone.add(ink);
+    for (const id of ink.ids) extra.add(id);
   }
+  // Nothing would be left: the line the drawing lay on stays, empty (a page keeps a paragraph).
+  const kept = new Set<string>();
+  if (blocks.every((block) => deleting.has(block.id) || extra.has(block.id))) {
+    const on = inks.find((ink) => gone.has(ink) && deleting.has(blocks[ink.on]?.id ?? ''));
+    if (on) kept.add(blocks[on.on]!.id);
+  }
+  const stays = (index: number) => {
+    const id = blocks[index]!.id;
+    return kept.has(id) || (!deleting.has(id) && !extra.has(id));
+  };
+  /** An insert on a line that goes with its drawing: after the nearest line before that stays, else before the next. */
+  const reanchor = (change: Change): Change => {
+    const at = blocks.findIndex((block) => block.id === change.id);
+    if (at < 0 || stays(at)) return change;
+    for (let back = at - 1; back >= 0; back -= 1)
+      if (stays(back)) return { ...change, id: blocks[back]!.id, before: false };
+    for (let next = at + 1; next < blocks.length; next += 1)
+      if (stays(next)) return { ...change, id: blocks[next]!.id, before: true };
+    return change;
+  };
   const out: Change[] = [];
-  for (const change of changes) {
+  for (const change of sent) {
     const ink = inside.get(change.id);
-    if (change.action === 'replace' && ink && ink.ids.includes(change.id))
+    if (change.action === 'replace' && ink?.fences.includes(change.id))
       throw new PlanError(`Paragraph "${change.id}" is a drawing's fence: leave it.`);
+    if (change.action === 'delete' && kept.has(change.id)) {
+      out.push({ action: 'replace', id: change.id, text: '' });
+      continue;
+    }
     if (change.action === 'delete' && extra.has(change.id)) continue;
     if (change.action === 'insert') {
       const at = blocks.findIndex((block) => block.id === change.id);
       const before = inks.find((each) => each.on === at);
+      const holds = ink ?? (before && change.before ? before : undefined);
+      // The drawing going: where it was asked, or by the nearest line that stays.
+      if (holds && gone.has(holds)) {
+        out.push(reanchor(change));
+        continue;
+      }
       // After a line of the drawing or between it and its text, or right before that text: above.
-      if (ink || (before && change.before)) {
-        out.push({ ...change, id: (ink ?? before)!.open, before: true });
+      if (holds) {
+        out.push({ ...change, id: holds.open, before: true });
         continue;
       }
     }
     out.push(change);
   }
-  for (const id of extra) out.push({ action: 'delete', id });
+  for (const id of extra) if (!kept.has(id)) out.push({ action: 'delete', id });
   return out;
 }
 

@@ -19,7 +19,7 @@ import {
   type WriterParagraphBlock,
 } from '@slider/shared';
 import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
-import { documentAiIdle, keepInkWithItsText } from '../src/services/document-ai';
+import { documentAiIdle, keepInkWithItsText, planChanges } from '../src/services/document-ai';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
 /** The AI as far as a document uses it: scripted answers, the requests recorded. */
@@ -673,5 +673,52 @@ describe('Writer – text documents', () => {
     expect(() => keepInkWithItsText(page, [{ action: 'replace', id: 'K1', text: 'x' }])).toThrow(
       /fence/,
     );
+    // Sent back as it is: nothing to do. The handwriting's words are no fence.
+    expect(keepInkWithItsText(page, [{ action: 'replace', id: 'K1', text: '```ink 0' }])).toEqual(
+      [],
+    );
+    const said = ['```ink 0', 'draw pen text 4 1 2 0', 'text Milch', '```', 'Milch'].map(
+      (line, index) => ({
+        type: 'paragraph',
+        id: `T${index}`,
+        kind: 'text',
+        runs: [{ text: line }],
+      }),
+    ) as unknown as Parameters<typeof keepInkWithItsText>[0];
+    expect(ids(keepInkWithItsText(said, [{ action: 'delete', id: 'T2' }]))).toEqual(['delete T2']);
+    expect(
+      ids(keepInkWithItsText(said, [{ action: 'replace', id: 'T2', text: 'text Brot' }])),
+    ).toEqual(['replace T2']);
+    // A line rewritten (deleted, written anew after the blank or the fence) while the drawing goes
+    // with it: the new line where it was asked, or after the nearest line that stays – applied.
+    const rewritten = keepInkWithItsText(page, [
+      { action: 'delete', id: 'K5' },
+      { action: 'insert', id: 'K4', text: 'Brot' },
+      { action: 'insert', id: 'K3', text: 'Käse' },
+    ]);
+    expect(ids(rewritten)).toEqual([
+      'delete K5',
+      'insert K4',
+      'insert K0',
+      'delete K1',
+      'delete K2',
+      'delete K3',
+    ]);
+    expect(planChanges(page, rewritten, true).operations).toHaveLength(6);
+    // A page of a drawing and its line alone, the line deleted: the drawing goes, the line stays
+    // empty (a page keeps a paragraph).
+    const alone = keepInkWithItsText(said, [{ action: 'delete', id: 'T4' }]);
+    expect(ids(alone)).toEqual(['replace T4', 'delete T0', 'delete T1', 'delete T2', 'delete T3']);
+    expect(() => planChanges(said, alone, true)).not.toThrow();
+    // ```ink 0 inside another code block is that block's text, no drawing.
+    const quoted = ['````md', '```ink 0', '```', '````', 'Milch'].map((line, index) => ({
+      type: 'paragraph',
+      id: `Q${index}`,
+      kind: 'text',
+      runs: [{ text: line }],
+    })) as unknown as Parameters<typeof keepInkWithItsText>[0];
+    expect(ids(keepInkWithItsText(quoted, [{ action: 'delete', id: 'Q4' }]))).toEqual([
+      'delete Q4',
+    ]);
   });
 });
