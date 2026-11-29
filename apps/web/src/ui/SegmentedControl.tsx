@@ -19,10 +19,10 @@ export interface Segment<T extends string> {
 
 /**
  * md (default): 32px segments in a 40px pill – pages, settings, dialogs, beside the other 40px
- * controls. sm: 28px segments in a 36px pill – only in dense floating panels (the editors' format
- * panels, a menu, the side bar). `xs` is pages' eraser row, bare as before, until it moves to sm.
+ * controls, and bare in a `Toolbar` beside its 32px buttons. sm: 28px segments in a 36px pill –
+ * only in dense floating panels (the editors' format panels, a menu, the side bar).
  */
-export type SegmentSize = 'sm' | 'md' | 'xs';
+export type SegmentSize = 'sm' | 'md';
 
 interface SegmentedControlProps<T extends string> {
   segments: readonly Segment<T>[];
@@ -58,7 +58,6 @@ interface SegmentedControlProps<T extends string> {
  */
 const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
 const pillClasses: Record<SegmentSize, string> = {
-  xs: '',
   sm: cn(PILL, 'rounded-control'),
   md: cn(PILL, 'rounded-panel'),
 };
@@ -81,7 +80,6 @@ export function SegmentedControl<T extends string>({
   ...data
 }: SegmentedControlProps<T>) {
   const tabs = mode === 'tabs';
-  const plain = bare || size === 'xs';
   const enabled = segments.filter((segment) => !segment.disabled);
   // Roving focus: the selected segment takes Tab; the first enabled one if none is selected.
   const focusable = enabled.some((segment) => segment.value === value) ? value : enabled[0]?.value;
@@ -125,8 +123,8 @@ export function SegmentedControl<T extends string>({
       {...data}
       className={cn(
         'flex items-center',
-        plain ? 'gap-1' : pillClasses[size],
-        fill ? 'w-full' : !plain && 'w-fit',
+        bare ? 'gap-1' : pillClasses[size],
+        fill ? 'w-full' : !bare && 'w-fit',
         className,
       )}
     >
@@ -177,12 +175,11 @@ interface FilterChipProps {
 
 /** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
-  xs: 'h-5 gap-1 rounded-thumb px-1.5 text-caption font-medium',
   sm: 'h-7 gap-1.5 rounded-chip px-2.5 text-body',
   md: 'h-8 gap-1.5 rounded-control px-2.5 text-body',
 };
 
-const ICON_PX: Record<SegmentSize, number> = { xs: 14, sm: 16, md: 18 };
+const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 
 /**
  * Filter chip with optional icon and count. Same states as the tool bar's `IconButton`:

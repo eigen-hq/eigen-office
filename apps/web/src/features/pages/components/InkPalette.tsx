@@ -265,7 +265,7 @@ export function InkPalette() {
         <>
           <ToolbarDivider />
           <SegmentedControl
-            size="xs"
+            bare
             label="Radieren"
             segments={ERASER_MODES}
             value={pen.eraser}
