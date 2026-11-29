@@ -322,8 +322,8 @@ export function CloudPage({
       const remove = picks.remove(selection.selectedIds);
       if (!remove) return;
       event.preventDefault();
+      // Asked first, as files': the picks stay on „Abbrechen“ and leave with what goes.
       remove();
-      selection.clear();
       return;
     }
     if (selected.length === 0) return;
@@ -410,7 +410,7 @@ export function CloudPage({
     ...action,
     onSelect: () => {
       action.onSelect();
-      if (picks || action.tone !== 'danger') selection.clear();
+      if (action.tone !== 'danger') selection.clear();
     },
   }));
   // In the toolbar's place, as over Slider's presentations; what does not fit beside the details
