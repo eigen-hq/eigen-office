@@ -61,6 +61,11 @@ interface BrowserProps {
   notes?: Readonly<Record<string, string>> | undefined;
   /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
   aside?: ((node: CloudNode) => ReactNode) | undefined;
+  /**
+   * More items first in the same list – `<li>`s drawn as rows (`ROW_GRID`) or tiles – what is not
+   * a file in Cloud but lies with them (the deleted presentations in „Papierkorb“).
+   */
+  lead?: ((view: 'list' | 'tiles') => ReactNode) | undefined;
 }
 
 // ── One item, however it is drawn ───────────────────────────────────────────
@@ -733,7 +738,8 @@ function Person({ node }: { node: CloudNode }) {
 
 // ── Rows ────────────────────────────────────────────────────────────────────
 
-const GRID: Record<BrowserMode, string> = {
+/** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
+export const ROW_GRID: Record<BrowserMode, string> = {
   folder:
     'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
   across:
@@ -764,7 +770,7 @@ function FileRow({
       {...props}
       className={cn(
         'group relative grid h-13 items-center gap-3 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
-        GRID[mode],
+        ROW_GRID[mode],
         selected && (alone ? highlightedRowClass : selectedRowClass),
         over && 'bg-selected ring-1 ring-focus',
       )}
@@ -1078,7 +1084,7 @@ function FileTile({
 
 // ── The collection ──────────────────────────────────────────────────────────
 
-const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
+export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way: a click
@@ -1086,12 +1092,14 @@ const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 
  * and a dragged box select, a right click opens the menu, dragging onto a
  * folder moves there. Folders come first (`sortNodes`), in the same grid or list as the files.
  */
-export function FileBrowser({ nodes, mode, view, selection, notes, aside }: BrowserProps) {
+export function FileBrowser({ nodes, mode, view, selection, notes, aside, lead }: BrowserProps) {
+  const first = lead?.(view === 'tiles' ? 'tiles' : 'list');
   return (
     <div className="flex flex-col gap-5">
-      {nodes.length > 0 &&
+      {(nodes.length > 0 || first) &&
         (view === 'tiles' ? (
           <ul aria-label="Dateien" className={TILE_GRID}>
+            {first}
             {nodes.map((node) => (
               <FileTile key={node.id} node={node} nodes={nodes} mode={mode} selection={selection} />
             ))}
@@ -1100,6 +1108,7 @@ export function FileBrowser({ nodes, mode, view, selection, notes, aside }: Brow
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
             <ul aria-label="Dateien" className="flex flex-col">
+              {first}
               {nodes.map((node) => (
                 <FileRow
                   key={node.id}
