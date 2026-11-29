@@ -531,7 +531,9 @@ export function CloudPage({
         )}
       </header>
       {/* Its filters level with the side bar's search: the title's row stands on „Zuletzt“'s
-          (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20. */}
+          (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20.
+          Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
+          the scroll's room above is 10px then (below). */}
       {toolbar && (
         <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
       )}
@@ -540,7 +542,11 @@ export function CloudPage({
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
         // agents' order field) is not cut: up to the title above, towards the side bar, and as
         // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pt-5 pr-4 pb-6 pl-6"
+        // Without a toolbar 10px above, so the first row is level with the side bar's search.
+        className={cn(
+          '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
+          toolbar ? 'pt-5' : 'pt-2.5',
+        )}
       >
         <div
           ref={contentRef}

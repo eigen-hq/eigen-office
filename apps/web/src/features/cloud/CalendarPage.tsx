@@ -308,9 +308,9 @@ export function Component() {
     >
       {() => (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {/* Level with the side bar's search, as a toolbar (`CloudPage`). */}
+          {/* Level with the side bar's search, as every page's first row (`CloudPage`). */}
           <div
-            className={`-mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-3 ${GIVE_WAY_TO_PANEL}`}
+            className={`flex flex-wrap items-center gap-x-2 gap-y-3 ${GIVE_WAY_TO_PANEL}`}
           >
             {/* The views on the left; on the right the title, stepping through and the calendars' switch. A new event or meeting: „Neu“ in the side bar or a click in the grid (the user: no buttons for them here). */}
             {/* On a phone the views take a line of their own (scrolling sideways where even that
