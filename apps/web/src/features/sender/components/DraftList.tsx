@@ -1,10 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { AgentAvatar, AGENT_GRID, Empty } from '@/features/cloud';
+import { AgentAvatar, AGENT_GRID, Empty, usePagePicks } from '@/features/cloud';
+import { selectableItemProps } from '@/lib/collection-selection';
 import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { ConfirmDialog, Icon, ListRow, Menu, RowList } from '@/ui';
+import {
+  cn,
+  ConfirmDialog,
+  Icon,
+  ListRow,
+  Menu,
+  RowList,
+  SelectedMark,
+  selectedRowClass,
+} from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '../lib/draft-kinds';
@@ -38,7 +48,18 @@ export function DraftList({
   const ui = useSender();
   const all = useWorkspaceDrafts();
   const entries = draftsOf(all, kind, query);
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<readonly string[] | null>(null);
+  // On a Cloud page picked as files are – a box, ⌘/Shift-click, ⌘A –, then deleted together.
+  const selection = usePagePicks({
+    ids: entries.map((entry) => entry.key),
+    label: 'Ausgewählte Entwürfe',
+    actions: (keys) => [
+      { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(keys) },
+    ],
+    remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
+  });
+  const pick = (key: string) => (selection ? selectableItemProps(key, selection) : {});
+  const isPicked = (key: string) => selection?.selected.has(key) ?? false;
   if (!ui.home) return null;
   if (all.length === 0) {
     return (
@@ -85,7 +106,7 @@ export function DraftList({
     <Menu
       label={`Aktionen für den Entwurf in „${title}“`}
       actions={[
-        { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(key) },
+        { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting([key]) },
       ]}
     />
   );
@@ -97,8 +118,14 @@ export function DraftList({
           {entries.map(({ key, place, name: title, draft }) => (
             <li
               key={key}
-              className="group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-colors hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
+              {...pick(key)}
+              className={cn(
+                'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-200 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+                // Picked with others: as an agent's card.
+                isPicked(key) && 'scale-[0.97] ring-2 ring-(--selection)!',
+              )}
             >
+              {isPicked(key) && <SelectedMark />}
               <div className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center">
                   <PlaceMark place={place} />
@@ -127,15 +154,18 @@ export function DraftList({
               key={key}
               variant="hover"
               padding="wide"
-              className="relative"
+              itemProps={pick(key)}
+              className={cn('relative', isPicked(key) && selectedRowClass)}
               leading={
                 <span className="flex size-[18px] shrink-0 items-center justify-center">
                   <PlaceMark place={place} />
                 </span>
               }
               title={
-                // The whole row opens the conversation; the menu stands above that.
+                // The whole row opens the conversation; the menu stands above that. Its name is
+                // the row's, as a file's: a box starts from the rest of it.
                 <Link
+                  data-grip
                   to={pathOf(place)}
                   className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus"
                 >
@@ -154,17 +184,23 @@ export function DraftList({
           ))}
         </RowList>
       )}
-      {deleting && (
+      {deleting && deleting.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title="Entwurf löschen?"
-          description={`Was du in „${name(deleting)}“ geschrieben hast, ist dann weg.`}
+          title={deleting.length === 1 ? 'Entwurf löschen?' : `${deleting.length} Entwürfe löschen?`}
+          description={
+            deleting.length === 1
+              ? `Was du in „${name(deleting[0] ?? '')}“ geschrieben hast, ist dann weg.`
+              : 'Was du dort geschrieben hast, ist dann weg.'
+          }
           confirmLabel="Löschen"
           confirmIcon="delete"
           onConfirm={() => {
-            dropDraft(deleting);
+            for (const key of deleting) dropDraft(key);
+            ui.notify(
+              deleting.length === 1 ? 'Entwurf gelöscht' : `${deleting.length} Entwürfe gelöscht`,
+            );
             setDeleting(null);
-            ui.notify('Entwurf gelöscht');
           }}
         />
       )}

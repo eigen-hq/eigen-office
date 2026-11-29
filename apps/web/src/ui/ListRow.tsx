@@ -85,6 +85,8 @@ export interface ListRowProps {
   className?: string;
   /** Right click: the row's menu at the pointer (`ContextMenu`), as its `trailing` one. */
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
+  /** On the row itself: what picks it with others (`selectableItemProps`). */
+  itemProps?: HTMLAttributes<HTMLElement>;
 }
 
 /** A row in a settings list: leading tile or avatar, title + subtitle, trailing controls. */
@@ -106,6 +108,7 @@ export function ListRow({
   as: Tag = 'li',
   className,
   onContextMenu,
+  itemProps,
 }: ListRowProps) {
   const titleClasses = cn(
     'truncate',
@@ -115,6 +118,7 @@ export function ListRow({
   );
   return (
     <Tag
+      {...itemProps}
       onContextMenu={onContextMenu}
       className={cn(
         'flex items-center gap-3',

@@ -86,3 +86,4 @@ export { useCalendarSource } from './components/calendar/sources';
 export { useBusyDays } from './components/calendar/useBusyDays';
 export { EventPanel } from './components/calendar/EventPanel';
 export { MyTodos, TodoPanel } from './components/todos/TodoList';
+export { usePagePicks, type CloudPicks } from './components/CloudPage';
