@@ -142,8 +142,6 @@ function useInPlaceRename() {
   };
 }
 
-const LISTED_TITLES = 5;
-
 /** „X löschen?“ – into the trash, or out of it for good. */
 export function DeleteDocumentsDialog({
   documents,
@@ -174,14 +172,11 @@ export function DeleteDocumentsDialog({
         <div className="flex flex-col gap-2">
           {!single && (
             <ul className="flex flex-col gap-0.5 text-fg">
-              {documents.slice(0, LISTED_TITLES).map((document) => (
+              {documents.map((document) => (
                 <li key={document.id} className="truncate">
                   „{document.title}“
                 </li>
               ))}
-              {documents.length > LISTED_TITLES && (
-                <li className="text-fg-subtle">und {documents.length - LISTED_TITLES} weitere</li>
-              )}
             </ul>
           )}
           {forGood ? (

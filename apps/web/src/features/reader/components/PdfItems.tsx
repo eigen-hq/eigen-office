@@ -142,8 +142,6 @@ function useInPlaceRename() {
   };
 }
 
-const LISTED_TITLES = 5;
-
 /** „X löschen?“ – into the trash, or out of it for good. */
 export function DeletePdfsDialog({
   pdfs,
@@ -174,14 +172,11 @@ export function DeletePdfsDialog({
         <div className="flex flex-col gap-2">
           {!single && (
             <ul className="flex flex-col gap-0.5 text-fg">
-              {pdfs.slice(0, LISTED_TITLES).map((pdf) => (
+              {pdfs.map((pdf) => (
                 <li key={pdf.id} className="truncate">
                   „{pdf.title}“
                 </li>
               ))}
-              {pdfs.length > LISTED_TITLES && (
-                <li className="text-fg-subtle">und {pdfs.length - LISTED_TITLES} weitere</li>
-              )}
             </ul>
           )}
           {forGood ? (

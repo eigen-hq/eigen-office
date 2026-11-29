@@ -3,9 +3,6 @@ import { pluralize } from '@/lib/format';
 import { useDeleteDecks, type BulkResult } from '@/lib/api';
 import { ConfirmDialog } from '@/ui';
 
-/** Titles listed in the dialog when several decks are deleted; the rest as "und N weitere". */
-const LISTED_TITLES = 5;
-
 /**
  * What happens to the PowerPoint files, by where the decks came from: an upload's file is the
  * only copy here and goes for good; a linked deck's stored copy goes, its original stays.
@@ -71,14 +68,11 @@ export function DeleteDeckDialog({
         <div className="flex flex-col gap-2">
           {!single && (
             <ul className="flex flex-col gap-0.5 text-fg">
-              {decks.slice(0, LISTED_TITLES).map((deck) => (
+              {decks.map((deck) => (
                 <li key={deck.id} className="truncate">
                   „{deck.title}“
                 </li>
               ))}
-              {decks.length > LISTED_TITLES && (
-                <li className="text-fg-subtle">und {decks.length - LISTED_TITLES} weitere</li>
-              )}
             </ul>
           )}
           {forGood ? (
