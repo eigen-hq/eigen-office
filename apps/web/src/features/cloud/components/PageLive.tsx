@@ -41,11 +41,20 @@ const listPlace = (place: PagePlace): CloudPlace =>
 
 const SHOWN = 8;
 
-function Rows({ children, empty }: { children: ReactNode[]; empty: string }) {
+/** Empty: says so – only in Bearbeiten when `quiet` (read, the page just stays blank there). */
+function Rows({
+  children,
+  empty,
+  quiet = false,
+}: {
+  children: ReactNode[];
+  empty: string;
+  quiet?: boolean;
+}) {
   return children.length > 0 ? (
     <ul className="page-live-rows">{children}</ul>
   ) : (
-    <p className="page-live-empty">{empty}</p>
+    <p className={quiet ? 'page-live-empty page-live-quiet' : 'page-live-empty'}>{empty}</p>
   );
 }
 
@@ -89,7 +98,7 @@ function Pages({ place }: { place: PagePlace }) {
   );
   if (!list.data) return null;
   return (
-    <Rows empty="Noch keine Seiten hier.">
+    <Rows empty="Noch keine Seiten hier." quiet>
       {pages.map((page) => (
         <Row
           key={page.id}
@@ -117,7 +126,7 @@ function Files({ place }: { place: PagePlace }) {
       : namedHref(place.workspaceId, { kind: 'file', id: node.id, name: node.name });
   return (
     <>
-      <Rows empty="Noch keine Dateien hier.">
+      <Rows empty="Noch keine Dateien hier." quiet>
         {nodes.slice(0, SHOWN).map((node) => (
           <Row
             key={node.id}

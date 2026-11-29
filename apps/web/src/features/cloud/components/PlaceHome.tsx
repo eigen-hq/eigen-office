@@ -160,7 +160,7 @@ export function PlaceHome({
                     {place || !IN_PLACE.has(block.live) ? (
                       host.live(block.live)
                     ) : (
-                      <p className="page-live-empty">Noch nichts hier.</p>
+                      <p className="page-live-empty page-live-quiet">Noch nichts hier.</p>
                     )}
                   </div>
                 ) : (
