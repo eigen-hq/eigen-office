@@ -773,6 +773,22 @@ export function CloudSidebar({
               className="scrollbar-none flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
               style={sizes.places === null ? undefined : { height: sizes.places }}
             >
+              <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
+                Verbindungen
+              </NavRow>
+              {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
+              <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
+                Agenten
+              </NavRow>
+              <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
+                Aufgaben
+              </NavRow>
+              {/* One's own pages – a folder in one's own files, so only where there are those. */}
+              {home?.ownFiles !== false && (
+                <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
+                  Seiten
+                </NavRow>
+              )}
               {home?.ownFiles !== false && (
                 // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                 <NavRow
@@ -784,44 +800,6 @@ export function CloudSidebar({
                   Dateien
                 </NavRow>
               )}
-              {/* One's own pages – a folder in one's own files, so only where there are those. */}
-              {home?.ownFiles !== false && (
-                <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
-                  Seiten
-                </NavRow>
-              )}
-              {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
-              <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
-                Agenten
-              </NavRow>
-              <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
-                Aufgaben
-              </NavRow>
-              {/* Files, agents and to-dos first – each an overview of one's own, the workspace's and
-                every area's –, then the places, set apart by a line. */}
-              {/* The same line as the handles' (`BarHandle`), only not dragged. */}
-              <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
-                <div className="h-px w-full bg-hairline-strong" />
-              </div>
-              <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
-                Verbindungen
-              </NavRow>
-              {/* Only where something is shared: a presentation open to chosen people lies here. */}
-              {(home?.sharing || home?.shared) && (
-                <NavRow
-                  to={routes.cloudShared(workspace.id)}
-                  icon="folderShared"
-                  count={home.counts.sharedNew}
-                >
-                  Geteilt
-                </NavRow>
-              )}
-              {/* What was written in any chat and not sent – across areas, groups and people. */}
-              {sender && (
-                <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
-                  Entwürfe
-                </NavRow>
-              )}
               {/* Mail from outside – a colleague's lands in the chat with them. */}
               {sender && (
                 <NavRow
@@ -830,6 +808,27 @@ export function CloudSidebar({
                   count={unreadMailOf(threads)}
                 >
                   Post
+                </NavRow>
+              )}
+              {/* What was written in any chat and not sent – across areas, groups and people. */}
+              {sender && (
+                <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
+                  Entwürfe
+                </NavRow>
+              )}
+              {/* The places first, then what is shared and what is deleted, set apart by a line. */}
+              {/* The same line as the handles' (`BarHandle`), only not dragged. */}
+              <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
+                <div className="h-px w-full bg-hairline-strong" />
+              </div>
+              {/* Only where something is shared: a presentation open to chosen people lies here. */}
+              {(home?.sharing || home?.shared) && (
+                <NavRow
+                  to={routes.cloudShared(workspace.id)}
+                  icon="folderShared"
+                  count={home.counts.sharedNew}
+                >
+                  Geteilt
                 </NavRow>
               )}
               {home?.ownFiles !== false && (
