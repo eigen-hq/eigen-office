@@ -1,4 +1,11 @@
-import type { Author, CalendarEvent, CompanionView, Workspace } from '@slider/shared';
+import {
+  markdownToRich,
+  richPlainText,
+  type Author,
+  type CalendarEvent,
+  type CompanionView,
+  type Workspace,
+} from '@slider/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -173,7 +180,7 @@ function TodoBody({ workspace, id }: BodyProps & { id: string }) {
           )}
           {todo.description && (
             <span className="line-clamp-6 text-body whitespace-pre-line text-fg-muted">
-              {todo.description}
+              {richPlainText(markdownToRich(todo.description))}
             </span>
           )}
         </button>
