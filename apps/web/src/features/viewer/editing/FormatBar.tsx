@@ -12,6 +12,7 @@ import {
   DeleteButton,
   Icon,
   IconButton,
+  SegmentedControl,
   useIsNarrow,
   type IconName,
 } from '@/ui';
@@ -375,38 +376,32 @@ function FormatBarView({
   });
 
   const tabRow = tabs.length > 1 && (
-    <div role="tablist" aria-label="Was bearbeiten" data-panel-tabs="" className="flex gap-1">
-      {TABS.filter((item) => tabs.includes(item.id)).map((tabbed) => {
+    // In the floating bar (its pill) on a wide screen; at the panel's foot, its own, when narrow.
+    <SegmentedControl<PanelTab>
+      label="Was bearbeiten"
+      mode="tabs"
+      bare={!narrow}
+      fill={narrow}
+      data-panel-tabs=""
+      value={shown!}
+      // „Text“ taken again on a text that is picked: typing in it starts (at its end).
+      onChange={(id) => {
+        if (id === 'text' && shown === 'text' && live && !group && !framePreview) {
+          if (editing.textEditing !== element.id) {
+            editing.startText({ slideId, elementId: element.id });
+          }
+        } else onTab(id);
+      }}
+      segments={TABS.filter((item) => tabs.includes(item.id)).map((tabbed) => {
         const item = tabbed.id === 'image' && symbol ? SYMBOL_TAB : tabbed;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={shown === item.id}
-            title={item.label}
-            // „Text“ taken again on a text that is picked: typing in it starts (at its end).
-            onClick={() => {
-              if (item.id === 'text' && shown === 'text' && live && !group && !framePreview) {
-                if (editing.textEditing !== element.id) {
-                  editing.startText({ slideId, elementId: element.id });
-                }
-              } else onTab(item.id);
-            }}
-            className={cn(
-              'flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-control-sm px-2.5 text-xs font-medium whitespace-nowrap',
-              narrow && 'flex-1',
-              shown === item.id
-                ? 'bg-selected text-fg'
-                : 'text-fg-muted hover:bg-hover hover:text-fg',
-            )}
-          >
-            <Icon name={item.icon} size={16} />
-            <span className={cn(narrow && shown !== item.id && 'sr-only')}>{item.label}</span>
-          </button>
-        );
+        return {
+          value: item.id,
+          label: item.label,
+          icon: item.icon,
+          iconOnly: narrow && shown !== item.id,
+        };
       })}
-    </div>
+    />
   );
   return (
     <>

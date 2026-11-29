@@ -668,34 +668,26 @@ export function FormatBar({
 
   // Markdown has neither pictures nor tables here: only its text.
   const tabs = showPanel && !markdown && (
-    <div role="tablist" aria-label="Was bearbeiten" className="flex gap-1">
-      {PARTS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          role="tab"
-          aria-selected={shown === item.id}
-          title={
-            item.id === 'picture' && !picked
-              ? 'Bild einfügen'
-              : item.id === 'table' && !cell
-                ? 'Tabelle einfügen'
-                : item.label
-          }
-          onClick={() => pickPart(item.id)}
-          className={cn(
-            'flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-control-sm px-2.5 text-xs font-medium whitespace-nowrap',
-            narrow && 'flex-1',
-            shown === item.id
-              ? 'bg-selected text-fg'
-              : 'text-fg-muted hover:bg-hover hover:text-fg',
-          )}
-        >
-          <Icon name={item.icon} size={16} />
-          <span className={cn(narrow && shown !== item.id && 'sr-only')}>{item.label}</span>
-        </button>
-      ))}
-    </div>
+    // In the floating row (its pill) beside „Kommentieren“.
+    <SegmentedControl<Part>
+      label="Was bearbeiten"
+      mode="tabs"
+      bare
+      value={shown}
+      onChange={pickPart}
+      segments={PARTS.map((item) => ({
+        value: item.id,
+        label: item.label,
+        icon: item.icon,
+        iconOnly: narrow && shown !== item.id,
+        title:
+          item.id === 'picture' && !picked
+            ? 'Bild einfügen'
+            : item.id === 'table' && !cell
+              ? 'Tabelle einfügen'
+              : undefined,
+      }))}
+    />
   );
 
   return (
@@ -925,7 +917,7 @@ function TextPart() {
       {!notes && (
         <SegmentedControl
           label="Ausrichtung"
-          size="md"
+          size="sm"
           iconOnly
           fill
           value={alignOf(block)}
