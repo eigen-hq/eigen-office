@@ -401,7 +401,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page.locator('.page-body .page-p')).toHaveCount(2);
   // Joined to a line too full for „Milch“: it wraps to the line below, its ink with it to where it
   // lands. Where the text from the n-th character of „Milch“ on is drawn:
-  const glyphs = (element: Element, [at, length]: [number, number]) => {
+  const glyphs = (element: Element, [at = 0, length = 0]: number[]) => {
     const text = element.querySelector('span')!.firstChild!;
     const from = text.textContent!.indexOf('Milch') + at;
     const range = document.createRange();
