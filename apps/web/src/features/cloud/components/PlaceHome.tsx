@@ -11,6 +11,7 @@ import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
 import { AreaViews } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
+import { PageRow } from './PageRow';
 import { PageScreen } from './PageScreen';
 
 /*
@@ -101,6 +102,8 @@ export function PlaceHome({
       {...frame}
       crumbs={crumbs}
       nodes={[]}
+      // The row a written one has, so the page stands where it will.
+      toolbar={<PageRow root={null} />}
       actions={
         <div className="flex items-center gap-3">
           {canWrite && nodes && (

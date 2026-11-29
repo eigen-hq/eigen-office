@@ -12,6 +12,7 @@ import { isHomePage, pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
+import { PageRow } from './PageRow';
 
 /*
  * A page open in Cloud: its title, „Bearbeiten“ right of it, the page under it in one column.
@@ -79,6 +80,8 @@ export function PageScreen({
   }, [pageId, foldForPage]);
   const [sync, setSync] = useState<PageSyncState>('saved');
   const [named, setNamed] = useState<string | null>(null);
+  // The page's text, for the row's search.
+  const [body, setBody] = useState<HTMLElement | null>(null);
 
   const document = opened.data?.document;
   const name = named ?? (document ? pageTitle(document.fileName) : '');
@@ -180,12 +183,13 @@ export function PageScreen({
       crumbs={crumbs?.(name)}
       barRow={barRow}
       actions={actions}
+      toolbar={opened.error ? undefined : <PageRow root={body} />}
       nodes={[]}
     >
       {() =>
         opened.data ? (
           <PageHostProvider value={host}>
-            <div className="w-full pt-2">
+            <div ref={setBody} className="w-full pt-2">
               <PageEditor
                 opened={opened.data}
                 editing={editing && canEdit}

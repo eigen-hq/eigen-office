@@ -20,6 +20,36 @@ export function chatMatches(text: string, query: string) {
 /** The marked places' name in CSS (`::highlight(chat-search)`, `styles/index.css`). */
 const MARKED = 'chat-search';
 
+/** This browser can mark places without touching the DOM (CSS Custom Highlight). */
+export const canMark = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
+
+/**
+ * Every place a word looked for stands under `root`, in reading order – a chat's marks, a page's
+ * hits to step through (`PageRow`).
+ */
+export function matchRanges(root: Node, query: string): Range[] {
+  const words = wordsOf(query);
+  const ranges: Range[] = [];
+  if (words.length === 0) return ranges;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = fold(node.nodeValue ?? '');
+    // Folding may change a text's length (rare letters): such a node keeps no mark.
+    if (text.length !== node.nodeValue?.length) continue;
+    const here: Range[] = [];
+    for (const word of words) {
+      for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+        const range = new Range();
+        range.setStart(node, at);
+        range.setEnd(node, at + word.length);
+        here.push(range);
+      }
+    }
+    ranges.push(...here.sort((a, b) => a.startOffset - b.startOffset));
+  }
+  return ranges;
+}
+
 /**
  * Marks every place a word looked for stands under `box` – without touching what React drew (CSS Custom
  * Highlight): mentions, links and an answer's markdown stay as they are. Follows what changes
@@ -28,25 +58,9 @@ const MARKED = 'chat-search';
 export function useMarkedMatches(box: RefObject<HTMLElement | null>, query: string) {
   useEffect(() => {
     const root = box.current;
-    const words = wordsOf(query);
-    if (!root || words.length === 0 || typeof CSS === 'undefined' || !('highlights' in CSS)) return;
+    if (!root || wordsOf(query).length === 0 || !canMark()) return;
     const mark = () => {
-      const ranges: Range[] = [];
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text = fold(node.nodeValue ?? '');
-        // Folding may change a text's length (rare letters): such a node keeps no mark.
-        if (text.length !== node.nodeValue?.length) continue;
-        for (const word of words) {
-          for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
-            const range = new Range();
-            range.setStart(node, at);
-            range.setEnd(node, at + word.length);
-            ranges.push(range);
-          }
-        }
-      }
-      CSS.highlights.set(MARKED, new Highlight(...ranges));
+      CSS.highlights.set(MARKED, new Highlight(...matchRanges(root, query)));
     };
     mark();
     const watch = new MutationObserver(mark);

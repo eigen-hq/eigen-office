@@ -1158,6 +1158,16 @@
   background-color: color-mix(in srgb, var(--color-sage) 40%, transparent);
 }
 
+/* A page's find (`PageRow`): every hit as a chat's, the one one is on stronger – as the browser's
+   find marks its current one. */
+::highlight(page-find) {
+  background-color: color-mix(in srgb, var(--color-sage) 40%, transparent);
+}
+::highlight(page-find-current) {
+  background-color: color-mix(in srgb, var(--color-warning) 70%, transparent);
+  color: var(--color-fg);
+}
+
 @layer base {
   /*
    * On a phone the UI's text is one step larger (the user, 2026-11-26: „alles ist bissl zu

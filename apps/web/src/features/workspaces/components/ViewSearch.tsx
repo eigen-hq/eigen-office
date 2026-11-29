@@ -20,6 +20,10 @@ interface ViewSearchProps {
   onContentChange?: (content: boolean) => void;
   /** The contents are being searched (on the server). */
   searching?: boolean;
+  /** Where one is among the hits – „3 von 12“, „Keine Treffer“ – in the shortcut's place. */
+  count?: string;
+  /** ↵ / ⇧↵ go to the next / the previous hit (a page's find, `PageRow`). */
+  onStep?: (back: boolean) => void;
   className?: string;
 }
 
@@ -38,6 +42,8 @@ export function ViewSearch({
   content = false,
   onContentChange,
   searching = false,
+  count,
+  onStep,
   className,
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,12 +70,19 @@ export function ViewSearch({
           if (event.key === 'Escape' && value !== '') {
             event.preventDefault();
             onChange('');
+          } else if (event.key === 'Enter' && onStep && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            onStep(event.shiftKey);
           }
         }}
         trailing={
           <span className="flex items-center gap-1.5">
             {searching ? (
               <Spinner size={16} className="text-fg-subtle" label="Sucht in den Inhalten" />
+            ) : count ? (
+              <span aria-live="polite" className="text-xs whitespace-nowrap text-fg-subtle">
+                {count}
+              </span>
             ) : (
               <Kbd className="max-sm:hidden">{searchKeyLabel('page')}</Kbd>
             )}

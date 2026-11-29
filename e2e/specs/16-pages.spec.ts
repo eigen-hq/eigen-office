@@ -86,6 +86,26 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const embeds = page.locator('.page-diagram-embed');
   await expect(embeds.first()).toContainText('Angebot');
   await shot(page, 'page-read');
+  // Its own search in the row under the title: each word's places marked, the one one is on
+  // stronger; ↵ / ⇧↵ step, Esc clears.
+  const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
+  const findRow = page.locator('search', { has: find });
+  const marked = (name: string) =>
+    page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
+  await find.fill('kurz freundlich');
+  await expect(findRow).toContainText('1 von 2');
+  expect(await marked('page-find')).toBe(1);
+  expect(await marked('page-find-current')).toBe(1);
+  await shot(page, 'page-find');
+  await find.press('Enter');
+  await expect(findRow).toContainText('2 von 2');
+  await find.press('Shift+Enter');
+  await expect(findRow).toContainText('1 von 2');
+  await find.fill('nirgends');
+  await expect(findRow).toContainText('Keine Treffer');
+  await find.press('Escape');
+  await expect(find).toHaveValue('');
+  expect(await marked('page-find-current')).toBe(0);
   // Fetched from where they stand – a page and what is drawn on it are no files among the files:
   // a right click on the diagram, the page's ⋯.
   // In view first: the scroll's event comes a frame late and would close the menu (as it should).
