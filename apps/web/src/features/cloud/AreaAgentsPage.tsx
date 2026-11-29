@@ -1,6 +1,7 @@
 import { Navigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
-import { AreaAgents } from './components/AreaAgents';
+import { useAgentPicks } from './components/AgentActions';
+import { AreaAgents, useAreaAgents } from './components/AreaAgents';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
@@ -17,6 +18,9 @@ export function Component() {
   const { workspace } = ui;
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
+  const shown = useAreaAgents(area);
+  // Picked as files are, then deleted together – as on „Agenten“.
+  const { picks, dialog } = useAgentPicks(shown.found);
   // Gone or not one's to see: the area's own page says so.
   if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
   return (
@@ -31,8 +35,16 @@ export function Component() {
           : undefined
       }
       nodes={[]}
+      picks={picks}
     >
-      {() => (area ? <AreaAgents area={area} /> : null)}
+      {(selection) =>
+        area ? (
+          <>
+            <AreaAgents area={area} shown={shown} selection={selection} bar={selection.bar} />
+            {dialog}
+          </>
+        ) : null
+      }
     </CloudPage>
   );
 }

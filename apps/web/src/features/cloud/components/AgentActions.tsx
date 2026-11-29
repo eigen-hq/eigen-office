@@ -6,10 +6,12 @@ import {
   type CloudAgentSummary,
   type SenderAgent,
 } from '@slider/shared';
-import { useDeleteCloudAgent, useRenameCloudAgent } from '@/lib/api';
+import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
+import { withCount } from '@/lib/format';
 import { cn, ConfirmDialog, ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
+import type { CloudPicks } from './CloudPage';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -52,6 +54,92 @@ export function DeleteAgentDialog({
       }}
     />
   );
+}
+
+/** Names listed in „3 Agenten löschen?“ before „und 2 weitere“ – as for documents. */
+const LISTED_TITLES = 5;
+
+/** „3 Agenten löschen?“ – the same question as for one, asked once for all those picked. */
+function DeleteAgentsDialog({
+  agents,
+  onClose,
+}: {
+  agents: readonly CloudAgentSummary[];
+  onClose: () => void;
+}) {
+  const ui = useCloud();
+  const remove = useDeleteCloudAgents(ui.workspace.id);
+  const single = agents.length === 1;
+  return (
+    <ConfirmDialog
+      onClose={onClose}
+      title={single ? 'Agent löschen?' : `${agents.length} Agenten löschen?`}
+      description={
+        single ? (
+          'Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt.'
+        ) : (
+          <div className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-0.5 text-fg">
+              {agents.slice(0, LISTED_TITLES).map((agent) => (
+                <li key={agent.id} className="truncate">
+                  „{agent.title}“
+                </li>
+              ))}
+              {agents.length > LISTED_TITLES && (
+                <li className="text-fg-subtle">und {agents.length - LISTED_TITLES} weitere</li>
+              )}
+            </ul>
+            <span>
+              Ihre Chats und Schreibtische sind dann weg. Was sie angelegt und geändert haben,
+              bleibt.
+            </span>
+          </div>
+        )
+      }
+      confirmLabel="Löschen"
+      confirmIcon="delete"
+      onConfirm={() => {
+        onClose();
+        // Their tiles are gone at once: the toast says how it went, as for one.
+        remove.mutateAsync(agents.map((agent) => agent.id)).then(
+          () => ui.notify(single ? 'Agent gelöscht' : `${agents.length} Agenten gelöscht`),
+          (error: Error) => ui.notify(error.message, 'danger'),
+        );
+      }}
+    />
+  );
+}
+
+/**
+ * Agents picked together on a list of them („Agenten“, an area's): what `CloudPage` picks
+ * instead of files, and what can be done with them – „Löschen“, for those one may delete.
+ * `agents`: those shown, in their order. Show `dialog` on the page: the tiles go before it does.
+ */
+export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
+  picks: CloudPicks;
+  dialog: ReactNode;
+} {
+  const [deleting, setDeleting] = useState<readonly CloudAgentSummary[] | null>(null);
+  return {
+    picks: {
+      ids: agents.map((agent) => agent.id),
+      label: 'Ausgewählte Agenten',
+      actions: (ids) => {
+        const picked = agents.filter((agent) => ids.includes(agent.id));
+        const deletable = picked.filter((agent) => agent.canDelete);
+        return [
+          {
+            label: withCount('Löschen', deletable.length, picked.length),
+            icon: 'delete',
+            tone: 'danger',
+            disabled: deletable.length === 0,
+            onSelect: () => setDeleting(deletable),
+          },
+        ];
+      },
+    },
+    dialog: deleting && <DeleteAgentsDialog agents={deleting} onClose={() => setDeleting(null)} />,
+  };
 }
 
 /**

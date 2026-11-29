@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { cloudAccessAtLeast, type CloudArea } from '@slider/shared';
 import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
+import type { SelectableItems } from '@/lib/collection-selection';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
+import { cn } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { AgentComposer } from './AgentComposer';
 import {
@@ -18,31 +20,54 @@ import {
 import { Empty, LoadFailed } from './Empty';
 
 /**
+ * The agents an area shows, and what its search leaves of them – known to the page (`CloudPage`
+ * picks among them) as to the list.
+ */
+export function useAreaAgents(area: CloudArea | null) {
+  const ui = useCloud();
+  const agents = useCloudAgents(ui.workspace.id);
+  const list = area
+    ? (agents.data ?? []).filter((agent) =>
+        area.root ? !agent.areaId && agent.shared : agent.areaId === area.id,
+      )
+    : [];
+  // The page's own field (⌘F), as on „Agenten“.
+  const [query, setQuery] = useState('');
+  return { agents, list, query, setQuery, found: agentsSaying(list, query) };
+}
+
+/**
  * An area's agents – the view beside its files (`AreaAgentsPage`), laid out as „Agenten“ is: the
  * order's field, search, tiles or rows. Only the area's: those given to its people and one's own
  * standing in it (a lock says only one sees them). An order written here gives the new agent to
  * the area's people – by who may change things in it; „Agenten“ › „Meine“ makes one's own. The
  * workspace's own area shows the workspace's (shared, in no area), as „Agenten“'s „Workspace“.
  */
-export function AreaAgents({ area }: { area: CloudArea }) {
+export function AreaAgents({
+  area,
+  shown: { agents, list, query, setQuery, found },
+  selection,
+  bar,
+}: {
+  area: CloudArea;
+  shown: ReturnType<typeof useAreaAgents>;
+  selection: SelectableItems;
+  /** What is picked and what to do with it, in the row's place – as on „Agenten“. */
+  bar: ReactNode;
+}) {
   const ui = useCloud();
   const navigate = useNavigate();
-  const agents = useCloudAgents(ui.workspace.id);
   // The workspace's own: in no area, given to the workspace.
   const order = useOrderCloudAgent(ui.workspace.id, area.root ? null : area.id, undefined, true);
   const [view, setView] = useAgentView();
-  const list = (agents.data ?? []).filter((agent) =>
-    area.root ? !agent.areaId && agent.shared : agent.areaId === area.id,
-  );
   const orders =
     canCreateDecks(ui.workspace.role) && (area.root || cloudAccessAtLeast(area.access, 'edit'));
-  // The page's own field (⌘F), as on „Agenten“.
-  const [query, setQuery] = useState('');
-  const found = agentsSaying(list, query);
   return (
     <>
-      {/* The order's field, search and tiles or rows: one line, as on „Agenten“. */}
-      <div className="flex items-center gap-3">
+      {bar}
+      {/* The order's field, search and tiles or rows: one line, as on „Agenten“ – hidden under
+          the bar, not gone. */}
+      <div className={cn('flex items-center gap-3', bar && 'hidden')}>
         {orders && (
           <div className="min-w-48 flex-1">
             <AgentComposer
@@ -116,7 +141,7 @@ export function AreaAgents({ area }: { area: CloudArea }) {
           ) : found.length === 0 ? (
             <AgentsNoHits query={query} />
           ) : (
-            <AgentList label="Agenten" agents={found} view={view} />
+            <AgentList label="Agenten" agents={found} view={view} selection={selection} />
           )}
         </section>
       )}

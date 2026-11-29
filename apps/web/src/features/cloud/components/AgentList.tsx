@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { searchFold, type CloudAgentSummary } from '@slider/shared';
+import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
-import { Avatar, cn, Icon, SegmentedControl, Tooltip } from '@/ui';
+import {
+  Avatar,
+  cn,
+  Icon,
+  SegmentedControl,
+  SelectedMark,
+  selectedRowClass,
+  Tooltip,
+} from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
 import { AgentFace } from './AgentFace';
@@ -70,49 +79,65 @@ function Repeats({ agent }: { agent: CloudAgentSummary }) {
   );
 }
 
-/** An agent as a row, as the files' list has them: its picture, its order, whose, how far. */
-function AgentRow({
-  agent,
-  showArea,
-  hrefOf,
-}: {
+interface AgentItemProps {
   agent: CloudAgentSummary;
   showArea: boolean;
   hrefOf: ((agentId: string) => string) | undefined;
-}) {
+  selection: SelectableItems | undefined;
+}
+
+/** Picked with the others, as a file is: a box over empty space, ⌘/Shift-click – where the page picks. */
+const pickProps = (agent: CloudAgentSummary, selection: SelectableItems | undefined) =>
+  selection ? selectableItemProps(agent.id, selection) : {};
+
+/** An agent as a row, as the files' list has them: its picture, its order, whose, how far. */
+function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
   const ui = useCloud();
   // A right click opens its menu at the pointer, as on a presentation – where it has one.
   const { onContextMenu, ...contextMenu } = useDeckContextMenu();
   const [renaming, setRenaming] = useState(false);
+  const selected = selection?.selected.has(agent.id) ?? false;
   return (
     <li
+      {...pickProps(agent, selection)}
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
-      className="group relative flex h-13 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
-    >
-      <AgentFace
-        agent={agent}
-        size={32}
-        showArea={showArea}
-        areas={ui.home?.areas}
-        workspace={ui.workspace}
-        working={agent.running}
-      />
-      {renaming ? (
-        <span className="relative z-(--z-raised) flex min-w-0 flex-1">
-          <AgentTitleInput
-            agent={agent}
-            onDone={() => setRenaming(false)}
-            className="text-sm font-medium"
-          />
-        </span>
-      ) : (
-        <Link
-          to={hrefOf?.(agent.id) ?? routes.cloudAgent(ui.workspace.id, agent.id)}
-          className="min-w-0 flex-1 truncate text-sm font-medium text-fg outline-none after:absolute after:inset-0"
-        >
-          {agent.title}
-        </Link>
+      className={cn(
+        'group relative flex h-13 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        selected && selectedRowClass,
       )}
+    >
+      {/* Its picture and name are the row's, as a file's: a box starts from the rest of it. */}
+      <div className="flex min-w-0 flex-1">
+        <div
+          data-grip
+          className={cn('flex max-w-full min-w-0 items-center gap-3.5', renaming && 'flex-1')}
+        >
+          <AgentFace
+            agent={agent}
+            size={32}
+            showArea={showArea}
+            areas={ui.home?.areas}
+            workspace={ui.workspace}
+            working={agent.running}
+          />
+          {renaming ? (
+            <span className="relative z-(--z-raised) flex min-w-0 flex-1">
+              <AgentTitleInput
+                agent={agent}
+                onDone={() => setRenaming(false)}
+                className="text-sm font-medium"
+              />
+            </span>
+          ) : (
+            <Link
+              to={hrefOf?.(agent.id) ?? routes.cloudAgent(ui.workspace.id, agent.id)}
+              className="min-w-0 truncate text-sm font-medium text-fg outline-none after:absolute after:inset-0"
+            >
+              {agent.title}
+            </Link>
+          )}
+        </div>
+      </div>
       {showArea && agent.areaId && (
         <span className="flex w-32 shrink-0 text-body text-fg-muted max-md:hidden">
           <AreaMark agent={agent} />
@@ -149,28 +174,25 @@ function AgentRow({
   );
 }
 
-function AgentCard({
-  agent,
-  showArea,
-  hrefOf,
-}: {
-  agent: CloudAgentSummary;
-  showArea: boolean;
-  hrefOf: ((agentId: string) => string) | undefined;
-}) {
+function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
   const ui = useCloud();
   // A right click opens its menu at the pointer, as on a presentation – where it has one.
   const { onContextMenu, ...contextMenu } = useDeckContextMenu();
   const [renaming, setRenaming] = useState(false);
+  const selected = selection?.selected.has(agent.id) ?? false;
   return (
     // Every card as high as the next: with files, with words, or with neither yet.
     <li
+      {...pickProps(agent, selection)}
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-panel p-4 transition-colors hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'group glass relative flex flex-col gap-3 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-200 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         CARD_HEIGHT,
+        // Picked with others: as a file's card.
+        selected && 'scale-[0.97] ring-2 ring-(--selection)!',
       )}
     >
+      {selected && <SelectedMark />}
       <div className="flex min-h-0 flex-1 items-start gap-3">
         <AgentFace
           agent={agent}
@@ -307,6 +329,7 @@ export function AgentList({
   view,
   showArea = false,
   hrefOf,
+  selection,
 }: {
   /** What the list is called („Meine Agenten“). */
   label: string;
@@ -316,17 +339,20 @@ export function AgentList({
   showArea?: boolean;
   /** Where an agent opens – its page in Cloud unless said (Sender: its chat there). */
   hrefOf?: (agentId: string) => string;
+  /** Picked as files are, where the page picks them (`CloudPage`'s `picks`). */
+  selection?: SelectableItems;
 }) {
-  return view === 'tiles' ? (
-    <ul aria-label={label} className={GRID}>
+  const Item = view === 'tiles' ? AgentCard : AgentRow;
+  return (
+    <ul aria-label={label} className={view === 'tiles' ? GRID : 'flex flex-col'}>
       {agents.map((agent) => (
-        <AgentCard key={agent.id} agent={agent} showArea={showArea} hrefOf={hrefOf} />
-      ))}
-    </ul>
-  ) : (
-    <ul aria-label={label} className="flex flex-col">
-      {agents.map((agent) => (
-        <AgentRow key={agent.id} agent={agent} showArea={showArea} hrefOf={hrefOf} />
+        <Item
+          key={agent.id}
+          agent={agent}
+          showArea={showArea}
+          hrefOf={hrefOf}
+          selection={selection}
+        />
       ))}
     </ul>
   );

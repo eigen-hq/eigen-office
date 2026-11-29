@@ -397,24 +397,48 @@ export function useAutoCloudAgent(workspaceId: string, agentId: string) {
   });
 }
 
+/** Agents deleted: gone from Cloud's list and Sender's bar (its chats) at once. */
+function dropAgents(queryClient: QueryClient, workspaceId: string, gone: readonly string[]) {
+  queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
+    list?.filter((agent) => !gone.includes(agent.id)),
+  );
+  queryClient.setQueryData<SenderHome>(
+    senderKeys.home(workspaceId),
+    (home) => home && { ...home, agents: home.agents.filter((each) => !gone.includes(each.id)) },
+  );
+}
+
+function refetchAgents(queryClient: QueryClient, workspaceId: string) {
+  void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
+  void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+}
+
 export function useDeleteCloudAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (agentId: string) => api.delete(`/cloud/agents/${agentId}`),
-    onMutate: (agentId) => {
-      queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
-        list?.filter((agent) => agent.id !== agentId),
+    onMutate: (agentId) => dropAgents(queryClient, workspaceId, [agentId]),
+    onSettled: () => refetchAgents(queryClient, workspaceId),
+  });
+}
+
+/**
+ * Several agents deleted at once (picked on „Agenten“): all gone at once, the lists asked again
+ * only when every one is through – none comes back for a moment. Refused ones: the first refusal
+ * is the error, the others come back with the list.
+ */
+export function useDeleteCloudAgents(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (agentIds: readonly string[]) => {
+      const results = await Promise.allSettled(
+        agentIds.map((agentId) => api.delete(`/cloud/agents/${agentId}`)),
       );
-      // Sender's bar and Cloud's list one's agents as chats: gone there too, at once.
-      queryClient.setQueryData<SenderHome>(
-        senderKeys.home(workspaceId),
-        (home) => home && { ...home, agents: home.agents.filter((each) => each.id !== agentId) },
-      );
+      const refused = results.find((result) => result.status === 'rejected');
+      if (refused) throw refused.reason;
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
-    },
+    onMutate: (agentIds) => dropAgents(queryClient, workspaceId, agentIds),
+    onSettled: () => refetchAgents(queryClient, workspaceId),
   });
 }
 

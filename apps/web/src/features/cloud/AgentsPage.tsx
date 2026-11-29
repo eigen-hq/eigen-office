@@ -4,6 +4,8 @@ import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
+import { cn } from '@/ui';
+import { useAgentPicks } from './components/AgentActions';
 import { AgentComposer } from './components/AgentComposer';
 import {
   AgentList,
@@ -64,6 +66,8 @@ export function Component() {
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
   const found = agentsSaying(shown, query);
+  // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
+  const { picks, dialog } = useAgentPicks(found);
   // Who looks or comments reads what agents did; giving one work is for members and admins (as the server says).
   const orders = canCreateDecks(ui.workspace.role);
   return (
@@ -72,15 +76,19 @@ export function Component() {
       title={<ScopeTabs tabs={tabs} current={current} />}
       crumbs={[{ label: 'Agenten' }]}
       nodes={[]}
+      picks={picks}
     >
-      {() => (
+      {(selection) => (
         <>
           {!orders && (
             <p className="text-body text-fg-muted">Agenten beauftragen Mitglieder und Admins.</p>
           )}
+          {/* What is picked and what to do with it, in the row's place – as files' bar. */}
+          {selection.bar}
           {(orders || list.length > 0) && (
-            // The order's field and how the agents below are shown: one line.
-            <div className="flex items-center gap-3">
+            // The order's field and how the agents below are shown: one line. Under the bar it
+            // stays as typed (hidden, not gone: its field would take the focus back).
+            <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
               {orders && (
                 <div className="min-w-48 flex-1">
                   <AgentComposer
@@ -155,10 +163,12 @@ export function Component() {
                   view={view}
                   // Any may stand in an area: which, is said on each.
                   showArea={current === ALL_SCOPE || current === OWN_SCOPE}
+                  selection={selection}
                 />
               )}
             </section>
           )}
+          {dialog}
         </>
       )}
     </CloudPage>
