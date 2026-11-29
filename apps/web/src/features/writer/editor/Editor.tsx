@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
+import { FileChat, FileChatButton } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import {
   isWriterMarkdown,
@@ -110,6 +111,13 @@ import { WriterVoiceProvider } from '../voice/WriterVoiceProvider';
 import { useRemoteCursors, useSendPresence } from './presence';
 import { RemoteCursors } from './RemoteCursors';
 import './writer.css';
+
+/** ✨'s ways in beside the document (Cloud's chat, told it is open) – each sent as it reads. */
+const CHAT_STARTERS = [
+  'Fass dieses Dokument zusammen',
+  'Was fehlt in diesem Dokument noch?',
+  'Finde passende Dateien dazu',
+];
 
 type LiveEvent =
   | { type: 'step'; step: WriterStep }
@@ -1128,6 +1136,8 @@ export function Editor({
                 </div>
               </GlassPanel>
             )}
+            {/* The AI, as ✨ in every app's header: lit while something of one's own works. */}
+            <FileChatButton workspaceId={workspaceId} />
             {people.length > 0 && <AvatarStack authors={people} size={24} interactive />}
             {/* Saved is how it should be: said only when it is not so. */}
             {(!permissions.canEdit || SYNC_LABEL[state.sync]) && (
@@ -1200,6 +1210,12 @@ export function Editor({
           </WriterVoiceProvider>
           <WriterHere />
           <FormatBar onComment={startComment} onPictures={(files) => void addPictures(files)} />
+          <FileChat
+            workspaceId={workspaceId}
+            fileId={id}
+            starters={CHAT_STARTERS}
+            notify={notify}
+          />
           {materialOpen && (
             <MaterialPanel
               owner={{ kind: 'document', id }}

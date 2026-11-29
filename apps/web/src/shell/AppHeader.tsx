@@ -82,6 +82,16 @@ export function AppHeader({
   // ✨ where the files are (`CloudLayout` holds the chat) – and in Sender (`SenderLayout`).
   const inCloud =
     app === 'cloud' && !!workspace && location.pathname.startsWith(routes.cloud(workspace.id));
+  // ✨ beside Writer's documents and Reader's PDFs, and their „Gelöscht“ (`DocumentsPage`,
+  // `PdfsPage` hold the chat). An open one has no header: ✨ stands in its pill.
+  const atWriterOrReaderList =
+    !!workspace &&
+    ((app === 'writer' &&
+      (location.pathname === routes.documents(workspace.id) ||
+        location.pathname === routes.documentsTrash(workspace.id))) ||
+      (app === 'reader' &&
+        (location.pathname === routes.pdfs(workspace.id) ||
+          location.pathname === routes.pdfsTrash(workspace.id))));
   // ✨ on Slider's start, beside the presentations (`ReviewsPage` holds the chat).
   const atSliderStart =
     app === 'slider' && !!workspace && location.pathname === routes.workspace(workspace.id);
@@ -194,7 +204,7 @@ export function AppHeader({
         <CompanionButton />
         {(inCloud || inSender) && workspace && <MeetingNotice workspaceId={workspace.id} />}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
-        {(inCloud || inSender) && workspace && (
+        {(inCloud || inSender || atWriterOrReaderList) && workspace && (
           <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
         )}
         {atSliderStart && workspace && (

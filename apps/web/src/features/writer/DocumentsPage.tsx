@@ -15,6 +15,7 @@ import { isOnControl } from '@/lib/marquee-select';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAccount } from '@/features/auth';
+import { WorkspaceChat } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import { useDeckContextMenu, useStoredChoice } from '@/features/reviews';
 import {
@@ -57,6 +58,13 @@ import {
   selectDocuments,
   type DocumentTab,
 } from './lib/documents';
+
+/** ✨'s ways in here (Cloud's chat, `WorkspaceChat`) – each sent as it reads. */
+const CHAT_STARTERS = [
+  'Hilf mir, ein Dokument zu finden',
+  'Fass ein Dokument für mich zusammen',
+  'Schreib ein Dokument aus meinen Dateien',
+];
 
 const VIEWS = ['grid', 'list'] as const;
 const NONE: readonly WriterDocument[] = [];
@@ -487,6 +495,7 @@ export function Component() {
         />
       )}
       {selection.box}
+      <WorkspaceChat workspace={workspace} starters={CHAT_STARTERS} notify={showToast} />
       <Toast toast={toast} />
     </div>
   );

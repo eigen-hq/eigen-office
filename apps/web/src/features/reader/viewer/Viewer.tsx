@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { FileChat, FileChatButton } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import type {
   Author,
@@ -74,6 +75,12 @@ const GUTTER_GAP = 16;
 const GUTTERS_FROM = 980;
 const PAGE_GAP = 16;
 const PAD_TOP = 64;
+/** ✨'s ways in beside the PDF (Cloud's chat, told it is open) – each sent as it reads. */
+const CHAT_STARTERS = [
+  'Fass dieses PDF zusammen',
+  'Was muss ich hier ausfüllen?',
+  'Finde passende Dateien dazu',
+];
 /** The tool bar along the bottom. */
 const BAR_ROOM = 64;
 /** Slider's film strip above it, when the pages lie side by side. */
@@ -1000,6 +1007,8 @@ function Open({
               {showDone ? 'Erledigte ausblenden' : `Erledigte zeigen (${doneCount})`}
             </Button>
           )}
+          {/* The AI, as ✨ in every app's header: lit while something of one's own works. */}
+          <FileChatButton workspaceId={workspaceId} />
           {people.length > 0 && <AvatarStack authors={people} size={24} interactive />}
           <span
             role="status"
@@ -1132,6 +1141,7 @@ function Open({
           </Toolbar>
         )}
 
+        <FileChat workspaceId={workspaceId} fileId={id} starters={CHAT_STARTERS} notify={notify} />
         {finding && (
           <FindBar
             query={query}

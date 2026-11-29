@@ -11,6 +11,7 @@ import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { usePageCommands } from '@/features/commands';
 import { useAccount } from '@/features/auth';
+import { WorkspaceChat } from '@/features/cloud';
 import { useDeckContextMenu, useStoredChoice } from '@/features/reviews';
 import {
   canCreateDecks,
@@ -46,6 +47,13 @@ import {
   selectPdfs,
   type PdfTab,
 } from './lib/pdfs';
+
+/** ✨'s ways in here (Cloud's chat, `WorkspaceChat`) – each sent as it reads. */
+const CHAT_STARTERS = [
+  'Hilf mir, ein PDF zu finden',
+  'Fass ein PDF für mich zusammen',
+  'Räum „Meine Dateien“ auf',
+];
 
 const VIEWS = ['grid', 'list'] as const;
 const NONE: readonly ReaderPdf[] = [];
@@ -445,6 +453,7 @@ export function Component() {
         />
       )}
       {selection.box}
+      <WorkspaceChat workspace={workspace} starters={CHAT_STARTERS} notify={showToast} />
       <Toast toast={toast} />
     </div>
   );

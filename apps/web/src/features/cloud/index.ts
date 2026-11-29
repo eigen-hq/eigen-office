@@ -10,7 +10,13 @@ export {
   useOpenApp,
   type AppEntry,
 } from './components/AppSwitcher';
-export { CloudChatButton, CompanionChat, WorkspaceChat } from './components/CloudChat';
+export {
+  CloudChatButton,
+  CompanionChat,
+  FileChat,
+  FileChatButton,
+  WorkspaceChat,
+} from './components/CloudChat';
 export { AiSessions } from './components/AiSessions';
 export { useAiSessions } from './hooks/ai-sessions';
 export { DateButton } from './components/calendar/DateButton';

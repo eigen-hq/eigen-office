@@ -11,6 +11,8 @@ import { useAgentChat, type Chat } from '@/features/viewer';
 export interface ChatPlace {
   folderId?: string | null;
   areaId?: string | null;
+  /** The document or PDF open in Writer or Reader: „das hier“. */
+  fileId?: string | null;
   /** Asked from the phone beside the computer: what the computer shows (`features/companion`). */
   here?: string | null;
 }
@@ -33,6 +35,7 @@ export function useCloudChat(
           history,
           folderId: place.folderId ?? null,
           areaId: place.areaId ?? null,
+          ...(place.fileId ? { fileId: place.fileId } : {}),
           ...(place.here ? { here: place.here } : {}),
         },
         onEvent,

@@ -2,6 +2,7 @@ import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from '@/features/viewer';
+import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
 import { useCloud } from '../hooks/useCloud';
@@ -49,24 +50,54 @@ const COMPANION_STARTERS = [
   'Finde passende Dateien dazu',
 ];
 
-/** ✨ in the app's header, in Cloud and Sender – lit while something of one's own works. */
+/**
+ * ✨ in the app's header, in Cloud, Sender and Writer's and Reader's lists – and beside a document
+ * or PDF that is open (`size` `sm`, as its pill's buttons) – lit while something of one's own works.
+ */
 export function CloudChatButton({
   workspaceId,
   name,
+  size,
 }: {
   workspaceId: string;
   name?: string | undefined;
+  size?: 'sm' | undefined;
 }) {
   const sessions = useAiSessions(workspaceId);
   return (
     <AiButton
       name={name}
+      size={size}
       calling={useCallInBackground()}
       working={sessions.working}
       waiting={sessions.waiting}
       onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
     />
   );
+}
+
+/** The workspace of a file open in Writer or Reader, where one is among its people. */
+const useMemberWorkspace = (workspaceId: string) =>
+  useMe().data?.workspaces?.find((each) => each.id === workspaceId && !each.blocked) ?? null;
+
+/**
+ * ✨ beside a document or PDF that is open – no header there: in its pill, the size of the pill's
+ * buttons. Its chat: `FileChat`.
+ */
+export function FileChatButton({ workspaceId }: { workspaceId: string }) {
+  const workspace = useMemberWorkspace(workspaceId);
+  if (!workspace) return null;
+  return <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} size="sm" />;
+}
+
+/** The same chat beside a document or PDF that is open: about that file (`fileId`). */
+export function FileChat({
+  workspaceId,
+  ...props
+}: { workspaceId: string } & Omit<ComponentProps<typeof WorkspaceChat>, 'workspace'>) {
+  const workspace = useMemberWorkspace(workspaceId);
+  if (!workspace) return null;
+  return <WorkspaceChat workspace={workspace} {...props} />;
 }
 
 /** Open while ✨ says so; an ask (from a menu) opens it and is sent. */
@@ -110,12 +141,19 @@ export function CloudChat() {
   );
 }
 
-/** The same chat where no files are open (Sender): about the whole workspace. */
+/**
+ * The same chat where no folder is open – Sender, Writer's and Reader's lists: about the whole
+ * workspace; beside a document or PDF that is open (`fileId`), about that file.
+ */
 export function WorkspaceChat({
   workspace,
+  fileId = null,
+  starters = WORKSPACE_STARTERS,
   notify,
 }: {
   workspace: { id: string; aiName?: string | undefined };
+  fileId?: string | null;
+  starters?: readonly string[];
   notify: Notify;
 }) {
   const { open, ask, asked, close } = useChatOpen();
@@ -124,8 +162,8 @@ export function WorkspaceChat({
   return (
     <Panel
       workspace={workspace}
-      place={{ folderId: null, areaId: null }}
-      starters={WORKSPACE_STARTERS}
+      place={{ folderId: null, areaId: null, fileId }}
+      starters={starters}
       notify={notify}
       ask={ask}
       onAsked={asked}
