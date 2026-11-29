@@ -10,7 +10,7 @@ import {
 import { useMailAccounts } from '@/lib/api';
 import { createStoredStore } from '@/lib/storage';
 import { useMediaQuery } from '@/ui';
-import { mailViewOf, mailViewSearch, NEW_MAIL, OVERVIEW } from '../lib/mail';
+import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useSender } from './useSender';
 
 /** From this width an opened mail stands beside the list; below, it takes the page (with back). */
@@ -79,17 +79,14 @@ export function useMailView(): MailViewState {
   const all = current === ALL_MAILBOXES;
   const account = all ? null : (accounts?.find((each) => each.id === current) ?? null);
   const folders = all ? allMailboxFolders(accounts ?? []) : (account?.folders ?? []);
-  const folder =
-    asked.folder === OVERVIEW || folders.some((each) => each.key === asked.folder)
-      ? asked.folder
-      : OVERVIEW;
+  // A folder that is not (any more, as „Übersicht“'s `uebersicht`): the Posteingang.
+  const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
   const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);
   const [query, setQuery] = useState('');
   const searchOf = (accountId: string, key: string) =>
     mailViewSearch({ accountId, folder: key }, accountId === fallback);
   const search = current ? searchOf(current, folder) : '';
-  const listHref = (accountId: string, key = OVERVIEW) =>
-    `${ui.mailPath}${searchOf(accountId, key)}`;
+  const listHref = (accountId: string, key = INBOX) => `${ui.mailPath}${searchOf(accountId, key)}`;
   return {
     accounts,
     account,

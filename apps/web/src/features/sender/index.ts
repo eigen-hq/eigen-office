@@ -36,13 +36,7 @@ export { searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull, type ChannelPlace } from './hooks/useSender';
 export { isNewKind, type NewKind } from './lib/new';
 export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/MailAccounts';
-export {
-  MailBody,
-  showsOverview,
-  MailboxTabs,
-  MailToolbar,
-  UnreadFilter,
-} from './components/mail/MailView';
+export { MailBody, MailboxTabs, MailToolbar, UnreadFilter } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';
 export { MailCompose } from './components/mail/MailCompose';

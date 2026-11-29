@@ -116,9 +116,8 @@ export const hostOf = (url: string): string => {
 
 /**
  * Which mailbox and which of its folders the mail page shows: `?postfach=<id>&ordner=<key>` – the
- * folder's key (`inbox`, `sent`, `archive`, `spam`, `trash`, else its path on the server) or
- * `uebersicht`. Left out: the first mailbox, its „Übersicht“ (so `?ordner=spam` from before still
- * opens Spam).
+ * folder's key (`inbox`, `sent`, `archive`, `spam`, `trash`, else its path on the server). Left
+ * out: the first mailbox, its Posteingang – where a mailbox opens.
  * „Ungelesen“ is no part of it: on or off, it holds for every mailbox (`useMailView`).
  */
 export interface MailView {
@@ -126,22 +125,19 @@ export interface MailView {
   folder: string;
 }
 
-/**
- * „Übersicht“ before the Posteingang: the mailbox's unread as a to-do list (`Triage`) – where a
- * mailbox opens.
- */
-export const OVERVIEW = 'uebersicht';
+/** The Posteingang's key – every mailbox has it (`mailFolderList`), „Alle“ too. */
+export const INBOX = 'inbox';
 
 export const mailViewOf = (params: URLSearchParams): MailView => ({
   accountId: params.get('postfach'),
-  folder: params.get('ordner') || OVERVIEW,
+  folder: params.get('ordner') || INBOX,
 });
 
 /** The address's query for a view – what is the default is left out (`isDefault`: its mailbox). */
 export function mailViewSearch(view: MailView & { accountId: string }, isDefault: boolean) {
   const params = new URLSearchParams();
   if (!isDefault) params.set('postfach', view.accountId);
-  if (view.folder !== OVERVIEW) params.set('ordner', view.folder);
+  if (view.folder !== INBOX) params.set('ordner', view.folder);
   const query = params.toString();
   return query ? `?${query}` : '';
 }

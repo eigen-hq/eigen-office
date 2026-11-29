@@ -39,8 +39,6 @@ import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { MailAsideButton } from './MailAside';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
-import { OVERVIEW } from '../../lib/mail';
-import { Triage } from '../Triage';
 import { MailInbox } from './MailInbox';
 
 /**
@@ -224,16 +222,12 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
         bare
         value={folder}
         onChange={setFolder}
-        segments={[
-          // Before the Posteingang: what is unread in this mailbox, as a to-do list.
-          { value: OVERVIEW, label: 'Übersicht', icon: 'dashboard' as const, iconOnly: narrow },
-          ...special.map((each) => ({
-            value: each.key,
-            label: each.name,
-            icon: ROLE_ICONS[each.role ?? 'inbox'],
-            iconOnly: narrow,
-          })),
-        ]}
+        segments={special.map((each) => ({
+          value: each.key,
+          label: each.name,
+          icon: ROLE_ICONS[each.role ?? 'inbox'],
+          iconOnly: narrow,
+        }))}
       />
       {own.length > 0 && (
         <HeaderPopover
@@ -465,20 +459,7 @@ const MAIL_MIN = 480;
  * The list scrolls in itself in both apps – the same list, its rows rolling away at the top as a
  * chat's messages do.
  */
-/** The list shows a mailbox's „Übersicht“ (widgets, `Triage`) – not a folder, not a search. */
-export const showsOverview = (view: MailViewState) =>
-  view.folder === OVERVIEW && !view.query.trim();
-
-export function MailBody({
-  view,
-  editing = false,
-  onEdit = () => {},
-}: {
-  view: MailViewState;
-  /** The overview's widgets being arranged („Anpassen“ in the page's head). */
-  editing?: boolean;
-  onEdit?: (editing: boolean) => void;
-}) {
+export function MailBody({ view }: { view: MailViewState }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
@@ -488,11 +469,7 @@ export function MailBody({
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
   // Pulled down at its top, the list fetches what is new – on every device, as a phone's mail.
-  const pull = usePullToRefresh(
-    listRef,
-    fetching.fetch,
-    fetching.can && !(open && expanded) && !editing,
-  );
+  const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
   const pane: MailOutlet = {
     split: true,
     expanded,
@@ -518,25 +495,12 @@ export function MailBody({
             // Rows leave at the top as a chat's messages do (`roll-away`), never cut off – up to
             // the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat.
             className={cn(
-              'roll-away-list -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain pt-5 pb-6 [--roll-scale:0.8] [&_li]:roll-away',
-              // Arranging, the widgets' „–“ stand 16px out at their corner: room for them.
-              editing ? '-mx-5 px-5' : '-mx-2 px-2',
+              'roll-away-list -mx-2 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6 [--roll-scale:0.8] [&_li]:roll-away',
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
           >
             {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-            {showsOverview(view) ? (
-              <Triage
-                key={view.all ? ALL_MAILBOXES : view.account?.id}
-                place="post"
-                mailbox={view.all ? ALL_MAILBOXES : view.account?.id}
-                mailHref={view.threadHref}
-                editing={editing}
-                onEdit={onEdit}
-              />
-            ) : (
-              <MailInbox view={view} />
-            )}
+            <MailInbox view={view} />
           </div>
           {open && (
             <BarHandle

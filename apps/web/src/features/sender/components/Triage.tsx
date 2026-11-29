@@ -1,7 +1,6 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
-  ALL_MAILBOXES,
   type SenderTriage,
   type TriageAgendaItem,
   type TriageGroup,
@@ -66,8 +65,7 @@ import { Unread } from './SenderSidebar';
 import { markupPlain } from '../lib/markup';
 
 /*
- * Sender's start as a to-do list – „Aktuell“ for everything, „Übersicht“ in a mailbox for its mail
- * alone: what today and the coming days hold („Heute und diese Woche“ – events, to-dos due, what
+ * Sender's start as a to-do list („Aktuell“): what today and the coming days hold („Heute und diese Woche“ – events, to-dos due, what
  * earlier mails say is due), then what is unread in groups (mentions, direct, requests,
  * conversations, agents, mail, notices, newsletters, spam), each with what the AI makes of it and
  * what to do with all of it at once – read, unsubscribe, give to an agent, talk over with a
@@ -75,30 +73,22 @@ import { markupPlain } from '../lib/markup';
  */
 
 /** What changes when something comes in or is read: then the list is asked anew. */
-function useTriageStamp(mailbox: string | undefined) {
+function useTriageStamp() {
   const ui = useSender();
   const mail = useMailThreads(ui.workspace.id).data;
   if (!ui.home || !mail) return null;
-  const chats = mailbox ? [] : [...allChannels(ui.home), ...ui.home.agents];
-  return [
-    ...chats,
-    ...mail.filter((each) => !mailbox || mailbox === ALL_MAILBOXES || each.accountId === mailbox),
-  ]
+  return [...allChannels(ui.home), ...ui.home.agents, ...mail]
     .filter((each) => each.unread > 0)
     .map((each) => `${each.id}:${each.unread}:${each.updatedAt}`)
     .sort()
     .join(',');
 }
 
-/** Where a mail opens, when not as everywhere (a mailbox's „Übersicht“ keeps its view). */
-const MailHref = createContext<((threadId: string) => string) | undefined>(undefined);
-
 /** What is being done with some items, in the page under their group's head. */
 type Pending = { kind: 'agent' | 'talk'; group: string; items: TriageItem[]; label: string };
 
 /** What the page's widgets share: the look, what is being done, and what to do with groups. */
 interface TriageState {
-  mailbox: string | undefined;
   /** The board's first widget of the look's: it alone waits (skeleton) or says it failed. */
   lead: string | undefined;
   triage: SenderTriage | null;
@@ -116,10 +106,10 @@ interface TriageState {
 const TriageContext = createContext<TriageState | null>(null);
 const useTriage = () => use(TriageContext)!;
 
-function useTriageState(mailbox: string | undefined, lead: string | undefined): TriageState {
+function useTriageState(lead: string | undefined): TriageState {
   const ui = useSender();
-  const stamp = useTriageStamp(mailbox);
-  const { plain, told } = useSenderTriage(ui.workspace.id, stamp, mailbox);
+  const stamp = useTriageStamp();
+  const { plain, told } = useSenderTriage(ui.workspace.id, stamp);
   const triage = shownTriage(
     plain.data,
     told.data,
@@ -167,7 +157,6 @@ function useTriageState(mailbox: string | undefined, lead: string | undefined): 
   };
 
   return {
-    mailbox,
     lead,
     triage: triage ?? null,
     failed: plain.isError ? plain.error : null,
@@ -210,7 +199,6 @@ function BriefWidget() {
       triage={triage}
       asking={state.asking}
       count={unreadCount(triage)}
-      mailbox={state.mailbox}
       onRetry={state.retryTold}
     />
   );
@@ -303,16 +291,14 @@ function UnreadWidget() {
   );
 }
 
-/**
- * „Aktuell“, and „Übersicht“ in „Post“ (every mailbox's the same arrangement). Made when first
- * drawn, not as the module loads: Cloud's board parts come through Cloud, which imports Sender.
- */
-type Place = 'aktuell' | 'post';
 /** The kinds that show the look (not „Heute“, „Notiz“). */
 const TRIAGE_KINDS = { brief: true, agenda: true, unread: true };
-const kits = new Map<Place, BoardKit>();
-function kitOf(place: Place): BoardKit {
-  let kit = kits.get(place);
+/**
+ * „Aktuell“'s widgets. Made when first drawn, not as the module loads: Cloud's board parts come
+ * through Cloud, which imports Sender.
+ */
+let kit: BoardKit | undefined;
+function kitOf(): BoardKit {
   if (kit) return kit;
   const defaults = {
     order: { w: 12, h: 'auto', look: 'none', untitled: true },
@@ -323,7 +309,7 @@ function kitOf(place: Place): BoardKit {
   } as const;
   kit = {
     spec: {
-      key: place === 'aktuell' ? 'slider.sender.aktuell.v1' : 'slider.sender.post.v1',
+      key: 'slider.sender.aktuell.v1',
       types: Object.keys(defaults),
       defaults,
       defaultTypes: ['brief', 'agenda', 'unread'],
@@ -361,43 +347,33 @@ function kitOf(place: Place): BoardKit {
       ...SHARED_VIEWS,
     },
   };
-  kits.set(place, kit);
   return kit;
 }
 
 export function Triage({
-  place,
-  mailbox,
-  mailHref,
   editing,
   onEdit,
 }: {
-  place: Place;
-  mailbox?: string | undefined;
-  /** Where a mail opens – in a mailbox's „Übersicht“, beside it, the view kept. */
-  mailHref?: ((threadId: string) => string) | undefined;
   editing: boolean;
   onEdit: (editing: boolean) => void;
 }) {
   const ui = useSender();
   const { user } = useAccount();
-  const kit = kitOf(place);
-  const [layout] = useHomeLayout(kit.spec, user.id, ui.workspace.id);
+  const board = kitOf();
+  const [layout] = useHomeLayout(board.spec, user.id, ui.workspace.id);
   const lead = layout.find((widget) => widget.type in TRIAGE_KINDS)?.id;
-  const state = useTriageState(mailbox, lead);
+  const state = useTriageState(lead);
   return (
-    <MailHref value={mailHref}>
-      <TriageContext value={state}>
-        <HomeBoard
-          kit={kit}
-          userId={user.id}
-          workspaceId={ui.workspace.id}
-          notify={ui.notify}
-          editing={editing}
-          onEdit={onEdit}
-        />
-      </TriageContext>
-    </MailHref>
+    <TriageContext value={state}>
+      <HomeBoard
+        kit={board}
+        userId={user.id}
+        workspaceId={ui.workspace.id}
+        notify={ui.notify}
+        editing={editing}
+        onEdit={onEdit}
+      />
+    </TriageContext>
   );
 }
 
@@ -405,18 +381,16 @@ function Headline({
   triage,
   asking,
   count,
-  mailbox,
   onRetry,
 }: {
   triage: SenderTriage;
   asking: boolean;
   count: number;
-  mailbox: string | undefined;
   onRetry: () => void;
 }) {
   // The order field on top, as over Cloud's „Für dich“ – answered, asked about or handed on
   // there; not without the AI.
-  const ask = triage.ai !== 'off' && <OverviewAsk mailbox={mailbox} />;
+  const ask = triage.ai !== 'off' && <OverviewAsk />;
   // No spinner: the AI's look is made ahead on the server – until there is one, the count.
   return (
     <div className="flex flex-col gap-1.5">
@@ -451,9 +425,9 @@ function Headline({
  * Over the headline, the order field: a reply, a question or an order to an agent of one's own, its chat right
  * there („Nachfragen“ as beside a mail) – the agent is told what the page shows, by id.
  */
-function OverviewAsk({ mailbox }: { mailbox: string | undefined }) {
+function OverviewAsk() {
   const ui = useSender();
-  const overview = { of: 'sender' as const, ...(mailbox && { mailbox }) };
+  const overview = { of: 'sender' as const };
   const [agentId, setAgentId] = useOverviewAgent(ui.workspace.id, overview);
   const order = useOrderCloudAgent(ui.workspace.id);
   return (
@@ -481,14 +455,13 @@ const AGENDA_ICON: Record<TriageAgendaItem['kind'], IconName> = {
 /** „Heute und diese Woche“: each row opens its event's day, its to-do or its mail. */
 function Agenda({ agenda }: { agenda: TriageAgendaItem[] }) {
   const ui = useSender();
-  const mailHref = use(MailHref) ?? ui.mailThreadPath;
   const workspaceId = ui.workspace.id;
   const hrefOf = (each: TriageAgendaItem) =>
     each.kind === 'event'
       ? routes.cloudCalendar(workspaceId, each.day ?? undefined)
       : each.kind === 'todo'
         ? `${routes.cloudTodos(workspaceId)}?${CLOUD_TODO_PARAM}=${encodeURIComponent(each.id)}`
-        : mailHref(each.id);
+        : ui.mailThreadPath(each.id);
   return (
     <section aria-label="Heute und diese Woche" className="flex min-w-0 flex-col gap-1">
       <RowList variant="hover" aria-label="Heute und diese Woche">
@@ -679,12 +652,11 @@ function Group({
 /** Where an item opens. */
 function usePlace() {
   const ui = useSender();
-  const mailHref = use(MailHref) ?? ui.mailThreadPath;
   return ({ item }: TriageItem) =>
     item.kind === 'agent'
       ? ui.agentPath(item.id)
       : item.kind === 'mail'
-        ? mailHref(item.id)
+        ? ui.mailThreadPath(item.id)
         : ui.pathOf({ id: item.id, areaId: item.areaId, kind: item.channelKind ?? 'group' });
 }
 
