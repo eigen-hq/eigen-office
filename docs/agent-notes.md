@@ -1033,9 +1033,23 @@ one setting for all.
   else 30 s; `createDocumentAiProposal` tells it). The stars (`AiButton` `working`: `ai-rim` round
   it; `waiting`: a `bg-logo` dot) light while one's own agent (`mine`) runs or an ask runs; the
   dot while an agent waits for one's yes – `CloudAgentSummary.asking`, the first open
-  `cloud_agent_asks` text that is the caller's to decide. Fed in `CloudChatButton` and
-  `HomeChatButton`, so only where ✨ stands: Cloud, Sender, Slider's start – not Writer's/Reader's
-  lists, the Bibliothek, settings or the editors (no ✨ there). The panel (`ChatPanel`
+  `cloud_agent_asks` text that is the caller's to decide (index `cloud_agent_asks_user_state_idx`).
+  The header's observer (`useCloudAgents(ws, { own: true })`) asks again every 5 s only while one
+  of one's own runs or waits, else 30 s – the summaries are heavy, and other callers keep their
+  own clock (react-query polls per observer). Fed in `CloudChatButton` and `HomeChatButton`
+  (handed the workspace's id; none without one), so only where ✨ stands: Cloud, Sender, Slider's
+  start, Writer's and Reader's lists and „Gelöscht“ (`AppHeader` `atWriterOrReaderList`; the chat
+  is `WorkspaceChat` in `DocumentsPage`/`PdfsPage`, with their own starters), and an open
+  document or PDF – no header there: ✨ (`FileChatButton`, `sm`) stands in the pill left of the
+  people, its chat (`FileChat`) is Cloud's again, told the open file (`fileId` →
+  `openText` in `services/cloud-chat.ts`: „das hier“; Cloud node id = document/PDF id), panel
+  over the page like „Material“. One workspace, one conversation (`cloud:<ws>`) everywhere. Not
+  the Bibliothek, settings, the presentation editor (its ✨ is the deck's own chat, without
+  `sessions`). The material chat of a document (`/documents/:id/material-chat`) was not taken:
+  it reads only the material, not the text, and a PDF has no board. Reader's own asks
+  (`pdf_ai_proposals`) are not in `useOwnAiAsks` – they neither light ✨ nor list. A comment
+  link followed while that document/PDF is open (an ask's row) opens it there (`linkedAt` in
+  `Editor`/`Viewer`). The panel (`ChatPanel`
   `sessions`, from `CloudChat`/`WorkspaceChat`/`CompanionChat`/`HomeChat`) lists on top
   („Agenten“, `AiSessions`): what waits, works, or finished within the hour (5 agents at most),
   each with „Wartet auf dich | <question>“, „Arbeitet“, „Erledigt | <its last words>“,
