@@ -553,6 +553,35 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
+  // Someone else's step while the drawing's own pen is down: read in once it is up, the stroke kept.
+  await tools.getByRole('button', { name: 'Stift' }).click();
+  const lastBlock = (
+    (await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened
+  ).content.blocks.at(-1)!;
+  await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
+  await page.mouse.down();
+  for (const [dx, dy] of wave(16).slice(0, 5))
+    await page.mouse.move(sheetBox.x + 40 + dx, sheetBox.y + 80 + dy);
+  const remoteInBox = await page.request.post(`/api/documents/${pageId}/edits`, {
+    data: {
+      operations: [
+        {
+          type: 'insertParagraph',
+          id: 'premote3',
+          afterId: lastBlock.id,
+          paragraph: plainLine('Auch von woanders'),
+        },
+      ],
+      clientEditId: crypto.randomUUID(),
+    },
+  });
+  expect(remoteInBox.ok()).toBe(true);
+  await page.waitForTimeout(1000);
+  for (const [dx, dy] of wave(16).slice(5))
+    await page.mouse.move(sheetBox.x + 40 + dx, sheetBox.y + 80 + dy);
+  await page.mouse.up();
+  await expect(body.getByText('Auch von woanders')).toBeVisible();
+  await expect(sheet.locator('.page-ink-stroke')).toHaveCount(2);
   const lassoMilk = async () => {
     const milkNow = (await milk.boundingBox())!;
     await tools.getByRole('button', { name: 'Lasso' }).click();
@@ -575,12 +604,23 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
     await expect(page.getByRole('button', { name: 'Fertig' })).toHaveCount(0, { timeout: 1000 });
   }).toPass();
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  // Narrow, the places' panel open over the page: Esc closes it, Bearbeiten stays.
+  await page.setViewportSize({ width: 900, height: viewport.height });
+  await page.getByRole('button', { name: 'Orte zeigen' }).click();
+  const closePlaces = page.getByRole('button', { name: 'Schließen (Esc)' });
+  await expect(closePlaces).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(closePlaces).toHaveCount(0);
+  await page.waitForTimeout(100);
+  await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible();
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(300);
   // Held by the lasso as Bearbeiten ends: let go – ⌫ in Lesen deletes nothing.
   await lassoMilk();
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
   await page.keyboard.press('Backspace');
-  await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
+  await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
@@ -596,7 +636,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await shot(page, 'own-home');
   await home.getByRole('link', { name: 'Einkauf' }).first().click();
   await expect(page).toHaveURL(/\/seite\//);
-  await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(1);
+  await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
