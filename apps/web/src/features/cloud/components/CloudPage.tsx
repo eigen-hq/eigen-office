@@ -1,4 +1,5 @@
 import {
+  createContext,
   use,
   useCallback,
   useEffect,
@@ -156,6 +157,41 @@ export interface CloudSelection extends CloudItems {
   bar: ReactNode;
 }
 
+const PagePicks = createContext<{
+  register: (picks: CloudPicks | null) => void;
+  selection: CloudSelection;
+} | null>(null);
+
+/**
+ * Things other than files picked as files are, set up by the list that shows them wherever it
+ * stands in a `CloudPage` – the page needn't know them: box over empty space, ⌘/Shift-click, ⌘A,
+ * Esc, ⌫, the bar and a right click on the picked. Give it what is shown (in its order) and what
+ * can be done with it; spread `selectableItemProps(id, selection)` on each item and put
+ * `selection.bar` where the list's first row stands. Null outside a `CloudPage`.
+ */
+export function usePagePicks(picks: CloudPicks): CloudSelection | null {
+  const page = use(PagePicks);
+  const register = page?.register;
+  // Its actions see the list as it is now; only what is shown changes what the page picks from.
+  const latest = useRef(picks);
+  useLayoutEffect(() => {
+    latest.current = picks;
+  });
+  const shown = `${picks.label}\n${picks.ids.join('\n')}`;
+  useLayoutEffect(() => {
+    if (!register) return;
+    const { ids, label } = latest.current;
+    register({
+      ids,
+      label,
+      actions: (picked) => latest.current.actions(picked),
+      remove: (picked) => latest.current.remove(picked),
+    });
+    return () => register(null);
+  }, [register, shown]);
+  return page?.selection ?? null;
+}
+
 /**
  * One page of Cloud: its header, and around its list everything lists share – picking several
  * (⌘/Shift-click, ⌘A, a dragged box) with their actions in the toolbar's place (as Slider's
@@ -172,11 +208,14 @@ export function CloudPage({
   actions,
   toolbar,
   nodes,
-  picks,
+  picks: ownPicks,
   target = null,
   fill = false,
   children,
 }: CloudPageProps) {
+  // What a list in the page picks for itself (`usePagePicks`), when the page names none.
+  const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
+  const picks = ownPicks ?? listPicks ?? undefined;
   const ui = useCloud();
   const { user } = useAccount();
   const folded = use(BarFolded);
@@ -379,6 +418,20 @@ export function CloudPage({
         onClear={selection.clear}
       />
     ) : null;
+  const items: CloudSelection = {
+    selected: selection.selected,
+    // As over Slider's presentations: a plain click while several are picked picks that one
+    // alone, else a folder opens. A file's own click does that always and shows its details too
+    // (`fileClicks`).
+    onModifiedClick: (id, event) =>
+      (isModKey(event) ||
+        event.shiftKey ||
+        nodes.find((node) => node.id === id)?.kind !== 'file') &&
+      selection.onModifiedClick(id, event),
+    pickOne: selection.pickOne,
+    onSelectionMenu: setSelectionMenuAt,
+    bar: toolbar ? null : selectionBar,
+  };
   const pageActions: MenuAction[] = target
     ? [
         { label: 'Neuer Ordner', icon: 'folder', onSelect: () => ui.newFolder(target) },
@@ -558,20 +611,9 @@ export function CloudPage({
           {/* The head has the menu's button: a conversation shown in the page (an area's chat,
               a mail beside the list) brings none of its own. */}
           <SenderMenuContext.Provider value={null}>
-            {children({
-              selected: selection.selected,
-              // As over Slider's presentations: a plain click while several are picked picks
-              // that one alone, else a folder opens. A file's own click does that always and
-              // shows its details too (`fileClicks`).
-              onModifiedClick: (id, event) =>
-                (isModKey(event) ||
-                  event.shiftKey ||
-                  nodes.find((node) => node.id === id)?.kind !== 'file') &&
-                selection.onModifiedClick(id, event),
-              pickOne: selection.pickOne,
-              onSelectionMenu: setSelectionMenuAt,
-              bar: toolbar ? null : selectionBar,
-            })}
+            <PagePicks value={{ register: setListPicks, selection: items }}>
+              {children(items)}
+            </PagePicks>
           </SenderMenuContext.Provider>
           {selection.box}
         </div>
