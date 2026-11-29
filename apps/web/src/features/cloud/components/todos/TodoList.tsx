@@ -188,6 +188,9 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ? (shownMilestones.find((milestone) => milestone.id === pickedId && ofPlace(milestone)) ??
         null)
       : null;
+  // Filtered by a milestone of another place („Alle“, an area's on a tab): a new one goes where
+  // that milestone is, into it – else it would leave the list as it is made.
+  const into = filter.milestone && !picked ? filter.milestone : null;
   const tab = tabs.find((each) => each.key === scope);
   const none =
     mineOnly && (placed.length > 0 || !scope)
@@ -236,7 +239,14 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         <div className={cn('flex flex-wrap items-center gap-3', selection?.bar && 'hidden')}>
           {/* On a phone the new to-do takes its own row, search and view under it. */}
           <div className="min-w-48 flex-1 max-sm:basis-full">
-            {canAdd && <NewTodo areaId={target?.id ?? null} project={project} milestone={picked} />}
+            {canAdd && (
+              <NewTodo
+                areaId={target?.id ?? null}
+                project={project}
+                milestone={picked}
+                into={into}
+              />
+            )}
           </div>
           {/* The search on the right, in the row – as Post's. */}
           {all.length > 0 && (
@@ -793,15 +803,18 @@ function Group({
 /**
  * Typed where it stands: Enter puts it in – one's own in the overview, the area's in an area, in
  * the project open there; into the milestone filtered by, or on the timeline the one picked there.
+ * `into`: a milestone filtered by of another place – the new one goes to its place, into it.
  */
 function NewTodo({
   areaId,
   project,
   milestone,
+  into = null,
 }: {
   areaId: string | null;
   project: TodoProject | null;
   milestone: TodoMilestone | null;
+  into?: TodoMilestone | null;
 }) {
   const ui = useCloud();
   const create = useCreateTodo(ui.workspace.id);
@@ -811,7 +824,14 @@ function NewTodo({
     if (!text) return;
     setTitle('');
     create.mutate(
-      { title: text, areaId, projectId: project?.id ?? null, milestoneId: milestone?.id ?? null },
+      into
+        ? { title: text, areaId: into.areaId, projectId: into.projectId, milestoneId: into.id }
+        : {
+            title: text,
+            areaId,
+            projectId: project?.id ?? null,
+            milestoneId: milestone?.id ?? null,
+          },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   };
@@ -827,11 +847,13 @@ function NewTodo({
       }}
       maxLength={300}
       placeholder={
-        (project
-          ? `Neue Aufgabe in „${project.name}“`
-          : areaId
-            ? 'Neue Aufgabe im Bereich'
-            : 'Neue Aufgabe') + (milestone ? ` für „${milestone.name}“` : '')
+        into
+          ? `Neue Aufgabe für „${into.name}“`
+          : (project
+              ? `Neue Aufgabe in „${project.name}“`
+              : areaId
+                ? 'Neue Aufgabe im Bereich'
+                : 'Neue Aufgabe') + (milestone ? ` für „${milestone.name}“` : '')
       }
       aria-label="Neue Aufgabe"
       // Ready to type, as „Agenten“'s order field – also where „Neu › Neue Aufgabe“ leads.
