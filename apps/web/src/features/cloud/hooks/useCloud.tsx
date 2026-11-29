@@ -1046,7 +1046,7 @@ export function CloudProvider({
         <ConfirmDialog
           onClose={close}
           title="Alles endgültig löschen?"
-          description="Alle Dateien und Ordner unter „Gelöscht“, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen. Gelöschte Präsentationen bleiben."
+          description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen. Gelöschte Präsentationen bleiben."
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
           pending={emptyTrashNow.isPending}

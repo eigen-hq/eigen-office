@@ -20,29 +20,23 @@ function trashDaysLeft(deck: Deck, now = Date.now()): number {
   return Math.max(1, Math.ceil((since + DECK_TRASH_DAYS * DAY_MS - now) / DAY_MS));
 }
 
-function TrashedDeckItem({
-  deck,
-  onNotify,
-  view,
-}: {
-  deck: Deck;
-  onNotify: ShowToast;
-  view: TrashView;
-}) {
+/**
+ * What a deleted presentation does, however it is drawn – here as Slider's, in Cloud's
+ * „Papierkorb“ as a file's row or tile: its menu (also on a right click), „Wiederherstellen“, and
+ * the question before it goes for good.
+ */
+export function useTrashedDeck(deck: Deck, onNotify: ShowToast) {
   const [purging, setPurging] = useState(false);
   const menu = useDeckContextMenu();
-  const restore = useRestoreDeck();
+  const restoreDeck = useRestoreDeck();
   const daysLeft = trashDaysLeft(deck);
+  const restore = () =>
+    restoreDeck.mutate(deck.id, {
+      onSuccess: () => onNotify(`„${deck.title}“ wiederhergestellt`),
+      onError: (error) => onNotify(error.message, 'danger'),
+    });
   const actions: MenuAction[] = [
-    {
-      label: 'Wiederherstellen',
-      icon: 'history',
-      onSelect: () =>
-        restore.mutate(deck.id, {
-          onSuccess: () => onNotify(`„${deck.title}“ wiederhergestellt`),
-          onError: (error) => onNotify(error.message, 'danger'),
-        }),
-    },
+    { label: 'Wiederherstellen', icon: 'history', onSelect: restore },
     {
       label: 'Endgültig löschen',
       icon: 'deleteForever',
@@ -51,9 +45,6 @@ function TrashedDeckItem({
     },
   ];
   const label = `Aktionen für „${deck.title}“`;
-  const soon = daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>;
-  const deleted = `Gelöscht ${deck.deletedAt ? formatRelativeTime(deck.deletedAt) : ''}`;
-  const stays = `Bleibt ${daysLeft} ${daysLeft === 1 ? 'Tag' : 'Tage'}`;
   const dialogs = (
     <>
       {menu.contextAt && (
@@ -77,10 +68,26 @@ function TrashedDeckItem({
       )}
     </>
   );
+  return { actions, label, daysLeft, restore, onContextMenu: menu.onContextMenu, dialogs };
+}
+
+function TrashedDeckItem({
+  deck,
+  onNotify,
+  view,
+}: {
+  deck: Deck;
+  onNotify: ShowToast;
+  view: TrashView;
+}) {
+  const { actions, label, daysLeft, onContextMenu, dialogs } = useTrashedDeck(deck, onNotify);
+  const soon = daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>;
+  const deleted = `Gelöscht ${deck.deletedAt ? formatRelativeTime(deck.deletedAt) : ''}`;
+  const stays = `Bleibt ${daysLeft} ${daysLeft === 1 ? 'Tag' : 'Tage'}`;
   if (view === 'tiles') {
     // As a file's tile in Cloud (`FileTile`): the picture, under it the name and what is known.
     return (
-      <li className="group relative flex flex-col gap-2.5" onContextMenu={menu.onContextMenu}>
+      <li className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
         <div className="relative overflow-hidden rounded-panel bg-surface-1 ring-hairline">
           <SlideThumbnail src={deck.thumbnailUrl} />
           <Menu
@@ -105,7 +112,7 @@ function TrashedDeckItem({
   return (
     <li
       className="flex items-center gap-4 rounded-control-sm px-3 py-2.5 transition-colors hover:bg-surface-1"
-      onContextMenu={menu.onContextMenu}
+      onContextMenu={onContextMenu}
     >
       <div className="w-24 shrink-0">
         <SlideThumbnail src={deck.thumbnailUrl} className="rounded-badge" />
@@ -126,7 +133,7 @@ function TrashedDeckItem({
 
 /**
  * The deleted presentations of a workspace one may bring back – Slider's „Papierkorb“, and a part
- * of Cloud's „Gelöscht“. Renders nothing while there are none; `empty` says so instead.
+ * of Cloud's „Papierkorb“ too (drawn there as its files, `useTrashedDeck`). Renders nothing while there are none; `empty` says so instead.
  */
 export function TrashedDecks({
   workspaceId,

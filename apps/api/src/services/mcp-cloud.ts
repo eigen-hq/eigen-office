@@ -449,7 +449,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'list_deleted',
     'List what was deleted',
-    'Files (Cloud): what lies in „Gelöscht“ – id, name, when it went and how many days it stays.',
+    'Files (Cloud): what lies in the „Papierkorb“ – id, name, when it went and how many days it stays.',
     {},
     [],
     read,
@@ -457,7 +457,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'restore_files',
     'Bring deleted files back',
-    'Files (Cloud): brings files and folders back from „Gelöscht“ to where they were – or, with that folder gone, to the top of its area.',
+    'Files (Cloud): brings files and folders back from the „Papierkorb“ to where they were – or, with that folder gone, to the top of its area.',
     { items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 200 } },
     ['items'],
   ),
@@ -1269,7 +1269,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
             (node: CloudNode) =>
               `${node.kind} ${node.id} „${node.name}“${node.deleted ? ` – deleted ${day(node.deleted.at)} by ${node.deleted.by.name}, ${node.deleted.daysLeft} days left` : ''}`,
           )
-          .join('\n') || 'Nothing in „Gelöscht“.'
+          .join('\n') || 'Nothing in the „Papierkorb“.'
       );
     }
     case 'restore_files': {

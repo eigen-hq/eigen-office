@@ -23,6 +23,8 @@ import {
 } from '@/ui';
 import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
 import { useSignOut } from '../hooks/useSignOut';
+import { useActiveWorkspace } from '../hooks/useWorkspace';
+import { atLeast } from '../lib/roles';
 import { HeaderPopover } from './HeaderPopover';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
@@ -33,7 +35,8 @@ const THEMES: readonly Segment<ThemePreference>[] = [
 
 /**
  * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (plan
- * and storage of the workspaces), "Einstellungen" (its own page, kept apart from the
+ * and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
+ * files of their own), "Einstellungen" (its own page, kept apart from the
  * account), the theme (Hell, System, Dunkel), for the instance admin "Instanz" (dashboard and setup, BER-167), sign out – and once,
  * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
@@ -65,6 +68,10 @@ export function AccountMenu() {
   );
   const passkeys = usePasskeys(Boolean(me?.user) && hintWanted);
   const [theme, setTheme] = useThemePreference();
+  const workspace = useActiveWorkspace();
+  // As Cloud gives own files (and so something to delete): members and admins.
+  const trash =
+    workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
   // More accounts on this browser – and in the desktop app's server pages (`useSignOut`).
   const accountsShown = Boolean(me?.user) && !desktop;
   const signOutOther = useSignOutOtherAccount();
@@ -239,6 +246,17 @@ export function AccountMenu() {
             >
               Nutzung
             </MenuItem>
+            {trash && (
+              <MenuItem
+                icon="delete"
+                onClick={() => {
+                  close();
+                  void navigate(routes.cloudTrash(trash.id));
+                }}
+              >
+                Papierkorb
+              </MenuItem>
+            )}
             <MenuItem
               icon="settings"
               onClick={() => {
