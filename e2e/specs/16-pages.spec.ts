@@ -375,10 +375,17 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   near((await ink.boundingBox())!.x, inkAt.x);
   // Typed over a selection that takes the ink's place along: the ink is put back, once.
   const vor = page.locator('.page-body .page-p', { hasText: /^Vor$/ });
-  await vor.click();
-  await page.waitForTimeout(100);
-  await page.keyboard.press('End');
-  await page.keyboard.press('Shift+ArrowDown');
+  // „Vor“ picked from its end with `keys` – again until the pick holds: right after an undo a slow
+  // machine may still be drawing the line, and the keys land before the caret.
+  const pickVor = async (keys: string) =>
+    expect(async () => {
+      await vor.click();
+      await page.waitForTimeout(100);
+      await page.keyboard.press('End');
+      await page.keyboard.press(keys);
+      expect(await page.evaluate(() => getSelection()?.isCollapsed)).toBe(false);
+    }).toPass();
+  await pickVor('Shift+ArrowDown');
   await page.keyboard.type('x');
   await expect(page.locator('.page-body .page-p', { hasText: /^Vorx.*Brot$/ })).toHaveCount(1);
   await expect(over).toHaveCount(1);
@@ -388,10 +395,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
   near((await ink.boundingBox())!.y - inkAt.y, (await milk.boundingBox())!.y - at.y);
   // Cut takes the ink along (as Figma), paste brings it back – once, not a second time.
-  await vor.click();
-  await page.waitForTimeout(100);
-  await page.keyboard.press('End');
-  await page.keyboard.press('Shift+ArrowDown');
+  await pickVor('Shift+ArrowDown');
   await page.keyboard.press('ControlOrMeta+x');
   await expect(over).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+v');
@@ -405,15 +409,8 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page.locator('.page-body .page-p')).toHaveCount(3);
   await expect(vor).toHaveCount(1);
   await expect(over).toHaveCount(1);
-  // The line above emptied and gone (Entf): all as it was. Picked once the caret is in it – right
-  // after the two undos a slow machine may still be drawing it.
-  await expect(async () => {
-    await vor.click();
-    await page.waitForTimeout(100);
-    await page.keyboard.press('End');
-    await page.keyboard.press('Shift+Home');
-    expect(await page.evaluate(() => getSelection()?.toString())).toBe('Vor');
-  }).toPass();
+  // The line above emptied and gone (Entf): all as it was.
+  await pickVor('Shift+Home');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Delete');
   near((await milk.boundingBox())!.y, at.y);
