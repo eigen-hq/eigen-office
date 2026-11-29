@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { LinkCard, LinkChip } from '@/lib/links';
-import { cn } from '@/ui';
+import { cn, Icon } from '@/ui';
 import { RICH_THEME as THEME } from './rich-theme';
 
 /*
@@ -17,6 +17,8 @@ type Serialized = {
   tag?: string;
   listType?: string;
   url?: string;
+  /** A task list's item (`- [ ]` / `- [x]`). */
+  checked?: boolean;
 };
 
 /** Lexical's format bits. */
@@ -108,6 +110,32 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
         <ul className={THEME.list.ul}>{children}</ul>
       );
     case 'listitem': {
+      // A task list's item: its box before it, a ticked one struck and faint (as on a page).
+      if (typeof node.checked === 'boolean') {
+        return (
+          <li
+            className={cn(
+              THEME.list.listitem,
+              'relative list-none',
+              node.checked && 'text-fg-subtle line-through',
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                'absolute top-[0.27em] -left-[1.2em] flex size-[0.9em] items-center justify-center rounded-[3px]',
+                node.checked
+                  ? 'bg-fg text-[var(--color-surface-raised)]'
+                  : 'shadow-[inset_0_0_0_1.5px_var(--color-fg-subtle)]',
+              )}
+            >
+              {node.checked && <Icon name="check" size={10} />}
+            </span>
+            <span className="sr-only">{node.checked ? 'Erledigt: ' : 'Offen: '}</span>
+            {children}
+          </li>
+        );
+      }
       // An item that only holds the list under it: no bullet of its own (Lexical's nesting).
       const holder = node.children?.length === 1 && node.children[0]?.type === 'list';
       return (

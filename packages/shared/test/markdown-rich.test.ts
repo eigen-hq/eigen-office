@@ -42,5 +42,12 @@ describe('Markdown as a sticker', () => {
     expect(snake!.children![0]!.text).toBe('file_name_v2 auf ');
     expect(blocks('a\n\nb', true).map((block) => block.children?.length ?? 0)).toEqual([1, 0, 1]);
     expect(richPlainText(markdownToRich('# T\n\n- a\n- b'))).toBe('T\na\nb');
+    // A task list's box is the item's `checked`, its words without the box; others have none.
+    const [tasks] = blocks('- [x] fertig\n- [ ] offen\n- normal');
+    expect(tasks!.children!.map((item) => [item.checked, item.children![0]!.text])).toEqual([
+      [true, 'fertig'],
+      [false, 'offen'],
+      [undefined, 'normal'],
+    ]);
   });
 });

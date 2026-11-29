@@ -138,7 +138,7 @@ function inline(text: string, format = 0): Node[] {
 const lines = (texts: string[]): Node[] =>
   texts.flatMap((text, index) => [...(index > 0 ? [lineBreak()] : []), ...inline(text)]);
 
-const LIST_ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
+const LIST_ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const FENCE = /^\s{0,3}(```|~~~)/;
@@ -180,7 +180,14 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
     if (levels[0]) blocks.push(levels[0].node);
     levels = [];
   };
-  const addItem = (indent: number, ordered: boolean, start: number, text: string) => {
+  /** `checked`: an item of a task list (`- [ ]` / `- [x]`), as Lexical's list item holds it. */
+  const addItem = (
+    indent: number,
+    ordered: boolean,
+    start: number,
+    text: string,
+    checked?: boolean,
+  ) => {
     while (levels.length > 0 && indent < levels.at(-1)!.indent) levels.pop();
     let level = levels.at(-1);
     if (level && indent === level.indent && level.ordered !== ordered) {
@@ -200,7 +207,12 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
       levels.push(level);
     }
     const items = childrenOf(level.node);
-    items.push(block('listitem', inline(text), { value: items.length + 1 }));
+    items.push(
+      block('listitem', inline(text), {
+        value: items.length + 1,
+        ...(checked !== undefined && { checked }),
+      }),
+    );
   };
 
   for (const row of markdown.replace(/\r\n?/g, '\n').split('\n')) {
@@ -225,7 +237,14 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
       flushPara();
       const ordered = /\d/.test(item[2]!);
       const indent = item[1]!.replace(/\t/g, '    ').length;
-      addItem(indent, ordered, ordered ? parseInt(item[2]!, 10) : 1, item[3]!);
+      const box = item[3];
+      addItem(
+        indent,
+        ordered,
+        ordered ? parseInt(item[2]!, 10) : 1,
+        item[4]!,
+        box === undefined ? undefined : box !== ' ',
+      );
       continue;
     }
     // A line indented under a list item goes on with that item.
