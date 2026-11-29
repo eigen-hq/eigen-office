@@ -704,6 +704,18 @@ export function CloudSidebar({
     const last = rows?.[Math.min(rows.length, AREAS_SHOWN) - 1] as HTMLElement | undefined;
     setEight(first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : null);
   }, [shownAreas.length, folded, searching]);
+  // A short window squeezes the areas to nothing: then the line under them would stand right on
+  // the one above – one line, not two (its room stays, so the areas don't grow back and forth).
+  const [areasSqueezed, setAreasSqueezed] = useState(false);
+  useLayoutEffect(() => {
+    const element = areasRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setAreasSqueezed(element.getBoundingClientRect().height < ROW_HEIGHT),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [searching]);
   // „Übersicht“ is the admins' page: for them the meter is the way to it.
   const overviewTo = workspace.role === 'admin' ? routes.cloudOverview(workspace.id) : null;
   return (
@@ -899,13 +911,18 @@ export function CloudSidebar({
             areas are from the places; the field at the top finds a person to start one with. */}
             {sender && chats.length > 0 && (
               <>
-                <BarHandle
-                  label="Bereiche und Chats"
-                  target={areasRef}
-                  onSize={(height) => setSizes({ areas: height })}
-                  // Back to the first eight – there, all of them.
-                  onReset={() => setSizes({ areas: sizes.areas === null ? 'all' : null })}
-                />
+                {areasSqueezed ? (
+                  <div className="h-4 shrink-0" />
+                ) : (
+                  <BarHandle
+                    label="Bereiche und Chats"
+                    target={areasRef}
+                    min={ROW_HEIGHT}
+                    onSize={(height) => setSizes({ areas: height })}
+                    // Back to the first eight – there, all of them.
+                    onReset={() => setSizes({ areas: sizes.areas === null ? 'all' : null })}
+                  />
+                )}
                 <div className="scrollbar-none flex min-h-0 flex-1 basis-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
                   {chats.map((chat) => (
                     <ChatRow
@@ -996,6 +1013,8 @@ const CLOSED_KEY = 'slider.cloud.areasClosed';
 const SIZES_KEY = 'slider.cloud.barSizes';
 /** How many areas show by default; the chats below take the rest. */
 const AREAS_SHOWN = 8;
+/** A row's height in the bar (`h-[34px]`): the areas never drag smaller than one. */
+const ROW_HEIGHT = 34;
 
 interface BarSizes {
   /** The places' height; `null`: whole. */
@@ -1011,7 +1030,12 @@ function useBarSizes() {
       const kept = JSON.parse(localStorage.getItem(SIZES_KEY) ?? '{}') as Partial<BarSizes>;
       return {
         places: typeof kept.places === 'number' ? kept.places : null,
-        areas: typeof kept.areas === 'number' || kept.areas === 'all' ? kept.areas : null,
+        areas:
+          typeof kept.areas === 'number'
+            ? Math.max(ROW_HEIGHT, kept.areas)
+            : kept.areas === 'all'
+              ? 'all'
+              : null,
       };
     } catch {
       return { places: null, areas: null };
