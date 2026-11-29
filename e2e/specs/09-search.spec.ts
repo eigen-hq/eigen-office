@@ -184,8 +184,10 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(details).toHaveCount(0);
   await expect(page.locator('li[data-selected]')).toHaveCount(0);
   // Deleted right after the click, before its details came: they never ask for it (no 404).
+  // „X löschen?“ asks first, as for presentations.
   await key.click();
   await page.keyboard.press('Delete');
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(key).toHaveCount(0);
   await expect(details).toHaveCount(0);
 
