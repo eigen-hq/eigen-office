@@ -478,6 +478,10 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - Non-automated: AI only on a human request, ≤ 3 searches per run, a person confirms.
 - Writer: a picked photo's credit rides on `WriterPicture.credit` into the .odt's frame
   (`svg:desc`, odp's `writeCredit` / `readCredit`) and shows in the picked picture's panel.
+- Background picture (Einstellungen › Darstellung, `routes/backdrop-photos.ts`): searched with
+  the first of the person's workspaces (admin/member) that has a photo service; a pick is fetched
+  at 1280 px, tracked once, kept by the browser as a 640 px data URL like an upload. Its credit
+  (`slider.backdrop.credit`) shows in the settings row only – the blurred picture carries none.
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 

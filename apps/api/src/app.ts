@@ -50,6 +50,7 @@ import { meRoutes } from './routes/me';
 import { sliderTemplateRoutes } from './routes/slider-templates';
 import { spellingRoutes } from './routes/spelling';
 import { userPicturesRoutes } from './routes/user-pictures';
+import { backdropPhotoRoutes } from './routes/backdrop-photos';
 import { passkeysRoutes } from './routes/passkeys';
 import { setupRoutes } from './routes/setup';
 import { storageRoutes } from './routes/storage';
@@ -161,6 +162,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', meRoutes(deps, gate))
     .route('/', spellingRoutes(deps))
     .route('/', userPicturesRoutes(deps))
+    .route('/', backdropPhotoRoutes(deps))
     .route('/', sliderTemplateRoutes(deps))
     .route('/', dataRequestsRoutes(deps))
     .route('/', contactRoutes(deps))

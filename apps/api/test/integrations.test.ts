@@ -459,7 +459,9 @@ describe('a workspace’s AI keys', () => {
       // Mistral: voice and the live words taken over from it. The service refuses the old key;
       // the environment names another – it takes the old one's place, the live words follow.
       const first = await areas();
-      expect(first.voice.keys).toMatchObject([{ provider: 'mistral', hint: expect.stringMatching(/OldK$/), active: true }]);
+      expect(first.voice.keys).toMatchObject([
+        { provider: 'mistral', hint: expect.stringMatching(/OldK$/), active: true },
+      ]);
       expect(first.live.keys).toMatchObject([{ provider: 'mistral', active: true }]);
       await context.deps.db
         .update(integrationKeys)
@@ -880,6 +882,9 @@ describe('the instance’s integrations', () => {
       };
       // Without a key of its own – and none on the instance: no photos.
       expect(await photoSource(context.deps, context.workspaceId)).toBeNull();
+      // Nor for one's background picture (Einstellungen › Darstellung): no button, a search refused.
+      expect(await (await context.request('/api/me/backdrop')).json()).toEqual({ source: null });
+      expect((await context.request('/api/me/backdrop/photos?q=Meer')).status).toBe(404);
 
       await call('/keys', {
         method: 'POST',
@@ -893,6 +898,15 @@ describe('the instance’s integrations', () => {
         { id: '42', description: 'Ein Leuchtturm', credit: { name: 'Jo', source: 'pexels' } },
       ]);
       expect(asked.at(-1)).toContain('https://api.pexels.com/v1/search?query=Leuchtturm');
+      // The background picture searches with the first of one's workspaces that has a service –
+      // wide photos only, as a screen is.
+      expect(await (await context.request('/api/me/backdrop')).json()).toEqual({
+        source: 'pexels',
+      });
+      const backdrop = await context.request('/api/me/backdrop/photos?q=Meer');
+      expect(await backdrop.json()).toMatchObject({ photos: [{ id: '42' }] });
+      expect(asked.at(-1)).toContain('query=Meer');
+      expect(asked.at(-1)).toContain('orientation=landscape');
 
       const refused = await call('/keys', {
         method: 'POST',

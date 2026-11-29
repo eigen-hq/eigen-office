@@ -1,4 +1,6 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import type { ImageCredit, StockPhoto } from '@slider/shared';
+import { lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { pickBackdropPhoto, useBackdropSource } from '@/lib/api';
 import { THEMES, type ThemeSwatch } from '@/lib/palette';
 import {
   backdropFromFile,
@@ -174,23 +176,47 @@ export function ThemeChoice() {
   );
 }
 
-/** „Hintergrundbild“: pick, swap or delete it, and how much of it shows („Transparenz“). */
+// The photo search brings the viewer's photo grid along: loaded only when wanted.
+const BackdropPhotos = lazy(() =>
+  import('./BackdropPhotos').then((module) => ({ default: module.BackdropPhotos })),
+);
+const PhotoCredit = lazy(() =>
+  import('./BackdropPhotos').then((module) => ({ default: module.PhotoCredit })),
+);
+
+/**
+ * „Hintergrundbild“: pick one of one's own or search the photo service of one's workspaces
+ * (Unsplash, Pexels – its photographer named under it then), swap or delete it, and how much of it
+ * shows („Transparenz“).
+ */
 export function BackdropChoice({ onNotify }: { onNotify: ShowToast }) {
-  const { image, transparency, setImage, setTransparency } = useBackdrop();
+  const { image, credit, transparency, setImage, setTransparency } = useBackdrop();
+  const photoSource = useBackdropSource().data?.source ?? null;
   const input = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [searching, setSearching] = useState(false);
+
+  const keep = (picture: string, photo: ImageCredit | null = null) => {
+    if (!setImage(picture, photo))
+      onNotify(
+        'Das Bild passt nicht in den Speicher dieses Browsers – es bleibt nur, bis du die Seite verlässt.',
+        'danger',
+      );
+  };
+
+  // A photo taken: kept small as an own picture is, with its credit; the search closes.
+  const take = async (photo: StockPhoto) => {
+    keep(await backdropFromFile(await pickBackdropPhoto(photo.id)), photo.credit);
+    setSearching(false);
+  };
 
   const picked = async (file: File | undefined) => {
     if (!file) return;
     setReading(true);
     try {
-      const picture = await backdropFromFile(file);
-      if (!setImage(picture))
-        onNotify(
-          'Das Bild passt nicht in den Speicher dieses Browsers – es bleibt nur, bis du die Seite verlässt.',
-          'danger',
-        );
+      keep(await backdropFromFile(file));
     } catch (error) {
       onNotify(error instanceof Error ? error.message : NOT_A_PICTURE, 'danger');
     } finally {
@@ -206,6 +232,11 @@ export function BackdropChoice({ onNotify }: { onNotify: ShowToast }) {
           <span className="block text-xs text-fg-subtle">
             Liegt unscharf hinter allem – in diesem Browser
           </span>
+          {image && credit && (
+            <Suspense fallback={null}>
+              <PhotoCredit credit={credit} className="text-xs" />
+            </Suspense>
+          )}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {image && (
@@ -224,6 +255,18 @@ export function BackdropChoice({ onNotify }: { onNotify: ShowToast }) {
           >
             {image ? 'Anderes Bild' : 'Bild wählen'}
           </Button>
+          {photoSource && (
+            <Button
+              ref={searchButton}
+              variant="secondary"
+              size="sm"
+              icon="search"
+              aria-expanded={searching}
+              onClick={() => setSearching(!searching)}
+            >
+              Foto suchen
+            </Button>
+          )}
           {image && (
             <Button variant="ghost" size="sm" icon="delete" onClick={() => setDeleting(true)}>
               Löschen
@@ -242,6 +285,19 @@ export function BackdropChoice({ onNotify }: { onNotify: ShowToast }) {
           }}
         />
       </div>
+      {searching && photoSource && (
+        <Suspense fallback={null}>
+          <BackdropPhotos
+            source={photoSource}
+            take={take}
+            onClose={() => {
+              setSearching(false);
+              searchButton.current?.focus();
+            }}
+            onError={(message) => onNotify(message, 'danger')}
+          />
+        </Suspense>
+      )}
       {image && (
         <label className="flex items-center gap-3 text-sm text-fg">
           Transparenz

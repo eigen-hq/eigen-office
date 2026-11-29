@@ -1,4 +1,10 @@
-import { API_PREFIX, type MePicture, type PeoplePictures } from '@slider/shared';
+import {
+  API_PREFIX,
+  type MePicture,
+  type PeoplePictures,
+  type PhotoProvider,
+  type StockSearch,
+} from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountHeader, apiErrorFromText, apiRequest, unreachableError } from '../api-client';
 
@@ -80,6 +86,40 @@ export async function makeProfessionalPicture(
     });
   } catch (error) {
     if (signal?.aborted) throw error;
+    throw unreachableError();
+  }
+  if (!response.ok) throw apiErrorFromText(response.status, await response.text());
+  return response.blob();
+}
+
+/** The photo service one of one's workspaces has for the background picture – `null`: none. */
+export const useBackdropSource = () =>
+  useQuery({
+    queryKey: ['account', 'backdrop', 'source'] as const,
+    queryFn: () => apiRequest<{ source: PhotoProvider | null }>('/me/backdrop'),
+    staleTime: 5 * 60_000,
+  });
+
+/** Photos for the background picture; empty: at random, one letter is no search yet. */
+export const useBackdropPhotos = (query: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['account', 'backdrop', 'photos', query.trim().toLowerCase()] as const,
+    queryFn: () =>
+      apiRequest<StockSearch>(`/me/backdrop/photos?${new URLSearchParams({ q: query.trim() })}`),
+    enabled: enabled && query.trim().length !== 1,
+    staleTime: 10 * 60_000,
+  });
+
+/** A photo taken as the background picture: its picture, for the browser to keep. */
+export async function pickBackdropPhoto(photoId: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_PREFIX}/me/backdrop/photos/${encodeURIComponent(photoId)}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'image/jpeg, application/json', ...accountHeader() },
+    });
+  } catch {
     throw unreachableError();
   }
   if (!response.ok) throw apiErrorFromText(response.status, await response.text());

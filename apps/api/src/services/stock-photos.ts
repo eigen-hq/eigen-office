@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
   PROVIDER_LABELS,
   stockPhotoUrl,
@@ -13,6 +13,7 @@ import {
   aiProposals,
   comments,
   decks,
+  workspaceMembers,
   type AiSlideChange,
   type StockPhotoRecord,
 } from '../db/schema';
@@ -463,8 +464,9 @@ export function photoBytes(
   deps: AppDeps,
   photo: StockPhotoRecord,
   aspect: number | null,
+  width = PICTURE_WIDTH,
 ): Promise<Uint8Array> {
-  const url = stockPhotoUrl(photo, PICTURE_WIDTH, aspect);
+  const url = stockPhotoUrl(photo, width, aspect);
   // From the image host of the service it came from – whichever the workspace uses now.
   return deps.stockPhotos
     ? deps.stockPhotos.picture(url)
@@ -533,6 +535,71 @@ export async function pickPhoto(
   const { imageId, width, height } = await fetchPhoto(deps, deck.id, photo, aspect);
   await trackPhoto(deps, deck.workspaceId, photo);
   return { imageId, width, height };
+}
+
+// ── The background picture (Einstellungen › Darstellung) ────────────────
+
+/** Who may search with a workspace's photo service for their own background: not its guests. */
+const BACKDROP_ROLES = ['admin', 'member'] as const;
+/** Wide enough: the browser keeps it small (640 px) and shows it blurred. */
+const BACKDROP_WIDTH = 1280;
+
+/**
+ * The first of the person's workspaces (as admin or member) with a photo service – the background
+ * picture is the browser's, not a workspace's, so any one of theirs searches for it; `null`: none.
+ */
+export async function backdropPhotoSource(
+  deps: AppDeps,
+  userId: string,
+): Promise<{ workspaceId: string; source: PhotoSource } | null> {
+  const memberships = await deps.db
+    .select({ workspaceId: workspaceMembers.workspaceId })
+    .from(workspaceMembers)
+    .where(
+      and(eq(workspaceMembers.userId, userId), inArray(workspaceMembers.role, [...BACKDROP_ROLES])),
+    )
+    .orderBy(asc(workspaceMembers.createdAt));
+  for (const { workspaceId } of memberships) {
+    const source = await photoSource(deps, workspaceId);
+    if (source) return { workspaceId, source };
+  }
+  return null;
+}
+
+async function requireBackdropSource(deps: AppDeps, userId: string) {
+  const found = await backdropPhotoSource(deps, userId);
+  if (!found) throw notFound('Die Fotosuche ist in keinem deiner Workspaces eingerichtet.');
+  return found;
+}
+
+/** `GET /me/backdrop/photos` – photos for a search; without one, photos at random. */
+export async function searchBackdropPhotos(
+  deps: AppDeps,
+  userId: string,
+  query: string,
+): Promise<StockPhoto[]> {
+  const { workspaceId } = await requireBackdropSource(deps, userId);
+  const photos = query.trim()
+    ? await searchPhotos(deps, workspaceId, query, { orientation: 'landscape' })
+    : await randomPhotos(deps, workspaceId, { orientation: 'landscape' });
+  return photos.map(toStockPhoto);
+}
+
+/**
+ * `POST /me/backdrop/photos/:photoId`: the person took it as their background – its picture for
+ * the browser to keep, and Unsplash hears (it is used, as a photo put into a slide).
+ */
+export async function pickBackdropPhoto(
+  deps: AppDeps,
+  userId: string,
+  photoId: string,
+): Promise<Uint8Array> {
+  const { workspaceId } = await requireBackdropSource(deps, userId);
+  const photo = await findPhoto(deps, workspaceId, photoId);
+  const bytes = await photoBytes(deps, photo, null, BACKDROP_WIDTH);
+  // Meanwhile: the picture never waits for it (a failure costs only the count).
+  void trackPhoto(deps, workspaceId, photo);
+  return bytes;
 }
 
 // ── The AI's photos ──────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { imageCreditSchema, type ImageCredit } from '@slider/shared';
 import { THEMES, type ThemeSwatch } from './palette';
 import { createStoredStore, readString } from './storage';
 
@@ -18,6 +19,7 @@ const STORAGE_KEY = 'slider.theme';
 const PALETTES_KEY = 'slider.theme.palettes';
 const BACKDROP_KEY = 'slider.backdrop';
 const TRANSPARENCY_KEY = 'slider.backdrop.transparency';
+const CREDIT_KEY = 'slider.backdrop.credit';
 const PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];
 
 /** Each mode's themes, in the order they are offered; the first is the plain one. */
@@ -58,6 +60,14 @@ const paletteStore = createStoredStore<ThemePalettes>({
 const backdropStore = createStoredStore<string | null>({
   key: BACKDROP_KEY,
   parse: (value) => (typeof value === 'string' && value.startsWith('data:image/') ? value : null),
+  fallback: null,
+  crossTab: true,
+});
+
+/** Who took the background picture, when it came from a photo service (their terms: named). */
+const creditStore = createStoredStore<ImageCredit | null>({
+  key: CREDIT_KEY,
+  parse: (value) => imageCreditSchema.safeParse(value).data ?? null,
   fallback: null,
   crossTab: true,
 });
@@ -131,22 +141,29 @@ export function useThemePalettes(): [
   ];
 }
 
-/** The background picture (a small JPEG as data URL, or `null`) and its „Transparenz“. */
+/**
+ * The background picture (a small JPEG as data URL, or `null`), its „Transparenz“, and who took it
+ * when it came from a photo service.
+ */
 export function useBackdrop() {
   const image = useSyncExternalStore(backdropStore.subscribe, backdropStore.getSnapshot);
+  const credit = useSyncExternalStore(creditStore.subscribe, creditStore.getSnapshot);
   const transparency = useSyncExternalStore(
     transparencyStore.subscribe,
     transparencyStore.getSnapshot,
   );
   return {
     image,
+    credit,
     transparency,
     setTransparency: (next: number) => transparencyStore.set(clampTransparency(next)),
     /**
-     * Keeps the picture in this browser; `false` when storage didn't take it (full, blocked) – it
-     * then shows only until the page is left, so the caller says so.
+     * Keeps the picture in this browser – with its photo's credit, none for an own picture; `false`
+     * when storage didn't take it (full, blocked) – it then shows only until the page is left, so
+     * the caller says so.
      */
-    setImage: (next: string | null): boolean => {
+    setImage: (next: string | null, photo: ImageCredit | null = null): boolean => {
+      creditStore.set(next === null ? null : photo);
       backdropStore.set(next);
       return next === null || readString(BACKDROP_KEY) === JSON.stringify(next);
     },
