@@ -403,7 +403,7 @@ export function CloudProvider({
       if (app === 'slider') {
         // Slider's own: a presentation made of the file's current version, opened there.
         markFetch(node.id, 'loading');
-        // Installed, Cloud stays Cloud: Slider gets a window of its own.
+        // In a desktop app of one app: Slider gets a window of its own.
         const slider = windowForApp('slider');
         presentNode.mutate(node.id, {
           onSuccess: (deck) => {

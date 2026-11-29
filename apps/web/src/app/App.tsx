@@ -3,7 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { installEditOutbox } from '@/features/viewer';
 import { followAccountSwitches } from '@/lib/api';
-import { appOfPath, showAppManifest } from '@/lib/apps';
+import { appOfPath, showAppIcon } from '@/lib/apps';
 import { createQueryClient } from './query-client';
 import { router } from './router';
 
@@ -17,7 +17,7 @@ followAccountSwitches();
 // document, a PDF open; `index.html` names Cloud's). The pages between the apps say theirs.
 const showPageApp = (pathname: string) => {
   const app = appOfPath(pathname);
-  if (app) showAppManifest(app);
+  if (app) showAppIcon(app);
 };
 showPageApp(router.state.location.pathname);
 router.subscribe((state) => showPageApp(state.location.pathname));

@@ -928,7 +928,7 @@ one setting for all.
   browser): `guest` in `desktop/cloud/main.mjs` names their pages, `tabOf` gives a presentation
   (`d:<id>`) and a document (`t:<id>`) a tab. Home gives a guest page a tab and steps back; a tab
   goes there itself and is `free` from then on. The preload says so (`cloudDesktop.tabs`), which
-  makes `installedApp` `null` there: the app switcher shows, `windowForApp` opens nothing. Such a
+  makes `desktopApp` `null` there: the app switcher shows, `windowForApp` opens nothing. Such a
   tab has Cloud's preload, not Slider's – no `sliderDesktop`, the page keeps its own buttons.
   Checked with a scratch Electron main around `createTabWindow` and a local server (await
   nothing before `app.whenReady().then` – at top level it never resolves); not seen in the
@@ -1208,11 +1208,13 @@ one setting for all.
   mail links, legal, account…) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
   (`appTitle` turns a page's „| Slider“ into the app's name), icon and manifest. `index.html`
-  names Cloud's; the router (`App.tsx`) and `AppHeader` put the page's app's in (`APP_FILES`, one
-  table: manifest, tab, tile). The same file swaps manifest and tab icon per app
-  (`showAppManifest`): two manifests on one scope `/` with their own `id`/`start_url`, so each
-  app installs by itself; installed, the other app opens in a window of its own
-  (`windowForApp`) – the web has no way to launch another installed app. Cloud the app wears the
+  names Cloud's; the router (`App.tsx`) and `AppHeader` put the page's app's tab icon in
+  (`showAppIcon`, `APP_TAB_ICONS`). One web app (the user's call 2026-11-29: the office is one
+  hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
+  manifest and the Apple tile stay Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`,
+  shortcuts to `/slider`, `/writer`, `/reader`, `/sender`), so installing from any page installs
+  Cloud, and the installed window moves between the apps like a tab (`desktopApp` `null`). The
+  per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud the app wears the
   cloud (Figma „Cloud Mark“ / „Cloud App Icon“, the user's call 2026-11-17); the two boxes are
   the family's mark, for the website. One vector file in four places (`assets/cloud-mark.svg`,
   `public/cloud-favicon.svg`, `desktop/cloud/mark.svg`, the sidebar symbol `drive/cloud.svg`);
@@ -1225,7 +1227,7 @@ one setting for all.
   three app icons share one size (the user's call
   2026-11-18): the comment box 58 % of the tile, the guide's mark at 93 % about the middle;
   Slider's through its Icon Composer source (`brand/logo/README.md`). The Apple touch icon
-  (`APP_FILES.tile`, `apple-touch-icon.png`, `<app>-touch-icon.png`) and the manifest's
+  (`cloud-touch-icon.png` in `index.html`; `apple-touch-icon.png`, `<app>-touch-icon.png` kept, unused since one web app) and the manifest's
   `maskable` (`[<app>-]icon-maskable-512.png`) stand edge to edge on the tile's colours –
   iOS, Safari's „Zum Dock hinzufügen“ and Chrome cut their own shape; the 824-of-1024 picture
   there stood as an icon inside their icon (2026-11-23). After new pictures bump
@@ -1310,11 +1312,11 @@ one setting for all.
   file is checked in. The Finder shows a new one after `killall Finder`.
 - Two desktop apps, each by itself (the user's call, 2026-11-17: handing pages from app to app
   did not hold up; since 2026-11-19 Cloud's app shows the others' pages in its own tabs, see
-  „Cloud's app shows Slider and Writer“): no way across in a desktop app – `installedApp`
-  (apps/web `lib/apps.ts`, also true in Electron) with Electron's user agent takes the app
-  switcher's menu away. An installed web app is one app too – no menu – save Cloud's (the user's
-  call, 2026-11-24, over 2026-11-21's „menu in every installed app“): installed Cloud keeps the
-  menu, the other app opens in a window of its own (`windowForApp`, manifests' scope `/`). A page of the other app reached anyway (a presentation
+  „Cloud's app shows Slider and Writer“): no way across in a desktop app – `desktopApp`
+  (apps/web `lib/apps.ts`, set only with Electron's user agent) takes the app switcher's menu
+  away. The web app is one, Cloud with every app (the user's call 2026-11-29, over 2026-11-24's
+  „each installed web app is one app, save Cloud“): installed it keeps the menu and moves between
+  the apps in its own window. A page of the other app reached anyway (a presentation
   opened from the files) goes to the browser: `inBrowser` as `elsewhere` in both mains, which
   page is whose in `SLIDER_PAGE` / `CLOUD_PAGE` there (as `appOfPath`). No `…://open` links, no
   menu setting. macOS starts a link's app (the sign-in's `…://auth`) without arguments, so the
@@ -2968,7 +2970,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   window, a shared screen shows large first. Ring and ringback are made by WebAudio
   (`lib/sounds.ts`), a system notification when the window has no focus and may.
 - Into another app's window (the user's call 2026-11-25: Cloud → a presentation in the installed
-  web app left the call behind): installed as a web app, `windowForApp` opens the other app in a
+  web app left the call behind; since 2026-11-29 only desktop apps are one app each): in a desktop app of one app, `windowForApp` opens the other app in a
   window of its own – it sets `opener = null` (an opener makes `CallProvider` skip the
   window, meant for presenting popups) and names it `slider-call:<id>` (`lib/call-handover.ts`)
   while this window is in a call. The new window's `CallProvider` reads the name once and, as soon

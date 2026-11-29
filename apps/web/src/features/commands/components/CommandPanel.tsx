@@ -207,7 +207,7 @@ function CommandBody({
   const openDeck = (node: CloudNode) => {
     if (present.isPending) return;
     setRefused(null);
-    // Installed, Slider gets a window of its own – opened now, while the key still counts.
+    // In a desktop app of one app, Slider gets a window of its own – opened now, while the key still counts.
     const slider = windowForApp('slider');
     present.mutateAsync(node.id).then(
       (deck) => {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { HeaderPopover } from '@/features/workspaces';
-import { installedApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
+import { desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { Badge, cn, Icon, Logo, LogoMark, MenuHeading, MenuItem } from '@/ui';
 import cloudMark from '../assets/cloud-mark.svg';
@@ -149,8 +149,8 @@ export function suiteApps(workspaceId: string): AppEntry[] {
 }
 
 /**
- * Opens a page of an app – its start, a document, a PDF: installed, a window is one app – another
- * one opens beside it, as itself.
+ * Opens a page of an app – its start, a document, a PDF: in a desktop app of one app another one
+ * opens beside it, as itself; everywhere else in the same window.
  */
 export function useOpenApp() {
   const app = useCurrentApp();
@@ -167,8 +167,9 @@ export function useOpenApp() {
  * Sender – one click apart, in the same workspace. A menu built like the workspace
  * switcher beside it: one row per app, the open one picked. At the app's start the logo is part
  * of the button (`logo`).
- * In the desktop app there is one app only: the logo stands alone, no menu. Installed as a web
- * app too – save Cloud: installed, it keeps the menu and the other app opens in a window of its own.
+ * In a desktop app of one app (Slider, Writer, Reader, Sender) the logo stands alone, no menu.
+ * Everywhere else – the browser, the web app installed (Cloud, the one there is), Cloud's desktop
+ * app – the menu switches between the apps in the same window.
  */
 export function AppSwitcher({
   workspaceId,
@@ -187,11 +188,8 @@ export function AppSwitcher({
   const app = useCurrentApp();
   const openApp = useOpenApp();
   if (!workspaceId) return link ?? null;
-  // The desktop app's window is one app, and so is an installed web app's – save Cloud's, the
-  // whole suite: there the menu stays and the other app opens in a window of its own
-  // (`windowForApp`).
-  if (installedApp && (installedApp !== 'cloud' || /\bElectron\//.test(navigator.userAgent)))
-    return link ?? logo ?? null;
+  // A desktop app's window is one app: another opens in a window of its own (`windowForApp`).
+  if (desktopApp) return link ?? logo ?? null;
 
   const apps = suiteApps(workspaceId);
 

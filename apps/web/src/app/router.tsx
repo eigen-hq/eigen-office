@@ -69,17 +69,17 @@ export const router = createBrowserRouter([
           // The phone beside the computer: what goes with the computer's page, and the AI.
           { path: 'begleiter', lazy: () => import('@/features/companion/CompanionPage') },
           { path: 'nutzung', lazy: () => import('@/features/account/UsagePage') },
-          // Slider's presentations; the installed Slider starts here (`manifest.webmanifest`).
+          // Slider's presentations; Slider's desktop app starts here.
           { path: 'slider', lazy: () => import('@/features/reviews/SliderStart') },
-          // The installed Cloud starts here (`cloud.webmanifest`).
+          // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
           { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
           // Its address before it was called Cloud: installed apps and old links still start there.
           { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
-          // The installed Writer starts here (`writer.webmanifest`).
+          // Writer's desktop app starts here.
           { path: 'writer', lazy: () => import('@/features/writer/WriterStart') },
-          // The installed Reader starts here.
+          // Reader's desktop app starts here.
           { path: 'reader', lazy: () => import('@/features/reader/ReaderStart') },
-          // The installed Sender starts here (`sender.webmanifest`).
+          // Sender's desktop app starts here.
           { path: 'sender', lazy: () => import('@/features/sender/SenderStart') },
           { path: 'instanz', lazy: () => import('@/features/instance/InstancePage') },
           {

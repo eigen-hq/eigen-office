@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AppLogo } from '@/features/cloud';
-import { appStart, showAppManifest, useCurrentApp, type AppId } from '@/lib/apps';
+import { appStart, showAppIcon, useCurrentApp, type AppId } from '@/lib/apps';
 import { EmptyState } from '@/ui';
 
 /**
@@ -24,7 +24,7 @@ export function CenteredMessage({
   const app = given ?? current;
   const home = appStart(app);
   // The tab wears the app too (`AppHeader` does so on the app's pages).
-  useEffect(() => showAppManifest(app), [app]);
+  useEffect(() => showAppIcon(app), [app]);
   return (
     <main className="dot-grid flex min-h-full flex-col items-center justify-center p-6">
       <EmptyState

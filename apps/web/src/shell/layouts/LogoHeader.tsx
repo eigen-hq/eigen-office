@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, type To } from 'react-router';
 import { AppLogo } from '@/features/cloud';
-import { showAppManifest, type AppId } from '@/lib/apps';
+import { showAppIcon, type AppId } from '@/lib/apps';
 
 /**
  * The 60px header of pages outside the app shell (login, join, setup): the logo of the app the
@@ -18,7 +18,7 @@ export function LogoHeader({
   logoLink?: { to: To; label: string };
   end?: ReactNode;
 }) {
-  useEffect(() => showAppManifest(app), [app]);
+  useEffect(() => showAppIcon(app), [app]);
   return (
     <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
       {logoLink ? (

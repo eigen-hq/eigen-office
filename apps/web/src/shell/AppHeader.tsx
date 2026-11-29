@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
-import { rememberApp, showAppManifest, useCurrentApp, usePageApp } from '@/lib/apps';
+import { rememberApp, showAppIcon, useCurrentApp, usePageApp } from '@/lib/apps';
 import {
   AppSwitcher,
   CloudChatButton,
@@ -52,7 +52,7 @@ export function AppHeader({
   useEffect(() => {
     if (pageApp) rememberApp(pageApp);
   }, [pageApp]);
-  useEffect(() => showAppManifest(app), [app]);
+  useEffect(() => showAppIcon(app), [app]);
   const workspace = useActiveWorkspace();
   // `run` remounts the logo, so a click mid-animation starts the next one from scratch.
   const [logoAnimation, setLogoAnimation] = useState<{ name?: LogoAnimation; run: number }>({

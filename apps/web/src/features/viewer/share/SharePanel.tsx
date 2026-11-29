@@ -101,7 +101,7 @@ function SharePanelView() {
   };
   const showToast = useViewerToast();
   const navigate = useNavigate();
-  // Installed, Slider stays Slider: Cloud gets a window of its own.
+  // In Slider's desktop app: Cloud gets a window of its own.
   const openInCloud = (nodeId: string) => {
     const to = routes.cloudFile(deck.workspaceId, nodeId);
     const cloud = windowForApp('cloud');

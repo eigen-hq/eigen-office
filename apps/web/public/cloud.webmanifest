@@ -2,13 +2,39 @@
   "id": "/cloud",
   "name": "Cloud",
   "short_name": "Cloud",
-  "description": "Cloud. Die Dateien deines Workspace.",
+  "description": "Cloud. Dateien, Präsentationen, Dokumente, PDFs und Nachrichten deines Workspace.",
   "lang": "de",
   "start_url": "/cloud",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#000000",
+  "shortcuts": [
+    {
+      "name": "Präsentationen",
+      "short_name": "Slider",
+      "url": "/slider",
+      "icons": [{ "src": "/icon-192.png?v=13", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Dokumente",
+      "short_name": "Writer",
+      "url": "/writer",
+      "icons": [{ "src": "/writer-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "PDFs",
+      "short_name": "Reader",
+      "url": "/reader",
+      "icons": [{ "src": "/reader-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Nachrichten",
+      "short_name": "Sender",
+      "url": "/sender",
+      "icons": [{ "src": "/sender-icon-192.png?v=2", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/cloud-icon-192.png?v=5",

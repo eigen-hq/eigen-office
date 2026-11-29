@@ -43,18 +43,21 @@ const NEUTRAL = [
   '/neu',
 ];
 
-/** Where an installed Cloud starts: on to the files of the workspace last open. */
+/**
+ * Where Cloud starts – the one web app, installed or not (`cloud.webmanifest`): on to the files of
+ * the workspace last open.
+ */
 export const CLOUD_START = '/cloud';
 /** Its address before it was called Cloud – still leads there (`router.tsx`). */
 const OLD_START = '/office';
 
-/** Where an installed Writer starts: on to the documents of the workspace last open. */
+/** Where Writer starts (its desktop app, a link): on to the documents of the workspace last open. */
 export const WRITER_START = '/writer';
 
-/** Where an installed Reader starts: on to the PDFs of the workspace last open. */
+/** Where Reader starts (its desktop app, a link): on to the PDFs of the workspace last open. */
 export const READER_START = '/reader';
 
-/** Where an installed Sender starts: on to the messages of the workspace last open. */
+/** Where Sender starts (its desktop app, a link): on to the messages of the workspace last open. */
 export const SENDER_START = '/sender';
 
 const isApp = (value: string | null): value is AppId =>
@@ -123,36 +126,33 @@ function keptApp(): AppId | null {
 // None open yet: Cloud, where the start page (`/`) leads – as the way back there.
 const lastApp = (): AppId => keptApp() ?? 'cloud';
 
-const INSTALLED_KEY = 'slider.installed';
+const DESKTOP_KEY = 'slider.installed';
 
 /**
- * Installed (a window of its own, from the Dock or the home screen) or in the desktop app, this
- * window is one app: the one it was started as – Cloud from `/cloud`, else Slider – kept for
- * the window's life. There is no way across to the other app there (no app switcher): each app
- * is installed by itself. A page of the other app reached anyway opens outside – a window of
- * its own (`windowForApp`), from the desktop app in the browser (`inBrowser` in desktop/).
- * In a browser tab `null`: there one moves between the apps freely – and so in Cloud's desktop
+ * The office is one service; its apps come one by one only as desktop apps (Slider, Writer,
+ * Reader, Sender – desktop/). In such a window this is the one app it was started as, kept for
+ * the window's life: no way across to the other apps there (no app switcher), a page of another
+ * app reached anyway opens outside – a window of its own (`windowForApp`), from the desktop app
+ * in the browser (`inBrowser` in desktop/).
+ * Everywhere else `null`, one moves between the apps freely: in a browser tab, in the web app
+ * installed (there is one, Cloud – `showAppIcon`), in the phone's app, and in Cloud's desktop
  * app, whose window shows every app's pages in its tabs (`cloudDesktop.tabs`, `guest` in
  * desktop/cloud/main.mjs): home gives the other app a tab, a tab goes there itself.
  */
-export const installedApp: AppId | null = (() => {
+export const desktopApp: AppId | null = (() => {
   try {
     if (window.cloudDesktop?.tabs === true) return null;
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as { standalone?: boolean }).standalone === true ||
-      /\bElectron\//.test(navigator.userAgent);
-    if (!standalone) return null;
+    if (!/\bElectron\//.test(navigator.userAgent)) return null;
     // The page it loads with says which app the window is (a window opened for the other app
     // starts on that app's page); on a page between the apps, what the window was before – else
     // where the login leads, else Cloud, the start page's.
-    const kept = sessionStorage.getItem(INSTALLED_KEY);
+    const kept = sessionStorage.getItem(DESKTOP_KEY);
     const app =
       appOfPath(window.location.pathname) ??
       (isApp(kept) ? kept : null) ??
       appOfReturnTo(window.location.search) ??
       'cloud';
-    sessionStorage.setItem(INSTALLED_KEY, app);
+    sessionStorage.setItem(DESKTOP_KEY, app);
     return app;
   } catch {
     return null;
@@ -160,11 +160,11 @@ export const installedApp: AppId | null = (() => {
 })();
 
 /**
- * Installed: a window for the other app's page, opened now (inside the click) and sent on once
- * the address is known. In a browser tab `null` – the caller navigates as ever.
+ * In a desktop app's window: a window for the other app's page, opened now (inside the click) and
+ * sent on once the address is known. Elsewhere `null` – the caller navigates as ever.
  */
 export function windowForApp(app: AppId): { go: (to: string) => void; close: () => void } | null {
-  if (!installedApp || installedApp === app) return null;
+  if (!desktopApp || desktopApp === app) return null;
   const opened = window.open('', '_blank');
   if (!opened) return null;
   // An app's window, not a popup of this one: it rings and calls itself (`CallProvider` skips
@@ -175,58 +175,31 @@ export function windowForApp(app: AppId): { go: (to: string) => void; close: () 
 }
 
 /**
- * Each app's files in `public/`: the manifest it installs by, the tab's icon (the mark on nothing)
- * and the installed app's (the mark on its tile). `index.html` names Cloud's – the start page's
- * app, worn until the page says otherwise. After new pictures bump `?v=` here and in `index.html`.
+ * Each app's tab icon in `public/` (the mark on nothing). After a new picture bump `?v=` here.
  */
-const APP_FILES: Record<AppId, { manifest: string; tab: string; tile: string }> = {
-  slider: {
-    manifest: '/manifest.webmanifest',
-    tab: '/favicon.svg?v=8',
-    tile: '/apple-touch-icon.png?v=13',
-  },
-  cloud: {
-    manifest: '/cloud.webmanifest',
-    tab: '/cloud-favicon.svg',
-    tile: '/cloud-touch-icon.png?v=1',
-  },
-  writer: {
-    manifest: '/writer.webmanifest',
-    tab: '/writer-favicon.svg',
-    tile: '/writer-touch-icon.png?v=1',
-  },
-  reader: {
-    manifest: '/reader.webmanifest',
-    tab: '/reader-favicon.svg',
-    tile: '/reader-touch-icon.png?v=1',
-  },
-  sender: {
-    manifest: '/sender.webmanifest',
-    tab: '/sender-favicon.svg',
-    tile: '/sender-touch-icon.png?v=1',
-  },
+const APP_TAB_ICONS: Record<AppId, string> = {
+  slider: '/favicon.svg?v=8',
+  cloud: '/cloud-favicon.svg',
+  writer: '/writer-favicon.svg',
+  reader: '/reader-favicon.svg',
+  sender: '/sender-favicon.svg',
 };
 
 /**
- * Each app installs by itself: the page names the manifest (name, icon, start) of the app one is
- * in, so „Installieren“ in Cloud installs Cloud – and the tab wears that app's icon.
+ * The tab wears the icon of the app one is in. What installs stays the same on every page: there
+ * is one web app, Cloud with every app in it – `index.html` names its manifest and its tile
+ * (`cloud.webmanifest`, `cloud-touch-icon.png`), so „Installieren“, „Zum Dock hinzufügen“ and the
+ * home screen always take Cloud. The apps one by one are desktop apps only (`desktopApp`).
  */
-export function showAppManifest(app: AppId): void {
-  const files = APP_FILES[app];
-  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-  if (link && link.getAttribute('href') !== files.manifest)
-    link.setAttribute('href', files.manifest);
-  for (const icon of document.querySelectorAll<HTMLLinkElement>(
-    'link[rel="icon"], link[rel="apple-touch-icon"]',
-  )) {
-    const touch = icon.rel === 'apple-touch-icon';
-    const href = touch ? files.tile : files.tab;
+export function showAppIcon(app: AppId): void {
+  const href = APP_TAB_ICONS[app];
+  for (const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
     if (icon.getAttribute('href') === href) continue;
     // A new element, not a changed address: Safari (and others now and then) keep the tab's icon
     // when only `href` changes – a link put in anew is read anew.
     const fresh = document.createElement('link');
     fresh.rel = icon.rel;
-    fresh.type = touch ? 'image/png' : 'image/svg+xml';
+    fresh.type = 'image/svg+xml';
     fresh.href = href;
     icon.replaceWith(fresh);
   }
@@ -240,7 +213,7 @@ export const appTitle = (docTitle: string, app: AppId): string =>
 export const usePageApp = (): AppId | null => appOfPath(useLocation().pathname);
 
 /** On a page between the apps (or one that does not exist): the app last open, else Cloud. */
-export const appBetween = (): AppId => installedApp ?? lastApp();
+export const appBetween = (): AppId => desktopApp ?? lastApp();
 
 /** The app one is in: the page's, or – on settings, usage and the like – the one last open. */
 export const useCurrentApp = (): AppId => usePageApp() ?? appBetween();
@@ -249,7 +222,7 @@ export const useCurrentApp = (): AppId => usePageApp() ?? appBetween();
  * The app a way back leads to: the page's, or the one last open – `null` when none is known (a
  * page between the apps opened first): then it leads to the start page, not to one app.
  */
-export const useBackApp = (): AppId | null => usePageApp() ?? installedApp ?? keptApp();
+export const useBackApp = (): AppId | null => usePageApp() ?? desktopApp ?? keptApp();
 
 /**
  * Where an app starts (in the workspace last open) and what a link there is called – a page that
@@ -349,7 +322,7 @@ export function useLibrary() {
 
 /**
  * The way to a page of Slider's from wherever one is (a template opened in the editor from
- * Cloud's library): call it inside the click – installed, Cloud stays Cloud and Slider gets
+ * Cloud's library): call it inside the click – in a desktop app Slider gets
  * a window of its own, which a popup blocker allows only then – and `go` once the address is
  * known, `close` when it never will be.
  */
