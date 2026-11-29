@@ -393,7 +393,7 @@ describe('server start', () => {
     // The release shown in the settings: from the tag, without its `v`; none from a checkout.
     expect(desktop.version).toBeNull();
     expect(loadConfig({ ...desktopEnv, OFFICE_VERSION: 'v1.6.3' }, () => {}).version).toBe('1.6.3');
-    // The names up to 0.1.2 (SLIDER_…) still work; set both, the new one wins (env-names.ts).
+    // The names up to 0.1.3 (SLIDER_…) still work; set both, the new one wins (env-names.ts).
     const warn = vi.fn();
     const fromOld = loadConfig(
       adoptOldEnvNames({

@@ -145,7 +145,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
-  one, in code, compose, Caddy, scripts, workflows or GitHub variables. The names up to 0.1.2
+  one, in code, compose, Caddy, scripts, workflows or GitHub variables. The names up to 0.1.3
   (`SLIDER_X`) still count as `OFFICE_X`: `apps/api/src/env-names.ts` (server and supervisor,
   first thing), compose `${OFFICE_X:-${SLIDER_X}}`, `deploy.yml` writes the secret's keys as
   `OFFICE_…`. „Slider“ stays only where the presentations app itself is meant: code constants

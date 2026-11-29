@@ -1,5 +1,5 @@
 /**
- * The environment's names are `OFFICE_…`; up to 0.1.2 they were `SLIDER_…`. A server whose
+ * The environment's names are `OFFICE_…`; up to 0.1.3 they were `SLIDER_…`. A server whose
  * deploy/.env, compose file or service still says `SLIDER_URL`, `SLIDER_SECRET`,
  * `SLIDER_DATA_KEY` … keeps running unchanged: every `SLIDER_X` counts as `OFFICE_X` unless
  * `OFFICE_X` is set itself (then the new name wins, with a warning when the two differ).

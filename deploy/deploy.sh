@@ -48,7 +48,7 @@ fi
 
 echo "→ building and starting"
 docker compose pull --quiet postgres caddy
-image=$(sed -n -E 's/^(OFFICE|SLIDER)_IMAGE=//p' .env | tail -n 1 | tr -d "\"' \t") # SLIDER_: up to 0.1.2
+image=$(sed -n -E 's/^(OFFICE|SLIDER)_IMAGE=//p' .env | tail -n 1 | tr -d "\"' \t") # SLIDER_: up to 0.1.3
 if [[ -n $image ]]; then
   # The release's image from CI (release.yml): nothing of Slider is built on this server, so no
   # build cache grows here with each release.

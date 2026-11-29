@@ -418,7 +418,7 @@ describe('data key', () => {
     const fromFile = loadDataKey({ OFFICE_DATA_KEY_FILE: file }, root);
     expect(fromFile).toMatchObject({ source: 'file', file });
     expect(fromFile.key.id).toBe(loadDataKey({ OFFICE_DATA_KEY: text }, root).key.id);
-    // A server whose .env still says SLIDER_DATA_KEY (up to 0.1.2) opens with the same key.
+    // A server whose .env still says SLIDER_DATA_KEY (up to 0.1.3) opens with the same key.
     expect(loadDataKey(adoptOldEnvNames({ SLIDER_DATA_KEY: text }), root).key.id).toBe(
       fromFile.key.id,
     );

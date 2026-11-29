@@ -424,9 +424,9 @@ In `deploy/.env` (Vorlage: `deploy/.env.example`). `NODE_ENV`, `PORT`, `DATA_DIR
 `DATABASE_URL` und `TRUST_PROXY` setzt `docker-compose.yml` selbst. Mit „Seite“ markierte Werte
 gehen auch auf der Einrichtungsseite.
 
-Bis 0.1.2 hießen die Variablen `SLIDER_…` (`SLIDER_URL`, `SLIDER_DOMAIN`, `SLIDER_SECRET`,
+Bis 0.1.3 hießen die Variablen `SLIDER_…` (`SLIDER_URL`, `SLIDER_DOMAIN`, `SLIDER_SECRET`,
 `SLIDER_DATA_KEY` …). Die alten Namen gelten weiter; steht beides da, gewinnt `OFFICE_…`. Das Image
-bis 0.1.2 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
+bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 
 | Variable                                                          | Pflicht           | Bedeutung                                                                                                         |
 | ----------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
