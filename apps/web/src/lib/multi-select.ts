@@ -12,7 +12,14 @@ const NONE: ReadonlySet<string> = new Set();
  * does what the item's click does (a deck opens). ⌘A selects every visible item, Escape clears.
  * Only visible items count – filtering or searching narrows the selection.
  */
-export function useMultiSelect(visibleIds: readonly string[]) {
+export function useMultiSelect(
+  visibleIds: readonly string[],
+  /**
+   * The items standing on the page now, in the order they are shown – not those a folded group
+   * hides. ⌘A and a Shift range go by it; unset, by `visibleIds`.
+   */
+  standing?: () => readonly string[] | null,
+) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(NONE);
   const anchor = useRef<string | null>(null);
   // Selection before the current drag, so a ⌘-drag adds to it.
@@ -23,6 +30,20 @@ export function useMultiSelect(visibleIds: readonly string[]) {
     [visibleIds, picked],
   );
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  const onPage = () => {
+    const now = standing?.();
+    if (!now) return visibleIds;
+    const visible = new Set(visibleIds);
+    return now.filter((id) => visible.has(id));
+  };
+  /** From the range's start to this one, as they stand on the page; null without a start there. */
+  const rangeTo = (id: string) => {
+    const order = onPage();
+    const from = anchor.current ? order.indexOf(anchor.current) : -1;
+    const to = order.indexOf(id);
+    return from < 0 || to < 0 ? null : order.slice(Math.min(from, to), Math.max(from, to) + 1);
+  };
 
   const clear = () => {
     anchor.current = null;
@@ -36,10 +57,8 @@ export function useMultiSelect(visibleIds: readonly string[]) {
     id: string,
     event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean },
   ) => {
-    if (event.shiftKey && anchor.current && visibleIds.includes(anchor.current)) {
-      const from = visibleIds.indexOf(anchor.current);
-      const to = visibleIds.indexOf(id);
-      const range = visibleIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const range = event.shiftKey ? rangeTo(id) : null;
+    if (range) {
       setPicked(new Set([...selectedIds, ...range]));
       return true;
     }
@@ -67,10 +86,9 @@ export function useMultiSelect(visibleIds: readonly string[]) {
 
   /** From the range's start to this one, instead of what was picked (Cloud: Shift+↑/↓). */
   const extendTo = (id: string) => {
-    const from = anchor.current ? visibleIds.indexOf(anchor.current) : -1;
-    const to = visibleIds.indexOf(id);
-    if (from < 0 || to < 0) return pickOne(id);
-    setPicked(new Set(visibleIds.slice(Math.min(from, to), Math.max(from, to) + 1)));
+    const range = rangeTo(id);
+    if (!range) return pickOne(id);
+    setPicked(new Set(range));
   };
 
   const marquee = {
@@ -105,7 +123,7 @@ export function useMultiSelect(visibleIds: readonly string[]) {
       visibleIds.length > 0
     ) {
       event.preventDefault();
-      setPicked(new Set(visibleIds));
+      setPicked(new Set(onPage()));
     }
   });
   useEffect(() => {
