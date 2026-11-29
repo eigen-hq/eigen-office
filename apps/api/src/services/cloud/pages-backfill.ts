@@ -8,11 +8,14 @@ import type { BlobStorage } from '../../storage/blob-storage';
 /*
  * Pages from before they belonged to „Seiten“ (`cloud_nodes.app`): their files get the mark once,
  * so the files' lists stop showing them. Nothing recorded who made a `.md`, so only what is
- * provably a page is marked: every `Startseite.md` and the `.md` files beside it (its block
- * „Unterseiten“ listed them as its pages), the `.md` files in one's own folder „Notizen“ (and the
- * folder, when nothing but pages lies in it), and – read from those pages, on and on –
+ * provably a page is marked: a `Startseite.md` where the app made one – at an area's top, or in
+ * one's own folder „Notizen“ at the top of one's files – and the `.md` files beside it (its block
+ * „Unterseiten“ listed them as its pages; „Notizen“ also when nothing but pages lies in it), and
+ * – read from those pages, on and on –
  * the pages and diagrams they link (`[[file:<id>|<name>]]`) in the same place's realm (the same
  * area, or the same person's own files). An uploaded `.md` nobody links stays a file.
+ *
+ * Pages in the Papierkorb are marked too, so one restored comes back as a page.
  *
  * Once per workspace: one that has a node of an app already is left alone, so a file linked
  * from a page later is never taken from the files by a restart.
@@ -59,21 +62,34 @@ export function pagesAmong(
       marked.add(row.id);
       if (isPage(row)) queue.push(row);
     };
+    /** One's own „Notizen“ at the top of one's files. */
+    const isNotes = (row: CloudNodeRow | undefined) =>
+      !!row &&
+      row.kind === 'folder' &&
+      !row.areaId &&
+      !row.parentId &&
+      cloudNameKey(row.name) === NOTES;
+    /** Where the app made a Startseite: an area's top, one's own „Notizen“ – never any folder. */
+    const homeAt = (row: CloudNodeRow) =>
+      row.parentId
+        ? isNotes(byId.get(row.parentId))
+          ? row.parentId
+          : null
+        : row.areaId
+          ? `area:${row.areaId}`
+          : null;
     const placeOf = (row: CloudNodeRow) =>
       row.parentId ?? (row.areaId ? `area:${row.areaId}` : `own:${row.ownerId ?? ''}`);
     const homes = new Set(
-      rows.filter((row) => isPage(row) && cloudNameKey(row.name) === HOME).map(placeOf),
+      rows
+        .filter((row) => isPage(row) && cloudNameKey(row.name) === HOME)
+        .map(homeAt)
+        .filter((place): place is string => place !== null),
     );
     for (const row of rows) {
       if (isPage(row) && homes.has(placeOf(row))) take(row);
-      if (
-        row.kind === 'folder' &&
-        !row.areaId &&
-        !row.parentId &&
-        cloudNameKey(row.name) === NOTES
-      ) {
+      if (isNotes(row) && homes.has(row.id)) {
         const inside = below(row.id);
-        for (const each of inside) if (isPage(each)) take(each);
         const onlyPages = inside.every(
           (each) => each.kind === 'folder' || isPage(each) || each.extension === DIAGRAM_EXTENSION,
         );
@@ -107,13 +123,10 @@ export async function backfillPageNodes({ db, storage, log }: PagesBackfillOptio
   const candidates = await db
     .selectDistinct({ workspaceId: cloudNodes.workspaceId })
     .from(cloudNodes)
-    .where(and(isNull(cloudNodes.deletedAt), inArray(cloudNodes.extension, [...PAGE_EXTENSIONS])));
+    .where(inArray(cloudNodes.extension, [...PAGE_EXTENSIONS]));
   for (const { workspaceId } of candidates) {
     if (done.has(workspaceId)) continue;
-    const rows = await db
-      .select()
-      .from(cloudNodes)
-      .where(and(eq(cloudNodes.workspaceId, workspaceId), isNull(cloudNodes.deletedAt)));
+    const rows = await db.select().from(cloudNodes).where(eq(cloudNodes.workspaceId, workspaceId));
     const linksOf = async (page: CloudNodeRow): Promise<string[]> => {
       if (!page.currentVersionId) return [];
       const [version] = await db

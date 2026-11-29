@@ -603,26 +603,52 @@ describe('Cloud – the workspace’s files', () => {
     // The change without an id is left out; the rest stands.
     expect(answer.changes.map((change) => change.type)).toEqual(['add_box', 'connect']);
 
-    // Pages from before „Seiten“ owned them get the mark once: a Startseite, the page beside it,
-    // the diagram it links in its realm – not an uploaded Markdown file nobody links, nor a
-    // diagram made in Cloud. A restart leaves the workspace alone once it has pages.
-    const oldHome = await uploaded('Startseite.md', `Plan\n[[file:${drawing.id}|Ablauf.diagram]]`, {
-      path: 'Alt',
+    // Pages from before „Seiten“ owned them get the mark once: a Startseite where the app made
+    // one (an area's top), the page beside it – also one in the Papierkorb – and the diagram it
+    // links in its realm; not a Startseite.md in any other folder nor the files beside it, not
+    // an uploaded Markdown file nobody links, nor a diagram made in Cloud. A restart leaves the
+    // workspace alone once it has pages.
+    const wiki = await area('Wiki');
+    const sketches = await folder('Skizzen', { areaId: wiki.id });
+    const wikiDrawing = (await (
+      await post('/diagrams', {
+        workspaceId: ctx.workspaceId,
+        title: 'Ablauf',
+        parentId: sketches.id,
+      })
+    ).json()) as DiagramFile;
+    const oldHome = await uploaded(
+      'Startseite.md',
+      `Plan\n[[file:${wikiDrawing.id}|Ablauf.diagram]]\n[[file:${drawing.id}|Ablauf.diagram]]`,
+      { areaId: wiki.id },
+    );
+    const oldBeside = await uploaded('Neben.md', 'Daneben', { areaId: wiki.id });
+    const oldTrashed = await uploaded('Alt.md', 'Weggeworfen', { areaId: wiki.id });
+    expect((await post('/cloud/nodes/trash', { ids: [oldTrashed.node.id] })).status).toBeLessThan(
+      300,
+    );
+    const exported = await uploaded('Startseite.md', 'Website', { path: 'Export' });
+    const exportedBeside = await uploaded('Impressum.md', 'Website', {
+      parentId: exported.node.parentId!,
     });
-    const oldBeside = await uploaded('Neben.md', 'Daneben', { parentId: oldHome.node.parentId! });
     const readme = await uploaded('Liesmich.md', 'Nur eine Datei');
     await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
     const appOf = async (id: string) =>
       (await ctx.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id)))[0]?.app ?? null;
     expect(
-      await Promise.all([oldHome, oldBeside, readme].map((each) => appOf(each.node.id))),
-    ).toEqual(['pages', 'pages', null]);
-    expect(await appOf(drawing.id)).toBe('pages');
+      await Promise.all(
+        [oldHome, oldBeside, oldTrashed, exported, exportedBeside, readme].map((each) =>
+          appOf(each.node.id),
+        ),
+      ),
+    ).toEqual(['pages', 'pages', 'pages', null, null, null]);
+    // Linked in its realm a page's; one's own diagram, linked from the area, stays a file.
+    expect([await appOf(wikiDrawing.id), await appOf(drawing.id)]).toEqual(['pages', null]);
     await ctx.deps.db
       .update(cloudNodes)
       .set({ app: null })
       .where(eq(cloudNodes.id, readme.node.id));
-    await uploaded('Startseite.md', 'Neu', { path: 'Woanders' });
+    await uploaded('Startseite.md', 'Neu', { areaId: (await area('Woanders')).id });
     await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
     expect(await appOf(readme.node.id)).toBe(null);
 
@@ -635,6 +661,8 @@ describe('Cloud – the workspace’s files', () => {
       keepBoth: '1',
     });
     expect(home.node.app).toBe('pages');
+    // A file never goes into „Seiten“'s folder, where nothing of the files would show it.
+    expect((await upload('Rechnung.pdf', '%PDF', { path: 'Notizen' })).status).toBe(409);
     const onPage = await post('/diagrams', {
       workspaceId: ctx.workspaceId,
       title: 'Skizze',

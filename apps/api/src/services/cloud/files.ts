@@ -163,6 +163,9 @@ async function ensurePath(
       await advisoryXactLock(tx, placeKey(current.place));
       const existing = findByName(await siblingsIn(tx, current.place), name);
       if (existing && existing.kind !== 'folder') throw nameTaken(name);
+      // Never into a folder of an app the new file is not of („Notizen“ of „Seiten“): the files'
+      // lists, their counts and sync hide it, and all in it. A page may go into a plain folder.
+      if (existing?.app && existing.app !== app) throw nameTaken(name);
       return (
         existing ?? (await insertFolder(tx, current.place, name, userId, deps.clock.now(), app))
       );
