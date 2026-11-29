@@ -22,6 +22,7 @@ import {
 import { $isRawBlockNode } from '../lib/nodes';
 import {
   claimPenStart,
+  holdPen,
   inkToolOf,
   NOTHING_HELD,
   penState,
@@ -112,6 +113,18 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const live = useRef<SVGPathElement>(null);
   const hover = useRef<SVGCircleElement>(null);
   const action = useRef<Action | null>(null);
+  /** The pen held busy while an action is under way: the others' changes wait (`holdPen`). */
+  const letGo = useRef<(() => void) | null>(null);
+  const act = (now: Action | null) => {
+    action.current = now;
+    if (now && !letGo.current) letGo.current = holdPen();
+    if (!now && letGo.current) {
+      const go = letGo.current;
+      letGo.current = null;
+      go();
+    }
+  };
+  useEffect(() => () => letGo.current?.(), []);
   /** The stroke just written, shown live until the file has it – no flicker as it lands. */
   const landing = useRef<string | null>(null);
   const height = tall ?? ink.height;
@@ -255,7 +268,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       frame: 0,
       predicted: [],
     };
-    action.current = now;
+    act(now);
     now.timer = window.setTimeout(() => snap(now), HOLD_MS);
     schedulePaint(now);
   };
@@ -263,10 +276,11 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const endDraw = (now: Extract<Action, { kind: 'draw' }>) => {
     window.clearTimeout(now.timer);
     cancelAnimationFrame(now.frame);
-    action.current = null;
-    // Shown as it will be kept (the predicted points gone, the stroke whole).
+    // Shown as it will be kept (the predicted points gone, the stroke whole); let go once it is in.
     paint(live.current, now.stroke, true);
+    action.current = null;
     commit(now.stroke);
+    act(null);
   };
 
   // A stroke the Pencil began on this drawing in Lesen (`PenCatcher`) goes on here in Bearbeiten.
@@ -343,18 +357,18 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     // The Pencil's other end, or a pen's eraser button, wipes.
     if (use === 'eraser' || (event.buttons & 32) !== 0) {
       const now: Action = { kind: 'wipe', id: event.pointerId, last: point, changes: new Map() };
-      action.current = now;
+      act(now);
       wipeAt(now, point);
       return;
     }
     if (use === 'lasso') {
       if (selection.size > 0 && insideHeld(point)) {
-        action.current = { kind: 'move', id: event.pointerId, from: point, by: [0, 0] };
+        act({ kind: 'move', id: event.pointerId, from: point, by: [0, 0] });
         setMoved([0, 0]);
         return;
       }
       setSelection(NONE);
-      action.current = { kind: 'lasso', id: event.pointerId, loop: [point] };
+      act({ kind: 'lasso', id: event.pointerId, loop: [point] });
       setLoop([point]);
       return;
     }
@@ -429,7 +443,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       endDraw(now);
       return;
     }
-    action.current = null;
+    act(null);
     if (now.kind === 'wipe') {
       setWiped(null);
       if (now.changes.size > 0) {
@@ -464,7 +478,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const onPointerCancel = (event: PointerEvent<SVGSVGElement>) => {
     const now = action.current;
     if (now?.id !== event.pointerId) return;
-    action.current = null;
+    act(null);
     if (now.kind === 'draw') {
       window.clearTimeout(now.timer);
       cancelAnimationFrame(now.frame);
@@ -551,6 +565,9 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      // Capture lost without the pen coming up (the window left, …): ended as it stands – the
+      // pen never stays busy, holding the others' changes back for good.
+      onLostPointerCapture={onPointerUp}
       onPointerLeave={() => {
         if (hover.current) hover.current.style.opacity = '0';
       }}

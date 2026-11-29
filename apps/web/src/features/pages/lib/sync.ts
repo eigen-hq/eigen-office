@@ -20,7 +20,7 @@ import { applySteps, inRequests, stepsBetween } from '@/features/writer';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
 import { PageCodec, sameLines } from './codec';
 import { $isOverInk } from './ink-edit';
-import { penState, subscribePen } from './pen';
+import { penBusy, subscribePen } from './pen';
 import type { Line } from './units';
 
 /*
@@ -84,7 +84,7 @@ export class PageSync {
    * pen is up – after its own update has landed (and is sent first).
    */
   private readonly offPen = subscribePen(() => {
-    if (!this.stale || penState().start) return;
+    if (!this.stale || penBusy()) return;
     window.setTimeout(() => {
       if (!this.gone && this.stale) this.settle();
     });
@@ -211,7 +211,7 @@ export class PageSync {
 
   /** Read anew from the file once nothing of one's own is on its way or waiting. */
   private settle() {
-    if (this.busy || penState().start) return;
+    if (this.busy || penBusy()) return;
     if (this.typed) {
       // Typed meanwhile: sent first, read anew after.
       this.flush();

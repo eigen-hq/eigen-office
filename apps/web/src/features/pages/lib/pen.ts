@@ -58,6 +58,27 @@ let before: PenTool = 'select';
 
 export const penState = () => state;
 
+/** Strokes, the eraser or the lasso under way in a drawing in Bearbeiten (`InkBlock`'s own pen). */
+let drawing = 0;
+
+/**
+ * The pen busy on the page – begun outside (`start`, `PenCatcher`) or in a drawing (`holdPen`): the
+ * others' changes wait (`PageSync`), read anew every block would get a new key and lose it.
+ */
+export const penBusy = () => drawing > 0 || state.start !== null;
+
+/** The pen down in a drawing: busy until the returned let-go is called (once), then told. */
+export function holdPen(): () => void {
+  drawing += 1;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    drawing -= 1;
+    for (const listener of listeners) listener();
+  };
+}
+
 export function setPen(change: Partial<PenState> | ((now: PenState) => Partial<PenState>)) {
   const patch = typeof change === 'function' ? change(state) : change;
   const next = { ...state, ...patch };
