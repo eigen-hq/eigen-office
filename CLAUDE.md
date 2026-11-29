@@ -12,8 +12,10 @@ facts go there, not into private agent memory.
 - Never `git stash`, `git checkout -- <file>`, `git reset` – wipes others' work. To compare with
   HEAD read the diff or copy a test to `test/zz-*.test.ts` (delete after). Failures in files you
   didn't touch are someone's work in progress: report, don't fix.
-- Commit small, one change per commit, only your files (no `git add -A`). Never push, no PR – the
-  user pushes. No `Co-Authored-By:` / „Generated with …“ lines.
+- Commit small, one change per commit, only your files (no `git add -A`). No PR. No
+  `Co-Authored-By:` / „Generated with …“ lines.
+- Done with a change: `git push origin main` (never force), so the user can test it at once
+  (the user's rule, 2026-11-29). Rejected as behind: `git pull --no-rebase`, then push again.
 - Dev server: never a second `bun run dev` while one runs (`lsof -iTCP:8787`) – PGlite allows one
   process; two broke the WAL.
 - Migrations: never edit `schema.ts` temporarily while the dev API (`bun --watch`) runs – it
