@@ -169,7 +169,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const scoped = mineOnly ? placed.filter((todo) => todo.assignee?.id === ui.userId) : placed;
   const list = todosSaying(scoped, query);
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
-  const { picks, dialog } = useTodoPicks(list);
+  // Not on the timeline: its bars have their own drags, nothing picked stays there unseen.
+  const { picks, dialog } = useTodoPicks(view === 'timeline' ? [] : list);
   const selection = usePagePicks(picks) ?? undefined;
   if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
