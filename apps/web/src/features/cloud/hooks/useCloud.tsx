@@ -52,7 +52,7 @@ import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
 import { ConfirmDialog, TextField, type IconName, type MenuAction } from '@/ui';
 import { AreaDialog } from '../components/AreaDialog';
-import { askCloudChat } from '../components/CloudChat';
+import { askCloudChat } from '../lib/chat-open';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { CloudToast, useCloudToast, type Notify } from '../components/CloudToast';
 import type { FetchState } from '../components/Fetching';

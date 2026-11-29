@@ -18,6 +18,7 @@ export {
   WorkspaceChat,
 } from './components/CloudChat';
 export { AiSessions } from './components/AiSessions';
+export { closeCloudChat } from './lib/chat-open';
 export { DateButton } from './components/calendar/DateButton';
 export { MeetingNotice } from './components/calendar/MeetingNotice';
 export { CalendarPreferences } from './components/calendar/CalendarPreferences';

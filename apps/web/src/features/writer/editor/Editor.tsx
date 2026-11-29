@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
-import { FileChat, FileChatButton } from '@/features/cloud';
+import { closeCloudChat, FileChat, FileChatButton } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import {
   isWriterMarkdown,
@@ -178,8 +178,13 @@ export function Editor({
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const linked = params.get('kommentar');
-  // „Material“ (⌘K, or `?material` from the document's ⋯ menu in the lists): beside the text.
+  // „Material“ (⌘K, or `?material` from the document's ⋯ menu in the lists): beside the text,
+  // in ✨'s chat's place – one side panel at a time, as beside a presentation.
   const [materialOpen, setMaterialOpen] = useState(() => params.has(MATERIAL_PARAM));
+  const openMaterial = () => {
+    closeCloudChat();
+    setMaterialOpen(true);
+  };
   const materialAsked = params.has(MATERIAL_PARAM);
   useEffect(() => {
     // Open from the start (`useState` above); the address forgets it, a reload does not reopen it.
@@ -888,7 +893,7 @@ export function Editor({
     actions: [
       { label: 'Drucken', icon: 'print', onSelect: () => window.print() },
       { label: 'Exportieren', icon: 'iosShare', onSelect: download },
-      { label: 'Material', icon: 'folderOpen', onSelect: () => setMaterialOpen(true) },
+      { label: 'Material', icon: 'folderOpen', onSelect: openMaterial },
       { label: 'Dokument schließen', icon: 'close', onSelect: close },
     ],
   });
@@ -1215,6 +1220,7 @@ export function Editor({
             fileId={id}
             starters={CHAT_STARTERS}
             notify={notify}
+            onOpen={() => setMaterialOpen(false)}
           />
           {materialOpen && (
             <MaterialPanel

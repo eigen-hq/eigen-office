@@ -1,10 +1,11 @@
 import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
-import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from '@/features/viewer';
 import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
+import { OPEN_CHAT_EVENT, onCloudChatClosed, type ChatAsk as Ask } from '../lib/chat-open';
 import { useCloud } from '../hooks/useCloud';
 import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
@@ -15,20 +16,6 @@ import { AiSessions } from './AiSessions';
  * with the person's own rights (`services/cloud-chat.ts`); the lists follow while it works.
  * Sender has the same chat (`WorkspaceChat`): one workspace, one AI, one conversation.
  */
-
-const OPEN_CHAT_EVENT = 'slider:cloud-chat';
-
-/** What a menu asks the chat to do at once, and where. */
-interface Ask {
-  text: string;
-  folderId?: string | null;
-  areaId?: string | null;
-}
-
-/** Opens the chat and sends `text` – „Aufräumen“ in a menu: the AI tidies that place. */
-export function askCloudChat(ask: Ask) {
-  window.dispatchEvent(new CustomEvent<Ask>(OPEN_CHAT_EVENT, { detail: ask }));
-}
 
 /** Ways in while the chat is empty – each sent as it reads. */
 const STARTERS = [
@@ -103,8 +90,11 @@ export function FileChat({
   return <WorkspaceChat workspace={workspace} {...props} />;
 }
 
-/** Open while ✨ says so; an ask (from a menu) opens it and is sent. */
-function useChatOpen() {
+/**
+ * Open while ✨ says so; an ask (from a menu) opens it and is sent. Another side panel taking its
+ * place closes it (`closeCloudChat`); it opening tells that panel to close (`onOpen`).
+ */
+function useChatOpen(onOpen?: () => void) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   useEffect(() => {
@@ -115,8 +105,16 @@ function useChatOpen() {
       setOpen(true);
     };
     window.addEventListener(OPEN_CHAT_EVENT, toggle);
-    return () => window.removeEventListener(OPEN_CHAT_EVENT, toggle);
+    const offClosed = onCloudChatClosed(() => setOpen(false));
+    return () => {
+      window.removeEventListener(OPEN_CHAT_EVENT, toggle);
+      offClosed();
+    };
   }, []);
+  const opened = useEffectEvent(() => onOpen?.());
+  useEffect(() => {
+    if (open) opened();
+  }, [open]);
   return { open, ask, asked: () => setAsk(null), close: () => setOpen(false) };
 }
 
@@ -153,13 +151,16 @@ export function WorkspaceChat({
   fileId = null,
   starters = WORKSPACE_STARTERS,
   notify,
+  onOpen,
 }: {
   workspace: { id: string; aiName?: string | undefined };
   fileId?: string | null;
   starters?: readonly string[];
   notify: Notify;
+  /** It opened: another side panel beside it closes (Writer's „Material“). */
+  onOpen?: () => void;
 }) {
-  const { open, ask, asked, close } = useChatOpen();
+  const { open, ask, asked, close } = useChatOpen(onOpen);
   usePanelForCalls();
   if (!open) return null;
   return (
