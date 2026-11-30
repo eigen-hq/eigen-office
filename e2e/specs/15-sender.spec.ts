@@ -1,6 +1,6 @@
 import { expect, test } from '../support';
 
-test('Sender: a message is formatted, answered with its quote, found from the side bar, a message is planned for later, files are dropped on it, the conversation takes a topic, „Aktuell“ opens without the AI, „Direkt“ filters by who and files dropped on a chat row in Cloud open it with them', async ({
+test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, „Aktuell“ opens without the AI, „Direkt“ filters by who and files dropped on a chat row in Cloud open it with them', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
