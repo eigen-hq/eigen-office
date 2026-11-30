@@ -565,8 +565,9 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   layers – the slide picture stands in until a later slice warms them. Each ask still fingerprints
   the slide (`toLayerBytes`, no LibreOffice): own 600/min window per person (`views`).
 - No link guests for decks: every viewer is an account (`/files/decks/…` needs `deckAccess` view;
-  Cloud's public links serve a file, never the show; call guests are workspace members). Deck
-  share links, once built, need a viewer path into these routes too.
+  Cloud's public link to a presentation shows an icon and its download, never the show; call
+  guests are workspace members). Deck share links, once built, need a viewer path into these
+  routes too.
 
 ## Comments
 
