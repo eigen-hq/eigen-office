@@ -21,7 +21,7 @@ import { FileName } from './FileName';
 const Line = () => <div role="separator" className="mx-2 my-2 shrink-0 border-t border-hairline" />;
 
 /**
- * What the bar's field finds, in place of the bar's list: what is called so – files and folders,
+ * What the header's field finds, in the panel under it: what is called so – files and folders,
  * the areas, then the chats and people (Sender's – a person without a chat starts one), then the
  * mails (subject, names, addresses – one opens in Post). What the
  * files say is the page's (`SearchResults`). ↑↓ step, ↵ opens; a click is as a click in the list.
@@ -89,7 +89,7 @@ export function BarHits({ query, onPicked }: { query: string; onPicked: () => vo
     ),
   ].filter(Boolean);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-6">
+    <div className="flex flex-col gap-0.5">
       <div role="list" aria-label="Treffer" className="flex flex-col gap-0.5" onKeyDown={stepHits}>
         {groups.map((group, index) => (
           <div key={index} className="contents">

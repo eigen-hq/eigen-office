@@ -4,6 +4,8 @@ import { WorkspaceChat } from '@/features/cloud';
 import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
+import { HeaderCenter } from '@/shell/HeaderCenter';
+import { ConversationHits, HeaderSearch } from './components/ConversationSearch';
 import { SenderMenuContext } from './components/MenuButton';
 import { NewConversation } from './components/NewConversation';
 import { SenderSidebar } from './components/SenderSidebar';
@@ -131,10 +133,29 @@ function Layout() {
           {ui && (isNewKind(asked) ? <NewConversation kind={asked} /> : <Outlet />)}
         </SenderMenuContext.Provider>
       </div>
+      {/* In the middle of the header: what the side bar holds – chats, people, messages, mails. */}
+      {ui && (
+        <HeaderCenter>
+          <Search />
+        </HeaderCenter>
+      )}
       {/* ✨ in the header: the workspace's AI, as in Cloud – the same chat. */}
       {ui && <WorkspaceChat workspace={ui.workspace} notify={ui.notify} />}
       {ui && <Toast toast={ui.toast} />}
     </div>
+  );
+}
+
+/** Sender's search, in the header: found while one types, in a panel under the field. */
+function Search() {
+  const [query, setQuery] = useState('');
+  return (
+    <HeaderSearch
+      query={query}
+      onQuery={setQuery}
+      label="Chats, Personen und Mails suchen"
+      hits={(onPicked) => <ConversationHits query={query} onPicked={onPicked} />}
+    />
   );
 }
 

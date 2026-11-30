@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
   DELETED_ACCOUNT_NAME,
@@ -12,22 +20,34 @@ import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
-import { Avatar, cn, Icon, Kbd, TextField, useDebounced } from '@/ui';
+import {
+  Avatar,
+  cn,
+  Icon,
+  IconButton,
+  Kbd,
+  PopoverPanel,
+  TextField,
+  useDebounced,
+  useDismiss,
+  useFocusLoop,
+} from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { searchConversations } from '../lib/search';
 import { MailHitRows, useMailHits } from './mail/MailHits';
 import { markupPlain } from '../lib/markup';
 
-/** A hit in a side bar's search – ↑↓ step through them all, files and chats alike. */
+/** A hit of the header's search – ↑↓ step through them all, files and chats alike. */
 export const HIT = 'data-bar-hit';
+/** The search: its field and the panel of its hits under it. */
 const FIELD = 'data-bar-search';
 
 export const hitClass =
   'flex h-8 w-full shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:-outline-offset-2';
 
-/** The hits in the bar something stands in. */
+/** The hits of the search something stands in. */
 const hitsIn = (element: Element) => [
-  ...(element.closest('nav')?.querySelectorAll<HTMLElement>(`[${HIT}]`) ?? []),
+  ...(element.closest(`[${FIELD}]`)?.querySelectorAll<HTMLElement>(`[${HIT}]`) ?? []),
 ];
 
 /** On the hits' list: ↑↓ step through them; ↑ on the first goes back to the field. */
@@ -40,69 +60,145 @@ export function stepHits(event: KeyboardEvent<HTMLElement>) {
   const next = all[at + (event.key === 'ArrowDown' ? 1 : -1)];
   if (next) next.focus();
   else if (event.key === 'ArrowUp')
-    event.currentTarget
-      .closest('nav')
-      ?.querySelector<HTMLInputElement>(`[${FIELD}] input`)
-      ?.focus();
+    event.currentTarget.closest(`[${FIELD}]`)?.querySelector<HTMLInputElement>('input')?.focus();
 }
 
+/** Narrower than this, the header's middle shows a magnifier instead of the field. */
+const FIELD_MIN_PX = 200;
+
 /**
- * A side bar's search field: found while one types, in the bar where its list stood (nothing
- * opens over the page). Enter takes the first hit, ↓ steps into them, Esc empties the field.
- * `shortcut`: ⇧⌘F types here, always – a page's own field is ⌘F's (`ViewSearch`) (Sender; Cloud's
- * ⇧⌘F is `SearchPalette`'s, which finds the field by `marked`).
+ * The app's search, in the middle of the header (Cloud, Sender – `HeaderCenter`): found while one
+ * types, in a panel right under the field – nothing else opens over the page. Enter takes the
+ * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
+ * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
+ * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
+ * the header's row.
  */
-export function BarSearchField({
+export function HeaderSearch({
   query,
   onQuery,
   label,
-  shortcut = false,
-  marked,
+  hits,
 }: {
   query: string;
   onQuery: (query: string) => void;
   label: string;
-  shortcut?: boolean;
-  marked?: Record<`data-${string}`, string>;
+  /** What `query` finds; a pick calls `onPicked`. */
+  hits: (onPicked: () => void) => ReactNode;
 }) {
+  const root = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  // The hits show while one is at the field – typing, focused, clicked –, not for a query that
+  // came with the address (a step back, a reload).
+  const [open, setOpen] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  // Narrow: the field over the header's row, from the magnifier or ⇧⌘F.
+  const [over, setOver] = useState(false);
+  const covering = narrow && over;
+  const shown = open && query.trim() !== '';
+  useLayoutEffect(() => {
+    const middle = root.current?.parentElement;
+    if (!middle) return;
+    const observer = new ResizeObserver(() => setNarrow(middle.clientWidth < FIELD_MIN_PX));
+    observer.observe(middle);
+    return () => observer.disconnect();
+  }, []);
+  const leave = () => {
+    setOpen(false);
+    setOver(false);
+  };
+  useDismiss({ open: shown || covering, onDismiss: leave, refs: [root] });
+  useFocusLoop(root, shown);
+  // Laid over the row, it takes the typing.
+  useEffect(() => {
+    if (covering) field.current?.focus();
+  }, [covering]);
   const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (!isSearchKey(event, 'main')) return;
     if (document.querySelector('dialog[open]')) return;
     event.preventDefault();
-    field.current?.focus();
-    field.current?.select();
+    if (narrow && !over) setOver(true);
+    else {
+      field.current?.focus();
+      field.current?.select();
+    }
   });
   useEffect(() => {
-    if (!shortcut) return;
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [shortcut]);
+  }, []);
+  const picked = () => {
+    onQuery('');
+    leave();
+  };
   return (
-    <search {...{ [FIELD]: '' }} {...marked} className="block shrink-0">
-      <TextField
-        ref={field}
-        type="search"
-        icon="search"
-        aria-label={label}
-        placeholder="Suchen"
-        value={query}
-        onChange={(event) => onQuery(event.target.value)}
-        trailing={query === '' ? <Kbd>{searchKeyLabel('main')}</Kbd> : undefined}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && query !== '') {
-            event.preventDefault();
-            event.stopPropagation();
-            onQuery('');
-          } else if (event.key === 'Enter') {
-            event.preventDefault();
-            hitsIn(event.currentTarget)[0]?.click();
-          } else if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            hitsIn(event.currentTarget)[0]?.focus();
-          }
-        }}
-      />
+    <search
+      ref={root}
+      {...{ [FIELD]: '' }}
+      data-header-search={covering ? 'over' : shown ? 'open' : undefined}
+      className={cn(
+        'flex w-full justify-center',
+        covering && 'absolute inset-0 z-(--z-raised) items-center px-4',
+      )}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        // Taken here: nothing behind the search (a panel, the page) takes the same Esc.
+        event.preventDefault();
+        event.stopPropagation();
+        if (query !== '') {
+          onQuery('');
+          field.current?.focus();
+        } else {
+          leave();
+          field.current?.blur();
+        }
+      }}
+    >
+      {narrow && !over ? (
+        <IconButton
+          icon="search"
+          label={label}
+          title={`Suchen (${searchKeyLabel('main')})`}
+          variant="glass"
+          size="lg"
+          onClick={() => setOver(true)}
+        />
+      ) : (
+        <div className="relative w-full">
+          <TextField
+            ref={field}
+            type="search"
+            icon="search"
+            aria-label={label}
+            placeholder="Suchen"
+            value={query}
+            onChange={(event) => {
+              onQuery(event.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            trailing={query === '' ? <Kbd>{searchKeyLabel('main')}</Kbd> : undefined}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                hitsIn(event.currentTarget)[0]?.click();
+              } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                hitsIn(event.currentTarget)[0]?.focus();
+              }
+            }}
+          />
+          {shown && (
+            <PopoverPanel
+              padding="md"
+              className="max-h-[min(32rem,calc(100dvh-5rem))] w-full overflow-x-hidden overflow-y-auto"
+            >
+              {hits(picked)}
+            </PopoverPanel>
+          )}
+        </div>
+      )}
     </search>
   );
 }
@@ -227,7 +323,7 @@ function MessageHitRows({
 
 /**
  * Sender's hits: the conversations and people, then the messages with the words, then the mails,
- * in place of the bar's list.
+ * in the header's search (`HeaderSearch`).
  */
 export function ConversationHits({ query, onPicked }: { query: string; onPicked: () => void }) {
   const ui = useSender();

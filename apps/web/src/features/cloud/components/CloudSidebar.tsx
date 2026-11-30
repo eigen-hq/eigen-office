@@ -26,7 +26,6 @@ import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartLink } from '@/shell/BarStartLink';
 import {
-  BarSearchField,
   chatsOf,
   isMailChat,
   mailGroupName,
@@ -69,9 +68,6 @@ import { areaColor } from './AreaDot';
 import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
-import { useBarSearch } from '../hooks/useBarSearch';
-import { BarHits } from './BarHits';
-import { OPEN_SEARCH_EVENT } from './SearchPalette';
 import { StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 
@@ -686,9 +682,6 @@ export function CloudSidebar({
   // What is one's to do: one's own and an area's given to one – open.
   const todos = useTodos(ui.workspace.id).data ?? [];
   const myTodos = todos.filter((todo) => isMine(todo, ui.userId)).length;
-  const search = useBarSearch();
-  const { query, setQuery } = search;
-  const searching = !folded && search.searching;
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   const [closedAreas, toggleArea] = useClosedAreas();
@@ -703,7 +696,7 @@ export function CloudSidebar({
     const first = rows?.[0] as HTMLElement | undefined;
     const last = rows?.[Math.min(rows.length, AREAS_SHOWN) - 1] as HTMLElement | undefined;
     setEight(first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : null);
-  }, [shownAreas.length, folded, searching]);
+  }, [shownAreas.length, folded]);
   // A short window squeezes the areas to nothing: then the line under them would stand right on
   // the one above – one line, not two (its room stays, so the areas don't grow back and forth).
   const [areasSqueezed, setAreasSqueezed] = useState(false);
@@ -715,7 +708,7 @@ export function CloudSidebar({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [searching]);
+  }, []);
   // „Übersicht“ is the admins' page: for them the meter is the way to it.
   const overviewTo = workspace.role === 'admin' ? routes.cloudOverview(workspace.id) : null;
   return (
@@ -751,196 +744,161 @@ export function CloudSidebar({
         <div className="flex shrink-0 gap-2">
           {home?.ownFiles !== false ? <NewMenu start={<HomeButton />} /> : <HomeButton />}
         </div>
-        {/* One field for all of it – files, areas, chats, people; the hits stand in the bar. */}
-        {/* Folded, a magnifier opens what ⇧⌘F opens: a square as the start above it (36px, 1px in
-          from the bar's edges) on the field's middle (2px down), the rows right under it where
-          they stood (1px taken back). */}
-        <div className="mt-2 shrink-0">
-          {folded ? (
-            <button
-              type="button"
-              title="Suchen"
-              aria-label="Suchen"
-              onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
-              className="glass mx-px mt-0.5 -mb-px flex size-9 items-center justify-center rounded-control text-fg-subtle transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        {/* The search for all of it – files, areas, chats, people – is the header's
+          (`CloudLayout`). */}
+        {/* The places, whole by default; the handle under them gives the areas more room. Open
+              or folded at the same height. */}
+        <div
+          ref={placesRef}
+          className="scrollbar-none mt-2 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
+          style={sizes.places === null ? undefined : { height: sizes.places }}
+        >
+          <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
+            Verbindungen
+          </NavRow>
+          {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
+          <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
+            Agenten
+          </NavRow>
+          <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
+            Aufgaben
+          </NavRow>
+          {home?.ownFiles !== false && (
+            // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
+            <NavRow
+              to={routes.cloudFiles(workspace.id)}
+              icon="folder"
+              onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
+              onFiles={(data) => filesInto(data, OWN_FILES)}
             >
-              <Icon name="search" size={20} />
-            </button>
-          ) : (
-            <BarSearchField
-              query={query}
-              onQuery={setQuery}
-              label="Dateien, Bereiche, Chats, Personen und Mails suchen"
-              marked={{ 'data-cloud-search': 'bar' }}
-            />
+              Dateien
+            </NavRow>
+          )}
+          {/* One's own pages – a folder in one's own files, so only where there are those. */}
+          {home?.ownFiles !== false && (
+            <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
+              Seiten
+            </NavRow>
+          )}
+          {/* Mail from outside – a colleague's lands in the chat with them. */}
+          {sender && (
+            <NavRow to={routes.cloudMail(workspace.id)} icon="mail" count={unreadMailOf(threads)}>
+              Post
+            </NavRow>
+          )}
+          {/* What was written in any chat and not sent – across areas, groups and people. */}
+          {sender && (
+            <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
+              Entwürfe
+            </NavRow>
+          )}
+          {/* The places first, then what is shared, set apart by a line – only where something
+                is shared: a presentation open to chosen people lies there. */}
+          {(home?.sharing || home?.shared) && (
+            <>
+              {/* The same line as the handles' (`BarHandle`), only not dragged. */}
+              <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
+                <div className="h-px w-full bg-hairline-strong" />
+              </div>
+              <NavRow
+                to={routes.cloudShared(workspace.id)}
+                icon="folderShared"
+                count={home.counts.sharedNew}
+              >
+                Geteilt
+              </NavRow>
+            </>
+          )}
+          {home && home.pins.length > 0 && (
+            <>
+              <p
+                className={cn(
+                  'flex h-9 shrink-0 items-end pb-1.5 pl-2.5 text-caption font-semibold tracking-wider text-fg-subtle uppercase',
+                  folded && foldedHide,
+                )}
+              >
+                Angepinnt
+              </p>
+              {folded && <div className="mx-2 my-2 hidden border-t border-hairline lg:block" />}
+              {home.pins.map((pin) => (
+                <PinRow key={pin.id} pin={pin} />
+              ))}
+            </>
           )}
         </div>
-        {!folded && <div className="h-2 shrink-0" />}
-        {searching ? (
-          <BarHits query={query} onPicked={() => setQuery('')} />
-        ) : (
-          <>
-            {/* The places, whole by default; the handle under them gives the areas more room. */}
-            <div
-              ref={placesRef}
-              className="scrollbar-none flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
-              style={sizes.places === null ? undefined : { height: sizes.places }}
-            >
-              <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
-                Verbindungen
-              </NavRow>
-              {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
-              <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
-                Agenten
-              </NavRow>
-              <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
-                Aufgaben
-              </NavRow>
-              {home?.ownFiles !== false && (
-                // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
-                <NavRow
-                  to={routes.cloudFiles(workspace.id)}
-                  icon="folder"
-                  onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
-                  onFiles={(data) => filesInto(data, OWN_FILES)}
-                >
-                  Dateien
-                </NavRow>
-              )}
-              {/* One's own pages – a folder in one's own files, so only where there are those. */}
-              {home?.ownFiles !== false && (
-                <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
-                  Seiten
-                </NavRow>
-              )}
-              {/* Mail from outside – a colleague's lands in the chat with them. */}
-              {sender && (
-                <NavRow
-                  to={routes.cloudMail(workspace.id)}
-                  icon="mail"
-                  count={unreadMailOf(threads)}
-                >
-                  Post
-                </NavRow>
-              )}
-              {/* What was written in any chat and not sent – across areas, groups and people. */}
-              {sender && (
-                <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
-                  Entwürfe
-                </NavRow>
-              )}
-              {/* The places first, then what is shared, set apart by a line – only where something
-                is shared: a presentation open to chosen people lies there. */}
-              {(home?.sharing || home?.shared) && (
-                <>
-                  {/* The same line as the handles' (`BarHandle`), only not dragged. */}
-                  <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
-                    <div className="h-px w-full bg-hairline-strong" />
-                  </div>
-                  <NavRow
-                    to={routes.cloudShared(workspace.id)}
-                    icon="folderShared"
-                    count={home.counts.sharedNew}
-                  >
-                    Geteilt
-                  </NavRow>
-                </>
-              )}
-              {home && home.pins.length > 0 && (
-                <>
-                  <p
-                    className={cn(
-                      'flex h-9 shrink-0 items-end pb-1.5 pl-2.5 text-caption font-semibold tracking-wider text-fg-subtle uppercase',
-                      folded && foldedHide,
-                    )}
-                  >
-                    Angepinnt
-                  </p>
-                  {folded && <div className="mx-2 my-2 hidden border-t border-hairline lg:block" />}
-                  {home.pins.map((pin) => (
-                    <PinRow key={pin.id} pin={pin} />
-                  ))}
-                </>
-              )}
-            </div>
-            {/* The workspace's own, set apart by a line: the workspace as the home of its areas –
+        {/* The workspace's own, set apart by a line: the workspace as the home of its areas –
           no heading over them, a new one is made from its row. The lines are handles. */}
-            <BarHandle
-              label="Orte und Bereiche"
-              target={placesRef}
-              onSize={(height) => setSizes({ places: height })}
-              onReset={() => setSizes({ places: null })}
-            />
-            {/* Areas and chats scroll each on their own: the areas show their first eight (or
+        <BarHandle
+          label="Orte und Bereiche"
+          target={placesRef}
+          onSize={(height) => setSizes({ places: height })}
+          onReset={() => setSizes({ places: null })}
+        />
+        {/* Areas and chats scroll each on their own: the areas show their first eight (or
               as many as the handle under them says), the chats take the rest. */}
-            <div
-              ref={areasRef}
-              className="scrollbar-none flex min-h-0 shrink grow-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
-              style={
-                !(sender && chats.length > 0) || sizes.areas === 'all'
-                  ? undefined
-                  : typeof sizes.areas === 'number'
-                    ? { height: sizes.areas }
-                    : eight !== null
-                      ? { height: eight }
-                      : undefined
-              }
+        <div
+          ref={areasRef}
+          className="scrollbar-none flex min-h-0 shrink grow-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
+          style={
+            !(sender && chats.length > 0) || sizes.areas === 'all'
+              ? undefined
+              : typeof sizes.areas === 'number'
+                ? { height: sizes.areas }
+                : eight !== null
+                  ? { height: eight }
+                  : undefined
+          }
+        >
+          {shownAreas.map(({ area, depth, open }) => (
+            <AreaRow
+              key={area.id}
+              area={area}
+              depth={depth}
+              open={open}
+              onToggle={() => toggleArea(area.id)}
+            />
+          ))}
+          {home && home.areas.length === 0 && (
+            <p
+              className={cn('px-2.5 py-1 text-xs leading-4.5 text-fg-subtle', folded && foldedHide)}
             >
-              {shownAreas.map(({ area, depth, open }) => (
-                <AreaRow
-                  key={area.id}
-                  area={area}
-                  depth={depth}
-                  open={open}
-                  onToggle={() => toggleArea(area.id)}
+              {home.canCreateAreas
+                ? 'Noch kein Bereich. Leg einen für dein Team an.'
+                : 'Noch kein Bereich für dich.'}
+            </p>
+          )}
+        </div>
+        {/* The chats outside the areas – people, groups, agents – set apart by a line as the
+            areas are from the places; the header's search finds a person to start one with. */}
+        {sender && chats.length > 0 && (
+          <>
+            {areasSqueezed ? (
+              <div className="h-4 shrink-0" />
+            ) : (
+              <BarHandle
+                label="Bereiche und Chats"
+                target={areasRef}
+                min={ROW_HEIGHT}
+                onSize={(height) => setSizes({ areas: height })}
+                // Back to the first eight – there, all of them.
+                onReset={() => setSizes({ areas: sizes.areas === null ? 'all' : null })}
+              />
+            )}
+            <div className="scrollbar-none flex min-h-0 flex-1 basis-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
+              {chats.map((chat) => (
+                <ChatRow
+                  key={chat.id}
+                  chat={chat}
+                  to={
+                    isMailChat(chat)
+                      ? sender.mailThreadPath(chat.id)
+                      : 'title' in chat
+                        ? sender.agentPath(chat.id)
+                        : sender.pathOf(chat)
+                  }
                 />
               ))}
-              {home && home.areas.length === 0 && (
-                <p
-                  className={cn(
-                    'px-2.5 py-1 text-xs leading-4.5 text-fg-subtle',
-                    folded && foldedHide,
-                  )}
-                >
-                  {home.canCreateAreas
-                    ? 'Noch kein Bereich. Leg einen für dein Team an.'
-                    : 'Noch kein Bereich für dich.'}
-                </p>
-              )}
             </div>
-            {/* The chats outside the areas – people, groups, agents – set apart by a line as the
-            areas are from the places; the field at the top finds a person to start one with. */}
-            {sender && chats.length > 0 && (
-              <>
-                {areasSqueezed ? (
-                  <div className="h-4 shrink-0" />
-                ) : (
-                  <BarHandle
-                    label="Bereiche und Chats"
-                    target={areasRef}
-                    min={ROW_HEIGHT}
-                    onSize={(height) => setSizes({ areas: height })}
-                    // Back to the first eight – there, all of them.
-                    onReset={() => setSizes({ areas: sizes.areas === null ? 'all' : null })}
-                  />
-                )}
-                <div className="scrollbar-none flex min-h-0 flex-1 basis-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
-                  {chats.map((chat) => (
-                    <ChatRow
-                      key={chat.id}
-                      chat={chat}
-                      to={
-                        isMailChat(chat)
-                          ? sender.mailThreadPath(chat.id)
-                          : 'title' in chat
-                            ? sender.agentPath(chat.id)
-                            : sender.pathOf(chat)
-                      }
-                    />
-                  ))}
-                </div>
-              </>
-            )}
           </>
         )}
         {/*

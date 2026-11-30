@@ -25,7 +25,7 @@ export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/SenderSidebar';
 export { chatsOf } from './lib/direct';
 export {
-  BarSearchField,
+  HeaderSearch,
   ConversationHitRows,
   HIT,
   hitClass,

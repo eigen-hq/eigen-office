@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import {
+  HeaderSearch,
   isNewKind,
   NewConversation,
   SenderMenuContext,
@@ -11,18 +12,18 @@ import {
   type ChannelPlace,
 } from '@/features/sender';
 import { useWorkspace } from '@/features/workspaces';
+import { HeaderCenter } from '@/shell/HeaderCenter';
 import { IconButton, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
 import { CloudChat } from './components/CloudChat';
-import { BarFolded } from './lib/crumb-search';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
-import { SearchPalette } from './components/SearchPalette';
 import { CloudCommands } from './components/CloudCommands';
 import { useBarSearch } from './hooks/useBarSearch';
+import { BarHits } from './components/BarHits';
 import { SearchResults } from './SearchResults';
 import { CloudProvider } from './hooks/useCloud';
 import { useKeptPanel } from './hooks/useKeptPanel';
@@ -154,25 +155,23 @@ export function Component() {
               At once, not eased: a grid of tiles drawn anew each frame flickers. */}
             {/* Its dots fade out towards the side bar; a page's own grid (the Bibliothek's) gives way. */}
             <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-8 [--dot-fade-l:120px] [&_.dot-grid]:bg-none md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
-              <BarFolded value={!narrow && folded}>
-                {/* Below lg the places' button stands at the start of the page's head, as in
+              {/* Below lg the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
-                <SenderMenuContext.Provider
-                  value={
-                    narrow
-                      ? {
-                          open,
-                          toggle: () => setMenu(open ? null : location.pathname),
-                          label: 'Orte zeigen',
-                        }
-                      : null
-                  }
-                >
-                  <FoldForPage value={foldForPage}>
-                    <Page />
-                  </FoldForPage>
-                </SenderMenuContext.Provider>
-              </BarFolded>
+              <SenderMenuContext.Provider
+                value={
+                  narrow
+                    ? {
+                        open,
+                        toggle: () => setMenu(open ? null : location.pathname),
+                        label: 'Orte zeigen',
+                      }
+                    : null
+                }
+              >
+                <FoldForPage value={foldForPage}>
+                  <Page />
+                </FoldForPage>
+              </SenderMenuContext.Provider>
             </div>
           </div>
         </PageBefore>
@@ -181,7 +180,10 @@ export function Component() {
         <TodoPanel />
         <EventPanel />
         <CallPanel />
-        <SearchPalette />
+        {/* In the middle of the header: one field for everything (`useBarSearch`). */}
+        <HeaderCenter>
+          <Search />
+        </HeaderCenter>
         <CloudCommands />
         <SenderToast />
       </CloudProvider>
@@ -190,8 +192,24 @@ export function Component() {
 }
 
 /**
+ * Cloud's search, in the header: what is called so – files, folders, areas, chats, people, mails –
+ * in a panel under the field (`BarHits`); the page shows what it finds in detail (`SearchResults`).
+ */
+function Search() {
+  const { query, setQuery } = useBarSearch();
+  return (
+    <HeaderSearch
+      query={query}
+      onQuery={setQuery}
+      label="Dateien, Bereiche, Chats, Personen und Mails suchen"
+      hits={(onPicked) => <BarHits query={query} onPicked={onPicked} />}
+    />
+  );
+}
+
+/**
  * The page – or, while „Neu“ asks for one (`?neu=`), the form for a conversation in its place;
- * while the side bar searches (`?suche=`), what it finds in detail.
+ * while the header searches (`?suche=`), what it finds in detail.
  */
 function Page() {
   const [params] = useSearchParams();

@@ -11,7 +11,7 @@ import { BarStartLink } from '@/shell/BarStartLink';
 import { useSender } from '../hooks/useSender';
 import { chatsOf } from '../lib/direct';
 import { isMailChat, mailGroupName, unreadMailOf, withMailChats } from '../lib/mail';
-import { BarSearchField, ConversationHits } from './ConversationSearch';
+
 import { useWorkspaceDrafts } from '../hooks/useWorkspaceDrafts';
 import { isNewKind, newKinds } from '../lib/new';
 import { useMuteAction } from '../hooks/useMuteAction';
@@ -271,111 +271,91 @@ export function SenderSidebar({ className }: { className?: string }) {
   );
   const unreadMail = unreadMailOf(threads);
   const drafts = useWorkspaceDrafts();
-  const [query, setQuery] = useState('');
   return (
     <nav aria-label="Sender" className={cn('flex w-57 shrink-0 flex-col gap-0.5', className)}>
-      {/* The start and „Neu“ side by side, as in Cloud. */}
+      {/* The start and „Neu“ side by side, as in Cloud. Its search is the header's
+        (`SenderLayout`). */}
       <div className="flex shrink-0 gap-2">
         <StartButton />
         <NewButton />
       </div>
-      <div className="mt-2">
-        <BarSearchField
-          query={query}
-          onQuery={setQuery}
-          label="Chats, Personen und Mails suchen"
-          shortcut
-        />
-      </div>
       <div className="mt-2 flex min-h-0 flex-1 flex-col pb-6">
-        {!query.trim() && (
-          <>
-            {/* Above the conversations, as Cloud's lists across folders: what is not sent yet. */}
-            <Row
-              to={ui.draftsPath}
-              name="Entwürfe"
-              mark={<Icon name="edit" size={18} />}
-              after={
-                drafts.length > 0 ? (
-                  <span className="text-xs text-fg-subtle tabular-nums">{drafts.length}</span>
-                ) : null
-              }
-            />
-            {/* Mail from outside: one's mailboxes' conversations without a colleague on them. */}
-            <Row
-              to={ui.mailPath}
-              name="Post"
-              unread={unreadMail}
-              mark={<Icon name="mail" size={18} />}
-            />
-            <SidebarDivider />
-          </>
+        {/* Above the conversations, as Cloud's lists across folders: what is not sent yet. */}
+        <Row
+          to={ui.draftsPath}
+          name="Entwürfe"
+          mark={<Icon name="edit" size={18} />}
+          after={
+            drafts.length > 0 ? (
+              <span className="text-xs text-fg-subtle tabular-nums">{drafts.length}</span>
+            ) : null
+          }
+        />
+        {/* Mail from outside: one's mailboxes' conversations without a colleague on them. */}
+        <Row
+          to={ui.mailPath}
+          name="Post"
+          unread={unreadMail}
+          mark={<Icon name="mail" size={18} />}
+        />
+        <SidebarDivider />
+        {/* Areas and „Direkt“ scroll each on their own, as in Cloud. */}
+        <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
+          {home?.areas.map((area) => (
+            <AreaBlock key={area.id} area={area} />
+          ))}
+        </div>
+        {home && <SidebarDivider />}
+        {home && (
+          <SegmentedControl
+            label="Direkt zeigen"
+            size="sm"
+            fill
+            value={who}
+            onChange={setWho}
+            segments={DIRECT_FILTERS}
+            className="mb-1 shrink-0"
+          />
         )}
-        {query.trim() ? (
-          <div className="scrollbar-none flex min-h-0 flex-col overflow-x-hidden overflow-y-auto">
-            <ConversationHits query={query} onPicked={() => setQuery('')} />
-          </div>
-        ) : (
-          <>
-            {/* Areas and „Direkt“ scroll each on their own, as in Cloud. */}
-            <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
-              {home?.areas.map((area) => (
-                <AreaBlock key={area.id} area={area} />
-              ))}
-            </div>
-            {home && <SidebarDivider />}
-            {home && (
-              <SegmentedControl
-                label="Direkt zeigen"
-                size="sm"
-                fill
-                value={who}
-                onChange={setWho}
-                segments={DIRECT_FILTERS}
-                className="mb-1 shrink-0"
+        <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
+          {direct.map((each) =>
+            isMailChat(each) ? (
+              <Row
+                key={each.id}
+                to={ui.mailThreadPath(each.id)}
+                name={mailGroupName(each)}
+                unread={each.unread}
+                title="Mail mit Leuten von außerhalb"
+                mark={<Icon name="groups" size={18} />}
+                pin={{ kind: pinKindOf(each), id: each.id, pinnedAt: each.pinnedAt }}
               />
-            )}
-            <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
-              {direct.map((each) =>
-                isMailChat(each) ? (
-                  <Row
-                    key={each.id}
-                    to={ui.mailThreadPath(each.id)}
-                    name={mailGroupName(each)}
-                    unread={each.unread}
-                    title="Mail mit Leuten von außerhalb"
-                    mark={<Icon name="groups" size={18} />}
-                    pin={{ kind: pinKindOf(each), id: each.id, pinnedAt: each.pinnedAt }}
-                  />
-                ) : 'title' in each ? (
-                  <AgentRow key={each.id} agent={each} />
-                ) : (
-                  <Row
-                    key={each.id}
-                    to={ui.pathOf(each)}
-                    name={each.name}
-                    unread={each.unread}
-                    mentioned={each.mentioned}
-                    pin={{ kind: pinKindOf(each), id: each.id, pinnedAt: each.pinnedAt }}
-                    muted={each}
-                    mark={
-                      each.person ? (
-                        <PersonFace person={each.person} size={18} workspaceId={ui.workspace.id} />
-                      ) : (
-                        <Icon name="groups" size={18} />
-                      )
-                    }
-                  />
-                ),
-              )}
-              {home && direct.length === 0 && (
-                <p className="px-2.5 py-1 text-xs leading-4.5 text-fg-subtle">
-                  {who === 'agents' ? 'Noch kein Agent.' : 'Schreib jemandem aus dem Workspace.'}
-                </p>
-              )}
-            </div>
-          </>
-        )}
+            ) : 'title' in each ? (
+              <AgentRow key={each.id} agent={each} />
+            ) : (
+              <Row
+                key={each.id}
+                to={ui.pathOf(each)}
+                name={each.name}
+                unread={each.unread}
+                mentioned={each.mentioned}
+                pin={{ kind: pinKindOf(each), id: each.id, pinnedAt: each.pinnedAt }}
+                muted={each}
+                mark={
+                  each.person ? (
+                    <PersonFace person={each.person} size={18} workspaceId={ui.workspace.id} />
+                  ) : (
+                    <Icon name="groups" size={18} />
+                  )
+                }
+              />
+            ),
+          )}
+          {home && direct.length === 0 && (
+            <p className="px-2.5 py-1 text-xs leading-4.5 text-fg-subtle">
+              {who === 'agents' ? 'Noch kein Agent.' : 'Schreib jemandem aus dem Workspace.'}
+            </p>
+          )}
+        </div>
       </div>
     </nav>
   );
