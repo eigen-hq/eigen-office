@@ -2154,8 +2154,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `area`/`channel` shared agents of that area (root area: also shared ones in no area); in
   `group`/`direct` every agent one sees (`seesAgent`: areas one is in + own). `@<title>`
   (`agentsTagged`: longest title first, matched spans blanked) calls up to `MAX_AGENTS_CALLED`
-  (3) at once, each `callAgent` told who else was called („Mit dir gerufen: …“); a bare `@Agent`
-  in groups calls the added ones. A shared agent called in a group/direct one may post there
+  (3) at once, each `callAgent` told who else was called („Mit dir gerufen: …“); in
+  `group`/`direct` only those added are called – any other `@<title>` there is only a link, the
+  agent learns nothing (2026-11-30, as the privacy text says); a bare `@Agent` in groups calls the
+  added ones. A shared agent called in a group/direct one may post there
   (`runSenderTool(…, calledIn)` skips `areasOnly` for that conversation only). The run goes
   through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
   an dich“, and answers with `post_message`.

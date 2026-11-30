@@ -139,11 +139,12 @@ function Intro({ channel }: { channel: SenderChannel }) {
         : channel.kind === 'area'
           ? `Der Anfang des Kanals. Alle, die den Bereich ${channel.name} sehen, lesen mit.`
           : `Der Anfang von #${channel.name}. Alle, die den Bereich sehen, lesen mit.`;
-  // Who calls an agent with @ shows it what was said before – as said, no order.
+  // Who calls an agent with @ shows it what was said before – as said, no order. In a group or a
+  // direct conversation only one added to it is called; any other named is only linked.
   const agent =
     channel.kind === 'area' || channel.kind === 'channel'
       ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand.'
-      : ' Mit @ und seinem Namen rufst du einen eigenen Agenten oder einen aus deinen Bereichen – er liest dann mit, was zuvor hier stand.';
+      : ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.';
   return (
     <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
       <Mark channel={channel} />
@@ -746,8 +747,9 @@ const inArea = (channel: SenderChannel) => channel.kind === 'area' || channel.ki
 
 /**
  * Whom one calls here with @: the conversation's agents first (an area's own – `@Agent`, made
- * when first tagged – and those added), then the others one may call here; in an area's channels
- * „Agent“ is the area's own, no one else's of that name.
+ * when first tagged – and those added), then the others one may call here (in a group or a direct
+ * conversation only linked by it, not called); in an area's channels „Agent“ is the area's own,
+ * no one else's of that name.
  */
 function agentsToTag(channel: SenderChannel, callable: readonly CloudAgentSummary[]): TagAgent[] {
   const may = new Set(callable.map((agent) => agent.id));

@@ -2592,8 +2592,9 @@ describe('Cloud – the workspace’s files', () => {
     expect(byItself[2]).not.toMatch(/^ERROR/);
     {
       // Tagged in a conversation (`@` and its name): who writes calls the agents they see that
-      // may be called there (`callableHere`) – added or not; one adds them to show them there.
-      // Someone's private one only they call; it works as who wrote, and answers there.
+      // may be called there (`callableHere`) – in a group or a direct one only those added there,
+      // any other named is only linked. Someone's private one only they call; it works as who
+      // wrote, and answers there.
       const addAgent = (id: string, json: unknown, cookie: string) =>
         ctx.request(`/api/sender/channels/${id}/agents`, { method: 'POST', json, cookie });
       const removeAgent = async (id: string, agent: string, cookie: string) =>
@@ -2711,6 +2712,12 @@ describe('Cloud – the workspace’s files', () => {
       // Called there it worked for that conversation: its chats keep nothing of it.
       expect(annas.chats.map((each) => each.id)).toEqual([agentId]);
       expect(said(annas)).not.toContain('fass bitte zusammen');
+      // Not added to the direct conversation, named there it is only linked: it learns nothing.
+      await removeAgent(annaVera.id, agentId, anna.cookie);
+      await say(annaVera.id, '@Ablage ordnen kennt Vera schon', anna.cookie);
+      await ctx.deps.background?.idle();
+      expect(asked).toHaveLength(1);
+      await addAgent(annaVera.id, { agentId }, anna.cookie);
       // In an area's channels its own agent: made by the first `@Agent`, shared with the area.
       answers = answerThere(channelId);
       await say(channelId, 'Was ist neu? @Agent', ben.cookie);
