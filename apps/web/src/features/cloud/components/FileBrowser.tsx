@@ -1058,7 +1058,9 @@ function FileTile({
         data-flown
         style={flyStyle(node.id)}
         className={cn(
-          'relative aspect-[5/3] overflow-hidden bg-surface-1 ring-hairline group-hover:bg-surface-2',
+          'relative aspect-[5/3] overflow-hidden bg-surface-1 group-hover:bg-surface-2',
+          // Its edge is a shadow too: it would take the place of the picked ring.
+          !(selected && !alone) && 'ring-hairline',
           frame,
         )}
       >
