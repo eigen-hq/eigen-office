@@ -223,6 +223,7 @@ export const router = createBrowserRouter([
                   },
                   { path: 'entwuerfe', lazy: () => import('@/features/sender/DraftsPage') },
                   { path: 'bereiche', lazy: () => import('@/features/sender/AreasPage') },
+                  { path: 'kontakte', lazy: () => import('@/features/sender/ContactsPage') },
                   {
                     // The list – wide, with the open mail beside it (`MailBody`).
                     path: 'mail',

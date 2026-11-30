@@ -162,6 +162,8 @@ export const routes = {
   messagesDrafts: (workspaceId: string) => `/w/${workspaceId}/nachrichten/entwuerfe`,
   /** Sender's „Bereiche“: the areas' people, to find whom to write to. */
   messagesAreas: (workspaceId: string) => `/w/${workspaceId}/nachrichten/bereiche`,
+  /** Sender's „Kontakte“: everyone of the workspace, each with their „Profil“. */
+  messagesContacts: (workspaceId: string) => `/w/${workspaceId}/nachrichten/kontakte`,
   /** „Post“: one's mail conversations, one of them, one's mailboxes („Postfächer“). */
   messagesMail: (workspaceId: string) => `/w/${workspaceId}/nachrichten/mail`,
   messagesMailThread: (workspaceId: string, threadId: string) =>

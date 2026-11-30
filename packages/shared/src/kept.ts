@@ -13,6 +13,14 @@ export const MAX_KEPT_MAIL_AGENTS = 200;
 export const keptHiddenCalendarsKey = (workspaceId: string) => `hidden-calendars:${workspaceId}`;
 export const MAX_KEPT_HIDDEN_CALENDARS = 500;
 
+/**
+ * The places at the top of a side bar („Post“, „Entwürfe“ …) in one's order, each shown or not
+ * (right click › „Anpassen“): Sender's and Cloud's, each its own. None kept: the app's own.
+ */
+export type SideBarApp = 'sender' | 'cloud';
+export const keptSideBarPlacesKey = (app: SideBarApp) => `side-bar-places:${app}`;
+export const MAX_KEPT_SIDE_BAR_PLACES = 30;
+
 /** Keys one account keeps at most – one per workspace's calendar, so a loop of made-up ones stops. */
 export const MAX_KEPT_KEYS = 100;
 
@@ -24,10 +32,17 @@ export const keptMailAgentsSchema = z
 
 export const keptHiddenCalendarsSchema = z.array(keptId).max(MAX_KEPT_HIDDEN_CALENDARS);
 
+export const keptSideBarPlacesSchema = z
+  .array(z.object({ id: z.string().min(1).max(40), shown: z.boolean() }))
+  .max(MAX_KEPT_SIDE_BAR_PLACES);
+export type KeptSideBarPlaces = z.infer<typeof keptSideBarPlacesSchema>;
+
 /** The value a key may hold; `null`: no such key. */
 export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_MAIL_AGENTS) return keptMailAgentsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
+  if (key === keptSideBarPlacesKey('sender') || key === keptSideBarPlacesKey('cloud'))
+    return keptSideBarPlacesSchema;
   return null;
 }
 

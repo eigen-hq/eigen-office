@@ -274,6 +274,15 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('mail-agents')).json()).toEqual({ value: { t1: 'a1' } });
     expect((await kept('mail-agents', ['a1'])).status).toBe(400);
     expect((await kept(`hidden-calendars:${ctx.workspaceId}`, ['c1', 'c2'])).status).toBe(200);
+    // The side bar's places (right click › „Anpassen“): Sender's and Cloud's, in order, on or off.
+    const places = [
+      { id: 'contacts', shown: true },
+      { id: 'mail', shown: false },
+    ];
+    expect((await kept('side-bar-places:sender', places)).status).toBe(200);
+    expect(await (await kept('side-bar-places:sender')).json()).toEqual({ value: places });
+    expect((await kept('side-bar-places:cloud', [{ id: 'mail' }])).status).toBe(400);
+    expect((await kept('side-bar-places:mail', places)).status).toBe(404);
     expect((await kept('theme', 'dark')).status).toBe(404);
     // At most MAX_KEPT_KEYS keys an account: a new one past it is refused, a kept one still changes.
     const filler = Array.from({ length: MAX_KEPT_KEYS - 2 }, (_, i) => ({

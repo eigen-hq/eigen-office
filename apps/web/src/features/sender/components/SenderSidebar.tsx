@@ -15,6 +15,7 @@ import { useMailThreads, useOwnColor } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
+import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   areasHeight,
   SIDEBAR_MARK,
@@ -392,14 +393,46 @@ export function SenderSidebar({
           className="scrollbar-none mt-2 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
           style={sizes.places === null ? undefined : { height: sizes.places }}
         >
-          {/* Mail from outside: one's mailboxes' conversations without a colleague on them. */}
-          <PlaceRow to={ui.mailPath} icon="mail" count={unreadMailOf(threads)}>
-            Post
-          </PlaceRow>
-          {/* What was written in any chat and not sent – across areas, groups and people. */}
-          <PlaceRow to={ui.draftsPath} icon="edit" count={drafts.length}>
-            Entwürfe
-          </PlaceRow>
+          {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
+          <SideBarPlaces
+            app="sender"
+            places={[
+              {
+                // Mail from outside: one's mailboxes' conversations without a colleague on them.
+                id: 'mail',
+                label: 'Post',
+                icon: 'mail',
+                row: (
+                  <PlaceRow to={ui.mailPath} icon="mail" count={unreadMailOf(threads)}>
+                    Post
+                  </PlaceRow>
+                ),
+              },
+              {
+                // What was written in any chat and not sent – across areas, groups and people.
+                id: 'drafts',
+                label: 'Entwürfe',
+                icon: 'edit',
+                row: (
+                  <PlaceRow to={ui.draftsPath} icon="edit" count={drafts.length}>
+                    Entwürfe
+                  </PlaceRow>
+                ),
+              },
+              {
+                // Everyone of the workspace, each with their „Profil“ – off until one turns it on.
+                id: 'contacts',
+                label: 'Kontakte',
+                icon: 'person',
+                shown: false,
+                row: (
+                  <PlaceRow to={routes.messagesContacts(ui.workspace.id)} icon="person">
+                    Kontakte
+                  </PlaceRow>
+                ),
+              },
+            ]}
+          />
         </div>
         <BarHandle
           label="Orte und Bereiche"

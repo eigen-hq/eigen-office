@@ -16,6 +16,7 @@ import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
+import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   areasHeight,
   SIDEBAR_MARK as MARK_SIZE,
@@ -685,45 +686,100 @@ export function CloudSidebar({
           className="scrollbar-none mt-2 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
           style={sizes.places === null ? undefined : { height: sizes.places }}
         >
-          <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
-            Verbindungen
-          </NavRow>
-          {/* What works shows at ✨ in the header (`AiSessions`), not here. */}
-          <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
-            Agenten
-          </NavRow>
-          <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
-            Aufgaben
-          </NavRow>
-          {home?.ownFiles !== false && (
-            // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
-            <NavRow
-              to={routes.cloudFiles(workspace.id)}
-              icon="folder"
-              onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
-              onFiles={(data) => filesInto(data, OWN_FILES)}
-            >
-              Dateien
-            </NavRow>
-          )}
-          {/* One's own pages – a folder in one's own files, so only where there are those. */}
-          {home?.ownFiles !== false && (
-            <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
-              Seiten
-            </NavRow>
-          )}
-          {/* Mail from outside – a colleague's lands in the chat with them. */}
-          {sender && (
-            <NavRow to={routes.cloudMail(workspace.id)} icon="mail" count={unreadMailOf(threads)}>
-              Post
-            </NavRow>
-          )}
-          {/* What was written in any chat and not sent – across areas, groups and people. */}
-          {sender && (
-            <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
-              Entwürfe
-            </NavRow>
-          )}
+          {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
+          <SideBarPlaces
+            app="cloud"
+            places={[
+              {
+                id: 'connections',
+                label: 'Verbindungen',
+                icon: 'link',
+                row: (
+                  <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
+                    Verbindungen
+                  </NavRow>
+                ),
+              },
+              {
+                // What works shows at ✨ in the header (`AiSessions`), not here.
+                id: 'agents',
+                label: 'Agenten',
+                icon: 'autoAwesome',
+                row: (
+                  <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
+                    Agenten
+                  </NavRow>
+                ),
+              },
+              {
+                id: 'todos',
+                label: 'Aufgaben',
+                icon: 'checklist',
+                row: (
+                  <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
+                    Aufgaben
+                  </NavRow>
+                ),
+              },
+              {
+                // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
+                id: 'files',
+                label: 'Dateien',
+                icon: 'folder',
+                available: home?.ownFiles !== false,
+                row: (
+                  <NavRow
+                    to={routes.cloudFiles(workspace.id)}
+                    icon="folder"
+                    onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
+                    onFiles={(data) => filesInto(data, OWN_FILES)}
+                  >
+                    Dateien
+                  </NavRow>
+                ),
+              },
+              {
+                // One's own pages – a folder in one's own files, so only where there are those.
+                id: 'pages',
+                label: 'Seiten',
+                icon: 'noteStack',
+                available: home?.ownFiles !== false,
+                row: (
+                  <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
+                    Seiten
+                  </NavRow>
+                ),
+              },
+              {
+                // Mail from outside – a colleague's lands in the chat with them.
+                id: 'mail',
+                label: 'Post',
+                icon: 'mail',
+                available: !!sender,
+                row: (
+                  <NavRow
+                    to={routes.cloudMail(workspace.id)}
+                    icon="mail"
+                    count={unreadMailOf(threads)}
+                  >
+                    Post
+                  </NavRow>
+                ),
+              },
+              {
+                // What was written in any chat and not sent – across areas, groups and people.
+                id: 'drafts',
+                label: 'Entwürfe',
+                icon: 'edit',
+                available: !!sender,
+                row: (
+                  <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
+                    Entwürfe
+                  </NavRow>
+                ),
+              },
+            ]}
+          />
           {/* The places first, then what is shared, set apart by a line – only where something
                 is shared: a presentation open to chosen people lies there. */}
           {(home?.sharing || home?.shared) && (

@@ -1,0 +1,221 @@
+import { Fragment, useState, type ReactNode } from 'react';
+import {
+  keptSideBarPlacesKey,
+  keptSideBarPlacesSchema,
+  type KeptSideBarPlaces,
+  type SideBarApp,
+} from '@slider/shared';
+import { useKept } from '@/lib/api';
+import { Button, cn, ContextMenu, IconButton, Toggle, type IconName } from '@/ui';
+import { useSideBarFolded } from './SideBar';
+
+/** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
+export interface SideBarPlace {
+  /** Kept with the account – never renamed. */
+  id: string;
+  label: string;
+  icon: IconName;
+  /** Its row as the bar shows it. */
+  row: ReactNode;
+  /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
+  shown?: boolean;
+  /** Here at all (one's own files, Sender beside Cloud …); `false`: neither shown nor offered. */
+  available?: boolean;
+}
+
+/** The places in one's order with whether each shows: kept first, then new ones as the app has them. */
+function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
+  const known = new Map(places.map((place) => [place.id, place]));
+  const keptIds = new Set(kept.map((each) => each.id));
+  const ordered = kept
+    .filter((each) => known.has(each.id))
+    .map((each) => ({ place: known.get(each.id)!, shown: each.shown }));
+  // One the app added since: where it stands in the app's own order, after the one before it.
+  places.forEach((place, index) => {
+    if (keptIds.has(place.id)) return;
+    const before = places
+      .slice(0, index)
+      .reverse()
+      .find((each) => ordered.some((one) => one.place.id === each.id));
+    const at = before ? ordered.findIndex((one) => one.place.id === before.id) + 1 : 0;
+    ordered.splice(at, 0, { place, shown: place.shown !== false });
+  });
+  return ordered.filter((each) => each.place.available !== false);
+}
+
+const NOTHING_KEPT: KeptSideBarPlaces = [];
+
+/**
+ * The places at the top of Sender's and Cloud's side bar, as one wants them (the user,
+ * 2026-11-30): a right click on one › „Anpassen“ lists them all where they stand, each with its
+ * switch and a handle to move it (dragged, or ↑ ↓ on the handle); „Fertig“ or Esc ends it.
+ * Kept with the account (`/me/kept`), each app its own; nothing kept: the app's own order, every
+ * place on but those it offers off („Kontakte“).
+ */
+export function SideBarPlaces({
+  app,
+  places,
+  className,
+}: {
+  app: SideBarApp;
+  places: readonly SideBarPlace[];
+  className?: string;
+}) {
+  const folded = useSideBarFolded();
+  const [kept, keep] = useKept(
+    keptSideBarPlacesKey(app),
+    `slider.sideBarPlaces.${app}`,
+    (value) => keptSideBarPlacesSchema.parse(value),
+    NOTHING_KEPT,
+  );
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  // While dragging, the order moves here alone; letting go keeps it.
+  const [dragging, setDragging] = useState<{ id: string; order: string[] } | null>(null);
+  const ordered = arrange(places, kept);
+  const arranged = dragging
+    ? dragging.order.map((id) => ordered.find((each) => each.place.id === id)!).filter(Boolean)
+    : ordered;
+
+  /** Keeps `next` – the places not here now (`available: false`) after them, as they were. */
+  const save = (next: { id: string; shown: boolean }[]) =>
+    keep((current) => {
+      const here = new Set(next.map((each) => each.id));
+      const rest = arrange(
+        places.map((place) => ({ ...place, available: true })),
+        current,
+      )
+        .map((each) => ({ id: each.place.id, shown: each.shown }))
+        .filter((each) => !here.has(each.id));
+      return [...next, ...rest];
+    });
+  const current = () => arranged.map((each) => ({ id: each.place.id, shown: each.shown }));
+  const toggle = (id: string, shown: boolean) =>
+    save(current().map((each) => (each.id === id ? { ...each, shown } : each)));
+  const moved = (ids: string[], id: string, to: number) => {
+    const from = ids.indexOf(id);
+    if (from < 0 || to < 0 || to >= ids.length || from === to) return ids;
+    const next = [...ids];
+    next.splice(from, 1);
+    next.splice(to, 0, id);
+    return next;
+  };
+  const move = (id: string, to: number) => {
+    const ids = moved(
+      current().map((each) => each.id),
+      id,
+      to,
+    );
+    const shown = new Map(current().map((each) => [each.id, each.shown]));
+    save(ids.map((each) => ({ id: each, shown: shown.get(each) ?? true })));
+  };
+
+  if (editing && !folded) {
+    return (
+      <div
+        className={cn('flex flex-col gap-0.5', className)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            setEditing(false);
+          }
+        }}
+      >
+        <ul aria-label="Orte anpassen" className="flex flex-col gap-0.5">
+          {arranged.map(({ place, shown }, index) => (
+            <li
+              key={place.id}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                setDragging({ id: place.id, order: current().map((each) => each.id) });
+              }}
+              onDragOver={(event) => {
+                if (!dragging) return;
+                event.preventDefault();
+                if (dragging.id !== place.id)
+                  setDragging({ ...dragging, order: moved(dragging.order, dragging.id, index) });
+              }}
+              onDrop={(event) => event.preventDefault()}
+              onDragEnd={() => {
+                if (!dragging) return;
+                const shown = new Map(ordered.map((each) => [each.place.id, each.shown]));
+                save(dragging.order.map((id) => ({ id, shown: shown.get(id) ?? true })));
+                setDragging(null);
+              }}
+              className={cn(
+                'flex h-[34px] shrink-0 items-center gap-1 rounded-chip pr-2 text-sm',
+                dragging?.id === place.id ? 'bg-selected' : 'hover:bg-hover',
+              )}
+            >
+              <IconButton
+                icon="dragIndicator"
+                label={`${place.label} verschieben`}
+                title="Ziehen oder mit ↑ ↓ verschieben"
+                size="sm"
+                variant="subtle"
+                className="cursor-grab"
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                  event.preventDefault();
+                  move(place.id, index + (event.key === 'ArrowUp' ? -1 : 1));
+                }}
+              />
+              <Toggle
+                size="sm"
+                icon={place.icon}
+                label={place.label}
+                checked={shown}
+                onChange={(on) => toggle(place.id, on)}
+                className="min-w-0 flex-1"
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="mt-1 flex items-center justify-between gap-2 px-1">
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => keep(() => [])}
+            disabled={kept.length === 0}
+          >
+            Zurücksetzen
+          </Button>
+          <Button variant="soft" size="xs" onClick={() => setEditing(false)}>
+            Fertig
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div
+        className={cn('flex flex-col gap-0.5', className)}
+        onContextMenu={
+          folded
+            ? undefined
+            : (event) => {
+                event.preventDefault();
+                setMenuAt({ x: event.clientX, y: event.clientY });
+              }
+        }
+      >
+        {arranged
+          .filter((each) => each.shown)
+          .map((each) => (
+            <Fragment key={each.place.id}>{each.place.row}</Fragment>
+          ))}
+      </div>
+      {menuAt && (
+        <ContextMenu
+          label="Orte der Seitenleiste"
+          actions={[{ label: 'Anpassen …', icon: 'tune', onSelect: () => setEditing(true) }]}
+          at={menuAt}
+          onClose={() => setMenuAt(null)}
+        />
+      )}
+    </>
+  );
+}
