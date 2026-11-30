@@ -121,37 +121,12 @@ export class PageSync {
 
   /**
    * The editor typed in before its file was there (a place's empty Startseite, made from what stood
-   * then): what it holds now stays as it is, the caret too, and what the file does not say yet is
-   * sent as one's own change. Undo starts here, as on a page read in.
+   * then): it goes on as it is – nodes, caret, an open menu, undo – and what the file does not say
+   * yet is sent as one's own change (`PageCodec.adopt`).
    */
   adopt() {
-    // Read by a codec that knows nothing yet: every block written out as it stands – on the file's
-    // lines where they are (a text keeps one line: the first is changed, never taken out).
-    const file = linesOf(this.raw);
-    const lines = this.editor
-      .getEditorState()
-      .read(() => new PageCodec().$lines())
-      .map((line, index) => ({ ...line, id: file[index]?.id ?? line.id }));
-    const said = (each: readonly Line[]) =>
-      each
-        .map((line) => line.text)
-        .join('\n')
-        .trimEnd();
-    if (said(lines) === said(file)) {
-      this.load();
-      return;
-    }
-    this.editor.update(
-      () => {
-        const at = this.$caret();
-        this.codec.$read(lines);
-        // Shown as the file's, measured against what the file holds: the difference is sent.
-        this.codec.known = file;
-        if (at) this.$restore(at);
-      },
-      { discrete: true },
-    );
-    this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
+    this.codec.adopt(linesOf(this.raw));
+    this.changed();
   }
 
   /** Something was typed: sent once it rests. */
@@ -179,7 +154,14 @@ export class PageSync {
       if (this.stale) this.settle();
       return;
     }
-    const ops = stepsBetween(this.blocks(before), this.blocks(next));
+    // What goes out last: the server keeps a text's one line (taking out the last is dropped, the
+    // page read anew brought it back) – a line turned into another block, or a page begun before
+    // its file, puts the new one in first.
+    const steps = stepsBetween(this.blocks(before), this.blocks(next));
+    const ops = [
+      ...steps.filter((op) => op.type !== 'remove'),
+      ...steps.filter((op) => op.type === 'remove'),
+    ];
     if (ops.length === 0) return;
     this.raw = this.paragraphs(applySteps(this.raw, ops, this.formats).blocks);
     for (const operations of inRequests(ops)) {

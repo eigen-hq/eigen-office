@@ -144,6 +144,19 @@ export class PageCodec {
     this.known = [...lines];
   }
 
+  /**
+   * The editor's content, typed before its file was there, taken on as it stands (no node read
+   * anew – a menu open in it stays): measured against the file's `lines`, every block written
+   * anew at the next commit.
+   */
+  adopt(lines: readonly Line[]) {
+    this.front = null;
+    this.lead = [];
+    this.units = [];
+    this.entries = new Map();
+    this.known = [...lines];
+  }
+
   /** The editor's content as the file's lines (inside a read of the editor). */
   $lines(): Line[] {
     return this.$write().out;
