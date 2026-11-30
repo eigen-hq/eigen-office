@@ -152,7 +152,7 @@ export function ThemeChoice() {
       </Row>
       <TileRow
         title="Theme hell"
-        hint="Wenn es hell ist – eigene und nach beliebten Editor-Themes, in diesem Browser"
+        hint="Wenn es hell ist – eigene, Editor- und Retro-Themes, in diesem Browser"
       >
         <ThemeTiles
           label="Theme hell"
@@ -163,7 +163,7 @@ export function ThemeChoice() {
       </TileRow>
       <TileRow
         title="Theme dunkel"
-        hint="Wenn es dunkel ist – eigene und nach beliebten Editor-Themes, in diesem Browser"
+        hint="Wenn es dunkel ist – eigene, Editor- und Retro-Themes, in diesem Browser"
       >
         <ThemeTiles
           label="Theme dunkel"

@@ -9,11 +9,15 @@
       standard: '#000000',
       mitternacht: '#0a0f1c',
       gruvbox: '#282828',
+      'windows-98': '#004040',
+      vaporwave: '#1a0f2e',
     },
     light: {
       standard: '#f4f4f5',
       sand: '#f3efe7',
       nord: '#e5e9f0',
+      'windows-98': '#c0c0c0',
+      vaporwave: '#fbe4f2',
     },
   };
   var read = function (key) {

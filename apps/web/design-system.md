@@ -6,11 +6,13 @@ pattern is not in here, it is either added here first or it is a documented exce
 
 Slider is dark by default: the slides are the only bright surface on screen. Everything else is
 black canvas, frosted glass and white at fixed opacities. A light theme (`:root[data-theme='light']`)
-turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers three
+turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers five
 themes: „Standard“, one of Slider's own tints (`data-palette`: dark Mitternacht, light Sand) that
 only tints the surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the
-ladders stay – and one after a well-liked editor scheme (dark Gruvbox, light Nord) that also tints
-the text ladder (`fg*`, `primary*`, `dot`). Each is four colours in `THEMES` (`lib/palette.ts`).
+ladders stay –, one after a well-liked editor scheme (dark Gruvbox, light Nord) that also tints
+the text ladder (`fg*`, `primary*`, `dot`), and two playful ones in both: Vaporwave (tints and a
+neon `primary`) and Windows 98, the one theme that also sets the radii to 0, opaque glass and a 3D
+edge (`--bevel`) on every glass surface. Each is listed in `THEMES` (`lib/palette.ts`).
 A background picture (`data-backdrop`) lies blurred behind everything; the pages' `ground` turns
 see-through over it. All of it per browser, in `lib/theme.ts` and `public/theme-init.js`.
 

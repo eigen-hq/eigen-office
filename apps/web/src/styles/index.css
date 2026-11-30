@@ -2623,6 +2623,102 @@
   --color-on-primary: #eceff4;
   --color-dot: rgb(46 52 64 / 0.12);
 }
+/*
+ * Playful themes, light and dark alike. „Windows 98“: square corners, opaque grey faces with the
+ * raised 3D edge (`--bevel`, on every glass surface), navy title-bar blue as primary and a teal
+ * dot grid; dark is the teal desktop at night with dark grey faces. „Vaporwave“: pastel pink and
+ * lilac by day, deep purple by night, neon pink as primary and a cyan grid.
+ */
+:root[data-palette='windows-98'] {
+  --radius-panel: 0px;
+  --radius-control: 0px;
+  --radius-control-sm: 0px;
+  --radius-chip: 0px;
+  --radius-badge: 0px;
+  --radius-thumb: 0px;
+  --radius-mark: 0px;
+  --shadow-float: none;
+}
+:root[data-theme='light'][data-palette='windows-98'] {
+  --color-canvas: #c0c0c0;
+  --color-glass: #c0c0c0;
+  --color-glass-hover: #d0d0d0;
+  --color-glass-solid: #c0c0c0;
+  --color-placeholder: #b0b0b0;
+  --color-surface-raised: #a0a0a0;
+  --color-glass-panel: #c0c0c0;
+  --color-glass-control: #c0c0c0;
+  --color-glass-elevated: #c0c0c0;
+  --color-hover: rgb(0 0 128 / 0.12);
+  --color-focus: #000080;
+  --color-primary: #000080;
+  --color-primary-hover: #1084d0;
+  --color-on-primary: #ffffff;
+  --color-dot: rgb(0 128 128 / 0.35);
+  --bevel:
+    inset -1px -1px #0a0a0a, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+:root[data-theme='dark'][data-palette='windows-98'] {
+  --color-canvas: #004040;
+  --color-glass: #404040;
+  --color-glass-hover: #4c4c4c;
+  --color-glass-solid: #404040;
+  --color-placeholder: #353535;
+  --color-surface-raised: #555555;
+  --color-glass-panel: #404040;
+  --color-glass-control: #404040;
+  --color-glass-elevated: #404040;
+  --color-primary: #1084d0;
+  --color-primary-hover: #3a9be0;
+  --color-on-primary: #ffffff;
+  --color-dot: rgb(64 192 192 / 0.28);
+  --bevel:
+    inset -1px -1px #000000, inset 1px 1px #7a7a7a, inset -2px -2px #262626, inset 2px 2px #5c5c5c;
+}
+:root[data-palette='windows-98'] :is(.glass, .glass-panel, .glass-control, .glass-elevated),
+:root[data-palette='windows-98'] .glass-floating::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--bevel);
+}
+:root[data-theme='light'][data-palette='vaporwave'] {
+  --color-canvas: #fbe4f2;
+  --color-glass: rgb(255 246 252 / 0.6);
+  --color-glass-hover: rgb(255 246 252 / 0.82);
+  --color-glass-solid: #fff6fc;
+  --color-placeholder: #f3d6e8;
+  --color-surface-raised: #ebc6dd;
+  --color-glass-panel: rgb(255 246 252 / 0.62);
+  --color-glass-control: rgb(255 246 252 / 0.55);
+  --color-glass-elevated: rgb(255 246 252 / 0.7);
+  --color-fg: rgb(74 36 112 / 0.9);
+  --color-fg-muted: rgb(74 36 112 / 0.66);
+  --color-fg-subtle: rgb(74 36 112 / 0.5);
+  --color-fg-faint: rgb(74 36 112 / 0.3);
+  --color-primary: #c0168a;
+  --color-primary-hover: #a01072;
+  --color-on-primary: #ffffff;
+  --color-dot: rgb(0 170 200 / 0.3);
+}
+:root[data-theme='dark'][data-palette='vaporwave'] {
+  --color-canvas: #1a0f2e;
+  --color-glass: rgb(58 35 102 / 0.45);
+  --color-glass-hover: rgb(84 58 132 / 0.5);
+  --color-glass-solid: #241640;
+  --color-placeholder: #281848;
+  --color-surface-raised: #3a2366;
+  --color-glass-panel: rgb(36 22 64 / 0.6);
+  --color-glass-control: rgb(58 35 102 / 0.3);
+  --color-glass-elevated: rgb(36 22 64 / 0.72);
+  --color-fg: rgb(243 230 255 / 0.9);
+  --color-fg-muted: rgb(243 230 255 / 0.7);
+  --color-fg-subtle: rgb(243 230 255 / 0.5);
+  --color-fg-faint: rgb(243 230 255 / 0.3);
+  --color-primary: #ff71ce;
+  --color-primary-hover: #ff9bdc;
+  --color-on-primary: #1a0f2e;
+  --color-dot: rgb(1 205 254 / 0.24);
+}
 /* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
 :root[data-palette] .skeleton {
   background-image: linear-gradient(
