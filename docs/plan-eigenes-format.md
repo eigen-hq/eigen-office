@@ -31,15 +31,15 @@ Zwei Korrekturen zu dem, was im Gespräch vorher gesagt wurde:
 
 ## Entscheidungen, die du treffen musst
 
-| # | Frage | Empfehlung |
-|---|-------|------------|
-| E1 | **Material**: Die Material-Seite (Board) ist weg, aber Material lebt noch: Büroklammer auf Folie 1, „Material“ im ⋯-Menü und in ⌘K, MCP `add_file`/`add_note`, „material always used“ bei der Erstellung, Writer teilt die Boards. Behalten oder löschen? | **Behalten.** Nur das Textlesen über LibreOffice (Word/ODT/PPT → PDF → Text) wird ersetzt: ODT/ODP direkt aus dem XML lesen. Löschen wäre eine eigene Entscheidung. |
-| E2 | **Microsoft-Formate**: Was wegfällt, wenn sie rausfliegen: PPTX-Upload in Slider (auch Nextcloud-Sync von PPTX), Word-Import in Writer, Word/Excel-Vorschau in Cloud und Sender, die 2 bestehenden PPTX-Decks (lokale DB-Kopie) werden reine Bild-Decks, 8 e2e-Specs laufen auf `slider-demo.pptx` (Fixture tauschen), `packages/pptx` (auch SVG-Vorschau beim Import, Folien-Abgleich, Kommentar-Import). | **Ganz am Ende entfernen** (Phase 7), nicht vorher. Bestehende PPTX-Decks einfrieren (gespeicherte Bilder bleiben, Prüfen geht, Bearbeiten ging schon vorher nicht). |
-| E3 | **Datei in Cloud**: Was liegt als Präsentation/Dokument in Cloud? | **Eine eigenständige `.html`-Datei mit eingebettetem Modell** (`cloud_nodes.app = 'slider'` bzw. `'writer'`, wie heute Pages). Öffnet in jedem Browser, lädt sich byte-genau herunter, Slider liest beim Öffnen nur das eingebettete JSON. ODP/ODT/PDF als Download. |
-| E4 | **Gemeinsames Bearbeiten**: Bleiben die heutigen Operationen (`SlideOperation`, `WriterOperation`, Server vergibt die Reihenfolge) oder wird alles Yjs wie bei Pages? | **Operationen behalten**, nur auf JSON statt XML angewandt. Yjs überall ist eine eigene spätere Entscheidung – es würde diesen Umbau verdoppeln. |
-| E5 | **Writer**: Wie weit und wann? | **Zwei Stufen.** W1 (früh, billig): LibreOffice raus aus Writer (Vorschaubilder, Suchtext, „Als PDF ablegen“). W2 (nach Slider): Modell als Wahrheit, ODT nur Import/Export. |
-| E6 | **Was beim Import nicht darstellbar ist** (Diagramme/Charts, OLE-Objekte, Fontwork): | **Ersatzbild aus der Datei zeigen** (von LibreOffice geschriebene ODP/ODT tragen für Objekte meist ein Ersatzbild in `ObjectReplacements/`; fehlt es, ein Platzhalter), das Original unverändert mitführen und beim ODF-Export zurückschreiben. Nicht bearbeitbar, „an die KI geben“ geht. |
-| E7 | **Browser**: Welche gelten als „gleich“? | **Chrome/Edge sind Referenz.** Safari und Firefox: Ziel gleiche Zeilenumbrüche; ob das hält, misst Phase 0 (Gate). |
+| #   | Frage                                                                                                                                                                                                                                                                                                                                                                                                      | Empfehlung                                                                                                                                                                                                                                                                                 |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E1  | **Material**: Die Material-Seite (Board) ist weg, aber Material lebt noch: Büroklammer auf Folie 1, „Material“ im ⋯-Menü und in ⌘K, MCP `add_file`/`add_note`, „material always used“ bei der Erstellung, Writer teilt die Boards. Behalten oder löschen?                                                                                                                                                  | **Behalten.** Nur das Textlesen über LibreOffice (Word/ODT/PPT → PDF → Text) wird ersetzt: ODT/ODP direkt aus dem XML lesen. Löschen wäre eine eigene Entscheidung.                                                                                                                        |
+| E2  | **Microsoft-Formate**: Was wegfällt, wenn sie rausfliegen: PPTX-Upload in Slider (auch Nextcloud-Sync von PPTX), Word-Import in Writer, Word/Excel-Vorschau in Cloud und Sender, die 2 bestehenden PPTX-Decks (lokale DB-Kopie) werden reine Bild-Decks, 8 e2e-Specs laufen auf `slider-demo.pptx` (Fixture tauschen), `packages/pptx` (auch SVG-Vorschau beim Import, Folien-Abgleich, Kommentar-Import). | **Ganz am Ende entfernen** (Phase 7), nicht vorher. Bestehende PPTX-Decks einfrieren (gespeicherte Bilder bleiben, Prüfen geht, Bearbeiten ging schon vorher nicht).                                                                                                                       |
+| E3  | **Datei in Cloud**: Was liegt als Präsentation/Dokument in Cloud?                                                                                                                                                                                                                                                                                                                                          | **Eine eigenständige `.html`-Datei mit eingebettetem Modell** (`cloud_nodes.app = 'slider'` bzw. `'writer'`, wie heute Pages). Öffnet in jedem Browser, lädt sich byte-genau herunter, Slider liest beim Öffnen nur das eingebettete JSON. ODP/ODT/PDF als Download.                       |
+| E4  | **Gemeinsames Bearbeiten**: Bleiben die heutigen Operationen (`SlideOperation`, `WriterOperation`, Server vergibt die Reihenfolge) oder wird alles Yjs wie bei Pages?                                                                                                                                                                                                                                      | **Operationen behalten**, nur auf JSON statt XML angewandt. Yjs überall ist eine eigene spätere Entscheidung – es würde diesen Umbau verdoppeln.                                                                                                                                           |
+| E5  | **Writer**: Wie weit und wann?                                                                                                                                                                                                                                                                                                                                                                             | **Zwei Stufen.** W1 (früh, billig): LibreOffice raus aus Writer (Vorschaubilder, Suchtext, „Als PDF ablegen“). W2 (nach Slider): Modell als Wahrheit, ODT nur Import/Export.                                                                                                               |
+| E6  | **Was beim Import nicht darstellbar ist** (Diagramme/Charts, OLE-Objekte, Fontwork):                                                                                                                                                                                                                                                                                                                       | **Ersatzbild aus der Datei zeigen** (von LibreOffice geschriebene ODP/ODT tragen für Objekte meist ein Ersatzbild in `ObjectReplacements/`; fehlt es, ein Platzhalter), das Original unverändert mitführen und beim ODF-Export zurückschreiben. Nicht bearbeitbar, „an die KI geben“ geht. |
+| E7  | **Browser**: Welche gelten als „gleich“?                                                                                                                                                                                                                                                                                                                                                                   | **Chrome/Edge sind Referenz.** Safari und Firefox: Ziel gleiche Zeilenumbrüche; ob das hält, misst Phase 0 (Gate).                                                                                                                                                                         |
 
 ## Wo wir heute stehen
 
@@ -127,8 +127,8 @@ Ziel: die echte Größe des Umbaus kennen, bevor jemand baut.
 1. **Korpus festlegen**: alle 73 Vorlagen (auch Master/Layouts), alle ODP-Decks der lokalen DB (frische
    Kopie), `--sample`, die ODP-Fixtures in `packages/odp/test`, 10–20 öffentliche ODP-Präsentationen
    (LibreOffice-Beispiele, verschiedene Ersteller), ODT-Fixtures plus 10 echte ODT.
-2. **Zählskript** (`apps/web/scripts/census.ts`, außerhalb der Suite): je Element *wer zeichnet* und
-   *warum nicht der Browser* (Grund aus `explainLive().why` und den Ablehnungsgründen in `paintOf`;
+2. **Zählskript** (`apps/web/scripts/census.ts`, außerhalb der Suite): je Element _wer zeichnet_ und
+   _warum nicht der Browser_ (Grund aus `explainLive().why` und den Ablehnungsgründen in `paintOf`;
    dafür gibt `paintOf` künftig einen Grund zurück statt `undefined`). Ausgabe: Tabelle Grund → Anzahl
    → Decks. Diese Zahl ist die Arbeitsliste für Phase 3.
 3. **Goldbilder einfrieren**: LibreOffice zeichnet den Korpus einmal (3840 px), abgelegt außerhalb des
@@ -139,6 +139,7 @@ Ziel: die echte Größe des Umbaus kennen, bevor jemand baut.
 5. **Entscheidungen E1–E7** von dir.
 
 Gate:
+
 - Zählung liegt vor, mit Grund für jedes nicht vom Browser gezeichnete Element.
 - WebKit und Firefox: **≥ 99 % der Absätze gleich umbrochen** wie Chrome, sonst Zielbild für diese
   Browser neu besprechen (z. B. Umbrüche vom Modell vorgeben statt den Browser umbrechen lassen).
@@ -160,6 +161,7 @@ den Rest nicht schlechter als heute.
   jetzt auch für Prüfen.
 
 Gate:
+
 - **Bearbeiten = Prüfen pixelgleich** (Screenshot derselben Folie in beiden Modi, echter Chrome,
   ≤ 0,05 % Abweichung) über den ganzen Korpus – neuer Teil von `e2e:live`.
 - `live-parity --sample` und `--compose` wie heute (≤ 1,5 % je Folie, ≤ 2 % je Element) gegen die
@@ -184,6 +186,7 @@ Elemente, die der Renderer noch nicht kann.
   verschwindet für solche Folien.
 
 Gate:
+
 - **Server-Bild = Client-DOM**: dieselbe Folie im Server-Chrome und im Playwright-Client mit
   derselben Chromium-Version ≤ 0,1 %; gegen echten Chrome ≤ 0,5 % (dokumentiert, nicht blockierend).
 - Durchsatz: eine geänderte Folie ≤ 0,15 s bis zum Bild (heute 0,05–0,1 s mit dem Pool), 30 Folien PDF
@@ -229,6 +232,7 @@ Für jeden Punkt: Folie im `--sample`-Deck ergänzen, Gate gegen Goldbild. Was d
 kann, muss nicht bearbeitbar sein – „Hand editing = text + box; anything complex goes to the AI“ bleibt.
 
 Gate:
+
 - Zählung über den Korpus: **0 Elemente** ohne Browser (außer E6-Ersatzbildern, die zählen als
   Browser).
 - Je Element ≤ 2 %, je Folie ≤ 1,5 % gegen die Goldbilder; Ausnahmen einzeln mit Ausschnitt-Bild
@@ -263,6 +267,7 @@ Import gelesen und beim Export geschrieben.
   `e2e` auf.
 
 Gate:
+
 - **Rundreise**: ODP → Modell → ODP → Modell ist gleich (Test über den Korpus, CI).
 - **Export in echtem LibreOffice**: unser ODP-Export, in LibreOffice gezeichnet, gegen das Goldbild
   des Originals ≤ 1,5 % je Folie (Dev/CI-Skript `scripts/odf-roundtrip.ts`, braucht LibreOffice –
@@ -284,6 +289,7 @@ Gate:
 - **Workspace-Master**: Import ODP → Modell (`workspace-masters.ts`), Vorschauen vom Renderer.
 
 Gate:
+
 - api `ai-proposals.test.ts`, `voice.test.ts`, `deck-creation.test.ts`, `workspace-masters` grün.
 - **KI-Auswertung**: 30 feste Aufträge (neue Folie, Tabelle ändern, Layout umbauen, Diagramm, Text
   kürzen …) vor und nach der Umstellung, mit echtem Modell: Erfolgsquote nicht schlechter, jede
@@ -293,6 +299,7 @@ Gate:
 ### Phase 6 – Writer (W1: S, W2: L)
 
 **W1 – LibreOffice raus aus Writer** (kann nach Phase 2 parallel laufen):
+
 - Vorschaubild und Seitenansicht in Cloud: Server-Chrome rendert die Lese-Ansicht des Writer-Editors
   (gleicher Seitenumbruch `paginate.ts`).
 - Suchtext und `read_file`: direkt aus dem Modell (`OdtDocument.blocks()`), kein PDF-Umweg.
@@ -300,6 +307,7 @@ Gate:
 - Word-Import nach E2.
 
 **W2 – Modell als Wahrheit** (nach Phase 4, gleiches Muster):
+
 - Gespeichert wird `writer.ts`-JSON (Operationen + Schnappschüsse), Cloud-Datei nach E3.
 - ODT-Import nach Modell; was Writer nicht kennt (Rahmen, Felder, Fußnoten, Abschnitte,
   Verzeichnisse, Änderungsverfolgung) wird ein **fremder Block** mit Original-XML: im Editor gezeigt
@@ -307,6 +315,7 @@ Gate:
 - `odt` in die CI aufnehmen (`ci.yml`).
 
 Gate:
+
 - W1: Vorschaubild/Seitenansicht angesehen gegen das alte LibreOffice-Bild; Suchtext gleich; api
   `documents.test.ts`, `cloud.test.ts` grün.
 - W2: ODT-Rundreise über den Korpus (Modell gleich, fremde Blöcke byte-genau); unser ODT-Export in
@@ -332,6 +341,7 @@ Gate:
 - **Sender-Anhänge**: ODP/ODT-Vorschau über Import + Server-Chrome, andere Formate ein Symbol.
 
 Gate:
+
 - `grep -ri "soffice\|libreoffice"` in `apps/`, `packages/`, `desktop/`, `Dockerfile` findet nur die
   Messlatten-Skripte.
 - Docker-Image baut und startet ohne LibreOffice, Image-Smoke grün auf amd64/arm64.
@@ -340,21 +350,21 @@ Gate:
 
 ## Auswirkungen auf die anderen Tools
 
-| Tool | Was sich ändert | Phase |
-|------|-----------------|-------|
-| **Slider** | Prüfen/Leiste/Präsentation/Exporte/KI-Sicht aus unserem Renderer; Modell als Wahrheit; Editor ohne LibreOffice | 1–5 |
-| **Writer** | Vorschau/Suchtext/PDF ohne LibreOffice; neuer PDF-Export; Modell als Wahrheit, ODT Import/Export; Word-Import nach E2 | 6 |
-| **Pages** (Markdown) | Bleibt. Nur: `.md` bekommt kein LibreOffice-Vorschau-PDF mehr (steht heute in `DOCUMENT_IMPORT_FILTERS`), Vorschau aus dem Markdown | 7 |
-| **Cloud** | Vorschaubilder/Seitenansicht für Präsentationen und Dokumente vom Server-Chrome; „Als PDF ablegen“ über Server-Chrome; Word/Excel/PowerPoint ohne Vorschau (Symbol) nach E2; Präsentation/Dokument als `.html`-Datei nach E3 | 2, 6, 7 |
-| **Sender** | Anhangsvorschau: ODF über Import + Server-Chrome, Microsoft-Formate ohne Vorschau; Anhangstext (`mail-attachment-text.ts`) unverändert | 7 |
-| **Reader** (PDF) | Unverändert (pdf.js, kein LibreOffice) | – |
-| **Material** | Nach E1; Textlesen ohne LibreOffice | 7 |
-| **KI-Apps (MCP)** | `view_slide`/`download_presentation` aus dem Renderer (neu auch HTML-Download); `read_document` aus dem Modell; `edit_slides` unverändert für den Aufrufer | 2, 5, 6 |
-| **Agenten** | `write_file` schreibt Tabellen heute als xlsx/ods (SheetJS) – xlsx nach E2; `read_file` von ODT aus dem Modell | 6, 7 |
-| **Diagramme, Kalender, Calls, Aufgaben** | Nicht betroffen | – |
-| **Desktop-App** | Kein LibreOffice-Download/-Bundle mehr, Chromium für den Server-Renderer (Playwright-Chromium oder Electron selbst) | 7 |
-| **Self-Hosting/Docker** | Ohne LibreOffice (~500 MB kleiner), mit Chromium (~150 MB); neue Env `RENDER_WORKERS` | 2, 7 |
-| **CI** | Image-Smoke ohne LibreOffice; e2e öffnet den Editor; `odt` in der Suite; Messlatten-Skripte (Goldbilder, ODF-Rundreise) als eigener, manueller Job mit LibreOffice | 4, 6, 7 |
+| Tool                                     | Was sich ändert                                                                                                                                                                                                              | Phase   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Slider**                               | Prüfen/Leiste/Präsentation/Exporte/KI-Sicht aus unserem Renderer; Modell als Wahrheit; Editor ohne LibreOffice                                                                                                               | 1–5     |
+| **Writer**                               | Vorschau/Suchtext/PDF ohne LibreOffice; neuer PDF-Export; Modell als Wahrheit, ODT Import/Export; Word-Import nach E2                                                                                                        | 6       |
+| **Pages** (Markdown)                     | Bleibt. Nur: `.md` bekommt kein LibreOffice-Vorschau-PDF mehr (steht heute in `DOCUMENT_IMPORT_FILTERS`), Vorschau aus dem Markdown                                                                                          | 7       |
+| **Cloud**                                | Vorschaubilder/Seitenansicht für Präsentationen und Dokumente vom Server-Chrome; „Als PDF ablegen“ über Server-Chrome; Word/Excel/PowerPoint ohne Vorschau (Symbol) nach E2; Präsentation/Dokument als `.html`-Datei nach E3 | 2, 6, 7 |
+| **Sender**                               | Anhangsvorschau: ODF über Import + Server-Chrome, Microsoft-Formate ohne Vorschau; Anhangstext (`mail-attachment-text.ts`) unverändert                                                                                       | 7       |
+| **Reader** (PDF)                         | Unverändert (pdf.js, kein LibreOffice)                                                                                                                                                                                       | –       |
+| **Material**                             | Nach E1; Textlesen ohne LibreOffice                                                                                                                                                                                          | 7       |
+| **KI-Apps (MCP)**                        | `view_slide`/`download_presentation` aus dem Renderer (neu auch HTML-Download); `read_document` aus dem Modell; `edit_slides` unverändert für den Aufrufer                                                                   | 2, 5, 6 |
+| **Agenten**                              | `write_file` schreibt Tabellen heute als xlsx/ods (SheetJS) – xlsx nach E2; `read_file` von ODT aus dem Modell                                                                                                               | 6, 7    |
+| **Diagramme, Kalender, Calls, Aufgaben** | Nicht betroffen                                                                                                                                                                                                              | –       |
+| **Desktop-App**                          | Kein LibreOffice-Download/-Bundle mehr, Chromium für den Server-Renderer (Playwright-Chromium oder Electron selbst)                                                                                                          | 7       |
+| **Self-Hosting/Docker**                  | Ohne LibreOffice (~500 MB kleiner), mit Chromium (~150 MB); neue Env `RENDER_WORKERS`                                                                                                                                        | 2, 7    |
+| **CI**                                   | Image-Smoke ohne LibreOffice; e2e öffnet den Editor; `odt` in der Suite; Messlatten-Skripte (Goldbilder, ODF-Rundreise) als eigener, manueller Job mit LibreOffice                                                           | 4, 6, 7 |
 
 ## Validierung im Überblick
 
