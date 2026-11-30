@@ -29,6 +29,7 @@ import {
   PopoverPanel,
   TextField,
   useDebounced,
+  useDismiss,
   useFocusLoop,
 } from '@/ui';
 import { useSender } from '../hooks/useSender';
@@ -111,17 +112,9 @@ export function HeaderSearch({
     setOpen(false);
     setOver(false);
   };
-  // A press elsewhere closes it. Not `useDismiss`: its Esc, taken anywhere on the page, would keep
-  // a dialog opened over the hits (⌘K's panel) from closing – the search's Esc is its own (below).
-  const away = useEffectEvent((event: PointerEvent) => {
-    if (!root.current?.contains(event.target as Node)) leave();
-  });
-  const active = shown || covering;
-  useEffect(() => {
-    if (!active) return;
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [active]);
+  // A press elsewhere closes it; its Esc is its own (below) – taken anywhere on the page, it would
+  // keep a dialog opened over the hits (⌘K's panel) from closing.
+  useDismiss({ open: shown || covering, onDismiss: leave, refs: [root], escape: false });
   useFocusLoop(root, shown);
   // Laid over the row, it takes the typing.
   useEffect(() => {

@@ -8,18 +8,21 @@ export type DismissRef = RefObject<HTMLElement | null> | null | undefined;
  * Escape also hands focus back to `returnFocusTo`, so keyboard users don't get lost.
  *
  * Pass every element that counts as inside – the wrapper with the trigger and, for a panel
- * portalled out of it, the panel itself. Optional refs may be `null`/`undefined`.
+ * portalled out of it, the panel itself. Optional refs may be `null`/`undefined`. `escape: false`
+ * leaves Escape to the element itself (a field that empties first, then lets go).
  */
 export function useDismiss({
   open,
   onDismiss,
   refs,
   returnFocusTo,
+  escape = true,
 }: {
   open: boolean;
   onDismiss: () => void;
   refs: readonly DismissRef[];
   returnFocusTo?: RefObject<HTMLElement | null>;
+  escape?: boolean;
 }) {
   const handlePointerDown = useEffectEvent((event: PointerEvent) => {
     const target = event.target as Node;
@@ -39,10 +42,10 @@ export function useDismiss({
   useEffect(() => {
     if (!open) return;
     document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    if (escape) document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open]);
+  }, [open, escape]);
 }
