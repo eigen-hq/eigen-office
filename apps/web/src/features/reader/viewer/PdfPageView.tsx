@@ -19,6 +19,7 @@ import {
   type PageSize,
   type PDFDocumentProxy,
 } from '../lib/pdf';
+import { Select } from '@/ui';
 import { useMarks, useReader } from './session';
 
 /** What a click on the page does: the tools of the bar. */
@@ -369,16 +370,20 @@ function Field({
   if (widget.type === 'choice') {
     const current = typeof value === 'string' ? value : '';
     return (
-      <select {...common} value={current} onChange={(event) => set(event.target.value)}>
-        {!widget.options?.some((option) => option.value === current) && (
-          <option value={current}>{current}</option>
-        )}
-        {widget.options?.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        bare
+        {...common}
+        className={undefined}
+        triggerClassName={`${common.className} text-left`}
+        value={current}
+        options={[
+          ...(widget.options?.some((option) => option.value === current)
+            ? []
+            : [{ value: current, label: current }]),
+          ...(widget.options ?? []),
+        ]}
+        onChange={set}
+      />
     );
   }
   const textValue = typeof value === 'string' ? value : '';

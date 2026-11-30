@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck, SavedShowRun } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
 import { useShowRuns, SummaryLine, SummaryRows } from '@/features/viewer';
-import { Dialog } from '@/ui';
+import { Dialog, Select } from '@/ui';
 import type { DeckPanelSlot } from '../lib/deck-panel';
 import { DeckPanelFrame } from './DeckPanelFrame';
 import { StoragePanel } from './DeckStorageDialog';
@@ -26,25 +26,21 @@ export function DeckRunDialog({
 }) {
   const runs = useShowRuns(deck.id);
   const [picked, setPicked] = useState<string | null>(null);
+  const runLabel = useId();
   const selected = runs.find((each) => each.id === picked) ?? runs[0] ?? run;
   const skipped = selected.rows.filter((row) => row.skipped).length;
   const content = (
     <div className="flex flex-col gap-3">
       {runs.length > 1 && (
-        <label className="text-sm text-fg-muted">
-          Durchgang
-          <select
-            className="ml-2 rounded-control bg-surface-2 p-2 text-fg"
-            value={runs.find((each) => each.id === picked)?.id ?? runs[0]?.id}
-            onChange={(event) => setPicked(event.target.value)}
-          >
-            {runs.map((each) => (
-              <option key={each.id} value={each.id}>
-                {formatDateTime(each.at)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-sm text-fg-muted">
+          <span id={runLabel}>Durchgang</span>
+          <Select
+            aria-labelledby={runLabel}
+            value={runs.find((each) => each.id === picked)?.id ?? runs[0]?.id ?? ''}
+            options={runs.map((each) => ({ value: each.id, label: formatDateTime(each.at) }))}
+            onChange={setPicked}
+          />
+        </div>
       )}
       {selected.recordingUrl && (
         <video

@@ -225,6 +225,12 @@ const FLOATING_MIN_PX = 160;
 export interface FloatingPanelProps extends Omit<PopoverPanelProps, 'position'> {
   /** What it opens at – the field or button it belongs to. */
   anchor: RefObject<HTMLElement | null>;
+  /**
+   * Portalled here instead of `<body>`: the open modal `<dialog>` the anchor sits in – outside it
+   * the page is inert. Raised into the top layer there, so the dialog's glass and scroll don't
+   * cut it.
+   */
+  container?: Element | null;
 }
 
 /**
@@ -238,16 +244,20 @@ export function FloatingPanel({
   side = 'bottom',
   align = 'start',
   offset = 'md',
+  container,
   className,
   ref,
   ...props
 }: FloatingPanelProps) {
   const panelRef = useRef<HTMLElement | null>(null);
   const gap = offset === 'sm' ? 4 : 8;
+  const raised = !!container;
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const at = anchor.current;
     if (!panel || !at) return;
+    // Browsers without popovers (and the tests' DOM) keep it on its z layer.
+    if (raised && panel.showPopover && !panel.matches(':popover-open')) panel.showPopover();
     const place = () => placeFixed(panel, at, side, align, gap);
     place();
     // As it changes inside (pick, record, edit) and the anchor grows with text and files.
@@ -262,9 +272,10 @@ export function FloatingPanel({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [anchor, side, align, gap]);
+  }, [anchor, side, align, gap, raised]);
   return createPortal(
     <PopoverPanel
+      popover={raised ? 'manual' : undefined}
       {...props}
       ref={(panel: HTMLElement | null) => {
         panelRef.current = panel;
@@ -277,8 +288,13 @@ export function FloatingPanel({
       // Unseen until placed, so it never flashes at the top left corner – transparent, not
       // `visibility: hidden`: what is inside may take the focus before it is placed.
       style={{ opacity: 0, pointerEvents: 'none', ...props.style }}
-      className={cn('fixed top-0 left-0', className)}
+      className={cn(
+        'fixed top-0 left-0',
+        // Not the top layer's own look (centred, bordered, opaque).
+        raised && 'right-auto bottom-auto m-0 border-0 text-fg',
+        className,
+      )}
     />,
-    document.fullscreenElement ?? document.body,
+    container ?? document.fullscreenElement ?? document.body,
   );
 }

@@ -25,6 +25,7 @@ import {
   IconButton,
   NumberField,
   ScrubHandle,
+  Select,
   useScrub,
   type IconName,
   type MenuAction,
@@ -436,8 +437,8 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
 }
 
 /**
- * A small field showing what is set, the system's list of the choices under it: compact where a
- * whole select would not fit the row.
+ * A small field showing what is set, our list of the choices under it: compact where a whole
+ * select would not fit the row.
  */
 export function PickField({
   label,
@@ -453,26 +454,22 @@ export function PickField({
   onChange: (value: string) => void;
 }) {
   return (
-    <span
+    <Select
+      bare
+      aria-label={label}
       title={label}
-      className="field-well focus-field relative flex h-8 shrink-0 items-center gap-1 rounded-control-sm pr-0.5 pl-1.5 text-xs tabular-nums"
-    >
-      {shown}
-      <Icon name="expandMore" size={14} className="text-fg-subtle" />
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 cursor-pointer opacity-0"
-      >
-        {value === '' && <option value="" disabled hidden />}
-        {options.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-    </span>
+      value={value}
+      options={options}
+      onChange={onChange}
+      className="flex shrink-0"
+      triggerClassName="field-well focus-field flex h-8 items-center gap-1 rounded-control-sm pr-0.5 pl-1.5 text-xs tabular-nums"
+      shown={
+        <>
+          {shown}
+          <Icon name="expandMore" size={14} className="text-fg-subtle" />
+        </>
+      }
+    />
   );
 }
 
