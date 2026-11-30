@@ -198,8 +198,10 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   prompt; while the deck is its blank start Folie 1 is the prompt (description kept per deck, takes live speech
   with a strict `claim`; 8 kinds; Stil = templates; 5–30 pages; material always used); „Erstellen“
   closes at once, outline shows, each slide its own AI step, Abbrechen keeps what is built; „Leer
-  anfangen“ closes for good. Where: `services/deck-creation/`, `CreatePrompt`, `creation-draft.ts`,
-  `useHeardWords`, `CreationProgress`, `Timeline`. Check: api `deck-creation.test.ts`,
+  anfangen“ closes for good. No popup: the slide being written lies on the track in the AI's light
+  (`SlideInTheMaking`), outline, step and Abbrechen at the top of the AI's panel (`DeckAiWork`).
+  Where: `services/deck-creation/`, `CreatePrompt`, `creation-draft.ts`, `useHeardWords`,
+  `CreationProgress`, `ai-at-work.ts`, `Timeline`. Check: api `deck-creation.test.ts`,
   `creation-draft.test.ts`.
 - **A deck opens at once** – a blank „Neue Präsentation“ is ready in its own request (the blank
   slide drawn once at start-up, `BlankDecks`); an upload opens on its SVG previews – a file Cloud

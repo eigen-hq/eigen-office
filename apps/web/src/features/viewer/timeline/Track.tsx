@@ -11,6 +11,8 @@ import { useEditing } from '../editing/editing-context';
 import { SlideFrame } from '../stage/SlideFrame';
 import { useDeckCreation } from '@/lib/api';
 import { CreatePrompt } from '../creation/CreatePrompt';
+import { useAiAtWork } from '../creation/ai-at-work';
+import { SlideAiLight, SlideInTheMaking } from '../creation/AiSlideLight';
 import { useRevisionData } from '../state/revision-data';
 import { useViewerData } from '../state/viewer-data';
 import { isBoxModeActive, useHoveredThreadId, useViewerState } from '../state/viewer-state';
@@ -67,6 +69,8 @@ export function Track({ layout, window, snap, stack, swipe }: TrackProps) {
   // The prompt on Folie 1 of a new deck: for who edits it, on its one blank slide.
   const creation = useDeckCreation(deck.id, !deck.template).data;
   const prompt = !!creation?.prompt && editing.available && slides.length === 1 && !editing.active;
+  // The AI at work: its light round each slide it edits, and the slide it is writing.
+  const work = useAiAtWork();
   const boxes = isBoxModeActive({ boxMode, boxModeFlipped });
   const { badges, deletedSlides, deletedThreads, revisionNumber } = useRevisionData();
   const { marksBySlide } = useCommentThreads();
@@ -136,6 +140,19 @@ export function Track({ layout, window, snap, stack, swipe }: TrackProps) {
           w={first.w}
           h={height}
           templateId={creation?.templateId ?? null}
+        />,
+      );
+    // Its first slide in the making lies on the blank start, which goes once that slide is done.
+    const blankStart = work.creation?.built === 0 && slides.length === 1 && range.first === 0;
+    const making = layout.making ?? (blankStart ? first : undefined);
+    if (level === 0 && work.creation && making)
+      items.push(
+        <SlideInTheMaking
+          key="slide-in-the-making"
+          creation={work.creation}
+          x={making.x}
+          w={making.w}
+          h={height}
         />,
       );
     for (let index = range.first; index <= range.last; index++) {
@@ -216,9 +233,12 @@ export function Track({ layout, window, snap, stack, swipe }: TrackProps) {
         continue;
       }
       const key = gapKey(slide.id, next?.id ?? null);
+      const lit = work.slideIds.has(slide.id);
       items.push(
         <Fragment key={slide.id}>
+          {lit && <SlideAiLight x={box.x} w={box.w} h={height} under />}
           {frame(slide, index, box, 0)}
+          {lit && <SlideAiLight x={box.x} w={box.w} h={height} />}
           <GapDivider
             gapKey={key}
             x={gap.x}
