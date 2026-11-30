@@ -243,7 +243,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   that allows less (`confined`, `foreign`) does not remove tools – the history's `tool_use` and
   tool search's `tool_reference` blocks need them – `refuse()` refuses instead (also before
   `ask_helper`); the system prompt is rebuilt each turn, so it says what the run allows now. Same
-  rule in `material-chat.ts`/`material-questions.ts`: tools stay named, the last turn (and every
+  rule in `tool-chat.ts` and `agent-helpers.ts`: tools stay named, the last turn (and every
   turn once the web searches are used up) is `answerOnly`. The last turn
   sends the tools with `answerOnly` (`tool_choice: none`) plus `LAST_TURN` text; the OpenAI path
   (`tool_choice: 'none'`) is untested live.
@@ -265,51 +265,22 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `create_diagram`/`edit_diagram` the same – `documentOnDesk` takes any versioned Cloud file; a
   new one is found by „(diagram id …)“ in the tool's reply.
 
-## Material (what a deck is built from)
+## Material – removed (2026-11-30)
 
-- The board is gone (the user's call, 2026-11-26: „nette Idee, aber noch nicht reif“): no
-  material page, no paperclip tile in the minimap or above Writer's page strip, no M key, no
-  „im Material“ in the avatars, no React Flow. Files come in at the paper clip / paste on Folie 1's
-  `CreatePrompt` (`lib/api/deck-material.ts`: `useAttachMaterial` – a card's frame is still sent,
-  `MATERIAL_CARD` at 0/0) and MCP `add_file`; notes and links only from MCP `add_note`/`add_link`/
-  `update_note`. The AI reads it (creation, comments, the avatar chat `chat/DeckAiChat.tsx` with
-  `chat/sources.tsx` opening a cited file; `material-chat.ts` has `MATERIAL_TOOLS` only and writes
-  into its answer). The API, tables and routes are the board's as before; the IndexedDB store
-  `board` stays for old databases.
-- „Material“ (2026-11-26, with the session that reviews: nothing invisible, nothing undeletable):
-  one side panel listing files, notes, links and folders newest first (`viewer/material/
-  MaterialList.tsx`, `MaterialPanel` exported for Writer) – a file opens in a tab, a link on its
-  site, a note unfolds; „Löschen“ after asking where `deleteBoardItem` allows it (own with comment
-  rights, anyone's managing), no toast. Ways in: a presentation's ⋯ menu in the lists
-  (`DeckActions` → `/d/:id?material`), ⌘K „Material“ (`DeckCommands`), „Ansehen“ after the line
-  under the prompt on Folie 1; a document's ⋯ menu (`DocumentItems` → `/t/:id?material`) and ⌘K
-  in Writer. The open presentation and document have no ⋯ of their own and no bar button for it.
-  Viewer state `materialPanelOpen` is one of the right side panels (opening one closes the others).
-- Material vs. Cloud (decided 2026-11-26, not built): moving it into a Cloud folder next to the
-  presentation was dropped – Cloud checks the folder's ACL (`storeUpload`, `loadNode`,
-  `trashNodes`), and a presentation in its owner's „Meine Dateien“ shared by deck access gives
-  the others no right to a sibling folder; it would need a deck-access bypass in Cloud's core and
-  notes as `.md` lose place, bindings, colours and questions for good. So material stays the
-  deck's (`deck_materials`/`deck_board_items`, `deck_id` or `document_id`): rights = deck access
-  (`requireBoardAccess` → `deckAccess`; documents `documentBoardRights`); moved, renamed,
-  archived, put in „Gelöscht“: it stays with the deck/document and comes back with it; deleted
-  for good: rows cascade (FKs to `decks` / `cloud_nodes`), bytes go with `decks/<id>/` (media
-  store, `deckBlobs`) or `documents/<id>/materials/` (`cloud/blobs.ts`); a copy (`copyNodes`)
-  takes no material.
-- Not in the ODP: `deck_materials`, `deck_board_items`, `material_chunks`; bytes under
-  `decks/<id>/materials/`. Files only via tus (`purpose material`), client id makes retries
-  idempotent. Files > 150 MB are not read.
-- SheetJS 0.20.3 pinned as the CDN tarball (npm `xlsx` is stale); no formulas run.
-- No `tsvector`: content is encrypted at rest, so search decrypts and ranks in the server.
-- Material upload completions use unique blob keys and a per-material transaction lock.
-  A completed request can be retried after tus cleanup; only a losing attempt's own blob is deleted.
-- Folder upload: server appends to `bound_ids` with jsonb `||` (no read-modify-write race).
+- Material (a deck's or document's own files, notes and links, its AI chat, its questions, the
+  text read from its files) is gone – code, routes, MCP tools and tables (migration
+  `0202_drop_material`). What a deck is built from now lies in Cloud: the files given on Folie 1
+  are Cloud files (`creation.files`), the AI reads them with `read_file`. The AI's panel beside
+  the slides (`chat/DeckAiChat.tsx`) keeps the AI's work (`DeckAiWork`) and the call, no chat.
+  Blobs once stored under `decks/<id>/materials/` and `documents/<id>/materials/` are orphaned
+  (test data only). The IndexedDB store `board` stays for old databases; the usage kind
+  `material` stays for rows written before. Not to be confused with the workspace's „Bibliothek“
+  (`MaterialPage`, `routes.workspaceMaterial`) and `materialPdf` (Cloud's office-to-PDF).
+- SheetJS 0.20.3 pinned as the CDN tarball (npm `xlsx` is stale); no formulas run
+  (`import/sheets.ts`).
 - Live words arrive as word parts: join where the previous part left off, outside the state
   updater (strict mode runs it twice → „Präs entation“).
-- Deck creation: limit 45 min, 3 M tokens; waits ≤ 3 min for files still being read.
-- Open / later: a board again once it is ripe; adding notes, links and files from the panel
-  (today only the prompt and the AI apps add); material linked from Nextcloud; material in
-  templates.
+- Deck creation: limit 45 min, 3 M tokens.
 
 ## KI-Apps over MCP (`services/mcp.ts`, `services/app-connections.ts`)
 
@@ -538,8 +509,7 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - A page lends its actions with `usePageCommands({group, actions, workspaceId})` – the same
   `MenuAction`s its menu shows (Cloud's „Neu“ `useCloudNewActions`, the lists' `makeActions`). An open
   deck lends its pill's „Präsentieren“ / „Referentenansicht“ (`presentActions`, shared with
-  `PresentButton`) and, editable, „Exportieren“ (`DeckCommands`, off while presenting or the
-  material is open); Writer „Drucken“ / „Exportieren“ / „Dokument schließen“, Reader the same for a
+  `PresentButton`) and, editable, „Exportieren“ (`DeckCommands`, off while presenting); Writer „Drucken“ / „Exportieren“ / „Dokument schließen“, Reader the same for a
   PDF – and their workspace, so files search and the AI go there.
 - „Abmelden“ is the account menu's (`useSignOut` in `features/workspaces`: the same rows, labels and
   questions – unsent edits, the desktop bridge, the cloud account), last under „Konto“.
@@ -803,9 +773,8 @@ one setting for all.
   presentation („presentation ID“). Such a step is told with `app: 'slider'` on the `reading`
   event (`doingIn` on an agent) and shown with Slider's mark (`ChatAnswer`).
 - The AI in Cloud: ✨ in the header (`CloudChatButton`, only under `/dateien`) opens `CloudChat`,
-  the same `ChatPanel` as the material chat (`features/viewer/chat/ChatPanel.tsx`, exported by
-  the viewer). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
-/workspaces/:id/cloud/chat`, SSE as the material chat, usage feature `office`). Its tools
+  a `ChatPanel` (`features/viewer/chat/ChatPanel.tsx`, exported by the viewer). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
+/workspaces/:id/cloud/chat`, SSE, usage feature `office`). Its tools
   (`list_folder`, `search_files`, `read_file`, `rename`, `create_folder`, `move`, `delete`) call
   the same `services/cloud` functions as the buttons with the person's id – so rights are those
   functions' – and refuse ids of another workspace. Stateless: the page sends the talk so far
@@ -821,7 +790,7 @@ one setting for all.
   refused is left out and named, the rest is done (not atomic, as moves by hand are not). Apps
   have both (`list_tree`, `reorganize_files`); agents only the tree – their changes go by the
   desk's own tools. No undo of a whole plan yet. Tested with scripted calls (`cloud.test.ts`,
-  `materials.test.ts`), no run with a real model.
+  `mcp.test.ts`), no run with a real model.
 - An agent stands in an area (`cloud_agents.area_id`, migration 0121 written by hand) or in none,
   and is its owner's alone or shared (`cloud_agents.shared`): shared in an area means that
   area's people, in none the workspace. `PATCH /cloud/agents/:id` `{shared, areaId?}`, owner
@@ -1064,7 +1033,7 @@ one setting for all.
   Stopped or failed, what waited stays unanswered in the chat and the next message tells it.
   What the agent does by itself (repeat, watches) is still left out while it works. The field
   (`AgentComposer`) shows „Stoppen“ beside „Senden“ (`working`); `busy` only while an order is
-  being placed. The route's 10 asks a minute per person (`aiLimits.materialQuestions`) count.
+  being placed. The route's 10 asks a minute per person (`aiLimits.chatAnswers`) count.
 - What of one's own the AI does shows at ✨ in the header, not in the side bar (user 2026-11-28:
   „auf der Seite sehen, wo ich bin, dass da gearbeitet wird … gucken, was er jetzt von mir will“;
   the line under „Agenten“ before was hidden with the bar below `lg` and 26 px under the icon
@@ -1084,10 +1053,9 @@ one setting for all.
   document or PDF – no header there: ✨ (`FileChatButton`, `sm`) stands in the pill left of the
   people, its chat (`FileChat`) is Cloud's again, told the open file (`fileId` →
   `openText` in `services/cloud-chat.ts`: „das hier“; Cloud node id = document/PDF id), panel
-  over the page like „Material“. One workspace, one conversation (`cloud:<ws>`) everywhere. Not
+  over the page. One workspace, one conversation (`cloud:<ws>`) everywhere. Not
   the Bibliothek, settings, the presentation editor (its ✨ is the deck's own chat, without
-  `sessions`). The material chat of a document (`/documents/:id/material-chat`) was not taken:
-  it reads only the material, not the text, and a PDF has no board. Reader's own asks
+  `sessions`). Reader's own asks
   (`pdf_ai_proposals`) are not in `useOwnAiAsks` – they neither light ✨ nor list. A comment
   link followed while that document/PDF is open (an ask's row) opens it there (`linkedAt` in
   `Editor`/`Viewer`). The panel (`ChatPanel`
@@ -1678,10 +1646,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   The steps that take it back are kept with it (`undo`/`redo` on `document_ai_proposals`): the
   card under the comment takes it back and applies it again. Words without a call are its answer
   (`answered`). The run is not a queue job: it lives in the server's process (`running`), a row
-  left `running` past the limit reads as failed. Told live with the `comments` event. Where the
-  document's board has something, the first message lists it (`materialsBrief`) and the material
-  tools stand beside `edit_document` for up to 8 reading turns before the 4 writing ones; without
-  material nothing changes. Open: it does not make tables or pictures.
+  left `running` past the limit reads as failed. Told live with the `comments` event. Open: it does not make tables or pictures.
 - The document's pill, top right, is a presentation's with „Drucken“ where that has
   „Präsentieren“: Drucken (⌘P), Exportieren (⇧⌘E, the file's download), ✕ – in the desktop app
   the tab bar has them (`documentItems` in `desktop/tabbar/tabbar.js`). No tracked changes:
@@ -1723,19 +1688,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Open: a picture is never moved between „alone“ and „in a line“ by hand, and a paragraph
   parted down to one picture reads as one standing alone after a reload; the website
   still calls Writer „coming soon“ (`apps/site/src/lib/apps.ts` `LIVE`).
-- A document has material as a presentation has (migration 0128; its board page in Writer is gone
-  since 2026-11-26, the API stays): the five board tables
-  carry `deck_id` or `document_id` (a `cloud_nodes` id, cascade), exactly one set (check
-  `num_nonnulls`). One owner type for all of it – `BoardOwner` in `services/board-owner.ts`
-  (`ownedBy`, `ownerColumns`, `ownerOf`), rights through `requireBoardAccess` alone: a deck's as
-  `deckAccess`, a document's as its comments (who opens it reads, Prüfende and up put down, cloud
-  access `manage` deletes anyone's; signed-in members only, no share links). Routes are the
-  deck's under `/documents/:documentId/…` (one router, `BOARD_OWNER_PATH`), tus with
-  `documentId` instead of `deckId`. Files lie in the media store under
-  `documents/{id}/materials/` – no row points there once the document is purged, so
-  `fileBlobs`/`workspaceBoardBlobs` (`cloud/blobs.ts`) name the prefix before the rows go.
-  Changes are told on the document's stream as `{ type: 'board' }` (`deps.documentLive`).
-  MCP, voice and deck creation know decks' boards only.
 - Markdown (`.md`/`.markdown`, `WRITER_OPENS`): the server's `MarkdownDocument`
   (`packages/odt/src/markdown.ts`) is a line a paragraph, one plain run; bytes kept (EOL, BOM,
   trailing EOL). Line ids lie beside the version as `${storageKey}.ids.json` (written after the
@@ -2670,8 +2622,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
 - AI input: `attachmentBlocks` (pictures as image blocks, documents as `<datei>` text) plus
   `ATTACHED_FILES_ARE_DATA` in the system prompt.
-- Not attachments, on purpose: slide text, the creation prompt (paste/clip put files into the deck's material, which the AI
-  reads). Deck comments take pictures only.
+- Not attachments, on purpose: slide text, the creation prompt (its files are Cloud files,
+  `creation.files`). Deck comments take pictures only.
 - Kept on the thing (the change carries the whole kept list + new ids, the server claims new
   ones and deletes gone ones): to-dos and calendar events (Slider calendars only – a mail
   calendar's event refuses files, and one with files does not move to a mailbox).
@@ -2758,8 +2710,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   + link icon), alone on its line its card (`LinkCard`, the chip when there is no card),
   `<https://…>` always the chip, `[Wörter](url)` its words, bare `example.de`/mail/phone a plain
   link. Derived from how it is written – nothing stored per link. Used in Sender messages
-  (`LinkedText chips`), comments (`CommentBody`), the AI chat (`rich-text.tsx`), material notes and
-  link rows, PDF comments, pages, a to-do's description and an event's notes (`WebTextarea`: the
+  (`LinkedText chips`), comments (`CommentBody`), the AI chat (`rich-text.tsx`), PDF comments, pages, a to-do's description and an event's notes (`WebTextarea`: the
   shown text while not typing, a click beside a link makes it the field again). Asked only once
   on screen (`useSeen`), under the workspace of `LinkScope` (app root – `lib/` can't read
   features). Not for mail – received (a fetch could open one-time/unsubscribe links) or written
@@ -3622,7 +3573,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   decks, a side deleted meanwhile only drops the link. Links from before `origin` existed get it
   from which side's `createdAt` is younger. A missing `cloud-sync.json` while signed in is made
   on the next pass. The server dedupes identical bytes per workspace – tests need distinct
-  files. Not carried yet: comments, folders, materials, templates, decks without edit rights;
+  files. Not carried yet: comments, folders, templates, decks without edit rights;
   renames go both ways (here wins when both changed). Electron still sets the server cookie
   (`/desktop/cloud/session`) so server pages opened in the app are signed in.
 - Local server guard (`http/desktop-guard.ts`): the Host must be loopback (a page rebound to

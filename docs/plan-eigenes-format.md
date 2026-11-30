@@ -165,7 +165,7 @@ Gate:
 - WebKit und Firefox: **≥ 99 % der Absätze gleich umbrochen** wie Chrome, sonst Zielbild für diese
   Browser neu besprechen (z. B. Umbrüche vom Modell vorgeben statt den Browser umbrechen lassen).
 
-### Aufräumen A – Material raus (S, sofort, unabhängig)
+### Aufräumen A – Material raus (S, sofort, unabhängig) – erledigt 2026-11-30 (Migration `0202_drop_material`)
 
 - Web: `DeckMaterialPanel`, Büroklammer, Einträge in ⋯-Menü und ⌘K, Writer-Boards.
 - API: Routen `materials.ts`, `material-chat.ts`, `material-questions.ts`, `material-extract.ts`;
@@ -176,8 +176,12 @@ Gate:
   direkt mit dem Auftrag, gelesen beim Start, nicht mehr aus Material.
 - `do-not-break.md`: Material-Regeln streichen (mit dir, wenn es so weit ist).
 
-Gate: Typecheck, `bun run test`, `bun run e2e` grün; `grep -ri material` in `apps/` findet nur
-Unverwandtes; neue Präsentation mit angehängter Datei per MCP erstellt und angesehen.
+Gate: Typecheck, `bun run test`, `bun run e2e` grün; `git grep -nwE
+'deckMaterials|deckBoardItems|materialChunks|materialChats|MATERIAL_TOOLS|list_materials|read_material'`
+außerhalb von `apps/api/drizzle/` leer, keine Route `/api/materials`, keine `/documents/:id/material*`
+(ein bloßes `grep -ri material` trifft Unverwandtes: Bibliothek `MaterialPage`, `materialPdf`, die
+Vorlage „Material“, Material-Icons); neue Präsentation mit angehängter Datei per MCP erstellt und
+angesehen.
 
 ### Phase 1 – Prüfen zeichnet der Browser (M)
 

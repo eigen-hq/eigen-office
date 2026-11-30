@@ -180,23 +180,16 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   `useMarkMenu`, `services/comments.ts`, `ai-proposals.ts`. Check: api `ai-proposals.test.ts`,
   `comments.test.ts`.
 
-## Material and deck creation
+## Deck creation
 
-- **Material never goes into the file** – what is attached for a deck (the paper clip on Folie 1,
-  MCP `add_file`/`add_note`) lives in `deck_materials`/`deck_board_items` + media store; never in
-  the ODP, exports, LibreOffice or slide count; no page or tile of its own (the board is gone);
-  the AI reads it, „Material“ lists it with „Löschen“ (`viewer/material/MaterialList.tsx`); rights
-  as comments, from deck access. Where: `services/materials.ts`,
-  `routes/materials.ts`, `lib/api/deck-material.ts`, `timeline-layout.ts`. Check: api
-  `materials.test.ts`, `timeline-layout.test.ts`, e2e `02-upload`.
-- **The AI reads material through tools** – first message only lists files (`materialsBrief`);
-  content only via `list_materials`, `read_material`, `read_sheet`, `search_materials`,
-  `view_material`; text extracted in background, encrypted in `material_chunks`, searched in the
-  server. Where: `material-extract.ts`, `material-tools.ts`, `ai-context.ts`. Check: api
-  `materials.test.ts`, `ai-proposals.test.ts`.
+- **What a deck is built from lies in Cloud** – the files given for a new deck are Cloud files
+  (`creation.files`, `POST /decks/:id/creation/files`), read by the AI with `read_file`; nothing
+  of them goes into the ODP. Material (a deck's or document's own files, notes and links, its
+  chat and questions) is gone since 2026-11-30 – don't bring a per-deck store back. Check: api
+  `deck-creation.test.ts`, `mcp.test.ts` (no material tools), e2e `02-upload` (no „Material“).
 - **A new deck is built from the prompt on Folie 1** – „Neue Präsentation“ opens on Folie 1, the
   prompt; while the deck is its blank start Folie 1 is the prompt (description kept per deck, takes live speech
-  with a strict `claim`; 8 kinds; Stil = templates; 5–30 pages; material always used); „Erstellen“
+  with a strict `claim`; 8 kinds; Stil = templates; 5–30 pages; files from Cloud as its input); „Erstellen“
   closes at once, outline shows, each slide its own AI step, Abbrechen keeps what is built; „Leer
   anfangen“ closes for good. No popup: the slide being written lies on the track in the AI's light
   (`SlideInTheMaking`), outline, step and Abbrechen at the top of the AI's panel (`DeckAiWork`).
@@ -218,8 +211,8 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   OAuth (PKCE, rotating refresh) or a token from „KI-Apps“ on /konto, each held to its workspace if
   chosen, „Entfernen“ ends it at once; the OAuth routes stay public, everything else needs a
   session. Where: `routes/app-connections.ts`, `services/app-connections.ts`, `services/mcp.ts`,
-  `app.ts` (CORS, `sameOriginWrites`), `http/desktop-guard.ts`. Check: api `materials.test.ts`
-  (MCP), `auth.test.ts`.
+  `app.ts` (CORS, `sameOriginWrites`), `http/desktop-guard.ts`. Check: api `mcp.test.ts`,
+  `auth.test.ts`.
 
 ## Comments
 
