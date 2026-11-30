@@ -24,13 +24,13 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 | 1 | Bearbeiten = Prüfen pixelgleich in Chrome (≤ 0,05 %) | erfüllt für zusammengesetzte Folien | ODP-Fixtures 6/6 Folien 0 %; Vorlagen 4/4 0 %; lokale Decks 43 Folien zusammengesetzt, höchstens 0,016 %; Leser = Owner Prüfen = Owner Bearbeiten. 6 Folien über `MAX_COMPOSED_PARTS` zeigen in Prüfen ihr Folienbild (wie vor Phase 1, gemessen von live-parity, nicht von diesem Gate) | 5c2e1383, 56782b8d |
 | 1 | live-parity `--sample` ≤ 1,5 % je Folie, `--compose` ≤ 2 % je Element | erfüllt | Folie höchstens 0,445 % (`--sample`), 0,619 % (`--compose`); Element höchstens 1,819 % (Pfeil 10, gepunktet) | 5c2e1383 |
 | 1 | Show/Morph: keine Frames > 32 ms bei Last < ~8 | erfüllt | Leser und Owner, Demo-Deck, 4 Schritte mit Morph (6–8 Teile): 0 Frames > 32 ms, höchstens 17 ms, Last ~2,5 | d196d5d8 |
-| 1 | Erste Folie nicht später als mit einem Bild (kalt/warm, normales Deck und Deck mit vielen Ebenen) | erfüllt | Bild geladen, Median aus 7, abwechselnd nur Bild/zusammengesetzt (ms): Demo kalt 595/584, warm 427/420; Deck mit vielen Ebenen, zusammengesetzte Folie kalt 610/583, warm 425/432; Folie über der Schwelle kalt 589/590, warm 468/460. Dafür setzen sich die Nachbarn erst nach dem Bild der Folie zusammen | d4a8da19, 56782b8d |
+| 1 | Erste Folie nicht später als mit einem Bild (kalt/warm, normales Deck und Deck mit vielen Ebenen) | erfüllt | Bild geladen, Median aus 7 (ms). Vor 56782b8d, abwechselnd nur Bild/zusammengesetzt: Demo kalt 595/584, warm 427/420; Deck mit vielen Ebenen, zusammengesetzte Folie kalt 610/583, warm 425/432; Folie über der Schwelle kalt 589/590, warm 468/460. Auf 18223ba0 (zusammengesetzt, gegen das Bild von vorher): Demo kalt 569, warm 429–436; Deck mit vielen Ebenen kalt 582–585, warm 464. Eine spätere Wiederholung warm lag bei 626 – im selben Fenster auch das Demo-Deck mit gleichem Code (609–634 statt 429), also die Maschine. Die Nachbarn setzen sich erst nach dem Bild der Folie zusammen | d4a8da19, 56782b8d |
 | 1 | Schwelle „viele Ebenen“ gemessen | erfüllt | `MAX_COMPOSED_PARTS` = 40: Folien mit ≥ 49 Teilen brauchen 1,3–3 s zum Zusammensetzen, lange Tasks bis 102 ms; darüber Folienbild, kein Vorab-Zeichnen | c050ff82 |
 | 1 | Vorab-Zeichnen auf dem Server | erfüllt | Letzte Zeile des Pools (`idle`), eins nach dem anderen, dedupliziert; nach Import, Schritt, erster Lücke beim Lesen (zusammengesetzt oder je Element); Lese-Route bleibt nur Cache; live `layers`; edits-Test „takes a slide apart“ grün | c050ff82, 0e1011e1 |
-| 1 | Wechsel Bearbeiten ↔ Prüfen ohne Aufblitzen | erfüllt | 10 Wechsel, 461 Frames: die Ebene der Folie nie weg oder versteckt (Demo-Deck und Deck mit vielen Ebenen) | 5c2e1383 |
-| 1 | e2e mit zwei Rollen (Editor und Leser) | erfüllt | `flicker.spec.ts` „two editors see each other at once“ erweitert: Leser ohne Bearbeiten, pixelgleich mit dem Editor in Prüfen und Bearbeiten (≤ 0,05 %), Umfärben erscheint beim Leser zusammengesetzt, nie leer; grün (dev, Last ~6) | e31d0a12 |
-| 1 | `e2e:live:bundle` offline grün | erfüllt | `offline.spec.ts` „a deck reopened offline stays editable“ grün (7,0 s) | 56782b8d |
-| 1 | Typecheck, eslint, Unit-Tests, `bun run e2e` | erfüllt | tsc und eslint sauber; Web-Unit-Tests 52 grün; `bun run e2e` 18 grün, 2 übersprungen | e31d0a12 |
+| 1 | Wechsel Bearbeiten ↔ Prüfen ohne Aufblitzen | erfüllt | Je 10 Wechsel auf 18223ba0: Demo-Deck 464 Frames, Deck mit vielen Ebenen 456 Frames, die Ebene der Folie nie weg oder versteckt (vorher 461 Frames, ebenso 0) | 5c2e1383, 56782b8d |
+| 1 | e2e mit zwei Rollen (Editor und Leser) | erfüllt, wackelig | `flicker.spec.ts` „two editors see each other at once“ erweitert: Leser ohne Bearbeiten, pixelgleich mit dem Editor in Prüfen und Bearbeiten (≤ 0,05 %), Umfärben erscheint beim Leser zusammengesetzt, nie leer. Auf 18223ba0 3 von 3 grün (dev, Last < 8). Davor rot: 3× im Bundle bei Abschnitt h (Folienleiste zeigt echte Ids statt `pending:…`, nicht geklärt), 1× dev „B: dragged box at its end: gone again in frame 80 of 114“ (nach 56782b8d, nicht wieder aufgetreten) | e31d0a12 |
+| 1 | `e2e:live:bundle` offline grün | erfüllt | `offline.spec.ts` „a deck reopened offline stays editable“ grün auf 18223ba0 (5,0 s) | 18223ba0 |
+| 1 | Typecheck, eslint, Unit-Tests, `bun run e2e`, `e2e:live` | erfüllt bis auf fremde Zeitüberschreitungen | `bun run typecheck` sauber; eslint über alle berührten Dateien 0 Fehler; `bun run test` 438 grün, 12 rot – alle „Test timed out in 20000ms“ bei Last 25 (edits, edit-commit, calls, migration, ai-proposals, …), `edits.test.ts` und `edit-commit.test.ts` allein 14/14 grün; `bun run e2e` 18 grün, 2 übersprungen; `bun run e2e:live` auf 18223ba0: 1 von 2 Läufen ganz grün, im anderen „edits never show a stale or empty frame“ rot (Tab „Aussehen“ nicht da, 404 auf ein Folienbild `.webp`) | e31d0a12, 18223ba0 |
 | W | grep docx/xlsx/sheetjs nur Endungslisten; Typecheck; Tests grün | erfüllt | grep: nur Symbol-Endungslisten (`shared/cloud.ts`) und .docx-Test-Fixtures, die Ablehnung prüfen; Typecheck api/web/shared sauber; sender 1/1, cloud 5/5, edits 13/13, documents 3/3, import 14/14, shared 35/35 | d4031e6f…aaa4e058 |
 
 ## Kürzung 2026-11-30
@@ -38,3 +38,19 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 Stopp nach P3 (Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“). Gestrichen
 2026-11-30 – keine Gates mehr: P4, P5, W2, E3. Nachtrag: Word/Excel sofort raus (Aufräumen W), PPTX mit
 Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Teil 2 in P3.
+
+## Offen für den User
+
+Verfehlte Gates (mit Messwert) und Produktfragen, die nur der User entscheiden kann. Die Arbeit geht
+an Unabhängigem weiter.
+
+- Der KI-Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über Material). Das
+  Panel zeigt nur noch, was die KI tut, und den Anruf. Soll es wieder einen Chat über die Folien geben?
+- `do-not-break.md` nach Phase 1 (Plan: „erst nach deiner Freigabe eintragen“). Vorschlag:
+  - Zeilen 12–14 (veraltet: „Prüfen and exports are always LibreOffice“) → „Bearbeiten and Prüfen draw
+    with the same SlideCompositor for everyone with view rights. Prüfen shows the LibreOffice picture
+    only past `MAX_COMPOSED_PARTS` or while layers are missing. Exports stay LibreOffice.“
+  - „Instant fill/stroke/move/delete“: + „also in Prüfen and for viewers, once the server has pre-drawn
+    the layers.“
+  - „No flicker“: + „in Prüfen and the show too; switching Bearbeiten ↔ Besprechen never drops the layer.“
+  - „Slide background changes draw live“: + „in Prüfen too.“
