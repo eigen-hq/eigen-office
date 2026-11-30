@@ -2823,57 +2823,6 @@
   background-color: var(--color-primary);
   color: var(--color-on-primary);
 }
-/*
- * „Dieter Rams“: Braun's product design – Helvetica, matte opaque faces, the default soft corners,
- * one orange accent as primary (dark text on it, like the calculators' keys) and a speaker-grille
- * dot grid. Light is the warm off-white of the radios, dark the anthracite of the ET66.
- */
-:root[data-palette='dieter-rams'] {
-  --font-sans: 'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
-}
-:root[data-theme='light'][data-palette='dieter-rams'] {
-  --color-canvas: #ecebe6;
-  --color-glass: #f8f7f3;
-  --color-glass-hover: #ffffff;
-  --color-glass-solid: #f8f7f3;
-  --color-placeholder: #e2e0da;
-  --color-surface-raised: #d6d3cb;
-  --color-glass-panel: #f8f7f3;
-  --color-glass-control: #f8f7f3;
-  --color-glass-elevated: #f8f7f3;
-  --color-fg: rgb(36 35 33 / 0.9);
-  --color-fg-muted: rgb(36 35 33 / 0.66);
-  --color-fg-subtle: rgb(36 35 33 / 0.48);
-  --color-fg-faint: rgb(36 35 33 / 0.3);
-  --color-primary: #e8600f;
-  --color-primary-hover: #f27322;
-  --color-on-primary: #1a1918;
-  --color-dot: rgb(36 35 33 / 0.2);
-}
-:root[data-theme='dark'][data-palette='dieter-rams'] {
-  --color-canvas: #1f1e1c;
-  --color-glass: #2b2a27;
-  --color-glass-hover: #353431;
-  --color-glass-solid: #2b2a27;
-  --color-placeholder: #2f2e2b;
-  --color-surface-raised: #3d3c38;
-  --color-glass-panel: #2b2a27;
-  --color-glass-control: #2b2a27;
-  --color-glass-elevated: #2b2a27;
-  --color-fg: rgb(236 235 230 / 0.9);
-  --color-fg-muted: rgb(236 235 230 / 0.68);
-  --color-fg-subtle: rgb(236 235 230 / 0.48);
-  --color-fg-faint: rgb(236 235 230 / 0.3);
-  --color-primary: #f07a2a;
-  --color-primary-hover: #ff8f45;
-  --color-on-primary: #1a1918;
-  --color-dot: rgb(236 235 230 / 0.13);
-}
-:root[data-palette='dieter-rams'] :is(.glass, .glass-panel, .glass-control, .glass-elevated),
-:root[data-palette='dieter-rams'] .glass-floating::before {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
 /* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
 :root[data-palette] .skeleton {
   background-image: linear-gradient(

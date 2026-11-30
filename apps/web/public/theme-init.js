@@ -12,7 +12,6 @@
       'windows-98': '#004040',
       'mac-os-classic': '#2b2b2b',
       terminal: '#050a06',
-      'dieter-rams': '#1f1e1c',
     },
     light: {
       standard: '#f4f4f5',
@@ -21,7 +20,6 @@
       'windows-98': '#c0c0c0',
       'mac-os-classic': '#cccccc',
       terminal: '#f1f5ec',
-      'dieter-rams': '#ecebe6',
     },
   };
   var read = function (key) {
