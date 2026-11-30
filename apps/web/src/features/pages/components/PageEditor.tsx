@@ -1,6 +1,7 @@
 import type { WriterOpened, WriterStep } from '@slider/shared';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { ClickableLinkPlugin } from '@lexical/react/LexicalClickableLinkPlugin';
+import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -398,6 +399,8 @@ function PageBody(props: PageEditorProps) {
       <TabIndentationPlugin />
       <InAppLinks />
       <ClickableLinkPlugin />
+      {/* The format bar's „Link“ (`TOGGLE_LINK_COMMAND`) – without it the button made nothing. */}
+      <LinkPlugin />
       <MarkdownShortcutPlugin transformers={PAGE_TRANSFORMERS} />
       <PenCatcher onEdit={canEdit ? () => setPen({ tool: 'select' }) : undefined} />
       {canEdit && <InkReader />}
