@@ -18,3 +18,5 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 | A | `bun run e2e` grün | erfüllt bis auf fremde Arbeit | 17 grün, 2 skip, 1 rot: `16-pages` wartet auf Speichern – Seiten werden gerade auf Tiptap+Yjs umgebaut (183d8b19…d27bee9c), nicht Material | 9cc21f86 |
 | A | Material-Bezeichner weg | erfüllt | kein deckMaterials/materialChunks/MATERIAL_TOOLS | 67cc51e0 |
 | A | Präsentation mit Datei per MCP erstellt und angesehen | erfüllt | Scratch-API, OAuth, write_file → build_presentation: Zahlen der Datei auf den Folien (angesehen); Browser: Büroklammer, Einfügen, Neuladen, Entfernen, Erstellen | 3cad1fd9, 5de1ffa7 |
+| 1 | Lese-Route Modell/Ebenen/Bilder mit Leserecht | erfüllt | `GET /decks/:id/view`, `/view/slides/:id/layers` (nur Cache, `missing`), `/view/pictures`; viewer/reviewer 200, `/edit*` 403, Fremde 404; edits 13/13, deck-access 5/5 | 7b8a2d3f, c6018b31 |
+| 1 | Freigabe-Links lesen die Lese-Route | entfällt vorerst | Es gibt heute keine Deck-Freigabe-Links; wer sie baut, muss die Lese-Route öffnen | 7097c7bf |
