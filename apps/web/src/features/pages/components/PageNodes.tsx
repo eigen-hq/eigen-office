@@ -3,7 +3,6 @@ import {
   isOverInk,
   PAGE_EXTENSIONS,
   PAGE_FIELD,
-  pageSchema,
   WEB_URL,
   type LiveKind,
   type PageLinkKind,
@@ -23,6 +22,7 @@ import { accentColor } from '@/lib/accent';
 import type { PageUser } from '../lib/collab';
 import { isOverInkNode, registerInk } from '../lib/ink-edit';
 import { InkKeeper } from '../lib/ink-keep';
+import { PageSteps, typedHere } from '../lib/steps';
 import { pasteWebAddress } from '../lib/web-links';
 import { diagramTurn, DiagramBlock } from './DiagramBlock';
 import { DiagramEmbed } from './DiagramEmbed';
@@ -41,10 +41,7 @@ import { WebCardView, WebChipView } from './WebLink';
  */
 
 /** A change typed here – not the others' coming in, nor the page as it is loaded. */
-export const typedHere = (tr: Transaction) => {
-  const sync = tr.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined;
-  return !sync?.isChangeOrigin;
-};
+export { typedHere };
 
 /** A node's view: its component, given the node's props through the context (`useBlockPick`). */
 function view(Draw: ComponentType<{ node: NodeViewProps['node'] }>, inline = false) {
@@ -116,7 +113,6 @@ const VIEWS: Record<string, ReturnType<typeof view>> = {
   }),
 };
 
-const { nodes } = pageSchema;
 const PAGE_LINK = /\[\[(file|folder|area|presentation):([0-9a-f-]{36})\|([^\]\n}]+)\]\]$/;
 const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]$/;
 
@@ -124,6 +120,8 @@ const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]$/;
 const PageInputRules = Extension.create({
   name: 'pageInputRules',
   addInputRules() {
+    const { schema } = this.editor;
+    const { nodes, marks } = schema;
     const wholeLine = (find: RegExp, make: (match: RegExpMatchArray) => import('@tiptap/pm/model').Node | null) =>
       new InputRule({
         find,
@@ -159,10 +157,10 @@ const PageInputRules = Extension.create({
         handler: ({ state, range, match }) => {
           const $from = state.doc.resolve(range.from);
           if ($from.parent.type.spec.code) return null;
-          if (state.doc.rangeHasMark(range.from, range.to, pageSchema.marks.link!)) return null;
-          if (state.doc.rangeHasMark(range.from, range.to, pageSchema.marks.code!)) return null;
+          if (state.doc.rangeHasMark(range.from, range.to, marks.link!)) return null;
+          if (state.doc.rangeHasMark(range.from, range.to, marks.code!)) return null;
           const chip = nodes.webChip!.create({ url: match[1] ?? match[2], pointy: !!match[1] });
-          state.tr.replaceWith(range.from, range.to, [chip, pageSchema.text(' ')]);
+          state.tr.replaceWith(range.from, range.to, [chip, schema.text(' ')]);
         },
       }),
     ];
@@ -227,10 +225,9 @@ function caret(user: { name?: string; tone?: string }) {
   const color = accentColor((user.tone ?? 'blue') as Parameters<typeof accentColor>[0]);
   const element = document.createElement('span');
   element.className = 'page-caret';
-  element.style.borderColor = color;
+  element.style.setProperty('--caret', color);
   const label = document.createElement('span');
   label.className = 'page-caret-name';
-  label.style.backgroundColor = color;
   label.textContent = user.name ?? '';
   element.append(label);
   return element;
@@ -250,13 +247,14 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
       render: caret,
       selectionRender: (user: { tone?: string }) => ({
         class: 'page-caret-selection',
-        style: `background-color: color-mix(in srgb, ${accentColor((user.tone ?? 'blue') as Parameters<typeof accentColor>[0])} 25%, transparent)`,
+        style: `--caret: ${accentColor((user.tone ?? 'blue') as Parameters<typeof accentColor>[0])}`,
       }),
     }),
     Placeholder.configure({ placeholder: setup.placeholder, showOnlyCurrent: false }),
     Gapcursor,
     PageInputRules,
     InkKeeper,
+    PageSteps,
     PageKeys.configure({ onDone: setup.onDone }),
   ];
 }

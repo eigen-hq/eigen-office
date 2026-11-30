@@ -140,7 +140,11 @@ export const PAGE_EXTENSIONS: AnyExtension[] = [
   OrderedList.configure({ HTMLAttributes: { class: 'page-ol' } }),
   ListItem.configure({ HTMLAttributes: { class: 'page-li' } }),
   TaskList.configure({ HTMLAttributes: { class: 'page-checklist' } }),
-  TaskItem.configure({ nested: true, HTMLAttributes: { class: 'page-li-check' } }),
+  TaskItem.configure({
+    nested: true,
+    HTMLAttributes: { class: 'page-li-check' },
+    a11y: { checkboxLabel: (node) => `Erledigt: ${node.textContent || 'leere Aufgabe'}` },
+  }),
   CodeBlock.configure({ HTMLAttributes: { class: 'page-code' } }),
   HorizontalRule.configure({ HTMLAttributes: { class: 'page-rule' } }),
   HardBreak,

@@ -1,6 +1,6 @@
-import { pageSchema, type LiveKind } from '@slider/shared/page';
+import type { LiveKind } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -33,11 +33,9 @@ interface SlashOption {
   run: (ctx: Ctx) => void;
 }
 
-const { nodes } = pageSchema;
-
 /** A block put in at the page's top: in place of the empty line, else under it. */
-const block = (make: () => PMNode) => ({ editor, at }: Ctx) => {
-  editor.view.dispatch(placeBlock(editor.state.tr, at, make()));
+const block = (make: (nodes: Schema['nodes']) => PMNode) => ({ editor, at }: Ctx) => {
+  editor.view.dispatch(placeBlock(editor.state.tr, at, make(editor.schema.nodes)));
   editor.view.focus();
 };
 
@@ -87,15 +85,15 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
       editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
     ),
     run('Code', 'code', 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
-    run('Trennlinie', 'lineSolid', 'divider linie hr', block(() => nodes.horizontalRule!.create())),
+    run('Trennlinie', 'lineSolid', 'divider linie hr', block((nodes) => nodes.horizontalRule!.create())),
     run(
       'Zeichnung',
       'gesture',
       'zeichnen stift pen handschrift skizze ink draw',
-      block(() => nodes.rawBlock!.create({ text: newInk(), raw: 'ink' })),
+      block((nodes) => nodes.rawBlock!.create({ text: newInk(), raw: 'ink' })),
     ),
     ...LIVE.map((live) =>
-      run(live.label, live.icon, `${live.words} live`, block(() => nodes.liveBlock!.create({ live: live.kind }))),
+      run(live.label, live.icon, `${live.words} live`, block((nodes) => nodes.liveBlock!.create({ live: live.kind }))),
     ),
     ...(withDiagrams
       ? [
@@ -105,6 +103,7 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
             'flussdiagramm flowchart ablauf schaubild abhängigkeiten zeichnung',
             ({ editor, host, at, open }) => {
               const place = keepPos(editor, at);
+              const { nodes } = editor.schema;
               void host.createDiagram?.('Neues Diagramm').then((file) => {
                 if (!file) return;
                 placeLater(editor, place, nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
@@ -119,6 +118,7 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
       ? [
           run('Seite', 'article', 'page unterseite neu', ({ editor, host, at, open }) => {
             const place = keepPos(editor, at);
+            const { nodes } = editor.schema;
             void host.createPage?.('Neue Seite').then((page) => {
               if (!page) return;
               placeLater(

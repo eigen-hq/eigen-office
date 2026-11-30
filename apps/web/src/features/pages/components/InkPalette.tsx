@@ -1,5 +1,4 @@
 import type { AccentColor } from '@slider/shared';
-import { pageSchema } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
@@ -159,7 +158,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
     const lines = said
       .split('\n')
       .filter((each) => each.trim())
-      .map((line) => pageSchema.nodes.paragraph!.create(null, pageSchema.text(line.trim())));
+      .map((line) => editor.schema.nodes.paragraph!.create(null, editor.schema.text(line.trim())));
     const tr = editor.state.tr.setMeta(INK_EDIT, true).insert(after, lines);
     const end = after + lines.reduce((size, line) => size + line.nodeSize, 0) - 1;
     for (const { key, entries } of held) rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));

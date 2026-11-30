@@ -1,6 +1,6 @@
-import { isBareWebUrl, pageSchema } from '@slider/shared/page';
+import { isBareWebUrl } from '@slider/shared/page';
 import { getMarkRange } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import {
   NodeSelection,
   TextSelection,
@@ -29,11 +29,11 @@ export interface WebTarget {
 }
 
 const WEB = /^https?:\/\//i;
-const { nodes, marks } = pageSchema;
 
 /** What the selection is on: one picked chip or card, or the caret in a link's words. */
 export function webTargetOf(state: EditorState): WebTarget | null {
   const { selection } = state;
+  const { marks } = state.schema;
   if (selection instanceof NodeSelection) {
     const node = selection.node;
     const url = String(node.attrs.url ?? '');
@@ -54,8 +54,8 @@ export function webTargetOf(state: EditorState): WebTarget | null {
   return { look: 'link', from: range.from, to: range.to, url: href };
 }
 
-const linkOf = (url: string, title: string | null) =>
-  pageSchema.text(title ?? url, [marks.link!.create({ href: url })]);
+const linkOf = (schema: Schema, url: string, title: string | null) =>
+  schema.text(title ?? url, [schema.marks.link!.create({ href: url })]);
 
 /** The page-level block around `pos` (a paragraph, a list …): where it starts and ends. */
 function blockAround(doc: PMNode, pos: number) {
@@ -67,6 +67,7 @@ function blockAround(doc: PMNode, pos: number) {
 /** The address in a sentence (`from`–`to`) taken out, its card put under its block, picked. */
 function cardInstead(tr: Transaction, from: number, to: number, url: string) {
   const block = blockAround(tr.doc, from);
+  const { nodes } = tr.doc.type.schema;
   const card = nodes.webCard!.create({ url });
   if (!block) return tr;
   const alone =
@@ -96,9 +97,10 @@ export function setWebLook(
   if (look === target.look) return null;
   const { url, from, to } = target;
   const tr = state.tr;
+  const { nodes } = state.schema;
   if (target.look === 'chip') {
     if (look === 'card') return cardInstead(tr, from, to, url);
-    const link = linkOf(url, title);
+    const link = linkOf(state.schema, url, title);
     tr.replaceWith(from, to, link);
     return tr.setSelection(TextSelection.create(tr.doc, from + link.nodeSize));
   }
@@ -107,7 +109,7 @@ export function setWebLook(
       tr.replaceWith(from, to, nodes.paragraph!.create(null, nodes.webChip!.create({ url, pointy: true })));
       return tr.setSelection(NodeSelection.create(tr.doc, from + 1));
     }
-    const link = linkOf(url, title);
+    const link = linkOf(state.schema, url, title);
     tr.replaceWith(from, to, nodes.paragraph!.create(null, link));
     return tr.setSelection(TextSelection.create(tr.doc, from + 1 + link.nodeSize));
   }
@@ -119,6 +121,7 @@ export function setWebLook(
 /** In code (a code block, or words formatted as code): an address there stays its letters. */
 function inCode(state: EditorState): boolean {
   const { $from, $to, from, to } = state.selection;
+  const { marks } = state.schema;
   if ($from.parent.type.spec.code || $to.parent.type.spec.code) return true;
   if (marks.code!.isInSet($from.marks())) return true;
   return from !== to && state.doc.rangeHasMark(from, to, marks.code!);
@@ -133,6 +136,7 @@ export function pasteWebAddress(state: EditorState, url: string): Transaction | 
   const { selection } = state;
   if (!(selection instanceof TextSelection) || inCode(state)) return null;
   const tr = state.tr;
+  const { nodes, marks } = state.schema;
   if (!selection.empty) {
     if (!state.doc.textBetween(selection.from, selection.to).trim()) return null;
     return tr.removeMark(selection.from, selection.to, marks.link).addMark(

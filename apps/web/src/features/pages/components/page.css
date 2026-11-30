@@ -42,10 +42,6 @@
   padding-top: 20px;
   padding-inline: 48px;
 }
-.page-sheet .page-placeholder {
-  top: 20px;
-  left: 48px;
-}
 
 .page-body {
   padding-top: 40px;
@@ -62,10 +58,11 @@
   padding-bottom: 48px;
 }
 
-.page-placeholder {
-  position: absolute;
-  top: 0;
-  left: 0;
+/* An empty page says what to do (only while typable: `Placeholder`). */
+.page-body > .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
   pointer-events: none;
   user-select: none;
   color: var(--color-fg-faint);
@@ -78,30 +75,27 @@
   padding: 3px 0;
   min-height: 1.5em;
 }
-.page-h1,
-.page-h2,
-.page-h3,
-.page-h4 {
+.page-body :is(h1, h2, h3, h4, h5, h6) {
   font-weight: 600;
   margin: 0;
   padding: 3px 0;
 }
-.page-h1 {
+.page-body h1 {
   font-size: 30px;
   line-height: 1.25;
   margin-top: 32px;
 }
-.page-h2 {
+.page-body h2 {
   font-size: 24px;
   line-height: 1.3;
   margin-top: 24px;
 }
-.page-h3 {
+.page-body h3 {
   font-size: 20px;
   line-height: 1.3;
   margin-top: 16px;
 }
-.page-h4 {
+.page-body :is(h4, h5, h6) {
   font-size: 16px;
   margin-top: 12px;
 }
@@ -164,11 +158,14 @@
 .page-li {
   padding: 2px 0;
 }
-.page-li-nested {
-  list-style: none;
+/* A list item holds its line as a paragraph, a list in it goes on below. */
+.page-li > .page-p,
+.page-li-check > div > .page-p {
+  margin: 0;
+  padding: 0;
 }
-.page-li-nested > .page-ul,
-.page-li-nested > .page-ol {
+.page-li > :is(.page-ul, .page-ol, .page-checklist),
+.page-li-check > div > :is(.page-ul, .page-ol, .page-checklist) {
   margin: 0;
 }
 
@@ -179,39 +176,43 @@
 }
 .page-li-check {
   position: relative;
-  padding-left: 1.75em;
+  padding: 2px 0 2px 1.75em;
   list-style: none;
-  outline: none;
 }
-.page-li-check::before {
-  content: '';
+.page-li-check > label {
   position: absolute;
   left: 0.1em;
-  top: 0.4em;
+  top: calc(2px + 0.25em);
+  display: flex;
+  user-select: none;
+}
+.page-li-check > label > input {
+  appearance: none;
+  margin: 0;
   width: 1em;
   height: 1em;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1.5px var(--color-fg-subtle);
   cursor: pointer;
+  display: grid;
+  place-content: center;
 }
-.page-frame:not([data-editing]) .page-li-check::before {
+.page-frame:not([data-editing]) .page-li-check > label > input {
   cursor: default;
 }
-.page-li-checked {
+.page-li-check[data-checked='true'] > div {
   color: var(--color-fg-subtle);
   text-decoration: line-through;
 }
-.page-li-checked::before {
+.page-li-check > label > input:checked {
   background: var(--color-fg);
   box-shadow: none;
 }
-.page-li-checked::after {
+.page-li-check > label > input:checked::after {
   content: '';
-  position: absolute;
-  left: 0.42em;
-  top: 0.52em;
   width: 0.32em;
   height: 0.58em;
+  margin-top: -0.12em;
   border: solid var(--color-surface-raised);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
@@ -284,6 +285,13 @@
 
 .page-block {
   margin: 6px 0;
+}
+/* A block's own frame shows it picked (`page-picked`), not ProseMirror's outline. */
+.page-body .ProseMirror-selectednode {
+  outline: none;
+}
+.page-body .ProseMirror-gapcursor::after {
+  border-top-color: var(--color-fg);
 }
 .page-picked {
   border-radius: 4px;
@@ -372,7 +380,6 @@
   width: 260px;
   max-height: 340px;
   overflow-y: auto;
-  margin-top: 24px;
 }
 
 /* What a live block lists: rows as Cloud's lists, quiet. */
@@ -836,4 +843,32 @@
 }
 .page-web-card a {
   text-decoration: none;
+}
+
+/* ── The others on the page ────────────────────────────────────────────── */
+
+/* Where someone else types: a thin line in their colour, their name over it. */
+.page-caret {
+  position: relative;
+  margin-inline: -1px;
+  border-left: 2px solid var(--caret);
+  word-break: normal;
+  pointer-events: none;
+}
+.page-caret-name {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 1px 5px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--caret);
+  color: var(--color-surface-raised);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  user-select: none;
+}
+.page-caret-selection {
+  background: color-mix(in srgb, var(--caret) 22%, transparent);
 }

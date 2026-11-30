@@ -348,13 +348,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.type('Willkommen im Bereich');
   await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
   await expect(body).toHaveText('Willkommen im Bereich');
+  // What is typed goes to the page's live document at once (the server writes the file from it);
+  // Esc lets go of the caret – „Ansehen“ again.
+  const sent = page.waitForResponse((response) => /\/page\/update$/.test(response.url()));
   await page.keyboard.type('!');
-  // Esc lets go of the caret and sends what was typed – „Ansehen“ again.
-  const sent = page.waitForResponse(
-    (response) =>
-      /\/edits$/.test(response.url()) &&
-      Boolean(response.request().postData()?.includes('Bereich!')),
-  );
   await page.keyboard.press('Escape');
   await sent;
   await expect(body).toHaveText('Willkommen im Bereich!');
@@ -480,7 +477,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(milk).toHaveText('VorMilch und Brot');
   const joined = await milk.evaluate((element) => {
     const range = document.createRange();
-    const text = element.querySelector('span')!.firstChild!;
+    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!;
     range.setStart(text, 3);
     range.setEnd(text, 4);
     return range.getBoundingClientRect().left;
@@ -495,7 +492,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // Typed over a selection that takes the ink's place along: the ink is put back, once.
   const vor = page.locator('.page-body .page-p', { hasText: /^Vor$/ });
   // „Vor“ picked from its end with `keys` – again until the pick holds where the editor's keys read
-  // it: Lexical's own selection, which a slow machine takes over from the DOM's a moment later.
+  // it: the editor's own selection, which a slow machine takes over from the DOM's a moment later.
   const pickVor = async (keys: string) =>
     expect(async () => {
       await vor.click();
@@ -506,13 +503,13 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
         .poll(
           () =>
             page.evaluate(() => {
-              type Picked = { getTextContent(): string } | null;
-              type State = { _selection: Picked; read<T>(read: () => T): T };
+              type Picked = { from: number; to: number };
+              type Doc = { textBetween(from: number, to: number, between: string): string };
               const root = document.querySelector('.page-body') as HTMLElement & {
-                __lexicalEditor: { getEditorState(): State };
+                editor: { state: { selection: Picked; doc: Doc } };
               };
-              const state = root.__lexicalEditor.getEditorState();
-              return state.read(() => state._selection?.getTextContent() ?? '');
+              const { selection, doc } = root.editor.state;
+              return doc.textBetween(selection.from, selection.to, '\n');
             }),
           { timeout: 2000 },
         )
@@ -552,7 +549,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // Joined to a line too full for „Milch“: it wraps to the line below, its ink with it to where it
   // lands. Where the text from the n-th character of „Milch“ on is drawn:
   const glyphs = (element: Element, [at = 0, length = 0]: number[]) => {
-    const text = element.querySelector('span')!.firstChild!;
+    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!;
     const from = text.textContent!.indexOf('Milch') + at;
     const range = document.createRange();
     range.setStart(text, from);

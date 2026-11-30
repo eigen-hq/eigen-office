@@ -1,4 +1,3 @@
-import { pageSchema } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
@@ -25,7 +24,7 @@ export function topBlockAt(doc: PMNode, pos: number) {
 }
 
 const emptyParagraph = (node: PMNode) =>
-  node.type === pageSchema.nodes.paragraph && node.content.size === 0;
+  node.type.name === 'paragraph' && node.content.size === 0;
 
 /**
  * `node` at the page's top where the block at `pos` stands: in its place if that is an empty
@@ -49,7 +48,7 @@ export function placeBlock(tr: Transaction, pos: number, node: PMNode, pick = fa
   if (pick) return tr.setSelection(NodeSelection.create(tr.doc, at));
   if (!node.isTextblock) {
     const next = tr.doc.resolve(after).nodeAfter;
-    if (!next?.isTextblock) tr.insert(after, pageSchema.nodes.paragraph!.create());
+    if (!next?.isTextblock) tr.insert(after, tr.doc.type.schema.nodes.paragraph!.create());
     return tr.setSelection(TextSelection.create(tr.doc, after + 1));
   }
   return tr.setSelection(TextSelection.create(tr.doc, at + 1 + node.content.size));

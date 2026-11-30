@@ -101,7 +101,7 @@ function usePageFind(root: HTMLElement | null, changes: number) {
 }
 
 /** The outline's levels, the first with two headings or more taken. */
-const LEVELS = ['.page-body > .page-h1', '.page-body > .page-h2'];
+const LEVELS = ['.page-body > h1', '.page-body > h2'];
 const MAX_LABEL = 32;
 
 function headingsOf(root: HTMLElement | null): HTMLElement[] {

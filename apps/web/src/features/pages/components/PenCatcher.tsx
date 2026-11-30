@@ -1,4 +1,4 @@
-import { pageSchema } from '@slider/shared/page';
+import type { Schema } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/core';
 import { useEffect, useEffectEvent } from 'react';
 import { isTextTarget } from '@/lib/dom';
@@ -99,8 +99,8 @@ function fencesOf(root: HTMLElement): { key: InkKey; ink: Ink; origin: number }[
 }
 
 /** Ink over the text, new: its fence (```ink 0) with these strokes. */
-const overInk = (strokes: InkStroke[]) =>
-  pageSchema.nodes.rawBlock!.create({ text: addStrokes(newInk(0), strokes), raw: 'ink' });
+const overInk = (schema: Schema, strokes: InkStroke[]) =>
+  schema.nodes.rawBlock!.create({ text: addStrokes(newInk(0), strokes), raw: 'ink' });
 
 /** The page's layer for what is being drawn: the live stroke, the lasso's loop, what it holds. */
 function layerIn(sheet: HTMLElement) {
@@ -367,7 +367,7 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
                 ...before.attrs,
                 text: addStrokes(String(before.attrs.text), [stroke]),
               });
-            else tr.insert(at, overInk([stroke]));
+            else tr.insert(at, overInk(tr.doc.type.schema, [stroke]));
             editor.view.dispatch(tr);
           }
           // Shown by its own drawing once the page has it.
@@ -499,7 +499,7 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
               ...into.attrs,
               text: addStrokes(String(into.attrs.text), moved),
             });
-          else tr.insert(at, overInk(moved));
+          else tr.insert(at, overInk(tr.doc.type.schema, moved));
           const steps = tr.steps.length;
           for (const [key, keys] of gone) rewriteInk(tr, key, new Map([...keys].map((each) => [each, []])));
           const fenceAt = tr.mapping.slice(steps).map(intoAt);

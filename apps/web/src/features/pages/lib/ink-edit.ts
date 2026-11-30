@@ -16,6 +16,8 @@ import { NOTHING_HELD, penState, setPen, type InkKey } from './pen';
 
 /** Set on a transaction the ink tools make: a drawing they empty goes, nothing puts it back. */
 export const INK_EDIT = 'page-ink-edit';
+/** Set on a drawing moved along with its words just after: part of their step back (`PageSteps`). */
+export const INK_FOLLOWS = 'page-ink-follows';
 
 interface InkView {
   editor: Editor;

@@ -1,7 +1,6 @@
-import { pageSchema } from '@slider/shared/page';
 import { Extension, type Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { canJoin } from '@tiptap/pm/transform';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import {
@@ -13,7 +12,7 @@ import {
   parseInk,
   replaceStrokes,
 } from './ink';
-import { columnOf, INK_EDIT, isOverInkNode } from './ink-edit';
+import { columnOf, INK_EDIT, INK_FOLLOWS, isOverInkNode } from './ink-edit';
 
 /*
  * Typing never takes ink over the text (```ink 0) away from its words, and never deletes it:
@@ -49,9 +48,8 @@ export function moveInk(text: string, dx: number, dy: number, firstLine: number)
   return replaceStrokes(text, moved);
 }
 
-const { nodes } = pageSchema;
-const isList = (node: PMNode | null | undefined) =>
-  !!node && (node.type === nodes.bulletList || node.type === nodes.orderedList || node.type === nodes.taskList);
+const LISTS = new Set(['bulletList', 'orderedList', 'taskList']);
+const isList = (node: PMNode | null | undefined) => !!node && LISTS.has(node.type.name);
 const textOf = (node: PMNode) => String(node.attrs.text ?? '');
 
 /** The page-level block of a collapsed caret, and whether the caret is at its very start / end. */
@@ -66,8 +64,9 @@ function caretBlock(editor: Editor) {
     from,
     to: from + block.nodeSize,
     block,
-    atStart: $at.pos === TextSelection.atStart(block).from + from,
-    atEnd: $at.pos === TextSelection.atEnd(block).from + from,
+    // Inside the block: its content starts one after where the block does.
+    atStart: $at.pos === from + 1 + TextSelection.atStart(block).from,
+    atEnd: $at.pos === from + 1 + TextSelection.atEnd(block).from,
   };
 }
 
@@ -89,7 +88,7 @@ function enterAboveInk(editor: Editor): boolean {
   const fences = fencesBefore(editor.state.doc, at.from);
   if (fences.nodes.length === 0) return false;
   editor.view.dispatch(
-    editor.state.tr.setMeta(INK_EDIT, true).insert(fences.from, nodes.paragraph!.create()).scrollIntoView(),
+    editor.state.tr.setMeta(INK_EDIT, true).insert(fences.from, editor.schema.nodes.paragraph!.create()).scrollIntoView(),
   );
   return true;
 }
@@ -133,12 +132,12 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   // Nothing on the other side, or blocks that do not join (a list, a table, a picture): the ink
   // stops the key – it never deletes the ink, nor picks it.
   if (!into || !from || !into.node.isTextblock || !from.node.isTextblock) {
-    if (backward && !into && from?.node.type === nodes.heading) return editor.commands.setParagraph();
+    if (backward && !into && from?.node.type.name === 'heading') return editor.commands.setParagraph();
     return true;
   }
   const tr = editor.state.tr.setMeta(INK_EDIT, true);
   // An empty line above the words goes: they move up, their ink with them.
-  if (into.node.type === nodes.paragraph && into.node.content.size === 0) {
+  if (into.node.type.name === 'paragraph' && into.node.content.size === 0) {
     tr.delete(into.from, into.from + into.node.nodeSize);
     if (!backward) tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(from.from) + 1));
     editor.view.dispatch(tr.scrollIntoView());
@@ -161,34 +160,32 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   const count = fences.nodes.length;
   view.dispatch(tr.scrollIntoView());
   if (!fromElement || !words) return true;
-  requestAnimationFrame(() => {
-    if (editor.isDestroyed) return;
-    const { doc: now } = editor.state;
-    const root = view.dom as HTMLElement;
-    let end = fenceFrom;
-    const kept: number[] = [];
-    for (let index = 0; index < count; index++) {
-      const node = now.nodeAt(end);
-      if (!isOverInkNode(node)) return;
-      kept.push(end);
-      end += node.nodeSize;
-    }
-    const joined = view.nodeDOM(end) as HTMLElement | null;
-    if (!joined || joinAt > now.content.size) return;
-    const { unit } = columnOf(root);
-    const after = view.coordsAtPos(joinAt, 1);
-    const dx = (after.left - words.left) * unit;
-    const dy = (was - joined.getBoundingClientRect().top + (after.top - words.top)) * unit;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-    const firstLine = (words.bottom - was) * unit;
-    // Merged into the same step back (Yjs' history takes changes this close together as one).
-    const move = editor.state.tr.setMeta(INK_EDIT, true);
-    for (const pos of kept) {
-      const node = move.doc.nodeAt(pos)!;
-      move.setNodeMarkup(pos, undefined, { ...node.attrs, text: moveInk(textOf(node), dx, dy, firstLine) });
-    }
-    view.dispatch(move);
-  });
+  // Measured at once: the joined line is drawn as the change is dispatched.
+  const now = editor.state.doc;
+  const root = view.dom as HTMLElement;
+  let end = fenceFrom;
+  const kept: number[] = [];
+  for (let index = 0; index < count; index++) {
+    const node = now.nodeAt(end);
+    if (!isOverInkNode(node)) return true;
+    kept.push(end);
+    end += node.nodeSize;
+  }
+  const joined = view.nodeDOM(end) as HTMLElement | null;
+  if (!joined || joinAt > now.content.size) return true;
+  const { unit } = columnOf(root);
+  const after = view.coordsAtPos(joinAt, 1);
+  const dx = (after.left - words.left) * unit;
+  const dy = (was - joined.getBoundingClientRect().top + (after.top - words.top)) * unit;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return true;
+  const firstLine = (words.bottom - was) * unit;
+  // Merged into the same step back (Yjs' history takes changes this close together as one).
+  const move = editor.state.tr.setMeta(INK_EDIT, true).setMeta(INK_FOLLOWS, true);
+  for (const pos of kept) {
+    const node = move.doc.nodeAt(pos)!;
+    move.setNodeMarkup(pos, undefined, { ...node.attrs, text: moveInk(textOf(node), dx, dy, firstLine) });
+  }
+  view.dispatch(move);
   return true;
 }
 
@@ -253,9 +250,28 @@ const putBack = new Plugin({
         const last = tr.doc.lastChild;
         at = last ? tr.doc.content.size - last.nodeSize : 0;
       }
-      tr.insert(at, nodes.rawBlock!.create({ text, raw: 'ink' }));
+      tr.insert(at, tr.doc.type.schema.nodes.rawBlock!.create({ text, raw: 'ink' }));
     }
     return tr;
+  },
+});
+
+/**
+ * Ink over the text is no stop for the caret: the arrows (and whatever else would pick it) go past
+ * it to the text beyond, as if it were not there – it is picked only with the lasso.
+ */
+const passOver = new Plugin({
+  key: new PluginKey('page-ink-pass'),
+  appendTransaction(transactions, before, after) {
+    const { selection } = after;
+    if (!(selection instanceof NodeSelection) || !isOverInkNode(selection.node)) return null;
+    if (transactions.some((tr) => tr.getMeta(INK_EDIT))) return null;
+    const back = selection.from < before.selection.from;
+    const $from = after.doc.resolve(back ? selection.from : selection.to);
+    const target =
+      Selection.findFrom($from, back ? -1 : 1, true) ??
+      Selection.findFrom(after.doc.resolve(back ? selection.to : selection.from), back ? 1 : -1, true);
+    return target ? after.tr.setSelection(target) : null;
   },
 });
 
@@ -271,6 +287,6 @@ export const InkKeeper = Extension.create({
     };
   },
   addProseMirrorPlugins() {
-    return [putBack];
+    return [putBack, passOver];
   },
 });

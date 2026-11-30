@@ -1,4 +1,3 @@
-import { pageSchema } from '@slider/shared/page';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn, Icon } from '@/ui';
@@ -46,7 +45,7 @@ function useFontsReady(): number {
 }
 
 export function DiagramBlock({ text }: { text: string }) {
-  const { editable, picked, pick, replace } = useBlockPick();
+  const { editable, picked, pick, replace, editor } = useBlockPick();
   const host = usePageHost();
   const fonts = useFontsReady();
   const body = bodyOf(text);
@@ -77,7 +76,7 @@ export function DiagramBlock({ text }: { text: string }) {
     setTurning(false);
     if (!file) return;
     // It stays picked as what it now is.
-    replace(pageSchema.nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
+    replace(editor.schema.nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
   };
 
   return (
@@ -138,7 +137,7 @@ export const diagramTurn = (typed: (tr: import('@tiptap/pm/state').Transaction) 
         tr.replaceWith(
           turn.from,
           turn.to,
-          pageSchema.nodes.rawBlock!.create({
+          state.schema.nodes.rawBlock!.create({
             text: `\`\`\`mermaid\n${turn.code}\n\`\`\``,
             raw: 'diagram',
           }),
