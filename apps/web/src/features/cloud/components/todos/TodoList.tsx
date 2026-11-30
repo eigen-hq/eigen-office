@@ -152,14 +152,16 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   const openAdd = (location.state as { newTodo?: boolean } | null)?.newTodo ? location.key : null;
+  // Dropped once the list stands – its groups have seen it then; a list still loading has none yet.
+  const loaded = todos.data !== undefined;
   useEffect(() => {
-    if (openAdd)
+    if (openAdd && loaded)
       void navigate(
         { pathname: location.pathname, search: location.search },
         { replace: true, state: null },
       );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
-  }, [openAdd]);
+  }, [openAdd, loaded]);
   const all = todos.data ?? [];
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
   const placed = !(area || scope)
@@ -755,7 +757,10 @@ function Overview({
   rows: (each: readonly Todo[]) => ReactNode;
   tiles: boolean;
   /** A place's „+“ – where one may add there. */
-  addTo?: (areaId: string | null, projectId: string | null) => ((title: string) => void) | undefined;
+  addTo?: (
+    areaId: string | null,
+    projectId: string | null,
+  ) => ((title: string) => void) | undefined;
   /** One's own „Standard“ shown even empty: where the first is typed. */
   keepOwn: boolean;
   openAdd: string | null;
@@ -820,6 +825,8 @@ function Overview({
       list.filter((todo) => todo.areaId === area.id),
     );
   }
+  // „Neue Aufgabe“ opens the first group one may add to (an area's above may have no „+“).
+  const first = places.findIndex((place) => addTo?.(place.areaId, place.projectId));
   return places.map((place, at) => {
     const open = place.todos.filter((todo) => isOpenTodo(todo.status));
     const finished = place.todos.filter((todo) => !isOpenTodo(todo.status));
@@ -831,7 +838,7 @@ function Overview({
         count={open.length}
         tiles={tiles}
         add={addTo?.(place.areaId, place.projectId)}
-        openAdd={at === 0 ? openAdd : null}
+        openAdd={at === first ? openAdd : null}
       >
         {rows(open)}
         {finished.length > 0 && (
