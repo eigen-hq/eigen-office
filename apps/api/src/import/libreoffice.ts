@@ -53,7 +53,7 @@ export type PptxToPdf = ((
   promote?: (key: string) => void;
 };
 
-/** Documents LibreOffice turns into a review deck: Word, Excel, PowerPoint variants and text. */
+/** Documents LibreOffice turns into a review deck: PowerPoint variants and text. */
 export type OfficeDocumentKind = keyof typeof DOCUMENT_IMPORT_FILTERS;
 
 /** Any other document as a PDF, for files picked in a cloud that are no deck yet. */
@@ -120,10 +120,6 @@ async function odpForDrawing(
  * LibreOffice sees it) and plain text – no format LibreOffice could be made to fetch from.
  */
 export const DOCUMENT_IMPORT_FILTERS = {
-  docx: 'MS Word 2007 XML',
-  docm: 'MS Word 2007 XML VBA',
-  xlsx: 'Calc MS Excel 2007 XML',
-  xlsm: 'Calc MS Excel 2007 VBA XML',
   pptm: 'Impress MS PowerPoint 2007 XML VBA',
   ppsx: 'Impress MS PowerPoint 2007 XML AutoPlay',
   txt: 'Text (encoded):UTF8',
@@ -483,8 +479,9 @@ export function createLibreOfficePdf(options: LibreOfficeOptions): PptxToPdf {
 }
 
 /**
- * Word, Excel, PowerPoint variants and text as a PDF – like {@link createLibreOfficePdf}, Office
- * files without their external links, each read with its own import filter only.
+ * PowerPoint variants and text as a PDF – like {@link createLibreOfficePdf}, Office files
+ * without their external links, each read with its own import filter only. (Word and Excel went
+ * 2026-11-30.)
  */
 export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): DocumentToPdf {
   const convert = converter(options);
@@ -514,9 +511,6 @@ export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): Docum
  * from the deck's material, which read their text this way until it went, 2026-11-30.)
  */
 export const MATERIAL_PDF_FILTERS = {
-  docx: ['MS Word 2007 XML', 'writer_pdf_Export'],
-  docm: ['MS Word 2007 XML VBA', 'writer_pdf_Export'],
-  doc: ['MS Word 97', 'writer_pdf_Export'],
   odt: ['writer8', 'writer_pdf_Export'],
   rtf: ['Rich Text Format', 'writer_pdf_Export'],
   pptx: [PPTX_IMPORT_FILTER, 'impress_pdf_Export'],
@@ -528,7 +522,7 @@ export const MATERIAL_PDF_FILTERS = {
 export type MaterialPdfKind = keyof typeof MATERIAL_PDF_FILTERS;
 
 /**
- * A Word or PowerPoint file (or its OpenDocument twin) in Cloud as a PDF. With `fonts`, a
+ * A text document or PowerPoint file (or its OpenDocument twin) in Cloud as a PDF. With `fonts`, a
  * presentation is drawn as its deck is (`PptxToPdf`): by a LibreOffice of its own, with the
  * replacement table and the workspace's fonts it names – the pool has neither.
  */
@@ -576,9 +570,6 @@ export function createMaterialPdf(options: LibreOfficeOptions): MaterialToPdf {
  * is read with.
  */
 export const TEXT_DOCUMENT_FILTERS = {
-  docx: 'MS Word 2007 XML',
-  docm: 'MS Word 2007 XML VBA',
-  doc: 'MS Word 97',
   rtf: 'Rich Text Format',
   txt: 'Text (encoded):UTF8',
   md: 'Text (encoded):UTF8',
@@ -586,14 +577,13 @@ export const TEXT_DOCUMENT_FILTERS = {
 export type TextDocumentKind = keyof typeof TEXT_DOCUMENT_FILTERS;
 export type DocumentToOdt = (bytes: Uint8Array, kind: TextDocumentKind) => Promise<Uint8Array>;
 
-/** A Word or text file as a text document – Office files without their external links. */
+/** An RTF or text file as a text document (Word went 2026-11-30). */
 export function createTextDocumentOdt(options: LibreOfficeOptions): DocumentToOdt {
   const convert = converter(options);
   return async (bytes, kind) => {
-    const ooxml = kind === 'docx' || kind === 'docm';
     try {
       return await convert(
-        ooxml ? await withoutExternalLinks(bytes) : bytes,
+        bytes,
         kind,
         TEXT_DOCUMENT_FILTERS[kind],
         'odt:writer8',
