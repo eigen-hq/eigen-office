@@ -82,6 +82,8 @@ export function Select<T extends string>({
   const show = () => {
     const trigger = triggerRef.current;
     if (disabled || !trigger) return;
+    // Safari doesn't focus a clicked button: the keys and the close on blur need it.
+    trigger.focus();
     setDialog(trigger.closest('dialog[open]'));
     setWidth(trigger.offsetWidth);
     setActive(Math.max(current, 0));
@@ -122,21 +124,27 @@ export function Select<T extends string>({
   }, [open, active, panelId]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    onKeyDown?.(event);
-    if (event.defaultPrevented || disabled) return;
+    ownKey(event);
+    // The caller's keys only where the list took none: Esc in it closes the list, not the row.
+    if (!event.isPropagationStopped()) onKeyDown?.(event);
+  };
+
+  /** The keys the list takes for itself. */
+  const ownKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
     const last = options.length - 1;
     // Ours alone: no editor shortcut (arrows nudge, Esc deselects) and no dialog (Esc) sees it.
-    const take = () => {
+    const own = () => {
       event.preventDefault();
       event.stopPropagation();
     };
     if (!open) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        take();
+        own();
         show();
       } else if (isLetter(event) && event.key !== ' ') {
         // As a native select: a letter picks without opening.
-        take();
+        own();
         const index = find(event.key, current);
         if (index >= 0) pick(index);
       }
@@ -144,29 +152,29 @@ export function Select<T extends string>({
     }
     switch (event.key) {
       case 'ArrowDown':
-        take();
+        own();
         setActive((index) => Math.min(index + 1, last));
         break;
       case 'ArrowUp':
-        take();
+        own();
         setActive((index) => Math.max(index - 1, 0));
         break;
       case 'Home':
       case 'PageUp':
-        take();
+        own();
         setActive(0);
         break;
       case 'End':
       case 'PageDown':
-        take();
+        own();
         setActive(last);
         break;
       case 'Enter':
-        take();
+        own();
         pick(active);
         break;
       case 'Escape':
-        take();
+        own();
         close();
         break;
       case 'Tab':
@@ -174,7 +182,7 @@ export function Select<T extends string>({
         break;
       default:
         if (!isLetter(event)) break;
-        take();
+        own();
         // Space picks, unless it is part of what is being typed („Mein Workspace“).
         if (event.key === ' ' && Date.now() - typed.current.at >= TYPEAHEAD_MS) pick(active);
         else {
