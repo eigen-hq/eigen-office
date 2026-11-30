@@ -1800,6 +1800,28 @@ describe('the layers view', () => {
     expect((await looked(true)).missing.elements).toEqual([]);
     await ctx.deps.background!.idle();
     expect(drawnAhead).toHaveBeenCalledTimes(1);
+    // Each element alone (the slide show's morph): the browser's elements are drawn by
+    // LibreOffice there too – a reader's miss of those draws them, apart.
+    const paintedPart = slide.elements.find((item) => item.paint)!;
+    expect(
+      (
+        await edit(ctx, deckId, {
+          operations: [
+            {
+              type: 'setBox',
+              elementId: paintedPart.id,
+              box: { ...paintedPart.bbox, w: paintedPart.bbox.w * 0.8 },
+            },
+          ],
+        })
+      ).status,
+    ).toBe(200);
+    await ctx.deps.background!.idle();
+    drawnAhead.mockClear();
+    expect((await looked(false)).missing.elements).toEqual([paintedPart.id]);
+    await ctx.deps.background!.idle();
+    expect(drawnAhead).toHaveBeenCalledTimes(1);
+    expect((await looked(false)).missing.elements).toEqual([]);
 
     const missing = await ctx.request(`/api/decks/${deckId}/edit/slides/nope/layers`, {
       method: 'POST',

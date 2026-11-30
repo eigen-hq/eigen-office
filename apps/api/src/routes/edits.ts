@@ -180,16 +180,11 @@ export function editsRoutes(deps: AppDeps) {
       .get('/decks/:deckId/view/slides/:slideId/layers', viewer, views, async (c) => {
         const deckId = c.req.param('deckId');
         const slideId = c.req.param('slideId');
-        const layers = await storedSlideLayers(
-          deps,
-          c.var.viewer,
-          deckId,
-          slideId,
-          c.req.query('compose') === '1',
-        );
+        const compose = c.req.query('compose') === '1';
+        const layers = await storedSlideLayers(deps, c.var.viewer, deckId, slideId, compose);
         const { missing } = layers;
         if (missing.background || missing.master || missing.elements.length > 0) {
-          predrawLayers(deps, deckId, { ids: [slideId] });
+          predrawLayers(deps, deckId, { ids: [slideId] }, compose);
         }
         return c.json(layers);
       })

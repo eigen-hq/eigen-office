@@ -177,23 +177,25 @@ export async function storedSlideLayers(
 }
 
 /**
- * Draws ahead what readers of a slide would miss (`LayerPredraw`): its composed parts, in the
- * pool's last line (`idle`) – drawn only while nothing else waits. Not a slide of more parts than
- * Prüfen composes (its picture shows there). Whether anything was drawn.
+ * Draws ahead what readers of a slide would miss (`LayerPredraw`): its composed parts (or, not
+ * `compose`, each element alone – the slide show's morph and entrances), in the pool's last line
+ * (`idle`) – drawn only while nothing else waits. Not a slide of more parts than Prüfen composes
+ * (its picture shows there). Whether anything was drawn.
  */
 export async function drawLayersAhead(
   deps: AppDeps,
   target: EditTarget,
   slideId: string,
+  compose = true,
 ): Promise<boolean> {
   const { missing } = await layersOf(deps, target, slideId, {
     priority: 'idle',
-    compose: true,
+    compose,
     draw: false,
   });
   const nothing = !missing.background && !missing.master && missing.elements.length === 0;
   if (nothing || missing.elements.length > MAX_COMPOSED_PARTS) return false;
-  await layersOf(deps, target, slideId, { priority: 'idle', compose: true, draw: true });
+  await layersOf(deps, target, slideId, { priority: 'idle', compose, draw: true });
   return true;
 }
 
