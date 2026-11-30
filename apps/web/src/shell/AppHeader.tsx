@@ -132,11 +132,11 @@ export function AppHeader({
       )}
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {/* Over Cloud's folded side bar the mark (24px) stands on the axis of its icons (38px
-          wide from the edge), gliding along as the bar folds. */}
+        {/* Over Cloud's and Sender's side bar the mark (24px) stands on the axis of its rows'
+          icons (19px in from its edge) – open or folded the same. */}
         <div
           className={cn(
-            'flex shrink-0 items-center gap-0.5 lg:transition-[margin] lg:duration-200 lg:ease-emphasized motion-reduce:transition-none lg:[body:has([data-cloud-sidebar][data-folded])_&]:ml-[7px]',
+            'flex shrink-0 items-center gap-0.5 lg:[body:has([data-cloud-sidebar])_&]:ml-[7px]',
             sidebar === 'icons' && 'lg:ml-[7px]',
           )}
         >

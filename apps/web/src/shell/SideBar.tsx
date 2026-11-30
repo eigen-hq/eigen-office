@@ -64,7 +64,8 @@ export function SideBarMark({ children }: { children: ReactNode }) {
 }
 
 /**
- * Folds the bar to its icons and back – over its start button, in the row under the header. The
+ * Folds the bar to its icons and back – over its start button, in the row under the header, on
+ * the rows' icons' axis open or folded (3px in: its 32px over the 38px of a folded row). The
  * icon tells the state: its left part filled while the bar is open; no background.
  */
 export function SideBarFoldButton({
@@ -82,10 +83,7 @@ export function SideBarFoldButton({
       variant="subtle"
       aria-expanded={!folded}
       onClick={() => onFold(!folded)}
-      className={cn(
-        'absolute -top-9 z-(--z-overlay) transition-[left] duration-200 ease-emphasized max-lg:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg motion-reduce:transition-none',
-        folded ? 'left-[3px]' : '-left-1',
-      )}
+      className="absolute -top-9 left-[3px] z-(--z-overlay) max-lg:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
     />
   );
 }

@@ -117,11 +117,10 @@ function Layout() {
           )
         ) : (
           // As Cloud's (`CloudLayout`): its fold button in a row of its own under the header
-          // (`pt-8`); `data-cloud-sidebar` keeps it out of a view's crossfade, `data-folded` moves
-          // the header's logo onto the folded bar's axis.
+          // (`pt-8`); `data-cloud-sidebar` keeps it out of a view's crossfade and moves the
+          // header's logo onto the axis of the bar's icons.
           <div
             data-cloud-sidebar
-            data-folded={folded ? '' : undefined}
             className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-60px)] shrink-0 pt-8 pb-4 pl-4"
           >
             <SenderSidebar

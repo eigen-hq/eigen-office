@@ -9,12 +9,12 @@ import {
   useDeleteAgentAction,
 } from '@/features/cloud';
 import { canCreateDecks } from '@/features/workspaces';
-import { Button, cn, ContextMenu, Icon, SegmentedControl, type IconName } from '@/ui';
+import { cn, ContextMenu, Icon, SegmentedControl, type IconName } from '@/ui';
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useMailThreads, useOwnColor } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
-import { BarStartLink } from '@/shell/BarStartLink';
+import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
 import {
   areasHeight,
   SIDEBAR_MARK,
@@ -301,29 +301,15 @@ function useNewPath() {
   return ui.newPath(first);
 }
 
-/** „Neu“ – folded, it gives up its place: a right click on the start opens its page. */
-function NewButton() {
-  const navigate = useNavigate();
-  const to = useNewPath();
-  const folded = useSideBarFolded();
-  return (
-    <Button
-      variant="secondary"
-      size="md"
-      icon="add"
-      // Half the row, the start the other half.
-      className={cn('min-w-0 flex-1', folded && sideBarHide)}
-      onClick={() => void navigate(to)}
-    >
-      Neu
-    </Button>
-  );
-}
-
-/** Sender's start beside „Neu“, as Cloud's „Zuletzt“: what is unread and what happened. */
+/**
+ * Sender's start, as Cloud's „Zuletzt“: what is unread and what happened. „Neu“ is a plus at its
+ * right end, there on hover (folded: a right click on the start opens its page).
+ */
 function StartButton() {
   const ui = useSender();
   const folded = useSideBarFolded();
+  const navigate = useNavigate();
+  const newPath = useNewPath();
   // Under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
   const [params] = useSearchParams();
   return (
@@ -332,6 +318,7 @@ function StartButton() {
       label="Aktuell"
       away={isNewKind(params.get('neu'))}
       folded={folded}
+      action={<BarStartAction icon="add" label="Neu" onClick={() => void navigate(newPath)} />}
     />
   );
 }
@@ -344,7 +331,7 @@ const DIRECT_FILTERS: { value: DirectFilter; label: string }[] = [
 ];
 
 /**
- * Sender's side bar – Cloud's (`CloudSidebar`) with Sender's places only: its start beside „Neu“,
+ * Sender's side bar – Cloud's (`CloudSidebar`) with Sender's places only: its start with „Neu“,
  * „Post“ and „Entwürfe“, the areas with their channels, then the chats – people, groups and agents
  * as one list, the latest first, pinned ones above them (their menu: right click, long press),
  * what is unread bold with its count – with a filter over them. Beside the page it folds to its
@@ -386,23 +373,18 @@ export function SenderSidebar({
   return (
     <SideBarFolded value={folded}>
       <nav aria-label="Sender" className={cn(sideBarNav(folded), 'pb-4', className)}>
-        {/* Over „Aktuell“ and „Neu“, in the row under the header – as in Cloud. */}
+        {/* Over „Aktuell“, in the row under the header – as in Cloud. */}
         {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
-        {/* The start and „Neu“ side by side, as in Cloud – folded, the start alone, „Neu“ on its
-          right click. Its search is the header's (`SenderLayout`). */}
+        {/* The start with „Neu“ as a plus at its end, as in Cloud – and on its right click.
+          Its search is the header's (`SenderLayout`). */}
         <div
-          className="flex shrink-0 gap-2"
-          onContextMenu={
-            folded
-              ? (event) => {
-                  event.preventDefault();
-                  void navigate(newPath);
-                }
-              : undefined
-          }
+          className="flex shrink-0"
+          onContextMenu={(event) => {
+            event.preventDefault();
+            void navigate(newPath);
+          }}
         >
           <StartButton />
-          <NewButton />
         </div>
         {/* The places, whole by default; the handle under them gives the areas more room. */}
         <div

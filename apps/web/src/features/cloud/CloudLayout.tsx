@@ -129,10 +129,9 @@ export function Component() {
             ) : (
               // Its fold button stands in a row of its own under the header, level with the page's
               // path (`pt-8`). `data-cloud-sidebar`: out of the page's crossfade when a view switches
-              // (index.css); `data-folded`: the header's logo moves onto the folded bar's axis.
+              // (index.css) – and the header's logo moves onto the axis of the bar's icons.
               <div
                 data-cloud-sidebar
-                data-folded={folded ? '' : undefined}
                 className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-60px)] shrink-0 pt-8 pb-4 pl-4"
               >
                 <CloudSidebar

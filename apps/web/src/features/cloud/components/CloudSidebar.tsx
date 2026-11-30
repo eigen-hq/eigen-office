@@ -15,7 +15,7 @@ import { atLeast } from '@/features/workspaces';
 import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
-import { BarStartLink } from '@/shell/BarStartLink';
+import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
 import {
   areasHeight,
   SIDEBAR_MARK as MARK_SIZE,
@@ -51,7 +51,6 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import {
-  Button,
   cn,
   ContextMenu,
   Icon,
@@ -550,10 +549,10 @@ function ChatRow({
 }
 
 /**
- * Cloud's start („Zuletzt“) as the bar's first button, beside „Neu“: the ink of the bar, the
- * same from every page.
+ * Cloud's start („Zuletzt“) as the bar's first button: the ink of the bar, the same from every
+ * page. `action`: „Neu“'s plus at its right end.
  */
-function HomeButton() {
+function HomeButton({ action }: { action?: ReactNode }) {
   const ui = useCloud();
   const folded = use(Folded);
   // As the rows: under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
@@ -564,15 +563,16 @@ function HomeButton() {
       label="Zuletzt"
       away={isNewKind(params.get('neu'))}
       folded={folded}
+      action={action}
     />
   );
 }
 
 /**
- * „Neu“: what can be made or brought here – into the open folder or area. `start` stands before
- * it (the bar's start): folded, „Neu“ gives up its place and opens with a right click on it.
+ * „Neu“: what can be made or brought here – into the open folder or area. A plus at the start's
+ * right end, there on hover; a right click on the start opens it too (folded, the only way).
  */
-function NewMenu({ start }: { start: ReactNode }) {
+function HomeWithNew() {
   const ui = useCloud();
   const actions = useCloudNewActions();
   const { open, setOpen, close, wrapperRef, panelId, triggerProps } = usePopover({
@@ -584,27 +584,13 @@ function NewMenu({ start }: { start: ReactNode }) {
   return (
     <div
       ref={wrapperRef}
-      className="relative flex min-w-0 flex-1 gap-2"
-      onContextMenu={
-        folded
-          ? (event) => {
-              event.preventDefault();
-              setOpen(true);
-            }
-          : undefined
-      }
+      className="relative flex min-w-0 flex-1"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setOpen(true);
+      }}
     >
-      {start}
-      <Button
-        {...triggerProps}
-        variant="secondary"
-        size="md"
-        icon="add"
-        // Half the row, the start the other half.
-        className={cn('min-w-0 flex-1', folded && foldedHide)}
-      >
-        Neu
-      </Button>
+      <HomeButton action={<BarStartAction {...triggerProps} icon="add" label="Neu" />} />
       {open && (
         // Open, out of its corner at the bar's right edge, as wide as the bar; folded, over the page.
         <PopoverPanel
@@ -640,7 +626,7 @@ function NewMenu({ start }: { start: ReactNode }) {
 }
 
 /**
- * Cloud's side bar: its start beside „Neu“, the lists across folders, the areas with their
+ * Cloud's side bar: its start with „Neu“, the lists across folders, the areas with their
  * colours, and at its foot how full the workspace is.
  */
 export function CloudSidebar({
@@ -682,13 +668,13 @@ export function CloudSidebar({
           className,
         )}
       >
-        {/* Over „Zuletzt“ and „Neu“, level with the path beside it. */}
+        {/* Over „Zuletzt“, level with the path beside it. */}
         <SideBarFoldButton folded={folded} onFold={onFold} />
-        {/* Cloud's start and „Neu“ side by side – folded, the start alone, „Neu“ on its right
-          click. Who only looks (by their role in the workspace) makes nothing and has no own
-          files: the start alone. */}
-        <div className="flex shrink-0 gap-2">
-          {home?.ownFiles !== false ? <NewMenu start={<HomeButton />} /> : <HomeButton />}
+        {/* Cloud's start with „Neu“ as a plus at its end (folded: its right click). Who only
+          looks (by their role in the workspace) makes nothing and has no own files: the start
+          alone. */}
+        <div className="flex shrink-0">
+          {home?.ownFiles !== false ? <HomeWithNew /> : <HomeButton />}
         </div>
         {/* The search for all of it – files, areas, chats, people – is the header's
           (`CloudLayout`). */}
