@@ -1748,9 +1748,46 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 ## Pages – Markdown files as Notion pages (`features/pages/`, `features/cloud/{PagePage,AreaHomePage,PagesPage}.tsx`, `components/PlaceHome.tsx`)
 
 - A `.md` opens in Cloud at `/dateien/seite/:id` (`appFor` → `'page'`); `/t/:id` of a `.md`
-  redirects there. The server model stays Writer's (one paragraph block per line, with ids):
-  `PageSync` sends `stepsBetween` of the lines 600 ms after typing, so only changed lines are
-  written – `16-pages.spec.ts` checks every line before the edit stays byte-equal.
+  redirects there. The file's model stays Writer's (one paragraph block per line, with ids); only
+  changed lines are written – `16-pages.spec.ts` checks every line before the edit stays
+  byte-equal.
+- **Editor: Tiptap (ProseMirror) on one Yjs document per page, shared live** (since 2026-11-30;
+  Lexical before – Sender's `RichField` still is Lexical). While a page is open its truth is the
+  server's `Y.Doc` (`apps/api/src/services/page-live.ts`, `PageLive`): browsers send Yjs updates
+  (`/documents/:id/page/{sync,update,awareness,adopt}`), the server passes them on over the
+  document's live stream (`page-update`, `page-awareness`) and writes the file 700 ms after the
+  last change (at the latest 3 s after the first) as `lineSteps` between the lines it last wrote
+  and `writePage` of the document, through Writer's `editDocument` (versions, ids, comments, the
+  AI see a file like any other). Opening writes nothing; the first open seeds the document from
+  the file (`seedY(readPage(...))`). One lineage per page: only the server makes a page's
+  document; its id goes with every update, a browser of another one takes the server's whole
+  (`reset`). Kept beside the file (`blobKeys.pageState`, with the version it was written into),
+  so a restart goes on in the same lineage and unsent typing merges. The file changed elsewhere
+  (AI, agent, version brought back, upload – an event, or the 10 s look) is merged in by
+  `mergeFile` (shared, three-way by block: the file's changed blocks win, blocks typed and not
+  written yet stay after the block they followed). Shared code: `@slider/shared/page` (schema,
+  `readPage`/`writePage`, `lineSteps`, `mergeFile`, `seedY`/`setPageY`/`pageOfY`).
+- Client: `lib/collab.ts` (`PageCollab`, one per opened page, `PageEditor`'s `PageBody`): the
+  live stream (`?tab=` – this tab's carets), the first `sync` fills the empty document before the
+  editor binds (until then the empty `.page-frame`), updates merged and sent ~30 ms after the
+  key (`keepalive` when small), others' updates held while the pen is down (`penHeld`, applied
+  once it is up), a document of another lineage remounts the editor (`onDoc` → `generation`).
+  `pagehide` sends what is typed and takes one's caret away; `pageshow` from the bfcache shows it
+  again. Carets: `CollaborationCaret` (`.page-caret`, the person's tone); the server keeps an
+  `Awareness` per page, hands it to who opens (`PageSyncAnswer.awareness`) and drops a tab's
+  carets when its live stream ends (`PageLive.left`). Under Bun the API runs on
+  `@hono/node-server`, which does not see a browser go away – the stream's `onAbort`/`finally`
+  never run (seen 2026-11-30, all live streams), so only `pagehide`/unmount and Yjs' own 30 s
+  timeout take a caret away.
+- **Every Tiptap editor builds its own `Schema`** – a node made with the shared `pageSchema`
+  inside the editor is foreign to it (a neighbouring embed vanished on a diagram turned into a
+  file). Make nodes with `editor.schema`, `state.schema` or `tr.doc.type.schema`; compare types
+  by `node.type.name`. Tiptap puts the editor on `view.dom.editor` (`.page-body`), handy in e2e.
+- Undo is Yjs' (`yUndoPlugin`): only one's own changes, others' stay. Yjs merges everything
+  within 500 ms into one step – typed without a pause a page would be one; `lib/steps.ts`
+  (`PageSteps`) ends a step where the next change is elsewhere or changes the number of lines, as
+  ProseMirror's own history does. Others' changes and steps back carry `ySyncPluginKey`'s
+  `isChangeOrigin` – `typedHere(tr)` is false for them.
 - No DB pointer, no list: every place lands on its Startseite, the file `Startseite.md` where its
   pages lie (`PlaceHome.tsx`) – an area's at its top (`AreaHome`, `/bereich/:id`, its files at
   `/bereich/:id/dateien`), the workspace's in its own area, one's own in the folder `Notizen` of
@@ -1758,15 +1795,14 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Startseiten under `ScopeTabs` (Meine, Workspace, areas – no „Alle“). Not written yet, it shows
   an empty page, „Schreiben“ in hand (`PageScreen` with `pageId` null, `PageEditor` `opened`
   null); the first change makes the file with what stands (`onlyNew`, a 409 reads the list
-  anew), then the
-  same editor goes on with it – no remount (`PageEditor` keeps its composer key, `PlaceHome`
-  its `PageScreen` key): `PageSync.adopt` touches no node (an open slash menu, the caret, undo
-  stay) – the codec forgets its blocks and measures against the file's lines (`PageCodec.adopt`),
-  so the next send writes it all anew. `useDocument(null)` is disabled for it.
+  anew), then the same editor goes on with it – no remount (`PageEditor` keeps the key it began
+  with, `PlaceHome` its `PageScreen` key): the browser's document becomes the page's
+  (`PageCollab.adopt` → `/page/adopt`; someone opened it meanwhile: `page_reset`, the browser
+  takes theirs). `useDocument(null)` is disabled for it.
 - `MarkdownText` keeps a text's one line: a `remove` of the last is dropped, and the page read
   anew brought the line back (the first keystroke left over above what was typed; a one-line
-  page's line turned into a heading by „/“ came back as „/“). `PageSync.flush` sends removes last
-  (`stepsBetween` emits them first; same result, Writer's order left alone). Subpages are flat: „/Seite“ makes a page beside the one
+  page's line turned into a heading by „/“ came back as „/“). `lineSteps` puts removes last.
+  Subpages are flat: „/Seite“ makes a page beside the one
   being written and links it – the tree is links, not folders. The `{{unterseiten}}` block never
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
@@ -1789,58 +1825,47 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Markdown as raw body – `apiRequest` JSON-stringifies non-FormData bodies, hence a plain `fetch`
   in `cloud/lib/pages.ts`. Invalidate `cloudKeys.all` after (`useCreatePage`): without it the
   own Startseite stayed unfound (the cached top list had no `Notizen` folder yet).
-- Lexical's RichText registers `KEY_ESCAPE_COMMAND` at `COMMAND_PRIORITY_EDITOR` (it blurs) and
-  wins over an own handler of the same priority registered later: Esc (let go of the caret,
-  send) is `LOW`, the slash menu (`commandPriority`) `NORMAL`, so an open menu closes first.
-- The format bar's „Link“ dispatches `TOGGLE_LINK_COMMAND`: without `LinkPlugin` mounted nothing
-  handles it and the button silently made nothing (until 2026-11-30). Its field takes only
-  `http(s)://` addresses.
-- `LexicalTypeaheadMenuPlugin` sets its match inside `startTransition`: an Enter typed right after
-  the query selects with the match of a keystroke before, and `$splitNodeContainingQuery` splits
-  off the wrong range (nothing lost, „/über“ left „/üb“). `SlashMenu`'s `$removeQuery` looks back
-  for the last „/“ instead of trusting the split.
-- e2e: the first run after adding Lexical modules failed with 504 „Outdated Optimize Dep“ (Vite
+- Esc/⌘↵ in the text: `PageKeys` (`PageNodes.tsx`) lets go of the caret and takes „Ansehen“; an
+  open slash menu takes Esc first. The format bar's „Link“ field takes only `http(s)://`
+  addresses.
+- e2e: the first run after adding editor modules failed with 504 „Outdated Optimize Dep“ (Vite
   found them late) – the rerun passed. In headless Chrome on macOS `End` does not move the caret
   in a contenteditable; `Meta+ArrowRight` does.
 - Diagrams: a ```` ```mermaid ```` block whose first line (after `%%` and front matter) is
   `flowchart`/`graph` is drawn by our own code (`lib/diagram/{parse,layout,edit}.ts` +
   `DiagramView.tsx`, dagre for the layout, SVG in our tokens) – no Mermaid library: it injects
   `<style>` and inline styles, which the CSP `style-src 'self'` refuses. Every other Mermaid
-  (sequence, gantt …) stays a code block. The block is a `RawBlockNode` kind `'diagram'` with the
+  (sequence, gantt …) stays a code block. The block is a `rawBlock` node (`raw: 'diagram'`) with the
   whole fence as text, written back byte for byte – only drawn now: picked by a click, „In
   Diagramm umwandeln“ makes a diagram file of it (`lib/diagram/convert.ts`) and puts its line in
   its place. `DIAGRAM_NOTE` (`services/diagram-prompt.ts`) is said only to the document AI (no
   file tools); the chat, agents and MCP get `DIAGRAM_FILE_NOTE` (draw a diagram file, show it by
   its line). Check new Mermaid syntax with `parseDiagram` before naming it in `DIAGRAM_NOTE`.
 - A diagram on a page: a paragraph that is only `[[file:<uuid>|<Name>.diagram]]` becomes a
-  `DiagramEmbedNode` (`DIAGRAM_EMBED_TRANSFORMER`) and exports the same line, so the file stays
-  byte-equal and elsewhere it is a plain link. The codec reads line by line, so it is the diagram
-  right under a text line or as the file's last line too (`codec.test.ts`). Drawn with
+  `diagramEmbed` node and is written as the same line, so the file stays byte-equal and
+  elsewhere it is a plain link – right under a text line or as the file's last line too (shared
+  `page.test.ts`). Drawn with
   `DiagramPreview` from `@/features/diagrams` (features import each other only via `index.ts` –
   eslint error otherwise). „/Diagramm“ creates the file beside the page (`host.createDiagram`),
   inserts the line under the menu's line and opens the editor; closing it goes back
   (`navigate(-1)`).
-- Picked blocks (table, diagram, live block): Lexical keeps the NodeSelection through the next
-  `selectionchange` and wipes the caret a quick press put into the text (seen with Playwright's
-  `click()`, no pause between down and up; a quick tap may do the same) – one clicked twice.
-  `useBlockPick` lets go of the pick on a `pointerdown`
-  outside the block (`$setSelection(null)`, discrete), so a plain `click()` works now.
+- Picked blocks (table, diagram, live block) are ProseMirror `NodeSelection`s (`useBlockPick`):
+  a click picks, ⌫/Entf deletes, a click into the text after puts the caret there at once.
 - Agent bar (`AgentBar.tsx`, `PageAgent.tsx`): not rendered on pages since 2026-11-30 (the
   user; the component stays). When it was: fixed at the bottom, centred on the page column – measured in a `useEffect`, not a layout effect: the column's ref is set after
   its children's, so a page opened in Bearbeiten (`?neu`) measured null and showed no bar. A
   typed ask is Writer's ✨: a document comment at the caret (`$anchorOf`, `look.ts`: line id +
-  offset from `PageCodec.linesOf`) + `createDocumentAiProposal`; files and a recorded video go
+  offset, `lib/look.ts`) + `createDocumentAiProposal`; files and a recorded video go
   on as comment attachments (the AI reads them). Refused (no AI, 409): the comment is deleted
   again. Pages show no comments, so each ask stays only on the file. Speaking: Writer's voice
   session generalised – `DocumentVoiceProvider` takes a `look` (`sample`, `show`);
   `WriterVoiceProvider` passes the engine's, `PageAgent` the page's (`linesInView`, `lineAt`,
-  `showLine`). Lexical: `$getNearestNodeFromDOMNode` needs `editor.read`, not
-  `getEditorState().read` (throws „Unable to find an active editor“). Speech checked with
+  `showLine`). Speech checked with
   Chromium's `--use-file-for-fake-audio-capture=<wav>` (a `say -o` file at 48 kHz).
 - Drawing by hand („/Zeichnung“, `lib/ink.ts`, `components/InkBlock.tsx`): a fenced block
-  ```` ```ink <height> ```` kept byte-exact as `RawBlockNode(…, 'ink')` like a table – a stroke
-  drawn is one line more before the fence, a stroke wiped one line less, so `PageSync` sends only
-  those. Lines (1000-wide frame): `draw <pen|marker> <text|accent> <width> x y force …` (force
+  ```` ```ink <height> ```` kept byte-exact as a `rawBlock` (`raw: 'ink'`) like a table – a
+  stroke drawn is one line more before the fence, a stroke wiped one line less, so the file gets
+  only those. Lines (1000-wide frame): `draw <pen|marker> <text|accent> <width> x y force …` (force
   1–100, 0 = mouse, no pressure), `more x y force …` goes on past the 18 000-char line cap,
   `shape <tool> <color> <width> x y …` a held stroke snapped true (`lib/shapes.ts`: hold 550 ms
   still → line squared to 45°, box, polygon ≤ 6 corners, circle/ellipse), `text <mark> <words>`
@@ -1852,15 +1877,15 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
   wechselt)“ as the viewer's) stands for who may change the page, top left in the row under the
-  title (`PageRow`'s slot, a portal from `PageEditor` – it needs the Lexical context), before the
+  title (`PageRow`'s slot, a portal from `PageEditor` – it needs the editor), before the
   outline (pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
   is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
   `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title
-  is a field only then). A page opens with „Ansehen“ (`initialConfig.editable` false), `?neu` and
+  is a field only then). A page opens with „Ansehen“ (`useEditor({ editable: false })`), `?neu` and
   an unwritten Startseite with „Schreiben“ (`writesAtOnce`); unmounting puts „Ansehen“ back.
   „Schreiben“ taken from „Ansehen“ focuses the editor (the caret where it was, else at the end –
   as the old Bearbeiten), not after a drawing tool nor for the Pencil (`penState().start`). Read
-  only, the blocks behave as in the old Lesen by themselves (`useLexicalEditable`: a click on a
+  only, the blocks behave as in the old Lesen by themselves (`usePageEditing`: a click on a
   diagram opens it, links follow, an empty block has no height, no check box toggles); the Pencil
   from „Ansehen“ takes „Schreiben“ and draws (`PenCatcher` `onEdit`, re-scrolled by the drift).
   Esc/⌘↵ in the text let go of the caret, send and take „Ansehen“; with the caret outside the text
@@ -1874,26 +1899,25 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
   that block's top (measured from the DOM, `originOf`), it may reach above/below/into the
   margins. The fence's element is `div.page-block.page-ink-over` (height 0, margin 0 – margins
-  collapse past it, the text does not move); `RawBlockNode.isIsolated()` so the caret skips it.
+  collapse past it, the text does not move); a caret that lands on it as a node selection is put
+  past it in the direction it went (`passOver`, `lib/ink-keep.ts`).
   The sheet's height counts ink below the text (`usePageScale` `tallOf`). Its keeper
-  (`lib/ink-keep.ts`): Enter at the start of the block it lies on puts the new paragraph above
-  the fences; ⌫ there (Entf at the end of the one before) removes an empty block above or joins
-  the two past the fences, the ink moved along with the words to where their first letter lands
-  (`$carry`: measured once the join is drawn, `$onUpdate` → a second update tagged
-  `history-merge`, so one ⌘Z takes both; strokes on the first line move in x and y, those below
-  in y only; `moveInk` moves no stroke past the sheet's edge, margins included, and leaves one
-  already out there). Any other untagged update that destroys a fence (range delete, typed over)
-  re-inserts it before the block it lay on if still there, else the caret's block,
-  `history-merge`. Cut (`CUT_TAG`) is left alone as Figma does: the ink goes with its words onto
-  the clipboard, ⌘V brings it once. Undo/redo, `page-load`, collaboration and `INK_EDIT_TAG` (the
-  ink tools' own updates) are left alone. Lexical's own ⌫ at a fence (list item, heading) is
-  not handled: the isolated fence stops it, the ink stays. A stroke, eraser or lasso under way
-  (`penBusy()`: PenCatcher's `start`, or `holdPen` from InkBlock's own pen in a „/Zeichnung“)
-  holds others' steps back (`PageSync.settle`) – `page-load` gives every node a new key; read
-  once the pen is up. That read clears undo (`load()` → CLEAR_HISTORY: old states hold old keys
-  and would undo the others' step too), so a stroke drawn while someone else's step came in is
-  not undoable – as anything typed before a remote step. The lasso lets go on `page-load`, when
-  another tool is picked and when the page is left. Esc outside the text waits a tick: a panel's window listener (side bar,
+  (`lib/ink-keep.ts`, `InkKeeper`): Enter at the start of the block it lies on puts the new
+  paragraph above the fences (`caretBlock` – ProseMirror positions: the block's text starts at
+  its position + 1); ⌫ there (Entf at the end of the one before) removes an empty block above or
+  joins the two past the fences, the ink moved along with the words to where their first letter
+  lands (`joinPastInk`: measured right after the join is dispatched, the move a second
+  transaction with `INK_FOLLOWS` that `PageSteps` keeps in the join's step, so one ⌘Z takes both;
+  strokes on the first line move in x and y, those below in y only; `moveInk` moves no stroke
+  past the sheet's edge, margins included, and leaves one already out there). Any other local
+  transaction that destroys a fence (range delete, typed over) puts it back (`putBack`) before
+  the block it lay on if still there, else the caret's block. Cut is left alone as Figma does:
+  the ink goes with its words onto the clipboard, ⌘V brings it once. Steps back, others' changes
+  and `INK_EDIT` (the ink tools' own transactions) are left alone. A list item's or heading's ⌫
+  at a fence is not joined: the ink stops it. A stroke, eraser or lasso under way (`penBusy()`:
+  PenCatcher's `start`, or `holdPen` from InkBlock's own pen in a „/Zeichnung“) holds others'
+  updates back (`PageCollab.penHeld`), applied once the pen is up – after the stroke went in, so
+  both stay. The lasso lets go when another tool is picked and when the page is left. Esc outside the text waits a tick: a panel's window listener (side bar,
   preview, event) that `preventDefault`s takes it first. The caret is restored by its index
   among the blocks without ink 0. The AI writes such pages raw: `MARKDOWN_NOTE` tells it ink 0
   belongs to the paragraph after it, and `keepInkWithItsText` (`document-ai.ts`, raw only) keeps
@@ -1943,8 +1967,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   drawn freehand (no marker, no `shape`), a line those whose middles lie in its height
   (`inkLines`). Read 1 s after the pen rests; every drawing whose `text` mark is stale (drawn
   where nothing read it) on the page's first change – never on opening, which writes nothing; the words go into the `text` line with its strokes'
-  mark (`strokesMark`), in `history-merge` + `ink-read` tags (no undo step; `PageEditor` sends it
-  for who may only read too). A sketch keeps `text <mark>` with no words; a stale line stays until a reading
+  mark (`strokesMark`), `addToHistory` false + `INK_READ_TAG` (no undo step; sent for who may
+  only read too). A sketch keeps `text <mark>` with no words; a stale line stays until a reading
   device sees it. „Als Text kopieren“ (ClipboardItem with a promise – Safari's gesture) and „In
   Text umwandeln“ (paragraphs under the drawing; the lasso's strokes, else all but `shape` lines –
   the drawing goes only when nothing is left). The page's AI and the search never see the strokes
