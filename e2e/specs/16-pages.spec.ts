@@ -6,7 +6,7 @@ test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
 const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 
-test('a page reads first, Bearbeiten writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
+test('a page opens typable and writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
@@ -75,11 +75,34 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
     '',
   ].join('\n');
   const id = await upload('Willkommen.md', FILE);
+  // What the page writes back, and the pages it makes: opening, reading, leaving write nothing.
+  const edits: string[] = [];
+  const made: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST') return;
+    if (/\/api\/documents\/[^/]+\/edits$/.test(request.url())) edits.push(request.url());
+    if (/\/cloud\/files\?/.test(request.url())) made.push(request.url());
+  });
+  type Opened = {
+    content: { seq: number; blocks: { id: string; runs?: { text: string }[] }[] };
+  };
+  const opened = async (pageId = id) =>
+    (await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened;
+  const seqAtStart = (await opened()).content.seq;
 
   await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
   const body = page.locator('.page-body');
   await expect(body).toContainText('Willkommen im Team');
-  await expect(body).toHaveAttribute('contenteditable', 'false');
+  // Typable from the start for who may change it – no „Bearbeiten“, no „Fertig“, no caret yet.
+  await expect(body).toHaveAttribute('contenteditable', 'true');
+  await expect(body).not.toBeFocused();
+  await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0);
+  // The drawing tools stand top left, in the row under the title – „Auswählen“ in hand.
+  const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
+  await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   // A flowchart in a ```mermaid block is drawn in the page.
   await expect(page.getByRole('img', { name: 'Diagramm' })).toContainText('Passt?');
   // A diagram from Cloud, its link alone on a line, drawn where it stands.
@@ -89,6 +112,9 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   // Its own search in the row under the title: each word's places marked, the one one is on
   // stronger; ↵ / ⇧↵ step, Esc clears.
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
+  const toolsAt = (await tools.boundingBox())!;
+  expect(toolsAt.x).toBeLessThan((await find.boundingBox())!.x);
+  expect(toolsAt.y + toolsAt.height).toBeLessThan((await body.boundingBox())!.y);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   await find.fill('kurz freundlich');
@@ -124,18 +150,16 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   const pageSaved = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'Herunterladen' }).click();
   expect((await pageSaved).suggestedFilename()).toBe('Willkommen.md');
-  const agent = page.getByRole('region', { name: 'Agent' });
-  await expect(agent).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  await expect(body).toHaveAttribute('contenteditable', 'true');
-  // Bearbeiten: the agent bar floats at the bottom – typed into, a file or a video put on it.
-  const ask = agent.getByRole('textbox', { name: 'An die KI' });
-  await expect(agent.getByRole('button', { name: 'An die KI senden' })).toBeDisabled();
-  await ask.fill('Mach eine Liste daraus');
-  await expect(agent.getByRole('button', { name: 'An die KI senden' })).toBeEnabled();
-  await expect(agent.getByRole('button', { name: 'Datei anhängen' })).toBeVisible();
-  await ask.fill('');
+  // No AI bar on a page (for now).
+  await expect(page.getByRole('region', { name: 'Agent' })).toHaveCount(0);
+  // Clicked into, the caret moved, let go (Esc): nothing written.
+  await body.getByText('Ende', { exact: true }).click();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape');
+  await expect(body).not.toBeFocused();
+  await page.waitForTimeout(1000);
+  expect(edits).toHaveLength(0);
+  expect((await opened()).content.seq).toBe(seqAtStart);
   // A block picked whole; a click into the text after it puts the caret there at once.
   await page.locator('.page-diagram').click();
   await expect(page.getByRole('button', { name: 'In Diagramm umwandeln' })).toBeVisible();
@@ -150,10 +174,9 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.press('Enter');
   await page.keyboard.type('Neuer Abschnitt');
 
-  type Opened = { content: { blocks: { id: string; runs?: { text: string }[] }[] } };
   const lines = async () =>
-    ((await (await page.request.get(`/api/documents/${id}`)).json()) as Opened).content.blocks.map(
-      (block) => (block.runs ?? []).map((run) => run.text).join(''),
+    (await opened()).content.blocks.map((block) =>
+      (block.runs ?? []).map((run) => run.text).join(''),
     );
   await expect.poll(lines, { timeout: 10_000 }).toContain('# Neuer Abschnitt');
   // A second „#“: the outline shows both, a click goes to one and picks it.
@@ -175,30 +198,29 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   expect(saved).toContain('Ende – ergänzt');
   await shot(page, 'page-edit');
 
-  // Esc closes an open menu first, then ends Bearbeiten.
+  // Esc closes an open menu first, then lets go of the caret – the page stays typable.
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeHidden();
-  await expect(body).toHaveAttribute('contenteditable', 'true');
+  await expect(body).toBeFocused();
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Escape');
-  await expect(body).toHaveAttribute('contenteditable', 'false');
-  await expect(page.getByRole('button', { name: 'Bearbeiten' })).toBeVisible();
-  await expect(agent).toHaveCount(0);
+  await expect(body).not.toBeFocused();
+  await expect(body).toHaveAttribute('contenteditable', 'true');
   await page.reload();
   await expect(body).toContainText('Neuer Abschnitt');
 
-  // The diagram on the page opens in its editor; closing it comes back.
-  await embeds.first().click();
+  // The diagram on the page opens in its editor (a click picks it, two open it); closing it comes
+  // back.
+  await embeds.first().dblclick();
   await expect(page).toHaveURL(new RegExp(`/diagramm/${seeded.id}`));
   await page.getByRole('button', { name: 'Diagramm schließen' }).click();
   await expect(page).toHaveURL(new RegExp(`/seite/${id}`));
-  // Bearbeiten: the Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new one
-  // under the line and opens it to be drawn.
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  // The Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new one under the
+  // line and opens it to be drawn.
   await page.locator('.page-diagram').click();
   await page.getByRole('button', { name: 'In Diagramm umwandeln' }).click();
   await expect(embeds).toHaveCount(2);
@@ -283,19 +305,35 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   expect(page.context().pages()).toHaveLength(1);
   await shot(page, 'page-reloaded');
 
-  // An area opens on its Startseite; before there is one it is empty – nothing filled in.
+  // An area opens on its Startseite; before there is one it is empty – nothing filled in, and
+  // nothing made by looking at it or clicking into it.
   await page.goto(`/w/${workspace!.id}/dateien/meine`);
   await page.getByRole('navigation').getByRole('link', { name: 'Mein Workspace' }).first().click();
   await expect(page.getByRole('link', { name: 'Dateien', exact: true }).last()).toBeVisible();
-  await expect(page.locator('.page-frame .page-body')).toBeEmpty();
+  await expect(page.locator('.page-frame .page-body')).toHaveText('');
+  await expect(tools).toBeVisible();
   await shot(page, 'area-home-empty');
-
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  await expect(body).toHaveAttribute('contenteditable', 'true');
+  await body.click();
+  await page.waitForTimeout(500);
+  expect(made).toHaveLength(0);
+  // Typed into: that makes it, with what was typed – the caret stays where it was.
   await page.keyboard.type('Willkommen im Bereich');
-  await page.keyboard.press('Escape');
-  await expect(body).toHaveAttribute('contenteditable', 'false');
+  await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
   await expect(body).toHaveText('Willkommen im Bereich');
+  await page.keyboard.type('!');
+  // Esc lets go of the caret and sends what was typed.
+  const sent = page.waitForResponse(
+    (response) =>
+      /\/edits$/.test(response.url()) &&
+      Boolean(response.request().postData()?.includes('Bereich!')),
+  );
+  await page.keyboard.press('Escape');
+  await sent;
+  await expect(body).toHaveText('Willkommen im Bereich!');
+  expect(made).toHaveLength(1);
+  // Written as typed – the first keystroke the file was made with is not left over.
+  await page.reload();
+  await expect(body).toHaveText('Willkommen im Bereich!');
   // The place's own page: downloaded, emptied – never deleted.
   await page.getByRole('button', { name: 'Aktionen für „Startseite“' }).click();
   await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toBeVisible();
@@ -321,17 +359,18 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien(\?|$)/);
 
   // „Seiten“: one's own Startseite, no list – empty before it is written;
-  // „Bearbeiten“ makes it; „/Seite“ makes a page from it, linked where it was typed.
+  // typing makes it; „/Seite“ makes a page from it, linked where it was typed.
   await page.getByRole('link', { name: 'Seiten', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await expect(page.locator('[aria-current="page"]', { hasText: 'Meine' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Alle', exact: true })).toHaveCount(0);
-  await expect(page.locator('.page-frame .page-body')).toBeEmpty();
+  await expect(page.locator('.page-frame .page-body')).toHaveText('');
   await shot(page, 'own-home-empty');
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  const own = page.locator('.page-body[contenteditable="true"]');
-  await expect(own).toBeVisible();
+  await body.click();
   await page.keyboard.type('Meine Woche');
+  // The page made takes over where it was typed.
+  await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
+  await expect(body).toHaveText('Meine Woche');
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
@@ -369,9 +408,8 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
       }),
   );
   const at = (await milk.boundingBox())!;
-  // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
-  // draws once „Stift“ is picked.
-  const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
+  // The drawing tools stand on every page one may change: „Auswählen“ is the mouse's text tool,
+  // it draws once „Stift“ is picked.
   await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -539,8 +577,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await tools.getByRole('button', { name: 'Stift' }).click();
   // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
   const pageId = /\/seite\/([^/?]+)/.exec(page.url())![1]!;
-  const blocks = ((await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened)
-    .content.blocks;
+  const blocks = (await opened(pageId)).content.blocks;
   await page.mouse.move(endAt.x + 10, endAt.y + endAt.height / 2 - 2);
   await page.mouse.down();
   const strokeTo = async (points: [number, number][]) => {
@@ -622,8 +659,8 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   await expect(over).toHaveCount(1);
   await shot(page, 'ink-eraser');
-  // The caret nowhere (the Pencil opened Bearbeiten): Tab steps through the tools, ⌘Z and ⇧⌘Z
-  // go back and forth, Esc lets go of what the lasso holds, then ends Bearbeiten.
+  // The caret nowhere (the Pencil drew): Tab steps through the tools, ⌘Z and ⇧⌘Z go back and
+  // forth, Esc lets go of what the lasso holds, then puts the tool down – „Auswählen“ again.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
   await expect(tools.getByRole('button', { name: 'Lasso' })).toHaveAttribute(
@@ -641,9 +678,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // Someone else's step while the drawing's own pen is down: read in once it is up, the stroke kept.
   await tools.getByRole('button', { name: 'Stift' }).click();
-  const lastBlock = (
-    (await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened
-  ).content.blocks.at(-1)!;
+  const lastBlock = (await opened(pageId)).content.blocks.at(-1)!;
   await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
   await page.mouse.down();
   for (const [dx, dy] of wave(16).slice(0, 5))
@@ -683,14 +718,18 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Escape');
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible();
-  // (Esc closes the diagram's preview beside the page first, then ends Bearbeiten.)
+  const inHand = (name: string) =>
+    expect(tools.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 1000,
+    });
+  await inHand('Lasso');
+  // (Esc closes the diagram's preview beside the page first, then puts the lasso down.)
   await expect(async () => {
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Fertig' })).toHaveCount(0, { timeout: 1000 });
+    await inHand('Auswählen');
   }).toPass();
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  // Narrow, the places' panel open over the page: Esc closes it, Bearbeiten stays.
+  // Narrow, the places' panel open over the page: Esc closes it, the pen stays in hand.
+  await tools.getByRole('button', { name: 'Stift' }).click();
   await page.setViewportSize({ width: 900, height: viewport.height });
   await page.getByRole('button', { name: 'Orte zeigen' }).click();
   const closePlaces = page.getByRole('button', { name: 'Schließen (Esc)' });
@@ -698,13 +737,14 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.press('Escape');
   await expect(closePlaces).toHaveCount(0);
   await page.waitForTimeout(100);
-  await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible();
+  await inHand('Stift');
   await page.setViewportSize(viewport);
   await page.waitForTimeout(300);
-  // Held by the lasso as Bearbeiten ends: let go – ⌫ in Lesen deletes nothing.
+  // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
   await lassoMilk();
-  await page.getByRole('button', { name: 'Fertig' }).click();
+  await tools.getByRole('button', { name: 'Auswählen' }).click();
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Backspace');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
@@ -728,4 +768,15 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
     .click();
   await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await expect(page.locator('.page-body')).toContainText('Meine Woche');
+  // Who may only read: the page as it reads – nothing typable, no tools.
+  await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {
+    const response = await route.fetch();
+    const json = (await response.json()) as { document: { permissions: { canEdit: boolean } } };
+    json.document.permissions.canEdit = false;
+    await route.fulfill({ response, json });
+  });
+  await page.reload();
+  await expect(page.locator('.page-body')).toContainText('Meine Woche');
+  await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
+  await expect(tools).toHaveCount(0);
 });
