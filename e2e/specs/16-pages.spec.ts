@@ -90,8 +90,7 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   // stronger; ↵ / ⇧↵ step, Esc clears.
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   const findRow = page.locator('search', { has: find });
-  const marked = (name: string) =>
-    page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
+  const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   await find.fill('kurz freundlich');
   await expect(findRow).toContainText('1 von 2');
   expect(await marked('page-find')).toBe(1);
@@ -350,7 +349,20 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.type('Ende der Liste');
   const milk = page.locator('.page-body .page-p', { hasText: 'Milch und Brot' });
   const end = page.locator('.page-body .page-p', { hasText: 'Ende der Liste' });
-  const at = (await milk.boundingBox())!;
+  // The page made comes in with the switch of views, a few px still moving: measured once its
+  // words stand still (two looks 100 ms apart agree), so only the ink can move them after.
+  let at = (await milk.boundingBox())!;
+  await expect
+    .poll(
+      async () => {
+        const next = (await milk.boundingBox())!;
+        const still = next.y === at.y;
+        at = next;
+        return still;
+      },
+      { intervals: [100] },
+    )
+    .toBe(true);
   // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
   // draws once „Stift“ is picked.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
