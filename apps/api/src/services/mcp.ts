@@ -26,14 +26,7 @@ import {
 } from '@slider/shared';
 import { z } from 'zod';
 import { openToViewer, requireDeckAccess, type DeckViewerAccess } from '../auth/access';
-import {
-  aiProposals,
-  cloudNodes,
-  decks,
-  slideVersions,
-  workspaceMasters,
-  type DeckRow,
-} from '../db/schema';
+import { aiProposals, decks, slideVersions, workspaceMasters, type DeckRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError } from '../http/errors';
@@ -44,6 +37,7 @@ import { getDeckAccess } from './deck-access';
 import { placeDeck, placeNew, setDeckAccess } from './deck-places';
 import { exportedFile } from './edits/export';
 import { blocker, currentRevision, editTarget } from './edits/target';
+import { loadNode } from './cloud/context';
 import { getCreation, offerCreation, startCreation } from './deck-creation';
 import { searchDecks } from './deck-search';
 import { createDeckFromFile, listWorkspaceDecks, toDeckDto, trashDeck, updateDeck } from './decks';
@@ -1340,21 +1334,26 @@ async function buildPresentation(
   const kind = input.kind ?? DEFAULT_DECK_KIND;
   const pages = input.pages ?? DECK_KINDS.find((each) => each.id === kind)!.pages;
   const wanted = input.files ?? [];
-  const found =
-    wanted.length === 0
-      ? []
-      : await deps.db
-          .select({ id: cloudNodes.id, name: cloudNodes.name, kind: cloudNodes.kind })
-          .from(cloudNodes)
-          .where(
-            and(inArray(cloudNodes.id, wanted), eq(cloudNodes.workspaceId, deck.workspaceId)),
-          );
-  const missing = wanted.filter((id) => !found.some((node) => node.id === id && node.kind === 'file'));
+  // As the AI will read them (`read_file`): files of this workspace the person sees, not in the
+  // trash – else the run would start without them.
+  const found = new Map<string, string>();
+  for (const id of wanted) {
+    const node = await loadNode(deps, caller.viewer.author.id, id).then(
+      (loaded) => loaded.node,
+      (error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      },
+    );
+    if (node && node.workspaceId === deck.workspaceId && node.kind === 'file')
+      found.set(id, node.name);
+  }
+  const missing = wanted.filter((id) => !found.has(id));
   if (missing.length > 0)
     throw new ApiError(400, 'bad_request', `No file with id ${missing.join(', ')} in this workspace.`);
   await startCreation(deps, caller.viewer, deck.id, {
     description: input.description,
-    files: wanted.map((id) => ({ id, name: found.find((node) => node.id === id)!.name })),
+    files: wanted.map((id) => ({ id, name: found.get(id)! })),
     kind,
     pages,
     templateId,

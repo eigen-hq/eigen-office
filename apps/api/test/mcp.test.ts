@@ -551,6 +551,14 @@ describe('KI-Apps over MCP', () => {
     });
     // Deleted is not gone: it lies in „Gelöscht“ and comes back from there.
     await call(tokens.access_token, 'delete_files', { items: [docId] });
+    // A deck is never built from a deleted file (its AI could not read it).
+    expect(
+      await call(tokens.access_token, 'build_presentation', {
+        ...at,
+        description: 'Aus dem Protokoll',
+        files: [docId],
+      }),
+    ).toEqual({ text: `No file with id ${docId} in this workspace.`, error: true });
     expect((await call(tokens.access_token, 'list_deleted')).text).toMatch(
       new RegExp(`file ${docId} „Protokoll\\.odt“ – deleted \\S+ by [^,]+, \\d+ days left`),
     );
