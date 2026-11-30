@@ -349,20 +349,18 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.type('Ende der Liste');
   const milk = page.locator('.page-body .page-p', { hasText: 'Milch und Brot' });
   const end = page.locator('.page-body .page-p', { hasText: 'Ende der Liste' });
-  // The page made comes in with the switch of views, a few px still moving: measured once its
-  // words stand still (two looks 100 ms apart agree), so only the ink can move them after.
-  let at = (await milk.boundingBox())!;
-  await expect
-    .poll(
-      async () => {
-        const next = (await milk.boundingBox())!;
-        const still = next.y === at.y;
-        at = next;
-        return still;
-      },
-      { intervals: [100] },
-    )
-    .toBe(true);
+  // The page made comes in with the switch of views – its words slide a few px into place
+  // (~200 ms, longer on a busy machine): measured once every finite animation is done, so only
+  // the ink can move them after.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+  const at = (await milk.boundingBox())!;
   // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
   // draws once „Stift“ is picked.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
