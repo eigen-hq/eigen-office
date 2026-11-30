@@ -78,6 +78,14 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
     sliderTemplates.some((template) => template.id === chosenMaster)
       ? chosenMaster
       : '';
+  // The picked template's first three layouts, for the slides on the card.
+  const pictures = (
+    masters.find((m) => m.id === masterId)?.layouts ??
+    sliderTemplates.find((template) => template.id === masterId)?.layouts ??
+    []
+  )
+    .slice(0, 3)
+    .map((layout) => layout.thumbnailUrl);
   // Nextcloud (BER-135): once an account is connected, or the organisation set its own.
   const nextcloudConnections = useNextcloudConnections();
   const nextcloudSettings = useNextcloudSettings();
@@ -162,6 +170,7 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
                   onBlank={() => start(false)}
                   pending={pending}
                   error={create.error?.message ?? null}
+                  pictures={pictures}
                 />
                 {masters.length + sliderTemplates.length > 0 && (
                   <MasterChoice
