@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type Query,
   type QueryClient,
 } from '@tanstack/react-query';
 import type {
@@ -33,7 +34,7 @@ import type {
   UploadedEditImage,
 } from '@slider/shared';
 import { API_PREFIX } from '@slider/shared';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { api, apiDownload, isStoredAnswer, unreachableError } from '../api-client';
 import { queryKeys } from './keys';
 import { invalidateSlideImages } from './revisions';
@@ -84,37 +85,59 @@ export const useDeckView = (deckId: string, enabled = true) =>
 
 /** How long readers' layers with parts not drawn yet stand before they are asked for again. */
 const MISSING_LAYERS_STALE_MS = 30_000;
+/** After how long each a reader's slide with parts not drawn yet is asked again – then no more. */
+const MISSING_LAYERS_AGAIN_MS = [4_000, 12_000, 36_000];
 
 /**
  * A slide's layers for whoever may open the deck (`ViewSlideLayers`): only what someone editing
  * had drawn already – `missing` says what the slide's picture stands in for. Complete, they never
- * change at that step; with parts missing they only go stale (asked again when the slide is shown
- * anew or the window gets focus) – nothing polls, and the deck's live refresh does not reach this
- * key: whoever wires it decides when a reader asks again for parts drawn after its first look.
+ * change at that step; with parts missing they are asked again a few times, ever later (the
+ * server draws them meanwhile), and at once when the live stream says the slide's parts are drawn
+ * (`layers`, `useLive`) – never a tight poll.
  */
+export const viewLayersQuery = (
+  deckId: string,
+  slideId: string,
+  seq: number | undefined,
+  compose = true,
+) => ({
+  queryKey: queryKeys.viewLayers(deckId, slideId, seq, compose),
+  queryFn: () =>
+    api.get<ViewSlideLayers>(
+      `/decks/${deckId}/view/slides/${encodeURIComponent(slideId)}/layers${
+        compose ? '?compose=1' : ''
+      }`,
+    ),
+  enabled: !isStandInSlide(slideId) && seq !== undefined,
+  staleTime: (query: Query<ViewSlideLayers>) =>
+    isWhole(query.state.data) ? Infinity : MISSING_LAYERS_STALE_MS,
+  // Parts not drawn yet (the server draws them now, `LayerPredraw`): asked again a few times,
+  // each wait longer – the live `layers` event of the slide asks at once besides.
+  refetchInterval: (query: Query<ViewSlideLayers>) => {
+    const data = query.state.data;
+    if (!data || isWhole(data)) return false;
+    return MISSING_LAYERS_AGAIN_MS[query.state.dataUpdateCount - 1] ?? false;
+  },
+  refetchIntervalInBackground: false,
+  retry: false,
+});
+
 export const useViewLayers = (
   deckId: string,
   slideId: string,
   seq: number | undefined,
   { enabled = true, compose = true }: { enabled?: boolean; compose?: boolean } = {},
-) =>
-  useQuery({
-    queryKey: queryKeys.viewLayers(deckId, slideId, seq, compose),
-    queryFn: () =>
-      api.get<ViewSlideLayers>(
-        `/decks/${deckId}/view/slides/${encodeURIComponent(slideId)}/layers${
-          compose ? '?compose=1' : ''
-        }`,
-      ),
-    enabled: enabled && !isStandInSlide(slideId) && seq !== undefined,
-    staleTime: (query) => {
-      const missing = query.state.data?.missing;
-      return missing && !missing.background && !missing.master && missing.elements.length === 0
-        ? Infinity
-        : MISSING_LAYERS_STALE_MS;
-    },
-    retry: false,
-  });
+) => {
+  const query = viewLayersQuery(deckId, slideId, seq, compose);
+  return useQuery({ ...query, enabled: enabled && query.enabled });
+};
+
+/** Every part of a reader's slide is drawn: it can be composed. */
+export const isWhole = (layers: ViewSlideLayers | undefined): boolean =>
+  !!layers &&
+  !layers.missing.background &&
+  !layers.missing.master &&
+  layers.missing.elements.length === 0;
 
 /** Where a reader's fill picture of the file is drawn from (as `pictureUrl` for the editor). */
 export const viewPictureUrl = (deckId: string, path: string) =>
@@ -254,21 +277,23 @@ export const useSlideLayers = (
 /**
  * A slide taken apart for the per-element editor (`SlideCompositor`): live texts left out of the
  * pictures and what the browser draws whole not drawn (`compose`). The one of an earlier step
- * stays while the next is drawn.
+ * stays while the next is drawn. `background`: looked at in Prüfen – drawn after what someone
+ * waits for; asked again so (`interactive`) once Bearbeiten needs it, a failed ask too.
  */
 export const useComposedLayers = (
   deckId: string,
   slideId: string,
   seq: number | undefined,
   enabled: boolean,
+  priority: BackgroundPriority = 'interactive',
 ) => {
   const queryClient = useQueryClient();
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.composedLayers(deckId, slideId, seq),
     queryFn: async ({ queryKey }) => {
       const layers = await api.post<SlideLayers>(
         `/decks/${deckId}/edit/slides/${encodeURIComponent(slideId)}/layers`,
-        { priority: 'interactive', compose: true },
+        { priority, compose: true },
       );
       // Offline, the slide's pictures as last drawn (kept by the service worker) – of another
       // step maybe: the elements the browser draws come from the model anyway, the others stand
@@ -287,6 +312,32 @@ export const useComposedLayers = (
     staleTime: Infinity,
     retry: 1,
   });
+  // Bearbeiten needs it now: a failed ask (too much drawn ahead, 503) is made again, one on its
+  // way asked again so – the server draws it once, moved to the front (`drawOnce`).
+  const { status, fetchStatus, refetch } = query;
+  const asked = enabled && seq !== undefined && !isStandInSlide(slideId);
+  useEffect(() => {
+    if (!asked || priority !== 'interactive') return;
+    if (status === 'error' && fetchStatus === 'idle') void refetch();
+  }, [asked, priority, status, fetchStatus, refetch]);
+  // The ask on its way was made in Prüfen (`background`), for this slide at this step.
+  const askedAhead = useRef<string | null>(null);
+  const ask = `${slideId}@${seq}`;
+  useEffect(() => {
+    if (priority === 'background') {
+      if (fetchStatus === 'fetching') askedAhead.current = ask;
+      return;
+    }
+    if (!asked || fetchStatus !== 'fetching' || askedAhead.current !== ask) return;
+    askedAhead.current = null;
+    void api
+      .post(`/decks/${deckId}/edit/slides/${encodeURIComponent(slideId)}/layers`, {
+        priority: 'interactive',
+        compose: true,
+      })
+      .catch(() => {});
+  }, [asked, priority, fetchStatus, deckId, slideId, ask]);
+  return query;
 };
 
 /** A picture for the editor, kept for `replaceImage` – a symbol with which it is (`ImageSymbol`). */

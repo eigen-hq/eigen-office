@@ -1,7 +1,10 @@
 import {
+  MAX_COMPOSED_PARTS,
   withChildren,
   type EditableElement,
   type DeckEditState,
+  type DeckViewState,
+  type ViewSlideLayers,
   type FillLayer,
   type LiveDrag,
   type SlideLayers,
@@ -15,7 +18,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useComposedLayers } from '@/lib/api';
+import { isWhole, useComposedLayers, useDeckView, useViewLayers, viewPictureUrl } from '@/lib/api';
 import { cn } from '@/ui';
 import { SwapImage } from '../../stage/SwapImage';
 import { useViewerData } from '../../state/viewer-data';
@@ -47,27 +50,138 @@ export function SlideCompositor({
   slideId,
   rounded,
   open = false,
+  after = true,
+  still = false,
 }: {
   slideId: string;
   rounded: string;
   /** The slide zoomed out: its elements show whole, off the slide too – only its ground is cut. */
   open?: boolean;
+  /**
+   * The slide's picture is shown: Prüfen asks for the slide's parts only then – the picture comes
+   * first, as fast as ever, the composed slide takes over once it is complete (Bearbeiten asks at
+   * once).
+   */
+  after?: boolean;
+  /**
+   * The slide show's slide: nothing of editing shows on it (others' drags and picks, own typing)
+   * and Bearbeiten's handles do not wait for it (`markComposed` is the stage's).
+   */
+  still?: boolean;
 }) {
+  // Who may edit draws from the editor's model in Prüfen too: Bearbeiten only adds its handles,
+  // the same composed slide stays – switching never shows anything else for a frame.
+  return useViewerData().canEdit ? (
+    <EditorSlide slideId={slideId} rounded={rounded} open={open} after={after} still={still} />
+  ) : (
+    <ReaderSlide slideId={slideId} rounded={rounded} open={open} after={after} still={still} />
+  );
+}
+
+interface SlideProps {
+  slideId: string;
+  rounded: string;
+  open: boolean;
+  after: boolean;
+  still: boolean;
+}
+
+/** The editor's slide: its model with own edits on their way and others' steps applied. */
+function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const editing = useEditing();
   const { deck } = useViewerData();
-  // The slide taken apart in 3D („Ebenen“) is the stage's, not mounted here.
-  const enabled = editing.active;
-  const parts = useComposedLayers(deck.id, slideId, editing.state?.seq, enabled).data;
+  const elements = editing.elementsOf(slideId);
+  // Prüfen: once the picture shows, and not a slide of very many LibreOffice parts (the picture
+  // is it). Bearbeiten: at once – its pictures drawn in the line of what someone waits for.
+  const enabled = editing.available && (editing.active || (after && !tooManyParts(elements)));
+  const parts = useComposedLayers(
+    deck.id,
+    slideId,
+    editing.state?.seq,
+    enabled,
+    editing.active ? 'interactive' : 'background',
+  ).data;
   const read = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   if (!enabled || !parts) return null;
   const source: ComposeSource = {
     state: editing.state,
-    elements: editing.elementsOf(slideId),
+    elements,
     pageSize: editing.pageSize,
     pictureUrl: read,
-    textEditing: editing.textEditing,
+    textEditing: still ? null : editing.textEditing,
+    peers: still ? 'none' : editing.active ? 'all' : 'drags',
   };
-  return <Composed slideId={slideId} rounded={rounded} open={open} parts={parts} source={source} />;
+  return (
+    <Composed
+      slideId={slideId}
+      rounded={rounded}
+      open={open}
+      parts={parts}
+      source={source}
+      mark={!still}
+    />
+  );
+}
+
+/**
+ * A reader's slide (view rights, `GET /decks/:id/view`): composed only from what is drawn – any
+ * part missing, the slide's picture stays. The last complete slide stays while the next one is
+ * drawn; no model (409), a picture not in the file yet or very many parts: the picture.
+ */
+function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
+  const { deck } = useViewerData();
+  const view = useDeckView(deck.id, after).data;
+  const slide = view?.slides.find((item) => item.slideId === slideId);
+  const drawable = !!slide && !tooManyParts(slide.elements) && readable(slide.elements);
+  const layers = useViewLayers(deck.id, slideId, view?.seq, { enabled: after && drawable }).data;
+  const [pair, setPair] = useState<{ view: DeckViewState; layers: ViewSlideLayers } | null>(null);
+  const whole = !!view && drawable && isWhole(layers) && layers!.seq === view.seq;
+  if (whole && (pair?.view !== view || pair.layers !== layers)) setPair({ view, layers: layers! });
+  const read = useCallback((path: string) => viewPictureUrl(deck.id, path), [deck.id]);
+  const shown = whole ? { view, layers: layers! } : pair;
+  const elements = shown?.view.slides.find((item) => item.slideId === slideId)?.elements;
+  // Gone from the deck: nothing to compose.
+  if (!shown || !elements || !slide) return null;
+  const source: ComposeSource = {
+    state: shown.view,
+    elements,
+    pageSize: shown.view.pageSize,
+    pictureUrl: read,
+    textEditing: null,
+    peers: 'none',
+  };
+  return (
+    <Composed
+      slideId={slideId}
+      rounded={rounded}
+      open={open}
+      parts={shown.layers as SlideLayers}
+      source={source}
+      mark={!still}
+    />
+  );
+}
+
+/** The parts LibreOffice draws of these elements (a group's parts each). */
+function drawnParts(elements: readonly EditableElement[]): number {
+  let count = 0;
+  for (const element of elements) {
+    if (element.children) count += drawnParts(element.children);
+    else if (!element.paint) count += 1;
+  }
+  return count;
+}
+
+const tooManyParts = (elements: readonly EditableElement[]) =>
+  drawnParts(elements) > MAX_COMPOSED_PARTS;
+
+/** Every picture the browser draws is in the file (one uploaded a moment ago is not yet). */
+function readable(elements: readonly EditableElement[]): boolean {
+  return elements.every(
+    (element) =>
+      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
+      (!element.children || readable(element.children)),
+  );
 }
 
 /**
@@ -85,6 +199,8 @@ export interface ComposeSource {
   pictureUrl: (src: string) => string;
   /** The live element typed in: its text is the editor's then. */
   textEditing: string | null;
+  /** What of the others shows: where they drag (live), and what they picked (Bearbeiten). */
+  peers: 'all' | 'drags' | 'none';
 }
 
 function Composed({
@@ -93,12 +209,15 @@ function Composed({
   open,
   parts,
   source,
+  mark,
 }: {
   slideId: string;
   rounded: string;
   open: boolean;
   parts: SlideLayers;
   source: ComposeSource;
+  /** Bearbeiten waits for this slide (`markComposed`) – not for the slide show's. */
+  mark: boolean;
 }) {
   // What the painted items need of the source – the same object while it does not change.
   const draw = useDraw(source.pageSize, source.pictureUrl);
@@ -106,7 +225,8 @@ function Composed({
   const everyId = withChildren(shownElements).map((item) => item.id);
   const preview = usePreviewAmong(everyId);
   // What the others drag right now (no step yet) and have picked.
-  const peers = usePeersOn(everyId);
+  const others = usePeersOn(source.peers === 'none' ? NO_IDS : everyId);
+  const peers = source.peers === 'all' ? others : { drags: others.drags, picks: NO_PICKS };
   // A group drawn from its parts (the server's pictures are of them, `toLayerBytes` composed): a
   // part changed – the group entered – shows so in the same frame; dragged, they go with it.
   const partsOf = (list: readonly EditableElement[], dx = 0, dy = 0): EditableElement[] =>
@@ -181,9 +301,10 @@ function Composed({
   if (complete && decoded && fonts && !ready) setReady(true);
   const shown = ready || (complete && decoded && fonts);
   useEffect(() => {
+    if (!mark) return;
     markComposed(slideId, shown);
     return () => markComposed(slideId, false);
-  }, [slideId, shown]);
+  }, [slideId, shown, mark]);
   for (const element of elements) if (element.paint) lastPainted.set(element.id, element);
   // Whether an element shows its own look now: drawn by the browser, or its picture decoded.
   const showsOwn = (element: EditableElement) => {
@@ -298,13 +419,7 @@ function Composed({
               if (!was) return null;
               const to = { ...was, bbox: { ...was.bbox, x: was.bbox.x + dx, y: was.bbox.y + dy } };
               return painted ? (
-                <PaintedItem
-                  key={id}
-                  element={painted}
-                  frame={to}
-                  typing={false}
-                  draw={draw}
-                />
+                <PaintedItem key={id} element={painted} frame={to} typing={false} draw={draw} />
               ) : (
                 <LayerItem
                   key={id}
@@ -416,6 +531,8 @@ function PeerPickFrame({ pick, frame }: { pick: PeerPick; frame: Frame }) {
 }
 
 const NO_FILLS: readonly FillLayer[] = [];
+const NO_IDS: readonly string[] = [];
+const NO_PICKS: readonly PeerPick[] = [];
 
 /** Whether two backgrounds are the same layers. */
 const sameFills = (a: readonly FillLayer[], b: readonly FillLayer[]) =>

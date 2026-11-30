@@ -4,7 +4,7 @@ import { queryKeys } from '@/lib/api';
 import { useViewerData } from '../../state/viewer-data';
 import { useViewerState } from '../../state/viewer-state';
 import { locateCursor } from '../lib/cursor-anchor';
-import { connectLive, setPresence } from '../lib/live-store';
+import { connectLive, setPresence, type DeckChange } from '../lib/live-store';
 
 /** Several changes in a row (a reply plus resolve) → one refetch. */
 const COMMENTS_REFETCH_DELAY_MS = 120;
@@ -31,12 +31,24 @@ export function useLive() {
     // Edited by someone (or the AI's proposals changed): the slides and the editor's state reload.
     // A deck built from the prompt on Folie 1 moved on: its progress reloads – with the slides,
     // as the prompt shows only while the deck is blank.
-    const onDeckChange = (change: 'slides' | 'proposals' | 'creation') => {
+    const onDeckChange = (change: DeckChange, slideId?: string) => {
+      // A slide's parts drawn ahead: who shows its picture for want of them asks again – an
+      // editor's ask that failed too (the one on its way gets them anyway).
+      if (change === 'layers') {
+        if (!slideId) return;
+        void queryClient.invalidateQueries({ queryKey: ['viewLayers', deckId, slideId] });
+        void queryClient.invalidateQueries({
+          queryKey: ['composedLayers', deckId, slideId],
+          predicate: (query) => query.state.status === 'error',
+        });
+        return;
+      }
       const keys =
         change === 'slides'
           ? [
               queryKeys.slides(deckId),
               queryKeys.edit(deckId),
+              queryKeys.deckView(deckId),
               queryKeys.deck(deckId),
               queryKeys.creation(deckId),
             ]
