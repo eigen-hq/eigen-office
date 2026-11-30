@@ -26,7 +26,7 @@ Zwei Korrekturen zu dem, was im Gespräch vorher gesagt wurde:
    Session gemessen: Chrome 158 und Playwrights Chrome 156 zeichnen dieselbe Unterstreichung
    verschieden. Safari und Firefox setzen Text noch etwas anders (nicht gemessen). Darum zeichnet der
    Browser des Nutzers Bearbeiten **und** Prüfen mit demselben Code im selben DOM (dort garantiert
-   gleich); der Server-Chrome macht nur Bilder und PDFs, mit fester Version. Wie nah Safari und
+   gleich); der Server-Chrome macht nur Bilder und PDFs, in der aktuellen stabilen Version (Phase 0). Wie nah Safari und
    Firefox kommen, misst Phase 0, bevor gebaut wird.
 
 ## Entscheidungen (getroffen 2026-11-30)
@@ -103,7 +103,7 @@ Gemessen und gelesen (Pfade relativ zum Repo):
                                ▼
                      Renderer (ein Paket, React → HTML/CSS/SVG)
           ┌────────────────────┼───────────────────────────┐
-   Browser des Nutzers:  Bearbeiten, Prüfen,      Server-Chrome (feste Version,
+   Browser des Nutzers:  Bearbeiten, Prüfen,      Server-Chrome (stabile Version,
    Leiste, Präsentation, Morph, Ebenen            kein Netz): Vorschaubilder, PDF,
    (gleiches DOM → gleich)                        KI-Sicht, Cloud/Sender-Vorschau
 ```
@@ -115,8 +115,11 @@ Grundsätze:
 - **Gezeichnet wird nur aus dem Modell**, nie aus fremdem HTML. Eine hochgeladene `.html` wird nur nach
   ihrem eingebetteten JSON gelesen und geprüft (Schema), ihr Markup nie eingefügt („Uploaded files run
   nothing in Slider's origin“ bleibt wahr).
-- **Server-Chrome**: ein **voller Chrome-Build** mit fester Version (nicht Playwrights „headless
-  shell“ – die zeichnet nachweislich anders, siehe unterstrichene Leerzeichen), Netz gesperrt außer
+- **Server-Chrome**: Chrome for Testing **headless shell** in der **aktuellen stabilen Version**, im
+  Image fest eingetragen und mit jedem stabilen Chrome-Release angehoben (Phase 0 hat gemessen: shell und
+  voller Build derselben Version brechen und zeichnen gleich, 299/299; der Unterschied bei den
+  unterstrichenen Leerzeichen kam von der Version 156 ↔ 158). Vor jedem Anheben läuft
+  `cross-browser.ts` gegen den Chrome der Nutzer. Netz gesperrt außer
   eigenem Server für Bilder/Schriften, wartet auf `document.fonts.ready` und decodierte Bilder, rendert
   dasselbe Bundle wie der Client. Dieselbe Chrome-Art nutzen die Parity-Skripte.
 - **SVG-Bilder** nur über `<img>` (nie eingebettetes SVG-Markup), im Client wie im Server.
@@ -224,7 +227,7 @@ Gate:
 Ziel: Jedes Bild und jedes PDF kommt aus unserem Renderer. LibreOffice liefert nur noch Ebenen für
 Elemente, die der Renderer noch nicht kann.
 
-- `apps/api/src/render/`: Pool aus Seiten eines vollen Chrome-Builds (feste Version, über Playwright gesteuert) (Größe per `RENDER_WORKERS`), eine
+- `apps/api/src/render/`: Pool aus Seiten der Chrome-headless-shell (aktuelle stabile Version, über Playwright gesteuert) (Größe per `RENDER_WORKERS`), eine
   Seite lädt das Render-Bundle einmal, bekommt Modell + Ebenen-URLs, liefert WebP (3840/1280) oder PDF
   (`page.pdf`, Foliengröße als Seitengröße, Vektor-Text). Netz gesperrt bis auf eigene Bild- und
   Schrift-URLs (Playwright `route`), Zeitlimit je Auftrag, Seite nach N Aufträgen neu.
