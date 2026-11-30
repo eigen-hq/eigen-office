@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
+import { useKeyHints } from '@/lib/preferences/key-hints';
 import { cn } from './cn';
 
-/** Keyboard shortcut hint, e.g. "⌘F" in the search field. */
+/**
+ * Keyboard shortcut hint, e.g. "⌘F" in the search field. Nothing while the hints are turned off
+ * (`/einstellungen` → Darstellung); where a word goes with it, its caller hides that too.
+ */
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  if (!useKeyHints()) return null;
   return (
     <kbd
       className={cn(
