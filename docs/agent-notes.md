@@ -276,11 +276,25 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   (test data only). The IndexedDB store `board` stays for old databases; the usage kind
   `material` stays for rows written before. Not to be confused with the workspace's „Bibliothek“
   (`MaterialPage`, `routes.workspaceMaterial`) and `materialPdf` (Cloud's office-to-PDF).
-- SheetJS 0.20.3 pinned as the CDN tarball (npm `xlsx` is stale); no formulas run
-  (`import/sheets.ts`).
 - Live words arrive as word parts: join where the previous part left off, outside the state
   updater (strict mode runs it twice → „Präs entation“).
 - Deck creation: limit 45 min, 3 M tokens.
+
+## Word and Excel – removed (2026-11-30, „Aufräumen W“)
+
+- No Word or Excel support any more: no Writer import of `.docx/.docm/.doc` (Writer takes `.odt`,
+  `.ott`, `.rtf`, text, Markdown), no Cloud preview, no „Als PDF ablegen“, no `read_file` text,
+  no text from Sender/mail attachments, no deck from a picked Word/Excel file. Gone from
+  LibreOffice's filter tables (`import/libreoffice.ts`), SheetJS and `import/sheets.ts` too.
+- In Cloud such files stay plain files: icon by type (`TYPE_BY_EXTENSION` in shared `cloud.ts`
+  still knows the extensions – „Dokument“/„Tabelle“), download works, „Öffnen“ greyed, no page
+  strip (no thumbnail is made: `officePreviewable` is false). A version drawn before keeps its
+  stored preview/thumbnail (`preview = 'ready'` is served as before) – test data only.
+- Agents write sheets only as `.ods`: the CSV becomes an ODS by `services/ods.ts` (own writer,
+  numbers as floats, formulas stay text). `.ods` has no Cloud preview and no `read_file` text
+  (it never had: not in the filter tables); mail attachments read an `.ods`'s cells from its
+  `content.xml` (`mail-attachment-text.ts` `sheetText`).
+- PPTX stays until „Aufräumen B“ (`packages/pptx`, PPTX import/sync, the e2e fixture).
 
 ## KI-Apps over MCP (`services/mcp.ts`, `services/app-connections.ts`)
 
@@ -416,7 +430,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
   `appConnectionsRoutes` – a second instance writes, but open editors hear nothing. Not there on
   purpose: links for people outside, deleting an area, emptying „Gelöscht“, comments in a
-  document, tables and pictures in one, importing Word files.
+  document, tables and pictures in one, importing Word files (Word is gone altogether).
 - Sticker size for notes: measured 20 px lines, ~40 characters a line (36 in lists) at width 360.
 - Tried with a real Claude loop (scratch e2e, key from `.env`): it finds decks by title, uses
   search → fetch → `add_note` with `attach_to`, and relays refusals in plain words.
@@ -1125,8 +1139,8 @@ one setting for all.
   changes nothing itself – it only has the Cloud chat's reading tools; `write_file`,
   `change_file`, `create_folder`, `move`, `rename`, `delete` write rows (kinds `new`, `change`,
   `folder`, `move`, `rename`, `delete`), rights checked at once and again when taken. Text files
-  (`TEXT_EXTENSIONS`) as text, sheets (xlsx, ods) as CSV turned into the file by SheetJS when
-  taken; no other kinds. `desk_folder` = the desk id of a staged folder (`desk_parent_id`):
+  (`TEXT_EXTENSIONS`) as text, sheets (.ods only) as CSV turned into the file by `services/ods.ts`
+  when taken; no other kinds. `desk_folder` = the desk id of a staged folder (`desk_parent_id`):
   taking a thing takes its folder first. Presentations: `create_presentation` is made at once
   but kept to the person (`setDeckAccess` restricted, kind `deck`; taken = opened to the
   workspace); `copy_presentation` makes a restricted work copy (`editedFile` →
@@ -1601,7 +1615,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 
 - A document is a Cloud file (`.odt`): its id is the node's, rights are Cloud's (`canEdit` from
   the node's access, `canComment` from the workspace role). The text has no rows of its own: the
-  file is the truth. Other text files (`.docx`, `.rtf` …)
+  file is the truth. Other text files (`.rtf`, `.txt`; Word went 2026-11-30)
   are turned into `.odt` on import (LibreOffice), never edited in place.
 - `packages/odt` reads the file into blocks (paragraphs with runs, tables, lone pictures) and
   writes single operations back into the XML (`OdtDocument.apply`); what it does not know stays
