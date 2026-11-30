@@ -62,7 +62,7 @@ import { APP_TOOLS, runAppTool } from '../services/mcp-cloud';
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Paths whose answers any origin may read (apps in a browser, the MCP Inspector) – no cookies. */
-/** An MCP request's body: a file as base64 (add_file) of some 70 MB still fits, no more is buffered. */
+/** An MCP request's body: no more than this is buffered. */
 const MCP_MAX_BODY_BYTES = 96 * 1024 * 1024;
 
 export const OPEN_PATHS = [MCP_PATH, '/api/oauth/token', '/api/oauth/register'];
@@ -149,7 +149,7 @@ export function appConnectionsRoutes(deps: AppDeps, live = new DocumentLive()) {
   const authorizations = rateLimit({ limit: 60, windowMs: 60 * 1000, clock: deps.clock });
   // These need no session: a body is read no further than this, whatever its length claims.
   const small = bodyLimit({ maxSize: 64 * 1024 });
-  // A file handed over as base64 (add_file) is the largest call.
+  // A long file written (write_file) is the largest call.
   const mcpBody = bodyLimit({ maxSize: MCP_MAX_BODY_BYTES });
   /**
    * Who calls `/mcp`, before a byte of the body is read: without a token (or past the calls a

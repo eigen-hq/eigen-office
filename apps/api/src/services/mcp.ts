@@ -1,23 +1,18 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
+import { createCanvas } from '@napi-rs/canvas';
 import { blankOdp } from '@slider/odp';
 import {
   API_PREFIX,
-  BOARD_NOTE,
   DECK_KINDS,
   DECK_SEARCH_MIN_LENGTH,
-  MATERIAL_CARD,
-  MAX_BOARD_NOTE_LENGTH,
   MAX_CREATED_SLIDES,
   MAX_CREATION_FILES,
   MIN_CREATED_SLIDES,
-  boardUrlSchema,
   commentWords,
   createCommentInputSchema,
   isPathStroke,
   deckKindSchema,
-  markdownToRich,
   searchFold,
-  type BoardFrame,
   type AiProposal,
   type Comment,
   type Deck,
@@ -33,10 +28,7 @@ import { openToViewer, requireDeckAccess, type DeckViewerAccess } from '../auth/
 import {
   aiProposals,
   cloudNodes,
-  deckBoardItems,
-  deckMaterials,
   decks,
-  materialChunks,
   slideVersions,
   workspaceMasters,
   type DeckRow,
@@ -54,22 +46,7 @@ import { blocker, currentRevision, editTarget } from './edits/target';
 import { getCreation, offerCreation, startCreation } from './deck-creation';
 import { searchDecks } from './deck-search';
 import { createDeckFromFile, listWorkspaceDecks, toDeckDto, trashDeck, updateDeck } from './decks';
-import {
-  addMaterial,
-  createBoardItem,
-  deleteBoardItem,
-  moveBoard,
-  updateBoardItem,
-} from './materials';
-import { deckBoard, ownedBy, type BoardOwner } from './board-owner';
-import {
-  MATERIAL_TOOLS,
-  asJpeg,
-  describeMaterial,
-  matchOf,
-  materialsOf,
-  runMaterialTool,
-} from './material-tools';
+import { loadImage } from '../import/load-image';
 import { listSlides } from './slides';
 import { deckFileFromMaster, listWorkspaceMasters } from './workspace-masters';
 import { listWorkspaces, resolveUploadWorkspace } from './workspaces';
@@ -79,11 +56,10 @@ import { rolesOf } from './workspaces/roles';
 /*
  * Slider's MCP server (`routes/mcp.ts`): the tools an AI app (Claude, ChatGPT, Claude Code …)
  * uses for its person, with their rights – find and read presentations, look at slides, read
- * comments and the material on a deck's board, put research there (notes as stickers, links,
- * files), comment and tick comments off, have Slider's AI change slides (and undo it), manage a
- * deck (rename, archive, access, download, delete), and start a new deck that Slider's
- * own AI builds from its board. A connection held to one workspace sees only that one. Texts
- * for the AI in English, what people see on the board in the language the app writes.
+ * comments, comment and tick comments off, have Slider's AI change slides (and undo it), manage a
+ * deck (rename, archive, access, download, delete), and start a new deck that Slider's own AI
+ * builds from a description and files of the workspace. A connection held to one workspace sees
+ * only that one. Texts for the AI in English, what people see in the language the app writes.
  */
 
 /** Who is calling: the person, and the workspace the connection is held to (`null`: all). */
@@ -120,17 +96,16 @@ export interface McpTool {
   };
 }
 
-export const MCP_INSTRUCTIONS = `Eigen Office is a team's suite of apps in workspaces: presentations (Slider, where a team reviews and builds them), files (Cloud), text documents (Writer), messages and mail (Sender), to-dos and agents. Presentations live in workspaces. Every presentation has its material – what people collected for it, never part of the deck: files (PDFs, documents, spreadsheets, pictures), links and notes (rich text). Everyone on the presentation sees it under „Material“ in its menu.
+export const MCP_INSTRUCTIONS = `Eigen Office is a team's suite of apps in workspaces: presentations (Slider, where a team reviews and builds them), files (Cloud), text documents (Writer), messages and mail (Sender), to-dos and agents. Presentations live in workspaces.
 
 How to work with it:
-- Find: search looks through everything at once (presentations, their comments, the files and notes of their material) and fetch reads a hit; list_presentations lists presentations (by title or text on slides and in comments), then get_presentation for its slides' text and its material. view_slide shows a slide as it looks; list_comments reads the feedback.
-- Research: list_materials, search_materials, read_material, read_sheet and view_material read the material's files.
-- Contribute: add_note adds a note to the material (Markdown; one finding or summary per note, with its sources), add_link a web address, add_file a file (text you wrote, or its bytes as base64 – download it yourself first). add_comment comments on a slide. Everything shows at once to everyone on the deck, under the person's name – write in the deck's language, as the person would.
+- Find: search looks through the presentations at once (titles, slide text, comments) and fetch reads a hit; list_presentations lists presentations (by title or text on slides and in comments), then get_presentation for its slides' text. view_slide shows a slide as it looks; list_comments reads the feedback.
+- Contribute: add_comment comments on a slide. It shows at once to everyone on the deck, under the person's name – write in the deck's language, as the person would.
 - Change slides: edit_slides has Slider's own AI edit the real slides (it works like a person asking it in a comment; anyone can undo it). Look at the result with view_slide; undo_edit takes a change back.
 - Review: read the slides (get_presentation, view_slide), then add_comment one comment per point, on its slide.
 - Carry out feedback: list_comments, then for each open comment edit_slides with what it asks, check it with view_slide, and resolve_comment it once done. Answer with add_comment (reply_to) where something stays open or you need the person.
 - Manage: update_presentation renames or archives it; set_access says who may open it; download_presentation hands over the file (PDF, the presentation file, a slide as a picture); delete_presentation deletes it for everyone – only when the person asked for exactly that.
-- New presentation: create_presentation makes an empty one; add its material (add_note, add_file, add_link); then build_presentation has Slider's AI build the slides from the material and a description (it takes a few minutes; get_presentation shows how far it is).
+- New presentation: create_presentation makes an empty one; then build_presentation has Slider's AI build the slides from a description and files of the workspace (their ids from search_files or list_folder, or a file you write first with write_file; it takes a few minutes; get_presentation shows how far it is).
 - Files (Cloud): beside the presentations every workspace has its files – each person's own („Meine Dateien“) and areas („Bereiche“) shared by a team, with folders in both. list_folder looks around (without a place: the own files and the areas), list_tree shows everything below a folder or an area in one call, search_files finds by name, read_file reads PDFs, documents, sheets and text. write_file writes a new text file; create_folder, move_files, rename_file and delete_files order them; a whole new order – many folders, moves and names – goes to reorganize_files in one call, after list_tree. Every presentation is a file there too – a new one lies in the person's own files („Meine Dateien“) – and where it lies says who sees it: to put a presentation into a folder or an area, move_files with its presentation id. Never write a file with a link to it instead. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables, and diagrams shown on it by their line. Diagrams – a flow, dependencies, a structure drawn as boxes and arrows – are files of their own: create_diagram draws one, read_diagram reads it, edit_diagram changes it.
 - Areas and sharing: list_areas shows the areas with their people; create_area makes one (open to the workspace, or people_only with its members), update_area renames it, opens or closes it and says who its people are. file_details shows where a file lies, who reaches it, its shares and versions; share_file shares a file or folder with one person of the workspace (view or edit), unshare_file ends that – only when the person asked for it. Links for people outside are made in Cloud by the person.
 - Deleted and versions: delete_files only moves to the „Papierkorb“ – list_deleted shows what lies there, restore_files brings it back; restore_version makes an earlier version of a file its newest again, nothing is lost by it.
@@ -140,7 +115,7 @@ How to work with it:
 - Mail („Post“ in Sender and Cloud): list_mailboxes, search_mail and read_mail_thread read the person's own mail; draft_mail_reply leaves a reply and draft_mail a new mail as their draft (find_mail_address finds whom it goes to – never guess one), file_mail_attachment puts an attachment into the files, mark_mail marks read, unread or spam. These act at once, only on the person's own word: send_mail sends a draft they could see (it waits a minute in the outbox), delete_mail deletes a conversation for good, unsubscribe_mail leaves a newsletter's list; list_mail_rules, add_mail_rule and delete_mail_rule block or trust senders; prepare_mailbox, update_mailbox and check_mailbox set up and look after a mailbox – passwords the person types in themselves.
 - Agents: list_agents shows Cloud's agents the person sees, read_agent what one said last; message_agent gives one an order – or, without agent, starts a new one – which then works on the server with the person's rights.
 - Settings: read_settings shows the person's own (name, colour, the voice in calls, how often mail is checked) and what only their browser keeps. Changing them is the person's own, in Eigen Office under „Einstellungen“.
-Presentations, slides and the files, notes and links of their material are named by their ids; links to open them come with the answers – give them to the person.`;
+Presentations, slides and files are named by their ids; links to open them come with the answers – give them to the person.`;
 
 const presentationProperty = {
   presentation: {
@@ -150,32 +125,6 @@ const presentationProperty = {
   },
 };
 
-/** The board tools Slider's own AI uses, with the presentation added. */
-const materialTools: McpTool[] = MATERIAL_TOOLS.filter(
-  (tool) => tool.name !== 'list_materials',
-).map((tool) => {
-  const schema = tool.input_schema as {
-    properties?: Record<string, unknown>;
-    required?: string[];
-  };
-  return {
-    name: tool.name,
-    title: {
-      read_material: 'Read a file of the material',
-      read_sheet: 'Read a spreadsheet of the material',
-      search_materials: "Search the material's files",
-      view_material: 'Look at a file of the material',
-    }[tool.name]!,
-    description: tool.description ?? '',
-    inputSchema: {
-      type: 'object',
-      properties: { ...presentationProperty, ...schema.properties },
-      required: ['presentation', ...(schema.required ?? [])],
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  };
-});
-
 const read = { readOnlyHint: true, openWorldHint: false } as const;
 
 export const MCP_TOOLS: McpTool[] = [
@@ -183,7 +132,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'search',
     title: 'Search Eigen Office',
     description:
-      'Searches everything the person can open in Eigen Office at once: presentations (titles, slide text, comments) and their material (the text of files – PDFs, documents, spreadsheets –, notes). Returns JSON `{"results": [{"id", "title", "url", "snippet"}]}`, best first; `fetch` reads a result in full.',
+      'Searches the presentations the person can open in Eigen Office: titles, slide text, comments. Returns JSON `{"results": [{"id", "title", "url", "snippet"}]}`, best first; `fetch` reads a result in full.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -201,7 +150,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'fetch',
     title: 'Read a search result',
     description:
-      'Reads one result of `search` in full by its id: a presentation (its slides\' text and material), a file of a material (its whole text, page by page) or a note. Returns JSON `{"id", "title", "text", "url", "metadata"}`.',
+      'Reads one result of `search` in full by its id: a presentation (its slides\' text and comments). Returns JSON `{"id", "title", "text", "url", "metadata"}`.',
     inputSchema: {
       type: 'object',
       properties: { id: { type: 'string', description: 'The id from search.' } },
@@ -237,7 +186,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'get_presentation',
     title: 'Read a presentation',
     description:
-      "A presentation: title, workspace, link, what the person may do, every slide's number, title and text (hidden ones marked) with open comments, its material, and – while Slider's AI builds it – how far it is.",
+      "A presentation: title, workspace, link, what the person may do, every slide's number, title and text (hidden ones marked) with open comments, and – while Slider's AI builds it – how far it is.",
     inputSchema: {
       type: 'object',
       properties: presentationProperty,
@@ -351,100 +300,10 @@ export const MCP_TOOLS: McpTool[] = [
     annotations: { destructiveHint: false, openWorldHint: false },
   },
   {
-    name: 'list_materials',
-    title: "List a presentation's material",
-    description:
-      "Everything in a presentation's material: files with id, kind, size, pages or sheets and the start of their text; notes, links and folders with their id and text. Items marked „yours“ the person may change.",
-    inputSchema: {
-      type: 'object',
-      properties: presentationProperty,
-      required: ['presentation'],
-    },
-    annotations: read,
-  },
-  ...materialTools,
-  {
-    name: 'add_note',
-    title: 'Add a note to the material',
-    description:
-      "Adds a note with `text` (Markdown: headings, **bold**, lists, links) to the presentation's material. With `attach_to` (a file's or link's id) it is a note about that thing. Up to 10 000 characters – one finding or summary per note, with its sources.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ...presentationProperty,
-        text: { type: 'string', minLength: 1, maxLength: MAX_BOARD_NOTE_LENGTH },
-        attach_to: { type: 'string', description: 'Id of a file or link in the material.' },
-      },
-      required: ['presentation', 'text'],
-    },
-    annotations: { openWorldHint: false },
-  },
-  {
-    name: 'add_link',
-    title: 'Add a link to the material',
-    description:
-      "Adds a web address (http/https) to the presentation's material, with an optional title.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ...presentationProperty,
-        url: { type: 'string' },
-        title: { type: 'string', maxLength: 300 },
-      },
-      required: ['presentation', 'url'],
-    },
-    annotations: { openWorldHint: false },
-  },
-  {
-    name: 'add_file',
-    title: 'Add a file to the material',
-    description:
-      "Adds a file to the presentation's material – Slider reads its text for everyone's AI. Give exactly one of `text` (a text or Markdown file you write, e.g. research notes, a table as CSV) or `base64` (the file's bytes: PDF, Word, PowerPoint, Excel, pictures …). Slider downloads nothing itself – a web page goes in with add_link. `name` with its extension decides the kind.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ...presentationProperty,
-        name: { type: 'string', description: 'File name with extension, e.g. "Marktstudie.pdf".' },
-        text: { type: 'string' },
-        base64: { type: 'string' },
-      },
-      required: ['presentation', 'name'],
-    },
-    annotations: { openWorldHint: false },
-  },
-  {
-    name: 'update_note',
-    title: 'Change a note',
-    description:
-      "Replaces the text (Markdown) of one of the person's own notes in the material, or a link's title.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ...presentationProperty,
-        item: { type: 'string', description: 'Its id (list_materials).' },
-        text: { type: 'string', maxLength: MAX_BOARD_NOTE_LENGTH },
-      },
-      required: ['presentation', 'item', 'text'],
-    },
-    annotations: { idempotentHint: true, openWorldHint: false },
-  },
-  {
-    name: 'delete_item',
-    title: 'Delete from the material',
-    description:
-      "Deletes a file, note or link from the material – the person's own (or anyone's where they manage the presentation). Cannot be undone.",
-    inputSchema: {
-      type: 'object',
-      properties: { ...presentationProperty, item: { type: 'string' } },
-      required: ['presentation', 'item'],
-    },
-    annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
-  },
-  {
     name: 'create_presentation',
     title: 'Create a presentation',
     description:
-      "Makes a new, empty presentation (one blank slide) and returns its id and link. `template`: a template of the workspace (list_workspaces) for its look. It lies in the person's own files („Meine Dateien“), only they see it there – unless `folder` or `area` says where in the workspace's files it is to lie. Put material into it next (add_file, add_note, add_link), then build_presentation lets Slider's AI build it.",
+      "Makes a new, empty presentation (one blank slide) and returns its id and link. `template`: a template of the workspace (list_workspaces) for its look. It lies in the person's own files („Meine Dateien“), only they see it there – unless `folder` or `area` says where in the workspace's files it is to lie. Then build_presentation lets Slider's AI build it from a description and files of the workspace.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -531,7 +390,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'delete_presentation',
     title: 'Delete a presentation',
     description:
-      'Deletes a presentation for everyone – its slides, comments and material. Cannot be undone; archive it with update_presentation instead unless the person asked to delete exactly this one. Needs the right to manage it.',
+      'Deletes a presentation for everyone – its slides and comments. Cannot be undone; archive it with update_presentation instead unless the person asked to delete exactly this one. Needs the right to manage it.',
     inputSchema: {
       type: 'object',
       properties: presentationProperty,
@@ -761,7 +620,6 @@ async function listPresentations(
 const searchInput = z.object({ query: z.string().trim().min(1).max(200) });
 const fetchInput = z.object({ id: z.string().trim().min(1).max(200) });
 const SEARCH_RESULTS = 20;
-const FETCH_CHARS = 100_000;
 
 interface Found {
   score: number;
@@ -772,7 +630,61 @@ interface Found {
 }
 
 /**
- * Everything at once. The text of slides, comments and files is encrypted at rest, so it is
+ * How well `text` matches the (folded) words: words found first, then how often; with a snippet
+ * around the first – `before` characters ahead of it, `length` in all.
+ */
+export function matchOf(
+  text: string,
+  words: string[],
+  before = 100,
+  length = 300,
+): { score: number; snippet: string } | null {
+  const folded = searchFold(text);
+  let found = 0;
+  let count = 0;
+  let first = -1;
+  for (const word of words) {
+    let at = folded.indexOf(word);
+    if (at === -1) continue;
+    found += 1;
+    if (first === -1 || at < first) first = at;
+    while (at !== -1) {
+      count += 1;
+      at = folded.indexOf(word, at + word.length);
+    }
+  }
+  if (found === 0) return null;
+  // Folding keeps lengths for the letters that matter here; good enough for a snippet.
+  const start = Math.max(0, first - before);
+  const snippet = text
+    .slice(start, start + length)
+    .replace(/\s+/g, ' ')
+    .trim();
+  return {
+    score: found * 1000 + Math.min(count, 999),
+    snippet: `${start > 0 ? '…' : ''}${snippet}…`,
+  };
+}
+
+/** Width a slide's picture is shown to the app at. */
+const VIEW_WIDTH = 1600;
+
+/** A picture as a JPEG at most {@link VIEW_WIDTH} on its longer side. */
+export async function asJpeg(bytes: Uint8Array): Promise<Uint8Array> {
+  const image = await loadImage(Buffer.from(bytes));
+  const scale = Math.min(1, VIEW_WIDTH / Math.max(image.width, image.height));
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+  const canvas = createCanvas(width, height);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  return new Uint8Array(await canvas.encode('jpeg', 88));
+}
+
+/**
+ * Every presentation at once. The text of slides and comments is encrypted at rest, so it is
  * read and compared in the server, not in SQL – counted in the page's search window.
  */
 async function searchEverything(
@@ -786,7 +698,6 @@ async function searchEverything(
   const ids = workspaces.map((each) => each.id);
   const access = await accessOf(deps, caller);
   const all = (await listWorkspaceDecks(deps, ids, access)).filter((deck) => !deck.archivedAt);
-  const titleOf = new Map(all.map((deck) => [deck.id, deck.title]));
   const workspaceOf = new Map(workspaces.map((each) => [each.id, each.name]));
   const results: Found[] = [];
 
@@ -835,74 +746,6 @@ async function searchEverything(
     });
   }
 
-  const deckIds = all.map((deck) => deck.id);
-  if (deckIds.length > 0) {
-    const [files, chunks, items] = await Promise.all([
-      deps.db
-        .select({ id: deckMaterials.id, name: deckMaterials.name, deckId: deckMaterials.deckId })
-        .from(deckMaterials)
-        .where(inArray(deckMaterials.deckId, deckIds)),
-      deps.db
-        .select({
-          materialId: materialChunks.materialId,
-          page: materialChunks.page,
-          sheet: materialChunks.sheet,
-          text: materialChunks.text,
-        })
-        .from(materialChunks)
-        .where(inArray(materialChunks.deckId, deckIds)),
-      deps.db
-        .select({
-          id: deckBoardItems.id,
-          deckId: deckBoardItems.deckId,
-          kind: deckBoardItems.kind,
-          text: deckBoardItems.text,
-          url: deckBoardItems.url,
-        })
-        .from(deckBoardItems)
-        .where(inArray(deckBoardItems.deckId, deckIds)),
-    ]);
-    const best = new Map<string, { score: number; snippet: string; where: string }>();
-    for (const chunk of chunks) {
-      const match = matchOf(chunk.text, words);
-      if (!match) continue;
-      const before = best.get(chunk.materialId);
-      if (before && before.score >= match.score) continue;
-      best.set(chunk.materialId, {
-        ...match,
-        where: chunk.page ? `page ${chunk.page}` : chunk.sheet ? `sheet „${chunk.sheet}“` : '',
-      });
-    }
-    for (const file of files) {
-      const inName = matchOf(file.name, words);
-      const inText = best.get(file.id);
-      if (!file.deckId || (!inName && !inText)) continue;
-      const on = `in the material of „${titleOf.get(file.deckId) ?? '?'}“`;
-      results.push({
-        score: Math.max(inName ? inName.score + 500 : 0, inText?.score ?? 0),
-        id: `file:${file.id}`,
-        title: file.name,
-        url: deckLink(deps, file.deckId),
-        snippet: inText
-          ? `File ${on}${inText.where ? `, ${inText.where}` : ''}: ${inText.snippet}`
-          : `File ${on}`,
-      });
-    }
-    for (const item of items) {
-      if (item.kind === 'folder' || !item.deckId) continue;
-      const match = matchOf(`${item.text} ${item.url ?? ''}`, words);
-      if (!match) continue;
-      const label = item.kind === 'link' ? 'Link' : item.kind === 'question' ? 'Question' : 'Note';
-      results.push({
-        score: match.score,
-        id: `note:${item.id}`,
-        title: `${label}: ${(item.text.split('\n')[0] ?? '').replace(/^#+\s*/, '').slice(0, 80) || item.url || label}`,
-        url: item.kind === 'link' && item.url ? item.url : deckLink(deps, item.deckId),
-        snippet: `${label} in the material of „${titleOf.get(item.deckId) ?? '?'}“: ${match.snippet}`,
-      });
-    }
-  }
-
   results.sort((a, b) => b.score - a.score);
   return text(
     JSON.stringify({
@@ -912,7 +755,7 @@ async function searchEverything(
 }
 
 async function fetchResult(deps: AppDeps, caller: McpCaller, id: string): Promise<McpToolResult> {
-  const [kind, key] = /^(presentation|file|note):(.+)$/.exec(id)?.slice(1) ?? ['presentation', id];
+  const key = /^presentation:(.+)$/.exec(id)?.[1] ?? id;
   const answer = (value: {
     id: string;
     title: string;
@@ -920,73 +763,6 @@ async function fetchResult(deps: AppDeps, caller: McpCaller, id: string): Promis
     url: string;
     metadata: Record<string, string>;
   }) => text(JSON.stringify(value));
-
-  if (kind === 'file') {
-    const [file] = await deps.db.select().from(deckMaterials).where(eq(deckMaterials.id, key!));
-    // A text document's board is not reached from here: its files are told as not there.
-    if (!file?.deckId) throw new ToolError(`No file "${key}".`);
-    // One the person may not see is told as one that is not there.
-    const deck = await findDeck(deps, caller, file.deckId).catch(() => {
-      throw new ToolError(`No file "${key}".`);
-    });
-    const chunks = await deps.db
-      .select({ page: materialChunks.page, sheet: materialChunks.sheet, text: materialChunks.text })
-      .from(materialChunks)
-      .where(eq(materialChunks.materialId, file.id))
-      .orderBy(asc(materialChunks.seq));
-    let body = '';
-    let page: number | null = null;
-    let sheet: string | null = null;
-    for (const chunk of chunks) {
-      if (chunk.page && chunk.page !== page) body += `\n\n[page ${chunk.page}]\n`;
-      else if (chunk.sheet && chunk.sheet !== sheet) body += `\n\n[sheet „${chunk.sheet}“]\n`;
-      else if (body) body += '\n';
-      page = chunk.page;
-      sheet = chunk.sheet;
-      body += chunk.text;
-      if (body.length > FETCH_CHARS) break;
-    }
-    body = body.trim();
-    if (body.length > FETCH_CHARS)
-      body = `${body.slice(0, FETCH_CHARS)}\n[… more – read_material reads on from a page.]`;
-    return answer({
-      id,
-      title: file.name,
-      text:
-        body ||
-        (file.readState === 'pending'
-          ? 'This file is still being read – try again shortly.'
-          : 'This file has no readable text (view_material shows it).'),
-      url: deckLink(deps, deck.id),
-      metadata: {
-        presentation: deck.title,
-        presentation_id: deck.id,
-        file_id: file.id,
-        kind: file.kind,
-        ...(file.pages ? { pages: String(file.pages) } : {}),
-      },
-    });
-  }
-
-  if (kind === 'note') {
-    const [item] = await deps.db.select().from(deckBoardItems).where(eq(deckBoardItems.id, key!));
-    if (!item?.deckId) throw new ToolError(`No note "${key}".`);
-    const deck = await findDeck(deps, caller, item.deckId).catch(() => {
-      throw new ToolError(`No note "${key}".`);
-    });
-    return answer({
-      id,
-      title: (item.text.split('\n')[0] ?? '').replace(/^#+\s*/, '').slice(0, 80) || item.kind,
-      text: [item.text, item.url].filter(Boolean).join('\n\n'),
-      url: deckLink(deps, deck.id),
-      metadata: {
-        presentation: deck.title,
-        presentation_id: deck.id,
-        kind: item.kind,
-        item_id: item.id,
-      },
-    });
-  }
 
   const deck = await findDeck(deps, caller, key);
   const outline = await getPresentation(deps, caller, deck.id);
@@ -1028,18 +804,16 @@ async function getPresentation(
 ): Promise<McpToolResult> {
   const row = await findDeck(deps, caller, wanted);
   const access = await accessOf(deps, caller);
-  const [deck, slides, materials, items, creation, workspaces] = await Promise.all([
+  const [deck, slides, creation, workspaces] = await Promise.all([
     toDeckDto(deps.db, row, { access }),
     slidesOf(deps, row),
-    materialsOf(deps, deckBoard(row.id)),
-    deps.db.select().from(deckBoardItems).where(eq(deckBoardItems.deckId, row.id)),
     getCreation(deps, caller.viewer, row.id),
     workspacesOf(deps, caller),
   ]);
   const may = deck.permissions.canManage
-    ? 'manage it (and comment, add material)'
+    ? 'manage it (and comment)'
     : deck.permissions.canComment
-      ? 'comment and add material'
+      ? 'comment'
       : 'only look';
   const out = [
     `„${deck.title}“ (id ${deck.id})`,
@@ -1057,7 +831,9 @@ async function getPresentation(
   else if (creation?.status === 'failed')
     out.push(`Slider's AI stopped: ${creation.error ?? 'failed'}.`);
   else if (creation?.prompt)
-    out.push("It is still empty – build_presentation lets Slider's AI build it from its material.");
+    out.push(
+      "It is still empty – build_presentation lets Slider's AI build it from a description and files.",
+    );
 
   if (deck.permissions.canManage && !creation?.prompt) {
     const reason = blocker(deps, row, await currentRevision(deps.db, row));
@@ -1091,14 +867,6 @@ async function getPresentation(
   }
   if (budget <= 0) out.push('[More text than fits – view_slide reads a slide in full.]');
 
-  out.push('', 'Board (Material):');
-  const notes = items.filter((item) => item.kind !== 'folder');
-  if (materials.length === 0 && notes.length === 0) out.push('empty');
-  else {
-    for (const material of materials) out.push(`- ${describeMaterial(material)}`);
-    if (notes.length > 0)
-      out.push(`- and ${notes.length} note(s) or link(s) – list_materials lists them`);
-  }
   return text(out.join('\n'));
 }
 
@@ -1251,353 +1019,6 @@ async function listCommentsTool(
     ].join('\n');
   });
   return text(`${roots.length} thread(s):\n${lines.join('\n')}`);
-}
-
-async function listMaterialsTool(
-  deps: AppDeps,
-  caller: McpCaller,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const deck = await findDeck(deps, caller, args.presentation);
-  const [materials, items] = await Promise.all([
-    materialsOf(deps, deckBoard(deck.id)),
-    deps.db.select().from(deckBoardItems).where(eq(deckBoardItems.deckId, deck.id)),
-  ]);
-  if (materials.length === 0 && items.length === 0)
-    return text(`The material is empty. ${deckLink(deps, deck.id)}`);
-  const me = caller.viewer.author.id;
-  const yours = (author: { id: string }) => (author.id === me ? ', yours' : '');
-  const nameOf = new Map<string, string>([
-    ...materials.map((row) => [row.id, `„${row.name}“`] as const),
-    ...items.map(
-      (item) =>
-        [
-          item.id,
-          item.kind === 'link' ? (item.url ?? item.text) : `„${item.text.slice(0, 40)}“`,
-        ] as const,
-    ),
-  ]);
-  const lines: string[] = [];
-  for (const row of materials) {
-    const summary = row.summary?.replace(/\s+/g, ' ').trim();
-    lines.push(
-      `- file ${describeMaterial(row)}, by ${row.author.name}${yours(row.author)}${summary ? `\n  ${summary.slice(0, 600)}` : ''}`,
-    );
-  }
-  for (const item of items) {
-    const on = item.boundIds.map((id) => nameOf.get(id) ?? id);
-    const body = item.text.trim().slice(0, 1500);
-    if (item.kind === 'link')
-      lines.push(
-        `- link ${item.id}: ${item.url}${body ? ` „${body}“` : ''} (by ${item.author.name}${yours(item.author)})`,
-      );
-    else if (item.kind === 'folder')
-      lines.push(
-        `- folder ${item.id}: „${item.text}“ with ${on.join(', ') || 'nothing'} (by ${item.author.name})`,
-      );
-    else if (item.kind === 'question')
-      lines.push(
-        `- question to the AI ${item.id} (by ${item.author.name}${yours(item.author)}): ${body}`,
-      );
-    else if (item.kind === 'note')
-      lines.push(
-        `- note ${item.id} on ${on.join(', ')} (by ${item.author.name}${yours(item.author)}): ${body}`,
-      );
-    else
-      lines.push(
-        `- note ${item.id} (by ${item.author.name}${yours(item.author)})${on.length ? ` holding ${on.join(', ')}` : ''}: ${body}`,
-      );
-  }
-  return text(`Material of „${deck.title}“ – ${deckLink(deps, deck.id)}\n${lines.join('\n')}`);
-}
-
-/** The board tools Slider's AI uses, run for the presentation named. */
-async function materialTool(
-  deps: AppDeps,
-  caller: McpCaller,
-  name: string,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const deck = await findDeck(deps, caller, args.presentation);
-  const result = await runMaterialTool(deps, deckBoard(deck.id), name, args);
-  if (!result) throw new ToolError(`Unknown tool ${name}.`);
-  const blocks =
-    typeof result.content === 'string'
-      ? [{ type: 'text' as const, text: result.content }]
-      : (result.content ?? []);
-  const content: McpContent[] = [];
-  for (const block of blocks) {
-    if (block.type === 'text') content.push({ type: 'text', text: block.text });
-    else if (block.type === 'image' && block.source.type === 'base64')
-      content.push({ type: 'image', data: block.source.data, mimeType: block.source.media_type });
-  }
-  return { content, isError: result.isError || undefined };
-}
-
-// ── Putting things on the board ───────────────────────────────────────────
-
-const GAP = 32;
-
-/**
- * Where a new thing of `size` lies: beside `near` if given (to its right, then lower), else in the
- * first free place scanning the board's area row by row – gaps first, then right of it all.
- */
-async function freeFrame(
-  deps: AppDeps,
-  owner: BoardOwner,
-  size: { w: number; h: number },
-  near?: BoardFrame,
-): Promise<BoardFrame> {
-  const [materials, items] = await Promise.all([
-    deps.db
-      .select({ x: deckMaterials.x, y: deckMaterials.y, w: deckMaterials.w, h: deckMaterials.h })
-      .from(deckMaterials)
-      .where(ownedBy(deckMaterials, owner)),
-    deps.db
-      .select({
-        x: deckBoardItems.x,
-        y: deckBoardItems.y,
-        w: deckBoardItems.w,
-        h: deckBoardItems.h,
-      })
-      .from(deckBoardItems)
-      .where(ownedBy(deckBoardItems, owner)),
-  ]);
-  const taken = [...materials, ...items];
-  const free = (x: number, y: number) =>
-    taken.every(
-      (box) =>
-        x + size.w + GAP <= box.x ||
-        box.x + box.w + GAP <= x ||
-        y + size.h + GAP <= box.y ||
-        box.y + box.h + GAP <= y,
-    );
-  if (taken.length === 0) return { x: 0, y: 0, ...size };
-  if (near) {
-    for (let step = 0; step < 200; step++) {
-      const x = near.x + near.w + GAP;
-      const y = near.y + step * 40;
-      if (free(x, y)) return { x, y, ...size };
-    }
-  }
-  const left = Math.min(...taken.map((box) => box.x));
-  const top = Math.min(...taken.map((box) => box.y));
-  const right = Math.max(...taken.map((box) => box.x + box.w));
-  const width = Math.max(right - left, 1600);
-  for (let y = top; y < top + 40 * 400; y += 40)
-    for (let x = left; x <= left + width - size.w; x += 40)
-      if (free(x, y)) return { x, y, ...size };
-  return { x: right + GAP, y: top, ...size };
-}
-
-/** A sticker's size for its Markdown – about as the board sets it (360 wide, 15px lines). */
-function stickerSize(markdown: string): { w: number; h: number } {
-  const w = 360;
-  let lines = 0;
-  for (const line of markdown.split('\n')) {
-    // Measured on the board: 20px lines, about 40 characters a line (36 in a list, 26 in a heading).
-    const heading = /^#{1,6}\s/.test(line);
-    const listed = /^\s*([-*+]|\d+[.)])\s/.test(line);
-    const chars = line.replace(/[*_`#>[\]()]/g, '').length;
-    const perLine = heading ? 26 : listed ? 36 : 40;
-    lines += Math.max(1, Math.ceil(chars / perLine)) * (heading ? 1.5 : 1);
-  }
-  return { w, h: Math.min(2400, Math.max(120, Math.round(32 + lines * 20))) };
-}
-
-/** A board the tools below write to – a deck's or a text document's – and the link to it. */
-export interface BoardPlace {
-  owner: BoardOwner;
-  link: string;
-}
-
-const noteInput = z.object({
-  text: z.string().trim().min(1).max(MAX_BOARD_NOTE_LENGTH),
-  attach_to: z.string().min(1).max(100).optional(),
-});
-
-async function thingOnBoard(
-  deps: AppDeps,
-  owner: BoardOwner,
-  id: string,
-): Promise<BoardFrame & { kind: string }> {
-  const [material] = await deps.db
-    .select({ x: deckMaterials.x, y: deckMaterials.y, w: deckMaterials.w, h: deckMaterials.h })
-    .from(deckMaterials)
-    .where(and(eq(deckMaterials.id, id), ownedBy(deckMaterials, owner)));
-  if (material) return { ...material, kind: 'file' };
-  const [item] = await deps.db
-    .select({
-      x: deckBoardItems.x,
-      y: deckBoardItems.y,
-      w: deckBoardItems.w,
-      h: deckBoardItems.h,
-      kind: deckBoardItems.kind,
-    })
-    .from(deckBoardItems)
-    .where(and(eq(deckBoardItems.id, id), ownedBy(deckBoardItems, owner)));
-  if (item) return item;
-  throw new ToolError(
-    `Nothing with id "${id}" in the material – list_materials names what is there.`,
-  );
-}
-
-async function addNote(
-  deps: AppDeps,
-  viewer: Viewer,
-  { owner, link }: BoardPlace,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const input = noteInput.parse(args);
-  const near = input.attach_to ? await thingOnBoard(deps, owner, input.attach_to) : undefined;
-  const size = near
-    ? { w: BOARD_NOTE.w + 80, h: stickerSize(input.text).h }
-    : stickerSize(input.text);
-  const frame = await freeFrame(deps, owner, size, near);
-  const { item } = await createBoardItem(deps, viewer, owner, {
-    id: crypto.randomUUID(),
-    kind: near ? 'note' : 'box',
-    text: input.text,
-    url: null,
-    boundIds: near ? [input.attach_to!] : [],
-    rich: markdownToRich(input.text, { spaced: true }),
-    ...frame,
-  });
-  return text(`Note ${item.id} is in the material: ${link}`);
-}
-
-const linkInput = z.object({ url: boardUrlSchema, title: z.string().trim().max(300).optional() });
-
-async function addLink(
-  deps: AppDeps,
-  viewer: Viewer,
-  { owner, link }: BoardPlace,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const input = linkInput.parse(args);
-  const frame = await freeFrame(deps, owner, { w: 240, h: 96 });
-  const { item } = await createBoardItem(deps, viewer, owner, {
-    id: crypto.randomUUID(),
-    kind: 'link',
-    text: input.title ?? '',
-    url: input.url,
-    boundIds: [],
-    ...frame,
-  });
-  return text(`Link ${item.id} is in the material: ${link}`);
-}
-
-/**
- * A file the app sends – never one Slider fetches for it: an address read off the board's files
- * would let what a file says send the server anywhere (the page has no „file from a link“).
- */
-const fileInput = z
-  .object({
-    name: z.string().trim().min(1, 'Give the file a name with its extension.').max(200),
-    text: z.string().min(1).optional(),
-    base64: z.string().min(1).optional(),
-  })
-  .refine((input) => [input.text, input.base64].filter(Boolean).length === 1, {
-    message: 'Give exactly one of text or base64.',
-  });
-
-async function addFile(
-  deps: AppDeps,
-  viewer: Viewer,
-  { owner, link }: BoardPlace,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const input = fileInput.parse(args);
-  let bytes: Uint8Array<ArrayBuffer>;
-  let name = input.name;
-  if (input.text !== undefined) {
-    bytes = new TextEncoder().encode(input.text) as Uint8Array<ArrayBuffer>;
-    if (!/\.[a-z0-9]{1,5}$/i.test(name)) name = `${name}.md`;
-  } else {
-    const clean = (input.base64 ?? '').replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
-    bytes = new Uint8Array(Buffer.from(clean, 'base64'));
-    if (bytes.byteLength === 0) throw new ToolError('base64 holds no bytes.');
-  }
-  const frame = await freeFrame(deps, owner, MATERIAL_CARD);
-  const { material } = await addMaterial(
-    deps,
-    viewer,
-    owner,
-    { id: crypto.randomUUID(), ...frame },
-    { name, bytes },
-  );
-  return text(
-    `File ${material.id} „${material.name}“ (${material.kind}) is in the material${material.readState === 'pending' ? ' – Slider reads its text now' : ''}: ${link}`,
-  );
-}
-
-const updateInput = z.object({
-  item: z.string().min(1).max(100),
-  text: z.string().max(MAX_BOARD_NOTE_LENGTH),
-});
-
-async function updateNote(
-  deps: AppDeps,
-  viewer: Viewer,
-  { owner }: BoardPlace,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const input = updateInput.parse(args);
-  const [item] = await deps.db
-    .select({
-      kind: deckBoardItems.kind,
-      x: deckBoardItems.x,
-      y: deckBoardItems.y,
-      w: deckBoardItems.w,
-      h: deckBoardItems.h,
-      boundIds: deckBoardItems.boundIds,
-    })
-    .from(deckBoardItems)
-    .where(and(eq(deckBoardItems.id, input.item), ownedBy(deckBoardItems, owner)));
-  if (!item)
-    throw new ToolError(`No note "${input.item}" in the material – list_materials names them.`);
-  const rich = item.kind === 'box' || item.kind === 'note';
-  await updateBoardItem(deps, viewer, owner, input.item, {
-    text: input.text,
-    ...(rich && { rich: markdownToRich(input.text, { spaced: true }) }),
-  });
-  // A sticker on its own grows or shrinks with its text, as on the board.
-  if (item.kind === 'box' && item.boundIds.length === 0) {
-    const { h } = stickerSize(input.text);
-    if (Math.abs(h - item.h) > 8)
-      await moveBoard(deps, viewer, owner, {
-        frames: [{ id: input.item, x: item.x, y: item.y, w: item.w, h }],
-      });
-  }
-  return text(`Changed ${input.item}.`);
-}
-
-async function deleteItem(
-  deps: AppDeps,
-  caller: McpCaller,
-  args: Record<string, unknown>,
-): Promise<McpToolResult> {
-  const deck = await findDeck(deps, caller, args.presentation, 'view');
-  const owner = deckBoard(deck.id);
-  const viewer = caller.viewer;
-  const { item } = z.object({ item: z.string().min(1).max(100) }).parse(args);
-  await thingOnBoard(deps, owner, item);
-  await deleteBoardItem(deps, viewer, owner, item);
-  return text(`Deleted ${item} from the material.`);
-}
-
-/** The tools that write to a board, by name. */
-const BOARD_WRITERS = {
-  add_note: addNote,
-  add_link: addLink,
-  add_file: addFile,
-  update_note: updateNote,
-};
-
-/** The board of the presentation an app names, for the tools above: found as the caller may. */
-async function deckPlace(deps: AppDeps, caller: McpCaller, wanted: unknown): Promise<BoardPlace> {
-  const deck = await findDeck(deps, caller, wanted, 'comment');
-  return { owner: deckBoard(deck.id), link: deckLink(deps, deck.id) };
 }
 
 // ── Comments ───────────────────────────────────────────────────────────────
@@ -1888,7 +1309,7 @@ async function createPresentation(
   // Ready for the next call (edit_slides, view_slide) – a blank deck is read in seconds.
   if (row) await whenRead(deps, row, 30_000).catch(() => undefined);
   return text(
-    `Created „${input.title ?? deck.title}“ (id ${deck.id}) in ${workspace.name}: ${deckLink(deps, deck.id)}\n${place}\nNext: add its material (add_file, add_note, add_link), then build_presentation.`,
+    `Created „${input.title ?? deck.title}“ (id ${deck.id}) in ${workspace.name}: ${deckLink(deps, deck.id)}\n${place}\nNext: build_presentation, with a description and the files to build from (search_files, list_folder, write_file).`,
   );
 }
 
@@ -2130,20 +1551,6 @@ export async function runMcpTool(
         return await editSlides(deps, caller, args);
       case 'undo_edit':
         return await undoEdit(deps, caller, args);
-      case 'list_materials':
-        return await listMaterialsTool(deps, caller, args);
-      case 'add_note':
-      case 'add_link':
-      case 'add_file':
-      case 'update_note':
-        return await BOARD_WRITERS[name](
-          deps,
-          caller.viewer,
-          await deckPlace(deps, caller, args.presentation),
-          args,
-        );
-      case 'delete_item':
-        return await deleteItem(deps, caller, args);
       case 'create_presentation':
         return await createPresentation(deps, caller, args);
       case 'build_presentation':
@@ -2157,7 +1564,7 @@ export async function runMcpTool(
       case 'delete_presentation':
         return await deletePresentation(deps, caller, args);
       default:
-        return await materialTool(deps, caller, name, args);
+        return { content: [{ type: 'text', text: `Unknown tool ${name}.` }], isError: true };
     }
   } catch (error) {
     return toolFailure(deps, name, error);
@@ -2179,25 +1586,4 @@ export function toolFailure(deps: AppDeps, name: string, error: unknown): McpToo
     content: [{ type: 'text', text: message ?? 'That did not work – a problem on the server.' }],
     isError: true,
   };
-}
-
-/**
- * One of the tools that write to a board (add_note, add_link, add_file, update_note) on the
- * board given – the chat on a text document's board „Material“ (`material-chat.ts`), which no
- * app reaches. The services decide what the person may (`requireBoardAccess`).
- */
-export async function runBoardTool(
-  deps: AppDeps,
-  viewer: Viewer,
-  place: BoardPlace,
-  name: string,
-  args: Record<string, unknown> = {},
-): Promise<McpToolResult> {
-  if (!(name in BOARD_WRITERS))
-    return { content: [{ type: 'text', text: `Unknown tool ${name}.` }], isError: true };
-  try {
-    return await BOARD_WRITERS[name as keyof typeof BOARD_WRITERS](deps, viewer, place, args);
-  } catch (error) {
-    return toolFailure(deps, name, error);
-  }
 }

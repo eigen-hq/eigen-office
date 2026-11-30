@@ -41,8 +41,6 @@ const FROM_MCP = [
   'search',
   'get_presentation',
   'create_presentation',
-  'add_note',
-  'add_link',
   'build_presentation',
   'update_presentation',
   'set_access',
@@ -83,11 +81,11 @@ const system = (
 ) => `You are the AI on the start page of Slider, where a team reviews and builds presentations, in the workspace „${promptName(workspace)}“. One person chats with you in a side panel beside the list of their presentations. You work with their rights: you see and change what they may. Today is ${today}.
 
 What you can do, with the tools:
-- Find presentations: list_presentations (titles, text on slides and in comments), search (also the files and notes of their material), get_presentation to read one. When the person does not know the title, think of likely words and try several.
+- Find presentations: list_presentations (titles, text on slides and in comments), search (the same, as a ranked list), get_presentation to read one. When the person does not know the title, think of likely words and try several.
 - Show them: show_in_list filters the list the person looks at.
 - Keep order: update_presentation renames and archives (list_workspaces names the templates); set_access says who may open one. Where a presentation lies – its folder or area – the person says in Cloud („Speicherort“).
 ${MORE_PROMPT}
-- Make a new one: create_presentation (with a template of the workspace when one fits), put what the person told you into its material with add_note, then build_presentation with a description of what it is about, for whom and what it should achieve. Building takes a few minutes in the background – say so and give the link; do not wait for it.
+- Make a new one: create_presentation (with a template of the workspace when one fits), then build_presentation with a description of what it is about, for whom and what it should achieve – everything the person told you goes into that description (a long text into a file with write_file, whose id goes along in files). Building takes a few minutes in the background – say so and give the link; do not wait for it.
 
 How to work:
 - A request to do something („benenn um“, „verschieb“, „erstell“) is done at once – no asking back for permission, unless it is unclear which presentation or what is meant. A question is answered without changing anything.
@@ -172,9 +170,6 @@ function doingLabel(name: string, input: unknown): string | null {
       return 'Filtert die Liste';
     case 'create_presentation':
       return said('title') ? `Legt „${said('title')}“ an` : 'Legt eine Präsentation an';
-    case 'add_note':
-    case 'add_link':
-      return 'Legt Material ab';
     case 'build_presentation':
       return 'Startet den Aufbau';
     case 'update_presentation':

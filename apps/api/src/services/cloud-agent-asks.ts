@@ -242,15 +242,6 @@ export async function askText(
       );
       return `Die Präsentation „${deck.title}“ löschen?`;
     }
-    case 'delete_item': {
-      const { presentation } = one('presentation').parse(input) as { presentation: string };
-      const deck = await findDeck(deps, { viewer, workspaceId }, presentation).catch(
-        (error: unknown) => {
-          throw new ToolChatError(error instanceof Error ? error.message : 'No such presentation.');
-        },
-      );
-      return `Etwas vom Board von „${deck.title}“ löschen?`;
-    }
     case 'share_link': {
       const { item } = one('item').parse(input) as { item: string };
       return `Einen Link für alle zu ${await nodeName(deps, viewer, item)} anlegen? Wer ihn hat, sieht es ohne Anmeldung.`;
@@ -440,8 +431,7 @@ export async function askPin(
         .update(JSON.stringify([kept?.text ?? null, kept?.target ?? null]))
         .digest('hex');
     }
-    case 'delete_presentation':
-    case 'delete_item': {
+    case 'delete_presentation': {
       const { presentation } = one('presentation').parse(input) as { presentation: string };
       const deck = await findDeck(deps, { viewer, workspaceId }, presentation).catch(() => null);
       return deck?.id ?? '';

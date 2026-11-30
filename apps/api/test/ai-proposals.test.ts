@@ -327,12 +327,6 @@ describe('AI proposals', { timeout: 60_000 }, () => {
         'change_elements',
         'add_comment',
         'ask_back',
-        // The deck's material page: read through tools only.
-        'list_materials',
-        'read_material',
-        'read_sheet',
-        'search_materials',
-        'view_material',
       ]);
       expect(first.max_tokens).toBe(128_000);
       expect(first.output_config?.task_budget).toMatchObject({ type: 'tokens' });

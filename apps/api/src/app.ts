@@ -28,8 +28,6 @@ import { desktopFilesRoutes } from './routes/desktop-files';
 import { desktopLoginRoutes } from './routes/desktop-login';
 import { billingRoutes } from './routes/billing';
 import { materialsRoutes } from './routes/materials';
-import { materialChatRoutes } from './routes/material-chat';
-import { materialQuestionsRoutes } from './routes/material-questions';
 import { deckCreationRoutes } from './routes/deck-creation';
 import { commentsRoutes } from './routes/comments';
 import { decksRoutes } from './routes/decks';
@@ -178,8 +176,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', storageRoutes(deps))
     .route('/', commentsRoutes(deps))
     .route('/', materialsRoutes(deps))
-    .route('/', materialQuestionsRoutes(deps))
-    .route('/', materialChatRoutes(deps))
     .route('/', appConnectionsRoutes(deps, documentLive))
     .route('/', deckCreationRoutes(deps))
     .route('/', showRunRoutes(deps))

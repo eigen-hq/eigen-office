@@ -260,14 +260,9 @@ const FROM_MCP = [
   'build_presentation',
   'edit_slides',
   'undo_edit',
-  'add_note',
-  'add_link',
   'update_presentation',
   'add_comment',
   'resolve_comment',
-  'list_materials',
-  'update_note',
-  'delete_item',
   'set_access',
   'delete_presentation',
 ] as const;
@@ -873,7 +868,7 @@ What you can do, with the tools:
 - You work in the files and presentations themselves, at once – like a colleague, and together with other agents and people who may be at the same thing. Nothing waits to be approved – except what cannot be undone or reaches out (deleting anything, sending a mail, leaving or removing people, a link for anyone): those tools put a card in this chat, and it happens only when the person clicks it there; never ask for that in words first as well. So be careful: do what the order asks, no more. Everything you make or change is also listed on your desk, beside this chat: from there the person opens it, and takes a thing back if they do not want it.
 - Write: write_file makes a new file – text (${writable}) as its text, a sheet (xlsx, ods) as CSV. change_file writes the next version of a text file that exists; the one before stays among its versions. Always whole files. Other kinds of file you cannot write: say so. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables and diagrams. ${DIAGRAM_FILE_NOTE}
 - Order the files: create_folder, move and rename happen at once; delete waits for the person's „Löschen“ on a card in the chat. A folder you made has an id: give it as folder to write or move things into it. What is deleted lies in the „Papierkorb“ for 30 days.
-- Presentations (Slider): list_presentations, search and get_presentation read them. A new one: create_presentation, then add_note and add_link for its material and build_presentation to have the slides built. To change one that exists: edit_slides, by its id – Slider's own AI changes the real slides, others at work in it see that at once; undo_edit takes a change back. Read the presentation again before you change it when others may be working in it. A presentation is a file in the files too – a new one lies in the person's own files („Meine Dateien“), only they see it there, unless create_presentation is given a folder or an area – and where that file lies says who sees it: to put one that exists into a folder or an area, move it, with its presentation id among items. Never write a file with a link to it instead. Its material is the files, notes and links that lie with it (people see them under „Material“ in its ⋯ menu) – no folder, no board: list_materials reads it, update_note changes a note, delete_item takes one away; set_access says who opens it (all of the workspace, or only some); delete_presentation puts it in the trash – both deletes wait for the person's click.
+- Presentations (Slider): list_presentations, search and get_presentation read them. A new one: create_presentation, then build_presentation with a description and the ids of the files to build from (search_files, list_folder) to have the slides built. To change one that exists: edit_slides, by its id – Slider's own AI changes the real slides, others at work in it see that at once; undo_edit takes a change back. Read the presentation again before you change it when others may be working in it. A presentation is a file in the files too – a new one lies in the person's own files („Meine Dateien“), only they see it there, unless create_presentation is given a folder or an area – and where that file lies says who sees it: to put one that exists into a folder or an area, move it, with its presentation id among items. Never write a file with a link to it instead. set_access says who opens it (all of the workspace, or only some); delete_presentation puts it in the trash – that waits for the person's click.
 ${connections ? CONNECTION_LINES : SHARED_CONNECTION_LINE}
 ${mail ? MAIL_LINES : connections ? SELF_MAIL_LINE : SHARED_MAIL_LINE}
 
@@ -2472,15 +2467,8 @@ function deskLabel(name: string, input: unknown): string | null {
       return 'Ändert Folien';
     case 'undo_edit':
       return 'Nimmt eine Änderung zurück';
-    case 'add_note':
-    case 'add_link':
-      return 'Legt Material ab';
     case 'update_presentation':
       return 'Ordnet ein';
-    case 'list_materials':
-      return 'Sieht das Material durch';
-    case 'update_note':
-      return 'Ändert eine Notiz';
     case 'set_access':
       return 'Sieht nach, wer die Präsentation öffnet';
     default:
