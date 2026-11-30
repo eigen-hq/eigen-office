@@ -6,7 +6,7 @@
  *
  * `CORPUS_ONLY=templates,fixtures,…` narrows it; `CORPUS_DB=<dir>` reads an existing copy.
  */
-import { cp, mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import path from 'node:path';
 export type CorpusGroup = 'templates' | 'libreoffice' | 'fixtures' | 'decks';
 export type CorpusFile = { group: CorpusGroup; name: string; bytes: Uint8Array };
 
-const root = path.resolve(import.meta.dir, '../../..');
+const root = path.resolve(import.meta.dirname, '../../..');
 const LIBREOFFICE_TEMPLATES =
   '/Applications/LibreOffice.app/Contents/Resources/template/common/presnt';
 
@@ -35,8 +35,10 @@ async function databaseDecks(): Promise<CorpusFile[]> {
   const dataDir = path.join(root, 'apps/api/.data');
   if (!existsSync(path.join(dataDir, 'db'))) return [];
   let dbDir = process.env.CORPUS_DB;
+  let copy: string | undefined;
   if (!dbDir) {
-    dbDir = path.join(await mkdtemp(path.join(os.tmpdir(), 'slider-corpus-')), 'db');
+    copy = await mkdtemp(path.join(os.tmpdir(), 'slider-corpus-'));
+    dbDir = path.join(copy, 'db');
     await cp(path.join(dataDir, 'db'), dbDir, { recursive: true });
   }
   const { PGlite } = await import('../../api/node_modules/@electric-sql/pglite');
@@ -52,6 +54,7 @@ async function databaseDecks(): Promise<CorpusFile[]> {
     where r.pptx_key like '%.odp' and d.deleted_at is null
     order by d.title`);
   await db.close();
+  if (copy) await rm(copy, { recursive: true, force: true });
   const key = loadDataKey(process.env, dataDir).key;
   const title = (sealed: string, index: number) => {
     try {
