@@ -115,8 +115,12 @@ export async function drawSlides(
   return drawn;
 }
 
-/** A quick picture replaced by its WebP is deleted this much later – no viewer still loads it. */
-const QUICK_PICTURE_GRACE_MS = 5 * 60_000;
+/**
+ * A slide picture replaced (its quick JPEG by the WebP, either by a later step's) is deleted this
+ * much later: a viewer handed its URL just before still loads it – deleted at once, that load was
+ * a 404 and the slide a broken picture for a moment.
+ */
+const REPLACED_PICTURE_GRACE_MS = 5 * 60_000;
 
 /**
  * Replaces the JPEG pictures of a committed step by their WebP (drawn from the same PDF, after
@@ -138,11 +142,7 @@ export function sharpenLater(
       const replaced = await sharpen(deps, target, pdf, order, drawn);
       if (replaced.length === 0) return;
       deps.live?.slidesChanged(target.deck.id);
-      runLater(deps, QUICK_PICTURE_GRACE_MS, () =>
-        dropUnusedImages(deps, replaced).catch((error: unknown) =>
-          deps.log.warn('Could not delete quick slide pictures', error),
-        ),
-      );
+      dropUnusedImagesLater(deps, replaced);
     } catch (error) {
       if (!(error instanceof ConversionAborted)) {
         deps.log.warn(`Could not sharpen the edited slides of deck ${target.deck.id}`, error);
@@ -181,6 +181,16 @@ async function sharpen(
     { expectedPages: order.length },
   );
   return replaced;
+}
+
+/** {@link dropUnusedImages} once {@link REPLACED_PICTURE_GRACE_MS} is over. */
+export function dropUnusedImagesLater(deps: AppDeps, keys: readonly string[]): void {
+  if (keys.length === 0) return;
+  runLater(deps, REPLACED_PICTURE_GRACE_MS, () =>
+    dropUnusedImages(deps, keys).catch((error: unknown) =>
+      deps.log.warn('Could not delete replaced slide pictures', error),
+    ),
+  );
 }
 
 /** Deletes blobs no row refers to any more; best effort. */
