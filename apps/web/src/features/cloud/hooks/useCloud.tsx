@@ -1129,35 +1129,46 @@ export function CloudProvider({
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
           pending={purgeNodes.isPending || purgeDecks.isPending}
-          error={purgeNodes.error?.message}
+          error={purgeNodes.error?.message ?? purgeDecks.error?.message}
           onConfirm={() =>
             dialog.decks.length > 0
-              ? // Presentations without a file go with them; a refusal of the files stays in the
-                // dialog (`error`), a presentation's is said as the files' are.
-                void Promise.all([
+              ? // Presentations without a file go with them; a refusal of the files (or of all the
+                // presentations at once) stays in the dialog (`error`) with only what is left, so
+                // trying again doesn't ask for what is gone already; a single presentation's
+                // refusal is said as the files' are.
+                void Promise.allSettled([
                   dialog.nodes.length > 0
                     ? purgeNodes.mutateAsync(dialog.nodes.map((node) => node.id))
-                    : { skipped: [] },
+                    : Promise.resolve({ skipped: [] }),
                   purgeDecks.mutateAsync(dialog.decks.map((deck) => deck.id)),
-                ]).then(
-                  ([files, presentations]) => {
-                    const [skipped] = [
-                      ...files.skipped,
-                      ...presentations.failed.map((each) => ({ reason: each.message })),
-                    ];
-                    if (skipped) notify(skipped.reason, 'danger');
-                    else
-                      notify(
-                        named(
-                          [...dialog.nodes, ...dialog.decks.map(deckNamed)],
-                          'endgültig gelöscht',
-                          'endgültig gelöscht',
-                        ),
-                      );
-                    close();
-                  },
-                  () => undefined,
-                )
+                ]).then(([files, presentations]) => {
+                  const refused = [
+                    ...(files.status === 'fulfilled' ? files.value.skipped : []),
+                    ...(presentations.status === 'fulfilled'
+                      ? presentations.value.failed.map((each) => ({ reason: each.message }))
+                      : []),
+                  ];
+                  if (files.status === 'rejected' || presentations.status === 'rejected') {
+                    const [first] = refused;
+                    if (first) notify(first.reason, 'danger');
+                    return setDialog({
+                      kind: 'purge',
+                      nodes: files.status === 'rejected' ? dialog.nodes : [],
+                      decks: presentations.status === 'rejected' ? dialog.decks : [],
+                    });
+                  }
+                  const [skipped] = refused;
+                  if (skipped) notify(skipped.reason, 'danger');
+                  else
+                    notify(
+                      named(
+                        [...dialog.nodes, ...dialog.decks.map(deckNamed)],
+                        'endgültig gelöscht',
+                        'endgültig gelöscht',
+                      ),
+                    );
+                  close();
+                })
               : purgeNodes.mutate(
                   dialog.nodes.map((node) => node.id),
                   {
