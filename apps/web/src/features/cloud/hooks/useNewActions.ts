@@ -6,24 +6,20 @@ import { routes } from '@/lib/routes';
 import type { MenuAction } from '@/ui';
 import { useShownEvent } from '../components/calendar/EventPanel';
 import { isWorkspaceOwn } from '../lib/areas';
-import { useCloud } from './useCloud';
+import { useCloud, type CloudTarget } from './useCloud';
 
 /**
- * „Neu“: what can be made or brought here – into the open folder or area. One list for the side
- * bar's menu, the search palette's commands and the command panel (⌘K). A `divider` starts the
- * next group: what lands in the place, what is made, what is to be done and when, a conversation.
+ * The files that can be made right there – a presentation, a document, a diagram – into `place`;
+ * for who only looks, none. The „Neu“ menu has them, and so has the page's own menu (a right click
+ * beside the files), there into the folder or area open.
  */
-export function useCloudNewActions(): MenuAction[] {
+export function useCloudMakeActions(place: CloudTarget | null): MenuAction[] {
   const ui = useCloud();
-  const sender = useSenderOrNull();
   const navigate = useNavigate();
   const createDocument = useCreateDocument(ui.workspace.id);
   const createDiagram = useCreateDiagram(ui.workspace.id);
-  const event = useShownEvent();
-  const { workspace, place } = ui;
-  const makes = canCreateDecks(workspace.role);
-  // An area open (not a folder in it): its own Aufgaben and Agenten; else the overviews.
-  const area = place.areaId ? ui.home?.areas.find((each) => each.id === place.areaId) : undefined;
+  const { workspace } = ui;
+  if (!place || !canCreateDecks(workspace.role)) return [];
   const newDocument = () =>
     createDocument.mutate(
       { template: 'plain', parentId: place.parentId, areaId: place.areaId },
@@ -40,18 +36,33 @@ export function useCloudNewActions(): MenuAction[] {
         onError: (error) => ui.notify(error.message, 'danger'),
       },
     );
+  return [
+    {
+      label: 'Neue Präsentation',
+      icon: 'slideshow',
+      onSelect: () => void navigate(routes.newReview(workspace.id, place)),
+    },
+    { label: 'Neues Dokument', icon: 'article', onSelect: newDocument },
+    { label: 'Neues Diagramm', icon: 'accountTree', onSelect: newDiagram },
+  ];
+}
+
+/**
+ * „Neu“: what can be made or brought here – into the open folder or area. One list for the side
+ * bar's menu, the search palette's commands and the command panel (⌘K). A `divider` starts the
+ * next group: what lands in the place, what is made, what is to be done and when, a conversation.
+ */
+export function useCloudNewActions(): MenuAction[] {
+  const ui = useCloud();
+  const sender = useSenderOrNull();
+  const navigate = useNavigate();
+  const event = useShownEvent();
+  const { workspace, place } = ui;
+  const makes = canCreateDecks(workspace.role);
+  // An area open (not a folder in it): its own Aufgaben and Agenten; else the overviews.
+  const area = place.areaId ? ui.home?.areas.find((each) => each.id === place.areaId) : undefined;
   const made: MenuAction[] = [
-    ...(makes
-      ? [
-          {
-            label: 'Neue Präsentation',
-            icon: 'slideshow',
-            onSelect: () => void navigate(routes.newReview(workspace.id, place)),
-          },
-          { label: 'Neues Dokument', icon: 'article', onSelect: newDocument },
-          { label: 'Neues Diagramm', icon: 'accountTree', onSelect: newDiagram },
-        ]
-      : []),
+    ...useCloudMakeActions(place),
     ...(ui.home?.canCreateAreas
       ? [{ label: 'Neuer Bereich', icon: 'workspaces', onSelect: () => ui.newArea() }]
       : []),

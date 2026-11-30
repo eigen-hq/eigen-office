@@ -27,6 +27,7 @@ import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import { cn, ContextMenu, Icon, SelectionBar, type MenuAction } from '@/ui';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
+import { useCloudMakeActions } from '../hooks/useNewActions';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
@@ -551,6 +552,10 @@ export function CloudPage({
     onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar ? null : selectionBar,
   };
+  // A new file of one's own right there, as the side bar's „Neu“ has it – a group of its own.
+  const makes = useCloudMakeActions(target).map((action, index) =>
+    index === 0 ? { ...action, divider: true } : action,
+  );
   const pageActions: MenuAction[] = target
     ? [
         { label: 'Neuer Ordner', icon: 'folder', onSelect: () => ui.newFolder(target) },
@@ -560,11 +565,13 @@ export function CloudPage({
           icon: 'driveFolderUpload',
           onSelect: () => ui.pickAndUpload(target, true),
         },
+        ...makes,
         ...(ui.tidy
           ? [
               {
                 label: 'Aufräumen',
                 icon: 'autoAwesome' as const,
+                divider: true,
                 onSelect: () => ui.tidy?.(target),
               },
             ]
