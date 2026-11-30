@@ -107,7 +107,7 @@ export function AccountMenu() {
   }, [email, showToast]);
   if (!me) return null;
   const user = me.user;
-  if (!user) return <Avatar author={me.viewer.author} size={32} />;
+  if (!user) return <Avatar author={me.viewer.author} size={32} ring />;
 
   return (
     <div ref={wrapperRef} className="flex">
@@ -117,7 +117,7 @@ export function AccountMenu() {
         {...triggerProps}
         className="flex rounded-full transition-opacity hover:opacity-85"
       >
-        <Avatar author={me.viewer.author} size={32} />
+        <Avatar author={me.viewer.author} size={32} ring />
       </button>
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&

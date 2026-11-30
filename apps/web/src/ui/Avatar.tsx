@@ -1,5 +1,6 @@
 import type { Author, CommentSource } from '@slider/shared';
 import type { ReactNode } from 'react';
+import { ringColor } from '@/lib/accent';
 import { AI_ICON } from './ai-icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
@@ -24,12 +25,14 @@ interface AvatarProps {
   picture?: string;
   /** Over the picture, inside the circle (a sender's logo once it has loaded). */
   children?: ReactNode;
+  /** The person's pastel ring round the picture – only one's own avatar in the header has it. */
+  ring?: boolean;
   className?: string;
 }
 
 /**
- * UI kit "Avatar": the person's own picture as a circle – no ring around it, the picture fills it
- * – else a DiceBear avatar seeded by the name, so everyone has one (PowerPoint authors too). A deleted account shows a plain person
+ * UI kit "Avatar": the person's own picture as a circle – no ring around it (but one's own in the
+ * header, `ring`), the picture fills it – else a DiceBear avatar seeded by the name, so everyone has one (PowerPoint authors too). A deleted account shows a plain person
  * icon instead – no avatar that could still point to who it was (BER-145); the AI its own sign
  * (the sparkles of „KI“ everywhere else in the app) in white on a grey circle – not Slider's mark.
  */
@@ -40,6 +43,7 @@ export function Avatar({
   nativeTitle = true,
   picture,
   children,
+  ring = false,
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
@@ -61,7 +65,16 @@ export function Avatar({
         <img
           src={picture ?? own ?? generatedAvatar(author.name)}
           alt=""
-          className="size-full rounded-full bg-placeholder object-cover"
+          className={cn(
+            'size-full rounded-full bg-placeholder object-cover',
+            ring && 'border-solid',
+          )}
+          // The ring is the picture's own border, so ring and picture share one circle.
+          style={
+            ring
+              ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
+              : undefined
+          }
           draggable={false}
         />
       )}
