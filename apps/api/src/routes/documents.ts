@@ -20,6 +20,14 @@ import {
   type WriterTools,
   writerPresenceInputSchema,
 } from '@slider/shared';
+import {
+  MAX_PAGE_UPDATE_CHARS,
+  pageAdoptInputSchema,
+  pageAwarenessInputSchema,
+  pageSyncRequestSchema,
+  pageUpdateInputSchema,
+  type PageSyncAnswer,
+} from '@slider/shared/page';
 import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -34,6 +42,7 @@ import {
   startDocumentAi,
   stopDocumentAi,
 } from '../services/document-ai';
+import { PageLive } from '../services/page-live';
 import {
   addDocumentPicture,
   generateDocumentPicture,
@@ -89,6 +98,11 @@ export async function bodyBytes(request: Request, max: number): Promise<Uint8Arr
   return bytes;
 }
 
+/** The pages open on this server (one per app), written and kept when it stops. */
+const openPages = new Set<PageLive>();
+export const closeOpenPages = () =>
+  Promise.allSettled([...openPages].map((pages) => pages.closeAll()));
+
 /**
  * Writer – text documents (`services/documents`). A document is a file in Cloud: renaming,
  * moving, deleting, restoring and its versions go through Cloud's own routes with its id.
@@ -122,6 +136,21 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
     );
     await next();
   });
+
+  // Pages open live (`services/page-live.ts`): what is typed goes out some 30 ms after the key,
+  // merged – a window of its own, wide enough for typing on and on.
+  const pages = new PageLive(deps, live);
+  openPages.add(pages);
+  const pageWindow = fixedWindow({ limit: 3_000, windowMs: 60_000, clock: deps.clock });
+  const pageRequests = createMiddleware<ViewerEnv>(async (c, next) => {
+    assertWithinLimit(
+      c,
+      pageWindow.hit(c.var.viewer.author.id),
+      'Zu viele Änderungen auf einmal. Bitte warte einen Moment.',
+    );
+    await next();
+  });
+  const pageBody = MAX_PAGE_UPDATE_CHARS + 4096;
 
   return (
     new Hono<ViewerEnv>()
@@ -345,6 +374,27 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
             leave();
           }
         });
+      })
+      // A page open live: what the browser lacks of it (or the whole), what is typed, who is where.
+      .post('/documents/:documentId/page/sync', viewer, async (c) => {
+        c.header('Cache-Control', 'private, no-store');
+        const input = await readJson(c, pageSyncRequestSchema, 2 * 1024 * 1024);
+        return c.json<PageSyncAnswer>(await pages.sync(user(c), c.req.param('documentId'), input));
+      })
+      .post('/documents/:documentId/page/update', viewer, pageRequests, async (c) => {
+        const input = await readJson(c, pageUpdateInputSchema, pageBody);
+        await pages.update(user(c), c.req.param('documentId'), input);
+        return c.body(null, 204);
+      })
+      .post('/documents/:documentId/page/awareness', viewer, pageRequests, async (c) => {
+        const input = await readJson(c, pageAwarenessInputSchema);
+        await pages.awareness(user(c), c.req.param('documentId'), input.update);
+        return c.body(null, 204);
+      })
+      .post('/documents/:documentId/page/adopt', viewer, async (c) => {
+        const input = await readJson(c, pageAdoptInputSchema, pageBody);
+        await pages.adopt(user(c), c.req.param('documentId'), input.lineage, input.state);
+        return c.body(null, 204);
       })
       /** Where my caret stands, told to the others who have it open (as a slide's text carets). */
       .post('/documents/:documentId/presence', viewer, async (c) => {

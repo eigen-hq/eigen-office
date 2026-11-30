@@ -164,6 +164,9 @@ export const blobKeys = {
   /** Cloud: everything of one file – its versions, their small pictures and PDFs. */
   cloudNodePrefix: (workspaceId: string, nodeId: string) =>
     `workspaces/${workspaceId}/cloud/${nodeId}/`,
+  /** An open page's shared Yjs document (`services/page-live.ts`), beside the file's versions. */
+  pageState: (workspaceId: string, nodeId: string) =>
+    `workspaces/${workspaceId}/cloud/${nodeId}/page.yjs`,
   cloudVersion: (workspaceId: string, nodeId: string, versionId: string) =>
     `workspaces/${workspaceId}/cloud/${nodeId}/${versionId}`,
   cloudThumbnail: (workspaceId: string, nodeId: string, versionId: string) =>

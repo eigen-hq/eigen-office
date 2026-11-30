@@ -18,7 +18,17 @@ import {
   type WriterOpened,
   type WriterParagraphBlock,
 } from '@slider/shared';
+import {
+  pageOfY,
+  pageSchema,
+  setPageY,
+  toBase64,
+  fromBase64,
+  type PageSyncAnswer,
+} from '@slider/shared/page';
+import * as Y from 'yjs';
 import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
+import { closeOpenPages } from '../src/routes/documents';
 import { documentAiIdle, keepInkWithItsText, planChanges } from '../src/services/document-ai';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
@@ -720,5 +730,102 @@ describe('Writer – text documents', () => {
     expect(ids(keepInkWithItsText(quoted, [{ action: 'delete', id: 'Q4' }]))).toEqual([
       'delete Q4',
     ]);
+  });
+
+  it('has a page open live: one shared document per page, typing written into the file as line steps, the file changed elsewhere merged in, the same document again after a restart', async () => {
+    const source = '# Titel\n\nErster Absatz.\n\n- eins\n- zwei\n\nEnde\n';
+    const bytes = new TextEncoder().encode(source);
+    const brought = await ctx.request(
+      `/api/workspaces/${ctx.workspaceId}/documents/import?name=Seite.md`,
+      { method: 'POST', body: bytes, headers: { 'Content-Length': String(bytes.length) } },
+    );
+    const page = writerDocumentSchema.parse(await brought.json());
+    const content = async () =>
+      (await ctx.request(`/api/cloud/nodes/${page.id}/content`)).text();
+    const versions = async () =>
+      (
+        await ctx.deps.db.select().from(cloudVersions).where(eq(cloudVersions.nodeId, page.id))
+      ).length;
+    const sync = async (body: { lineage: string | null; sv: string }) => {
+      const answer = await ctx.request(`/api/documents/${page.id}/page/sync`, {
+        method: 'POST',
+        json: body,
+      });
+      expect(answer.status).toBe(200);
+      return (await answer.json()) as PageSyncAnswer;
+    };
+
+    // Opened: the server's document, whole; nothing written.
+    const browser = new Y.Doc();
+    const first = await sync({ lineage: null, sv: '' });
+    expect(first.reset).toBe(true);
+    Y.applyUpdate(browser, fromBase64(first.update));
+    expect(pageOfY(browser).child(1).textContent).toBe('Erster Absatz.');
+    expect(await versions()).toBe(1);
+    // Opened again in the same lineage: nothing it lacks.
+    const again = await sync({ lineage: first.lineage, sv: toBase64(Y.encodeStateVector(browser)) });
+    expect(again.reset).toBe(false);
+    Y.applyUpdate(browser, fromBase64(again.update));
+    expect(await content()).toBe(source);
+
+    // Typed into: the update sent, the file written a moment later – only that line.
+    const typeInto = async (at: number, text: string) => {
+      const sv = Y.encodeStateVector(browser);
+      const blocks: ReturnType<typeof pageOfY>[] = [];
+      pageOfY(browser).forEach((node, _, index) =>
+        blocks.push(
+          index === at ? pageSchema.nodes.paragraph!.create(null, pageSchema.text(text)) : node,
+        ),
+      );
+      setPageY(browser, pageSchema.nodes.doc!.create(null, blocks), 'typed');
+      return ctx.request(`/api/documents/${page.id}/page/update`, {
+        method: 'POST',
+        json: {
+          lineage: first.lineage,
+          update: toBase64(Y.encodeStateAsUpdate(browser, sv)),
+          client: browser.clientID,
+        },
+      });
+    };
+    expect((await typeInto(1, 'Erster Absatz, getippt.')).status).toBe(204);
+    await expect
+      .poll(content, { timeout: 5_000 })
+      .toBe('# Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nEnde\n');
+    const lines = writerOpenedSchema.parse(
+      await (await ctx.request(`/api/documents/${page.id}`)).json(),
+    ).content.blocks.map((block) => block.id);
+    expect(lines).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8']);
+
+    // Changed elsewhere while open (an agent's step): read into the page, what is typed stays.
+    const step = await ctx.request(`/api/documents/${page.id}/edits`, {
+      method: 'POST',
+      json: {
+        operations: [{ type: 'setParagraph', id: 'L8', paragraph: { kind: 'text', runs: [{ text: 'Schluss' }] } }],
+        clientEditId: crypto.randomUUID(),
+      },
+    });
+    expect(step.status).toBe(200);
+    const merged = await sync({ lineage: first.lineage, sv: toBase64(Y.encodeStateVector(browser)) });
+    Y.applyUpdate(browser, fromBase64(merged.update));
+    expect(pageOfY(browser).lastChild!.textContent).toBe('Schluss');
+    expect(pageOfY(browser).child(1).textContent).toBe('Erster Absatz, getippt.');
+
+    // An update of another lineage is refused: the browser syncs anew.
+    const stale = await ctx.request(`/api/documents/${page.id}/page/update`, {
+      method: 'POST',
+      json: { lineage: crypto.randomUUID(), update: '', client: 1 },
+    });
+    expect(stale.status).toBe(409);
+
+    // The server stops mid-typing: what was typed is written, the document kept – after the
+    // restart the same lineage, the browser's later typing merges without doubling anything.
+    expect((await typeInto(0, 'Neuer Titel')).status).toBe(204);
+    await closeOpenPages();
+    expect((await content()).split('\n')[0]).toBe('Neuer Titel');
+    const back = await sync({ lineage: first.lineage, sv: toBase64(Y.encodeStateVector(browser)) });
+    expect(back.reset).toBe(false);
+    Y.applyUpdate(browser, fromBase64(back.update));
+    expect(pageOfY(browser).childCount).toBe(4);
+    expect(await content()).toBe('Neuer Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nSchluss\n');
   });
 });

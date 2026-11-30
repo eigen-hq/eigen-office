@@ -206,6 +206,8 @@ export const ERROR_CODES = [
   'cloud_refused',
   /** Cloud: the file changed since the version a computer's change was made on. */
   'cloud_conflict',
+  /** An open page's shared document is another than the browser's (made anew): it syncs again. */
+  'page_reset',
   /**
    * „Verbindungen“: the address answered as no MCP server, or not at all – the page then offers
    * it as an API or opens an agent that helps.

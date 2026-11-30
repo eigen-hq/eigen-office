@@ -64,6 +64,7 @@ import { RetentionSweeper } from './services/retention';
 import { resumeTranscripts } from './services/transcripts';
 import { resumeExtractions } from './services/material-extract';
 import { DocumentLive } from './services/documents';
+import { closeOpenPages } from './routes/documents';
 import { SyncService } from './sync/sync-service';
 import { adoptOldEnvNames } from './env-names';
 
@@ -399,6 +400,10 @@ async function main(): Promise<void> {
     const imports = releaseRunningImportAttempts(db).catch((error: unknown) =>
       log.error('Could not release the running imports', error),
     );
+    // Open pages: what was typed into their files, their shared documents kept.
+    const pages = closeOpenPages().catch((error: unknown) =>
+      log.error('Could not write the open pages', error),
+    );
     // Open viewers hold a live stream each, which would keep `close` from ever finishing; the
     // browsers reconnect once the server is back.
     live.closeAll();
@@ -410,7 +415,7 @@ async function main(): Promise<void> {
       // or it runs crash recovery on the next start – after the work behind answers that still
       // writes to it (an edit's sharper pictures) – but never wait for it forever.
       await Promise.race([
-        Promise.all([imports, background.idle()])
+        Promise.all([imports, pages, background.idle()])
           .then(() => database.close())
           .catch((error: unknown) => log.error('Closing the database failed', error)),
         new Promise((resolve) => setTimeout(resolve, 3_000).unref()),

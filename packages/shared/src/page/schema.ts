@@ -62,7 +62,7 @@ export const isCalloutTone = (value: string): value is CalloutTone =>
 /** An attribute kept in the node and copied with it (`data-…` in the clipboard's HTML). */
 const kept = (name: string, fallback: unknown) => ({
   default: fallback,
-  parseHTML: (element: HTMLElement) => {
+  parseHTML: (element: { getAttribute(name: string): string | null }) => {
     const value = element.getAttribute(`data-${name}`);
     if (value === null) return fallback;
     return typeof fallback === 'boolean' ? value === 'true' : value;

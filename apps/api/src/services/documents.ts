@@ -123,7 +123,13 @@ export type DocumentEvent =
   | { type: 'diagram'; versionId: string; clientId: string }
   /** Where someone's caret stands now (`POST …/presence`); gone with them from `people`. */
   | { type: 'cursor'; author: Author; sel: WriterPresence['sel'] }
-  | { type: 'people'; people: Author[] };
+  | { type: 'people'; people: Author[] }
+  /** Typed into an open page (`page-live.ts`): a Yjs update of its lineage, base64. */
+  | { type: 'page-update'; lineage: string; update: string; client: number }
+  /** Where someone is in an open page (y-protocols awareness, base64). */
+  | { type: 'page-awareness'; update: string }
+  /** The page's file could not be written (storage full, rights gone): said to who has it open. */
+  | { type: 'page-refused'; message: string };
 
 interface Listener {
   author: Author;
@@ -133,6 +139,13 @@ interface Listener {
 /** The open documents of this server and who listens to each. */
 export class DocumentLive {
   private readonly rooms = new Map<string, Set<Listener>>();
+  /** Who hears every document's events without being in its room (the open pages, `page-live.ts`). */
+  private readonly watchers = new Set<(documentId: string, event: DocumentEvent) => void>();
+
+  watch(watcher: (documentId: string, event: DocumentEvent) => void): () => void {
+    this.watchers.add(watcher);
+    return () => this.watchers.delete(watcher);
+  }
 
   join(documentId: string, author: Author, send: Listener['send']): () => void {
     const listener = { author, send };
@@ -148,6 +161,13 @@ export class DocumentLive {
   }
 
   publish(documentId: string, event: DocumentEvent): void {
+    for (const watcher of this.watchers) {
+      try {
+        watcher(documentId, event);
+      } catch {
+        // A watcher's trouble is its own.
+      }
+    }
     for (const listener of this.rooms.get(documentId) ?? []) {
       try {
         listener.send(event);
@@ -497,6 +517,36 @@ export async function documentOf(
   return documentDto(deps, ctx, node, access);
 }
 
+/** A page's file as its lines (ids and text) – for an open page (`page-live.ts`), unchecked. */
+export async function pageFileLines(
+  deps: DocumentDeps,
+  documentId: string,
+): Promise<{ workspaceId: string; versionId: string; lines: { id: string; text: string }[] }> {
+  const [node] = await deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, documentId));
+  if (!node || node.deletedAt || !isDocument(node) || !isWriterMarkdown(node.name)) {
+    throw documentNotFound();
+  }
+  const version = await currentVersion(deps, node);
+  const file = await openFile(deps, node, version);
+  const lines = paragraphsOf(file.blocks()).map((block) => ({
+    id: block.id,
+    text: block.runs.map((run) => run.text).join(''),
+  }));
+  return { workspaceId: node.workspaceId, versionId: version.id, lines };
+}
+
+/** The version a page's file is at now (to see it changed while open), `null` once gone. */
+export async function pageFileVersion(
+  deps: DocumentDeps,
+  documentId: string,
+): Promise<string | null> {
+  const [node] = await deps.db
+    .select({ currentVersionId: cloudNodes.currentVersionId, deletedAt: cloudNodes.deletedAt })
+    .from(cloudNodes)
+    .where(eq(cloudNodes.id, documentId));
+  return node && !node.deletedAt ? node.currentVersionId : null;
+}
+
 // ── Writing ─────────────────────────────────────────────────────────────────
 
 /** One step at a time per document in this process; the database lock covers other processes. */
@@ -521,9 +571,17 @@ const paragraphsOf = (blocks: readonly WriterBlock[]): WriterParagraphBlock[] =>
 
 class ChangedMeanwhile extends Error {}
 
+/** The file is no longer the version the steps were made on (`EditOptions.on`). */
+export class FileMovedOn extends Error {}
+
 export interface EditOptions {
   /** A version of its own (the AI's change): not typed on into, not typing on from. */
   apart?: boolean;
+  /**
+   * Only onto this version (an open page's steps, made on its lines): another one meanwhile is
+   * refused with `FileMovedOn`, not written onto.
+   */
+  on?: string;
 }
 
 /**
@@ -571,6 +629,7 @@ async function editOnce(
   if (sent) return { seq: sent.seq, versionId: node.currentVersionId, dropped: sent.dropped };
 
   const version = await currentVersion(deps, node);
+  if (options.on !== undefined && version.id !== options.on) throw new FileMovedOn();
   const file = await openFile(deps, node, version);
   const mimeType = file instanceof MarkdownDocument ? WRITER_MARKDOWN_MIME : WRITER_MIME;
   // Comments stand at stretches of paragraphs: what is typed before one moves it along.
