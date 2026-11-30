@@ -1,0 +1,10 @@
+#!/bin/sh
+# No AI attribution in our history (CLAUDE.md): drops „Co-Authored-By: Claude …“, „Co-Authored-By: …
+# Codex …“ and „Generated with …“ lines, whoever commits, and the blank lines they leave at the end.
+set -eu
+msg="$1"
+tmp="$msg.tmp"
+grep -viE '^(co-authored-by:.*(claude|anthropic|codex|openai)|.*generated with \[?(claude|codex))' "$msg" >"$tmp" || true
+# Trailing blank lines left behind.
+awk '{ lines[NR] = $0 } END { n = NR; while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }' "$tmp" >"$msg"
+rm -f "$tmp"
