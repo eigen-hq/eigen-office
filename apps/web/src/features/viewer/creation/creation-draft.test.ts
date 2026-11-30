@@ -50,6 +50,11 @@ describe('Folie 1 prompt', () => {
     expect(loadCreationDraft('d1')).toEqual(EMPTY_CREATION_DRAFT);
     saveCreationDraft('d1', EMPTY_CREATION_DRAFT);
     expect(localStorage.getItem('slider.creationDraft.d1:u1')).toBeNull();
+    // Files given before anything is typed are a draft too.
+    const filesOnly = { ...EMPTY_CREATION_DRAFT, files: [{ id: 'n2', name: 'Notiz.txt' }] };
+    saveCreationDraft('d1', filesOnly);
+    expect(loadCreationDraft('d1')).toEqual(filesOnly);
+    clearCreationDraft('d1');
 
     // Another account on this browser never sees the first one's unsent text (here and in
     // Sender); a switch keeps each one's, signing out drops the account's, older bare keys go.

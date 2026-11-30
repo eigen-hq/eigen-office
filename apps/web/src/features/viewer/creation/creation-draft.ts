@@ -72,10 +72,14 @@ const keyOf = (deckId: string) => accountKey(`slider.creationDraft.${deckId}`);
 export const loadCreationDraft = (deckId: string): CreationDraft =>
   readJson(keyOf(deckId), parseDraft, EMPTY_CREATION_DRAFT);
 
-/** Stored as it changes; an empty one is not kept. */
+/** Stored as it changes; an empty one is not kept – files given count, typed or not. */
 export function saveCreationDraft(deckId: string, draft: CreationDraft): void {
   const empty =
-    !draft.description.trim() && !draft.kind && draft.pages === null && !draft.templateId;
+    !draft.description.trim() &&
+    !draft.kind &&
+    draft.pages === null &&
+    !draft.templateId &&
+    draft.files.length === 0;
   if (empty) clearCreationDraft(deckId);
   else writeJson(keyOf(deckId), draft);
 }
