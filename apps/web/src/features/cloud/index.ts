@@ -60,6 +60,10 @@ export { NamedIcon } from './components/Named';
 export { namedHref, type Named } from './lib/named';
 export { AgentAsks } from './components/AgentAsks';
 export { AreaAvatar, AreaDot } from './components/AreaDot';
+/** What Sender's side bar shares with Cloud's: the areas as a tree, their marks. */
+export { AreaMarkOf } from './components/AreaMark';
+export { areasShown } from './lib/areas';
+export { useClosedAreas } from './hooks/useClosedAreas';
 export { PeopleGraph } from './components/PeopleGraph';
 export { peopleFound } from './lib/people-graph';
 export { VersionList } from './components/VersionList';

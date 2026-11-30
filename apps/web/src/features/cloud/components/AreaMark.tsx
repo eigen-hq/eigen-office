@@ -9,14 +9,24 @@ import { AreaAvatar, AreaDot } from './AreaDot';
  * `md` (the side bar's, open or folded the same) and `lg`: its avatar, its initials on its
  * colour, as large as the workspace's mark.
  */
-export function AreaMark({
-  area,
-  size = 'sm',
-}: {
+export function AreaMark(props: {
   area: Pick<CloudArea, 'name' | 'color' | 'root'>;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const { workspace } = useCloud();
+  return <AreaMarkOf {...props} workspace={workspace} />;
+}
+
+/** `AreaMark` with the workspace given – outside Cloud (Sender's side bar). */
+export function AreaMarkOf({
+  area,
+  size = 'sm',
+  workspace,
+}: {
+  area: Pick<CloudArea, 'name' | 'color' | 'root'>;
+  size?: 'sm' | 'md' | 'lg';
+  workspace: { name: string; logoUrl?: string | null };
+}) {
   if (!area.root)
     return size === 'sm' ? (
       <AreaDot color={area.color} />
