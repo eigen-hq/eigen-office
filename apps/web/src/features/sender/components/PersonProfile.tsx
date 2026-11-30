@@ -124,12 +124,16 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
               {profile.email.includes('…') ? (
                 <span className="text-fg">{profile.email}</span>
               ) : (
-                <TextLink href={`mailto:${profile.email}`}>{profile.email}</TextLink>
+                <TextLink variant="inline" href={`mailto:${profile.email}`}>
+                  {profile.email}
+                </TextLink>
               )}
             </ContactRow>
             {profile.phone && (
               <ContactRow icon="call" label="Telefon">
-                <TextLink href={telHref(profile.phone)}>{profile.phone}</TextLink>
+                <TextLink variant="inline" href={telHref(profile.phone)}>
+                  {profile.phone}
+                </TextLink>
               </ContactRow>
             )}
             {birthday && (

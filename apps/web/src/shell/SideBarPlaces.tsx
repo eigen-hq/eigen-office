@@ -83,21 +83,25 @@ export function SideBarPlaces({
     ? dragging.order.map((id) => ordered.find((each) => each.place.id === id)!).filter(Boolean)
     : ordered;
 
-  /** Keeps `next` – the places not here now (`available: false`) after them, as they were. */
-  const save = (next: { id: string; shown: boolean }[]) =>
+  type Entry = { id: string; shown: boolean };
+  /**
+   * Changes the places here now, on what is kept by then – not on this render's copy, which a
+   * click right after another has not seen yet. Those not here (`available: false`) stay after.
+   */
+  const change = (edit: (here: Entry[]) => Entry[]) =>
     keep((current) => {
-      const here = new Set(next.map((each) => each.id));
-      const rest = arrange(
+      const all = arrange(
         places.map((place) => ({ ...place, available: true })),
         current,
-      )
-        .map((each) => ({ id: each.place.id, shown: each.shown }))
-        .filter((each) => !here.has(each.id));
-      return [...next, ...rest];
+      ).map((each) => ({ id: each.place.id, shown: each.shown }));
+      const here = new Set(ordered.map((each) => each.place.id));
+      return [
+        ...edit(all.filter((each) => here.has(each.id))),
+        ...all.filter((each) => !here.has(each.id)),
+      ];
     });
-  const current = () => arranged.map((each) => ({ id: each.place.id, shown: each.shown }));
   const toggle = (id: string, shown: boolean) =>
-    save(current().map((each) => (each.id === id ? { ...each, shown } : each)));
+    change((list) => list.map((each) => (each.id === id ? { ...each, shown } : each)));
   const moved = (ids: string[], id: string, to: number) => {
     const from = ids.indexOf(id);
     if (from < 0 || to < 0 || to >= ids.length || from === to) return ids;
@@ -106,15 +110,16 @@ export function SideBarPlaces({
     next.splice(to, 0, id);
     return next;
   };
-  const move = (id: string, to: number) => {
-    const ids = moved(
-      current().map((each) => each.id),
-      id,
-      to,
-    );
-    const shown = new Map(current().map((each) => [each.id, each.shown]));
-    save(ids.map((each) => ({ id: each, shown: shown.get(each) ?? true })));
-  };
+  /** The list in `ids`' order (ids it lacks keep their place after). */
+  const inOrder = (list: Entry[], ids: string[]) => [
+    ...ids.flatMap((id) => list.filter((each) => each.id === id)),
+    ...list.filter((each) => !ids.includes(each.id)),
+  ];
+  const move = (id: string, by: number) =>
+    change((list) => {
+      const ids = list.map((each) => each.id);
+      return inOrder(list, moved(ids, id, ids.indexOf(id) + by));
+    });
 
   if (editing && !folded) {
     return (
@@ -136,7 +141,7 @@ export function SideBarPlaces({
                 event.dataTransfer.effectAllowed = 'move';
                 // Firefox starts no drag without data; Cloud's drops look for files and nodes only.
                 event.dataTransfer.setData('text/plain', place.label);
-                setDragging({ id: place.id, order: current().map((each) => each.id) });
+                setDragging({ id: place.id, order: ordered.map((each) => each.place.id) });
               }}
               onDragOver={(event) => {
                 if (!dragging) return;
@@ -147,8 +152,8 @@ export function SideBarPlaces({
               onDrop={(event) => event.preventDefault()}
               onDragEnd={() => {
                 if (!dragging) return;
-                const shown = new Map(ordered.map((each) => [each.place.id, each.shown]));
-                save(dragging.order.map((id) => ({ id, shown: shown.get(id) ?? true })));
+                const order = dragging.order;
+                change((list) => inOrder(list, order));
                 setDragging(null);
               }}
               className={cn(
@@ -166,7 +171,7 @@ export function SideBarPlaces({
                 onKeyDown={(event) => {
                   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                   event.preventDefault();
-                  move(place.id, index + (event.key === 'ArrowUp' ? -1 : 1));
+                  move(place.id, event.key === 'ArrowUp' ? -1 : 1);
                 }}
               />
               <Toggle
