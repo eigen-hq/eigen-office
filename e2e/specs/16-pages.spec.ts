@@ -141,8 +141,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await find.press('Escape');
   await expect(find).toHaveValue('');
   expect(await marked('page-find-current')).toBe(0);
-  // One „#“ heading and one „##“: no outline beside it.
-  const outline = page.getByRole('radiogroup', { name: 'Gliederung' });
+  // The outline stands at the page's side, only where the sheet leaves room for it – none in the
+  // row, none at all in a window this narrow.
+  const outline = page.getByRole('navigation', { name: 'Gliederung' });
+  await expect(page.getByRole('radiogroup', { name: 'Gliederung' })).toHaveCount(0);
   await expect(outline).toHaveCount(0);
   // Fetched from where they stand – a page and what is drawn on it are no files among the files:
   // a right click on the diagram, the page's ⋯.
@@ -207,15 +209,27 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
       (block.runs ?? []).map((run) => run.text).join(''),
     );
   await expect.poll(lines, { timeout: 10_000 }).toContain('# Neuer Abschnitt');
-  // A second „#“: the outline shows both, a click goes to one and picks it.
-  await expect(outline.getByRole('radio')).toHaveCount(2);
-  await outline.getByRole('radio', { name: 'Willkommen im Team' }).click();
-  await expect(outline.getByRole('radio', { name: 'Willkommen im Team' })).toBeChecked();
+  // Beside the sheet where the window leaves room: the headings in order, „##“ indented under its
+  // „#“; a click goes to one and picks it. Narrow again: gone.
+  const narrow = page.viewportSize()!;
+  await page.setViewportSize({ width: 1800, height: narrow.height });
+  const entries = outline.getByRole('button');
+  await expect(entries).toHaveText(['Willkommen im Team', 'Regeln', 'Neuer Abschnitt']);
+  const sheetAt = (await page.locator('.page-fit').boundingBox())!;
+  expect((await entries.nth(0).boundingBox())!.x).toBeGreaterThanOrEqual(sheetAt.x + sheetAt.width);
+  const indent = (at: number) =>
+    entries.nth(at).evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft));
+  expect(await indent(1)).toBeGreaterThan(await indent(0));
+  expect(await indent(2)).toBe(await indent(0));
+  await entries.nth(0).click();
+  await expect(entries.nth(0)).toHaveAttribute('aria-current', 'location');
   await expect(body.getByRole('heading', { name: 'Willkommen im Team' })).toBeInViewport();
-  await outline.getByRole('radio', { name: 'Neuer Abschnitt' }).click();
-  await expect(outline.getByRole('radio', { name: 'Neuer Abschnitt' })).toBeChecked();
+  await entries.nth(2).click();
+  await expect(entries.nth(2)).toHaveAttribute('aria-current', 'location');
   await expect(body.getByRole('heading', { name: 'Neuer Abschnitt' })).toBeInViewport();
   await shot(page, 'page-outline');
+  await page.setViewportSize(narrow);
+  await expect(outline).toHaveCount(0);
   // Back into the text where it was.
   await body.getByRole('heading', { name: 'Neuer Abschnitt' }).click();
   await page.keyboard.press(LINE_END);

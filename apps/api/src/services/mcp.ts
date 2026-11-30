@@ -4,6 +4,7 @@ import { blankOdp } from '@slider/odp';
 import {
   API_PREFIX,
   DECK_KINDS,
+  DEFAULT_DECK_KIND,
   DECK_SEARCH_MIN_LENGTH,
   MAX_CREATED_SLIDES,
   MAX_CREATION_FILES,
@@ -1336,7 +1337,7 @@ async function buildPresentation(
       .where(eq(workspaceMasters.id, deck.masterId));
     if (master?.format === 'odp') templateId = deck.masterId;
   }
-  const kind = input.kind ?? 'keynote';
+  const kind = input.kind ?? DEFAULT_DECK_KIND;
   const pages = input.pages ?? DECK_KINDS.find((each) => each.id === kind)!.pages;
   const wanted = input.files ?? [];
   const found =

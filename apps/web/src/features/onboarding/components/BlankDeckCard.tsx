@@ -114,41 +114,72 @@ export function BlankDeckCard({
 
 /**
  * A blank white slide floating, two more fanned out behind it – fanning further when the
- * enclosing `group` is hovered. Placed and sized by `className` (absolute).
+ * enclosing `group` is hovered. Placed and sized by `className` (absolute). With `pictures` (the
+ * picked template's first layouts) the stack shows them: the first in front, the next two behind
+ * it – each fading in when the template changes.
  */
-export function SlideStack({ className }: { className: string }) {
+export function SlideStack({
+  className,
+  pictures = [],
+}: {
+  className: string;
+  pictures?: readonly string[];
+}) {
+  const [front, middle, back] = pictures;
   return (
     <span aria-hidden className={cn('pointer-events-none absolute aspect-video', className)}>
       <span
         className={cn(
           ghost,
-          'bg-surface-1 rotate-[-9deg] -translate-x-6 translate-y-2 group-hover:rotate-[-14deg] group-hover:-translate-x-12 group-hover:translate-y-3',
+          'overflow-hidden bg-surface-1 rotate-[-9deg] -translate-x-6 translate-y-2 group-hover:rotate-[-14deg] group-hover:-translate-x-12 group-hover:translate-y-3',
         )}
-      />
+      >
+        {back && <StackPicture key={back} src={back} />}
+      </span>
       <span
         className={cn(
           ghost,
-          'bg-surface-2 rotate-[-4deg] -translate-x-3 translate-y-1 group-hover:rotate-[-7deg] group-hover:-translate-x-6 group-hover:translate-y-1.5',
+          'overflow-hidden bg-surface-2 rotate-[-4deg] -translate-x-3 translate-y-1 group-hover:rotate-[-7deg] group-hover:-translate-x-6 group-hover:translate-y-1.5',
         )}
-      />
+      >
+        {middle && <StackPicture key={middle} src={middle} />}
+      </span>
       <span
         className={cn(
-          'absolute inset-0 flex flex-col gap-2 rounded-thumb bg-primary-hover p-5 shadow-float',
+          'absolute inset-0 flex flex-col gap-2 overflow-hidden rounded-thumb bg-primary-hover p-5 shadow-float',
           'rotate-2 transition-transform duration-500 ease-emphasized group-hover:-translate-y-2 group-hover:rotate-0',
         )}
       >
-        {/* A title and two lines still to be written, faint on the white slide (pure white,
-              like the real slides – `primary-hover` is the one opaque white). */}
-        <span className="h-3 w-2/5 rounded-mark bg-canvas opacity-15" />
-        <span className="mt-1 h-1.5 w-3/4 rounded-mark bg-canvas opacity-8" />
-        <span className="h-1.5 w-3/5 rounded-mark bg-canvas opacity-8" />
-        <span className="absolute inset-x-0 bottom-5 flex justify-center">
-          <span className="flex size-10 items-center justify-center rounded-full border border-dashed border-current text-on-primary opacity-40 transition-[scale,opacity] duration-300 ease-overshoot group-hover:scale-110 group-hover:opacity-70">
-            <Icon name="add" size={24} />
-          </span>
-        </span>
+        {front ? (
+          <StackPicture key={front} src={front} />
+        ) : (
+          <>
+            {/* A title and two lines still to be written, faint on the white slide (pure white,
+                  like the real slides – `primary-hover` is the one opaque white). */}
+            <span className="h-3 w-2/5 rounded-mark bg-canvas opacity-15" />
+            <span className="mt-1 h-1.5 w-3/4 rounded-mark bg-canvas opacity-8" />
+            <span className="h-1.5 w-3/5 rounded-mark bg-canvas opacity-8" />
+            <span className="absolute inset-x-0 bottom-5 flex justify-center">
+              <span className="flex size-10 items-center justify-center rounded-full border border-dashed border-current text-on-primary opacity-40 transition-[scale,opacity] duration-300 ease-overshoot group-hover:scale-110 group-hover:opacity-70">
+                <Icon name="add" size={24} />
+              </span>
+            </span>
+          </>
+        )}
       </span>
     </span>
+  );
+}
+
+/** A layout's picture filling its slide of the stack – keyed by its address, so a new one fades in. */
+function StackPicture({ src }: { src: string }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      className="absolute inset-0 size-full animate-fade-in bg-white object-cover"
+    />
   );
 }
 

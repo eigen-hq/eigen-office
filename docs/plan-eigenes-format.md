@@ -165,7 +165,7 @@ Gate:
 - WebKit und Firefox: **≥ 99 % der Absätze gleich umbrochen** wie Chrome, sonst Zielbild für diese
   Browser neu besprechen (z. B. Umbrüche vom Modell vorgeben statt den Browser umbrechen lassen).
 
-### Aufräumen A – Material raus (S, sofort, unabhängig) – erledigt 2026-11-30 (Migration `0202_drop_material`)
+### Aufräumen A – Material raus (S, sofort, unabhängig) – Code und Migration (`0202_drop_material`) entfernt 2026-11-30; offen vom Gate: MCP-Erstellung mit angehängter Datei ansehen
 
 - Web: `DeckMaterialPanel`, Büroklammer, Einträge in ⋯-Menü und ⌘K, Writer-Boards.
 - API: Routen `materials.ts`, `material-chat.ts`, `material-questions.ts`, `material-extract.ts`;
