@@ -553,8 +553,10 @@ export function CloudProvider({
         ];
         const all = [...nodes, ...decks.map((deck) => ({ id: deck.id, ...deckNamed(deck) }))];
         const [first] = left;
-        if (!first) return notify(named(all, done, done));
+        // In the „Papierkorb“ no word at all (the user): what went left the list, what stayed
+        // says why beside its name.
         if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
+        if (!first) return notify(named(all, done, done));
         const went = all.filter((each) => !left.some(([id]) => id === each.id));
         const reasons = left.map(([, reason]) => ({ reason }));
         if (went.length === 0) return notify(first[1], 'danger');
@@ -1191,6 +1193,10 @@ export function CloudProvider({
             setRefused(new Map());
             emptyTrashNow.mutate(undefined, {
               onSuccess: ({ purged, skipped }) => {
+                close();
+                // In the „Papierkorb“ as „Endgültig löschen“: what stayed says why beside its name.
+                if (trashShown.current)
+                  return setRefused(new Map(skipped.map((each) => [each.id, each.reason])));
                 const [first] = skipped;
                 if (first && purged === 0) notify(first.reason, 'danger');
                 else
@@ -1200,7 +1206,6 @@ export function CloudProvider({
                       : withSkipped('Alles endgültig gelöscht', skipped),
                     first ? 'danger' : 'neutral',
                   );
-                close();
               },
             });
           }}
