@@ -27,7 +27,9 @@ export function BarStartLink({
       className={cn(
         buttonClasses({ variant: 'primary', size: 'md' }),
         'min-w-0 flex-1',
-        folded && 'lg:w-[38px] lg:flex-none lg:gap-0 lg:px-0',
+        // Folded a square as high as it is open (36px, the page's title row), 1px in from the
+        // bar's 38px edges so its icon stands over the rows' icons.
+        folded && 'lg:mx-px lg:w-9 lg:flex-none lg:gap-0 lg:px-0',
       )}
     >
       <Icon name="home" size={18} />
