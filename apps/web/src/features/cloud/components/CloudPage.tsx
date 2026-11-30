@@ -196,6 +196,68 @@ export function usePagePicks(picks: CloudPicks): CloudSelection | null {
   return page?.selection ?? null;
 }
 
+/** A key for the page's picks: not while typing, nor over a dialog or a menu, nor taken already. */
+const isPageKey = (event: KeyboardEvent) =>
+  !event.defaultPrevented &&
+  !isTypingTarget(event.target) &&
+  !document.querySelector('dialog[open], [role="menu"]');
+
+/**
+ * ⌫ (Entf) on what a list picks asks to delete it, as files' – when all of it is one's to delete.
+ * Asked first: the picks stay on „Abbrechen“ and leave with what goes.
+ */
+function deletePicked(picks: CloudPicks, ids: readonly string[], event: KeyboardEvent) {
+  if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+  if (ids.length === 0) return;
+  const remove = picks.remove(ids);
+  if (!remove) return;
+  event.preventDefault();
+  remove();
+}
+
+/**
+ * The bar of what is picked and the menu of a right click on it – the same over files and over
+ * what a list picks, in Cloud and in Sender. Each action lets go of the picks once done: what it
+ * was about is done – but a delete only asks: the picks stay on „Abbrechen“ and leave the list
+ * with what goes.
+ */
+function usePickedBar({
+  label,
+  count,
+  actions,
+  clear,
+}: {
+  label: string;
+  count: number;
+  actions: readonly MenuAction[];
+  clear: () => void;
+}) {
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const done = actions.map((action) => ({
+    ...action,
+    onSelect: () => {
+      action.onSelect();
+      if (action.tone !== 'danger') clear();
+    },
+  }));
+  return {
+    bar:
+      count > 0 ? (
+        <SelectionBar label={label} count={count} actions={done} onClear={clear} />
+      ) : null,
+    menu:
+      menuAt && count > 0 ? (
+        <ContextMenu
+          label={`Aktionen für ${count} ausgewählte Elemente`}
+          actions={done}
+          at={menuAt}
+          onClose={() => setMenuAt(null)}
+        />
+      ) : null,
+    onSelectionMenu: setMenuAt,
+  };
+}
+
 /**
  * One page of Cloud: its header, and around its list everything lists share – picking several
  * (⌘/Shift-click, ⌘A, a dragged box) with their actions in the toolbar's place (as Slider's
@@ -293,7 +355,6 @@ export function CloudPage({
     shownBefore.current = shownId;
     if (was && !shownId) onDetailsGone(was);
   }, [shownId]);
-  const [selectionMenuAt, setSelectionMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [pageMenuAt, setPageMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
@@ -313,19 +374,8 @@ export function CloudPage({
   }, [setBarRow, barRow]);
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || isTypingTarget(event.target)) return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
-    if (picks) {
-      // ⌫ asks to delete what is picked, as files' – when all of it is one's to delete.
-      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-      if (selection.selectedIds.length === 0) return;
-      const remove = picks.remove(selection.selectedIds);
-      if (!remove) return;
-      event.preventDefault();
-      // Asked first, as files': the picks stay on „Abbrechen“ and leave with what goes.
-      remove();
-      return;
-    }
+    if (!isPageKey(event)) return;
+    if (picks) return deletePicked(picks, selection.selectedIds, event);
     if (selected.length === 0) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       // As the menu: only when every one of them is the caller's to delete.
@@ -398,32 +448,19 @@ export function CloudPage({
     return () => window.removeEventListener('keydown', onArrow);
   }, []);
 
-  // Each action clears the selection: what it was about is done – but a delete only asks: the
-  // picks stay on „Abbrechen“ and leave the list with what goes. „Details“ only while they are
-  // not beside already.
+  // „Details“ only while they are not beside already.
   const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
-  const selectionActions = (
-    picks
-      ? picks.actions(selection.selectedIds)
-      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details'))
-  ).map((action) => ({
-    ...action,
-    onSelect: () => {
-      action.onSelect();
-      if (action.tone !== 'danger') selection.clear();
-    },
-  }));
   // In the toolbar's place, as over Slider's presentations; what does not fit beside the details
   // goes behind its „…“.
-  const selectionBar =
-    count > 0 ? (
-      <SelectionBar
-        label={picks?.label ?? 'Ausgewählte Dateien'}
-        count={count}
-        actions={selectionActions}
-        onClear={selection.clear}
-      />
-    ) : null;
+  const picked = usePickedBar({
+    label: picks?.label ?? 'Ausgewählte Dateien',
+    count,
+    actions: picks
+      ? picks.actions(selection.selectedIds)
+      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
+    clear: selection.clear,
+  });
+  const selectionBar = picked.bar;
   const items: CloudSelection = {
     selected: selection.selected,
     // As over Slider's presentations: a plain click while several are picked picks that one
@@ -435,7 +472,7 @@ export function CloudPage({
         nodes.find((node) => node.id === id)?.kind !== 'file') &&
       selection.onModifiedClick(id, event),
     pickOne: selection.pickOne,
-    onSelectionMenu: setSelectionMenuAt,
+    onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar ? null : selectionBar,
   };
   const pageActions: MenuAction[] = target
@@ -625,14 +662,7 @@ export function CloudPage({
         </div>
       </div>
 
-      {selectionMenuAt && count > 0 && (
-        <ContextMenu
-          label={`Aktionen für ${count} ausgewählte Elemente`}
-          actions={selectionActions}
-          at={selectionMenuAt}
-          onClose={() => setSelectionMenuAt(null)}
-        />
-      )}
+      {picked.menu}
       {pageMenuAt && (
         <ContextMenu
           label="Aktionen für diesen Ort"
