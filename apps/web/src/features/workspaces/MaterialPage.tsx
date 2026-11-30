@@ -551,9 +551,21 @@ export function Component() {
           !library.cloud && 'px-4 pt-2 md:px-8',
         )}
       >
+        {library.cloud && (
+          // Cloud's path in the gap under the app's header, as on its other pages (`CloudPage`).
+          <nav
+            aria-label="Pfad"
+            className="absolute inset-x-0 -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
+          >
+            <span className="truncate text-fg">Bibliothek</span>
+          </nav>
+        )}
         <PageHeader
           titleRow
           title={<WorkspaceViews workspaceId={workspace.id} current="material" app={library.app} />}
+          // In Cloud as `CloudPage`'s head: a 36px row (a button's height), its filters 10px
+          // under it, not the gap's 24 – they stand where those of „Dateien“ stand.
+          className={library.cloud ? 'flex min-h-9 items-center -mb-3.5' : undefined}
         />
 
         {selectionCount > 0 ? (

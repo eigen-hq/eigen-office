@@ -152,8 +152,8 @@ export function Component() {
               column beside its content (`data-page-aside`: the calendar's, „KI zur Mail“) is lain
               over instead: only the content gives way, as far as the panel reaches past it.
               At once, not eased: a grid of tiles drawn anew each frame flickers. */}
-            {/* Its dots fade out towards the side bar; a page's own grid (the Bibliothek's) gives way. */}
-            <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-8 [--dot-fade-l:120px] [&_.dot-grid]:bg-none md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
+            {/* Its dots fade out towards the side bar; a page's own grid (the Bibliothek's) gives way – its dots and its ground, or it would cover them. */}
+            <div className="dot-grid min-w-0 flex-1 self-stretch px-4 pt-8 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
               {/* Below lg the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
               <SenderMenuContext.Provider
