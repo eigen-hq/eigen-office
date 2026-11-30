@@ -10,6 +10,7 @@ import type { ParsedPresentation, ParsedSlide } from '@slider/pptx';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
+import { LayerPredraw } from '../src/services/layer-predraw';
 import { MicrosoftLogin } from '../src/auth/microsoft';
 import { NextcloudAccounts } from '../src/auth/nextcloud';
 import { OidcClient } from '../src/auth/oidc';
@@ -411,6 +412,8 @@ export async function createTestContext(
     ownerId: owner.id,
     live: options.live,
     background: new BackgroundWork(),
+    // Off: tests count LibreOffice's drawings – one switches it on (`deps.predraw.on`).
+    predraw: new LayerPredraw(false),
   };
   const app = createApp(deps);
 

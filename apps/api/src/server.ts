@@ -57,6 +57,7 @@ import { createSourceAdapters } from './sources/source-adapter';
 import { FsBlobStorage } from './storage/fs-blob-storage';
 import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
+import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
@@ -184,6 +185,9 @@ async function main(): Promise<void> {
   // Live before the imports: a synced revision is written into the texts typed in together.
   const live = new LiveHub();
   const liveTexts = new LiveTexts(live);
+  // A deck imported (or synced) anew: its slides' parts drawn ahead for those who only look –
+  // set once the server's deps exist.
+  let afterImport: (job: ImportJob) => void = () => undefined;
   const queue: InProcessQueue<ImportJob> = new InProcessQueue<ImportJob>(
     (job) =>
       importDeck(
@@ -210,7 +214,7 @@ async function main(): Promise<void> {
           }),
         },
         job,
-      ),
+      ).then(() => afterImport(job)),
     log,
     {
       priority: importJobPriority,
@@ -293,12 +297,16 @@ async function main(): Promise<void> {
     liveTexts,
     documentLive: new DocumentLive(),
     background,
+    predraw: new LayerPredraw(),
     ownerId: owner?.id ?? null,
     instance: {
       env,
       restart:
         env['OFFICE_SUPERVISED'] === '1' ? () => shutdown('Restart', RESTART_EXIT_CODE) : null,
     },
+  };
+  afterImport = (job) => {
+    if (job.kind !== 'rerender') predrawLayers(deps, job.deckId, 'all');
   };
   // Presentations and their folders from before Cloud get their place there, once.
   placeOlderDecks(deps)

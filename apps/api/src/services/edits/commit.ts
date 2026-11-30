@@ -26,6 +26,7 @@ import {
 import { describeFile, knownFileSlides } from './file-slides';
 import { syncLiveTexts } from './live-texts';
 import { openFile, type EditTarget } from './target';
+import { predrawLayers } from '../layer-predraw';
 
 /*
  * Committing a step: the file becomes the revision's, the slides that differ from the file before
@@ -197,6 +198,8 @@ export async function commitStep(
       ? { seq, operations: [...step.operations], clientEditId: step.clientEditId ?? null }
       : undefined,
   );
+  // Its slides' parts drawn ahead for those who only look (Prüfen, the show).
+  predrawLayers(deps, deck.id, { indices: [...drawn.keys()] });
   if (deck.isTemplate) scheduleTemplateSave(deps, deck.id);
   // Its file in Cloud is this file: brought along a while after the last step.
   else if (deck.cloudNodeId) scheduleDeckFile(deps, deck.id);

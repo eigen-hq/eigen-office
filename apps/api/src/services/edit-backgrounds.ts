@@ -1,5 +1,11 @@
 import { placedBox, type LayerPlacement } from '@slider/odp';
-import type { Rect, SlideLayers, Viewer, ViewSlideLayers } from '@slider/shared';
+import {
+  MAX_COMPOSED_PARTS,
+  type Rect,
+  type SlideLayers,
+  type Viewer,
+  type ViewSlideLayers,
+} from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { createHash } from 'node:crypto';
@@ -168,6 +174,27 @@ export async function storedSlideLayers(
     ),
     missing,
   };
+}
+
+/**
+ * Draws ahead what readers of a slide would miss (`LayerPredraw`): its composed parts, in the
+ * pool's last line (`idle`) – drawn only while nothing else waits. Not a slide of more parts than
+ * Prüfen composes (its picture shows there). Whether anything was drawn.
+ */
+export async function drawLayersAhead(
+  deps: AppDeps,
+  target: EditTarget,
+  slideId: string,
+): Promise<boolean> {
+  const { missing } = await layersOf(deps, target, slideId, {
+    priority: 'idle',
+    compose: true,
+    draw: false,
+  });
+  const nothing = !missing.background && !missing.master && missing.elements.length === 0;
+  if (nothing || missing.elements.length > MAX_COMPOSED_PARTS) return false;
+  await layersOf(deps, target, slideId, { priority: 'idle', compose: true, draw: true });
+  return true;
 }
 
 /** What of a slide's layers is not drawn (stored) yet. */

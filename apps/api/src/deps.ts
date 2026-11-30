@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BackgroundWork } from './background-work';
+import type { LayerPredraw } from './services/layer-predraw';
 import type { MicrosoftLogin } from './auth/microsoft';
 import type { NextcloudAccounts } from './auth/nextcloud';
 import type { OidcClient } from './auth/oidc';
@@ -63,6 +64,11 @@ export interface AppDeps {
    * before removing their files. Absent → it runs untracked.
    */
   background?: BackgroundWork;
+  /**
+   * Slides' parts drawn ahead for those who only look (`predrawLayers`): after edits, imports and
+   * a reader's miss. Absent → none (tests count LibreOffice's drawings).
+   */
+  predraw?: LayerPredraw;
   /** Automatic updates of link-imported decks (BER-107). */
   sync: SyncService;
   /**

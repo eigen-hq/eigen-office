@@ -1614,7 +1614,8 @@ describe('the live editor', () => {
 describe('the layers view', () => {
   it('takes a slide apart once per look, and restacks its elements', async () => {
     const calls: Calls = [];
-    const { ctx, deckId } = await odpDeck({ calls });
+    const hub = new LiveHub();
+    const { ctx, deckId } = await odpDeck({ calls, live: hub });
     calls.length = 0;
     const state = await stateOf(ctx, deckId);
     const slide = state.slides[2]!;
@@ -1772,6 +1773,33 @@ describe('the layers view', () => {
     const { missing: composedMissing, ...composedSeen } = await looked(true);
     expect(composedMissing.elements).toEqual([]);
     expect(composedSeen).toEqual(parts);
+
+    // Drawn ahead for readers (`predrawLayers`), in the background: a reader's miss draws the
+    // slide's composed parts, and so does a step – the deck's viewers hear of it each time.
+    const drawnAhead = vi.spyOn(hub, 'layersDrawn');
+    ctx.deps.predraw!.on = true;
+    const drawnPart = slide.elements.find((item) => !item.paint)!;
+    const resize = (w: number) =>
+      edit(ctx, deckId, {
+        operations: [{ type: 'setBox', elementId: drawnPart.id, box: { ...drawnPart.bbox, w } }],
+      });
+    expect((await resize(drawnPart.bbox.w * 0.8)).status).toBe(200);
+    await ctx.deps.background!.idle();
+    expect(drawnAhead).toHaveBeenCalledWith(deckId, slide.slideId);
+    const ahead = await looked(true);
+    expect(ahead.missing).toEqual({ background: false, master: false, elements: [] });
+    // Nothing missing, nothing drawn again – and a reader's miss alone draws it too.
+    drawnAhead.mockClear();
+    ctx.deps.predraw!.on = false;
+    expect((await resize(drawnPart.bbox.w * 0.7)).status).toBe(200);
+    await ctx.deps.background!.idle();
+    ctx.deps.predraw!.on = true;
+    expect((await looked(true)).missing.elements).toEqual([drawnPart.id]);
+    await ctx.deps.background!.idle();
+    expect(drawnAhead).toHaveBeenCalledTimes(1);
+    expect((await looked(true)).missing.elements).toEqual([]);
+    await ctx.deps.background!.idle();
+    expect(drawnAhead).toHaveBeenCalledTimes(1);
 
     const missing = await ctx.request(`/api/decks/${deckId}/edit/slides/nope/layers`, {
       method: 'POST',

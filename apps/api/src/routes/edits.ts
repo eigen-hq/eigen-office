@@ -39,6 +39,7 @@ import { cutOutElement } from '../services/cut-outs';
 import { generateEditImage } from '../services/image-generation';
 import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/stock-photos';
 import { slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
+import { predrawLayers } from '../services/layer-predraw';
 import { getDeckLayouts } from '../services/workspace-masters';
 import {
   MAX_EDIT_IMAGE_BYTES,
@@ -175,17 +176,23 @@ export function editsRoutes(deps: AppDeps) {
       )
       // A slide's layers for them: only those drawn already – reading never makes LibreOffice
       // draw (`storedSlideLayers`); `missing` says what the slide's picture stands in for.
-      .get('/decks/:deckId/view/slides/:slideId/layers', viewer, views, async (c) =>
-        c.json(
-          await storedSlideLayers(
-            deps,
-            c.var.viewer,
-            c.req.param('deckId'),
-            c.req.param('slideId'),
-            c.req.query('compose') === '1',
-          ),
-        ),
-      )
+      // Parts missing: the server draws them ahead, in the background (`predrawLayers`).
+      .get('/decks/:deckId/view/slides/:slideId/layers', viewer, views, async (c) => {
+        const deckId = c.req.param('deckId');
+        const slideId = c.req.param('slideId');
+        const layers = await storedSlideLayers(
+          deps,
+          c.var.viewer,
+          deckId,
+          slideId,
+          c.req.query('compose') === '1',
+        );
+        const { missing } = layers;
+        if (missing.background || missing.master || missing.elements.length > 0) {
+          predrawLayers(deps, deckId, { ids: [slideId] });
+        }
+        return c.json(layers);
+      })
       // The file's pictures a fill is drawn from (as `/edit/pictures`); no LibreOffice either.
       .get('/decks/:deckId/view/pictures', viewer, views, async (c) => {
         const path = c.req.query('path') ?? '';

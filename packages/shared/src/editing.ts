@@ -1486,6 +1486,13 @@ export type SlideLayers = z.infer<typeof slideLayersSchema>;
  * `masterShapes`/a layer `url` and `box` `null`, no `masterGround`) – the slide's picture stands
  * in for it until it is.
  */
+/**
+ * More parts LibreOffice draws than a slide is composed from where nobody edits it (Prüfen, the
+ * slide show): each is a picture to load and decode, the slide's one picture shows the same
+ * sooner – and the server draws none of them ahead (`LayerPredraw`). Measured, docs/plan-gates.md.
+ */
+export const MAX_COMPOSED_PARTS = 40;
+
 export const viewSlideLayersSchema = slideLayersSchema.extend({
   background: z.string().nullable(),
   missing: z.object({

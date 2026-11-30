@@ -360,6 +360,7 @@ let activeConversions = 0;
 const waitingConversions: Record<PoolPriority, (() => void)[]> = {
   interactive: [],
   background: [],
+  idle: [],
 };
 
 async function inConversionSlot<T>(
@@ -372,7 +373,10 @@ async function inConversionSlot<T>(
     return await work();
   } finally {
     // The slot goes straight to the next one waiting, else it is free again.
-    const next = waitingConversions.interactive.shift() ?? waitingConversions.background.shift();
+    const next =
+      waitingConversions.interactive.shift() ??
+      waitingConversions.background.shift() ??
+      waitingConversions.idle.shift();
     if (next) next();
     else activeConversions -= 1;
   }

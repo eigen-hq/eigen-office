@@ -19,8 +19,8 @@ import {
  * LibreOffice kept running for the editor (BER-181): starting `soffice` for every drawing costs
  * about two seconds, a running one draws a slide in about a tenth of that. Each worker is one
  * `soffice` running Slider's script (`office-worker.py`) inside it, which takes jobs over a Unix
- * socket of its own. Jobs wait in two lines – what someone waits for on screen before what is
- * drawn ahead – and go to the next free worker. A job that hangs takes its worker down (the whole
+ * socket of its own. Jobs wait in three lines – what someone waits for on screen before what is
+ * drawn ahead, that before what is drawn for later – and go to the next free worker. A job that hangs takes its worker down (the whole
  * process group) and a new one starts; so does a worker that died, and one that has drawn
  * {@link MAX_JOBS_PER_WORKER} files, before LibreOffice's memory grows.
  *
@@ -42,7 +42,12 @@ const MAX_RESTART_DELAY_MS = 30_000;
 const WORKER_SCRIPT = fileURLToPath(new URL('./office-worker.py', import.meta.url));
 const SCRIPT_URL = 'vnd.sun.star.script:office-worker.py$serve?language=Python&location=user';
 
-export type PoolPriority = 'interactive' | 'background';
+/**
+ * Whose line a job waits in: someone waits for it on screen (`interactive`), drawn ahead beside
+ * what is looked at (`background`), drawn ahead for when someone looks (`idle`, `LayerPredraw`:
+ * only when nothing else waits, never refused).
+ */
+export type PoolPriority = 'interactive' | 'background' | 'idle';
 
 export interface PoolJob {
   /** File extension LibreOffice reads, e.g. `odp`. */
@@ -159,7 +164,7 @@ export async function createOfficePool({
   await sweepLeftovers(base, log);
   const root = await mkdtemp(path.join(base, ROOT_PREFIX));
   await writeFile(path.join(root, 'pid'), String(process.pid));
-  const lines: Record<PoolPriority, Waiting[]> = { interactive: [], background: [] };
+  const lines: Record<PoolPriority, Waiting[]> = { interactive: [], background: [], idle: [] };
   const idle: Worker[] = [];
   const workers = new Set<Worker>();
   let closed = false;
@@ -378,11 +383,12 @@ export async function createOfficePool({
     log.error(
       'The LibreOffice render pool could not start – edited slides are drawn by a LibreOffice of their own each (slower) until it does.',
     );
-    for (const waiting of [...lines.interactive, ...lines.background]) {
+    for (const waiting of [...lines.interactive, ...lines.background, ...lines.idle]) {
       waiting.reject(new PoolUnavailable());
     }
     lines.interactive.length = 0;
     lines.background.length = 0;
+    lines.idle.length = 0;
   }
 
   /** Starts a worker in a free place, again after a pause when it fails. */
@@ -432,7 +438,7 @@ export async function createOfficePool({
       workerGone(worker);
       return;
     }
-    const waiting = lines.interactive.shift() ?? lines.background.shift();
+    const waiting = lines.interactive.shift() ?? lines.background.shift() ?? lines.idle.shift();
     if (!waiting) {
       idle.push(worker);
       return;
@@ -479,20 +485,24 @@ export async function createOfficePool({
       });
     },
     promote(key) {
-      const at = lines.background.findIndex((waiting) => waiting.job.key === key);
-      if (at < 0) return;
-      const [waiting] = lines.background.splice(at, 1);
-      waiting!.job = { ...waiting!.job, priority: 'interactive' };
-      lines.interactive.push(waiting!);
+      for (const line of [lines.background, lines.idle]) {
+        const at = line.findIndex((waiting) => waiting.job.key === key);
+        if (at < 0) continue;
+        const [waiting] = line.splice(at, 1);
+        waiting!.job = { ...waiting!.job, priority: 'interactive' };
+        lines.interactive.push(waiting!);
+        return;
+      }
     },
     close() {
       if (closed) return;
       closed = true;
-      for (const waiting of [...lines.interactive, ...lines.background]) {
+      for (const waiting of [...lines.interactive, ...lines.background, ...lines.idle]) {
         waiting.reject(new ConversionAborted());
       }
       lines.interactive.length = 0;
       lines.background.length = 0;
+      lines.idle.length = 0;
       for (const worker of workers) worker.kill();
       workers.clear();
       idle.length = 0;
