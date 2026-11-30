@@ -14,6 +14,7 @@ import { StorageSection } from './components/StorageSection';
 import { AppConnectionsSection } from './components/AppConnectionsSection';
 import { LinkedAccountsSection } from './components/LinkedAccountsSection';
 import { ProfilePicture } from './components/ProfilePicture';
+import { ContactFields } from './components/ContactFields';
 
 /** The groups inside a card, split by hairlines. */
 const GROUPS =
@@ -48,12 +49,13 @@ export function Component() {
 
       <Section
         title="Profil"
-        description="Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung."
+        description="Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst."
       >
         <ProfilePicture author={viewer.author} onNotify={showToast} />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <NameField name={user.name} />
           <TextField label="E-Mail" value={user.email} readOnly />
+          <ContactFields phone={user.phone} birthday={user.birthday} />
         </div>
       </Section>
 

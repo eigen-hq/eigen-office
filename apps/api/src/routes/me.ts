@@ -30,6 +30,7 @@ import {
   setShowExtensions,
   setMeetingNotice,
   setCompanion,
+  setContact,
   updateViewerColor,
   updateViewerName,
 } from '../services/users';
@@ -70,6 +71,8 @@ async function meResponse(
       showExtensions: user.showExtensions,
       meetingNoticeMinutes: user.meetingNoticeMinutes,
       companion: user.companion,
+      phone: user.phone,
+      birthday: user.birthday,
     },
     workspaces,
     pendingInvites,
@@ -103,10 +106,8 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
         c.json<MeResponse>(await meResponse(deps, gate, c, c.var.viewer)),
       )
       .patch('/me', viewerMiddleware(deps), async (c) => {
-        const { color, name, showExtensions, meetingNoticeMinutes, companion } = await readJson(
-          c,
-          updateMeInputSchema,
-        );
+        const { color, name, showExtensions, meetingNoticeMinutes, companion, phone, birthday } =
+          await readJson(c, updateMeInputSchema);
         let viewer = c.var.viewer;
         if (color) viewer = await updateViewerColor(deps.db, viewer, color);
         if (showExtensions !== undefined)
@@ -114,6 +115,7 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
         if (meetingNoticeMinutes !== undefined)
           await setMeetingNotice(deps.db, viewer.author.id, meetingNoticeMinutes);
         if (companion !== undefined) await setCompanion(deps.db, viewer.author.id, companion);
+        await setContact(deps.db, viewer.author.id, { phone, birthday });
         if (name && name !== viewer.author.name) {
           const renamed = await updateViewerName(deps.db, viewer, name);
           viewer = renamed.viewer;

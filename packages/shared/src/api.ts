@@ -20,6 +20,7 @@ import {
 } from './model';
 import type { MailCheckFailure } from './mail';
 import type { DomainWorkspace, MeLimits, MeUser, PendingInvite, Workspace } from './workspaces';
+import { userBirthdaySchema, userPhoneSchema } from './workspaces';
 
 /**
  * HTTP contract between `apps/web` and `apps/api`.
@@ -277,6 +278,9 @@ export const updateMeInputSchema = z
     meetingNoticeMinutes: meetingNoticeSchema.optional(),
     /** Einstellungen › „Begleiter“: the phone beside the computer – by itself, offered, never. */
     companion: companionModeSchema.optional(),
+    /** Konto › Profil: how the others reach one; `null` or empty clears it. */
+    phone: userPhoneSchema.optional(),
+    birthday: userBirthdaySchema.optional(),
   })
   .refine(
     (input) =>
@@ -284,7 +288,9 @@ export const updateMeInputSchema = z
       input.name !== undefined ||
       input.showExtensions !== undefined ||
       input.meetingNoticeMinutes !== undefined ||
-      input.companion !== undefined,
+      input.companion !== undefined ||
+      input.phone !== undefined ||
+      input.birthday !== undefined,
     { message: 'Nichts zu ändern.' },
   );
 export type UpdateMeInput = z.infer<typeof updateMeInputSchema>;

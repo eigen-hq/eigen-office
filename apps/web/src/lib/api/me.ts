@@ -44,6 +44,12 @@ export function useUpdateMe() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
       // One's private calendar is in one's colour (`calendarKeys`, every workspace's).
       if (input.color !== undefined) void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      // One's own „Profil“ in a chat shows the new name, phone, birthday.
+      if (input.name !== undefined || input.phone !== undefined || input.birthday !== undefined)
+        void queryClient.invalidateQueries({
+          predicate: (query) =>
+            query.queryKey[0] === 'workspaces' && query.queryKey[2] === 'people',
+        });
     },
   });
 }

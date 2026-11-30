@@ -26,7 +26,7 @@ export {
   setAgentAvatars,
   setWorkspaceLogo,
 } from './workspaces';
-export { listMembers, removeMember, updateMemberRole } from './members';
+export { listMembers, personProfile, removeMember, updateMemberRole } from './members';
 export { deleteDeckFiles, departurePreview } from './departure';
 export {
   acceptInviteById,

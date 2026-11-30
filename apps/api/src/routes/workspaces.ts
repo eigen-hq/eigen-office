@@ -62,6 +62,7 @@ import {
   listInvites,
   listMembers,
   listWorkspaces,
+  personProfile,
   previewInvite,
   removeMember,
   removeWorkspaceLogo,
@@ -316,6 +317,17 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
 
       .get('/workspaces/:id/members', viewer, async (c) =>
         c.json(await listMembers(deps.db, userId(c.var.viewer), c.req.param('id'))),
+      )
+      /** A person of the workspace as a direct chat's „Profil“ shows them. */
+      .get('/workspaces/:id/people/:userId', viewer, async (c) =>
+        c.json(
+          await personProfile(
+            deps.db,
+            userId(c.var.viewer),
+            c.req.param('id'),
+            c.req.param('userId'),
+          ),
+        ),
       )
       /**
        * Heartbeat of an open tab (every `WORKSPACE_PRESENCE_POLL_MS` while visible): marks the

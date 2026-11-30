@@ -32,7 +32,7 @@ Zugriffsprotokolle speichern wir nicht. IP-Adressen werden nur zur Abwehr von Mi
 
 ## 4. Konto und Anmeldung
 
-Für dein Konto speichern wir deinen Namen, deine E-Mail-Adresse, die Farbe, die du für deine Markierungen gewählt hast, und – wenn du eine gewählt hast – die Stimme, mit der Agents in deinen Anrufen sprechen. Du meldest dich über einen dieser Wege an:
+Für dein Konto speichern wir deinen Namen, deine E-Mail-Adresse, die Farbe, die du für deine Markierungen gewählt hast, und – wenn du eine gewählt hast – die Stimme, mit der Agents in deinen Anrufen sprechen. Telefonnummer und Geburtstag speichern wir nur, wenn du sie unter „Konto & Anmeldung“ einträgst; sie sehen dann wie deinen Namen und deine E-Mail-Adresse die Mitglieder deiner Workspaces im „Profil“ eines Chats mit dir. Du kannst sie jederzeit wieder löschen. Du meldest dich über einen dieser Wege an:
 
 {{#microsoft}}
 - Microsoft-Konto (Microsoft Ireland Operations Ltd.)

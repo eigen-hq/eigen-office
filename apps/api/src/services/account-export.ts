@@ -94,7 +94,8 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
  */
 const EXPORTS_AT_ONCE = 2;
 const MAX_EXPORT_FILE_BYTES = 1024 ** 3;
-const LEFT_OUT = 'Zu groß für dieses Archiv. In Eigen Office lässt sich die Datei einzeln herunterladen.';
+const LEFT_OUT =
+  'Zu groß für dieses Archiv. In Eigen Office lässt sich die Datei einzeln herunterladen.';
 const running = new WeakMap<object, Set<string>>();
 
 export async function exportAccount(
@@ -286,6 +287,8 @@ async function buildExport(
         email: user.email,
         color: user.color,
         picture: picture ? 'profilbild.jpg' : null,
+        phone: user.phone,
+        birthday: user.birthday,
         callVoice: user.callVoice,
         mailSyncMinutes: user.mailSyncMinutes,
         showExtensions: user.showExtensions,

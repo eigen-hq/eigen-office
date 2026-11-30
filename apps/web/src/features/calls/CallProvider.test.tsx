@@ -122,6 +122,8 @@ describe('CallProvider', () => {
         showExtensions: false,
         meetingNoticeMinutes: 5,
         companion: 'auto',
+        phone: null,
+        birthday: null,
       },
       workspaces: [],
     } as Partial<MeResponse>);

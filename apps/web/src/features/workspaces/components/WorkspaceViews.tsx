@@ -76,8 +76,8 @@ export interface ViewTitle {
 }
 /**
  * The names the labels morph under (`styles/index.css`): the first view's, the second's (an
- * area's „Chat“ takes the library's), an area's files and to-dos, the agents', and the workspace's
- * areas.
+ * area's „Chat“ takes the library's), an area's files and to-dos, the agents', the workspace's
+ * areas, and a person's „Profil“.
  */
 export const VIEW_NAMES = {
   first: VIEWS[0].name,
@@ -86,6 +86,8 @@ export const VIEW_NAMES = {
   files: '[view-transition-name:workspace-view-files]',
   todos: TODOS_NAME,
   areas: AREAS_NAME,
+  /** A direct chat's „Profil“, after its „Dateien“. */
+  profile: '[view-transition-name:workspace-view-profile]',
 } as const;
 
 /**

@@ -67,6 +67,9 @@ export const queryKeys = {
 export const workspaceKeys = {
   providers: ['auth', 'providers'] as const,
   members: (workspaceId: string) => ['workspaces', workspaceId, 'members'] as const,
+  /** One person as a direct chat's „Profil“ shows them. */
+  person: (workspaceId: string, userId: string) =>
+    ['workspaces', workspaceId, 'people', userId] as const,
   invites: (workspaceId: string) => ['workspaces', workspaceId, 'invites'] as const,
   /** What happens to someone's reviews if they left now (BER-165). */
   departure: (workspaceId: string, userId: string, successor: string | null) =>

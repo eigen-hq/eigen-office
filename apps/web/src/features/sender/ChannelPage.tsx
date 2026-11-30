@@ -62,6 +62,7 @@ import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
 import { quoteOf } from './lib/quote';
 import { ChatFiles } from './components/ChatFiles';
+import { PersonProfile } from './components/PersonProfile';
 import { ChatTitle, useChatView } from './components/ChatTitle';
 import { ChatAgents, useChatAside } from './components/ChatAside';
 import { TypingLine } from './components/TypingLine';
@@ -247,7 +248,9 @@ export function Conversation({
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
   // The chat or its „Dateien“, beside its name (in the address). Under an area's title none: its
   // files lie in the area's „Chat-Dateien“ in Cloud.
-  const { view: tab, href: viewHref } = useChatView(!compact);
+  // A direct chat has the other person's „Profil“ last.
+  const direct = channel?.kind === 'direct' && !!channel.person;
+  const { view: tab, href: viewHref } = useChatView(!compact, direct);
   // Another conversation: nothing of the last one stays open.
   const [shown, setShown] = useState(channelId);
   if (shown !== channelId) {
@@ -308,7 +311,7 @@ export function Conversation({
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
   // Files dropped anywhere on the conversation (not its „Dateien“): on the message being written.
-  const drop = useFileDrop(channel?.canWrite && tab !== 'files' ? attach : undefined, toField);
+  const drop = useFileDrop(channel?.canWrite && tab === 'chat' ? attach : undefined, toField);
   // Dropped on its row in Cloud's side bar: on the field as it opens.
   useHandedToChat(`channel:${channelId}`, attach, toField);
 
@@ -513,6 +516,7 @@ export function Conversation({
               name={shownName}
               view={tab}
               href={viewHref}
+              profile={direct}
               // The workspace's own chat: „Bereiche“ beside it, its people.
               areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
             />
@@ -537,13 +541,15 @@ export function Conversation({
               )
             ))}
         </div>
-        <ViewSearch
-          label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
-          value={search}
-          onChange={setSearch}
-          // On a phone on a line of its own, under the name.
-          className="w-64 max-sm:order-last max-sm:w-full"
-        />
+        {tab !== 'profile' && (
+          <ViewSearch
+            label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+            value={search}
+            onChange={setSearch}
+            // On a phone on a line of its own, under the name.
+            className="w-64 max-sm:order-last max-sm:w-full"
+          />
+        )}
         <CallButtons channel={channel} />
         {/* The AI's column open, its agents stand there and are added there. */}
         {!ai && <AgentsHere channel={channel} />}
@@ -570,7 +576,9 @@ export function Conversation({
       <div className={cn('flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
         <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
           {drop.over && <FileDropHint />}
-          {tab === 'files' ? (
+          {tab === 'profile' && channel.person ? (
+            <PersonProfile person={channel.person} />
+          ) : tab === 'files' ? (
             <ChatFiles
               channelId={channelId}
               workspaceId={workspaceId}

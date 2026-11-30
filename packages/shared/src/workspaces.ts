@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { meetingNoticeSchema } from './calendar';
+import { cloudAreaColorSchema } from './cloud';
 import { companionModeSchema } from './companion';
 import { accentColorSchema, templateColorsSchema, workspaceRoleSchema } from './model';
 
@@ -185,6 +186,29 @@ export type LoginIdentity = z.infer<typeof loginIdentitySchema>;
 
 // ── Account ─────────────────────────────────────────────────────────────────
 
+/** Longest phone number one gives (Konto › Profil). */
+export const USER_PHONE_MAX = 40;
+/** A phone number as typed: digits, „+“, spaces, „/“, „-“, „(“ „)“ – `null` or empty clears it. */
+export const userPhoneSchema = z
+  .string()
+  .trim()
+  .max(USER_PHONE_MAX)
+  .regex(/^[+\d\s/()-]*$/, 'Nur Ziffern, +, Leerzeichen, /, - und Klammern.')
+  .refine((value) => value === '' || /\d{3}/.test(value.replace(/\D/g, '')), {
+    message: 'Die Nummer ist zu kurz.',
+  })
+  .nullable();
+/** A birthday as `YYYY-MM-DD` (a date field's value), a real day in the past; `null` clears it. */
+export const userBirthdaySchema = z
+  .union([
+    z.literal(''),
+    z.iso.date().refine((value) => {
+      const year = Number(value.slice(0, 4));
+      return year >= 1900 && value <= new Date().toISOString().slice(0, 10);
+    }, 'Kein gültiger Geburtstag.'),
+  ])
+  .nullable();
+
 export const meUserSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -197,8 +221,40 @@ export const meUserSchema = z.object({
   meetingNoticeMinutes: meetingNoticeSchema,
   /** The phone beside the computer (Einstellungen › „Begleiter“). */
   companion: companionModeSchema,
+  /** Konto › Profil: a phone number as typed; `null`: none. */
+  phone: z.string().nullable(),
+  /** Konto › Profil: `YYYY-MM-DD`; `null`: none. */
+  birthday: z.string().nullable(),
 });
 export type MeUser = z.infer<typeof meUserSchema>;
+
+/**
+ * `GET /workspaces/:id/people/:userId`: a person of the workspace as a direct chat's „Profil“
+ * shows them – since when they are in it, in which of its areas (only those the caller sees,
+ * with what they do there) and how to reach them. Phone and birthday are the person's own
+ * (Konto › Profil), the same in each of their workspaces.
+ */
+export const workspacePersonSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  email: z.string(),
+  color: accentColorSchema,
+  role: workspaceRoleSchema,
+  /** When they joined this workspace. */
+  joinedAt: z.iso.datetime(),
+  areas: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      color: cloudAreaColorSchema,
+      /** What they do there („Leitung Vertrieb“); `null`: nothing said. */
+      title: z.string().nullable(),
+    }),
+  ),
+  phone: z.string().nullable(),
+  birthday: z.string().nullable(),
+});
+export type WorkspacePerson = z.infer<typeof workspacePersonSchema>;
 
 /** `GET|PUT /me/picture`: one's own picture (Konto › Profil). */
 export interface MePicture {

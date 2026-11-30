@@ -97,6 +97,21 @@ export async function setCompanion(db: Database, userId: string, mode: Companion
   await db.update(users).set({ companion: mode }).where(eq(users.id, userId));
 }
 
+/**
+ * Konto › Profil: phone and birthday, each only when given (`undefined` keeps it); `null` or
+ * empty clears it.
+ */
+export async function setContact(
+  db: Database,
+  userId: string,
+  contact: { phone?: string | null; birthday?: string | null },
+) {
+  const set: { phone?: string | null; birthday?: string | null } = {};
+  if (contact.phone !== undefined) set.phone = contact.phone || null;
+  if (contact.birthday !== undefined) set.birthday = contact.birthday || null;
+  if (Object.keys(set).length > 0) await db.update(users).set(set).where(eq(users.id, userId));
+}
+
 /** Minutes before a meeting it shows in the header (Einstellungen › Kalender); `null`: never. */
 export async function setMeetingNotice(db: Database, userId: string, minutes: number | null) {
   await db.update(users).set({ meetingNoticeMinutes: minutes }).where(eq(users.id, userId));

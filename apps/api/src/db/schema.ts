@@ -196,6 +196,13 @@ export const users = pgTable('users', {
    */
   picture: text('picture'),
   /**
+   * How the others reach this person besides mail (Konto › Profil, migration 0203): a phone
+   * number as typed, and the birthday as `YYYY-MM-DD`. Shown in a direct chat's „Profil“ to the
+   * people of the person's workspaces; `null`: not given.
+   */
+  phone: text('phone'),
+  birthday: text('birthday'),
+  /**
    * Cloud's file names with their ending („Bericht.pdf“, Einstellungen › Dateien ›
    * „Dateiendungen zeigen“); off: „Bericht“, the symbol beside it tells what it is.
    */

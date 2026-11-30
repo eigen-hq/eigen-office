@@ -1,5 +1,5 @@
 import { and, asc, count, eq, inArray, isNull, ne, notExists, or } from 'drizzle-orm';
-import type { Attachment, WorkspaceMember, WorkspaceRole } from '@slider/shared';
+import type { Attachment, WorkspaceMember, WorkspacePerson, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import {
   calendarFeeds,
@@ -29,6 +29,7 @@ import { badRequest, forbidden, notFound } from '../../http/errors';
 import { assertBillingOwnerMayGo, reassignBillingOwner } from '../billing-owner';
 import { audienceShrank } from '../call-audience';
 import { lockWorkspaceRow } from '../plans';
+import { cloudContext } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { maskEmail } from './invites';
@@ -78,6 +79,67 @@ export async function listMembers(
         : { ...member, email: maskEmail(member.email) };
     })
     .sort((a, b) => RANK[b.role] - RANK[a.role]);
+}
+
+/**
+ * A person of the workspace as a direct chat's „Profil“ shows them: since when they are in it,
+ * the areas of theirs the caller sees (not the workspace's own – everyone is in that one), and
+ * how to reach them. Colleagues (`member` and up) see the full address, phone and birthday; a
+ * guest (`reviewer`, `viewer`) sees the masked address only, as in the members' list.
+ */
+export async function personProfile(
+  db: Executor,
+  userId: string,
+  workspaceId: string,
+  personId: string,
+): Promise<WorkspacePerson> {
+  const ctx = await cloudContext(db, workspaceId, userId);
+  const [row] = await db
+    .select({ user: users, member: workspaceMembers })
+    .from(workspaceMembers)
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(
+      and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, personId)),
+    );
+  if (!row) throw notFound('Diese Person ist nicht Mitglied des Workspace.');
+  const seen = [...ctx.areas.values()].filter((area) => area.access && !area.row.root);
+  const theirs =
+    seen.length === 0
+      ? []
+      : await db
+          .select({ areaId: cloudAreaMembers.areaId, title: cloudAreaMembers.title })
+          .from(cloudAreaMembers)
+          .where(
+            and(
+              eq(cloudAreaMembers.userId, personId),
+              inArray(
+                cloudAreaMembers.areaId,
+                seen.map((area) => area.row.id),
+              ),
+            ),
+          );
+  const titles = new Map(theirs.map((each) => [each.areaId, each.title]));
+  const colleague = personId === userId || atLeast(ctx.role, 'member');
+  return {
+    userId: row.user.id,
+    name: row.user.name,
+    email: colleague ? row.user.email : maskEmail(row.user.email),
+    color: row.user.color,
+    role: row.member.role,
+    joinedAt: row.member.createdAt.toISOString(),
+    // In the side bar's order.
+    areas: seen
+      .filter((area) => titles.has(area.row.id))
+      .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'))
+      .map((area) => ({
+        id: area.row.id,
+        name: area.row.name,
+        color: area.row.color,
+        title: titles.get(area.row.id) ?? null,
+      })),
+    phone: colleague ? row.user.phone : null,
+    birthday: colleague ? row.user.birthday : null,
+  };
 }
 
 export async function adminCount(db: Executor, workspaceId: string): Promise<number> {

@@ -9,6 +9,7 @@ import {
   type SenderMessagePage,
   workspaceInviteSchema,
   workspaceMemberSchema,
+  workspacePersonSchema,
   workspaceSchema,
   type MeResponse,
   type WorkspaceRole,
@@ -16,6 +17,8 @@ import {
 import {
   blobDeletions,
   cloudAgents,
+  cloudAreaMembers,
+  cloudAreas,
   cloudConnections,
   decks,
   workspaceInvites,
@@ -437,6 +440,69 @@ describe('members', () => {
     // … until there is another one.
     expect((await setRole(memberA.user.id, 'admin', admin.cookie)).status).toBe(200);
     expect((await setRole(admin.user.id, 'member', admin.cookie)).status).toBe(200);
+
+    // A direct chat's „Profil“: one gives phone and birthday in Konto › Profil …
+    const me = (json: Record<string, unknown>, cookie: string) =>
+      ctx.request('/api/me', { method: 'PATCH', json, cookie });
+    expect((await me({ phone: 'abc' }, memberA.cookie)).status).toBe(400);
+    expect((await me({ birthday: '2999-01-01' }, memberA.cookie)).status).toBe(400);
+    const saved = (await (
+      await me({ phone: ' +49 30 1234567 ', birthday: '1990-03-12' }, memberA.cookie)
+    ).json()) as MeResponse;
+    expect(saved.user).toMatchObject({ phone: '+49 30 1234567', birthday: '1990-03-12' });
+    // … and is in the areas they are in that the caller sees (a closed one only to its people
+    // and the admins), with what they do there; not the workspace's own.
+    await ctx.deps.db.insert(cloudAreas).values([
+      { id: 'area-open', workspaceId: ctx.workspaceId, name: 'Vertrieb', color: 'blue' },
+      {
+        id: 'area-closed',
+        workspaceId: ctx.workspaceId,
+        name: 'Geheim',
+        color: 'red',
+        visibility: 'members',
+        position: 1,
+      },
+    ]);
+    await ctx.deps.db.insert(cloudAreaMembers).values([
+      { areaId: 'area-open', userId: memberA.user.id, title: 'Leitung Vertrieb' },
+      { areaId: 'area-closed', userId: memberA.user.id },
+    ]);
+    // Ada leads no more (above): a colleague; a fresh admin sees every area.
+    const colleague = admin;
+    const boss = await member('Bea', 'admin');
+    const guest = await member('Gast', 'viewer');
+    const profile = async (cookie: string, of = memberA.user.id) => {
+      const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/people/${of}`, { cookie });
+      return res.ok ? workspacePersonSchema.parse(await res.json()) : res.status;
+    };
+    expect(await profile(boss.cookie)).toMatchObject({
+      name: 'Mia',
+      email: 'mia@firma.de',
+      role: 'admin',
+      phone: '+49 30 1234567',
+      birthday: '1990-03-12',
+      areas: [
+        { id: 'area-open', name: 'Vertrieb', title: 'Leitung Vertrieb' },
+        { id: 'area-closed', name: 'Geheim', title: null },
+      ],
+    });
+    expect(await profile(colleague.cookie)).toMatchObject({
+      email: 'mia@firma.de',
+      areas: [{ id: 'area-open' }],
+    });
+    // A guest sees the masked address as in the members' list, nothing else to reach them by.
+    const seenByGuest = await profile(guest.cookie);
+    expect(seenByGuest).toMatchObject({ phone: null, birthday: null });
+    expect(typeof seenByGuest === 'object' && seenByGuest.email).not.toBe('mia@firma.de');
+    // Nobody outside the workspace, and only its people.
+    const outsider = await signedInUser(ctx, { name: 'Olaf', email: 'olaf@extern.de' });
+    expect(await profile(outsider.cookie)).toBe(404);
+    expect(await profile(boss.cookie, outsider.user.id)).toBe(404);
+    // Empty clears.
+    const cleared = (await (
+      await me({ phone: '', birthday: null }, memberA.cookie)
+    ).json()) as MeResponse;
+    expect(cleared.user).toMatchObject({ phone: null, birthday: null });
   });
 
   it('admins remove members; everyone may leave, the last admin only by handing over to a successor', async () => {

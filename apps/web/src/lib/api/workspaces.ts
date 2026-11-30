@@ -14,6 +14,7 @@ import type {
   Workspace,
   WorkspaceInvite,
   WorkspaceMember,
+  WorkspacePerson,
   WorkspaceRole,
   WorkspaceFont,
   WorkspaceFontUpload,
@@ -343,6 +344,14 @@ export const useMembers = (workspaceId: string) =>
   useQuery({
     queryKey: workspaceKeys.members(workspaceId),
     queryFn: () => api.get<WorkspaceMember[]>(`/workspaces/${workspaceId}/members`),
+  });
+
+/** A person of the workspace for a direct chat's „Profil“: since when, areas, how to reach them. */
+export const usePerson = (workspaceId: string, userId: string | null) =>
+  useQuery({
+    queryKey: workspaceKeys.person(workspaceId, userId ?? ''),
+    queryFn: () => api.get<WorkspacePerson>(`/workspaces/${workspaceId}/people/${userId}`),
+    enabled: !!userId,
   });
 
 /**
