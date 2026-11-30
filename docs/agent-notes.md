@@ -1756,8 +1756,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `/bereich/:id/dateien`), the workspace's in its own area, one's own in the folder `Notizen` of
   „Meine Dateien“. „Seiten“ (`/dateien/seiten`, `/dateien/notizen` redirects) is those
   Startseiten under `ScopeTabs` (Meine, Workspace, areas – no „Alle“). Not written yet, it shows
-  an empty page, typable (`PageScreen` with `pageId` null, `PageEditor` `opened` null); the
-  first change makes the file with what stands (`onlyNew`, a 409 reads the list anew), then the
+  an empty page, „Schreiben“ in hand (`PageScreen` with `pageId` null, `PageEditor` `opened`
+  null); the first change makes the file with what stands (`onlyNew`, a 409 reads the list
+  anew), then the
   same editor goes on with it – no remount (`PageEditor` keeps its composer key, `PlaceHome`
   its `PageScreen` key): `PageSync.adopt` touches no node (an open slash menu, the caret, undo
   stay) – the codec forgets its blocks and measures against the file's lines (`PageCodec.adopt`),
@@ -1843,16 +1844,24 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   what the handwriting says (last line before the fence). 1.6.18's `pen|marker color width x y …`
   still reads. Strokes are perfect-freehand outlines (`simulatePressure` when no force), live
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
-  One pen for every drawing (`lib/pen.ts`, a store): Auswählen (the mouse's text tool), Stift,
-  Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of a stroke's points inside), Radierer
+  One pen for every drawing (`lib/pen.ts`, a store): Ansehen (`view`, read only), Schreiben
+  (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
+  a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
   wechselt)“ as the viewer's) stands for who may change the page, top left in the row under the
   title (`PageRow`'s slot, a portal from `PageEditor` – it needs the Lexical context), before the
-  outline; a page opens with „Auswählen“ in hand (pens keep colour and size). No „Bearbeiten“:
-  the editor is editable from the first paint, the viewer's read only (`initialConfig.editable`).
-  Esc/⌘↵ in the text let go of the caret and send; with the caret outside the text `PageEditor`'s
-  window keys take Esc (a drawing tool, nothing held: back to „Auswählen“, as Figma), ⌘Z/⇧⌘Z
-  and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
+  outline (pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
+  is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
+  `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title
+  is a field only then). A page opens with „Ansehen“ (`initialConfig.editable` false), `?neu` and
+  an unwritten Startseite with „Schreiben“ (`writesAtOnce`); unmounting puts „Ansehen“ back. Read
+  only, the blocks behave as in the old Lesen by themselves (`useLexicalEditable`: a click on a
+  diagram opens it, links follow, an empty block has no height, no check box toggles); the Pencil
+  from „Ansehen“ takes „Schreiben“ and draws (`PenCatcher` `onEdit`, re-scrolled by the drift).
+  Esc/⌘↵ in the text let go of the caret, send and take „Ansehen“; with the caret outside the text
+  `PageEditor`'s window keys take Esc (any tool, nothing held: back to „Ansehen“, as Figma), V/T
+  („Ansehen“/„Schreiben“, as Reader's „Auswählen (V)“/„Text (T)“), ⌘Z/⇧⌘Z (typable only; the
+  buttons disabled in „Ansehen“) and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
   (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
   „/Zeichnung“ box (```` ```ink <h> ````, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.

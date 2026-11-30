@@ -284,14 +284,19 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   nudge, lasso + „Löschen“, Radierer beside a drawing, the lasso let go as another tool is
   picked), web `codec.test.ts` (`moveInk`), api `documents.test.ts` (`keepInkWithItsText`).
 - **A page opens as it is and writes nothing** (the user, 2026-11-30) – no „Bearbeiten“/„Fertig“:
-  who may change it gets it typable from the first paint, the tools top left in the row under
-  the title, „Auswählen“ in hand; who may only read gets it read only, no tools. Opening,
-  clicking, reading, leaving send nothing – only what was typed or drawn is sent (600 ms after,
-  on Esc/⌘↵, blur, leaving). A place's Startseite not written yet is made by typing into it, with
-  what was typed, the caret staying. Where: `PageEditor.tsx`, `lib/sync.ts` (`typed`, `adopt`),
+  the tools top left in the row under the title, „Ansehen“ (V) in hand as a page opens – read
+  only, a click into the text changes nothing; „Schreiben“ (T) is the old Bearbeiten (caret,
+  typing, format bar, „/“, picking blocks), Esc/⌘↵ go back to „Ansehen“. A page just made
+  (`?neu`) and a Startseite not written yet open with „Schreiben“. Who may only read gets
+  „Ansehen“, no tools. Opening, clicking, reading, picking „Schreiben“, leaving send nothing –
+  only what was typed or drawn is sent (600 ms after, on Esc/⌘↵, „Ansehen“, blur, leaving). A
+  place's Startseite not written yet is made by typing into it, with what was typed, the caret
+  staying. The first line ~20 px under the row of tools (the sheet's own room, so a stroke can
+  begin above it). Where: `PageEditor.tsx`, `lib/pen.ts`, `lib/sync.ts` (`typed`, `adopt`),
   `InkReader.tsx` (stale drawings read on the first change, not on opening), `PlaceHome.tsx`.
-  Check: e2e `16-pages` (`edits` empty and `seq` unchanged after opening; the Startseiten typed
-  into; the viewer).
+  Check: e2e `16-pages` (`edits` empty and `seq` unchanged after opening and after „Schreiben“;
+  typing in „Ansehen“ does nothing; the first line's gap; the Startseiten typed into; the
+  viewer).
 
 ## Writer (text documents)
 
