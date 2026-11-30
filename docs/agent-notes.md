@@ -3569,6 +3569,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   that checkout at `/opt/slider-site`) and the API routes the site calls (`/api/contact`,
   `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
   change both). `deploy.sh` no longer builds the site's image: it stops while it is missing.
+  The personal page at `/me` went one step further (same day): its own public repository
+  Root-Bert/bertro-web (`~/Developer/bertro-web`), image `bertro-web:local`, service `bertro-web`
+  in `docker-compose.website.yml`, routed by the site's `website.caddy`, deployed by its own
+  workflow to `/opt/bertro-web`; `deploy.sh` stops while that image is missing too.
 
 ## Desktop app (`desktop/`)
 

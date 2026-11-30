@@ -1,5 +1,5 @@
 # The product website (repository eigen-hq/eigen-website) next to Slider, served by Slider's own Caddy at
-# https://${WEBSITE_DOMAIN}/ (office, slider, writer, solver, cloud, me) – only for the server that hosts it, a self-hosted Slider
+# https://${WEBSITE_DOMAIN}/ (office, slider, writer, solver, cloud; me from bertro-web) – only for the server that hosts it, a self-hosted Slider
 # needs none of this. Enable it in deploy/.env:
 #
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.website.yml
@@ -9,12 +9,23 @@
 # its .github/workflows/deploy-website.yml, which builds slider-website:local, copies its checkout
 # to WEBSITE_DIR (/opt/slider-site) and swaps only this container. Nothing here builds the image:
 # deploy/deploy.sh (Slider's releases) stops while it is missing.
+#
+# The personal page at /me is a container of its own (repository Root-Bert/bertro-web): the
+# site's website.caddy routes /me there, every push to its main builds bertro-web:local and swaps
+# only that container (its deploy.sh, copied to /opt/bertro-web). Caddy does not wait for it: a
+# missing page answers /me with 502 and leaves the rest alone.
 
 services:
   website:
     image: slider-website:local
     restart: unless-stopped
     # Not published: only reachable through Caddy.
+    expose:
+      - '80'
+
+  bertro-web:
+    image: bertro-web:local
+    restart: unless-stopped
     expose:
       - '80'
 
