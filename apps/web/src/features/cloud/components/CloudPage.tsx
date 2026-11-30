@@ -539,12 +539,18 @@ export function CloudPage({
     selected: selection.selected,
     // As over Slider's presentations: a plain click while several are picked picks that one
     // alone, else a folder opens. A file's own click does that always and shows its details too
-    // (`fileClicks`); what is picked with the files is clicked as they are.
-    onModifiedClick: (id, event) =>
-      (isModKey(event) ||
-        event.shiftKey ||
-        (!isAlong(id) && nodes.find((node) => node.id === id)?.kind !== 'file')) &&
-      selection.onModifiedClick(id, event),
+    // (`fileClicks`); what is picked with the files is clicked as a file is – picked alone.
+    onModifiedClick: (id, event) => {
+      if (isModKey(event) || event.shiftKey) return selection.onModifiedClick(id, event);
+      if (isAlong(id)) {
+        selection.pickOne(id);
+        return true;
+      }
+      return (
+        nodes.find((node) => node.id === id)?.kind !== 'file' &&
+        selection.onModifiedClick(id, event)
+      );
+    },
     pickOne: selection.pickOne,
     onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar ? null : selectionBar,
