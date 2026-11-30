@@ -737,10 +737,13 @@ one setting for all.
   right click on the picked) from the list itself, the page untouched: `usePagePicks({ ids, label,
   actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
   `data-grip` on a row's name (a button that opens the item: `data-item-opens`). One list per page;
-  a page picking files (`nodes`) keeps its files. Outside a `CloudPage` (Sender) it returns null –
-  the list shows as before. ⌘A and Shift ranges go by the items in the DOM, in shown order (a
-  folded group's stay out); a page with nothing to pick draws no box. Seen in: Aufgaben,
-  Entwürfe, Post (Agenten pass `picks` to the page instead).
+  a page picking files (`nodes`) keeps its files. A page that is no `CloudPage` (Sender's
+  Entwürfe, Post) gets the same from `usePicksPage()` – its box, keys, bar and menu; without
+  either it returns null and the list shows unpicked. Things drawn among the files but none
+  (the Papierkorb's presentations, `lead`) are picked with them: `CloudPage`'s `along`. ⌘A and
+  Shift ranges go by the items in the DOM, in shown order (a folded group's stay out); a page
+  with nothing to pick draws no box. Seen in: Aufgaben, Entwürfe, Post (Agenten and
+  Verbindungen pass `picks` to the page instead).
 - Views of a place (`CLOUD_VIEWS`, one choice kept for all lists): list – folders are rows too;
   tiles – folders as cards above; columns (`ColumnBrowser`, only on `FilesPage`) – a click on a
   folder shows its content beside (`trail`, lists via `cloudListQuery` + `useQueries`), a double
