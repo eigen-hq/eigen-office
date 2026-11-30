@@ -9,6 +9,7 @@ export {
   type OdpDesign,
   type OdpElementSource,
   type OdpGuide,
+  type OdpCensusEntry,
   type OdpMasterPage,
   type OdpPicture,
   type OdpPlaceholderKind,

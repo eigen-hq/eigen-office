@@ -13,6 +13,7 @@ import {
   type EditableElementKind,
   type EditableSlide,
   type ElementFlip,
+  type ElementLook,
   type ElementFlow,
   type ElementTilt,
   type LayoutGrid,
@@ -43,7 +44,7 @@ import {
 import { renameStyleReferences, sameNode, styleReferencesOf } from './merge';
 import { readFlip, writeFlip } from './flip';
 import { readCornerRadius, writeCornerRadius } from './corners';
-import { paintOf, picturePaintOf, sliderDash } from './paint';
+import { paintOf, picturePaintOf, refuse, shapeName, sliderDash, type PaintRefusal } from './paint';
 import {
   ARROW_MARKER,
   arrowMarker,
@@ -246,6 +247,33 @@ const STYLES_ORDER = [
   'office:automatic-styles',
   'office:master-styles',
 ];
+
+/** One element of {@link OdpDocument.census}. */
+export type OdpCensusEntry = {
+  /** `Folie 3`, `Master Titel` … */
+  page: string;
+  master: boolean;
+  tag: string;
+  kind: EditableElementKind;
+  /** A custom shape's `draw:type`. */
+  shapeType: string | null;
+  role: string | null;
+  /** On a master page: who would draw it by the same rules (today its slides' picture holds it). */
+  drawnBy: 'browser' | 'browser-text' | 'libreoffice';
+  /** Why the browser does not draw it whole, `null` when it does. */
+  why: string | null;
+  /** Why its text is not typed live (`explainLive`), `null` when it is or it has none to type. */
+  liveWhy: string | null;
+};
+
+/** An element's look as the editor reads it: a shape's or text's, a line's stroke, else none. */
+function lookOf(kind: EditableElementKind, styles: StyleIndex, node: XmlNode): ElementLook | null {
+  if (kind === 'shape' || kind === 'text') return readLook(styles, node, kind === 'shape');
+  // A line has no area: its look is its stroke.
+  if (kind === 'line')
+    return { ...readLook(styles, node, true), fill: null, fills: [], fillAspect: null };
+  return null;
+}
 
 /** A master page of {@link OdpDocument.masterPages}. */
 export interface OdpMasterPage {
@@ -1265,13 +1293,7 @@ export class OdpDocument {
     const container = this.textContainer(node);
     const line = kind === 'line';
     const live = movable && !line ? explainLive(styles, node).live : null;
-    const look =
-      kind === 'shape' || kind === 'text'
-        ? readLook(styles, node, kind === 'shape')
-        : line
-          ? // A line has no area: its look is its stroke.
-            { ...readLook(styles, node, true), fill: null, fills: [], fillAspect: null }
-          : null;
+    const look = lookOf(kind, styles, node);
     const paint =
       kind === 'image'
         ? picturePaintOf(styles, node, frame, tilt)
@@ -1316,6 +1338,87 @@ export class OdpDocument {
       ...(kind === 'image' && { picture: readPicture(styles, node) }),
       ...(paint && { paint }),
     };
+  }
+
+  /**
+   * Who draws each element and why not the browser – the slides' elements, then the master
+   * pages' (groups by their parts). For `apps/web/scripts/census.ts`, not the product: it
+   * decides as {@link describe} does.
+   */
+  census(): OdpCensusEntry[] {
+    const styles = this.styleIndex();
+    const entries: OdpCensusEntry[] = [];
+    this.pages().forEach((page, index) => {
+      const pictures = this.tiltPicturesOf(page);
+      for (const node of this.shapesOf(page, pictures)) {
+        const picture = pictures.get(attr(node, 'xml:id') ?? '');
+        const tilt = picture ? (readTiltMark(picture)?.tilt ?? null) : null;
+        this.censusOf(node, `Folie ${index + 1}`, false, styles, tilt, entries);
+      }
+    });
+    const root = this.root(this.styles, 'office:document-styles');
+    const masters = root && firstChild(root, 'office:master-styles');
+    for (const master of masters ? childrenOf(masters) : []) {
+      if (tagOf(master) !== 'style:master-page') continue;
+      const page = `Master ${attr(master, 'style:name') ?? '?'}`;
+      for (const node of childrenOf(master))
+        if (SHAPE_TAGS.has(tagOf(node) ?? ''))
+          this.censusOf(node, page, true, styles, null, entries);
+    }
+    return entries;
+  }
+
+  private censusOf(
+    node: XmlNode,
+    page: string,
+    master: boolean,
+    styles: StyleIndex,
+    tilt: ElementTilt | null,
+    entries: OdpCensusEntry[],
+  ): void {
+    const kind = this.kindOf(node);
+    const parts = kind === 'group' ? groupShapes(node) : [];
+    if (parts.length > 0) {
+      for (const part of parts) this.censusOf(part, page, master, styles, null, entries);
+      return;
+    }
+    const frame = kind === 'other' ? null : frameOf(node);
+    const line = kind === 'line';
+    const explained = frame && !line ? explainLive(styles, node) : null;
+    const live = explained?.live ?? null;
+    const look = lookOf(kind, styles, node);
+    const why: PaintRefusal = {};
+    const paint =
+      kind === 'image'
+        ? picturePaintOf(styles, node, frame, tilt, why)
+        : line
+          ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
+          : paintOf(styles, node, live, look, frame, tilt, why);
+    // Text not typed live: why not – an outline the live editor does not know names that.
+    if (!paint && why.reason === 'Text nicht live')
+      refuse(
+        why,
+        explained?.why === 'not a text frame or rectangle'
+          ? `Form nicht live: ${shapeName(node)}`
+          : `Text nicht live: ${explained?.why ?? '?'}`,
+      );
+    if (!paint && kind === 'table') refuse(why, 'Tabelle');
+    if (!paint && kind === 'other') {
+      const inner = elementChildren(node).map(tagOf).filter(Boolean).join('+');
+      refuse(why, `Objekt ${tagOf(node)}${inner ? ` (${inner})` : ''}`);
+    }
+    const geometry = firstChild(node, 'draw:enhanced-geometry');
+    entries.push({
+      page,
+      master,
+      tag: tagOf(node) ?? '?',
+      kind,
+      shapeType: geometry ? (attr(geometry, 'draw:type') ?? null) : null,
+      role: attr(node, 'presentation:class') ?? null,
+      drawnBy: paint ? 'browser' : live ? 'browser-text' : 'libreoffice',
+      why: paint ? null : (why.reason ?? '?'),
+      liveWhy: explained && !live ? explained.why : null,
+    });
   }
 
   /** The styles content.xml's elements may name, with the fonts of both parts. */

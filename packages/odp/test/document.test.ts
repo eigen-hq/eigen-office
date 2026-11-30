@@ -1425,6 +1425,15 @@ describe('slides moving', () => {
         },
       ]);
       expect(drawn('sl-dashed')?.paint).toBeUndefined();
+      // The census says who draws it and why not the browser (`apps/web/scripts/census.ts`).
+      const counted = document.census();
+      expect(counted.filter((entry) => entry.drawnBy === 'browser').length).toBeGreaterThan(0);
+      expect(counted.every((entry) => (entry.drawnBy === 'browser') === (entry.why === null))).toBe(
+        true,
+      );
+      expect(
+        counted.some((entry) => entry.why === 'Strichmuster auf Stern, Punkte oder runden Ecken'),
+      ).toBe(true);
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({

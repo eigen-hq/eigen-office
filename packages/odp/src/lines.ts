@@ -12,6 +12,7 @@ import {
 } from '@slider/shared';
 import type { CmBox } from './geometry';
 import { graphicPropsOf } from './live';
+import { refuse, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
 import { cm, lengthToCm } from './units';
 import { readParagraphs } from './text';
@@ -114,24 +115,31 @@ export function linePaintOf(
   frame: { rotation: number } | null,
   tilt: ElementTilt | null,
   sliderDash: (name: string | undefined) => boolean,
+  why?: PaintRefusal,
 ): ElementPaint | undefined {
   const stroke = look?.stroke;
-  if (!frame || tilt || !stroke || tagOf(node) !== 'draw:line') return undefined;
-  if (readParagraphs(node).some((paragraph) => paragraph.trim())) return undefined;
+  if (!frame || tilt || !stroke || tagOf(node) !== 'draw:line')
+    return refuse(why, tilt ? 'gekippt (3D)' : !stroke ? 'Linie ohne Strich' : 'Linie ohne Rahmen');
+  if (readParagraphs(node).some((paragraph) => paragraph.trim()))
+    return refuse(why, 'Text auf der Linie');
   const p = props(styles, node);
   const line = p['draw:stroke'] ?? 'solid';
   if (line === 'dash' ? !stroke.dash || !sliderDash(p['draw:stroke-dash']) : line !== 'solid')
-    return undefined;
-  if (
-    (p['draw:shadow'] ?? 'hidden') !== 'hidden' ||
-    (lengthToCm(p['loext:softedge-radius']) ?? 0) > 0 ||
-    (lengthToCm(p['loext:glow-radius']) ?? 0) > 0 ||
-    (p['svg:stroke-linecap'] ?? 'butt') !== 'butt'
-  )
-    return undefined;
+    return refuse(why, line === 'dash' ? 'Strichmuster fremd' : `Linienart ${line}`);
+  const extra =
+    (p['draw:shadow'] ?? 'hidden') !== 'hidden'
+      ? 'Schatten'
+      : (lengthToCm(p['loext:softedge-radius']) ?? 0) > 0
+        ? 'weiche Kante'
+        : (lengthToCm(p['loext:glow-radius']) ?? 0) > 0
+          ? 'Glühen'
+          : (p['svg:stroke-linecap'] ?? 'butt') !== 'butt'
+            ? 'Linienende rund/eckig'
+            : null;
+  if (extra) return refuse(why, extra);
   const opacity = p['svg:stroke-opacity'];
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
-  if (!Number.isFinite(strokeOpacity)) return undefined;
+  if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
   const width = arrowHeadWidth(stroke.width) / PT_PER_CM;
   for (const side of ['start', 'end']) {
     const name = p[`draw:marker-${side}`];
@@ -143,7 +151,7 @@ export function linePaintOf(
       size === null ||
       Math.abs(size - width) > 0.002
     )
-      return undefined;
+      return refuse(why, 'Pfeilspitze fremd');
   }
   return { outline: 'line', radius: 0, ...(strokeOpacity < 1 && { strokeOpacity }) };
 }

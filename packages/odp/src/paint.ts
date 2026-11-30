@@ -85,6 +85,33 @@ function outlineOf(node: XmlNode): ElementPaint | null {
 
 const OOXML_RECT_PATH = 'M 0 0 L ?f3 0 ?f3 ?f2 0 ?f2 Z N';
 
+/**
+ * Why the browser does not draw an element whole – filled by {@link paintOf},
+ * {@link picturePaintOf} and `linePaintOf` when one is passed (`apps/web/scripts/census.ts`).
+ */
+export type PaintRefusal = { reason?: string };
+
+/** `undefined`, noting why in `why` when asked. */
+export function refuse(why: PaintRefusal | undefined, reason: string): undefined {
+  if (why) why.reason = reason;
+  return undefined;
+}
+
+/** Its shape as the census names it: the tag, a custom shape's type, Fontwork, an own path. */
+export function shapeName(node: XmlNode): string {
+  const tag = tagOf(node) ?? '?';
+  const geometry = firstChild(node, 'draw:enhanced-geometry');
+  if (!geometry) {
+    const kind = tag === 'draw:ellipse' ? attr(node, 'draw:kind') : undefined;
+    return kind ? `${tag} ${kind}` : tag;
+  }
+  if (attr(geometry, 'draw:text-path') === 'true') return 'Fontwork';
+  const type = attr(geometry, 'draw:type') ?? 'ohne Typ';
+  return attr(geometry, 'draw:enhanced-path') !== undefined && !type.startsWith('ooxml-')
+    ? `${type} (eigener Pfad)`
+    : type;
+}
+
 /** Percent as a share (1 when not said). */
 const share = (value: string | undefined) => {
   const percent = value === undefined ? NaN : Number.parseFloat(value);
@@ -104,24 +131,34 @@ export function paintOf(
   look: ElementLook | null,
   frame: { rotation: number } | null,
   tilt: ElementTilt | null,
+  why?: PaintRefusal,
 ): ElementPaint | undefined {
-  if (!live || !look || !frame || tilt) return undefined;
+  if (!live || !look || !frame || tilt)
+    return refuse(
+      why,
+      tilt ? 'gekippt (3D)' : !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen',
+    );
   const paint = outlineOf(node);
-  if (!paint) return undefined;
+  if (!paint) return refuse(why, `Umriss: ${shapeName(node)}`);
   // Mirrored with text: LibreOffice turns the text with it – only an empty one the browser draws.
   const geometry = firstChild(node, 'draw:enhanced-geometry');
   const mirrored =
     !!geometry &&
     (attr(geometry, 'draw:mirror-horizontal') === 'true' ||
       attr(geometry, 'draw:mirror-vertical') === 'true');
-  if (mirrored && holdsText(live)) return undefined;
+  if (mirrored && holdsText(live)) return refuse(why, 'gespiegelt mit Text');
   // A mirrored gradient: not measured against LibreOffice yet.
-  if (mirrored && look.fills.some((layer) => layer.type === 'gradient')) return undefined;
+  if (mirrored && look.fills.some((layer) => layer.type === 'gradient'))
+    return refuse(why, 'gespiegelt mit Verlauf');
   // Only a box grows with its text: the browser's box follows it, an outline drawn apart would not.
-  if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0)) return undefined;
+  if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
+    return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
   const { effects } = look;
-  if (effects.shadow || effects.blur || effects.glow || effects.backdrop) return undefined;
-  if (look.fillAspect !== null) return undefined;
+  if (effects.shadow) return refuse(why, 'Schatten');
+  if (effects.blur) return refuse(why, 'Unschärfe');
+  if (effects.glow) return refuse(why, 'Glühen');
+  if (effects.backdrop) return refuse(why, 'Hintergrund-Unschärfe');
+  if (look.fillAspect !== null) return refuse(why, 'Bildfüllung');
   const props = graphicPropsOf(styles, node);
   // A turned shape's gradient lies over its upright bounds (`TurnedGradient`): a box or polygon
   // only – a turned ellipse or rounded box is cut otherwise.
@@ -129,9 +166,12 @@ export function paintOf(
     !!frame.rotation &&
     (paint.outline === 'ellipse' || (paint.outline === 'rect' && paint.radius > 0));
   const gradient = !turnedRound && plainGradient(styles, props, look);
-  if (look.fills.length > 1 || look.fills.some((layer) => layer.type !== 'solid' && !gradient))
-    return undefined;
-  if (live.stroke?.dash && !sliderDash(styles, props['draw:stroke-dash'])) return undefined;
+  if (look.fills.length > 1) return refuse(why, 'mehrere Füllungen');
+  const odd = look.fills.find((layer) => layer.type !== 'solid' && !gradient);
+  if (odd)
+    return refuse(why, odd.type === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllung ${odd.type}`);
+  if (live.stroke?.dash && !sliderDash(styles, props['draw:stroke-dash']))
+    return refuse(why, 'Strichmuster fremd');
   // Dashes the browser lays as LibreOffice does (`live-parity --compose`): not a star's many short
   // sides, a box's dots or a rounded box's – LibreOffice spaces those per side.
   if (
@@ -139,27 +179,34 @@ export function paintOf(
     ((paint.outline === 'preset' && paint.preset?.type === 'star5') ||
       (paint.outline === 'rect' && (live.stroke.dash === 'dot' || paint.radius > 0)))
   )
-    return undefined;
+    return refuse(why, 'Strichmuster auf Stern, Punkte oder runden Ecken');
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
-  if (!['none', 'solid'].includes(area) && !(area === 'gradient' && gradient)) return undefined;
+  if (!['none', 'solid'].includes(area) && !(area === 'gradient' && gradient))
+    return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
-    return undefined;
-  if (
-    props['loext:fill-use-slide-background'] === 'true' ||
-    (props['draw:shadow'] ?? 'hidden') !== 'hidden' ||
-    (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0 ||
-    (lengthToCm(props['loext:glow-radius']) ?? 0) > 0 ||
-    props['draw:opacity-name'] ||
-    props['draw:marker-start'] ||
-    props['draw:marker-end']
-  )
-    return undefined;
+    return refuse(why, `Linienart ${line}`);
+  const extra =
+    props['loext:fill-use-slide-background'] === 'true'
+      ? 'Folienhintergrund als Füllung'
+      : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
+        ? 'Schatten'
+        : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
+          ? 'weiche Kante'
+          : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
+            ? 'Glühen'
+            : props['draw:opacity-name']
+              ? 'Transparenzverlauf'
+              : props['draw:marker-start'] || props['draw:marker-end']
+                ? 'Linienenden'
+                : null;
+  if (extra) return refuse(why, extra);
   // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
   // would go unseen.
-  if ((props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill) return undefined;
-  if (line !== 'none' && !live.stroke) return undefined;
+  if ((props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
+    return refuse(why, 'Füllung, die live fehlt');
+  if (line !== 'none' && !live.stroke) return refuse(why, 'Linie, die live fehlt');
   const fillOpacity = share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
@@ -171,7 +218,7 @@ export function paintOf(
     paint.radius === 0 &&
     (live.stroke?.dash || fillOpacity < 1 || strokeOpacity < 1 || gradient)
   )
-    return undefined;
+    return refuse(why, 'wachsende Box mit Strichmuster, Transparenz oder Verlauf');
   return {
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,
@@ -241,30 +288,42 @@ export function picturePaintOf(
   node: XmlNode,
   frame: { rotation: number } | null,
   tilt: ElementTilt | null,
+  why?: PaintRefusal,
 ): ElementPaint | undefined {
-  if (!frame || tilt || tagOf(node) !== 'draw:frame') return undefined;
+  if (!frame || tilt || tagOf(node) !== 'draw:frame')
+    return refuse(why, tilt ? 'gekippt (3D)' : 'Bild ohne Rahmen');
   const images = childrenOf(node).filter((child) => tagOf(child) === 'draw:image');
   const src = framePicture(node);
-  if (images.length !== 1 || !src || !RASTER.test(src)) return undefined;
+  if (images.length !== 1 || !src) return refuse(why, 'Bild: mehrere oder eingebettete Fassungen');
+  if (!RASTER.test(src))
+    return refuse(why, `Bildformat ${(/\.(\w+)$/.exec(src)?.[1] ?? 'ohne Endung').toLowerCase()}`);
   // Cut as Slider fits it (`shownCrop` names the part): drawn so; any other cut is LibreOffice's.
-  if (clipOf(styles, node) && !fittedInSlider(node)) return undefined;
+  if (clipOf(styles, node) && !fittedInSlider(node)) return refuse(why, 'fremder Zuschnitt');
   const props = graphicPropsOf(styles, node);
   const plain = (key: string, value: string) => (props[key] ?? value) === value;
-  if (
+  const adjusted =
     !plain('draw:color-mode', 'standard') ||
     !plain('draw:luminance', '0%') ||
     !plain('draw:contrast', '0%') ||
     !plain('draw:gamma', '100%') ||
     !plain('draw:red', '0%') ||
     !plain('draw:green', '0%') ||
-    !plain('draw:blue', '0%') ||
-    share(props['draw:image-opacity']) < 1 ||
-    !plain('draw:stroke', 'none') ||
-    !plain('draw:fill', 'none') ||
-    (props['draw:shadow'] ?? 'hidden') !== 'hidden' ||
-    (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0 ||
-    (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
-  )
-    return undefined;
+    !plain('draw:blue', '0%');
+  const extra = adjusted
+    ? 'Bildanpassung (Farbe, Helligkeit, Kontrast)'
+    : share(props['draw:image-opacity']) < 1
+      ? 'Bild durchsichtig'
+      : !plain('draw:stroke', 'none')
+        ? 'Bild mit Rahmenlinie'
+        : !plain('draw:fill', 'none')
+          ? 'Bild mit Füllung dahinter'
+          : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
+            ? 'Schatten'
+            : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
+              ? 'weiche Kante'
+              : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
+                ? 'Glühen'
+                : null;
+  if (extra) return refuse(why, extra);
   return { outline: 'picture', radius: 0 };
 }
