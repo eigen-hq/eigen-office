@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   keptSideBarPlacesKey,
   keptSideBarPlacesSchema,
@@ -6,7 +6,7 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Button, cn, ContextMenu, IconButton, Toggle, type IconName } from '@/ui';
+import { Button, cn, ContextMenu, IconButton, Toggle, useRowMenu, type IconName } from '@/ui';
 import { useSideBarFolded } from './SideBar';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
@@ -68,8 +68,14 @@ export function SideBarPlaces({
     (value) => keptSideBarPlacesSchema.parse(value),
     NOTHING_KEPT,
   );
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  // Right click, long press, Shift+F10 – as a chat's row in Sender.
+  const menu = useRowMenu();
   const [editing, setEditing] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once.
+  useEffect(() => {
+    if (editing) listRef.current?.querySelector('button')?.focus();
+  }, [editing]);
   // While dragging, the order moves here alone; letting go keeps it.
   const [dragging, setDragging] = useState<{ id: string; order: string[] } | null>(null);
   const ordered = arrange(places, kept);
@@ -121,13 +127,15 @@ export function SideBarPlaces({
           }
         }}
       >
-        <ul aria-label="Orte anpassen" className="flex flex-col gap-0.5">
+        <ul ref={listRef} aria-label="Orte anpassen" className="flex flex-col gap-0.5">
           {arranged.map(({ place, shown }, index) => (
             <li
               key={place.id}
               draggable
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move';
+                // Firefox starts no drag without data; Cloud's drops look for files and nodes only.
+                event.dataTransfer.setData('text/plain', place.label);
                 setDragging({ id: place.id, order: current().map((each) => each.id) });
               }}
               onDragOver={(event) => {
@@ -189,31 +197,32 @@ export function SideBarPlaces({
     );
   }
 
+  const shown = arranged.filter((each) => each.shown);
   return (
     <>
-      <div
-        className={cn('flex flex-col gap-0.5', className)}
-        onContextMenu={
-          folded
-            ? undefined
-            : (event) => {
-                event.preventDefault();
-                setMenuAt({ x: event.clientX, y: event.clientY });
-              }
-        }
-      >
-        {arranged
-          .filter((each) => each.shown)
-          .map((each) => (
-            <Fragment key={each.place.id}>{each.place.row}</Fragment>
-          ))}
+      <div className={cn('flex flex-col gap-0.5', className)} {...(folded ? {} : menu.props)}>
+        {shown.map((each) => (
+          <Fragment key={each.place.id}>{each.place.row}</Fragment>
+        ))}
+        {/* All switched off: something stays to bring them back. */}
+        {shown.length === 0 && !folded && (
+          <Button
+            variant="ghost"
+            size="xs"
+            icon="tune"
+            onClick={() => setEditing(true)}
+            className="self-start"
+          >
+            Orte anpassen
+          </Button>
+        )}
       </div>
-      {menuAt && (
+      {menu.at && (
         <ContextMenu
           label="Orte der Seitenleiste"
           actions={[{ label: 'Anpassen …', icon: 'tune', onSelect: () => setEditing(true) }]}
-          at={menuAt}
-          onClose={() => setMenuAt(null)}
+          at={menu.at}
+          onClose={menu.close}
         />
       )}
     </>

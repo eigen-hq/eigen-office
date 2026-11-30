@@ -134,7 +134,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `docs/plan-eigenes-format.md` (E8).
 - Drizzle applies only migrations whose journal `when` is greater than the last applied one.
   Hand-written entries use future day steps (0130 = 1796040000000, +86400000 each); a generated
-  entry gets the real clock and lands *before* them – tests (fresh DB) pass, existing databases
+  entry gets the real clock and lands _before_ them – tests (fresh DB) pass, existing databases
   silently skip it (0132/0133 did). After `drizzle-kit generate`, set `when` = previous + 86400000.
   0126/0160/0171/0172 slipped so too; `0173_repair_skipped` adds what they missed where it is
   missing (a DO block / IF NOT EXISTS). Check: `python3` over the journal, each `when` > the last.
@@ -201,7 +201,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 - AI pictures never show comment marks → stickers are described by area (`markText`).
 - Black Forest Labs (`generateImage`): `get_result` answers `Pending`, `Reasoning`, `Generating`
   before `Ready` (FLUX 3; enum in `api.bfl.ai/openapi.json`) – only `Error`, `Task not found`, `No
-  Card Generated` and the two moderated ones end a task. Our own 502s show to the person as „X ist
+Card Generated` and the two moderated ones end a task. Our own 502s show to the person as „X ist
   gerade überlastet“ (`failureMessage`), so the real cause is hidden: probe the poll and the
   `delivery.*.bfl.ai` fetch yourself (both free; the POST costs). Polls are pinned to the IP.
 
@@ -494,13 +494,27 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   at 1280 px, tracked once, kept by the browser as a 640 px data URL like an upload. Its credit
   (`slider.backdrop.credit`) shows in the settings row only – the blurred picture carries none.
 
+## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
+
+- `users.phone` / `users.birthday` (migration 0203, `YYYY-MM-DD`): the person's own, set in Konto ›
+  Profil (`PATCH /me`, empty or `null` clears), in the export's `konto.json`. A direct chat's
+  third tab „Profil“ (`?ansicht=profil`, `ChatTitle`) reads `GET /workspaces/:id/people/:userId`:
+  joined date, the person's areas the caller sees (not the root), mail, phone, birthday. Guests
+  (`reviewer`, `viewer`) get the masked address and no phone/birthday, as `listMembers` masks.
+  The birthday shows without its year.
+- Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click /
+  long press › „Anpassen“ switches each on or off and reorders them, kept per account under
+  `side-bar-places:sender|cloud` (`/me/kept`). A new place gets an `id` that never changes;
+  `shown: false` offers it off (Sender's „Kontakte“, `/nachrichten/kontakte`). Cloud's „Geteilt“
+  and pins are not part of it.
+
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 
 - `users.picture` (migration 0186) is a blob key, new per picture (`users/<id>/pictures/<uuid>.jpg`);
   the server redraws every upload as a 512 px square JPEG (no EXIF, nothing foreign kept). Served
   as signed `/files/…` links; account deletion drops `users/<id>/`, the export has `profilbild.jpg`.
 - Comments keep their author as a snapshot, so the picture is never in `Author`: `GET
-  /people/pictures` (who shares a workspace with one, and oneself) fills a module store
+/people/pictures` (who shares a workspace with one, and oneself) fills a module store
   (`lib/people-pictures.ts`, by `PeoplePicturesSync` at the router root, hourly – links run out
   after 6–12 h); `Avatar` and `LiveCursor` look the author's id up there (type `owner` only). No
   router hook or query in `Avatar`: it stands inside `CallProvider`.
@@ -771,7 +785,7 @@ one setting for all.
   have several grips (a presentation's list row: its picture and its title).
 - A new list of things on a Cloud page gets picking (box, ⌘/Shift-click, ⌘A, Esc, ⌫, the bar, a
   right click on the picked) from the list itself, the page untouched: `usePagePicks({ ids, label,
-  actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
+actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
   `data-grip` on a row's name (a button that opens the item: `data-item-opens`). One list per page;
   a page picking files (`nodes`) keeps its files. A page that is no `CloudPage` (Sender's
   Entwürfe, Post) gets the same from `usePicksPage()` – its box, keys, bar and menu; without
@@ -1226,7 +1240,7 @@ one setting for all.
   no „Bereiche“ row any more: the workspace's row (its mark, `AreaMark`; „+“ = „Neuer Bereich“;
   it does not fold – workspaces are switched in the header) with the areas standing in under
   it. The page „Bereiche“ (its top tile is this area) is this area's third tab, where the others
-  have „Agenten“: „<Workspace>  Chat  Bereiche“ (`AreaViews`; the user, 2026-11-19). Every
+  have „Agenten“: „<Workspace> Chat Bereiche“ (`AreaViews`; the user, 2026-11-19). Every
   area's crumbs start at the workspace, never at „Bereiche“ (`areaTrail` in `lib/areas.ts`); the
   workspace's own tabs carry its name alone. Every Cloud page has a path, and it starts at the
   side bar's row that is lit: the places of their own (Zuletzt, Dateien, Agenten, Aufgaben,
@@ -1549,7 +1563,7 @@ notes as many as one likes. Kept per browser in localStorage (`slider.cloud.home
 <workspace>`, `createStoredStore`, crossTab) – on purpose, not on the account (user 2026-11-25:
 phone and desktop each have their own). Placed freely (user 2026-11-26: „frei platzieren auf dem
 feld also auch reihen boxen frei lassen“ – replaces the ordered grid of 11-25): `arrange` gives
-each its spot – placed ones top down at their row, or the first free place *below* it when
+each its spot – placed ones top down at their row, or the first free place _below_ it when
 something is in the way (never above, so empty rows and cells stay), the one being moved/stretched
 first (`first`: what is in its way yields – unless it reaches less than a row into one above,
 then it goes snug below that: a pinned stack of auto heights has each row start inside the one
@@ -1849,7 +1863,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - e2e: the first run after adding editor modules failed with 504 „Outdated Optimize Dep“ (Vite
   found them late) – the rerun passed. In headless Chrome on macOS `End` does not move the caret
   in a contenteditable; `Meta+ArrowRight` does.
-- Diagrams: a ```` ```mermaid ```` block whose first line (after `%%` and front matter) is
+- Diagrams: a ` ```mermaid ` block whose first line (after `%%` and front matter) is
   `flowchart`/`graph` is drawn by our own code (`lib/diagram/{parse,layout,edit}.ts` +
   `DiagramView.tsx`, dagre for the layout, SVG in our tokens) – no Mermaid library: it injects
   `<style>` and inline styles, which the CSP `style-src 'self'` refuses. Every other Mermaid
@@ -1881,7 +1895,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `showLine`). Speech checked with
   Chromium's `--use-file-for-fake-audio-capture=<wav>` (a `say -o` file at 48 kHz).
 - Drawing by hand („/Zeichnung“, `lib/ink.ts`, `components/InkBlock.tsx`): a fenced block
-  ```` ```ink <height> ```` kept byte-exact as a `rawBlock` (`raw: 'ink'`) like a table – a
+  ` ```ink <height> ` kept byte-exact as a `rawBlock` (`raw: 'ink'`) like a table – a
   stroke drawn is one line more before the fence, a stroke wiped one line less, so the file gets
   only those. Lines (1000-wide frame): `draw <pen|marker> <text|accent> <width> x y force …` (force
   1–100, 0 = mouse, no pressure), `more x y force …` goes on past the 18 000-char line cap,
@@ -1911,9 +1925,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   („Ansehen“/„Schreiben“, as Reader's „Auswählen (V)“/„Text (T)“), ⌘Z/⇧⌘Z (typable only; the
   buttons disabled in „Ansehen“) and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
   (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
-  „/Zeichnung“ box (```` ```ink <h> ````, `InkBlock`) keeps its room: near its foot it grows by
+  „/Zeichnung“ box (` ```ink <h> `, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.
-- Ink over the text (```` ```ink 0 ````, `components/InkOver.tsx`) – what the pen/mouse draws
+- Ink over the text (` ```ink 0 `, `components/InkOver.tsx`) – what the pen/mouse draws
   anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
   that block's top (measured from the DOM, `originOf`), it may reach above/below/into the
   margins. The fence's element is `div.page-block.page-ink-over` (height 0, margin 0 – margins
@@ -2090,7 +2104,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   quote): the message stays its Markdown `text` – no `rich` column, agents/search/drafts/quotes
   unchanged. Grammar `features/sender/lib/markup.ts` (lines: `- `/`1. ` lists, `# `/`## `
   headings, `> ` quote, ``` blocks; inline `Code`, [Text](https://…), **fett**, ~~durch~~,
-  `<u>unter</u>` (Markdown has no underline), _kursiv_/*kursiv*) is read by `MessageText` and by
+  `<u>unter</u>` (Markdown has no underline), _kursiv_/_kursiv_) is read by `MessageText` and by
   `rich-markup.ts` (`$setMarkup`/`$getMarkup`, a paragraph per line, code-block lines kept raw).
   No escaping: typed `**x**` stays Markdown (and turns bold at once by `MarkdownShortcutPlugin`).
   `Composer` `rich` (default; off in `MailThreadView`): keys it takes go in `onKeyDownCapture`
@@ -2107,13 +2121,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   AI's side panel (`AsidePart` → `AgentChat`); its handle queues a `focus()` asked before the chunk
   is there (`focusOnOpen` on first load). „Formatieren“ (Aa, `textFormat`) in the Composer's row:
   `RichField` `barOpen` puts `RichFormatToolbar bare` (no glass pill, wraps) in the field. e2e: the field is `getByRole('combobox', { name:
-  'Nachricht' })` – `textbox` where there is no @ list (agents, „Nachricht ändern“) –, no
+'Nachricht' })` – `textbox` where there is no @ list (agents, „Nachricht ändern“) –, no
   `placeholder` attribute (`aria-placeholder`), `toHaveText` not `toHaveValue`; ⌘B/⌘I right
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
   not on one's own, deleted messages or call entries; area viewers can't) via `PUT
-  /sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the
+/sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the
   original goes, same channel only) – `fullDtos` adds `reactions` + `replyTo` quote to every DTO.
   Search: texts are encrypted, so `searchMessages` decrypts the newest 5000 the caller sees
   (`visibleChannels`, shared with `senderHome`) in batches and filters in JS (≤ 30 hits);
@@ -2435,7 +2449,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `GET /mail/threads/:t/messages/:m/html[?bilder=1]` with its own CSP (`MAIL_HTML_CSP`: no
   script, img only self/data, inline style) and shown by `src` (not `srcdoc` – it would inherit
   the app's `style-src 'self'`) in `<iframe sandbox="allow-same-origin allow-popups
-  allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the parent can fit
+allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the parent can fit
   its height, zoom a too-wide mail to fit (phone) and forward keydown (dispatched on the iframe,
   so app shortcuts see it). White sheet in both themes; the mail's body colour reaches its
   edges; no `roll-away-list` fade over it. Pictures from outside: left out (count in
@@ -2503,8 +2517,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   ones a `SegmentedControl` md in a `GlassPanel` (Cloud's filter look), own ones behind „Weitere“
   (an md chip); Tab with nothing focused steps folders (`tabStep`). `mail` is a layout route with
   `:threadId` as its child: from 1280px the opened mail stands beside the same list, narrower, a
-  `BarHandle` (`before`) between them (`slider.mail.listWidth`, 280 … container − 480, double-click
-  396) (`MailInbox` has one row; the open one `surface-2`, `aria-current`); `Outlet` context
+  `BarHandle` (`before`) between them (`slider.mail.listWidth`, 280 … container − 480, double-click 396) (`MailInbox` has one row; the open one `surface-2`, `aria-current`); `Outlet` context
   `MailOutlet` (`useMailSplit`, `useMailPane`): „Vergrößern“ hides the list (remembered in
   `slider.mail.expanded`), ✕ and Esc close (`MailThreadView`, also where it is the page). ↑/↓ and
   j/k step and open; below 1280px the thread takes the page. In the pane the composer does not take
@@ -2601,7 +2614,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   again); the page reads the end at `GET /mail/oauth/:id` after `?anmeldung=<id>`. PKCE + client
   secret; Microsoft authority = the configured tenant (`common`: work and personal accounts),
   scopes `openid email offline_access https://outlook.office.com/IMAP.AccessAsUser.All
-  https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
+https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
   `smtp-mail.outlook.com:587` STARTTLS for the personal tenant (`tid` 9188040d-…), else
   `smtp.office365.com:587`. Google: `openid email https://mail.google.com/`, `access_type=offline`,
   `prompt=consent select_account` (else no refresh token on a second sign-in), `imap.gmail.com:993`,
@@ -2757,7 +2770,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   keeps a list that stood at its end there while previews and cards load (`ResizeObserver`).
   Checked in a scratch e2e with real LibreOffice (PDF, DOCX, PPTX; dark, light, phone).
 - Link cards (`services/link-previews.ts`): not this instance's own host. `GET
-  /workspaces/:ws/link-preview?url=` (204 = none), `/link-preview/image` and `/link-preview/icon`:
+/workspaces/:ws/link-preview?url=` (204 = none), `/link-preview/image` and `/link-preview/icon`:
   the server reads the page's head through `safeFetch` (≤ 512 KB, HTML only, 200 lookups/h per
   person), `og:`/`twitter:` tags, else `<title>`; the picture redrawn as JPEG ≤ 640 px (no SVG);
   the icon the largest of two its head names, else `/favicon.ico`, drawn as a 64 px PNG
@@ -2770,17 +2783,17 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   In the privacy template (Sender).
 - One rule for web addresses in written text, everywhere (`lib/links`, 2026-11-27): a written
   `https?://` address in a sentence is its chip (`LinkChip`: icon + page title, else short address
-  + link icon), alone on its line its card (`LinkCard`, the chip when there is no card),
-  `<https://…>` always the chip, `[Wörter](url)` its words, bare `example.de`/mail/phone a plain
-  link. Derived from how it is written – nothing stored per link. Used in Sender messages
-  (`LinkedText chips`), comments (`CommentBody`), the AI chat (`rich-text.tsx`), PDF comments, pages, a to-do's description and an event's notes (`WebTextarea`: the
-  shown text while not typing, a click beside a link makes it the field again). Asked only once
-  on screen (`useSeen`), under the workspace of `LinkScope` (app root – `lib/` can't read
-  features). Not for mail – received (a fetch could open one-time/unsubscribe links) or written
-  (the user's call 2026-11-27) – nor in an event of a mail calendar (`calendar.mailAccountId`: its
-  notes are an organizer's invitation – RSVP, one-time links; `EventPanel` `previews`), nor in
-  Writer (own engine). Sender showed a card under every
-  message with an address before; now the rule above.
+  - link icon), alone on its line its card (`LinkCard`, the chip when there is no card),
+    `<https://…>` always the chip, `[Wörter](url)` its words, bare `example.de`/mail/phone a plain
+    link. Derived from how it is written – nothing stored per link. Used in Sender messages
+    (`LinkedText chips`), comments (`CommentBody`), the AI chat (`rich-text.tsx`), PDF comments, pages, a to-do's description and an event's notes (`WebTextarea`: the
+    shown text while not typing, a click beside a link makes it the field again). Asked only once
+    on screen (`useSeen`), under the workspace of `LinkScope` (app root – `lib/` can't read
+    features). Not for mail – received (a fetch could open one-time/unsubscribe links) or written
+    (the user's call 2026-11-27) – nor in an event of a mail calendar (`calendar.mailAccountId`: its
+    notes are an organizer's invitation – RSVP, one-time links; `EventPanel` `previews`), nor in
+    Writer (own engine). Sender showed a card under every
+    message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
   `WEB_CHIP_TRANSFORMER`/`WEB_CARD_TRANSFORMER`. `WEB_URL` lives in `nodes.tsx` (transformers import
   nodes, not back): GFM's reading – no sentence punctuation at the end, a `)` only closing a `(` in
@@ -2837,7 +2850,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   private one are made lazily on the first list (partial unique indexes keep it to one each);
   sub-calendars carry their parent's area/owner, depth ≤ 3. All-day events are stored as UTC
   midnights (end exclusive), sent as `YYYY-MM-DD`. The page (`?ansicht=tag|woche|monat|jahr|
-  agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events + due to-dos into
+agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events + due to-dos into
   entries, `CalendarViews.tsx` draws them, `CalendarList` hides calendars/„Aufgaben“ per browser
   (`slider.calendar.hidden:<ws>`); under the head, on the right, „KI zum Kalender“ as „KI zur
   Mail“ (`CalendarAside`, the shared `AsidePart`/`AsideAgent` in `cloud/components/AsidePart.tsx`):
@@ -2848,7 +2861,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   lg it lies over the days, not remembered. An event opens in the side panel (`?termin=<id>`, `neu` with
   `neu-tag`/`neu-um`, `tag` with `am`: a day's entries) – one panel with `?aufgabe=`/`?datei=`.
   Month and time grid as Apple's: a click shows the day beside, a double click makes a new event
-  where the *first* click was (`useDayClicks`) – the panel coming in shifts the days (`mr-14`)
+  where the _first_ click was (`useDayClicks`) – the panel coming in shifts the days (`mr-14`)
   under the second click. Mail accounts' calendars:
   `services/calendar/remote.ts` (CalDAV through `fetchHop`, Google, Graph). Their list
   is kept as calendars of kind `mail` (`calendar/mail-calendars.ts`, `remote_id` sealed: a CalDAV
@@ -3095,44 +3108,44 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the others hear it). Not covered: pages handed to another desktop app, a close while the
   takeover is still joining, turning the split off. Not yet checked in the desktop app.
 - The agent knows where one is (the user's call 2026-11-25: „in welchem Ordner, welche Dateien
-  ausgewählt, welche Folie offen, welchen Kommentar geschrieben“ – no screenshot): pages set lines
-  in `lib/call-here.ts` (`useCallHere(key, lines)`, parts sorted by key – `cloud`, `slider`,
+    ausgewählt, welche Folie offen, welchen Kommentar geschrieben“ – no screenshot): pages set lines
+    in `lib/call-here.ts` (`useCallHere(key, lines)`, parts sorted by key – `cloud`, `slider`,
   `slider:composer`), and `call-client` sends `callHere()` with each turn – `here` in the
   `/transcript` body and in the `/heard` WAV form. Slider (`voice/SliderHere.tsx`): presentation,
-  slide n of m with its text, the picked element, what is marked – a comment draft's mark, else
+    slide n of m with its text, the picked element, what is marked – a comment draft's mark, else
   `lastDrawing` (pen/arrow/marker still picked), else one's latest bare drawing since the page
-  opened (named with its slide when that is not the one in front): an arrow's tip via
+    opened (named with its slide when that is not the one in front): an arrow's tip via
   `hitTestShapes` or the shape within 8 % of it (never what its length crosses), else shapes a
-  box/circle/drawing covers ≥ 50 %, else the one under its centre – and the open thread (whose, what it marks, never its words);
+    box/circle/drawing covers ≥ 50 %, else the one under its centre – and the open thread (whose, what it marks, never its words);
   `Composer` adds the text being written. Cloud (`CloudPage`): path, items,
-  picked ones. Writer (`voice/WriterHere.tsx`): the document, the heading above the caret, the
-  words picked. Reader (`viewer/Viewer.tsx`): the PDF, page n of m, the words picked, what a
-  comment draft marks. Sender (`ChannelPage`, `Conversation`): the conversation with its id and
-  one's own draft (`useDraftText`). What goes is where one is and one's own – never others'
-  messages or a document's body: the lines reach orders, and an agent sent off may be shared;
-  it reads the thing itself by its id with one's rights. Ids go as Cloud agent links (`hereLink` → `[[presentation:ID|Name]]`). Server
-  (`calls.ts`, `hereLines`): only into the asked turn – the voice's system prompt („Was X gerade
-  vor sich hat …“), the message of a Cloud agent answering without the quick voice, and
+    picked ones. Writer (`voice/WriterHere.tsx`): the document, the heading above the caret, the
+    words picked. Reader (`viewer/Viewer.tsx`): the PDF, page n of m, the words picked, what a
+    comment draft marks. Sender (`ChannelPage`, `Conversation`): the conversation with its id and
+    one's own draft (`useDraftText`). What goes is where one is and one's own – never others'
+    messages or a document's body: the lines reach orders, and an agent sent off may be shared;
+    it reads the thing itself by its id with one's rights. Ids go as Cloud agent links (`hereLink` → `[[presentation:ID|Name]]`). Server
+    (`calls.ts`, `hereLines`): only into the asked turn – the voice's system prompt („Was X gerade
+    vor sich hat …“), the message of a Cloud agent answering without the quick voice, and
   `orderHere` → the text of an order sent off, only when who asked sends it. Never into
   `call.lines`/`record` (the notes everyone reads), never into an overheard turn, and not when
-  someone asks the notes agent through its maker (`through`: that is the maker's chat). Two
-  windows (installed: the call went on in Slider's, one works in Cloud's): the window last focused
-  posts its lines on the `BroadcastChannel` `slider-call-here`, an unfocused one sends those;
+    someone asks the notes agent through its maker (`through`: that is the maker's chat). Two
+    windows (installed: the call went on in Slider's, one works in Cloud's): the window last focused
+    posts its lines on the `BroadcastChannel` `slider-call-here`, an unfocused one sends those;
   `pagehide` takes them back. Playwright emulates focus in every page – the scratch check
-  dispatched `focus`/`blur`. Not checked in the desktop app's views. The pointer in Slider: the shape it is on
-  (`usePointedShape` – `locateCursor` + `hitTestShapes`, state only when the shape changes, kept
-  when the pointer leaves the slides to speak, let go over a slide's empty room and when another
-  slide comes in front) → „Mit dem Zeiger gezeigt“; the voice's prompt ranks it after what is marked
-  or picked. Slide numbers: the viewer leaves hidden slides out (`withoutHiddenSlides`), the server
-  and the agents' tools count them – the line then adds „(in der Datei Folie k)“ (`fileIndex`) and
+    dispatched `focus`/`blur`. Not checked in the desktop app's views. The pointer in Slider: the shape it is on
+    (`usePointedShape` – `locateCursor` + `hitTestShapes`, state only when the shape changes, kept
+    when the pointer leaves the slides to speak, let go over a slide's empty room and when another
+    slide comes in front) → „Mit dem Zeiger gezeigt“; the voice's prompt ranks it after what is marked
+    or picked. Slide numbers: the viewer leaves hidden slides out (`withoutHiddenSlides`), the server
+    and the agents' tools count them – the line then adds „(in der Datei Folie k)“ (`fileIndex`) and
   `slideInFront` takes that one. Pictures: the quick voice (`mistral-small-latest` reads images) gets the slide in
-  front as it looks – `slidePicture` (`call-voice.ts`) finds it by the Slider line („[[presentation:
-  ID|…]], Folie n von“), reads it with the asker's rights through the agents' `view_slide`
-  (`runMcpTool`), makes it 768 px JPEG and puts it beside the turn's words; only the asker's own
-  page, waited for at most 700 ms (meanwhile `voiceAbout`; not timed against a real deck), else
-  without. A model that refuses it (an error before any word): the turn is asked once more without
-  it – the voice never goes mute over a picture. It is the saved render: pen marks and unsaved
-  edits are not in it. Never into the voice's history. Agents sent off look themselves (`view_slide` by the link). No client screenshot.
+    front as it looks – `slidePicture` (`call-voice.ts`) finds it by the Slider line („[[presentation:
+    ID|…]], Folie n von“), reads it with the asker's rights through the agents' `view_slide`
+    (`runMcpTool`), makes it 768 px JPEG and puts it beside the turn's words; only the asker's own
+    page, waited for at most 700 ms (meanwhile `voiceAbout`; not timed against a real deck), else
+    without. A model that refuses it (an error before any word): the turn is asked once more without
+    it – the voice never goes mute over a picture. It is the saved render: pen marks and unsaved
+    edits are not in it. Never into the voice's history. Agents sent off look themselves (`view_slide` by the link). No client screenshot.
 - The AI's side panel stands beside the page in Cloud and in Sender (`mr-[400px]` while
   `[data-cloud-panel]` is there and no `[data-page-aside]`, in `CloudLayout` and `SenderLayout`) –
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its
@@ -3243,12 +3256,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Looking at it through LiveKit: `brew install livekit livekit-cli`, `livekit-server --dev`
   (ws://localhost:7880, devkey/secret) and the scratch API with `LIVEKIT_URL=ws://localhost:7880`
   (the webhook needs a config file with `webhook: {api_key: devkey, urls: [http://localhost:<api
-  port>/api/calls/livekit]}` and `--config`). Rooms: `lk room list` / `lk room participants list
-  <call id>` (`--url ws://localhost:7880 --api-key devkey --api-secret secret`). Many people
+port>/api/calls/livekit]}` and `--config`). Rooms: `lk room list` / `lk room participants list
+<call id>` (`--url ws://localhost:7880 --api-key devkey --api-secret secret`). Many people
   without many Chromes: join each extra person through the API (open its `live` stream, `POST
-  /calls/:id/join` – more users via the email code flow against a small SMTP sink, `SMTP_URL` /
+/calls/:id/join` – more users via the email code flow against a small SMTP sink, `SMTP_URL` /
   `MAIL_FROM` on the scratch API), then `lk room join --identity <its peerId> --publish-demo <call
-  id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 10 `lk`
+id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 10 `lk`
   publishers, all 12 videos played in the large grid for 30 s+, a foreign identity was sent out by
   the webhook, hanging up closed the room. Without `LIVEKIT_URL` the same check runs the mesh.
 - Agents in calls (the user's call 2026-11-19): every tab writes down only its own person –
@@ -3292,7 +3305,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Looking up in a call (2026-11-25; the user: a call agent „hat komplett gelogen“ – the quick voice
   has no tools, 400 tokens, and the warm prompt made it invent): the voice gets `nachschauen`
   {frage} on turns to it (never overheard) and is told never to guess. A look-up says „Ich schau
-  nach.“ (`LOOK_ACK` when it wrote nothing) and `CallHub.lookUp` runs *not awaited* (the call and
+  nach.“ (`LOOK_ACK` when it wrote nothing) and `CallHub.lookUp` runs _not awaited_ (the call and
   the voice go on): the call's Cloud agent where who asked may write to it, else their own
   (`ownCloudAgent` – never one made for it), with a briefing as `prompt` (use tools now, no
   `SOFORT`/`AUFTRAG`, three spoken sentences, say when nothing is found) and the question as the
@@ -3435,7 +3448,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Correcting a waiting order (the user's call 2026-11-20: „Ja, und nenn ihn Test 2 Bereich“ gave a
   second, identical order): a correction is the same order, changed (`propose`: same id, new
   title + text). The model names it – tool field `ersetzt` / line `AUFTRAG: … | … | ersetzt:
-  <alter Titel>` – and the voice prompt lists the waiting orders' text; the server also takes a proposal
+<alter Titel>` – and the voice prompt lists the waiting orders' text; the server also takes a proposal
   under a waiting order's title (Mistral Small re-proposes the waiting one beside a new one) and,
   with one waiting, any `ersetzt`. A yes/no with a change („Ja, nenn es …“, „Nein, lieber …“;
   `orderReply`'s change words) is not a yes: it goes to the agent, which amends it.
@@ -3874,7 +3887,7 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
 - The iPad app „Eigen Office“ (`dev.bertro.office`): a SwiftUI shell around one `WKWebView` on the
   server's own pages, as the thin desktop apps (Cloud, Sender) – no bundled web app, no offline.
   `cd mobile/ios && xcodegen generate` makes `Office.xcodeproj` (not in git; `brew install
-  xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Team under Signing,
+xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Team under Signing,
   run – a free Apple ID's build lasts 7 days.
 - Signing in as the desktop apps (`Session.swift`): `/desktop-anmelden?app=tablet` in
   `ASWebAuthenticationSession` (Safari's sign-ins, never the web view – Google refuses those), the
@@ -3921,7 +3934,7 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   Vision reads pictures, not strokes; real Pencil writing is only tried on an iPad, and if it reads
   as poorly, ML Kit (strokes) is the reader to try.
 - Trying it in the simulator (`Probe.swift`, DEBUG only, `SIMCTL_CHILD_…` env on `simctl
-  launch`; build with `CODE_SIGN_IDENTITY=-` – unsigned, the keychain keeps nothing):
+launch`; build with `CODE_SIGN_IDENTITY=-` – unsigned, the keychain keeps nothing):
   `OFFICE_SIGN_IN_TO=<server>` starts signing in, `OFFICE_NO_BROWSER` prints
   `OFFICE_SIGN_IN <url>` instead of the sheet – post its `challenge` to `/api/auth/desktop/code`
   (a dev-login scratch server answers without a cookie) and write
@@ -3988,16 +4001,16 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   WebView scrolled and sent `pointercancel` ~10 px into a stroke begun outside a drawing (seen
   then: the new drawing took no further strokes until a reload – not chased, gone with the fix).
   Tried with `adb shell input stylus swipe x1 y1 x2 y2 ms` and the WebView's DevTools (`adb forward
-  tcp:29222 localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverCDP`); a real
+tcp:29222 localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverCDP`); a real
   stylus (palm, pressure) not. Chrome 145 on Android has no Handwriting Recognition API, so without the app Android
   reads nothing.
 - Trying it on the emulator (arm64 image with Google Play services – ML Kit needs them; `Probe.kt`,
   DEBUG only, intent extras of `adb shell am start -n dev.bertro.office/.MainActivity --es …`,
   answers in `adb logcat -s OFFICE`): `signInTo <server>`, `noBrowser 1` (prints `OFFICE_SIGN_IN
-  <url>`; post its `challenge` to `/api/auth/desktop/code` on a dev-login scratch server, then
+<url>`; post its `challenge` to `/api/auth/desktop/code` on a dev-login scratch server, then
   `adb shell am start -a android.intent.action.VIEW -d 'slider-tablet://auth?code=…&state=…'`),
   `open <path>`, `inkProbe <file>` / `js <file>` (a file in the app's `files/`: `adb shell "cat
-  /data/local/tmp/x | run-as dev.bertro.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
+/data/local/tmp/x | run-as dev.bertro.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
   start page load – guard it to run once), `signOutProbe 1`, `changeServer 1` (start screen's
   „Server ändern“ open). An emulator with a release build installed (or its data kept) refuses the
   debug APK (signature, version code): `adb shell pm uninstall dev.bertro.office` first. A scratch web server on the Mac is

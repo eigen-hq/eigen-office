@@ -118,5 +118,6 @@ export { useFullscreen } from './hooks/useFullscreen';
 export { useIsNarrow, useMediaQuery } from './hooks/useMediaQuery';
 export { usePointerSpot } from './hooks/usePointerSpot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
+export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
 export { TOP_LAYER_CLASS, useTopLayer } from './hooks/useTopLayer';
 export { useToast, type ShowToast, type ToastMessage, type ToastTone } from './hooks/useToast';
