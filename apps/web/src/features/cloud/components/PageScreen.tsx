@@ -12,11 +12,13 @@ import { isHomePage, pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
+import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
- * right), the page under them in one column. It opens with „Ansehen“ in hand – to be read; the
+ * right), the page under them in one column – its outline at its right where the room is wide
+ * enough (`PageOutline`). It opens with „Ansehen“ in hand – to be read; the
  * tool „Schreiben“ (or a drawing tool) makes the title and the page typable where they stand, Esc
  * or „Ansehen“ ends it – the page is the same picture either way, what changed is saved as it is
  * typed. A page just made opens with „Schreiben“ in hand. Who may only read gets no tools. Its ⋯
@@ -185,17 +187,21 @@ export function PageScreen({
       {() =>
         opened.data || pageId === null ? (
           <PageHostProvider value={host}>
-            {/* Up by the sheet's own room above its first line (`page.css`). */}
-            <div ref={setBody} className="-mt-5 w-full">
-              <PageEditor
-                opened={opened.data ?? null}
-                label={docTitle}
-                tools={tools}
-                fresh={fresh}
-                onTyped={onTyped}
-                onSync={setSync}
-                onWriting={setWriting}
-              />
+            {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
+                room right of the sheet, outside the page's text (not searched with it). */}
+            <div className="relative -mt-5 w-full">
+              <div ref={setBody} className="w-full">
+                <PageEditor
+                  opened={opened.data ?? null}
+                  label={docTitle}
+                  tools={tools}
+                  fresh={fresh}
+                  onTyped={onTyped}
+                  onSync={setSync}
+                  onWriting={setWriting}
+                />
+              </div>
+              <PageOutline root={body} />
             </div>
           </PageHostProvider>
         ) : status === 404 ? (
