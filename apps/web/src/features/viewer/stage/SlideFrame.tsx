@@ -151,15 +151,16 @@ export const SlideFrame = memo(function SlideFrame({
   const layoutGrid = useLayoutGrid(slide.id).grid;
   // 'cached': the browser had the image already (scrolled back, remounted) – shown at once, no fade.
   const [loaded, setLoaded] = useState<false | 'fade' | 'cached'>(false);
-  // The slide looked at shows its picture first – the others compose after it.
+  // The slide looked at shows its picture first – then every slide composes, also one mounted
+  // later (a new version after a step: composed at once, never a frame without it).
   const firstShown = useFirstPictureShown(deck.id);
   useEffect(() => {
-    if (!loaded) return;
-    if (isActive) return markFirstPictureShown(deck.id);
-    // None looked at that loads (a jump, one gone): not held back for long.
+    if (firstShown) return;
+    if (isActive && loaded) return markFirstPictureShown(deck.id);
+    // None looked at that loads (a jump, one gone, a picture not drawn yet): not held back long.
     const timer = window.setTimeout(() => markFirstPictureShown(deck.id), FIRST_PICTURE_WAIT_MS);
     return () => window.clearTimeout(timer);
-  }, [deck.id, isActive, loaded]);
+  }, [deck.id, firstShown, isActive, loaded]);
   const label = slideLabel(index);
   const small = w < THUMB_MAX_W;
   // Without the editor's layers: a thumbnail, or a copy to review.
@@ -496,7 +497,7 @@ export const SlideFrame = memo(function SlideFrame({
                 rounded={view && !zoomedOut ? '' : 'rounded-panel'}
                 // Zoomed out, what lies off the slide is drawn too.
                 open={zoomedOut}
-                after={!!loaded && (isActive || firstShown)}
+                after={firstShown}
               />
             )}
             {!lean && !stage && (
