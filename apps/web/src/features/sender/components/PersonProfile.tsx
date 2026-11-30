@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import { usePerson } from '@/lib/api';
+import { generatedAvatar } from '@/lib/generated-avatar';
+import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { Badge, Icon, TextLink, type IconName } from '@/ui';
 import { useSender } from '../hooks/useSender';
-import { PersonFace } from './PersonFace';
 
 /** „12. März 2024“ – a whole day, as the server stored it (UTC, so no day slips). */
 const longDay = new Intl.DateTimeFormat('de-DE', {
@@ -57,106 +58,118 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex w-full max-w-2xl flex-col gap-8 py-4">
-        <div className="flex items-center gap-4">
-          <PersonFace
-            person={{ ...person, name: profile.name }}
-            size={64}
-            workspaceId={ui.workspace.id}
-          />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate text-xl font-semibold tracking-tight text-fg">{profile.name}</p>
-            <p className="flex flex-wrap items-center gap-2 text-body text-fg-muted">
-              <Badge>{ROLE_LABELS[profile.role]}</Badge>
-              <span>
-                Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
-              </span>
-            </p>
-          </div>
+      <div className="flex w-full gap-10 py-4 max-md:flex-col-reverse max-md:gap-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-8">
+          <ProfilePart title="Bereiche">
+            {profile.areas.length === 0 ? (
+              <p className="text-body text-fg-muted">
+                {own ? 'Du bist' : `${profile.name} ist`} in keinem Bereich
+                {own ? '' : ', den du siehst'}.
+              </p>
+            ) : (
+              <ul aria-label="Bereiche" className="-mx-2 flex flex-col">
+                {profile.areas.map((area) => {
+                  const channel = channelOf(area.id);
+                  const inner = (
+                    <>
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2">
+                        <AreaDot color={area.color} size="md" />
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-body font-medium text-fg">{area.name}</span>
+                        {area.title && (
+                          <span className="truncate text-xs text-fg-muted">{area.title}</span>
+                        )}
+                      </span>
+                    </>
+                  );
+                  const row = 'flex items-center gap-3 rounded-control-sm px-2 py-2';
+                  return (
+                    <li key={area.id}>
+                      {channel ? (
+                        <Link
+                          to={ui.pathOf(channel)}
+                          className={`${row} hover:bg-surface-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
+                        >
+                          {inner}
+                        </Link>
+                      ) : (
+                        <span className={row}>{inner}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </ProfilePart>
+
+          <ProfilePart title="Kontakt">
+            <dl className="flex flex-col divide-y divide-hairline">
+              <ContactRow icon="mail" label="E-Mail">
+                {profile.email.includes('…') ? (
+                  <span className="text-fg">{profile.email}</span>
+                ) : (
+                  <TextLink variant="inline" href={`mailto:${profile.email}`}>
+                    {profile.email}
+                  </TextLink>
+                )}
+              </ContactRow>
+              {profile.phone && (
+                <ContactRow icon="call" label="Telefon">
+                  <TextLink variant="inline" href={telHref(profile.phone)}>
+                    {profile.phone}
+                  </TextLink>
+                </ContactRow>
+              )}
+              {birthday && (
+                <ContactRow icon="calendar" label="Geburtstag">
+                  <span className="text-fg">
+                    {birthDay.format(new Date(birthday))}
+                    {birthdayToday && <span className="text-fg-muted"> | heute</span>}
+                  </span>
+                </ContactRow>
+              )}
+            </dl>
+            {own && (!profile.phone || !profile.birthday) && (
+              <p className="mt-3 text-xs text-fg-muted">
+                Telefon und Geburtstag trägst du unter{' '}
+                <TextLink to={routes.account()} size="sm">
+                  Konto & Anmeldung
+                </TextLink>{' '}
+                ein.
+              </p>
+            )}
+          </ProfilePart>
         </div>
 
-        <ProfilePart title="Bereiche">
-          {profile.areas.length === 0 ? (
-            <p className="text-body text-fg-muted">
-              {own ? 'Du bist' : `${profile.name} ist`} in keinem Bereich
-              {own ? '' : ', den du siehst'}.
-            </p>
-          ) : (
-            <ul aria-label="Bereiche" className="-mx-2 flex flex-col">
-              {profile.areas.map((area) => {
-                const channel = channelOf(area.id);
-                const inner = (
-                  <>
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2">
-                      <AreaDot color={area.color} size="md" />
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-body font-medium text-fg">{area.name}</span>
-                      {area.title && (
-                        <span className="truncate text-xs text-fg-muted">{area.title}</span>
-                      )}
-                    </span>
-                  </>
-                );
-                const row = 'flex items-center gap-3 rounded-control-sm px-2 py-2';
-                return (
-                  <li key={area.id}>
-                    {channel ? (
-                      <Link
-                        to={ui.pathOf(channel)}
-                        className={`${row} hover:bg-surface-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
-                      >
-                        {inner}
-                      </Link>
-                    ) : (
-                      <span className={row}>{inner}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </ProfilePart>
-
-        <ProfilePart title="Kontakt">
-          <dl className="flex flex-col divide-y divide-hairline">
-            <ContactRow icon="mail" label="E-Mail">
-              {profile.email.includes('…') ? (
-                <span className="text-fg">{profile.email}</span>
-              ) : (
-                <TextLink variant="inline" href={`mailto:${profile.email}`}>
-                  {profile.email}
-                </TextLink>
-              )}
-            </ContactRow>
-            {profile.phone && (
-              <ContactRow icon="call" label="Telefon">
-                <TextLink variant="inline" href={telHref(profile.phone)}>
-                  {profile.phone}
-                </TextLink>
-              </ContactRow>
-            )}
-            {birthday && (
-              <ContactRow icon="calendar" label="Geburtstag">
-                <span className="text-fg">
-                  {birthDay.format(new Date(birthday))}
-                  {birthdayToday && <span className="text-fg-muted"> | heute</span>}
-                </span>
-              </ContactRow>
-            )}
-          </dl>
-          {own && (!profile.phone || !profile.birthday) && (
-            <p className="mt-3 text-xs text-fg-muted">
-              Telefon und Geburtstag trägst du unter{' '}
-              <TextLink to={routes.account()} size="sm">
-                Konto & Anmeldung
-              </TextLink>{' '}
-              ein.
-            </p>
-          )}
-        </ProfilePart>
+        <figure className="flex w-56 shrink-0 flex-col gap-3 max-md:self-center">
+          <Portrait person={person} />
+          <figcaption className="flex flex-col items-center gap-1.5 text-center">
+            <span className="text-xl font-semibold tracking-tight text-fg">{profile.name}</span>
+            <Badge>{ROLE_LABELS[profile.role]}</Badge>
+            <span className="text-body text-fg-muted">
+              Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
+            </span>
+          </figcaption>
+        </figure>
       </div>
     </div>
+  );
+}
+
+/**
+ * The person's picture large, as on a contact card: a square with round corners – their own
+ * (Konto › Profil) where they chose one, else the one seeded by their name, as their `Avatar`.
+ */
+function Portrait({ person }: { person: AccountAuthor }) {
+  const own = usePersonPicture(person.type === 'owner' ? person.id : undefined);
+  return (
+    <img
+      src={own ?? generatedAvatar(person.name)}
+      alt=""
+      draggable={false}
+      className="aspect-square w-full rounded-panel bg-placeholder object-cover"
+    />
   );
 }
 
