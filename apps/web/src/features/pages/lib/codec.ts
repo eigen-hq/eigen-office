@@ -278,6 +278,10 @@ export class PageCodec {
       previous = 'new';
     }
     release();
+    // Nothing left: the file keeps one blank line, the first it had. The server keeps a text's
+    // last line (`packages/odt` markdown) – taking it out was dropped, and the page read anew
+    // brought back the block one had just deleted.
+    if (out.length === 0 && this.known.length > 0) out.push({ id: this.known[0]!.id, text: '' });
     return { out, groups, frontLength };
   }
 }

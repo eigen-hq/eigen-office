@@ -351,6 +351,15 @@ describe('page codec', () => {
     expect(markdown).toContain(`[[file:${ID}|Protokolle]]`);
     expect(markdown).toContain(`\n[[file:${ID}|Ablauf.diagram]]\n`);
 
+    // Everything deleted (the live block alone, or with the text over it): one blank line stays,
+    // the first one – the server keeps a text's last line, a remove of it was dropped and the
+    // block came back.
+    for (const file of [['{{dateien}}'], ['ASD', '', '{{dateien}}']]) {
+      const emptied = opened(file);
+      emptied.editor.update(() => $getRoot().clear(), { discrete: true });
+      expect(written(emptied.editor, emptied.codec)).toEqual([{ id: 'L1', text: '' }]);
+    }
+
     // A line put in above a list's lines: they keep their ids (no set-text for each of them).
     const list = opened(['- [ ] offen', '- [x] erledigt', '']);
     list.editor.update(
