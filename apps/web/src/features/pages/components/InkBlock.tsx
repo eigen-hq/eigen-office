@@ -344,7 +344,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   // ── Pointer ─────────────────────────────────────────────────────────
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
-    // A finger scrolls, a mouse with „Auswählen“ picks the drawing; only the main button (or a
+    // A finger scrolls, a mouse with „Schreiben“ picks the drawing; only the main button (or a
     // pen's eraser end) draws.
     const use = toolFor(event.pointerType);
     if (!editable || !use || (event.button !== 0 && event.button !== 5)) return;
@@ -620,7 +620,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     <div
       className={cn('page-ink page-ink-editing', picked && 'page-picked')}
       contentEditable={false}
-      // „Auswählen“: a click picks the drawing whole – ⌫ deletes it, as a picture.
+      // „Schreiben“: a click picks the drawing whole – ⌫ deletes it, as a picture.
       onClick={(event) => {
         if (penState().tool === 'select') pick(event);
       }}

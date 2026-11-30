@@ -1,5 +1,6 @@
 import type { AccentColor } from '@slider/shared';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { mergeRegister } from '@lexical/utils';
 import {
   $createParagraphNode,
@@ -41,15 +42,17 @@ import {
 import { usePageHost } from './PageHost';
 
 /*
- * The drawing tools of a page, always there for who may change it – first in the row under its
- * title (as Figma's tool bar, top left): „Auswählen“ (the mouse types and selects, in hand as a
- * page opens), Stift, Marker, Radierer, Lasso; Rückgängig and Wiederholen; the tool's colour and
- * size, the eraser's way, and for what the lasso holds a colour, „Löschen“ and its words as text.
- * Nothing needs a keyboard. One pen for all pages (`lib/pen.ts`).
+ * The tools of a page, always there for who may change it – first in the row under its title (as
+ * Figma's tool bar, top left): „Ansehen“ (V, in hand as a page opens: it only reads), „Schreiben“
+ * (T, the mouse types and selects), Stift, Marker, Radierer, Lasso; Rückgängig and Wiederholen
+ * (while the page is typable); the tool's colour and size, the eraser's way, and for what the lasso
+ * holds a colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all pages
+ * (`lib/pen.ts`).
  */
 
-const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string }> = {
-  select: { icon: 'cursor', label: 'Auswählen' },
+const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string; key?: string }> = {
+  view: { icon: 'cursor', label: 'Ansehen', key: 'V' },
+  select: { icon: 'textFields', label: 'Schreiben', key: 'T' },
   pen: { icon: 'gesture', label: 'Stift' },
   marker: { icon: 'marker', label: 'Marker' },
   eraser: { icon: 'eraser', label: 'Radierer' },
@@ -68,6 +71,7 @@ const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
 export function InkPalette() {
   const [editor] = useLexicalComposerContext();
   const pen = usePen();
+  const editable = useLexicalEditable();
   const host = usePageHost();
   const readable = useInkRecognizer();
   const [canUndo, setCanUndo] = useState(false);
@@ -198,7 +202,7 @@ export function InkPalette() {
   };
 
   const sizes = SIZES[inkTool];
-  const colorShown = tool !== 'eraser' && tool !== 'select';
+  const colorShown = tool !== 'eraser' && tool !== 'select' && tool !== 'view';
   return (
     <Toolbar
       label="Werkzeuge (Tab wechselt)"
@@ -212,6 +216,8 @@ export function InkPalette() {
           size="sm"
           icon={option.icon}
           label={option.label}
+          title={option.key ? `${option.label} (${option.key})` : undefined}
+          aria-keyshortcuts={option.key}
           active={tool === option.tool}
           aria-pressed={tool === option.tool}
           onClick={() => setPen({ tool: option.tool })}
@@ -222,14 +228,14 @@ export function InkPalette() {
         icon="undo"
         label="Rückgängig"
         size="sm"
-        disabled={!canUndo}
+        disabled={!canUndo || !editable}
         onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
       />
       <IconButton
         icon="redo"
         label="Wiederholen"
         size="sm"
-        disabled={!canRedo}
+        disabled={!canRedo || !editable}
         onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
       />
       {colorShown && (
@@ -319,7 +325,7 @@ export function InkPalette() {
               />
               <IconButton
                 size="sm"
-                icon="textFields"
+                icon="textSnippet"
                 label="In Text umwandeln"
                 disabled={!holding || reading}
                 onClick={() => void toText()}

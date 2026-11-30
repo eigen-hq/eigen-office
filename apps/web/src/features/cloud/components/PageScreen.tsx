@@ -15,12 +15,14 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageRow } from './PageRow';
 
 /*
- * A page open in Cloud: its title, the row under it (the drawing tools on the left, its search on
- * the right), the page under them in one column. Who may change the file types into the title and
- * the page where they stand, from the moment it opens – no mode to switch on, what changed is saved
- * as it is typed. Who may only read gets no tools and nothing typable. Its ⋯ downloads it (a page
- * is no file among the files to fetch it from) and deletes it – into „Papierkorb“, „Rückgängig“ in
- * the toast. A place's Startseite is not deleted: it is the place's, emptied by hand.
+ * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
+ * right), the page under them in one column. It opens with „Ansehen“ in hand – to be read; the
+ * tool „Schreiben“ (or a drawing tool) makes the title and the page typable where they stand, Esc
+ * or „Ansehen“ ends it – the page is the same picture either way, what changed is saved as it is
+ * typed. A page just made opens with „Schreiben“ in hand. Who may only read gets no tools. Its ⋯
+ * downloads it (a page is no file among the files to fetch it from) and deletes it – into
+ * „Papierkorb“, „Rückgängig“ in the toast. A place's Startseite is not deleted: it is the place's,
+ * emptied by hand.
  */
 
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
@@ -75,9 +77,11 @@ export function PageScreen({
   }, [pageId, foldForPage]);
   const [sync, setSync] = useState<PageSyncState>('saved');
   const [named, setNamed] = useState<string | null>(null);
-  // The page's text, for the row's search; the row's place for the drawing tools.
+  // The page's text, for the row's search; the row's place for the tools.
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [tools, setTools] = useState<HTMLElement | null>(null);
+  // „Schreiben“ (or a drawing tool) in hand: the title typable too. As `PageEditor` opens.
+  const [writing, setWriting] = useState(fresh || pageId === null);
 
   const document = opened.data?.document;
   const name = named ?? (document ? pageTitle(document.fileName) : '');
@@ -106,7 +110,7 @@ export function PageScreen({
 
   const heading =
     title ??
-    (canEdit ? (
+    (writing && canEdit ? (
       <input
         key={name}
         defaultValue={name}
@@ -181,7 +185,7 @@ export function PageScreen({
       {() =>
         opened.data || pageId === null ? (
           <PageHostProvider value={host}>
-            <div ref={setBody} className="w-full pt-2">
+            <div ref={setBody} className="w-full">
               <PageEditor
                 opened={opened.data ?? null}
                 label={docTitle}
@@ -189,6 +193,7 @@ export function PageScreen({
                 fresh={fresh}
                 onTyped={onTyped}
                 onSync={setSync}
+                onWriting={setWriting}
               />
             </div>
           </PageHostProvider>

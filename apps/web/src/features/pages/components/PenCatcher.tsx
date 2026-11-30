@@ -6,7 +6,7 @@ import {
   type LexicalEditor,
   type NodeKey,
 } from 'lexical';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { isTextTarget } from '@/lib/dom';
 import {
   addStrokes,
@@ -46,13 +46,14 @@ import { recognize } from '../lib/shapes';
 import { ERASER, GRAB, HOLD_MS, HOLD_SLACK, paint, STEP, wipeStroke } from '../lib/ink-paint';
 
 /*
- * The pen on the whole page (as OneNote's): the Pencil always draws – „Auswählen“ is the mouse's
- * text tool – and a mouse draws with a drawing tool in hand; a finger scrolls, selects and pinches.
+ * The pen on the whole page (as OneNote's): the Pencil always draws – „Ansehen“ and „Schreiben“
+ * are the mouse's – and a mouse draws with a drawing tool in hand; a finger scrolls, selects and
+ * pinches.
  * A stroke goes on the words it was drawn on: as ink over the text (```ink 0) right before the
  * block under its first point, y 0 that block's top (`InkOver`). The eraser and the lasso work on
  * all of that ink and make none; what the lasso moves lies on the block under it then. A tap stays
- * a tap (the caret, a link). Only on a page one may change (the editor editable). A drawing with
- * room of its own (```ink 360, older pages) keeps its own pen (`InkBlock`).
+ * a tap (the caret, a link). In „Ansehen“ the Pencil takes „Schreiben“ first. A drawing with room
+ * of its own (```ink 360, older pages) keeps its own pen (`InkBlock`).
  */
 
 /** Moved further than this (px) a touch is a stroke, not a tap. */
@@ -71,6 +72,15 @@ const isStylus = (event: TouchEvent) =>
   Array.from(event.changedTouches).some(
     (touch) => (touch as Touch & { touchType?: string }).touchType === 'stylus',
   );
+
+function scrollerOf(element: HTMLElement): HTMLElement {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight > at.clientHeight)
+      return at;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
+}
 
 /** The block a stroke at y lies on: the first whose bottom is below y, else the last. */
 function blockAt(root: HTMLElement, y: number): HTMLElement | null {
@@ -140,8 +150,10 @@ type Gesture =
   | { kind: 'lasso'; loop: Client[] }
   | { kind: 'move'; from: Client; by: [number, number]; box: DOMRect };
 
-export function PenCatcher() {
+export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
   const [editor] = useLexicalComposerContext();
+  const edit = useEffectEvent(() => onEdit?.());
+  const canEdit = onEdit !== undefined;
 
   // In the installed app: the Pencil draws here, the iPad's Scribble keeps out (`InkBridge`) –
   // but for a field tapped into, which Scribble writes in.
@@ -149,7 +161,7 @@ export function PenCatcher() {
     const bridge = window.sliderInk;
     if (!bridge?.pencilDraws) return;
     const inField = () => document.activeElement?.matches('input, textarea, select') ?? false;
-    const tell = () => bridge.pencilDraws?.(editor.isEditable() && !inField());
+    const tell = () => bridge.pencilDraws?.((editor.isEditable() || canEdit) && !inField());
     tell();
     const off = editor.registerEditableListener(tell);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -166,7 +178,7 @@ export function PenCatcher() {
       document.removeEventListener('focusout', later);
       bridge.pencilDraws?.(false);
     };
-  }, [editor]);
+  }, [editor, canEdit]);
 
   // Typing keeps ink on its words (`lib/ink-keep.ts`).
   useEffect(() => registerInkKeeper(editor), [editor]);
@@ -250,7 +262,7 @@ export function PenCatcher() {
         showTool();
         showBoxSoon();
       });
-      // Not editable (any more): the lasso lets go – nothing held where nothing is saved.
+      // Not editable (any more, „Ansehen“): the lasso lets go – nothing held where nothing is saved.
       const offEditable = editor.registerEditableListener((editable) => {
         if (!editable) setPen({ held: NOTHING_HELD });
         showTool();
@@ -278,7 +290,7 @@ export function PenCatcher() {
       let penDown = false;
       const onTouch = (event: TouchEvent) => {
         if (!(penDown || isStylus(event)) || (event.target as Element).closest(OWN)) return;
-        if (!editor.isEditable()) return;
+        if (!editor.isEditable() && !canEdit) return;
         held = true;
         event.preventDefault();
       };
@@ -288,7 +300,7 @@ export function PenCatcher() {
         const target = event.target as Element;
         const isPen = event.pointerType === 'pen';
         const editable = editor.isEditable();
-        if (!editable) return;
+        if (!editable && !(isPen && canEdit)) return;
         const use: PenTool | null =
           (event.buttons & 32) !== 0 ? 'eraser' : toolFor(event.pointerType);
         if (!use) return;
@@ -298,7 +310,8 @@ export function PenCatcher() {
         if (own && !(use === 'eraser' && own.matches('.page-ink-editing'))) return;
         const draws = use === 'pen' || use === 'marker';
         if (!editable && !draws) return;
-        // Begun on a drawing with room of its own: the stroke goes on in it (`InkBlock`).
+        // From „Ansehen“ on such a drawing: the stroke goes on in it once „Schreiben“ stands
+        // (`InkBlock`).
         const old = editable ? null : target.closest<HTMLElement>('.page-ink');
         const oldKey = old ? keyAt(editor, old) : null;
         const anchorElement = blockAt(root, event.clientY);
@@ -312,9 +325,10 @@ export function PenCatcher() {
           const element = anchorKey ? editor.getElementByKey(anchorKey) : null;
           return element ? element.getBoundingClientRect().top : 0;
         };
+        const top0 = topOf();
         const column = columnOf(root);
         const unit = column.unit;
-        /** Points not yet the gesture's (a tap so far). */
+        /** Points not yet the gesture's (a tap so far, „Schreiben“ still coming). */
         const pending: Client[] = [[event.clientX, event.clientY, event.pressure]];
         let begun = false;
         let ready = false;
@@ -519,7 +533,7 @@ export function PenCatcher() {
 
         // ── The gesture ───────────────────────────────────────────────
 
-        /** The pen moved: the tool takes what was drawn so far. */
+        /** Editable and the pen moved: the tool takes what was drawn so far. */
         const go = () => {
           if (gesture || !begun) return;
           ready = true;
@@ -612,7 +626,24 @@ export function PenCatcher() {
 
         const begin = () => {
           begun = true;
-          go();
+          if (editor.isEditable()) {
+            go();
+            return;
+          }
+          // From „Ansehen“: „Schreiben“ first – what is drawn in „Ansehen“ would not be kept. The
+          // page, drawn anew, scrolled back so the words drawn on stay under the pen.
+          const unlisten = editor.registerEditableListener((editable) => {
+            if (!editable) return;
+            unlisten();
+            requestAnimationFrame(() => {
+              if (!begun) return;
+              const drift = topOf() - top0;
+              if (Math.abs(drift) > 0.5)
+                scrollerOf(root).scrollBy({ top: drift, behavior: 'instant' });
+              go();
+            });
+          });
+          edit();
         };
 
         /** Handed on: what the pen does from here is the drawing's, once it took the stroke. */
@@ -713,7 +744,7 @@ export function PenCatcher() {
           if (penState().start?.pointerId === id) setPen({ start: null });
         }
 
-        /** A tap: the caret where it touched, a link followed. */
+        /** A tap: the caret where it touched (editable), a link followed. */
         const tap = (up: PointerEvent) => {
           const link = target.closest<HTMLAnchorElement>('a[href]');
           // The stylus's touch was held from the page: its click never comes, it is made here.
@@ -755,7 +786,7 @@ export function PenCatcher() {
       unroot();
       off();
     };
-  }, [editor]);
+  }, [editor, canEdit]);
 
   return null;
 }

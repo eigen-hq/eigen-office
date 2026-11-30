@@ -5,13 +5,16 @@ import type { InkColor, InkPoint, InkTool } from './ink';
 /*
  * The pen in hand, the same for every page (as Apple's tool picker; the palette in the row under
  * the title, `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
- * holds. Kept for the tab. „Auswählen“ is the mouse's text tool – the Pencil draws with the pen then.
+ * holds. Kept for the tab. „Ansehen“ (`view`, as a page opens) only reads – nothing typable, the
+ * page as one who may only read gets it; „Schreiben“ (`select`) is the mouse's text tool: the
+ * caret, typing, picking blocks. The Pencil draws with the pen in either (from „Ansehen“ it takes
+ * „Schreiben“ first, `PenCatcher`); every other tool is a drawing tool on a typable page.
  */
 
-export type PenTool = 'select' | InkTool | 'eraser' | 'lasso';
+export type PenTool = 'view' | 'select' | InkTool | 'eraser' | 'lasso';
 export type EraserMode = 'stroke' | 'point';
 /** The tools in the palette's order – Tab steps through them (`tabStep`). */
-export const PEN_TOOLS: readonly PenTool[] = ['select', 'pen', 'marker', 'eraser', 'lasso'];
+export const PEN_TOOLS: readonly PenTool[] = ['view', 'select', 'pen', 'marker', 'eraser', 'lasso'];
 
 export interface PenState {
   tool: PenTool;
@@ -45,7 +48,7 @@ export const SIZES: Record<InkTool, readonly [number, number, number]> = {
 export const NOTHING_HELD: ReadonlyMap<NodeKey, ReadonlySet<string>> = new Map();
 
 let state: PenState = {
-  tool: 'select',
+  tool: 'view',
   eraser: 'stroke',
   pen: { color: 'text', size: SIZES.pen[1] },
   marker: { color: 'yellow', size: SIZES.marker[1] },
@@ -54,7 +57,7 @@ let state: PenState = {
 };
 const listeners = new Set<() => void>();
 /** The tool in hand before this one – what the Pencil's double tap goes back to. */
-let before: PenTool = 'select';
+let before: PenTool = 'view';
 
 export const penState = () => state;
 
@@ -107,12 +110,12 @@ export const usePen = (): PenState => useSyncExternalStore(subscribePen, penStat
 export const inkToolOf = (tool: PenTool): InkTool => (tool === 'marker' ? 'marker' : 'pen');
 
 /**
- * What a pointer does with the tool in hand: the Pencil always draws (the pen while „Auswählen“
- * is the mouse's), a mouse draws only with a drawing tool, a finger never (it scrolls).
+ * What a pointer does with the tool in hand: the Pencil always draws (the pen while „Ansehen“ or
+ * „Schreiben“ is the mouse's), a mouse draws only with a drawing tool, a finger never (it scrolls).
  */
 export function toolFor(pointerType: string, tool: PenTool = state.tool): PenTool | null {
   if (pointerType === 'touch') return null;
-  if (tool === 'select') return pointerType === 'pen' ? 'pen' : null;
+  if (tool === 'view' || tool === 'select') return pointerType === 'pen' ? 'pen' : null;
   return tool;
 }
 
@@ -132,7 +135,7 @@ export function claimPenStart(key: NodeKey): PenStart | null {
 export function pencilTap(action: string) {
   if (action === 'eraser')
     setPen({
-      tool: state.tool === 'eraser' ? (before === 'eraser' ? 'select' : before) : 'eraser',
+      tool: state.tool === 'eraser' ? (before === 'eraser' ? 'view' : before) : 'eraser',
     });
   else if (action === 'previous') setPen({ tool: before });
 }
