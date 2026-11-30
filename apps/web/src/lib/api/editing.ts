@@ -88,7 +88,9 @@ const MISSING_LAYERS_STALE_MS = 30_000;
 /**
  * A slide's layers for whoever may open the deck (`ViewSlideLayers`): only what someone editing
  * had drawn already – `missing` says what the slide's picture stands in for. Complete, they never
- * change at that step; with parts missing, asked again after a while.
+ * change at that step; with parts missing they only go stale (asked again when the slide is shown
+ * anew or the window gets focus) – nothing polls, and the deck's live refresh does not reach this
+ * key: whoever wires it decides when a reader asks again for parts drawn after its first look.
  */
 export const useViewLayers = (
   deckId: string,
