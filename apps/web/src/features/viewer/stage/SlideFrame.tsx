@@ -30,6 +30,7 @@ import { OffSlideLayer } from '../editing/OffSlideLayer';
 import { LayerStage } from '../editing/layers/LayerStage';
 import { useStagePhase } from '../editing/layers/useStagePhase';
 import { SlideCompositor } from '../editing/compose/SlideCompositor';
+import { markFirstPictureShown, useFirstPictureShown } from '../editing/compose/composed';
 import { PromptLayer } from '../editing/live/PromptLayer';
 import { PhotoPreviewLayer } from '../editing/photos/PhotoPreviewLayer';
 import { useViewerData } from '../state/viewer-data';
@@ -102,6 +103,9 @@ interface SlideFrameProps {
   review?: boolean;
 }
 
+/** How long a slide beside the one looked at waits for that one's picture before it composes. */
+const FIRST_PICTURE_WAIT_MS = 1500;
+
 /**
  * One slide in the timeline track: image, annotation overlay and – while a tool is selected – the
  * drawing surface, on every slide alike. With the pointer (the default tool) a click starts a
@@ -141,11 +145,21 @@ export const SlideFrame = memo(function SlideFrame({
   const dispatch = useViewerDispatch();
   const placeAiBox = usePlaceAiBox();
   // A template being designed keeps its guides itself, each layout its own.
-  const template = useViewerData().deck.template ?? null;
+  const { deck } = useViewerData();
+  const template = deck.template ?? null;
   const layoutGuides = useLayoutGuides(slide.id);
   const layoutGrid = useLayoutGrid(slide.id).grid;
   // 'cached': the browser had the image already (scrolled back, remounted) – shown at once, no fade.
   const [loaded, setLoaded] = useState<false | 'fade' | 'cached'>(false);
+  // The slide looked at shows its picture first – the others compose after it.
+  const firstShown = useFirstPictureShown(deck.id);
+  useEffect(() => {
+    if (!loaded) return;
+    if (isActive) return markFirstPictureShown(deck.id);
+    // None looked at that loads (a jump, one gone): not held back for long.
+    const timer = window.setTimeout(() => markFirstPictureShown(deck.id), FIRST_PICTURE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [deck.id, isActive, loaded]);
   const label = slideLabel(index);
   const small = w < THUMB_MAX_W;
   // Without the editor's layers: a thumbnail, or a copy to review.
@@ -474,12 +488,15 @@ export const SlideFrame = memo(function SlideFrame({
             </div>
             {around && !lean && !stage && <OffSlideLayer slideId={slide.id} frame={around} />}
             {!lean && !stage && (
-              // Bearbeiten composes the slide per element (docs/do-not-break.md).
+              // Bearbeiten and Prüfen compose the slide per element (docs/do-not-break.md) –
+              // Prüfen once its picture shows (and the one looked at showed its own), which stays
+              // under it as long as a part is missing.
               <SlideCompositor
                 slideId={slide.id}
                 rounded={view && !zoomedOut ? '' : 'rounded-panel'}
                 // Zoomed out, what lies off the slide is drawn too.
                 open={zoomedOut}
+                after={!!loaded && (isActive || firstShown)}
               />
             )}
             {!lean && !stage && (

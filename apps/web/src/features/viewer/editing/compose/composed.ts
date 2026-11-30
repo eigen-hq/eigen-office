@@ -25,3 +25,19 @@ const subscribe = (listener: () => void) => {
 /** Whether `slideId` is shown composed – re-rendered when that changes. */
 export const useComposed = (slideId: string): boolean =>
   useSyncExternalStore(subscribe, () => composed.has(slideId));
+
+/*
+ * Whether the slide looked at first has shown its picture, by deck: Prüfen composes the slides
+ * beside it only after that – their parts would take the connections its picture comes over.
+ */
+let firstShownOf: string | null = null;
+
+export function markFirstPictureShown(deckId: string): void {
+  if (firstShownOf === deckId) return;
+  firstShownOf = deckId;
+  for (const listener of listeners) listener();
+}
+
+/** Whether the deck's slide looked at has shown its picture once (`markFirstPictureShown`). */
+export const useFirstPictureShown = (deckId: string): boolean =>
+  useSyncExternalStore(subscribe, () => firstShownOf === deckId);
