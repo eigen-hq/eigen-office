@@ -497,10 +497,13 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 
 - `users.phone` / `users.birthday` (migration 0203, `YYYY-MM-DD`): the person's own, set in Konto ›
-  Profil (`PATCH /me`, empty or `null` clears), in the export's `konto.json`. A direct chat's
-  third tab „Profil“ (`?ansicht=profil`, `ChatTitle`) reads `GET /workspaces/:id/people/:userId`:
-  joined date, the person's areas the caller sees (not the root), mail, phone, birthday. Guests
-  (`reviewer`, `viewer`) get the masked address and no phone/birthday, as `listMembers` masks.
+  Profil (`PATCH /me`, empty or `null` clears), in the export's `konto.json`. A direct chat shows
+  the other person at the top of its right column (`PersonProfile` above „Agenten“, the head's
+  „Profil und KI“ toggle; no tab – the user, 2026-12-01): picture as wide as the column, role and
+  joined date, the person's areas the caller sees (not the root), mail, phone, birthday – no name.
+  It reads `GET /workspaces/:id/people/:userId`. Guests (`reviewer`, `viewer`) get the masked
+  address and no phone/birthday, as `listMembers` masks. „Kontakte“ opens the chat with the column
+  open.
   The birthday shows without its year.
 - Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click /
   long press › „Anpassen“ switches each on or off and reorders them, kept per account under
@@ -3108,44 +3111,44 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   the others hear it). Not covered: pages handed to another desktop app, a close while the
   takeover is still joining, turning the split off. Not yet checked in the desktop app.
 - The agent knows where one is (the user's call 2026-11-25: „in welchem Ordner, welche Dateien
-    ausgewählt, welche Folie offen, welchen Kommentar geschrieben“ – no screenshot): pages set lines
-    in `lib/call-here.ts` (`useCallHere(key, lines)`, parts sorted by key – `cloud`, `slider`,
+      ausgewählt, welche Folie offen, welchen Kommentar geschrieben“ – no screenshot): pages set lines
+      in `lib/call-here.ts` (`useCallHere(key, lines)`, parts sorted by key – `cloud`, `slider`,
   `slider:composer`), and `call-client` sends `callHere()` with each turn – `here` in the
   `/transcript` body and in the `/heard` WAV form. Slider (`voice/SliderHere.tsx`): presentation,
-    slide n of m with its text, the picked element, what is marked – a comment draft's mark, else
+      slide n of m with its text, the picked element, what is marked – a comment draft's mark, else
   `lastDrawing` (pen/arrow/marker still picked), else one's latest bare drawing since the page
-    opened (named with its slide when that is not the one in front): an arrow's tip via
+      opened (named with its slide when that is not the one in front): an arrow's tip via
   `hitTestShapes` or the shape within 8 % of it (never what its length crosses), else shapes a
-    box/circle/drawing covers ≥ 50 %, else the one under its centre – and the open thread (whose, what it marks, never its words);
+      box/circle/drawing covers ≥ 50 %, else the one under its centre – and the open thread (whose, what it marks, never its words);
   `Composer` adds the text being written. Cloud (`CloudPage`): path, items,
-    picked ones. Writer (`voice/WriterHere.tsx`): the document, the heading above the caret, the
-    words picked. Reader (`viewer/Viewer.tsx`): the PDF, page n of m, the words picked, what a
-    comment draft marks. Sender (`ChannelPage`, `Conversation`): the conversation with its id and
-    one's own draft (`useDraftText`). What goes is where one is and one's own – never others'
-    messages or a document's body: the lines reach orders, and an agent sent off may be shared;
-    it reads the thing itself by its id with one's rights. Ids go as Cloud agent links (`hereLink` → `[[presentation:ID|Name]]`). Server
-    (`calls.ts`, `hereLines`): only into the asked turn – the voice's system prompt („Was X gerade
-    vor sich hat …“), the message of a Cloud agent answering without the quick voice, and
+      picked ones. Writer (`voice/WriterHere.tsx`): the document, the heading above the caret, the
+      words picked. Reader (`viewer/Viewer.tsx`): the PDF, page n of m, the words picked, what a
+      comment draft marks. Sender (`ChannelPage`, `Conversation`): the conversation with its id and
+      one's own draft (`useDraftText`). What goes is where one is and one's own – never others'
+      messages or a document's body: the lines reach orders, and an agent sent off may be shared;
+      it reads the thing itself by its id with one's rights. Ids go as Cloud agent links (`hereLink` → `[[presentation:ID|Name]]`). Server
+      (`calls.ts`, `hereLines`): only into the asked turn – the voice's system prompt („Was X gerade
+      vor sich hat …“), the message of a Cloud agent answering without the quick voice, and
   `orderHere` → the text of an order sent off, only when who asked sends it. Never into
   `call.lines`/`record` (the notes everyone reads), never into an overheard turn, and not when
-    someone asks the notes agent through its maker (`through`: that is the maker's chat). Two
-    windows (installed: the call went on in Slider's, one works in Cloud's): the window last focused
-    posts its lines on the `BroadcastChannel` `slider-call-here`, an unfocused one sends those;
+      someone asks the notes agent through its maker (`through`: that is the maker's chat). Two
+      windows (installed: the call went on in Slider's, one works in Cloud's): the window last focused
+      posts its lines on the `BroadcastChannel` `slider-call-here`, an unfocused one sends those;
   `pagehide` takes them back. Playwright emulates focus in every page – the scratch check
-    dispatched `focus`/`blur`. Not checked in the desktop app's views. The pointer in Slider: the shape it is on
-    (`usePointedShape` – `locateCursor` + `hitTestShapes`, state only when the shape changes, kept
-    when the pointer leaves the slides to speak, let go over a slide's empty room and when another
-    slide comes in front) → „Mit dem Zeiger gezeigt“; the voice's prompt ranks it after what is marked
-    or picked. Slide numbers: the viewer leaves hidden slides out (`withoutHiddenSlides`), the server
-    and the agents' tools count them – the line then adds „(in der Datei Folie k)“ (`fileIndex`) and
+      dispatched `focus`/`blur`. Not checked in the desktop app's views. The pointer in Slider: the shape it is on
+      (`usePointedShape` – `locateCursor` + `hitTestShapes`, state only when the shape changes, kept
+      when the pointer leaves the slides to speak, let go over a slide's empty room and when another
+      slide comes in front) → „Mit dem Zeiger gezeigt“; the voice's prompt ranks it after what is marked
+      or picked. Slide numbers: the viewer leaves hidden slides out (`withoutHiddenSlides`), the server
+      and the agents' tools count them – the line then adds „(in der Datei Folie k)“ (`fileIndex`) and
   `slideInFront` takes that one. Pictures: the quick voice (`mistral-small-latest` reads images) gets the slide in
-    front as it looks – `slidePicture` (`call-voice.ts`) finds it by the Slider line („[[presentation:
-    ID|…]], Folie n von“), reads it with the asker's rights through the agents' `view_slide`
-    (`runMcpTool`), makes it 768 px JPEG and puts it beside the turn's words; only the asker's own
-    page, waited for at most 700 ms (meanwhile `voiceAbout`; not timed against a real deck), else
-    without. A model that refuses it (an error before any word): the turn is asked once more without
-    it – the voice never goes mute over a picture. It is the saved render: pen marks and unsaved
-    edits are not in it. Never into the voice's history. Agents sent off look themselves (`view_slide` by the link). No client screenshot.
+      front as it looks – `slidePicture` (`call-voice.ts`) finds it by the Slider line („[[presentation:
+      ID|…]], Folie n von“), reads it with the asker's rights through the agents' `view_slide`
+      (`runMcpTool`), makes it 768 px JPEG and puts it beside the turn's words; only the asker's own
+      page, waited for at most 700 ms (meanwhile `voiceAbout`; not timed against a real deck), else
+      without. A model that refuses it (an error before any word): the turn is asked once more without
+      it – the voice never goes mute over a picture. It is the saved render: pen marks and unsaved
+      edits are not in it. Never into the voice's history. Agents sent off look themselves (`view_slide` by the link). No client screenshot.
 - The AI's side panel stands beside the page in Cloud and in Sender (`mr-[400px]` while
   `[data-cloud-panel]` is there and no `[data-page-aside]`, in `CloudLayout` and `SenderLayout`) –
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its

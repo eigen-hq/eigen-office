@@ -5,8 +5,8 @@ import { Empty } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch } from '@/features/workspaces';
 import { useMembers, useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Badge, IconButton } from '@/ui';
-import { chatViewPath } from './components/ChatTitle';
+import { Badge } from '@/ui';
+import { useChatAside } from './components/ChatAside';
 import { MenuButton } from './components/MenuButton';
 import { PersonFace } from './components/PersonFace';
 import { useSender } from './hooks/useSender';
@@ -21,14 +21,15 @@ const longDay = new Intl.DateTimeFormat('de-DE', {
 /**
  * Sender's „Kontakte“ (a place of the side bar, off until turned on under „Anpassen“): everyone
  * of the workspace by name, with their role and since when they are in it. A click opens the chat
- * with them on their „Profil“ – areas, mail, phone, birthday; the bubble opens the chat itself.
- * A name typed beside the title narrows them.
+ * with them, its column beside it open – their picture, areas, mail, phone, birthday. A name typed
+ * beside the title narrows them.
  */
 export function Component() {
   const ui = useSender();
   const navigate = useNavigate();
   const openDirect = useOpenSenderDirect(ui.workspace.id);
   const members = useMembers(ui.workspace.id).data;
+  const [, setAside] = useChatAside();
   const [query, setQuery] = useState('');
   const wanted = searchFold(query.trim());
   const people = (ui.home?.people ?? [])
@@ -37,8 +38,11 @@ export function Component() {
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const memberOf = (id: string) => members?.find((each) => each.userId === id);
 
-  const open = (person: AccountAuthor, view: 'chat' | 'profile') => {
-    const go = (path: string) => void navigate(chatViewPath(path, view));
+  const open = (person: AccountAuthor) => {
+    const go = (path: string) => {
+      setAside(true);
+      void navigate(path);
+    };
     const known = ui.home?.direct.find((each) => each.person?.id === person.id);
     if (known) return go(ui.pathOf(known));
     if (openDirect.isPending) return;
@@ -76,7 +80,7 @@ export function Component() {
           message={
             wanted
               ? `Niemand heißt wie „${query.trim()}“.`
-              : 'Wer in den Workspace kommt, steht hier – mit Profil und Chat.'
+              : 'Wer in den Workspace kommt, steht hier.'
           }
         />
       ) : (
@@ -87,13 +91,10 @@ export function Component() {
           {people.map((person) => {
             const member = memberOf(person.id);
             return (
-              <li
-                key={person.id}
-                className="group flex items-center gap-1 rounded-control pr-2 hover:bg-surface-1"
-              >
+              <li key={person.id} className="rounded-control hover:bg-surface-1">
                 <button
                   type="button"
-                  onClick={() => open(person, 'profile')}
+                  onClick={() => open(person)}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-2 text-left focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                 >
                   <PersonFace person={person} size={32} workspaceId={ui.workspace.id} />
@@ -107,13 +108,6 @@ export function Component() {
                   </span>
                   {member && <Badge className="ml-auto">{ROLE_LABELS[member.role]}</Badge>}
                 </button>
-                <IconButton
-                  icon="chatBubble"
-                  label={`Chat mit ${person.name}`}
-                  size="sm"
-                  variant="subtle"
-                  onClick={() => open(person, 'chat')}
-                />
               </li>
             );
           })}

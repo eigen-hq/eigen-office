@@ -258,9 +258,7 @@ export function Conversation({
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
   // The chat or its „Dateien“, beside its name (in the address). Under an area's title none: its
   // files lie in the area's „Chat-Dateien“ in Cloud.
-  // A direct chat has the other person's „Profil“ last.
-  const direct = channel?.kind === 'direct' && !!channel.person;
-  const { view: tab, href: viewHref } = useChatView(!compact, direct);
+  const { view: tab, href: viewHref } = useChatView(!compact);
   // Another conversation: nothing of the last one stays open.
   const [shown, setShown] = useState(channelId);
   if (shown !== channelId) {
@@ -321,7 +319,7 @@ export function Conversation({
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
   // Files dropped anywhere on the conversation (not its „Dateien“): on the message being written.
-  const drop = useFileDrop(channel?.canWrite && tab === 'chat' ? attach : undefined, toField);
+  const drop = useFileDrop(channel?.canWrite && tab !== 'files' ? attach : undefined, toField);
   // Dropped on its row in Cloud's side bar: on the field as it opens.
   useHandedToChat(`channel:${channelId}`, attach, toField);
 
@@ -526,7 +524,6 @@ export function Conversation({
               name={shownName}
               view={tab}
               href={viewHref}
-              profile={direct}
               // The workspace's own chat: „Bereiche“ beside it, its people.
               areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
             />
@@ -551,15 +548,13 @@ export function Conversation({
               )
             ))}
         </div>
-        {tab !== 'profile' && (
-          <ViewSearch
-            label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
-            value={search}
-            onChange={setSearch}
-            // On a phone on a line of its own, under the name.
-            className="w-64 max-sm:order-last max-sm:w-full"
-          />
-        )}
+        <ViewSearch
+          label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+          value={search}
+          onChange={setSearch}
+          // On a phone on a line of its own, under the name.
+          className="w-64 max-sm:order-last max-sm:w-full"
+        />
         <CallButtons channel={channel} />
         {/* The AI's column open, its agents stand there and are added there. */}
         {!ai && <AgentsHere channel={channel} />}
@@ -575,8 +570,12 @@ export function Conversation({
             bare
             shown={ai}
             onToggle={() => setAiOpen(!ai)}
-            label="KI zum Chat"
-            title="KI zum Chat – die Agenten dieser Unterhaltung"
+            label={channel.kind === 'direct' ? 'Profil und KI' : 'KI zum Chat'}
+            title={
+              channel.kind === 'direct'
+                ? `Profil von ${shownName} und die Agenten dieser Unterhaltung`
+                : 'KI zum Chat – die Agenten dieser Unterhaltung'
+            }
           />
         )}
       </header>
@@ -586,9 +585,7 @@ export function Conversation({
       <div className={cn('flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
         <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
           {drop.over && <FileDropHint />}
-          {tab === 'profile' && channel.person ? (
-            <PersonProfile person={channel.person} />
-          ) : tab === 'files' ? (
+          {tab === 'files' ? (
             <ChatFiles
               channelId={channelId}
               workspaceId={workspaceId}
@@ -700,6 +697,10 @@ export function Conversation({
             className="flex min-h-0 shrink-0 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1"
           >
             {inCall && <CallBoxes call={inCall} className="flex flex-col gap-5" />}
+            {/* A direct chat: the other person first – picture, areas, how to reach them. */}
+            {ai && channel.kind === 'direct' && channel.person && (
+              <PersonProfile person={channel.person} />
+            )}
             {ai && <ChatAgents channel={channel} add={addAgentMenu('add')} onRemove={dropAgent} />}
           </div>
         )}
