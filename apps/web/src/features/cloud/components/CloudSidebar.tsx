@@ -76,7 +76,7 @@ import { isMine } from './todos/order';
  */
 const Folded = createContext(false);
 /** A row's mark – an avatar, an area's colour – in its box: one size, open or folded. */
-const MARK_SIZE = 18;
+const MARK_SIZE = 24;
 /** What a folded bar leaves out: names, counts, headings. */
 const foldedHide = 'lg:hidden';
 
@@ -375,7 +375,7 @@ function AreaRow({
           className="flex shrink-0 items-center justify-center"
           style={{ width: MARK_SIZE, height: MARK_SIZE }}
         >
-          <AreaMark area={area} />
+          <AreaMark area={area} size="md" />
         </span>
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
         {area.visibility === 'members' && (
