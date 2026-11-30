@@ -1,4 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
 import { searchFold, type SpellingWord, type WorkspaceMaster } from '@slider/shared';
 import {
   useCreateBlankDeck,
@@ -17,6 +25,7 @@ import { pluralize } from '@/lib/format';
 import { useLibrary, useSliderDoor } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { useCollectionSelection } from '@/lib/collection-selection';
+import { isTextTarget } from '@/lib/dom';
 import { isOnControl } from '@/lib/marquee-select';
 import { readString, writeString } from '@/lib/storage';
 import { useWorkspaceFontFaces } from '@/lib/workspace-fonts';
@@ -421,6 +430,27 @@ export function Component() {
   ];
   const selectionCount = kind === 'masters' ? selectedMasters.length : selectedFamilies.length;
   const selectionActions = kind === 'masters' ? masterSelectionActions : fontSelectionActions;
+  // ⌫ and Entf ask to delete what is picked, as in Cloud and over „Präsentationen“: only when all
+  // of it is one's to delete (Slider's own fonts stay).
+  const removePicked =
+    !canRemove || selectionCount === 0
+      ? null
+      : kind === 'masters'
+        ? () => askRemoveMasters(selectedMasters)
+        : removable.length === selectedFamilies.length
+          ? () => askRemove(removable)
+          : null;
+  const onDeleteKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+    if (event.defaultPrevented || isTextTarget(event.target) || !removePicked) return;
+    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    event.preventDefault();
+    removePicked();
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onDeleteKey);
+    return () => window.removeEventListener('keydown', onDeleteKey);
+  }, []);
 
   /**
    * Deletes `list` one after another (fonts, templates). A failure keeps the dialog open with
