@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ICON_KINDS, type IconFilter } from '@/features/icons';
 import { SegmentedControl, Select, type Segment } from '@/ui';
 import type { MaterialView } from '../../lib/font-families';
 import { ViewSearch } from '../ViewSearch';
@@ -7,10 +6,12 @@ import { ViewToolbar } from '../ViewToolbar';
 
 /**
  * What the page shows, in the filter's order – the workspace's templates (its slide masters),
- * their colours, the fonts (its own and Slider's), the symbols (icons and pictograms) Slider
- * brings along, the words its spell check takes as right („Passt so“).
+ * their colours, the fonts (its own and Slider's), the icons and the pictograms Slider brings
+ * along (each its own filter), the words its spell check takes as right („Passt so“).
  */
-export type MaterialKind = 'masters' | 'colors' | 'fonts' | 'icons' | 'words';
+export type MaterialKind = 'masters' | 'colors' | 'fonts' | 'icons' | 'pictograms' | 'words';
+/** Slider's symbols – the kinds the library's symbol sets have. */
+const isSymbols = (kind: MaterialKind) => kind === 'icons' || kind === 'pictograms';
 export type MaterialSort = 'name' | 'faces' | 'size';
 /** Which fonts „Schriften“ shows: both, Slider's or the workspace's own. */
 export type FontSource = 'all' | 'slider' | 'workspace';
@@ -34,12 +35,6 @@ const MASTER_SOURCE_OPTIONS = [
   { value: 'slider', label: 'Slider-Vorlagen' },
   { value: 'workspace', label: 'Workspace-Vorlagen' },
 ] satisfies { value: FontSource; label: string }[];
-
-/** Which symbols „Symbole“ shows – named as the editor's symbol search names them. */
-const ICON_KIND_OPTIONS = [{ value: 'all', label: 'Alle Symbole' }, ...ICON_KINDS] satisfies {
-  value: IconFilter;
-  label: string;
-}[];
 
 /** Per design, not per file: no size to sort by. */
 const byDesign = (kind: MaterialKind) => kind === 'masters' || kind === 'colors';
@@ -73,6 +68,9 @@ const CONTENT_SEARCH = {
   icons: {
     contentPlaceholder: 'Namen, Stichwörter, z. B. Idee…',
   },
+  pictograms: {
+    contentPlaceholder: 'Namen, Stichwörter, z. B. Idee…',
+  },
   words: {
     contentPlaceholder: 'Wörter…',
   },
@@ -85,9 +83,10 @@ const CONTENT_SEARCH = {
 interface MaterialToolbarProps {
   kind: MaterialKind;
   onKindChange: (kind: MaterialKind) => void;
-  /** `icons`: unknown until the sets are loaded (opened once); `words` until they are there. */
-  counts: Record<Exclude<MaterialKind, 'icons' | 'words'>, number> & {
+  /** Symbols: unknown until the sets are loaded (opened once); `words` until they are there. */
+  counts: Record<Exclude<MaterialKind, 'icons' | 'pictograms' | 'words'>, number> & {
     icons?: number;
+    pictograms?: number;
     words?: number;
   };
   query: string;
@@ -107,9 +106,6 @@ interface MaterialToolbarProps {
   /** „Wörter“ only, the same way. */
   wordSource: WordSource;
   onWordSourceChange: (source: WordSource) => void;
-  /** „Symbole“ only, the same way: icons, pictograms or both. */
-  iconKind: IconFilter;
-  onIconKindChange: (kind: IconFilter) => void;
   /** Right next to the filter – the "Neues Asset" button, only its icon when asked. */
   action?: ((iconOnly: boolean) => ReactNode) | undefined;
 }
@@ -132,15 +128,14 @@ export function MaterialToolbar({
   masterSources = true,
   wordSource,
   onWordSourceChange,
-  iconKind,
-  onIconKindChange,
   action,
 }: MaterialToolbarProps) {
   const segments: Segment<MaterialKind>[] = [
     { value: 'masters', label: 'Vorlagen', icon: 'slideMaster', count: counts.masters },
     { value: 'colors', label: 'Farben', icon: 'palette', count: counts.colors },
     { value: 'fonts', label: 'Schriften', icon: 'textFields', count: counts.fonts },
-    { value: 'icons', label: 'Symbole', icon: 'shapes', count: counts.icons },
+    { value: 'icons', label: 'Icons', icon: 'shapes', count: counts.icons },
+    { value: 'pictograms', label: 'Piktogramme', icon: 'image', count: counts.pictograms },
     { value: 'words', label: 'Wörter', icon: 'spellcheck', count: counts.words },
   ];
 
@@ -161,7 +156,7 @@ export function MaterialToolbar({
           label="Bibliothek durchsuchen"
           value={query}
           onChange={onQueryChange}
-          {...(kind === 'icons' || kind === 'words'
+          {...(isSymbols(kind) || kind === 'words'
             ? { ...CONTENT_SEARCH[kind], content: true }
             : { ...CONTENT_SEARCH[kind], content, onContentChange })}
         />
@@ -195,15 +190,7 @@ export function MaterialToolbar({
               options={WORD_SOURCE_OPTIONS}
             />
           )}
-          {kind === 'words' ? null : kind === 'icons' ? (
-            <Select
-              aria-label="Symbole filtern"
-              size="toolbar"
-              value={iconKind}
-              onChange={onIconKindChange}
-              options={ICON_KIND_OPTIONS}
-            />
-          ) : (
+          {kind === 'words' || isSymbols(kind) ? null : (
             <Select
               aria-label="Sortieren nach"
               size="toolbar"

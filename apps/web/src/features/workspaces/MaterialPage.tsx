@@ -31,7 +31,7 @@ import { readString, writeString } from '@/lib/storage';
 import { useWorkspaceFontFaces } from '@/lib/workspace-fonts';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAccount } from '@/features/auth';
-import { searchIcons, useIconLibrary, type IconFilter } from '@/features/icons';
+import { searchIcons, useIconLibrary } from '@/features/icons';
 import { registerOfficeFonts } from '@/features/viewer';
 import { DOCUMENT_TEMPLATES, DocumentTemplates } from '@/features/writer';
 import {
@@ -112,7 +112,8 @@ const SECTION_LABELS: Record<MaterialKind, string> = {
   masters: 'Vorlagen',
   colors: 'Farben',
   fonts: 'Schriften',
-  icons: 'Symbole',
+  icons: 'Icons',
+  pictograms: 'Piktogramme',
   words: 'Wörter',
 };
 
@@ -122,6 +123,7 @@ const KIND_PARAMS: Record<MaterialKind, string> = {
   colors: 'farben',
   fonts: 'schriften',
   icons: 'icons',
+  pictograms: 'piktogramme',
   words: 'woerter',
 };
 /** `?filter=` of „Schriften“ by whose fonts it shows – an upload leads to the workspace's. */
@@ -136,12 +138,6 @@ const MASTER_SOURCE_PARAMS: Record<FontSource, string> = {
   slider: 'slider-vorlagen',
   workspace: 'workspace-vorlagen',
 };
-/** `?filter=` of „Symbole“ by which kind it shows – both under „Symbole“'s own. */
-const ICON_KIND_PARAMS: Record<IconFilter, string> = {
-  all: 'icons',
-  icons: 'nur-icons',
-  pictograms: 'piktogramme',
-};
 /** `?filter=` of „Wörter“ by whose it shows. */
 const WORD_SOURCE_PARAMS: Record<WordSource, string> = {
   workspace: 'woerter',
@@ -151,28 +147,22 @@ const WORD_SOURCE_PARAMS: Record<WordSource, string> = {
 const KIND_KEY = 'slider.material.filter';
 const filterOf = (
   param: string | null,
-): { kind: MaterialKind; source: FontSource; iconKind: IconFilter; wordSource?: WordSource } => {
-  if (param === WORD_SOURCE_PARAMS.own) {
-    return { kind: 'words', source: 'all', iconKind: 'all', wordSource: 'own' };
-  }
+): { kind: MaterialKind; source: FontSource; wordSource?: WordSource } => {
+  if (param === WORD_SOURCE_PARAMS.own) return { kind: 'words', source: 'all', wordSource: 'own' };
   const source = (Object.keys(SOURCE_PARAMS) as FontSource[]).find(
     (key) => SOURCE_PARAMS[key] === param,
   );
-  if (source) return { kind: 'fonts', source, iconKind: 'all' };
+  if (source) return { kind: 'fonts', source };
   const masterSource = (Object.keys(MASTER_SOURCE_PARAMS) as FontSource[]).find(
     (key) => MASTER_SOURCE_PARAMS[key] === param,
   );
-  if (masterSource) return { kind: 'masters', source: masterSource, iconKind: 'all' };
-  const iconKind = (Object.keys(ICON_KIND_PARAMS) as IconFilter[]).find(
-    (key) => ICON_KIND_PARAMS[key] === param,
-  );
-  if (iconKind) return { kind: 'icons', source: 'all', iconKind };
-  // An old link to one set (`icons-phosphor`): all symbols.
-  if (param?.startsWith('icons-')) return { kind: 'icons', source: 'all', iconKind: 'all' };
+  if (masterSource) return { kind: 'masters', source: masterSource };
+  // An old link to icons only (`nur-icons`) or to one set (`icons-phosphor`): the icons.
+  if (param === 'nur-icons' || param?.startsWith('icons-')) return { kind: 'icons', source: 'all' };
   const kind = (Object.keys(KIND_PARAMS) as MaterialKind[]).find(
     (key) => KIND_PARAMS[key] === param,
   );
-  return { kind: kind ?? 'masters', source: 'all', iconKind: 'all' };
+  return { kind: kind ?? 'masters', source: 'all' };
 };
 
 /**
@@ -226,10 +216,9 @@ export function Component() {
   const {
     kind,
     source,
-    iconKind,
     wordSource = 'workspace',
   } = filterOf(params.get('filter') || readString(KIND_KEY));
-  // „Schriften“ opens on all fonts again, „Symbole“ on all symbols.
+  // „Schriften“ opens on all fonts again.
   useEffect(
     () =>
       writeString(KIND_KEY, kind === 'words' ? WORD_SOURCE_PARAMS[wordSource] : KIND_PARAMS[kind]),
@@ -238,7 +227,6 @@ export function Component() {
   const setKind = (
     next: MaterialKind,
     nextSource: FontSource = 'all',
-    nextIcons: IconFilter = 'all',
     nextWords: WordSource = 'workspace',
   ) =>
     setParams(
@@ -249,11 +237,9 @@ export function Component() {
             ? SOURCE_PARAMS[nextSource]
             : next === 'masters'
               ? MASTER_SOURCE_PARAMS[nextSource]
-              : next === 'icons'
-                ? ICON_KIND_PARAMS[nextIcons]
-                : next === 'words'
-                  ? WORD_SOURCE_PARAMS[nextWords]
-                  : KIND_PARAMS[next],
+              : next === 'words'
+                ? WORD_SOURCE_PARAMS[nextWords]
+                : KIND_PARAMS[next],
         );
         return current;
       },
@@ -334,15 +320,22 @@ export function Component() {
               ? SLIDER_FAMILIES
               : [...own, ...SLIDER_FAMILIES],
         );
-  // Slider's icons and pictograms: loaded once the filter is opened, searched in German or
-  // English – by their names and keywords, as the editor's symbol search does.
-  const icons = useIconLibrary(kind === 'icons');
+  // Slider's icons and pictograms, each its own filter: loaded once one is opened, searched in
+  // German or English – by their names and keywords, as the editor's symbol search does.
+  const symbols = kind === 'icons' || kind === 'pictograms';
+  const icons = useIconLibrary(symbols);
   const iconQuery = useDeferredValue(query);
-  // …of the kind picked, best first – A–Z while nothing is typed (no sort to pick).
+  // …of the filter's kind, best first – A–Z while nothing is typed (no sort to pick).
   const visibleIcons = useMemo(
-    () => searchIcons(icons.data?.icons ?? [], iconQuery, iconKind),
-    [icons.data, iconKind, iconQuery],
+    () => (symbols ? searchIcons(icons.data?.icons ?? [], iconQuery, kind) : []),
+    [icons.data, symbols, kind, iconQuery],
   );
+  const iconCounts = useMemo(() => {
+    const all = icons.data?.icons;
+    if (!all) return { icons: undefined, pictograms: undefined };
+    const pictograms = all.filter((icon) => icon.kind === 'pictograms').length;
+    return { icons: all.length - pictograms, pictograms };
+  }, [icons.data]);
 
   // Multi-select of what the filter shows: ⌘/Shift-click, ⌘A or a selection box dragged over
   // empty space.
@@ -352,7 +345,7 @@ export function Component() {
     // Colours belong to their design, icons to Slider, words are one click each: nothing to select.
     kind === 'masters'
       ? visibleMasters.map((master) => master.id)
-      : kind === 'colors' || kind === 'icons' || kind === 'words'
+      : kind === 'colors' || symbols || kind === 'words'
         ? []
         : visible.map(familyKey),
   );
@@ -585,7 +578,7 @@ export function Component() {
                 ? DOCUMENT_TEMPLATES.length
                 : (masters.data?.length ?? 0) + (sliderTemplates.data?.length ?? 0),
               colors: new Set(colored.flatMap((master) => master.colors!.map((c) => c.color))).size,
-              icons: icons.data?.icons.length,
+              ...iconCounts,
               words: words.data?.length,
             }}
             query={query}
@@ -603,9 +596,7 @@ export function Component() {
               setKind(kind, next);
             }}
             wordSource={wordSource}
-            onWordSourceChange={(next) => setKind('words', 'all', 'all', next)}
-            iconKind={iconKind}
-            onIconKindChange={(next) => setKind('icons', 'all', next)}
+            onWordSourceChange={(next) => setKind('words', 'all', next)}
             action={
               editable
                 ? (iconOnly) => (
@@ -677,7 +668,7 @@ export function Component() {
         <section
           aria-label={SECTION_LABELS[kind]}
           aria-busy={
-            kind === 'icons'
+            symbols
               ? icons.isPending
               : kind === 'words'
                 ? words.isPending
@@ -721,7 +712,7 @@ export function Component() {
                 onNotify={showToast}
               />
             )
-          ) : kind === 'icons' ? (
+          ) : symbols ? (
             icons.isPending ? (
               <IconCollectionSkeleton />
             ) : icons.isError ? (
