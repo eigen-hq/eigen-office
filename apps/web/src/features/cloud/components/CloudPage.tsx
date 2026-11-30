@@ -28,8 +28,6 @@ import { MenuButton, SenderMenuContext } from '@/features/sender';
 import { cn, ContextMenu, Icon, SelectionBar, type MenuAction } from '@/ui';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
-import { BarFolded, CRUMB_SEARCH, useCrumbSearch } from '../lib/crumb-search';
-import { CrumbSearchField } from './CrumbSearch';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { GIVE_WAY_TO_PANEL } from '../lib/panel';
@@ -351,8 +349,6 @@ export function CloudPage({
   const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
   const ui = useCloud();
   const { user } = useAccount();
-  const folded = use(BarFolded);
-  const typing = useCrumbSearch();
   // A page shown in Slider too (its „Agenten“) carries that app's name.
   const appName = usePageApp() === 'cloud' ? 'Cloud' : 'Slider';
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
@@ -643,7 +639,6 @@ export function CloudPage({
     >
       <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
       <header
-        {...(folded ? { [CRUMB_SEARCH]: '' } : {})}
         className={cn(
           // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
           'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
@@ -651,33 +646,25 @@ export function CloudPage({
         )}
       >
         <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
-          {typing ? (
-            // The bar folded: its search stands where the path stands (`CrumbSearch`).
-            <div className="absolute inset-x-0 -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center text-body">
-              <CrumbSearchField />
-            </div>
-          ) : (
-            crumbs &&
-            crumbs.length > 0 && (
-              // In the gap under the app's header: the title stays where it is on every page.
-              <nav
-                aria-label="Pfad"
-                className="absolute inset-x-0 -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
-              >
-                {crumbs.map((crumb, index) => (
-                  <span key={index} className="flex min-w-0 items-center gap-1">
-                    {index > 0 && (
-                      <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
-                    )}
-                    {crumb.to ? (
-                      <CrumbLink crumb={crumb} to={crumb.to} />
-                    ) : (
-                      <span className="truncate text-fg">{crumb.label}</span>
-                    )}
-                  </span>
-                ))}
-              </nav>
-            )
+          {crumbs && crumbs.length > 0 && (
+            // In the gap under the app's header: the title stays where it is on every page.
+            <nav
+              aria-label="Pfad"
+              className="absolute inset-x-0 -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
+            >
+              {crumbs.map((crumb, index) => (
+                <span key={index} className="flex min-w-0 items-center gap-1">
+                  {index > 0 && (
+                    <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
+                  )}
+                  {crumb.to ? (
+                    <CrumbLink crumb={crumb} to={crumb.to} />
+                  ) : (
+                    <span className="truncate text-fg">{crumb.label}</span>
+                  )}
+                </span>
+              ))}
+            </nav>
           )}
           {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
           <div className="flex min-h-9 min-w-0 items-center gap-3">
