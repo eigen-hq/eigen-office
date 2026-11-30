@@ -10,6 +10,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   hint?: string;
   trailing?: ReactNode;
   size?: 'md' | 'lg';
+  /** Classes for the glass field itself (around icon, input and `trailing`). */
+  fieldClassName?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -22,6 +24,7 @@ export function TextField({
   trailing,
   size = 'md',
   className,
+  fieldClassName,
   id,
   ref,
   ...props
@@ -44,6 +47,7 @@ export function TextField({
           'has-[input:disabled]:opacity-40',
           size === 'lg' ? 'h-11' : 'h-10',
           error && 'shadow-[inset_0_0_0_1px_var(--color-danger)]!',
+          fieldClassName,
         )}
       >
         {icon && <Icon name={icon} size={20} className="shrink-0 text-fg-subtle" />}

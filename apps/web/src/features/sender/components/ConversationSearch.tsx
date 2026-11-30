@@ -178,6 +178,8 @@ export function HeaderSearch({
             icon="search"
             aria-label={label}
             placeholder="Suchen"
+            // Not at it and nothing typed: no glass, only the magnifier, the word and the key.
+            fieldClassName="transition-[background-color,box-shadow] not-focus-within:has-[input:placeholder-shown]:bg-transparent not-focus-within:has-[input:placeholder-shown]:shadow-none not-focus-within:has-[input:placeholder-shown]:backdrop-filter-none"
             value={query}
             onChange={(event) => {
               onQuery(event.target.value);
