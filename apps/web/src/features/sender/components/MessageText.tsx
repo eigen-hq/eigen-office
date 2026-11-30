@@ -1,17 +1,30 @@
-import { useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { EVERYONE_TAG, MENTION_NOT_AFTER, type AccountAuthor } from '@slider/shared';
 import { LinkCard, loneUrl } from '@/lib/links';
 import { cn } from '@/ui';
 import { LinkedText } from './LinkedText';
 import { MARKUP_LOOK, markupLines, markupRuns, type MarkupRun } from '../lib/markup';
 
+/** An agent one may open, named with @ and its title: its page. */
+export interface NamedAgent {
+  title: string;
+  to: string;
+}
+
+const NO_AGENTS: readonly NamedAgent[] = [];
+
+/** The agents' pages by their title (lower case) – those a person's name does not take. */
+const AgentLinks = createContext<ReadonlyMap<string, string>>(new Map());
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The pattern of @ with someone's name; addresses, mails and phones are `LinkedText`'s. */
-function patternFor(people: readonly AccountAuthor[]): RegExp | null {
+function patternFor(people: readonly AccountAuthor[], agents: Iterable<string>): RegExp | null {
   const names = [
     ...new Set([
       EVERYONE_TAG,
       ...people.flatMap((person) => [person.name, person.name.split(/\s+/)[0] ?? '']),
+      ...agents,
     ]),
   ]
     .filter((name) => name.length > 1)
@@ -31,7 +44,10 @@ const means = (token: string, person: AccountAuthor) => {
   return name === full || name === full.split(/\s+/)[0];
 };
 
-/** @-names marked (one's own more strongly) in a run of plain words; the rest `LinkedText`'s. */
+/**
+ * @-names marked (one's own more strongly) in a run of plain words – an agent's a link to its page;
+ * the rest `LinkedText`'s.
+ */
 function Mentioned({
   text,
   pattern,
@@ -41,6 +57,7 @@ function Mentioned({
   pattern: RegExp | null;
   me: AccountAuthor;
 }) {
+  const agents = useContext(AgentLinks);
   const parts: ReactNode[] = [];
   let at = 0;
   for (const match of pattern ? text.matchAll(pattern) : []) {
@@ -48,16 +65,23 @@ function Mentioned({
     const index = match.index;
     if (index > at) parts.push(<LinkedText key={`t${at}`} text={text.slice(at, index)} chips />);
     const mine = means(token, me);
+    const agent = mine ? undefined : agents.get(token.slice(1).toLocaleLowerCase('de'));
     parts.push(
-      <span
-        key={index}
-        className={cn(
-          'rounded-mark font-medium',
-          mine ? 'bg-warning/15 px-0.5 text-warning' : 'text-info',
-        )}
-      >
-        {token}
-      </span>,
+      agent ? (
+        <Link key={index} to={agent} className="font-medium text-info hover:underline">
+          {token}
+        </Link>
+      ) : (
+        <span
+          key={index}
+          className={cn(
+            'rounded-mark font-medium',
+            mine ? 'bg-warning/15 px-0.5 text-warning' : 'text-info',
+          )}
+        >
+          {token}
+        </span>
+      ),
     );
     at = index + token.length;
   }
@@ -194,7 +218,8 @@ function blocksOf(text: string): Block[] {
 /**
  * A message's text as written – lines kept, web addresses, mails and phone numbers as links
  * (`LinkedText`; an address in a sentence its chip, one on a line of its own its card – as in
- * every text people write here, `lib/links`), @-names marked (one's own more strongly), and its formatting (`markup.ts`):
+ * every text people write here, `lib/links`), @-names marked (one's own more strongly, an agent's
+ * a link to its page), and its formatting (`markup.ts`):
  * **fett**, _kursiv_, <u>unterstrichen</u>, ~~durch~~, `Code`, [Links](…), ```Codeblock```,
  * „- “ / „1. “ lists, „# “ / „## “ headings, „> “ quotes – as `RichField` shows it while typed.
  */
@@ -202,18 +227,50 @@ export function MessageText({
   text,
   people,
   me,
+  agents = NO_AGENTS,
 }: {
   text: string;
   people: readonly AccountAuthor[];
   me: AccountAuthor;
+  /** Those one may open: named with @, a link to their page. */
+  agents?: readonly NamedAgent[];
 }) {
-  const pattern = useMemo(() => patternFor(people), [people]);
+  // A person's name goes first: an agent of that title stays unlinked.
+  const links = useMemo(() => {
+    const taken = new Set(
+      people.flatMap((person) => {
+        const name = person.name.toLocaleLowerCase('de');
+        return [name, name.split(/\s+/)[0] ?? ''];
+      }),
+    );
+    const byTitle = new Map<string, string>();
+    for (const agent of agents) {
+      const title = agent.title.trim().toLocaleLowerCase('de');
+      if (title.length > 1 && !taken.has(title) && !byTitle.has(title))
+        byTitle.set(title, agent.to);
+    }
+    return byTitle;
+  }, [people, agents]);
+  const pattern = useMemo(
+    () =>
+      patternFor(
+        people,
+        agents
+          .map((agent) => agent.title.trim())
+          .filter((title) => links.has(title.toLocaleLowerCase('de'))),
+      ),
+    [people, agents, links],
+  );
   const blocks = useMemo(() => blocksOf(text), [text]);
   // Only lines: as before, nothing around them.
   if (blocks.length === 1 && blocks[0]?.kind === 'lines')
-    return <Inline text={blocks[0].text} pattern={pattern} me={me} />;
+    return (
+      <AgentLinks.Provider value={links}>
+        <Inline text={blocks[0].text} pattern={pattern} me={me} />
+      </AgentLinks.Provider>
+    );
   return (
-    <>
+    <AgentLinks.Provider value={links}>
       {blocks.map((block, index) => {
         switch (block.kind) {
           case 'code':
@@ -270,6 +327,6 @@ export function MessageText({
             );
         }
       })}
-    </>
+    </AgentLinks.Provider>
   );
 }
