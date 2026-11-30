@@ -10,9 +10,10 @@ turns the white ladders into black ones. Within each, „Einstellungen › Darst
 themes: „Standard“, one of Slider's own tints (`data-palette`: dark Mitternacht, light Sand) that
 only tints the surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the
 ladders stay –, one after a well-liked editor scheme (dark Gruvbox, light Nord) that also tints
-the text ladder (`fg*`, `primary*`, `dot`), and two playful ones in both: Vaporwave (tints and a
-neon `primary`) and Windows 98, the one theme that also sets the radii to 0, opaque glass and a 3D
-edge (`--bevel`) on every glass surface. Each is listed in `THEMES` (`lib/palette.ts`).
+the text ladder (`fg*`, `primary*`, `dot`), and two playful ones in both that also set the radii
+to 0 and opaque glass with their own edge on every glass surface: Windows 98 (a 3D `--bevel`) and
+Terminal (monospace `--font-sans`, a 1px `--term-edge` in the text colour; the slides keep their
+fonts). Each is listed in `THEMES` (`lib/palette.ts`).
 A background picture (`data-backdrop`) lies blurred behind everything; the pages' `ground` turns
 see-through over it. All of it per browser, in `lib/theme.ts` and `public/theme-init.js`.
 

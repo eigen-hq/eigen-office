@@ -10,14 +10,14 @@
       mitternacht: '#0a0f1c',
       gruvbox: '#282828',
       'windows-98': '#004040',
-      vaporwave: '#1a0f2e',
+      terminal: '#050a06',
     },
     light: {
       standard: '#f4f4f5',
       sand: '#f3efe7',
       nord: '#e5e9f0',
       'windows-98': '#c0c0c0',
-      vaporwave: '#fbe4f2',
+      terminal: '#f1f5ec',
     },
   };
   var read = function (key) {

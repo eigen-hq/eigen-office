@@ -18,10 +18,10 @@ export interface ThemeSwatch {
 /**
  * The themes within dark and within light (`styles/index.css`, `data-palette`), in the order
  * „Einstellungen › Darstellung“ offers them: the plain one, one of Slider's own tints, one
- * well-liked editor scheme, then the playful ones (Windows 98, Vaporwave – for these `panel` and
- * `text` show their signature colours in the tile). `canvas` is `--color-canvas` (the browser's
- * chrome, `theme-color`; mirrored in `public/theme-init.js` for the first paint). A stored theme no longer listed here
- * falls back to „Standard“ (`lib/theme.ts`).
+ * well-liked editor scheme, then the playful ones (Windows 98, Terminal – for Windows 98 `panel`
+ * and `text` show its title bar in the tile). `canvas` is `--color-canvas` (the browser's chrome,
+ * `theme-color`; mirrored in `public/theme-init.js` for the first paint). A stored theme no longer
+ * listed here falls back to „Standard“ (`lib/theme.ts`).
  */
 export const THEMES = {
   dark: {
@@ -29,14 +29,14 @@ export const THEMES = {
     mitternacht: { label: 'Mitternacht', canvas: '#0a0f1c', panel: '#131b2d', text: '#ffffff' },
     gruvbox: { label: 'Gruvbox', canvas: '#282828', panel: '#1d2021', text: '#ebdbb2' },
     'windows-98': { label: 'Windows 98', canvas: '#004040', panel: '#404040', text: '#ffffff' },
-    vaporwave: { label: 'Vaporwave', canvas: '#1a0f2e', panel: '#241640', text: '#ff71ce' },
+    terminal: { label: 'Terminal', canvas: '#050a06', panel: '#0a140c', text: '#33ff66' },
   },
   light: {
     standard: { label: 'Standard', canvas: '#f4f4f5', panel: '#ffffff', text: '#000000' },
     sand: { label: 'Sand', canvas: '#f3efe7', panel: '#fffcf6', text: '#000000' },
     nord: { label: 'Nord', canvas: '#e5e9f0', panel: '#eceff4', text: '#2e3440' },
     'windows-98': { label: 'Windows 98', canvas: '#c0c0c0', panel: '#000080', text: '#ffffff' },
-    vaporwave: { label: 'Vaporwave', canvas: '#fbe4f2', panel: '#fff6fc', text: '#c0168a' },
+    terminal: { label: 'Terminal', canvas: '#f1f5ec', panel: '#f8fbf5', text: '#0b6b2a' },
   },
 } as const satisfies Record<'dark' | 'light', Record<string, ThemeSwatch>>;
 

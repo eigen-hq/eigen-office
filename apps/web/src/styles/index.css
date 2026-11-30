@@ -2626,8 +2626,10 @@
 /*
  * Playful themes, light and dark alike. „Windows 98“: square corners, opaque grey faces with the
  * raised 3D edge (`--bevel`, on every glass surface), navy title-bar blue as primary and a teal
- * dot grid; dark is the teal desktop at night with dark grey faces. „Vaporwave“: pastel pink and
- * lilac by day, deep purple by night, neon pink as primary and a cyan grid.
+ * dot grid; dark is the teal desktop at night with dark grey faces. „Terminal“: monospace type,
+ * square corners, opaque faces edged by a 1px line in the text colour (`--term-edge`) like a text
+ * UI's boxes; dark is green phosphor on black, light dark green on pale green paper. The slides'
+ * own text keeps its fonts (`fontCss`).
  */
 :root[data-palette='windows-98'] {
   --radius-panel: 0px;
@@ -2681,43 +2683,75 @@
   backdrop-filter: none;
   box-shadow: var(--bevel);
 }
-:root[data-theme='light'][data-palette='vaporwave'] {
-  --color-canvas: #fbe4f2;
-  --color-glass: rgb(255 246 252 / 0.6);
-  --color-glass-hover: rgb(255 246 252 / 0.82);
-  --color-glass-solid: #fff6fc;
-  --color-placeholder: #f3d6e8;
-  --color-surface-raised: #ebc6dd;
-  --color-glass-panel: rgb(255 246 252 / 0.62);
-  --color-glass-control: rgb(255 246 252 / 0.55);
-  --color-glass-elevated: rgb(255 246 252 / 0.7);
-  --color-fg: rgb(74 36 112 / 0.9);
-  --color-fg-muted: rgb(74 36 112 / 0.66);
-  --color-fg-subtle: rgb(74 36 112 / 0.5);
-  --color-fg-faint: rgb(74 36 112 / 0.3);
-  --color-primary: #c0168a;
-  --color-primary-hover: #a01072;
-  --color-on-primary: #ffffff;
-  --color-dot: rgb(0 170 200 / 0.3);
+:root[data-palette='terminal'] {
+  --font-sans:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --radius-panel: 0px;
+  --radius-control: 0px;
+  --radius-control-sm: 0px;
+  --radius-chip: 0px;
+  --radius-badge: 0px;
+  --radius-thumb: 0px;
+  --radius-mark: 0px;
+  --shadow-float: none;
 }
-:root[data-theme='dark'][data-palette='vaporwave'] {
-  --color-canvas: #1a0f2e;
-  --color-glass: rgb(58 35 102 / 0.45);
-  --color-glass-hover: rgb(84 58 132 / 0.5);
-  --color-glass-solid: #241640;
-  --color-placeholder: #281848;
-  --color-surface-raised: #3a2366;
-  --color-glass-panel: rgb(36 22 64 / 0.6);
-  --color-glass-control: rgb(58 35 102 / 0.3);
-  --color-glass-elevated: rgb(36 22 64 / 0.72);
-  --color-fg: rgb(243 230 255 / 0.9);
-  --color-fg-muted: rgb(243 230 255 / 0.7);
-  --color-fg-subtle: rgb(243 230 255 / 0.5);
-  --color-fg-faint: rgb(243 230 255 / 0.3);
-  --color-primary: #ff71ce;
-  --color-primary-hover: #ff9bdc;
-  --color-on-primary: #1a0f2e;
-  --color-dot: rgb(1 205 254 / 0.24);
+:root[data-theme='light'][data-palette='terminal'] {
+  --color-canvas: #f1f5ec;
+  --color-glass: #f8fbf5;
+  --color-glass-hover: #ffffff;
+  --color-glass-solid: #f8fbf5;
+  --color-placeholder: #e3ebdc;
+  --color-surface-raised: #d3dfca;
+  --color-glass-panel: #f8fbf5;
+  --color-glass-control: #f8fbf5;
+  --color-glass-elevated: #f8fbf5;
+  --color-hover: rgb(11 107 42 / 0.1);
+  --color-focus: #0b6b2a;
+  --color-hairline: rgb(11 61 23 / 0.2);
+  --color-hairline-strong: rgb(11 61 23 / 0.4);
+  --color-fg: rgb(11 61 23 / 0.92);
+  --color-fg-muted: rgb(11 61 23 / 0.7);
+  --color-fg-subtle: rgb(11 61 23 / 0.52);
+  --color-fg-faint: rgb(11 61 23 / 0.32);
+  --color-primary: #0b6b2a;
+  --color-primary-hover: #08501f;
+  --color-on-primary: #f1f5ec;
+  --color-dot: rgb(11 107 42 / 0.14);
+  --term-edge: inset 0 0 0 1px rgb(11 61 23 / 0.4);
+}
+:root[data-theme='dark'][data-palette='terminal'] {
+  --color-canvas: #050a06;
+  --color-glass: #0a140c;
+  --color-glass-hover: #102014;
+  --color-glass-solid: #0a140c;
+  --color-placeholder: #0f1c12;
+  --color-surface-raised: #163020;
+  --color-glass-panel: #0a140c;
+  --color-glass-control: #0a140c;
+  --color-glass-elevated: #0a140c;
+  --color-hover: rgb(51 255 102 / 0.1);
+  --color-focus: #33ff66;
+  --color-hairline: rgb(51 255 102 / 0.22);
+  --color-hairline-strong: rgb(51 255 102 / 0.42);
+  --color-fg: rgb(51 255 102 / 0.92);
+  --color-fg-muted: rgb(51 255 102 / 0.7);
+  --color-fg-subtle: rgb(51 255 102 / 0.5);
+  --color-fg-faint: rgb(51 255 102 / 0.3);
+  --color-primary: #33ff66;
+  --color-primary-hover: #7dff9e;
+  --color-on-primary: #000000;
+  --color-dot: rgb(51 255 102 / 0.12);
+  --term-edge: inset 0 0 0 1px rgb(51 255 102 / 0.42);
+}
+:root[data-palette='terminal'] :is(.glass, .glass-panel, .glass-control, .glass-elevated),
+:root[data-palette='terminal'] .glass-floating::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--term-edge);
+}
+:root[data-palette='terminal'] ::selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
 }
 /* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
 :root[data-palette] .skeleton {
