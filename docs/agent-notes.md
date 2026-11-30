@@ -549,6 +549,25 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - The canvas recorder loads slide pictures with `crossOrigin = anonymous` before setting `src`;
   API pictures are on another origin in dev, otherwise `captureStream` throws on a tainted canvas.
 
+### Read route for the model (Phase 1 of `docs/plan-eigenes-format.md`)
+
+- Everyone with `'view'` (viewer, reviewer, member, admin) reads the model and layers under
+  `/decks/:id/view…` (`viewTarget`): `GET /view` (`DeckViewState`: `seq`, `fonts`, `pageSize`,
+  `slides` – the edit state minus `editable`/`reason`/AI/photos/cut-out/mail; hidden slides,
+  variants and notes stay in, as `/slides` and `/notes` already give them),
+  `GET /view/slides/:slideId/layers[?compose=1]` (`ViewSlideLayers`), `GET /view/pictures?path=`
+  (only `Pictures/…` of the file; uploads not yet in the file stay `/edit/images`). Same blockers
+  as editing: no model (processing, PDF, PPTX, no LibreOffice) is a 409 – keep the pictures.
+- Readers' layers are **cache-only**: they never make LibreOffice draw (many readers, or a script
+  with a viewer account, would fill the pool editors wait on). Parts are drawn when someone edits
+  the slide; `missing` (`background`, `master`, `elements`) says what is not there yet, with no URL
+  for it (a `null` url otherwise means "draws nothing"). A deck never opened in Bearbeiten has no
+  layers – the slide picture stands in until a later slice warms them. Each ask still fingerprints
+  the slide (`toLayerBytes`, no LibreOffice): own 600/min window per person (`views`).
+- No link guests for decks: every viewer is an account (`/files/decks/…` needs `deckAccess` view;
+  Cloud's public links serve a file, never the show; call guests are workspace members). Deck
+  share links, once built, need a viewer path into these routes too.
+
 ## Comments
 
 - The reaction picker in a scrolling panel (`ReactionPicker floating`) is a `popover="manual"` in
