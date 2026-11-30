@@ -561,9 +561,29 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - Readers' layers are **cache-only**: they never make LibreOffice draw (many readers, or a script
   with a viewer account, would fill the pool editors wait on). Parts are drawn when someone edits
   the slide; `missing` (`background`, `master`, `elements`) says what is not there yet, with no URL
-  for it (a `null` url otherwise means "draws nothing"). A deck never opened in Bearbeiten has no
-  layers – the slide picture stands in until a later slice warms them. Each ask still fingerprints
-  the slide (`toLayerBytes`, no LibreOffice): own 600/min window per person (`views`).
+  for it (a `null` url otherwise means "draws nothing"). Each ask still fingerprints the slide
+  (`toLayerBytes`, no LibreOffice): own 600/min window per person (`views`).
+- **Pre-draw** (`services/layer-predraw.ts`, `deps.predraw`): the server warms readers' layers
+  itself – after an import (every slide, not for a rerender), after a step (its slides), and on a
+  reader's miss (that slide; `?compose=1` misses draw the composed parts, plain misses each
+  element alone for the show's morph/entrances). One queue per server, one slide at a time, in
+  the pool's `idle` line (after `interactive` and `background`, never refused with 503).
+  Deduplicated: waiting asks by deck+slide (or `#all`/`#index`), drawn ones by
+  revision:editSeq:slide (4000 kept). Skips a deck whose revision moved or that is blocked, and
+  slides with more missing parts than `MAX_COMPOSED_PARTS` (they show their picture anyway).
+  Done, `LiveHub.layersDrawn` sends `{type:'layers', slideId}`; the client invalidates
+  `viewLayers` of that slide (and errored `composedLayers`). The read route stays cache-only.
+  Tests get `new LayerPredraw(false)` (they count LibreOffice calls) and flip `on` where they
+  test it.
+- Readers' web side (`SlideCompositor` → `ReaderSlide`): composes only from a whole pair (view +
+  layers at the same `seq`, nothing `missing`), keeps the last whole pair while the next is drawn,
+  else the picture under it shows. Missing layers are asked again after 4/12/36 s and on the live
+  event – never a tight poll. Who may edit composes from the editor's model in Prüfen too (same
+  component in both modes: no flash on switching). Slides beside the one looked at compose only
+  once its picture has loaded (`markFirstPictureShown`, or after 1.5 s): their layer pictures
+  took the connections the first picture came over (first slide later than with pictures only).
+  The show composes each slide too (`SlideCompositor still`: no peers, no text editing); the
+  Folienleiste, cards and minimap stay pictures; `PresenterView` too, for now.
 - No link guests for decks: every viewer is an account (`/files/decks/…` needs `deckAccess` view;
   Cloud's public link to a presentation shows an icon and its download, never the show; call
   guests are workspace members). Deck share links, once built, need a viewer path into these
