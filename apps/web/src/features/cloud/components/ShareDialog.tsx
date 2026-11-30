@@ -23,7 +23,7 @@ import {
   usePopover,
 } from '@/ui';
 import { FILE_KINDS } from '../lib/kinds';
-import { AreaDot } from './AreaDot';
+import { AreaAvatar } from './AreaDot';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -232,7 +232,7 @@ export function ShareDialog({
           />
           {area && audience && (
             <Row
-              leading={<AreaDot color={area.color} size="lg" className="size-7" />}
+              leading={<AreaAvatar area={area} size={28} />}
               title={`Bereich ${area.name}`}
               subtitle={
                 audience.kind === 'workspace'

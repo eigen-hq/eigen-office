@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { CloudNode, Workspace } from '@slider/shared';
-import { appFor, AreaDot, FileIcon, suiteApps, useOpenApp, whereOf } from '@/features/cloud';
+import { appFor, AreaAvatar, FileIcon, suiteApps, useOpenApp, whereOf } from '@/features/cloud';
 import { useMailHits } from '@/features/sender';
 import {
   canCreateDecks,
@@ -274,7 +274,7 @@ function CommandBody({
           .map((area) => ({
             key: area.id,
             group: 'Bereiche',
-            leading: markSlot(<AreaDot color={area.color} size="lg" />),
+            leading: markSlot(<AreaAvatar area={area} size={32} />),
             title: <PaletteMarked text={area.name} query={query} />,
             subtitle: area.description || undefined,
             run: go(routes.cloudArea(workspace.id, area.id)),

@@ -13,7 +13,7 @@ import { Avatar, Badge, Button, cn, Icon, IconButton, Menu, type MenuAction } fr
 import { useSenderOrNull } from '@/features/sender';
 import { WorkspaceMark } from '@/features/workspaces';
 import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
-import { AreaDot, areaColor } from './AreaDot';
+import { AreaAvatar, AreaDot, areaColor } from './AreaDot';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -402,7 +402,7 @@ export function PeopleGraph({
       {/* On the page's edges, as the bar above and the zoom below. */}
       {pickedArea && (
         <div className="glass absolute top-0 left-0 flex max-w-72 items-center gap-3 rounded-panel py-2 pr-2 pl-3">
-          <AreaDot color={pickedArea.color} size="lg" />
+          <AreaAvatar area={pickedArea} size={32} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
               <Link
