@@ -1085,8 +1085,7 @@ one setting for all.
   „Unterbrochen“, „Hat nicht geklappt“/„Abgebrochen“ (`CloudAgentSummary.ended`: its last answer
   failed or was stopped), or an ask's „Hat geantwortet | …“/„Hat nicht geklappt | <error>“. A pick opens
   where it lives and closes the panel: an agent in Sender as its conversation, elsewhere its page;
-  a page's ask the page in Bearbeiten with the ask's state in its bar (`PAGE_AGENT_STATE`
-  `asked`); an .odt's ask its comment (`routes.document`). Not known: a question an agent asks
+  a page's ask the page itself (pages show no agent bar since 2026-11-30); an .odt's ask its comment (`routes.document`). Not known: a question an agent asks
   in plain words (only its last words show), and a document ask has no „waits“ state
   (`answered` shows its summary). No list folds out under „Agenten“ – tried and dropped (the
   user, 2026-11-28: a second listing beside the chats „ergibt keinen Sinn“).
@@ -1757,8 +1756,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `/bereich/:id/dateien`), the workspace's in its own area, one's own in the folder `Notizen` of
   „Meine Dateien“. „Seiten“ (`/dateien/seiten`, `/dateien/notizen` redirects) is those
   Startseiten under `ScopeTabs` (Meine, Workspace, areas – no „Alle“). Not written yet, it shows
-  the template's blocks live (`HOME_TEMPLATE`, `OWN_TEMPLATE`); „Bearbeiten“ makes it
-  (`onlyNew`, a 409 reads the list anew). Subpages are flat: „/Seite“ makes a page beside the one
+  an empty page, typable (`PageScreen` with `pageId` null, `PageEditor` `opened` null); the
+  first change makes the file with what stands (`onlyNew`, a 409 reads the list anew), then the
+  same editor goes on with it – no remount (`PageEditor` keeps its composer key, `PlaceHome`
+  its `PageScreen` key): `PageSync.adopt` keeps what was typed meanwhile and the caret, and sends
+  the difference on the file's own line ids (the file's one line is changed, never removed:
+  `MarkdownText` keeps one line, a `remove` of it is dropped and the page read anew showed the
+  first keystroke left over). `useDocument(null)` is disabled for it. Subpages are flat: „/Seite“ makes a page beside the one
   being written and links it – the tree is links, not folders. The `{{unterseiten}}` block never
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
@@ -1782,8 +1786,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   in `cloud/lib/pages.ts`. Invalidate `cloudKeys.all` after (`useCreatePage`): without it the
   own Startseite stayed unfound (the cached top list had no `Notizen` folder yet).
 - Lexical's RichText registers `KEY_ESCAPE_COMMAND` at `COMMAND_PRIORITY_EDITOR` (it blurs) and
-  wins over an own handler of the same priority registered later: „Fertig“ on Esc is `LOW`, the
-  slash menu (`commandPriority`) `NORMAL`, so an open menu closes first.
+  wins over an own handler of the same priority registered later: Esc (let go of the caret,
+  send) is `LOW`, the slash menu (`commandPriority`) `NORMAL`, so an open menu closes first.
 - `LexicalTypeaheadMenuPlugin` sets its match inside `startTransition`: an Enter typed right after
   the query selects with the match of a keystroke before, and `$splitNodeContainingQuery` splits
   off the wrong range (nothing lost, „/über“ left „/üb“). `SlashMenu`'s `$removeQuery` looks back
@@ -1796,7 +1800,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `DiagramView.tsx`, dagre for the layout, SVG in our tokens) – no Mermaid library: it injects
   `<style>` and inline styles, which the CSP `style-src 'self'` refuses. Every other Mermaid
   (sequence, gantt …) stays a code block. The block is a `RawBlockNode` kind `'diagram'` with the
-  whole fence as text, written back byte for byte – only drawn now: picked in Bearbeiten, „In
+  whole fence as text, written back byte for byte – only drawn now: picked by a click, „In
   Diagramm umwandeln“ makes a diagram file of it (`lib/diagram/convert.ts`) and puts its line in
   its place. `DIAGRAM_NOTE` (`services/diagram-prompt.ts`) is said only to the document AI (no
   file tools); the chat, agents and MCP get `DIAGRAM_FILE_NOTE` (draw a diagram file, show it by
@@ -1814,8 +1818,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `click()`, no pause between down and up; a quick tap may do the same) – one clicked twice.
   `useBlockPick` lets go of the pick on a `pointerdown`
   outside the block (`$setSelection(null)`, discrete), so a plain `click()` works now.
-- Agent bar (`AgentBar.tsx`, `PageAgent.tsx`): in Bearbeiten, fixed at the bottom, centred on the
-  page column – measured in a `useEffect`, not a layout effect: the column's ref is set after
+- Agent bar (`AgentBar.tsx`, `PageAgent.tsx`): not rendered on pages since 2026-11-30 (the
+  user; the component stays). When it was: fixed at the bottom, centred on the page column – measured in a `useEffect`, not a layout effect: the column's ref is set after
   its children's, so a page opened in Bearbeiten (`?neu`) measured null and showed no bar. A
   typed ask is Writer's ✨: a document comment at the caret (`$anchorOf`, `look.ts`: line id +
   offset from `PageCodec.linesOf`) + `createDocumentAiProposal`; files and a recorded video go
@@ -1839,9 +1843,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   One pen for every drawing (`lib/pen.ts`, a store): Auswählen (the mouse's text tool), Stift,
   Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
-  wechselt)“ as the viewer's) stands in Bearbeiten always, over the agent bar. With the caret
-  outside the text (the Pencil opened Bearbeiten, nothing focused) `PageEditor`'s window keys take
-  Esc/⌘↵ (Fertig), ⌘Z/⇧⌘Z and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
+  wechselt)“ as the viewer's) stands for who may change the page, top left in the row under the
+  title (`PageRow`'s slot, a portal from `PageEditor` – it needs the Lexical context), before the
+  outline; a page opens with „Auswählen“ in hand (pens keep colour and size). No „Bearbeiten“:
+  the editor is editable from the first paint, the viewer's read only (`initialConfig.editable`).
+  Esc/⌘↵ in the text let go of the caret and send; with the caret outside the text `PageEditor`'s
+  window keys take Esc (a drawing tool, nothing held: back to „Auswählen“, as Figma), ⌘Z/⇧⌘Z
+  and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
   (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
   „/Zeichnung“ box (```` ```ink <h> ````, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.
@@ -1867,8 +1875,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   holds others' steps back (`PageSync.settle`) – `page-load` gives every node a new key; read
   once the pen is up. That read clears undo (`load()` → CLEAR_HISTORY: old states hold old keys
   and would undo the others' step too), so a stroke drawn while someone else's step came in is
-  not undoable – as anything typed before a remote step. The lasso lets go on `page-load` and
-  when Bearbeiten ends. Esc in Bearbeiten waits a tick: a panel's window listener (side bar,
+  not undoable – as anything typed before a remote step. The lasso lets go on `page-load`, when
+  another tool is picked and when the page is left. Esc outside the text waits a tick: a panel's window listener (side bar,
   preview, event) that `preventDefault`s takes it first. The caret is restored by its index
   among the blocks without ink 0. The AI writes such pages raw: `MARKDOWN_NOTE` tells it ink 0
   belongs to the paragraph after it, and `keepInkWithItsText` (`document-ai.ts`, raw only) keeps
@@ -1885,10 +1893,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   loop and the held box draw in one page layer (`svg.page-ink-layer`); wipe/move preview through
   `setInkPreview` (one tagged update at the end). Radierer and Lasso never make a stroke. The lasso
   holds per fence (not across a „/Zeichnung“ box and ink over text); moved, the strokes go to the
-  block under the box's new top (moved less than a unit: nothing). A pen in Lesen (with rights)
-  switches to Bearbeiten (`onEdit`, then waits for editable), scrolls back by the anchor's drift,
-  draws on – begun on a „/Zeichnung“ box, it hands the stroke to that box (`PenStart.key`, client
-  px; `InkBlock` claims it once editable). A tap (< 4 px) places
+  block under the box's new top (moved less than a unit: nothing). Begun on a „/Zeichnung“ box, a
+  stroke is handed to that box (`PenStart.key`, client px; `InkBlock` claims it). A tap (< 4 px) places
   the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart` is prevented (no
   scroll, no Scribble). In e2e, after a mouse stroke, a click placed the caret only with the
   browser's `selectionchange` a moment later – wait ~100 ms before typing. Checked with a CDP pen and the mouse in
@@ -1900,7 +1906,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`.page-fit` margin) – `/einstellungen` → Darstellung, `lib/preferences/page-align.ts`, default
   links. Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
-  again (not in Bearbeiten's text: two taps pick a word there); no pinch while a pen is down or on
+  again (not in the text of a page one may change: two taps pick a word there); no pinch while a pen is down or on
   the tools. A „/Zeichnung“ surface has the same `touch-action: pan-x pan-y`. Pinch checked with
   CDP touch only. Its left margin (48 × scale) lies out in Cloud's scroll box's `pl-10`: above
   scale ≈ 0.83 (48 × scale > 40) the outer strip is cut – ink drawn far out in the margin loses
@@ -1918,10 +1924,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Android has none at all, tried on the emulator; its WebView not tried). Neither: the drawing
   stays unread, its palette has no „Als Text kopieren“/„In Text umwandeln“. Lines: pen strokes
   drawn freehand (no marker, no `shape`), a line those whose middles lie in its height
-  (`inkLines`). Read 1 s after the pen rests, in Bearbeiten every drawing whose `text` mark is
-  stale too (drawn where nothing read it); the words go into the `text` line with its strokes'
+  (`inkLines`). Read 1 s after the pen rests; every drawing whose `text` mark is stale (drawn
+  where nothing read it) on the page's first change – never on opening, which writes nothing; the words go into the `text` line with its strokes'
   mark (`strokesMark`), in `history-merge` + `ink-read` tags (no undo step; `PageEditor` sends it
-  in Lesen too). A sketch keeps `text <mark>` with no words; a stale line stays until a reading
+  for who may only read too). A sketch keeps `text <mark>` with no words; a stale line stays until a reading
   device sees it. „Als Text kopieren“ (ClipboardItem with a promise – Safari's gesture) and „In
   Text umwandeln“ (paragraphs under the drawing; the lasso's strokes, else all but `shape` lines –
   the drawing goes only when nothing is left). The page's AI and the search never see the strokes
