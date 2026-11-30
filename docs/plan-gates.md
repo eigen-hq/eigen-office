@@ -38,3 +38,11 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 Stopp nach P3 (Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“). Gestrichen
 2026-11-30 – keine Gates mehr: P4, P5, W2, E3. Nachtrag: Word/Excel sofort raus (Aufräumen W), PPTX mit
 Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Teil 2 in P3.
+
+## Offen für den User
+
+Verfehlte Gates (mit Messwert) und Produktfragen, die nur der User entscheiden kann. Die Arbeit geht
+an Unabhängigem weiter.
+
+- Der KI-Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über Material). Das
+  Panel zeigt nur noch, was die KI tut, und den Anruf. Soll es wieder einen Chat über die Folien geben?
