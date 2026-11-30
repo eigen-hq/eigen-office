@@ -14,7 +14,9 @@
  * Browsers: Playwright's Chromium headless shell, its full Chromium (`channel: 'chromium'`, the
  * same version), installed Chrome (`channel: 'chrome'`, the reference), WebKit, Firefox. Exits
  * non-zero when WebKit or Firefox break fewer than `CROSS_BROWSER_MIN` (default 0.99) of the
- * paragraphs as Chrome does.
+ * paragraphs as Chrome does or did not run, when Chrome missed a slide, or when a slide was
+ * measured without the office fonts loaded. `CROSS_BROWSER_NO_FONTS=webkit` is a control: that
+ * browser gets no fonts, its breaks must then differ.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,7 +31,7 @@ import { loadCorpus } from './corpus';
 
 const out = path.resolve(process.argv[2] ?? 'cross-browser');
 const minShare = Number(process.env.CROSS_BROWSER_MIN ?? 0.99);
-const root = path.resolve(import.meta.dir, '../../..');
+const root = path.resolve(import.meta.dirname, '../../..');
 const ORIGIN = 'http://cross-browser.local';
 const fonts = officeFontFaces(`${ORIGIN}/fonts/office`);
 const WIDTH = 1920;
@@ -121,13 +123,31 @@ const browsers: { name: string; launch: () => Promise<Browser> }[] = [
   { name: 'webkit', launch: () => webkit.launch() },
   { name: 'firefox', launch: () => firefox.launch() },
 ];
+// `PW_REMOTE_WS=ws://127.0.0.1:3999/`: the same three engines on Linux, from a Playwright server
+// (`npx playwright run-server` in `mcr.microsoft.com/playwright`, the version of
+// `@playwright/test`). Pages and fonts still come from here: routes run on this side.
+const remote = process.env.PW_REMOTE_WS;
+if (remote)
+  browsers.push(
+    { name: 'chromium-linux', launch: () => chromium.connect(remote, { timeout: 60_000 }) },
+    { name: 'webkit-linux', launch: () => webkit.connect(remote, { timeout: 60_000 }) },
+    { name: 'firefox-linux', launch: () => firefox.connect(remote, { timeout: 60_000 }) },
+  );
 
 const only = process.env.CROSS_BROWSERS?.split(',');
 await mkdir(out, { recursive: true });
 const results = new Map<
   string,
-  { version: string; pages: Map<string, { text: string; starts: number[] }[]>; probe: string }
+  {
+    version: string;
+    pages: Map<string, { text: string; starts: number[] }[]>;
+    probe: string;
+    /** Slides measured, and of them those with none of the office fonts loaded. */
+    fonts: { slides: number; none: number; loaded: number };
+  }
 >();
+// A control: these browsers get no fonts – their breaks must then differ from Chrome's.
+const withoutFonts = process.env.CROSS_BROWSER_NO_FONTS?.split(',') ?? [];
 for (const { name, launch } of browsers) {
   if (only && !only.includes(name)) continue;
   let browser: Browser;
@@ -168,8 +188,9 @@ for (const { name, launch } of browsers) {
     ]);
   let context = await newContext();
   const measured = new Map<string, { text: string; starts: number[] }[]>();
+  const fontCount = { slides: 0, none: 0, loaded: 0 };
   for (const { id, html: body } of pages) {
-    html = body;
+    html = withoutFonts.includes(name) ? body.replace(fonts, '') : body;
     for (let attempt = 1; attempt <= 2; attempt++) {
       const started = Date.now();
       try {
@@ -178,14 +199,22 @@ for (const { name, launch } of browsers) {
             const slide = await context.newPage();
             // `load` waits for every font of the page; `domcontentloaded` + `fonts.ready` is enough.
             await slide.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
-            await slide.evaluate(() => document.fonts.ready);
+            // A layout first: fonts only start loading once text needs them.
+            const loaded = await slide.evaluate(async () => {
+              void document.body.offsetHeight;
+              await document.fonts.ready;
+              return [...document.fonts].filter((face) => face.status === 'loaded').length;
+            });
             const result = await slide.evaluate(measure);
             await slide.close();
-            return result;
+            return { result, loaded };
           })(),
           30_000,
         );
-        measured.set(id, paragraphs);
+        measured.set(id, paragraphs.result);
+        fontCount.slides++;
+        fontCount.loaded += paragraphs.loaded;
+        if (paragraphs.loaded === 0) fontCount.none++;
         if (process.env.CROSS_BROWSER_DEBUG) console.info(`  ${id}: ${Date.now() - started} ms`);
         break;
       } catch (error) {
@@ -224,7 +253,7 @@ for (const { name, launch } of browsers) {
       });
     }, shot.toString('base64'))
   ).join('/');
-  results.set(name, { version: browser.version(), pages: measured, probe });
+  results.set(name, { version: browser.version(), pages: measured, probe, fonts: fontCount });
   // Full Chromium's close can hang on macOS; Playwright kills what is left on exit.
   await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10_000))]);
 }
@@ -234,10 +263,27 @@ if (!reference) throw new Error('Chrome (channel chrome) nicht startbar – Refe
 const lines: string[] = [
   `${pages.length} Folien mit Live-Text, ${[...reference.pages.values()].flat().length} Absätze`,
   '',
-  '| Browser | Version | Absätze gleich umbrochen wie Chrome | Absätze mehrzeilig gleich | Probe: Tinte endet bei px (Zeile 1/2) |',
-  '| --- | --- | --- | --- | --- |',
+  '| Browser | Version | Absätze gleich umbrochen wie Chrome | Absätze mehrzeilig gleich | Folien gemessen (ohne Fonts) | Fonts geladen je Folie | Probe: Tinte endet bei px (Zeile 1/2) |',
+  '| --- | --- | --- | --- | --- | --- | --- |',
 ];
-let failed = false;
+// A control run proves the measure, never a gate.
+let failed = withoutFonts.length > 0;
+// A gated browser that did not run fails the gate, unless it was left out on purpose.
+// On macOS or on Linux (`PW_REMOTE_WS`): either counts.
+const gatedNames = ['webkit', 'webkit-linux', 'firefox', 'firefox-linux'];
+for (const gated of ['webkit', 'firefox'])
+  if (
+    (!only || only.some((name) => name.startsWith(gated))) &&
+    !results.has(gated) &&
+    !results.has(`${gated}-linux`)
+  ) {
+    failed = true;
+    lines.splice(1, 0, `${gated}: nicht gemessen – Gate nicht erfüllt`);
+  }
+if (reference.pages.size < pages.length) {
+  failed = true;
+  lines.splice(1, 0, `Chrome hat nur ${reference.pages.size} von ${pages.length} Folien gemessen`);
+}
 const examples: string[] = [];
 for (const [name, result] of results) {
   let same = 0;
@@ -265,9 +311,13 @@ for (const [name, result] of results) {
     });
   }
   const share = total ? same / total : 1;
-  if ((name === 'webkit' || name === 'firefox') && share < minShare) failed = true;
+  const control = withoutFonts.includes(name);
+  if (gatedNames.includes(name) && !control && share < minShare) failed = true;
+  // Measured without the office fonts, a result would say nothing.
+  if (!control && result.fonts.none > 0) failed = true;
+  const { slides, none, loaded } = result.fonts;
   lines.push(
-    `| ${name} | ${result.version} | ${same}/${total} (${(share * 100).toFixed(2)} %) | ${multiSame}/${multi} | ${result.probe}${result.probe === reference.probe ? ' (= Chrome)' : ''} |`,
+    `| ${name}${control ? ' (Kontrolle ohne Fonts)' : ''} | ${result.version} | ${same}/${total} (${(share * 100).toFixed(2)} %) | ${multiSame}/${multi} | ${slides} (${none}) | ${slides ? (loaded / slides).toFixed(1) : '–'} | ${result.probe}${result.probe === reference.probe ? ' (= Chrome)' : ''} |`,
   );
 }
 lines.push('', 'Abweichungen (Beispiele):', ...examples);
