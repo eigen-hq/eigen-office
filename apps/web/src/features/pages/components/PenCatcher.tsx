@@ -6,7 +6,7 @@ import {
   type LexicalEditor,
   type NodeKey,
 } from 'lexical';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect } from 'react';
 import { isTextTarget } from '@/lib/dom';
 import {
   addStrokes,
@@ -51,8 +51,8 @@ import { ERASER, GRAB, HOLD_MS, HOLD_SLACK, paint, STEP, wipeStroke } from '../l
  * A stroke goes on the words it was drawn on: as ink over the text (```ink 0) right before the
  * block under its first point, y 0 that block's top (`InkOver`). The eraser and the lasso work on
  * all of that ink and make none; what the lasso moves lies on the block under it then. A tap stays
- * a tap (the caret, a link). From Lesen the Pencil is Bearbeiten first. A drawing with room of its
- * own (```ink 360, older pages) keeps its own pen (`InkBlock`).
+ * a tap (the caret, a link). Only on a page one may change (the editor editable). A drawing with
+ * room of its own (```ink 360, older pages) keeps its own pen (`InkBlock`).
  */
 
 /** Moved further than this (px) a touch is a stroke, not a tap. */
@@ -71,15 +71,6 @@ const isStylus = (event: TouchEvent) =>
   Array.from(event.changedTouches).some(
     (touch) => (touch as Touch & { touchType?: string }).touchType === 'stylus',
   );
-
-function scrollerOf(element: HTMLElement): HTMLElement {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight > at.clientHeight)
-      return at;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
-}
 
 /** The block a stroke at y lies on: the first whose bottom is below y, else the last. */
 function blockAt(root: HTMLElement, y: number): HTMLElement | null {
@@ -149,10 +140,8 @@ type Gesture =
   | { kind: 'lasso'; loop: Client[] }
   | { kind: 'move'; from: Client; by: [number, number]; box: DOMRect };
 
-export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
+export function PenCatcher() {
   const [editor] = useLexicalComposerContext();
-  const edit = useEffectEvent(() => onEdit?.());
-  const canEdit = onEdit !== undefined;
 
   // In the installed app: the Pencil draws here, the iPad's Scribble keeps out (`InkBridge`) –
   // but for a field tapped into, which Scribble writes in.
@@ -160,7 +149,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
     const bridge = window.sliderInk;
     if (!bridge?.pencilDraws) return;
     const inField = () => document.activeElement?.matches('input, textarea, select') ?? false;
-    const tell = () => bridge.pencilDraws?.((editor.isEditable() || canEdit) && !inField());
+    const tell = () => bridge.pencilDraws?.(editor.isEditable() && !inField());
     tell();
     const off = editor.registerEditableListener(tell);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -177,7 +166,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       document.removeEventListener('focusout', later);
       bridge.pencilDraws?.(false);
     };
-  }, [editor, canEdit]);
+  }, [editor]);
 
   // Typing keeps ink on its words (`lib/ink-keep.ts`).
   useEffect(() => registerInkKeeper(editor), [editor]);
@@ -261,7 +250,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         showTool();
         showBoxSoon();
       });
-      // Out of Bearbeiten the lasso lets go: nothing held where nothing is saved.
+      // Not editable (any more): the lasso lets go – nothing held where nothing is saved.
       const offEditable = editor.registerEditableListener((editable) => {
         if (!editable) setPen({ held: NOTHING_HELD });
         showTool();
@@ -289,7 +278,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       let penDown = false;
       const onTouch = (event: TouchEvent) => {
         if (!(penDown || isStylus(event)) || (event.target as Element).closest(OWN)) return;
-        if (!editor.isEditable() && !canEdit) return;
+        if (!editor.isEditable()) return;
         held = true;
         event.preventDefault();
       };
@@ -299,7 +288,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         const target = event.target as Element;
         const isPen = event.pointerType === 'pen';
         const editable = editor.isEditable();
-        if (!editable && !(isPen && canEdit)) return;
+        if (!editable) return;
         const use: PenTool | null =
           (event.buttons & 32) !== 0 ? 'eraser' : toolFor(event.pointerType);
         if (!use) return;
@@ -309,7 +298,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         if (own && !(use === 'eraser' && own.matches('.page-ink-editing'))) return;
         const draws = use === 'pen' || use === 'marker';
         if (!editable && !draws) return;
-        // From Lesen on such a drawing: the stroke goes on in it once Bearbeiten stands (`InkBlock`).
+        // Begun on a drawing with room of its own: the stroke goes on in it (`InkBlock`).
         const old = editable ? null : target.closest<HTMLElement>('.page-ink');
         const oldKey = old ? keyAt(editor, old) : null;
         const anchorElement = blockAt(root, event.clientY);
@@ -323,10 +312,9 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           const element = anchorKey ? editor.getElementByKey(anchorKey) : null;
           return element ? element.getBoundingClientRect().top : 0;
         };
-        const top0 = topOf();
         const column = columnOf(root);
         const unit = column.unit;
-        /** Points not yet the gesture's (a tap so far, Bearbeiten still coming). */
+        /** Points not yet the gesture's (a tap so far). */
         const pending: Client[] = [[event.clientX, event.clientY, event.pressure]];
         let begun = false;
         let ready = false;
@@ -531,7 +519,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
 
         // ── The gesture ───────────────────────────────────────────────
 
-        /** Bearbeiten stands and the pen moved: the tool takes what was drawn so far. */
+        /** The pen moved: the tool takes what was drawn so far. */
         const go = () => {
           if (gesture || !begun) return;
           ready = true;
@@ -624,24 +612,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
 
         const begin = () => {
           begun = true;
-          if (editor.isEditable()) {
-            go();
-            return;
-          }
-          // From Lesen: Bearbeiten first – what is drawn in Lesen would not be kept. The page, drawn
-          // anew, scrolled back so the words drawn on stay under the pen.
-          const unlisten = editor.registerEditableListener((editable) => {
-            if (!editable) return;
-            unlisten();
-            requestAnimationFrame(() => {
-              if (!begun) return;
-              const drift = topOf() - top0;
-              if (Math.abs(drift) > 0.5)
-                scrollerOf(root).scrollBy({ top: drift, behavior: 'instant' });
-              go();
-            });
-          });
-          edit();
+          go();
         };
 
         /** Handed on: what the pen does from here is the drawing's, once it took the stroke. */
@@ -742,7 +713,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           if (penState().start?.pointerId === id) setPen({ start: null });
         }
 
-        /** A tap: the caret where it touched (Bearbeiten), a link followed. */
+        /** A tap: the caret where it touched, a link followed. */
         const tap = (up: PointerEvent) => {
           const link = target.closest<HTMLAnchorElement>('a[href]');
           // The stylus's touch was held from the page: its click never comes, it is made here.
@@ -784,7 +755,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       unroot();
       off();
     };
-  }, [editor, canEdit]);
+  }, [editor]);
 
   return null;
 }

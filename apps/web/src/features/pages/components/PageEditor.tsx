@@ -12,8 +12,10 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { mergeRegister } from '@lexical/utils';
 import {
-  COMMAND_PRIORITY_LOW,
+  $setSelection,
+  BLUR_COMMAND,
   COMMAND_PRIORITY_HIGH,
+  COMMAND_PRIORITY_LOW,
   KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
   REDO_COMMAND,
@@ -21,14 +23,15 @@ import {
   type EditorThemeClasses,
 } from 'lexical';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { documentLiveUrl, fetchDocument, sendDocumentEdit, writerKeys } from '@/lib/api/writer';
 import { isTextTarget, tabStep } from '@/lib/dom';
+import { PageCodec } from '../lib/codec';
 import { INK_READ_TAG } from '../lib/ink-read';
-import { PEN_TOOLS, penState, setPen } from '../lib/pen';
+import { NOTHING_HELD, PEN_TOOLS, penState, setPen } from '../lib/pen';
 import { PageSync, type PageSyncState } from '../lib/sync';
 import { PAGE_NODES, PAGE_TRANSFORMERS } from '../lib/transformers';
-import { PageAgent } from './PageAgent';
 import { DiagramPlugin } from './DiagramBlock';
 import { FormatBar } from './FormatBar';
 import { InAppLinks } from './InAppLinks';
@@ -42,12 +45,14 @@ import { WebLinkBar } from './WebLinkBar';
 import './page.css';
 
 /*
- * A page: a Markdown file in Cloud, read as Notion shows a page. Lesen is how it opens – a click
- * in it selects words, follows a link, nothing else. Bearbeiten (the owner's button) makes the
- * same page typable where it stands: nothing moves, nothing appears around it but the caret, the
- * slash menu („/“), the format bar over selected words and the bar over a picked web address.
- * Esc and ⌘↵ go back to Lesen. What is typed is in the file 600 ms later (`sync.ts`); someone
- * else's typing comes in as it is saved.
+ * A page: a Markdown file in Cloud, shown as Notion shows a page – and typable where it stands for
+ * whoever may change the file, from the first moment (no mode to switch on): a click puts the caret
+ * there, nothing appears around it but the caret, the slash menu („/“), the format bar over
+ * selected words and the bar over a picked web address. The drawing tools stand in the row under
+ * the title (`tools`), „Auswählen“ in hand as a page opens; switching tools is the only mode. Who
+ * may only read gets the page as it reads, no tools. What is typed is in the file 600 ms later, or
+ * as the caret leaves the page (`sync.ts`) – only what changed; opening, reading, leaving write
+ * nothing. Someone else's typing comes in as it is saved.
  */
 
 const THEME: EditorThemeClasses = {
@@ -89,27 +94,41 @@ type LiveEvent = { type: 'step'; step: WriterStep } | { type: 'restored' } | { t
 const RECONNECT_MS = 3000;
 
 export interface PageEditorProps {
-  opened: WriterOpened;
-  editing: boolean;
-  /** Esc or ⌘↵ in Bearbeiten: back to Lesen. */
-  onDone: () => void;
-  /** Bearbeiten from Lesen – the Pencil put down on the page (`PenCatcher`); absent: not to be edited. */
-  onEdit?: () => void;
+  /**
+   * The page; `null` for a place's Startseite no one wrote yet – typable all the same, its file
+   * made as it is first typed in (`onTyped`). Given its file then, the editor goes on as it is:
+   * what was typed meanwhile stays and is sent, the caret stays where it is (`PageSync.adopt`).
+   */
+  opened: WriterOpened | null;
+  /** Its name for a screen reader while there is no file (`opened` null). */
+  label?: string;
+  /** Where the drawing tools stand – the row under the title (`PageRow`). */
+  tools?: HTMLElement | null;
+  /** Just made: the caret in it at once. */
+  fresh?: boolean;
+  /** The page without a file typed in (each change until it has one): what stands in it now, as Markdown. */
+  onTyped?: (markdown: () => string) => void;
   onSync?: (state: PageSyncState) => void;
-  /** Shown in an empty page while it is typed in. */
+  /** Shown in an empty page. */
   placeholder?: string;
 }
 
+/** The editor's key while the page has no file. */
+const NO_FILE = 'new';
+
 export function PageEditor(props: PageEditorProps) {
-  const id = props.opened.document.id;
+  const id = props.opened?.document.id ?? NO_FILE;
+  // Begun without a file: the same editor once it has one.
+  const [began] = useState(id);
   return (
     <LexicalComposer
-      key={id}
+      key={began === NO_FILE ? NO_FILE : id}
       initialConfig={{
         namespace: `page-${id}`,
         nodes: PAGE_NODES,
         theme: THEME,
-        editable: false,
+        // Typable from the first paint for whoever may change it – nothing flips once it shows.
+        editable: props.opened ? props.opened.document.permissions.canEdit : true,
         onError: (error) => {
           console.error(error);
         },
@@ -120,20 +139,46 @@ export function PageEditor(props: PageEditorProps) {
   );
 }
 
-function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: PageEditorProps) {
+function PageBody({
+  opened,
+  label,
+  tools,
+  fresh = false,
+  onTyped,
+  onSync,
+  placeholder,
+}: PageEditorProps) {
   const [editor] = useLexicalComposerContext();
   const host = usePageHost();
   const sync = useRef<PageSync | null>(null);
+  /** Typed in before its file was there: taken over once it is (`adopt`), not read anew. */
+  const typedBefore = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const { pan, fit, sheet } = usePageScale(frame);
   const queryClient = useQueryClient();
-  const id = opened.document.id;
+  const id = opened?.document.id ?? NO_FILE;
+  const canEdit = opened ? opened.document.permissions.canEdit : true;
 
   const onState = useEffectEvent((state: PageSyncState) => onSync?.(state));
   const onRefused = useEffectEvent((message: string) => host.notify(message, 'danger'));
+  const typed = useEffectEvent((markdown: () => string) => onTyped?.(markdown));
 
   // ── The file and the editor ───────────────────────────────────────────────
   useEffect(() => {
+    if (!opened) {
+      typedBefore.current = true;
+      // No file yet: nothing to send – a change asks for one, with what stands by then.
+      const codec = new PageCodec();
+      const markdown = () =>
+        editor
+          .getEditorState()
+          .read(() => codec.$lines())
+          .map((line) => line.text)
+          .join('\n');
+      return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
+        if (dirtyElements.size > 0 || dirtyLeaves.size > 0) typed(markdown);
+      });
+    }
     const page = new PageSync(editor, opened.content, {
       send: (input) => sendDocumentEdit(id, input),
       refetch: () => fetchDocument(id).then((fresh) => fresh.content),
@@ -141,13 +186,16 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       onRefused,
     });
     sync.current = page;
-    page.load();
+    const adopting = typedBefore.current;
+    typedBefore.current = false;
+    if (!adopting) page.load();
     const off = editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, tags }) => {
-      // What a drawing says, read on the device (`InkReader`), is sent in Lesen too.
+      // What a drawing says, read on the device (`InkReader`), is sent for who may only read too.
       if (tags.has('page-load') || (!editor.isEditable() && !tags.has(INK_READ_TAG))) return;
       if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
       page.changed();
     });
+    if (adopting) page.adopt();
     const leave = () => page.flush();
     window.addEventListener('pagehide', leave);
     return () => {
@@ -160,24 +208,44 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, id]);
 
-  // ── Lesen and Bearbeiten ──────────────────────────────────────────────────
+  // ── Opened ────────────────────────────────────────────────────────────────
   useEffect(() => {
-    editor.setEditable(editing);
-    // Bearbeiten for the Pencil's stroke: no caret, the page stays where it was touched.
-    if (editing && !penState().start) editor.focus();
-    else sync.current?.flush();
-  }, [editor, editing]);
+    // A page opens with „Auswählen“ in hand – the mouse reads, selects and types; the pens keep
+    // their colours and sizes.
+    setPen({ tool: 'select', held: NOTHING_HELD });
+    // Just made: the caret in it at once. Any other page opens without one, as it reads.
+    if (canEdit && fresh) editor.focus();
+    // What the lasso holds is this page's: let go as it closes.
+    return () => setPen({ held: NOTHING_HELD });
+    // Once per page opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
-  const done = useEffectEvent(() => onDone());
+  // Esc, ⌘↵: nothing picked, no caret – a picked block let go too, so the next click picks anew.
+  const deselect = useEffectEvent(() => {
+    sync.current?.flush();
+    editor.update(() => $setSelection(null), { discrete: true });
+    editor.blur();
+  });
   useEffect(
     () =>
       mergeRegister(
-        // Above RichText's own Esc (it blurs), below the slash menu's (NORMAL): an open menu closes first.
+        // The caret leaves the page: what is typed goes now, not 600 ms later.
+        editor.registerCommand(
+          BLUR_COMMAND,
+          () => {
+            sync.current?.flush();
+            return false;
+          },
+          COMMAND_PRIORITY_LOW,
+        ),
+        // Esc and ⌘↵ keep the text and let go of the caret (as in the editor). Above RichText's
+        // own Esc, below the slash menu's (NORMAL): an open menu closes first.
         editor.registerCommand(
           KEY_ESCAPE_COMMAND,
           () => {
             if (!editor.isEditable()) return false;
-            done();
+            deselect();
             return true;
           },
           COMMAND_PRIORITY_LOW,
@@ -187,7 +255,7 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
           (event) => {
             if (!event || !(event.metaKey || event.ctrlKey) || !editor.isEditable()) return false;
             event.preventDefault();
-            done();
+            deselect();
             return true;
           },
           COMMAND_PRIORITY_HIGH,
@@ -195,9 +263,10 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       ),
     [editor],
   );
-  // The same keys with the caret outside the text (the Pencil opened Bearbeiten, a drawing tool
-  // was picked): Esc and ⌘↵ end Bearbeiten, ⌘Z and ⇧⌘Z go back and forth, Tab steps through
-  // the tools (as the viewer's „Werkzeuge (Tab wechselt)“).
+  // The keys with the caret outside the text (the Pencil drew, a tool was picked): ⌘Z and ⇧⌘Z go
+  // back and forth, Tab steps through the tools (as the viewer's „Werkzeuge (Tab wechselt)“), Esc
+  // puts a drawing tool down – „Auswählen“ again, once nothing is held (the lasso lets go first,
+  // `PenCatcher`) and no panel beside the page took it.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !editor.isEditable() || isTextTarget(event.target)) return;
@@ -213,15 +282,15 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
         event.preventDefault();
         const at = PEN_TOOLS.indexOf(penState().tool);
         setPen({ tool: PEN_TOOLS[(at + step + PEN_TOOLS.length) % PEN_TOOLS.length]! });
-      } else if (event.key === 'Escape') {
-        // A panel beside the page listening on the window too (the side bar, a preview, an
-        // event) closes first, heard before this or after: Bearbeiten ends once none took it.
+      } else if (event.key === 'Escape' && !mod) {
+        // A panel listening on the window too (the side bar, a preview) closes first, heard
+        // before this or after.
         window.setTimeout(() => {
-          if (!event.defaultPrevented && editor.isEditable()) done();
+          const { tool, held } = penState();
+          if (!event.defaultPrevented && tool !== 'select' && held.size === 0) {
+            setPen({ tool: 'select' });
+          }
         });
-      } else if (mod && event.key === 'Enter') {
-        event.preventDefault();
-        done();
       } else if (mod && !event.altKey && (key === 'z' || key === 'y')) {
         event.preventDefault();
         const redo = key === 'y' || event.shiftKey;
@@ -234,6 +303,7 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
 
   // ── The others ────────────────────────────────────────────────────────────
   useEffect(() => {
+    if (id === NO_FILE) return;
     let source: EventSource | null = null;
     let timer = 0;
     let down = false;
@@ -250,7 +320,7 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
         const event = JSON.parse((message as MessageEvent<string>).data) as LiveEvent;
         if (event.type === 'step' && 'step' in event) sync.current?.remote(event.step);
         else if (event.type === 'restored') void sync.current?.resync();
-        // The AI began or ended on a comment (the agent bar's): how it went is read anew.
+        // The AI began or ended on a comment: how it went is read anew.
         else if (event.type === 'comments') {
           void queryClient.invalidateQueries({ queryKey: writerKeys.aiProposals(id) });
         }
@@ -270,14 +340,10 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
     };
   }, [id, queryClient]);
 
-  const canAsk = opened.document.permissions.canEdit;
+  const name = opened?.document.title ?? label ?? 'Seite';
+  const hint = placeholder ?? 'Schreib etwas oder „/“ für Blöcke';
   return (
-    // Bearbeiten: room under the last line for the drawing tools and the agent bar floating over it.
-    <div
-      ref={frame}
-      className={editing && canAsk ? 'page-frame pb-44' : 'page-frame'}
-      data-editing={editing || undefined}
-    >
+    <div ref={frame} className="page-frame" data-editing={canEdit || undefined}>
       <div ref={pan} className="page-pan">
         <div ref={fit} className="page-fit">
           <div ref={sheet} className="page-sheet">
@@ -285,14 +351,10 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
               contentEditable={
                 <ContentEditable
                   className="page-body"
-                  aria-label={opened.document.title}
-                  aria-placeholder={placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
+                  aria-label={name}
+                  aria-placeholder={hint}
                   placeholder={(isEditable) =>
-                    isEditable ? (
-                      <div className="page-placeholder">
-                        {placeholder ?? 'Schreib etwas oder „/“ für Blöcke'}
-                      </div>
-                    ) : null
+                    isEditable ? <div className="page-placeholder">{hint}</div> : null
                   }
                 />
               }
@@ -308,21 +370,14 @@ function PageBody({ opened, editing, onDone, onEdit, onSync, placeholder }: Page
       <InAppLinks />
       <ClickableLinkPlugin />
       <MarkdownShortcutPlugin transformers={PAGE_TRANSFORMERS} />
-      <PenCatcher onEdit={onEdit} />
-      {canAsk && <InkReader />}
-      {editing && <SlashMenu />}
-      {editing && <DiagramPlugin />}
-      {editing && <FormatBar />}
-      {editing && <WebLinkBar />}
-      {editing && canAsk && (
-        <PageAgent
-          editor={editor}
-          sync={sync}
-          document={opened.document}
-          frame={frame}
-          tools={<InkPalette />}
-        />
-      )}
+      <PenCatcher />
+      {canEdit && <InkReader />}
+      {canEdit && <SlashMenu />}
+      {canEdit && <DiagramPlugin />}
+      {canEdit && <FormatBar />}
+      {canEdit && <WebLinkBar />}
+      {/* The drawing tools in the row under the title: the editor's own, put there by a portal. */}
+      {canEdit && tools && createPortal(<InkPalette />, tools)}
     </div>
   );
 }

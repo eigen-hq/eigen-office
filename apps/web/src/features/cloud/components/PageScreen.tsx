@@ -5,7 +5,7 @@ import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { Button, LoadingState, Menu, type MenuAction } from '@/ui';
+import { LoadingState, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
@@ -15,12 +15,12 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageRow } from './PageRow';
 
 /*
- * A page open in Cloud: its title, „Bearbeiten“ right of it, the page under it in one column.
- * It opens to be read; „Bearbeiten“ makes the title and the page typable where they stand,
- * „Fertig“ (or Esc, ⌘↵) ends it – the page is the same picture either way. Who may not change
- * the file has no button. Its ⋯ downloads it (a page is no file among the files to fetch it
- * from) and deletes it – into „Papierkorb“, „Rückgängig“ in the toast. A place's Startseite is
- * not deleted: it is the place's, emptied in Bearbeiten.
+ * A page open in Cloud: its title, the row under it (the drawing tools on the left, its search on
+ * the right), the page under them in one column. Who may change the file types into the title and
+ * the page where they stand, from the moment it opens – no mode to switch on, what changed is saved
+ * as it is typed. Who may only read gets no tools and nothing typable. Its ⋯ downloads it (a page
+ * is no file among the files to fetch it from) and deletes it – into „Papierkorb“, „Rückgängig“ in
+ * the toast. A place's Startseite is not deleted: it is the place's, emptied by hand.
  */
 
 const SYNC_LABEL: Record<PageSyncState, string | null> = {
@@ -31,7 +31,8 @@ const SYNC_LABEL: Record<PageSyncState, string | null> = {
 };
 
 export interface PageScreenProps {
-  pageId: string;
+  /** The page; `null` for a place's Startseite no one wrote yet (`onTyped` makes it). */
+  pageId: string | null;
   place: Omit<PagePlace, 'selfId'>;
   crumbs?: (title: string) => Crumb[];
   barRow?: string;
@@ -39,10 +40,10 @@ export interface PageScreenProps {
   /** In the title's place (an area's views); the page's own title otherwise, renamed in it. */
   title?: ReactNode;
   docTitle?: string;
-  /** Opened to be written in at once (a page just made). */
-  editing?: boolean;
-  /** An ask opened from the side bar's „Agenten“ (its arrival's key): in Bearbeiten again, its bar there. */
-  askedAt?: string | null;
+  /** Just made: the caret in it at once. */
+  fresh?: boolean;
+  /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
+  onTyped?: (markdown: () => string) => void;
 }
 
 export function PageScreen({
@@ -53,8 +54,8 @@ export function PageScreen({
   lead,
   title,
   docTitle,
-  editing: startEditing = false,
-  askedAt = null,
+  fresh = false,
+  onTyped,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -63,12 +64,6 @@ export function PageScreen({
   const node = useCloudNode(workspace.id, pageId).data?.node;
   const rename = useRenameCloudNode(workspace.id);
   const host = useCloudPageHost({ ...place, selfId: pageId });
-  const [editing, setEditing] = useState(startEditing);
-  const [shownAsk, setShownAsk] = useState(askedAt);
-  if (askedAt !== shownAsk) {
-    setShownAsk(askedAt);
-    if (askedAt) setEditing(true);
-  }
   // A tablet held across: the side bar folds as the page opens, and as the tablet is turned across
   // (`foldForPage` changes with it) – unless unfolded by hand this session (`page-fold.ts`).
   const foldForPage = use(FoldForPage);
@@ -80,12 +75,14 @@ export function PageScreen({
   }, [pageId, foldForPage]);
   const [sync, setSync] = useState<PageSyncState>('saved');
   const [named, setNamed] = useState<string | null>(null);
-  // The page's text, for the row's search.
+  // The page's text, for the row's search; the row's place for the drawing tools.
   const [body, setBody] = useState<HTMLElement | null>(null);
+  const [tools, setTools] = useState<HTMLElement | null>(null);
 
   const document = opened.data?.document;
   const name = named ?? (document ? pageTitle(document.fileName) : '');
-  const canEdit = document?.permissions.canEdit ?? false;
+  // No file yet: only who may write there is shown it to type in (`PlaceHome`).
+  const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
   const commitName = (next: string) => {
@@ -109,7 +106,7 @@ export function PageScreen({
 
   const heading =
     title ??
-    (editing && canEdit ? (
+    (canEdit ? (
       <input
         key={name}
         defaultValue={name}
@@ -162,15 +159,6 @@ export function PageScreen({
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
-      {!canEdit ? null : editing ? (
-        <Button variant="primary" size="sm" icon="check" onClick={() => setEditing(false)}>
-          Fertig
-        </Button>
-      ) : (
-        <Button variant="secondary" size="sm" icon="edit" onClick={() => setEditing(true)}>
-          Bearbeiten
-        </Button>
-      )}
       {menu.length > 0 && <Menu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
     </div>
   );
@@ -183,18 +171,21 @@ export function PageScreen({
       crumbs={crumbs?.(name)}
       barRow={barRow}
       actions={actions}
-      toolbar={opened.error ? undefined : <PageRow root={body} />}
+      toolbar={
+        opened.error ? undefined : <PageRow root={body} tools={canEdit ? setTools : undefined} />
+      }
       nodes={[]}
     >
       {() =>
-        opened.data ? (
+        opened.data || pageId === null ? (
           <PageHostProvider value={host}>
             <div ref={setBody} className="w-full pt-2">
               <PageEditor
-                opened={opened.data}
-                editing={editing && canEdit}
-                onDone={() => setEditing(false)}
-                onEdit={canEdit ? () => setEditing(true) : undefined}
+                opened={opened.data ?? null}
+                label={docTitle}
+                tools={tools}
+                fresh={fresh}
+                onTyped={onTyped}
                 onSync={setSync}
               />
             </div>

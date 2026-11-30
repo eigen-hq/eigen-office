@@ -41,10 +41,11 @@ import {
 import { usePageHost } from './PageHost';
 
 /*
- * The drawing tools of a page, always there in Bearbeiten (over the agent bar, as Figma's tool
- * bar): „Auswählen“ (the mouse types and selects), Stift, Marker, Radierer, Lasso; Rückgängig and
- * Wiederholen; the tool's colour and size, the eraser's way, and for what the lasso holds a colour,
- * „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all pages (`lib/pen.ts`).
+ * The drawing tools of a page, always there for who may change it – first in the row under its
+ * title (as Figma's tool bar, top left): „Auswählen“ (the mouse types and selects, in hand as a
+ * page opens), Stift, Marker, Radierer, Lasso; Rückgängig and Wiederholen; the tool's colour and
+ * size, the eraser's way, and for what the lasso holds a colour, „Löschen“ and its words as text.
+ * Nothing needs a keyboard. One pen for all pages (`lib/pen.ts`).
  */
 
 const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string }> = {
@@ -201,8 +202,7 @@ export function InkPalette() {
   return (
     <Toolbar
       label="Werkzeuge (Tab wechselt)"
-      tone="elevated"
-      className="page-palette pointer-events-auto max-w-full overflow-x-auto"
+      className="page-palette max-w-full min-w-0 overflow-x-auto"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >

@@ -60,10 +60,12 @@ export const useDocuments = (workspaceId: string, scope: DocumentScope = 'all', 
 export const fetchDocument = (documentId: string) =>
   api.get<WriterOpened>(documentPath(documentId));
 
-export const useDocument = (documentId: string) =>
+export const useDocument = (documentId: string | null) =>
   useQuery({
-    queryKey: writerKeys.document(documentId),
-    queryFn: () => fetchDocument(documentId),
+    queryKey: writerKeys.document(documentId ?? ''),
+    queryFn: () => fetchDocument(documentId ?? ''),
+    // None yet (a place's Startseite not written): nothing to read.
+    enabled: Boolean(documentId),
     // What is typed lives in the editor; the server's answer is the start, not a rival.
     staleTime: Infinity,
     gcTime: 0,

@@ -6,11 +6,12 @@ import { SegmentedControl } from '@/ui';
 /*
  * The row under a page's title (`PageScreen`, a place's Startseite): on the right its own search,
  * „Seite durchsuchen“ – as the browser's find, in the page: every place a word stands marked
- * without touching the page (CSS Custom Highlight, so Lesen and Bearbeiten alike), the first
+ * without touching the page (CSS Custom Highlight, the text typable all the same), the first
  * shown as one types, ↵ / ⇧↵ step on and back, „3 von 12“ in the field, Esc clears it, ⌘F
- * goes into it (`ViewSearch`). On the left its outline: the page's headings – its „#“ ones, or
- * its „##“ ones while it has fewer than two of those – one segment each, a click (or the arrows)
- * goes there, the one picked follows the scroll. Under two headings no outline.
+ * goes into it (`ViewSearch`). On the left the drawing tools (for who may change the page), then
+ * its outline: the page's headings – its „#“ ones, or its „##“ ones while it has fewer than two of
+ * those – one segment each, a click (or the arrows) goes there, the one picked follows the scroll.
+ * Under two headings no outline.
  */
 
 /** The marks' names in CSS (`::highlight(page-find)`, `styles/index.css`). */
@@ -176,13 +177,23 @@ function usePageOutline(root: HTMLElement | null, changes: number) {
   return { heads, picked: Math.min(picked, Math.max(heads.length - 1, 0)), go };
 }
 
-/** `root`: the page's text – `null` while there is none (a Startseite not written yet). */
-export function PageRow({ root }: { root: HTMLElement | null }) {
+/**
+ * `root`: the page's text – `null` while there is none. `tools`: the place for the page's drawing
+ * tools, first on the left (the editor puts them there) – none for who may only read.
+ */
+export function PageRow({
+  root,
+  tools,
+}: {
+  root: HTMLElement | null;
+  tools?: (element: HTMLElement | null) => void;
+}) {
   const changes = usePageChanges(root);
   const find = usePageFind(root, changes);
   const outline = usePageOutline(root, changes);
   return (
     <div className="flex min-w-0 items-center gap-x-4 gap-y-2 max-sm:flex-wrap">
+      {tools && <div ref={tools} className="flex max-w-full min-w-0 shrink-0" />}
       {outline.heads.length > 0 && (
         <div className="min-w-0 flex-1">
           <SegmentedControl

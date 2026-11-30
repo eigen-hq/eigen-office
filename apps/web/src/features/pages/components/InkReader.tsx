@@ -131,35 +131,38 @@ export function InkReader() {
           }
         });
 
-      const offUpdates = editor.registerUpdateListener(({ editorState, tags }) => {
-        if (tags.has('page-load')) {
-          see(editorState);
-          return;
-        }
-        if (tags.has(INK_READ_TAG) || !editor.isEditable()) return;
-        editorState.read(() => {
-          for (const node of $getRoot().getChildren()) {
-            if (!$isRawBlockNode(node)) continue;
-            const key = node.getKey();
-            const text = node.getText();
-            if (seen.get(key) === text) continue;
-            const first = !seen.has(key);
-            seen.set(key, text);
-            // A block just made (a drawing put down) has nothing to read yet.
-            if (first || !isInkFence(text.split('\n'))) continue;
-            later(key, REST_MS);
+      // What was drawn where no one could read it is read once the page is first changed – opening
+      // it writes nothing.
+      let checked = false;
+      const offUpdates = editor.registerUpdateListener(
+        ({ editorState, tags, dirtyElements, dirtyLeaves }) => {
+          if (tags.has('page-load')) {
+            see(editorState);
+            return;
           }
-        });
-      });
-      // In Bearbeiten: what was drawn where no one could read it is read now.
-      const offEditable = editor.registerEditableListener((editable) => {
-        if (editable) readStale();
-      });
+          if (tags.has(INK_READ_TAG) || !editor.isEditable()) return;
+          if (!checked && (dirtyElements.size > 0 || dirtyLeaves.size > 0)) {
+            checked = true;
+            readStale();
+          }
+          editorState.read(() => {
+            for (const node of $getRoot().getChildren()) {
+              if (!$isRawBlockNode(node)) continue;
+              const key = node.getKey();
+              const text = node.getText();
+              if (seen.get(key) === text) continue;
+              const first = !seen.has(key);
+              seen.set(key, text);
+              // A block just made (a drawing put down) has nothing to read yet.
+              if (first || !isInkFence(text.split('\n'))) continue;
+              later(key, REST_MS);
+            }
+          });
+        },
+      );
       see(editor.getEditorState());
-      if (editor.isEditable()) readStale();
       unlisten = () => {
         offUpdates();
-        offEditable();
         if (readers.get(editor) === reader) readers.delete(editor);
       };
     });

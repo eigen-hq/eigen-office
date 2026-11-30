@@ -1,10 +1,12 @@
 import { cloudAccessAtLeast, type CloudNode } from '@slider/shared';
-import { useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { useCloudList } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
+import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
-import { Button, LoadingState } from '@/ui';
+import { LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { areaTrail } from '../lib/areas';
 import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
@@ -16,10 +18,11 @@ import { PageScreen } from './PageScreen';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page
- * „Startseite.md“ where the place's pages lie, read first, „Bearbeiten“ beside. Its pages are made
- * from it („/Seite“) and lie beside it, as Notion's under a page. It starts empty – nothing filled
- * in for anyone: before anyone wrote one it is an empty page, „Bearbeiten“ makes it (empty) and
- * opens it to be written in. It is the place's, so it is not deleted, only emptied.
+ * „Startseite.md“ where the place's pages lie, typable where it stands as every page. Its pages
+ * are made from it („/Seite“) and lie beside it, as Notion's under a page. It starts empty –
+ * nothing filled in for anyone: before anyone wrote one it is an empty page, typable for who may
+ * write there; what is first typed (or drawn) in it makes the file, with it in – opening it writes
+ * nothing. It is the place's, so it is not deleted, only emptied.
  */
 
 export interface PlaceChrome {
@@ -52,50 +55,63 @@ export function PlaceHome({
   const ui = useCloud();
   const { workspace } = ui;
   const createPage = useCreatePage(workspace.id);
+  const queryClient = useQueryClient();
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
-  const [making, setMaking] = useState(false);
+  const making = useRef(false);
+  // Being made from what was typed: the list may know it before it is read – the typing goes on
+  // in the page without a file meanwhile.
+  const [creating, setCreating] = useState(false);
 
   const home = nodes?.find((node) => node.kind === 'file' && isHomePage(node.name));
   // The one made here stays open while one is on it, whatever the list says meanwhile.
-  const pageId = made?.id ?? home?.id;
+  const pageId = made?.id ?? (creating ? null : (home?.id ?? null));
   const { crumbs, ...frame } = chrome;
+  const at = {
+    workspaceId: workspace.id,
+    areaId: place?.areaId ?? null,
+    parentId: place?.parentId ?? made?.parentId ?? null,
+  };
 
-  if (pageId) {
-    return (
-      <PageScreen
-        key={pageId}
-        pageId={pageId}
-        place={{
-          workspaceId: workspace.id,
-          areaId: place?.areaId ?? null,
-          parentId: place?.parentId ?? made?.parentId ?? null,
-        }}
-        crumbs={() => crumbs}
-        editing={made?.id === pageId}
-        {...frame}
-      />
-    );
-  }
-
-  const start = async () => {
-    setMaking(true);
+  // Typed into: the file made with what stands, read, then the same page goes on with it – what
+  // came in meanwhile is sent from there (`PageSync.adopt`). Failed: the next change tries again.
+  const start = async (markdown: () => string) => {
+    if (making.current) return;
+    making.current = true;
+    setCreating(true);
     try {
       const node = await createPage({
         title: 'Startseite',
         ...newHome,
+        markdown: markdown(),
         onlyNew: true,
       });
+      queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
       setMade({ id: node.id, parentId: node.parentId });
     } catch (error) {
+      making.current = false;
+      setCreating(false);
       if (error instanceof ApiError && error.status === 409) {
         onTaken();
         return;
       }
       ui.notify(error instanceof Error ? error.message : 'Startseite nicht angelegt', 'danger');
-    } finally {
-      setMaking(false);
     }
   };
+
+  // Kept while it is made, though the list is read anew meanwhile („Notizen“ made with it).
+  if (pageId || creating || (canWrite && nodes)) {
+    return (
+      <PageScreen
+        // Not written yet, then made from it: one screen, one editor, typed on throughout.
+        key={made || !pageId ? 'new' : pageId}
+        pageId={pageId}
+        place={at}
+        crumbs={() => crumbs}
+        onTyped={pageId ? undefined : (markdown) => void start(markdown)}
+        {...frame}
+      />
+    );
+  }
 
   return (
     <CloudPage
@@ -104,25 +120,10 @@ export function PlaceHome({
       nodes={[]}
       // The row a written one has, so the page stands where it will.
       toolbar={<PageRow root={null} />}
-      actions={
-        <div className="flex items-center gap-3">
-          {canWrite && nodes && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="edit"
-              disabled={making}
-              onClick={() => void start()}
-            >
-              Bearbeiten
-            </Button>
-          )}
-        </div>
-      }
     >
       {() =>
         nodes ? (
-          // Not written yet: an empty page, as an empty one reads.
+          // Not written yet, and not one's to write: an empty page, as an empty one reads.
           <div className="page-frame w-full pt-2">
             <div className="page-body" />
           </div>

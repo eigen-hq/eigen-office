@@ -119,6 +119,41 @@ export class PageSync {
     this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
   }
 
+  /**
+   * The editor typed in before its file was there (a place's empty Startseite, made from what stood
+   * then): what it holds now stays as it is, the caret too, and what the file does not say yet is
+   * sent as one's own change. Undo starts here, as on a page read in.
+   */
+  adopt() {
+    // Read by a codec that knows nothing yet: every block written out as it stands – on the file's
+    // lines where they are (a text keeps one line: the first is changed, never taken out).
+    const file = linesOf(this.raw);
+    const lines = this.editor
+      .getEditorState()
+      .read(() => new PageCodec().$lines())
+      .map((line, index) => ({ ...line, id: file[index]?.id ?? line.id }));
+    const said = (each: readonly Line[]) =>
+      each
+        .map((line) => line.text)
+        .join('\n')
+        .trimEnd();
+    if (said(lines) === said(file)) {
+      this.load();
+      return;
+    }
+    this.editor.update(
+      () => {
+        const at = this.$caret();
+        this.codec.$read(lines);
+        // Shown as the file's, measured against what the file holds: the difference is sent.
+        this.codec.known = file;
+        if (at) this.$restore(at);
+      },
+      { discrete: true },
+    );
+    this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
+  }
+
   /** Something was typed: sent once it rests. */
   changed() {
     this.typed = true;
@@ -126,7 +161,7 @@ export class PageSync {
     this.timer = window.setTimeout(() => this.flush(), FLUSH_MS);
   }
 
-  /** What is typed and not yet sent, now (leaving Bearbeiten, leaving the page). */
+  /** What is typed and not yet sent, now (the caret let go, the page left). */
   flush() {
     window.clearTimeout(this.timer);
     if (this.gone) return;
