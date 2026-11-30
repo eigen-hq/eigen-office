@@ -11,6 +11,9 @@ import {
   SenderLogo,
   ReaderLogo,
   WriterLogo,
+  SIDEBAR_KEY,
+  SIDEBAR_STATES,
+  useStoredChoice,
 } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
 import { HomeChatButton } from '@/features/reviews';
@@ -52,6 +55,9 @@ export function AppHeader({
   }, [pageApp]);
   useEffect(() => showAppIcon(app), [app]);
   const workspace = useActiveWorkspace();
+  // Cloud's side bar folded to its icons (one's setting): the logo stands on their axis on every
+  // page, not only beside the bar – it never moves going to „Einstellungen“ and back.
+  const [sidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // `run` remounts the logo, so a click mid-animation starts the next one from scratch.
   const [logoAnimation, setLogoAnimation] = useState<{ name?: LogoAnimation; run: number }>({
     run: 0,
@@ -128,7 +134,12 @@ export function AppHeader({
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {/* Over Cloud's folded side bar the mark (24px) stands on the axis of its icons (38px
           wide from the edge), gliding along as the bar folds. */}
-        <div className="flex shrink-0 items-center gap-0.5 lg:transition-[margin] lg:duration-200 lg:ease-emphasized motion-reduce:transition-none lg:[body:has([data-cloud-sidebar][data-folded])_&]:ml-[7px]">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-0.5 lg:transition-[margin] lg:duration-200 lg:ease-emphasized motion-reduce:transition-none lg:[body:has([data-cloud-sidebar][data-folded])_&]:ml-[7px]',
+            sidebar === 'icons' && 'lg:ml-[7px]',
+          )}
+        >
           <AppSwitcher
             workspaceId={workspace?.id ?? null}
             link={
