@@ -6,7 +6,7 @@ test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
 const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 
-test('a page opens typable and writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
+test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
@@ -93,16 +93,20 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
   const body = page.locator('.page-body');
   await expect(body).toContainText('Willkommen im Team');
-  // Typable from the start for who may change it – no „Bearbeiten“, no „Fertig“, no caret yet.
-  await expect(body).toHaveAttribute('contenteditable', 'true');
+  // It opens to be read – „Ansehen“ in hand, top left in the row under the title; no „Bearbeiten“,
+  // no „Fertig“, no caret, nothing typable.
+  const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
+  const inHand = (name: string) =>
+    expect(tools.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+      { timeout: 1000 },
+    );
+  await inHand('Ansehen');
+  await expect(body).toHaveAttribute('contenteditable', 'false');
   await expect(body).not.toBeFocused();
   await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0);
-  // The drawing tools stand top left, in the row under the title – „Auswählen“ in hand.
-  const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
-  await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveCount(0);
   // A flowchart in a ```mermaid block is drawn in the page.
   await expect(page.getByRole('img', { name: 'Diagramm' })).toContainText('Passt?');
   // A diagram from Cloud, its link alone on a line, drawn where it stands.
@@ -114,7 +118,10 @@ test('a page opens typable and writes back only what changed; areas open on thei
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   const toolsAt = (await tools.boundingBox())!;
   expect(toolsAt.x).toBeLessThan((await find.boundingBox())!.x);
-  expect(toolsAt.y + toolsAt.height).toBeLessThan((await body.boundingBox())!.y);
+  // The first line right under the row, as a list under its row – no room of its own above it.
+  const firstLine = (await body.locator('> *').first().boundingBox())!;
+  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(8);
+  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeLessThan(32);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   await find.fill('kurz freundlich');
@@ -152,15 +159,31 @@ test('a page opens typable and writes back only what changed; areas open on thei
   expect((await pageSaved).suggestedFilename()).toBe('Willkommen.md');
   // No AI bar on a page (for now).
   await expect(page.getByRole('region', { name: 'Agent' })).toHaveCount(0);
-  // Clicked into, the caret moved, let go (Esc): nothing written.
+  // Clicked into and typed at in „Ansehen“: nothing typed, „Ansehen“ stays.
   await body.getByText('Ende', { exact: true }).click();
+  await page.keyboard.type('xy');
+  await expect(body).not.toContainText('Endexy');
+  await expect(body).toHaveAttribute('contenteditable', 'false');
+  await inHand('Ansehen');
+  // „Schreiben“ (T): the page and the title typable – nothing picked, nothing written by picking it.
+  await page.keyboard.press('t');
+  await inHand('Schreiben');
+  await expect(body).toHaveAttribute('contenteditable', 'true');
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toBeVisible();
+  await expect(page.locator('.page-picked')).toHaveCount(0);
+  // Clicked into, the caret moved, let go (Esc): nothing written, „Ansehen“ again.
+  await body.getByText('Ende', { exact: true }).click();
+  await expect(page.locator('.page-picked')).toHaveCount(0);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Escape');
   await expect(body).not.toBeFocused();
+  await inHand('Ansehen');
+  await expect(body).toHaveAttribute('contenteditable', 'false');
   await page.waitForTimeout(1000);
   expect(edits).toHaveLength(0);
   expect((await opened()).content.seq).toBe(seqAtStart);
   // A block picked whole; a click into the text after it puts the caret there at once.
+  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
   await expect(page.getByRole('button', { name: 'In Diagramm umwandeln' })).toBeVisible();
   await body.getByText('Ende', { exact: true }).click();
@@ -198,7 +221,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   expect(saved).toContain('Ende – ergänzt');
   await shot(page, 'page-edit');
 
-  // Esc closes an open menu first, then lets go of the caret – the page stays typable.
+  // Esc closes an open menu first, then lets go of the caret – „Ansehen“ again.
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
@@ -209,18 +232,19 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Escape');
   await expect(body).not.toBeFocused();
-  await expect(body).toHaveAttribute('contenteditable', 'true');
+  await expect(body).toHaveAttribute('contenteditable', 'false');
+  await inHand('Ansehen');
   await page.reload();
   await expect(body).toContainText('Neuer Abschnitt');
 
-  // The diagram on the page opens in its editor (a click picks it, two open it); closing it comes
-  // back.
-  await embeds.first().dblclick();
+  // In „Ansehen“ a click on the diagram opens it in its editor; closing it comes back.
+  await embeds.first().click();
   await expect(page).toHaveURL(new RegExp(`/diagramm/${seeded.id}`));
   await page.getByRole('button', { name: 'Diagramm schließen' }).click();
   await expect(page).toHaveURL(new RegExp(`/seite/${id}`));
-  // The Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new one under the
-  // line and opens it to be drawn.
+  // „Schreiben“: the Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new
+  // one under the line and opens it to be drawn.
+  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
   await page.getByRole('button', { name: 'In Diagramm umwandeln' }).click();
   await expect(embeds).toHaveCount(2);
@@ -311,9 +335,11 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.getByRole('navigation').getByRole('link', { name: 'Mein Workspace' }).first().click();
   await expect(page.getByRole('link', { name: 'Dateien', exact: true }).last()).toBeVisible();
   await expect(page.locator('.page-frame .page-body')).toHaveText('');
-  await expect(tools).toBeVisible();
+  // Nothing to read yet: „Schreiben“ in hand; its one empty line not picked.
+  await inHand('Schreiben');
   await shot(page, 'area-home-empty');
   await body.click();
+  await expect(page.locator('.page-picked')).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(made).toHaveLength(0);
   // Typed into: that makes it, with what was typed – the caret stays where it was.
@@ -321,7 +347,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
   await expect(body).toHaveText('Willkommen im Bereich');
   await page.keyboard.type('!');
-  // Esc lets go of the caret and sends what was typed.
+  // Esc lets go of the caret and sends what was typed – „Ansehen“ again.
   const sent = page.waitForResponse(
     (response) =>
       /\/edits$/.test(response.url()) &&
@@ -330,6 +356,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.keyboard.press('Escape');
   await sent;
   await expect(body).toHaveText('Willkommen im Bereich!');
+  await inHand('Ansehen');
   expect(made).toHaveLength(1);
   // Written as typed – the first keystroke the file was made with is not left over.
   await page.reload();
@@ -377,8 +404,10 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.keyboard.type('Seite');
   await expect(page.getByRole('option').first()).toHaveText('Seite');
   await page.keyboard.press('Enter');
-  // The page made opens to be named and written; the Startseite kept its link, named as it is now.
+  // The page made opens to be named and written („Schreiben“ in hand); the Startseite kept its
+  // link, named as it is now.
   await expect(page).toHaveURL(/\/seite\/[^/?]+\?neu/);
+  await inHand('Schreiben');
   await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Neue Seite');
   await page.getByRole('textbox', { name: 'Titel' }).fill('Einkauf');
   await page.getByRole('textbox', { name: 'Titel' }).press('Enter');
@@ -408,12 +437,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
       }),
   );
   const at = (await milk.boundingBox())!;
-  // The drawing tools stand on every page one may change: „Auswählen“ is the mouse's text tool,
-  // it draws once „Stift“ is picked.
-  await expect(tools.getByRole('button', { name: 'Auswählen' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // „Schreiben“ is the mouse's text tool; it draws once „Stift“ is picked.
   await tools.getByRole('button', { name: 'Stift' }).click();
   const drag = async (x: number, y: number, points: [number, number][]) => {
     await page.mouse.move(x, y);
@@ -433,7 +457,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   expect(inkAt.y).toBeLessThan(at.y + at.height);
   expect(inkAt.y + inkAt.height).toBeGreaterThan(at.y);
   // Enter at the start of its line: the words go down, their ink with them; ⌫ brings both back.
-  await tools.getByRole('button', { name: 'Auswählen' }).click();
+  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
   await milk.click({ position: { x: 2, y: at.height / 2 } });
   // The caret reaches the editor with the browser's selectionchange, a moment later.
   await page.waitForTimeout(100);
@@ -660,7 +684,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await expect(over).toHaveCount(1);
   await shot(page, 'ink-eraser');
   // The caret nowhere (the Pencil drew): Tab steps through the tools, ⌘Z and ⇧⌘Z go back and
-  // forth, Esc lets go of what the lasso holds, then puts the tool down – „Auswählen“ again.
+  // forth, Esc lets go of what the lasso holds, then puts the tool down – „Ansehen“ again.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
   await expect(tools.getByRole('button', { name: 'Lasso' })).toHaveAttribute(
@@ -718,15 +742,11 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Escape');
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
-  const inHand = (name: string) =>
-    expect(tools.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true', {
-      timeout: 1000,
-    });
   await inHand('Lasso');
   // (Esc closes the diagram's preview beside the page first, then puts the lasso down.)
   await expect(async () => {
     await page.keyboard.press('Escape');
-    await inHand('Auswählen');
+    await inHand('Ansehen');
   }).toPass();
   // Narrow, the places' panel open over the page: Esc closes it, the pen stays in hand.
   await tools.getByRole('button', { name: 'Stift' }).click();
@@ -742,7 +762,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await page.waitForTimeout(300);
   // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
   await lassoMilk();
-  await tools.getByRole('button', { name: 'Auswählen' }).click();
+  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Backspace');
@@ -768,7 +788,7 @@ test('a page opens typable and writes back only what changed; areas open on thei
     .click();
   await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await expect(page.locator('.page-body')).toContainText('Meine Woche');
-  // Who may only read: the page as it reads – nothing typable, no tools.
+  // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {
     const response = await route.fetch();
     const json = (await response.json()) as { document: { permissions: { canEdit: boolean } } };
@@ -779,4 +799,6 @@ test('a page opens typable and writes back only what changed; areas open on thei
   await expect(page.locator('.page-body')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   await expect(tools).toHaveCount(0);
+  await page.keyboard.press('t');
+  await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
 });
