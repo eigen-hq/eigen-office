@@ -115,8 +115,6 @@ export type DocumentEvent =
   | { type: 'step'; step: WriterStep }
   /** The comments changed, or what the AI does under them: read them again. */
   | { type: 'comments' }
-  /** Something on the document's board „Material“ changed (`board-owner.ts`): read it again. */
-  | { type: 'board' }
   /** An earlier version was brought back (`restoreVersion`): read the document anew. */
   | { type: 'restored' }
   /** A diagram was saved (`services/diagrams.ts`): joined into what is open, but by who saved it. */
@@ -1087,25 +1085,6 @@ export async function listDocumentComments(
     .where(eq(documentComments.documentId, node.id))
     .orderBy(asc(documentComments.createdAt));
   return toComments(deps, rows);
-}
-
-/**
- * What a person may do on the document's board „Material“ (`board-owner.ts`) – as with its
- * comments: who may open it sees the board, Prüfende and up put things down and ask the AI, who
- * manages the file deletes anyone's. Throws 404 when the document is not theirs to see.
- */
-export async function documentBoardRights(
-  deps: DocumentDeps,
-  userId: string,
-  documentId: string,
-): Promise<{ workspaceId: string; title: string; canComment: boolean; canManage: boolean }> {
-  const loaded = await loadDocument(deps, userId, documentId);
-  return {
-    workspaceId: loaded.ctx.workspaceId,
-    title: titleOf(loaded.node.name),
-    canComment: atLeast(loaded.ctx.role, 'reviewer'),
-    canManage: loaded.access === 'manage',
-  };
 }
 
 const mayComment = (loaded: LoadedNode) => {

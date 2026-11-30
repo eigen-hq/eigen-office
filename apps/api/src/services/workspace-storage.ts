@@ -3,9 +3,7 @@ import type { StorageBreakdown } from '@slider/shared';
 import type { Executor } from '../db/client';
 import {
   attachments,
-  cloudNodes,
   decks,
-  deckMaterials,
   mailAccounts,
   mailMessages,
   media,
@@ -60,107 +58,77 @@ export async function workspaceStorage(
   const result = new Map(workspaceIds.map((id) => [id, emptyBreakdown()]));
   if (workspaceIds.length === 0) return result;
   const ids = [...workspaceIds];
-  const [
-    fileRows,
-    reservedRows,
-    mediaRows,
-    fontRows,
-    masterRows,
-    materialRows,
-    documentMaterialRows,
-    mailRows,
-    attachmentRows,
-    cloud,
-  ] = await Promise.all([
-    db
-      .select({
-        id: decks.workspaceId,
-        originals: sql<string | number | null>`sum((${decks.filesBytes}->>'originals')::bigint)`,
-        slideImages: sql<
-          string | number | null
-        >`sum((${decks.filesBytes}->>'slideImages')::bigint)`,
-        other: sql<string | number | null>`sum((${decks.filesBytes}->>'other')::bigint)`,
-      })
-      .from(decks)
-      .where(inArray(decks.workspaceId, ids))
-      .groupBy(decks.workspaceId),
-    db
-      .select({
-        id: decks.workspaceId,
-        bytes: sql<string | number | null>`sum(${revisions.reservedBytes})`,
-      })
-      .from(revisions)
-      .innerJoin(decks, eq(decks.id, revisions.deckId))
-      .where(and(inArray(decks.workspaceId, ids), isNotNull(revisions.reservedBytes)))
-      .groupBy(decks.workspaceId),
-    db
-      .select({
-        id: decks.workspaceId,
-        kind: media.kind,
-        bytes: sql<string | number | null>`sum(${media.sizeBytes})`,
-      })
-      .from(media)
-      .innerJoin(decks, eq(decks.id, media.deckId))
-      .where(inArray(decks.workspaceId, ids))
-      .groupBy(decks.workspaceId, media.kind),
-    db
-      .select({
-        id: workspaceFonts.workspaceId,
-        bytes: sql<string | number | null>`sum(${workspaceFonts.sizeBytes})`,
-      })
-      .from(workspaceFonts)
-      .where(inArray(workspaceFonts.workspaceId, ids))
-      .groupBy(workspaceFonts.workspaceId),
-    db
-      .select({
-        id: workspaceMasters.workspaceId,
-        bytes: sql<string | number | null>`sum(${workspaceMasters.sizeBytes})`,
-      })
-      .from(workspaceMasters)
-      .where(inArray(workspaceMasters.workspaceId, ids))
-      .groupBy(workspaceMasters.workspaceId),
-    // Files on the decks' material pages.
-    db
-      .select({
-        id: decks.workspaceId,
-        bytes: sql<string | number | null>`sum(${deckMaterials.sizeBytes})`,
-      })
-      .from(deckMaterials)
-      .innerJoin(decks, eq(decks.id, deckMaterials.deckId))
-      .where(inArray(decks.workspaceId, ids))
-      .groupBy(decks.workspaceId),
-    // Files on the boards of text documents: the document is a file in Cloud, its workspace's.
-    db
-      .select({
-        id: cloudNodes.workspaceId,
-        bytes: sql<string | number | null>`sum(${deckMaterials.sizeBytes})`,
-      })
-      .from(deckMaterials)
-      .innerJoin(cloudNodes, eq(cloudNodes.id, deckMaterials.documentId))
-      .where(inArray(cloudNodes.workspaceId, ids))
-      .groupBy(cloudNodes.workspaceId),
-    // Mail attachments kept for the workspace's mailboxes.
-    db
-      .select({
-        id: mailAccounts.workspaceId,
-        bytes: sql<string | number | null>`sum(${mailMessages.attachmentBytes})`,
-      })
-      .from(mailMessages)
-      .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-      .where(inArray(mailAccounts.workspaceId, ids))
-      .groupBy(mailAccounts.workspaceId),
-    // Files put on messages, comments, to-dos and events (`services/attachments.ts`).
-    db
-      .select({
-        id: attachments.workspaceId,
-        bytes: sql<string | number | null>`sum(${attachments.size})`,
-      })
-      .from(attachments)
-      .where(inArray(attachments.workspaceId, ids))
-      .groupBy(attachments.workspaceId),
-    // Cloud: the workspace's own files, every stored version of them.
-    cloudBytes(db, ids),
-  ]);
+  const [fileRows, reservedRows, mediaRows, fontRows, masterRows, mailRows, attachmentRows, cloud] =
+    await Promise.all([
+      db
+        .select({
+          id: decks.workspaceId,
+          originals: sql<string | number | null>`sum((${decks.filesBytes}->>'originals')::bigint)`,
+          slideImages: sql<
+            string | number | null
+          >`sum((${decks.filesBytes}->>'slideImages')::bigint)`,
+          other: sql<string | number | null>`sum((${decks.filesBytes}->>'other')::bigint)`,
+        })
+        .from(decks)
+        .where(inArray(decks.workspaceId, ids))
+        .groupBy(decks.workspaceId),
+      db
+        .select({
+          id: decks.workspaceId,
+          bytes: sql<string | number | null>`sum(${revisions.reservedBytes})`,
+        })
+        .from(revisions)
+        .innerJoin(decks, eq(decks.id, revisions.deckId))
+        .where(and(inArray(decks.workspaceId, ids), isNotNull(revisions.reservedBytes)))
+        .groupBy(decks.workspaceId),
+      db
+        .select({
+          id: decks.workspaceId,
+          kind: media.kind,
+          bytes: sql<string | number | null>`sum(${media.sizeBytes})`,
+        })
+        .from(media)
+        .innerJoin(decks, eq(decks.id, media.deckId))
+        .where(inArray(decks.workspaceId, ids))
+        .groupBy(decks.workspaceId, media.kind),
+      db
+        .select({
+          id: workspaceFonts.workspaceId,
+          bytes: sql<string | number | null>`sum(${workspaceFonts.sizeBytes})`,
+        })
+        .from(workspaceFonts)
+        .where(inArray(workspaceFonts.workspaceId, ids))
+        .groupBy(workspaceFonts.workspaceId),
+      db
+        .select({
+          id: workspaceMasters.workspaceId,
+          bytes: sql<string | number | null>`sum(${workspaceMasters.sizeBytes})`,
+        })
+        .from(workspaceMasters)
+        .where(inArray(workspaceMasters.workspaceId, ids))
+        .groupBy(workspaceMasters.workspaceId),
+      // Mail attachments kept for the workspace's mailboxes.
+      db
+        .select({
+          id: mailAccounts.workspaceId,
+          bytes: sql<string | number | null>`sum(${mailMessages.attachmentBytes})`,
+        })
+        .from(mailMessages)
+        .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+        .where(inArray(mailAccounts.workspaceId, ids))
+        .groupBy(mailAccounts.workspaceId),
+      // Files put on messages, comments, to-dos and events (`services/attachments.ts`).
+      db
+        .select({
+          id: attachments.workspaceId,
+          bytes: sql<string | number | null>`sum(${attachments.size})`,
+        })
+        .from(attachments)
+        .where(inArray(attachments.workspaceId, ids))
+        .groupBy(attachments.workspaceId),
+      // Cloud: the workspace's own files, every stored version of them.
+      cloudBytes(db, ids),
+    ]);
   for (const [id, bytes] of cloud) {
     const entry = result.get(id);
     if (entry) entry.files += bytes;
@@ -176,16 +144,9 @@ export async function workspaceStorage(
     const entry = result.get(row.id);
     if (entry) entry.originals += Number(row.bytes ?? 0);
   }
-  // The workspace's own fonts, slide masters, the boards' files and mail attachments count as
+  // The workspace's own fonts, slide masters, mail attachments and files put on things count as
   // other files.
-  for (const row of [
-    ...fontRows,
-    ...masterRows,
-    ...materialRows,
-    ...documentMaterialRows,
-    ...mailRows,
-    ...attachmentRows,
-  ]) {
+  for (const row of [...fontRows, ...masterRows, ...mailRows, ...attachmentRows]) {
     const entry = result.get(row.id);
     if (entry) entry.other += Number(row.bytes ?? 0);
   }

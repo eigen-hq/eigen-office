@@ -505,8 +505,9 @@ export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): Docum
 }
 
 /**
- * Files on a deck's material page LibreOffice reads, with the one import filter each is read
- * with and the PDF export of its kind – their text is read from that PDF (`material-extract.ts`).
+ * Office files Cloud shows page by page (`cloud/pictures.ts`), with the one import filter each is
+ * read with and the PDF export of its kind – their pages are drawn from that PDF. (The name is
+ * from the deck's material, which read their text this way until it went, 2026-11-30.)
  */
 export const MATERIAL_PDF_FILTERS = {
   docx: ['MS Word 2007 XML', 'writer_pdf_Export'],
@@ -523,7 +524,7 @@ export const MATERIAL_PDF_FILTERS = {
 export type MaterialPdfKind = keyof typeof MATERIAL_PDF_FILTERS;
 
 /**
- * A Word or PowerPoint file (or its OpenDocument twin) of a deck's board as a PDF. With `fonts`, a
+ * A Word or PowerPoint file (or its OpenDocument twin) in Cloud as a PDF. With `fonts`, a
  * presentation is drawn as its deck is (`PptxToPdf`): by a LibreOffice of its own, with the
  * replacement table and the workspace's fonts it names – the pool has neither.
  */

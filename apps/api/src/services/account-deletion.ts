@@ -12,13 +12,10 @@ import {
   cloudConnections,
   cloudNodes,
   comments,
-  deckBoardItems,
-  deckMaterials,
   decks,
   documentComments,
   googleConnections,
   integrationKeys,
-  materialQuestions,
   media,
   loginLinks,
   mailAccounts,
@@ -542,20 +539,6 @@ async function anonymiseComments(
     .where(sql`${comments.author}->>'id' = ${userId}`)
     .returning({ deckId: comments.deckId });
   await tx.update(comments).set({ resolvedBy: deleted.id }).where(eq(comments.resolvedBy, userId));
-  // What they put on decks' material pages stays, under the same deleted author.
-  await tx
-    .update(deckMaterials)
-    .set({ author: deleted })
-    .where(sql`${deckMaterials.author}->>'id' = ${userId}`);
-  await tx
-    .update(deckBoardItems)
-    .set({ author: deleted })
-    .where(sql`${deckBoardItems.author}->>'id' = ${userId}`);
-  // Their replies under notes there (`material_questions.author`; `user_id` goes null).
-  await tx
-    .update(materialQuestions)
-    .set({ author: deleted })
-    .where(sql`${materialQuestions.author}->>'id' = ${userId}`);
   const touched = new Set(authored.map((row) => row.deckId));
 
   // Mentions are plain `@Name` text (BER-105). Too short a name would match other words. Also

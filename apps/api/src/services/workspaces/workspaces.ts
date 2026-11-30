@@ -21,7 +21,6 @@ import { badRequest, isUniqueViolation } from '../../http/errors';
 import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
-import { workspaceBoardBlobs } from '../cloud/blobs';
 import { deleteDeck } from '../decks';
 import { billingNames, toBillingDto } from '../billing';
 import { assertMayDeletePaid } from '../billing-owner';
@@ -386,8 +385,6 @@ export async function purgeWorkspace(deps: AppDeps, workspaceId: string): Promis
     .where(eq(mailAccounts.workspaceId, workspaceId));
   await deleteBlobs(deps, [
     { store: 'storage', key: blobKeys.workspacePrefix(workspaceId), prefix: true },
-    // What lies on the boards of its text documents (media store, a prefix per document).
-    ...(await workspaceBoardBlobs(deps.db, workspaceId)),
     ...mailBlobs(mailboxes.map((row) => row.id)),
   ]);
   // Its people's connections in Cloud go with it (`on delete cascade`): their sign-ins are

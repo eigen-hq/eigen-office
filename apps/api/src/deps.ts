@@ -48,10 +48,7 @@ export interface AppDeps {
   log: Logger;
   /** Presence, live cursors and live comments (BER-104); `createApp` makes one when absent. */
   live?: LiveHub;
-  /**
-   * Who has a text document open (Writer); `createApp` makes one when absent. A change on a
-   * document's board „Material“ is told through it (`board-owner.ts`).
-   */
+  /** Who has a text document open (Writer); `createApp` makes one when absent. */
   documentLive?: DocumentLive;
   /**
    * Texts typed in together (the live editor); `createApp` makes them. A step that changes a
@@ -78,8 +75,8 @@ export interface AppDeps {
   /** LibreOffice for Word, Excel and text files picked in a cloud; absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /**
-   * LibreOffice (its pool when running) for Word and PowerPoint files on a deck's board, whose
-   * text is read from the PDF; absent → their text is not read.
+   * LibreOffice (its pool when running) for Word and PowerPoint files in Cloud, shown page by
+   * page from the PDF; absent → they are not shown so.
    */
   materialPdf?: MaterialToPdf | null;
   /** LibreOffice making a text document of a Word or text file (Writer); absent → only .odt. */

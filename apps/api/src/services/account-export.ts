@@ -14,9 +14,7 @@ import {
   cloudStars,
   commentReactions,
   comments,
-  deckBoardItems,
   deckEdits,
-  deckMaterials,
   decks,
   documentAiProposals,
   documentCommentReactions,
@@ -24,15 +22,12 @@ import {
   googleConnections,
   cloudAgentFiles,
   cloudAgents,
-  materialChatMessages,
-  materialChats,
   mailAccounts,
   mailMessages,
   mailInsights,
   mailRules,
   mailThreads,
   mailUploads,
-  materialQuestions,
   media,
   nextcloudConnections,
   passkeys,
@@ -77,10 +72,8 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
  * workspace), `praesentationen.json` + the original file of each deck they own in a
  * workspace they are still in,
  * `kommentare.json` (what they wrote, in any deck), `reaktionen.json` (their 👍 / 👎 / egal),
- * `ki-auftraege.json` (what they asked the AI), `fragen.json` (their questions about material
- * and the answers), `ki-chats.json` (their chats with the AI on material pages),
- * `agenten.json` (their agents, and what they wrote to colleagues'), `material.json` (what they
- * put on material pages), `nachrichten.json` (their messages in Sender), `anrufe.json` (the calls
+ * `ki-auftraege.json` (what they asked the AI), `agenten.json` (their agents, and what they
+ * wrote to colleagues'), `nachrichten.json` (their messages in Sender), `anrufe.json` (the calls
  * they were in: their words and the notes after), `dokumente.json` (Writer
  * and Reader: comments, reactions, AI requests, their entries on PDFs, signatures in
  * `unterschriften/`), `todos.json` (their own to-dos and those they wrote in areas),
@@ -163,9 +156,6 @@ async function buildExport(
     asked,
     edited,
     apps,
-    questions,
-    chats,
-    chatMessages,
   ] = await Promise.all([
     db.select().from(userIdentities).where(eq(userIdentities.userId, userId)),
     db.select().from(passkeys).where(eq(passkeys.userId, userId)),
@@ -217,31 +207,6 @@ async function buildExport(
       .leftJoin(workspaces, eq(workspaces.id, appConnections.workspaceId))
       .where(eq(appConnections.userId, userId))
       .orderBy(asc(appConnections.createdAt)),
-    db
-      .select({
-        question: materialQuestions,
-        deckTitle: decks.title,
-        documentName: cloudNodes.name,
-      })
-      .from(materialQuestions)
-      // On a deck's board or a text document's: one of the two is there.
-      .leftJoin(decks, eq(decks.id, materialQuestions.deckId))
-      .leftJoin(cloudNodes, eq(cloudNodes.id, materialQuestions.documentId))
-      .where(eq(materialQuestions.userId, userId))
-      .orderBy(asc(materialQuestions.createdAt)),
-    db
-      .select({ chat: materialChats, deckTitle: decks.title, documentName: cloudNodes.name })
-      .from(materialChats)
-      .leftJoin(decks, eq(decks.id, materialChats.deckId))
-      .leftJoin(cloudNodes, eq(cloudNodes.id, materialChats.documentId))
-      .where(eq(materialChats.userId, userId))
-      .orderBy(asc(materialChats.createdAt)),
-    db
-      .select({ message: materialChatMessages })
-      .from(materialChatMessages)
-      .innerJoin(materialChats, eq(materialChats.id, materialChatMessages.chatId))
-      .where(eq(materialChats.userId, userId))
-      .orderBy(asc(materialChatMessages.seq)),
   ]);
 
   // In Cloud and Sender: their connections to services outside (never the sign-in), what they
@@ -564,25 +529,6 @@ async function buildExport(
       })),
     ),
   );
-  zip.file(
-    'fragen.json',
-    json(
-      questions.map(({ question, deckTitle, documentName }) => ({
-        id: question.id,
-        ...boardOf(question, deckTitle, documentName),
-        question: question.question,
-        answer: question.answer,
-        state: question.state,
-        createdAt: question.createdAt.toISOString(),
-      })),
-    ),
-  );
-  const messagesOf = new Map<string, (typeof chatMessages)[number]['message'][]>();
-  for (const { message } of chatMessages) {
-    const list = messagesOf.get(message.chatId);
-    if (list) list.push(message);
-    else messagesOf.set(message.chatId, [message]);
-  }
   // One's agents in Cloud: their chats and what lies (or lay) on their desks.
   const agents = await db
     .select()
@@ -694,23 +640,6 @@ async function buildExport(
     ]),
   );
   zip.file(
-    'ki-chats.json',
-    json(
-      chats.map(({ chat, deckTitle, documentName }) => ({
-        id: chat.id,
-        ...boardOf(chat, deckTitle, documentName),
-        title: chat.title,
-        createdAt: chat.createdAt.toISOString(),
-        messages: (messagesOf.get(chat.id) ?? []).map((message) => ({
-          role: message.role === 'user' ? 'du' : 'KI',
-          text: message.text,
-          state: message.state,
-          createdAt: message.createdAt.toISOString(),
-        })),
-      })),
-    ),
-  );
-  zip.file(
     'bearbeitungen.json',
     json(
       edited.map(({ edit, deckTitle }) => ({
@@ -765,48 +694,6 @@ async function buildExport(
         deletedAt: node.deletedAt?.toISOString() ?? null,
       })),
     ),
-  );
-
-  // What they put on material pages (a deck's, a text document's): notes and links with their
-  // text, files by name – the files themselves are downloaded there.
-  const [notes, materials] = await Promise.all([
-    db
-      .select({ item: deckBoardItems, deckTitle: decks.title, documentName: cloudNodes.name })
-      .from(deckBoardItems)
-      .leftJoin(decks, eq(decks.id, deckBoardItems.deckId))
-      .leftJoin(cloudNodes, eq(cloudNodes.id, deckBoardItems.documentId))
-      .where(sql`${deckBoardItems.author}->>'id' = ${userId}`)
-      .orderBy(asc(deckBoardItems.createdAt)),
-    db
-      .select({ material: deckMaterials, deckTitle: decks.title, documentName: cloudNodes.name })
-      .from(deckMaterials)
-      .leftJoin(decks, eq(decks.id, deckMaterials.deckId))
-      .leftJoin(cloudNodes, eq(cloudNodes.id, deckMaterials.documentId))
-      .where(sql`${deckMaterials.author}->>'id' = ${userId}`)
-      .orderBy(asc(deckMaterials.createdAt)),
-  ]);
-  zip.file(
-    'material.json',
-    json({
-      notes: notes.map(({ item, deckTitle, documentName }) => ({
-        id: item.id,
-        ...boardOf(item, deckTitle, documentName),
-        kind: item.kind,
-        text: item.text,
-        url: item.url,
-        createdAt: item.createdAt.toISOString(),
-        updatedAt: item.updatedAt.toISOString(),
-      })),
-      files: materials.map(({ material, deckTitle, documentName }) => ({
-        id: material.id,
-        ...boardOf(material, deckTitle, documentName),
-        name: material.name,
-        kind: material.kind,
-        mimeType: material.mimeType,
-        sizeBytes: material.sizeBytes,
-        createdAt: material.createdAt.toISOString(),
-      })),
-    }),
   );
 
   // To-dos: their own, and those they wrote in areas.
@@ -1340,16 +1227,6 @@ async function buildExport(
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-/** Whose board a question or chat is on: the presentation, or the text document (Writer). */
-const boardOf = (
-  row: { deckId: string | null; documentId: string | null },
-  deckTitle: string | null,
-  documentName: string | null,
-) =>
-  row.documentId
-    ? { document: { id: row.documentId, title: documentName?.replace(/\.odt$/i, '') ?? null } }
-    : { deck: { id: row.deckId, title: deckTitle } };
-
 /** A file name safe in any ZIP tool: letters, digits, spaces, `._-`; at most 100 characters. */
 const safeName = (name: string) =>
   name
@@ -1366,14 +1243,11 @@ reaktionen.json       Deine Reaktionen auf Kommentare und KI-Antworten (up = Dau
 aufnahmen.json        Sprach- und Videoaufnahmen (mit Abschrift) sowie Bilder zu deinen Kommentaren, deine Probedurchläufe (Dateien in aufnahmen/)
 einladungen.json      Einladungen in Workspaces an deine Adresse
 ki-auftraege.json     Was du die KI an Präsentationen hast ändern lassen
-fragen.json           Deine Notizen, die du der KI übergeben hast (⌘↵), und ihre Antworten
-ki-chats.json         Deine Chats mit der KI auf den Materialseiten
 agenten.json          Deine Agenten in der Cloud: ihre Chats und was sie geschrieben haben; was du Agenten anderer geschrieben hast
 bearbeitungen.json    Deine Bearbeitungsschritte in Präsentationen
 woerterbuch.json      Wörter, die du der Rechtschreibprüfung beigebracht hast
 gemerkt.json          Was auf all deinen Geräten gleich bleibt: der Agent neben einer Mail, ausgeblendete Kalender
 dateien.json          Deine eigenen Dateien und Ordner in der Cloud; die Dateien selbst lädst du dort herunter
-material.json         Notizen, Links und Dateien (nur benannt), die du auf Materialseiten gelegt hast
 nachrichten.json      Deine Nachrichten im Sender (nicht die der anderen)
 entwuerfe.json        Was du geschrieben und noch nicht abgeschickt hast – in Unterhaltungen, an Agenten, als Mail
 geplant.json          Nachrichten, die du (oder dein Agent) für später geplant hast und die noch nicht gesendet sind

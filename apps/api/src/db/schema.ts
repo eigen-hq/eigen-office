@@ -41,8 +41,6 @@ import type {
   ShowRun,
   AppConnectionKind,
   ChatAnswerState,
-  MaterialQuestionKind,
-  MaterialQuestionState,
   AccentColor,
   AiFeature,
   AiProposalStatus,
@@ -60,13 +58,9 @@ import type {
   Guide,
   ImportState,
   MediaKind,
-  MaterialKind,
   DeckCreationStatus,
   DeckKind,
   OutlineSlide,
-  MaterialReadState,
-  MaterialSheet,
-  BoardItemKind,
   RevisionStatus,
   RevisionTrigger,
   Shape,
@@ -1527,217 +1521,6 @@ export const media = pgTable(
 );
 
 /**
- * Files on a deck's material page „Material“ (`services/materials.ts`). Never part of the
- * deck's file: the ODP, exports and the slide count never see them. The bytes lie in the media
- * store under the deck's prefix (gone with the deck); their text, once read, in
- * `material_chunks`. Where a card lies on the board (`x`, `y`) and how big (`w`, `h`) in board
- * units; `expanded` for a card opened up on the board (later).
- */
-export const deckMaterials = pgTable(
-  'deck_materials',
-  {
-    id: text('id').primaryKey(),
-    deckId: text('deck_id').references(() => decks.id, { onDelete: 'cascade' }),
-    /** A Writer document's board instead of a deck's: exactly one of the two is set. */
-    documentId: text('document_id').references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    /** Snapshot of who put it down, like `comments.author`. */
-    author: jsonb('author').$type<Author>().notNull(),
-    /** The file's name; encrypted at rest (BER-149). */
-    name: encryptedText('deck_materials', 'name').notNull(),
-    kind: text('kind').$type<MaterialKind>().notNull(),
-    mimeType: text('mime_type').notNull(),
-    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
-    storageKey: text('storage_key').notNull(),
-    /** A small JPEG of it (first PDF page, the picture itself) in the media store. */
-    previewKey: text('preview_key'),
-    sha256: text('sha256').notNull(),
-    x: doublePrecision('x').notNull(),
-    y: doublePrecision('y').notNull(),
-    w: doublePrecision('w').notNull(),
-    h: doublePrecision('h').notNull(),
-    expanded: boolean('expanded').notNull().default(false),
-    /** Came from a folder on the board (`deck_board_items` kind `folder`): that folder. */
-    folderId: text('folder_id'),
-    /** How far its text is read (`MaterialReadState`). */
-    readState: text('read_state').$type<MaterialReadState>().notNull().default('none'),
-    /** The beginning of its text (or its sheets), for the AI's list. Encrypted. */
-    summary: encryptedText('deck_materials', 'summary'),
-    /** Pages of a PDF or document, slides of a presentation, sheets of a spreadsheet. */
-    pages: integer('pages'),
-    /** A spreadsheet's sheets with their sizes; encrypted, empty stays `[]`. */
-    sheets: encryptedJsonList<MaterialSheet>('deck_materials', 'sheets').notNull().default([]),
-    createdAt: createdAt(),
-    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  },
-  (t) => [
-    index('deck_materials_deck_idx').on(t.deckId, t.createdAt),
-    index('deck_materials_document_idx').on(t.documentId, t.createdAt),
-    check('deck_materials_owner_check', sql`num_nonnulls(${t.deckId}, ${t.documentId}) = 1`),
-  ],
-);
-
-/** Notes and links on a deck's material page, beside its files. */
-export const deckBoardItems = pgTable(
-  'deck_board_items',
-  {
-    id: text('id').primaryKey(),
-    deckId: text('deck_id').references(() => decks.id, { onDelete: 'cascade' }),
-    /** A Writer document's board instead of a deck's: exactly one of the two is set. */
-    documentId: text('document_id').references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    author: jsonb('author').$type<Author>().notNull(),
-    kind: text('kind').$type<BoardItemKind>().notNull(),
-    /** A note's text, a link's title. Encrypted; blank stays blank. */
-    text: encryptedText('deck_board_items', 'text').notNull(),
-    /** A link's address; encrypted. */
-    url: encryptedText('deck_board_items', 'url'),
-    /**
-     * A note's things on the board (files, links, notes – their ids). None: a note on its own,
-     * `x`…`h` its box (a sticker). One: the note is beside it, no box. Several: its box drawn round
-     * them. It goes with the last of them (`deleteBoardItem`).
-     */
-    boundIds: jsonb('bound_ids').$type<string[]>().notNull().default([]),
-    /** A note's or frame's colour of its own; `null`: its author's. */
-    color: text('color').$type<AccentColor>(),
-    /** A sticker's rich text (Lexical's editor state); `text` holds it as Markdown. Sealed. */
-    rich: encryptedJson<unknown>('deck_board_items', 'rich'),
-    x: doublePrecision('x').notNull(),
-    y: doublePrecision('y').notNull(),
-    w: doublePrecision('w').notNull(),
-    h: doublePrecision('h').notNull(),
-    createdAt: createdAt(),
-    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  },
-  (t) => [
-    index('deck_board_items_deck_idx').on(t.deckId, t.createdAt),
-    index('deck_board_items_document_idx').on(t.documentId, t.createdAt),
-    check('deck_board_items_owner_check', sql`num_nonnulls(${t.deckId}, ${t.documentId}) = 1`),
-  ],
-);
-
-/**
- * A note's thread on the material page, as a comment's on a slide: the note itself asked with ⌘↵
- * (`note` – its text the question, at most one, first) and the replies written under it (`reply`
- * – a person's text, the AI asked or not), each with the AI's answer if it was asked (Markdown
- * with citations of the board's files). Gone with the note; seen by everyone who sees the board,
- * like the note. Encrypted like every content (BER-149).
- */
-export const materialQuestions = pgTable(
-  'material_questions',
-  {
-    id: text('id').primaryKey(),
-    deckId: text('deck_id').references(() => decks.id, { onDelete: 'cascade' }),
-    /** A Writer document's board instead of a deck's: exactly one of the two is set. */
-    documentId: text('document_id').references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    /** The note asked (`deck_board_items`): its answer goes with it. */
-    noteId: text('note_id')
-      .notNull()
-      .references(() => deckBoardItems.id, { onDelete: 'cascade' }),
-    /** Who asked; `null` once their account is gone – the answer stays with the note. */
-    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
-    /** `note`: the note asked; `reply`: a reply under it. */
-    kind: text('kind').$type<MaterialQuestionKind>().notNull().default('note'),
-    /** Who wrote a reply, as it is shown (`null` for the note asked – the note's author shows). */
-    author: jsonb('author').$type<Author>(),
-    question: encryptedText('material_questions', 'question').notNull(),
-    answer: encryptedText('material_questions', 'answer').notNull(),
-    /** `null`: a reply the AI was not asked about. */
-    state: text('state').$type<MaterialQuestionState>(),
-    error: text('error'),
-    createdAt: createdAt(),
-    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  },
-  (t) => [
-    index('material_questions_note_idx').on(t.noteId, t.createdAt),
-    index('material_questions_deck_idx').on(t.deckId, t.createdAt),
-    index('material_questions_document_idx').on(t.documentId, t.createdAt),
-    check('material_questions_owner_check', sql`num_nonnulls(${t.deckId}, ${t.documentId}) = 1`),
-  ],
-);
-export type MaterialQuestionRow = typeof materialQuestions.$inferSelect;
-
-/**
- * A person's chat with the AI on the material page (✨, `services/material-chat.ts`): theirs
- * only, kept until they delete it, gone with the deck or their account. Encrypted like every
- * content (BER-149).
- */
-export const materialChats = pgTable(
-  'material_chats',
-  {
-    id: text('id').primaryKey(),
-    deckId: text('deck_id').references(() => decks.id, { onDelete: 'cascade' }),
-    /** A Writer document's board instead of a deck's: exactly one of the two is set. */
-    documentId: text('document_id').references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    /** The start of its first message. */
-    title: encryptedText('material_chats', 'title').notNull(),
-    createdAt: createdAt(),
-    /** Its latest message: the list sorts by it. */
-    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  },
-  (t) => [
-    index('material_chats_deck_user_idx').on(t.deckId, t.userId, t.updatedAt),
-    index('material_chats_document_idx').on(t.documentId, t.userId, t.updatedAt),
-    check('material_chats_owner_check', sql`num_nonnulls(${t.deckId}, ${t.documentId}) = 1`),
-  ],
-);
-export type MaterialChatRow = typeof materialChats.$inferSelect;
-
-/** A chat's messages in order (`seq`): the person's and the AI's answers, as they ended. */
-export const materialChatMessages = pgTable(
-  'material_chat_messages',
-  {
-    id: text('id').primaryKey(),
-    chatId: text('chat_id')
-      .notNull()
-      .references(() => materialChats.id, { onDelete: 'cascade' }),
-    seq: integer('seq').notNull(),
-    role: text('role').$type<'user' | 'assistant'>().notNull(),
-    text: encryptedText('material_chat_messages', 'text').notNull(),
-    /** Files put on it (`services/attachments.ts`), in their order. */
-    attachments: encryptedJsonList<Attachment>('material_chat_messages', 'attachments')
-      .notNull()
-      .default([]),
-    /** How the AI's answer ended; `null` for the person's message. */
-    state: text('state').$type<ChatAnswerState>(),
-    error: text('error'),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('material_chat_messages_chat_seq_idx').on(t.chatId, t.seq)],
-);
-
-/**
- * The text of a file on the board, in pieces of a few thousand characters (a PDF page, a part of
- * a long one, a block of a sheet's rows) – what the AI reads and searches (`material-tools.ts`).
- * Encrypted at rest like every content (BER-149), so the search reads and compares the pieces
- * of one deck in the server, not in SQL.
- */
-export const materialChunks = pgTable(
-  'material_chunks',
-  {
-    materialId: text('material_id')
-      .notNull()
-      .references(() => deckMaterials.id, { onDelete: 'cascade' }),
-    deckId: text('deck_id').references(() => decks.id, { onDelete: 'cascade' }),
-    /** A Writer document's board instead of a deck's: exactly one of the two is set. */
-    documentId: text('document_id').references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    seq: integer('seq').notNull(),
-    /** The page (1-based) it is from; `null` for a sheet or a text file. */
-    page: integer('page'),
-    /** The sheet it is from; encrypted. */
-    sheet: encryptedText('material_chunks', 'sheet'),
-    text: encryptedText('material_chunks', 'text').notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.materialId, t.seq] }),
-    index('material_chunks_deck_idx').on(t.deckId),
-    index('material_chunks_document_idx').on(t.documentId),
-    check('material_chunks_owner_check', sql`num_nonnulls(${t.deckId}, ${t.documentId}) = 1`),
-  ],
-);
-
-/**
  * A new deck built by the AI from the prompt on Folie 1 (`services/deck-creation`): offered when
  * a deck is made blank, then what was asked and how far the run got. One per deck.
  */
@@ -1832,8 +1615,6 @@ export type DeckEditRow = typeof deckEdits.$inferSelect;
 export type { SlideRenderer };
 export type CommentRow = typeof comments.$inferSelect;
 export type MediaRow = typeof media.$inferSelect;
-export type DeckMaterialRow = typeof deckMaterials.$inferSelect;
-export type DeckBoardItemRow = typeof deckBoardItems.$inferSelect;
 
 /** Completed presentations; at most five per deck, recording in the deck's blob folder. */
 export const showRuns = pgTable(

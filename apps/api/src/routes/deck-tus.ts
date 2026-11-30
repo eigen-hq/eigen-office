@@ -9,12 +9,6 @@ import type { Clock } from '../clock';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { deckUploadSlot, importLimit } from '../http/import-limit';
-import {
-  deckBoard,
-  documentBoard,
-  requireBoardAccess,
-  type BoardOwner,
-} from '../services/board-owner';
 import { loadComment } from '../services/comments';
 import { assertDeckSlot } from '../services/plans';
 import { resolveUploadWorkspace } from '../services/workspaces';
@@ -56,21 +50,19 @@ interface TusUpload {
   userId: string;
   fileName: string;
   size: number;
-  /** A deck file (absent in uploads of an earlier run: one), a recording or a board's file. */
+  /** A deck file (absent in uploads of an earlier run: one) or a recording. */
   purpose?: TusPurpose;
   /** A new deck in this workspace … */
   workspaceId: string | null;
-  /** … or a new version of this deck (a recording: a new comment on it; a material: its board). */
+  /** … or a new version of this deck (a recording: a new comment on it). */
   deckId: string | null;
-  /** A material for a text document's board instead of a deck's. */
-  documentId?: string | null;
   /** A recording replacing this comment's own. */
   commentId?: string | null;
   touchedAt: number;
 }
 
-/** A deck file, a voice/video comment's recording, or a file put on a deck's material page. */
-type TusPurpose = 'deck' | 'recording' | 'material';
+/** A deck file or a voice/video comment's recording. */
+type TusPurpose = 'deck' | 'recording';
 
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
 
@@ -264,46 +256,6 @@ export async function takeRecordingUpload(
   }
 }
 
-/**
- * A file for a board sent over tus (`purpose material`): its bytes, its name, and
- * `done(error?)` as for a recording. Only its uploader's, only for the deck or the document it
- * was begun for.
- */
-export async function takeMaterialUpload(
-  deps: AppDeps,
-  id: string,
-  userId: string,
-  owner: BoardOwner,
-): Promise<{
-  bytes: Uint8Array<ArrayBuffer>;
-  fileName: string;
-  done: (error?: unknown) => Promise<void>;
-}> {
-  const store = tusUploads(deps);
-  const upload = await store.get(id, userId);
-  const begunFor = owner.kind === 'deck' ? upload.deckId : upload.documentId;
-  if (upload.purpose !== 'material' || begunFor !== owner.id) {
-    throw badRequest(
-      owner.kind === 'deck'
-        ? 'Dieser Upload ist kein Material dieser Präsentation.'
-        : 'Dieser Upload ist kein Material dieses Dokuments.',
-    );
-  }
-  await claimComplete(store, upload);
-  const done = (error?: unknown) => store.release(upload, error);
-  try {
-    const file = await readFile(store.file(upload.id));
-    return {
-      bytes: new Uint8Array(file.buffer, file.byteOffset, file.byteLength),
-      fileName: upload.fileName,
-      done,
-    };
-  } catch (error) {
-    await done(error);
-    throw error;
-  }
-}
-
 export function deckTusRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   const imports = importLimit(deps);
@@ -311,14 +263,13 @@ export function deckTusRoutes(deps: AppDeps) {
   const maxBytes = deps.config.maxUploadBytes;
   const maxMediaBytes = deps.config.media.maxBytes;
   const store = tusUploads(deps);
-  // A deck counts in the hourly import budget; a recording in the media budget, when it is sent;
-  // a board's file in the deck's storage.
+  // A deck counts in the hourly import budget; a recording in the media budget, when it is sent.
   const deckImports = createMiddleware<ViewerEnv>((c, next) =>
     purposeOf(c) === 'deck' ? imports(c, next) : next(),
   );
   const purposeOf = (c: Context): TusPurpose => {
     const { purpose } = readMetadata(c.req.header('upload-metadata'));
-    return purpose === 'recording' || purpose === 'material' ? purpose : 'deck';
+    return purpose === 'recording' ? purpose : 'deck';
   };
 
   // Every answer names the protocol; a client of another version is refused (OPTIONS aside).
@@ -337,7 +288,7 @@ export function deckTusRoutes(deps: AppDeps) {
     const size = Number(c.req.header('upload-length'));
     if (!Number.isSafeInteger(size) || size < 0) throw badRequest('Upload-Length fehlt.');
     if (size === 0) throw badRequest('Die Datei ist leer.');
-    const { filename, workspaceId, deckId, commentId, documentId } = readMetadata(
+    const { filename, workspaceId, deckId, commentId } = readMetadata(
       c.req.header('upload-metadata'),
     );
     if (purposeOf(c) === 'recording') {
@@ -345,22 +296,6 @@ export function deckTusRoutes(deps: AppDeps) {
       const commented = commentId ? (await loadComment(deps, commentId)).deckId : deckId;
       if (!commented) throw badRequest('Zu welcher Präsentation gehört die Aufnahme?');
       await requireDeckAccess(deps, c.var.viewer, commented, 'comment');
-      return next();
-    }
-    if (purposeOf(c) === 'material') {
-      if (size > maxBytes) throw fileTooLarge(maxBytes);
-      // A deck's board or a text document's – exactly one of them.
-      if (!deckId === !documentId) {
-        throw badRequest('Zu welcher Präsentation oder welchem Dokument gehört das Material?');
-      }
-      if (!filename) throw badRequest('Der Dateiname fehlt.');
-      // Who may comment may put material on the board.
-      await requireBoardAccess(
-        deps,
-        c.var.viewer,
-        deckId ? deckBoard(deckId) : documentBoard(documentId!),
-        'comment',
-      );
       return next();
     }
     requireOwner(c.var.viewer);
@@ -387,7 +322,7 @@ export function deckTusRoutes(deps: AppDeps) {
 
       .post(DECK_TUS_PATH, viewer, mayCreate, deckImports, async (c) => {
         const userId = c.var.viewer.author.id;
-        const { filename, workspaceId, deckId, commentId, documentId } = readMetadata(
+        const { filename, workspaceId, deckId, commentId } = readMetadata(
           c.req.header('upload-metadata'),
         );
         const purpose = purposeOf(c);
@@ -419,7 +354,6 @@ export function deckTusRoutes(deps: AppDeps) {
           workspaceId: deckId || purpose !== 'deck' ? null : workspaceId || null,
           deckId: purpose === 'recording' && commentId ? null : deckId || null,
           commentId: purpose === 'recording' ? commentId || null : null,
-          documentId: purpose === 'material' ? documentId || null : null,
           touchedAt: deps.clock.now().getTime(),
         };
         if (!full) uploads.set(upload.id, upload);
@@ -533,8 +467,9 @@ export function deckTusRoutes(deps: AppDeps) {
         if (upload.purpose === 'recording') {
           throw badRequest('Eine Aufnahme kommt mit ihrem Kommentar (Feld „upload“).');
         }
-        if (upload.purpose === 'material') {
-          throw badRequest('Material kommt mit seiner eigenen Anfrage (Feld „upload“).');
+        // Begun for something else (a board's file before material went, 2026-11-30): no deck.
+        if (upload.purpose && upload.purpose !== 'deck') {
+          throw badRequest('Dieser Upload ist keine Präsentation.');
         }
         await claimComplete(store, upload);
         try {

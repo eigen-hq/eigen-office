@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /*
- * „KI-Apps“ (`/konto`): Claude, ChatGPT and other AI apps reach Slider over MCP – read the
- * presentations and their material, put research and summaries on a deck's board. Each app is
+ * „KI-Apps“ (`/konto`): Claude, ChatGPT and other AI apps reach Slider over MCP – read and
+ * change the presentations, the files in Cloud, the documents and the rest. Each app is
  * let in by its person, for all their workspaces or one: over OAuth (the app asks, Slider asks
  * its person, `/verbinden`), or with a token made here for apps that take one (Claude Code, the
  * desktop app). Taken away any time („Entfernen“).

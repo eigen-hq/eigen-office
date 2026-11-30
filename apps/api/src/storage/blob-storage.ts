@@ -147,19 +147,6 @@ export const blobKeys = {
   /** In the media store; same deck prefix, so deleting a deck clears its recordings too. */
   media: (deckId: string, mediaId: string, extension: string) =>
     `decks/${deckId}/media/${mediaId}.${extension}`,
-  /** A file on the deck's material page in the media store, and its small picture. */
-  material: (deckId: string, materialId: string) => `decks/${deckId}/materials/${materialId}`,
-  materialPreview: (deckId: string, materialId: string) =>
-    `decks/${deckId}/materials/${materialId}-preview.jpg`,
-  /**
-   * A file on a text document's board „Material“ in the media store and its small picture; the
-   * prefix goes when the document is deleted for good.
-   */
-  documentMaterialsPrefix: (documentId: string) => `documents/${documentId}/materials/`,
-  documentMaterial: (documentId: string, materialId: string) =>
-    `documents/${documentId}/materials/${materialId}`,
-  documentMaterialPreview: (documentId: string, materialId: string) =>
-    `documents/${documentId}/materials/${materialId}-preview.jpg`,
   workspacePrefix: (workspaceId: string) => `workspaces/${workspaceId}/`,
   /** Cloud: everything of one file – its versions, their small pictures and PDFs. */
   cloudNodePrefix: (workspaceId: string, nodeId: string) =>

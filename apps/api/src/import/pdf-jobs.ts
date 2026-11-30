@@ -57,7 +57,7 @@ export type PdfTask =
   | { kind: 'deck'; bytes: Uint8Array }
   | { kind: 'pages'; bytes: Uint8Array; expectedPages?: number; picture?: PagePicture }
   | { kind: 'layers'; bytes: Uint8Array; background: boolean; width?: number }
-  /** The text of a file on a deck's board, and its first page drawn small (`pdf-text.ts`). */
+  /** The text of a PDF, and its first page drawn small (`pdf-text.ts`). */
   | { kind: 'text'; bytes: Uint8Array }
   /** One page drawn as a JPEG `width` px wide (`page` 1-based). */
   | { kind: 'page'; bytes: Uint8Array; page: number; width: number };

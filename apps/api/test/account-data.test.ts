@@ -32,9 +32,6 @@ import {
   mailThreads,
   cloudAgentFiles,
   cloudAgents,
-  materialChatMessages,
-  materialChats,
-  materialQuestions,
   media,
   pdfComments,
   pdfMarks,
@@ -341,7 +338,7 @@ describe('data export (BER-145)', () => {
       expiresAt: new Date(Date.now() + 86_400_000),
     });
 
-    // A KI-App let in for the workspace, and a question about a deck's material.
+    // A KI-App let in for the workspace.
     const box = await mailbox(person.user.id, ctx.workspaceId, 'microsoft');
     // Sender: her message and Robert's answer in their direct conversation.
     const direct = (await (
@@ -490,29 +487,6 @@ describe('data export (BER-145)', () => {
       workspaceId: ctx.workspaceId,
       accessHash: appHash,
     });
-    const noteId = crypto.randomUUID();
-    await ctx.request(`/api/decks/${other.deckId}/board/items`, {
-      method: 'POST',
-      cookie: person.cookie,
-      json: {
-        id: noteId,
-        kind: 'box',
-        text: 'Wie stark wächst der Markt?',
-        x: 0,
-        y: 0,
-        w: 200,
-        h: 120,
-      },
-    });
-    await ctx.deps.db.insert(materialQuestions).values({
-      id: crypto.randomUUID(),
-      deckId: other.deckId,
-      noteId,
-      userId: person.user.id,
-      question: 'Wie stark wächst der Markt?',
-      answer: 'Um **12 Prozent**.',
-      state: 'done',
-    });
     const agentId = crypto.randomUUID();
     await ctx.deps.db.insert(cloudAgents).values({
       id: agentId,
@@ -596,25 +570,6 @@ describe('data export (BER-145)', () => {
       name: 'Vorstand.md',
       content: '# Vorstand',
     });
-    const chatId = crypto.randomUUID();
-    await ctx.deps.db.insert(materialChats).values({
-      id: chatId,
-      deckId: other.deckId,
-      userId: person.user.id,
-      title: 'Wer sind die Wettbewerber?',
-    });
-    await ctx.deps.db.insert(materialChatMessages).values([
-      { id: crypto.randomUUID(), chatId, seq: 1, role: 'user', text: 'Wer sind die Wettbewerber?' },
-      {
-        id: crypto.randomUUID(),
-        chatId,
-        seq: 2,
-        role: 'assistant',
-        text: 'Vor allem zwei.',
-        state: 'done',
-      },
-    ]);
-
     // The spell check's own words: the account's go into the export, the workspace's stay there.
     const words = (path: string, init: { method?: string; json?: unknown } = {}) =>
       ctx.request(path, { cookie: person.cookie, ...init });
@@ -744,13 +699,9 @@ describe('data export (BER-145)', () => {
         lastUsedAt: null,
       }),
     ]);
-    expect(await read('fragen.json')).toEqual([
-      expect.objectContaining({
-        deck: { id: other.deckId, title: 'Roberts Deck' },
-        question: 'Wie stark wächst der Markt?',
-        answer: 'Um **12 Prozent**.',
-      }),
-    ]);
+    // Material went (2026-11-30): no files of it in the export.
+    for (const gone of ['fragen.json', 'material.json', 'ki-chats.json'])
+      expect(zip.file(gone)).toBeNull();
     expect(await read('agenten.json')).toEqual([
       expect.objectContaining({
         title: 'Schreib einen Bericht',
@@ -776,25 +727,6 @@ describe('data export (BER-145)', () => {
       expect.objectContaining({
         title: 'Roberts Agent',
         messages: [expect.objectContaining({ role: 'du', text: 'Von Anna an Roberts' })],
-      }),
-    ]);
-    expect(await read('material.json')).toEqual({
-      notes: [
-        expect.objectContaining({
-          deck: { id: other.deckId, title: 'Roberts Deck' },
-          text: 'Wie stark wächst der Markt?',
-        }),
-      ],
-      files: [],
-    });
-    expect(await read('ki-chats.json')).toEqual([
-      expect.objectContaining({
-        deck: { id: other.deckId, title: 'Roberts Deck' },
-        title: 'Wer sind die Wettbewerber?',
-        messages: [
-          expect.objectContaining({ role: 'du', text: 'Wer sind die Wettbewerber?' }),
-          expect.objectContaining({ role: 'KI', text: 'Vor allem zwei.', state: 'done' }),
-        ],
       }),
     ]);
     const deckList = (await read('praesentationen.json')) as {
@@ -1164,23 +1096,7 @@ describe('deleting an account (BER-145)', () => {
     const recordingKey = await recording(roberts.deckId, annasComment, annaId);
     const drawingKey = await recording(roberts.deckId, annasComment, annaId, 'image');
     const run = await rehearsal(roberts.deckId, annaId);
-    // Her reply under Robert's note on the material page, the AI key she set.
-    const noteId = crypto.randomUUID();
-    await ctx.request(`/api/decks/${roberts.deckId}/board/items`, {
-      method: 'POST',
-      json: { id: noteId, kind: 'box', text: 'Marktgröße?', x: 0, y: 0, w: 200, h: 120 },
-    });
-    const replyId = crypto.randomUUID();
-    await ctx.deps.db.insert(materialQuestions).values({
-      id: replyId,
-      deckId: roberts.deckId,
-      noteId,
-      userId: annaId,
-      kind: 'reply',
-      author: { id: annaId, name: 'Anna Schmidt', type: 'owner', color: 'blue' },
-      question: 'Eher 12 Prozent.',
-      answer: '',
-    });
+    // The AI key she set.
     const keyId = crypto.randomUUID();
     await ctx.deps.db.insert(integrationKeys).values({
       id: keyId,
@@ -1457,15 +1373,6 @@ describe('deleting an account (BER-145)', () => {
       .from(comments)
       .where(sql`${comments.author}::text like ${`%${annaId}%`}`);
     expect(leftovers[0]?.count).toBe(0);
-    const [reply] = await db
-      .select()
-      .from(materialQuestions)
-      .where(eq(materialQuestions.id, replyId));
-    expect(reply).toMatchObject({
-      userId: null,
-      author: { id: author.id, name: DELETED_ACCOUNT_NAME },
-    });
-    expect(JSON.stringify(await db.select().from(materialQuestions))).not.toContain(annaId);
     const said = await db
       .select()
       .from(senderMessages)

@@ -9,7 +9,8 @@ import { z } from 'zod';
 
 /**
  * What a request was for – the dashboard names them. `create`: a deck created by the AI;
- * `material`: a question about a deck's material („Fragen“ on the material page); `document`: a
+ * `material`: a question about a deck's material (gone 2026-11-30; kept for the rows written
+ * before, still named on the dashboard); `document`: a
  * comment in a text document handed to the AI; `mail`: a reply the AI wrote into a mail's field.
  */
 export const AI_FEATURES = [

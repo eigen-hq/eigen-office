@@ -1,7 +1,6 @@
 /*
- * Markdown as a sticker's rich text (`BoardItem.rich`, Lexical's serialised editor state): what an
- * AI writes – an answer about the material, a summary sent over MCP – shown and edited like a
- * note typed on the board. Only what a sticker knows: paragraphs, two sizes of heading, lists
+ * Markdown as rich text (Lexical's serialised editor state): what an AI writes – a chat answer,
+ * a to-do's description – shown like text typed by hand. Only what such text knows: paragraphs, two sizes of heading, lists
  * (nested), bold, italic, struck through, links (http(s) only). Anything else is kept as its
  * text: code as it is, a quote without its `>`, a table's cells side by side.
  */

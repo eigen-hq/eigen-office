@@ -14,7 +14,6 @@ import {
   deckAccessGrants,
   decks,
   media,
-  deckMaterials,
   showRuns,
   users,
   workspaces,
@@ -76,7 +75,6 @@ const listedDeckIds = async (cookie?: string, query = '') => {
 async function commentWithRecording(): Promise<{
   commentId: string;
   mediaId: string;
-  materialId: string;
   runId: string;
 }> {
   const posted = await ctx.request(`/api/decks/${deck.deckId}/comments`, {
@@ -101,25 +99,6 @@ async function commentWithRecording(): Promise<{
     storageKey,
     sha256: 'abc',
   });
-  const materialId = crypto.randomUUID();
-  const materialKey = blobKeys.material(deck.deckId, materialId);
-  await ctx.deps.media.put(materialKey, new Uint8Array([4, 5, 6]));
-  await ctx.deps.db.insert(deckMaterials).values({
-    id: materialId,
-    deckId: deck.deckId,
-    author: { id: ctx.ownerId, name: 'Owner', type: 'owner', color: 'blue' },
-    name: 'Private.bin',
-    kind: 'other',
-    mimeType: 'application/octet-stream',
-    sizeBytes: 3,
-    storageKey: materialKey,
-    previewKey: materialKey,
-    sha256: 'material-hash',
-    x: 0,
-    y: 0,
-    w: 100,
-    h: 100,
-  });
   const runId = crypto.randomUUID();
   const recordingKey = `decks/${deck.deckId}/runs/${runId}.webm`;
   await ctx.deps.storage.put(recordingKey, new Uint8Array([7, 8, 9]));
@@ -130,14 +109,11 @@ async function commentWithRecording(): Promise<{
     summary: { at: ctx.clock.now().toISOString(), total: 1000, rows: [] },
     recordingKey,
   });
-  return { commentId, mediaId, materialId, runId };
+  return { commentId, mediaId, runId };
 }
 
 /** Every way to reach a deck's content, as one person: their status codes, by endpoint. */
-async function reach(
-  cookie: string,
-  ids: { commentId: string; mediaId: string; materialId: string; runId: string },
-) {
+async function reach(cookie: string, ids: { commentId: string; mediaId: string; runId: string }) {
   const { deckId, revisionId } = deck;
   const get = async (path: string) => (await ctx.request(path, { cookie })).status;
   return {
@@ -148,7 +124,6 @@ async function reach(
     status: await get(`/api/decks/${deckId}/status`),
     revisions: await get(`/api/decks/${deckId}/revisions`),
     diff: await get(`/api/decks/${deckId}/revisions/${revisionId}/diff`),
-    board: await get(`/api/decks/${deckId}/board`),
     creation: await get(`/api/decks/${deckId}/creation`),
     runs: await get(`/api/decks/${deckId}/runs`),
     recording: await get(`/api/decks/${deckId}/runs/${ids.runId}/recording`),
@@ -158,8 +133,6 @@ async function reach(
         cookie,
       })
     ).status,
-    material: await get(`/api/materials/${ids.materialId}/file`),
-    preview: await get(`/api/materials/${ids.materialId}/preview`),
     mediaUsage: await get(`/api/decks/${deckId}/media-usage`),
     media: await get(`/api/media/${ids.mediaId}`),
     file: await get(fileUrl(deck.imageKeys[0] ?? '')),
@@ -199,13 +172,10 @@ const OPEN = {
   status: 200,
   revisions: 200,
   diff: 200,
-  board: 200,
   creation: 200,
   runs: 200,
   recording: 200,
   recordingHead: 200,
-  material: 200,
-  preview: 200,
   mediaUsage: 200,
   media: 200,
   file: 200,
@@ -247,11 +217,6 @@ describe('restricting a deck to selected accounts', () => {
       ],
       ['POST', `/api/decks/${deck.deckId}/creation/cancel`, undefined],
       ['POST', `/api/decks/${deck.deckId}/creation/dismiss`, undefined],
-      [
-        'POST',
-        `/api/decks/${deck.deckId}/board/items`,
-        { id: crypto.randomUUID(), kind: 'box', text: 'Unauthorized', x: 0, y: 0, w: 100, h: 100 },
-      ],
     ] as const;
     for (const [method, url, json] of protectedWrites) {
       expect((await ctx.request(url, { method, json, cookie: outsider.cookie })).status, url).toBe(

@@ -343,7 +343,7 @@ function links(value: unknown): MailContextLink[] {
 
 /**
  * Looks the sender and the matter up on the web – where the workspace's AI is Anthropic's itself
- * (its own web search, as on a deck's material): bullets and named links, or `null`.
+ * (its own web search): bullets and named links, or `null`.
  */
 async function lookUp(
   deps: AppDeps,

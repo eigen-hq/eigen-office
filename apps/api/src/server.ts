@@ -62,7 +62,6 @@ import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
 import { RetentionSweeper } from './services/retention';
 import { resumeTranscripts } from './services/transcripts';
-import { resumeExtractions } from './services/material-extract';
 import { DocumentLive } from './services/documents';
 import { closeOpenPages } from './routes/documents';
 import { SyncService } from './sync/sync-service';
@@ -164,7 +163,7 @@ async function main(): Promise<void> {
   const documentPdf = soffice
     ? createLibreOfficeDocumentPdf({ binary: soffice, log, timeoutMs: config.libreOfficeTimeoutMs })
     : null;
-  // Word and PowerPoint files on decks' boards: their text is read from a PDF of them.
+  // Word and PowerPoint files in Cloud: shown page by page from a PDF of them.
   const materialPdf = soffice
     ? createMaterialPdf({
         binary: soffice,
@@ -292,7 +291,6 @@ async function main(): Promise<void> {
     mailer,
     live,
     liveTexts,
-    // Made here, so files read after a restart (`resumeExtractions`) tell an open document too.
     documentLive: new DocumentLive(),
     background,
     ownerId: owner?.id ?? null,
@@ -370,7 +368,6 @@ async function main(): Promise<void> {
   scheduledClock.unref?.();
   // Recordings a stopped server left without their transcript.
   await resumeTranscripts(deps);
-  await resumeExtractions(deps);
   const server = serve(
     { fetch: app.fetch, port: config.port, ...(config.host && { hostname: config.host }) },
     (info) => {

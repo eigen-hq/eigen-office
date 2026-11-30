@@ -41,8 +41,8 @@ export function showRunRoutes(deps: AppDeps) {
       const stored = slide.thumbnailUrl.split('?')[0]?.replace(/^\/files\//, '') ?? '';
       const key =
         thumbnails.get(slide.slideId) ??
-        // A slide's picture only: the address came from the client, and a deck's files, material
-        // and recordings lie under the same prefix.
+        // A slide's picture only: the address came from the client, and a deck's files and
+        // recordings lie under the same prefix.
         (stored.startsWith(`decks/${row.deckId}/`) &&
         /^decks\/[^/]+\/[^/]+\/slides\/[^/]+$/.test(stored) &&
         isValidKey(stored)

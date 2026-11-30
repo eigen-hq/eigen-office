@@ -31,7 +31,7 @@ import { purgeWorkspace } from './workspaces/workspaces';
  * Signing out is like iCloud: the account's decks leave this machine, but decks made here and
  * the ones marked „Auf diesem Gerät behalten“ stay as this computer's own. Their links are kept
  * loosely (`detached`): signed in again with the same account they join their server decks again
- * instead of being uploaded twice. Not carried yet: comments, folders, materials, templates.
+ * instead of being uploaded twice. Not carried yet: comments, folders, templates.
  */
 
 const TOKEN_CONTEXT = 'desktop.cloud_token';

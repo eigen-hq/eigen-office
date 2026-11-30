@@ -302,11 +302,6 @@ export class LiveHub {
     this.broadcast(deckId, { type: 'proposals' });
   }
 
-  /** Something on the deck's material page came, moved, changed or went – or its text was read. */
-  boardChanged(deckId: string): void {
-    this.broadcast(deckId, { type: 'board' });
-  }
-
   /** A deck built from the prompt on Folie 1 moved on: outline written, a slide built, done. */
   creationChanged(deckId: string): void {
     this.broadcast(deckId, { type: 'creation' });
