@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { NEW_MAIL, useSenderOrNull } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
-import { useCreateDiagram, useCreateDocument } from '@/lib/api';
+import { useCreateBlankDeck, useCreateDiagram, useCreateDocument } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import type { MenuAction } from '@/ui';
 import { useShownEvent } from '../components/calendar/EventPanel';
@@ -10,37 +10,50 @@ import { useCloud, type CloudTarget } from './useCloud';
 
 /**
  * The files that can be made right there – a presentation, a document, a diagram – into `place`;
- * for who only looks, none. The „Neu“ menu has them, and so has the page's own menu (a right click
- * beside the files), there into the folder or area open.
+ * for who only looks, none. The „Neu“ menu has them and opens the new one; the page's own menu (a
+ * right click beside the files) has them with `stay`: the new file lies in the folder or area
+ * open, the page stays – a presentation then starts blank, not on „Neue Präsentation“'s page.
  */
-export function useCloudMakeActions(place: CloudTarget | null): MenuAction[] {
+export function useCloudMakeActions(
+  place: CloudTarget | null,
+  { stay = false }: { stay?: boolean } = {},
+): MenuAction[] {
   const ui = useCloud();
   const navigate = useNavigate();
   const createDocument = useCreateDocument(ui.workspace.id);
   const createDiagram = useCreateDiagram(ui.workspace.id);
+  const createDeck = useCreateBlankDeck(ui.workspace.id);
   const { workspace } = ui;
   if (!place || !canCreateDecks(workspace.role)) return [];
+  const where = {
+    ...(place.parentId ? { parentId: place.parentId } : {}),
+    ...(place.areaId ? { areaId: place.areaId } : {}),
+  };
+  const onError = (error: Error) => ui.notify(error.message, 'danger');
   const newDocument = () =>
     createDocument.mutate(
-      { template: 'plain', parentId: place.parentId, areaId: place.areaId },
+      { template: 'plain', ...where },
       {
-        onSuccess: (document) => void navigate(routes.document(document.id)),
-        onError: (error) => ui.notify(error.message, 'danger'),
+        onSuccess: (document) => {
+          if (!stay) void navigate(routes.document(document.id));
+        },
+        onError,
       },
     );
   const newDiagram = () =>
-    createDiagram.mutate(
-      { parentId: place.parentId, areaId: place.areaId },
-      {
-        onSuccess: (diagram) => void navigate(routes.diagram(diagram.id)),
-        onError: (error) => ui.notify(error.message, 'danger'),
+    createDiagram.mutate(where, {
+      onSuccess: (diagram) => {
+        if (!stay) void navigate(routes.diagram(diagram.id));
       },
-    );
+      onError,
+    });
   return [
     {
       label: 'Neue Präsentation',
       icon: 'slideshow',
-      onSelect: () => void navigate(routes.newReview(workspace.id, place)),
+      onSelect: stay
+        ? () => createDeck.mutate(where, { onError })
+        : () => void navigate(routes.newReview(workspace.id, place)),
     },
     { label: 'Neues Dokument', icon: 'article', onSelect: newDocument },
     { label: 'Neues Diagramm', icon: 'accountTree', onSelect: newDiagram },

@@ -552,8 +552,9 @@ export function CloudPage({
     onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar ? null : selectionBar,
   };
-  // A new file of one's own right there, as the side bar's „Neu“ has it – a group of its own.
-  const makes = useCloudMakeActions(target).map((action, index) =>
+  // A new file right there, as the side bar's „Neu“ has it – a group of its own. It lies among the
+  // files; the page stays.
+  const makes = useCloudMakeActions(target, { stay: true }).map((action, index) =>
     index === 0 ? { ...action, divider: true } : action,
   );
   const pageActions: MenuAction[] = target
