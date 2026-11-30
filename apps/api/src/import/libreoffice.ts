@@ -582,12 +582,7 @@ export function createTextDocumentOdt(options: LibreOfficeOptions): DocumentToOd
   const convert = converter(options);
   return async (bytes, kind) => {
     try {
-      return await convert(
-        bytes,
-        kind,
-        TEXT_DOCUMENT_FILTERS[kind],
-        'odt:writer8',
-      );
+      return await convert(bytes, kind, TEXT_DOCUMENT_FILTERS[kind], 'odt:writer8');
     } catch (error) {
       if (!(error instanceof ConversionAborted)) {
         options.log.warn(`LibreOffice could not make a text document of a .${kind} file`, error);

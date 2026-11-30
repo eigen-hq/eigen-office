@@ -16,15 +16,15 @@ import { markPdfMaker } from './pdf-maker';
 
 /*
  * Any file picked in a cloud as a review deck: a PowerPoint or a PDF stays what it is, everything
- * else becomes a PDF – pictures as one page each, Word, Excel and text through LibreOffice.
+ * else becomes a PDF – pictures as one page each, text through LibreOffice.
  */
 
 export const UNSUPPORTED_FILE_MESSAGE =
-  'Diese Datei kann Slider nicht öffnen. Es gehen PowerPoint, ODP, PDF, Bilder, Word, Excel und Text.';
+  'Diese Datei kann Slider nicht öffnen. Es gehen PowerPoint, ODP, PDF, Bilder und Text.';
 
 /** Without LibreOffice a server reads PowerPoints, PDFs and pictures only. */
 const NO_LIBREOFFICE_MESSAGE =
-  'Word-, Excel- und Textdateien kann dieser Server nicht öffnen. Es gehen PowerPoint, PDF und Bilder.';
+  'Textdateien kann dieser Server nicht öffnen. Es gehen PowerPoint, PDF und Bilder.';
 
 /** Pictures with more pixels are refused before decoding: they would take gigabytes of memory. */
 const MAX_IMAGE_PIXELS = 50_000_000;
@@ -80,7 +80,7 @@ const isDocumentKind = (extension: string): extension is OfficeDocumentKind =>
 
 /**
  * The deck for a file from a source: a PPTX or PDF as it is, a picture or document as a PDF. The
- * deck keeps the file's own name (`Bericht.docx`): its next version is converted the same way.
+ * deck keeps the file's own name (`Bericht.txt`): its next version is converted the same way.
  * Throws `not_a_powerpoint` for anything else, and for documents on a server without LibreOffice.
  */
 export async function toDeckBytes(
