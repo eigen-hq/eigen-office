@@ -29,6 +29,23 @@ Zwei Korrekturen zu dem, was im Gespräch vorher gesagt wurde:
    gleich); der Server-Chrome macht nur Bilder und PDFs, in der aktuellen stabilen Version (Phase 0). Wie nah Safari und
    Firefox kommen, misst Phase 0, bevor gebaut wird.
 
+## Kürzung (2026-11-30)
+
+Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“: **Stopp nach P3.**
+
+- Bleibt, in dieser Reihenfolge: P1, P2, P3 mit ihren Gates unverändert; **W1**; aus P7 nur die
+  **LibreOffice-Entfernung**.
+- **Gestrichen:** P4 (Modell als Wahrheit), P5 (KI/Vorlagen/Master aufs Modell), W2, E3 (`.html` mit
+  eingebettetem Modell als Cloud-Datei). **ODP bzw. ODT bleibt die gespeicherte Datei und die
+  Wahrheit**; Operationen laufen weiter über `packages/odp` bzw. `odt`.
+- **PPTX-Import bleibt** (`packages/pptx`, eigener Parser ohne LibreOffice) – darüber entscheidet der
+  User getrennt; `slider-demo.pptx` bleibt in e2e. Word/Excel-Vorschau und Word-Import hängen an
+  LibreOffice (`import/libreoffice.ts`) und fallen mit der LibreOffice-Entfernung weg.
+- **Editor ohne LibreOffice** kommt damit nicht erst mit P4, sondern in P2/P3 (siehe dort): gesperrt
+  wird heute nur, weil LibreOffice Folienbilder und Ebenen zeichnet; die ODP-Bearbeitung selbst ist
+  TypeScript.
+- Ein HTML-Export (reveal.js-Stil) aus dem Renderer ist nicht gestrichen, aber auch nicht beauftragt.
+
 ## Entscheidungen (getroffen 2026-11-30)
 
 Grundlage: **Es gibt keine Nutzer.** Alles ist Test-Entwicklung – Daten, Verlauf und bestehende Decks
@@ -37,13 +54,13 @@ dürfen weg. Keine Umstellung, kein Einfrieren, keine Rücksicht auf alte Ständ
 | #   | Frage                                                                                                      | Entschieden                                                                                                                                                                                                                                                                                                                   |
 | --- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | E1  | **Material** (Büroklammer auf Folie 1, „Material“ im ⋯-Menü und ⌘K, MCP-Material-Werkzeuge, Writer-Boards) | **Raus, ganz.** Eigene kleine Phase („Aufräumen A“), sofort möglich. Die Erstellung bekommt Beschreibung und Dateien direkt als Eingabe des Auftrags statt über Material.                                                                                                                                                     |
-| E2  | **Microsoft-Formate** (PPTX, Word, Excel)                                                                  | **Egal, werden entfernt.** `packages/pptx`, PPTX-Upload und -Sync, Word-Import, Word/Excel-Vorschau und -Text, SheetJS. Zeitpunkt: Ende Phase 2 („Aufräumen B“) – vorher hängt die e2e-Suite an `slider-demo.pptx` (ohne LibreOffice zeichnet nur `packages/pptx` die Vorschaubilder). Bestehende PPTX-Decks werden gelöscht. |
-| E3  | **Datei in Cloud**                                                                                         | **Eigenständige `.html`-Datei mit eingebettetem Modell** (`cloud_nodes.app = 'slider'` bzw. `'writer'`, wie heute Pages). Öffnet in jedem Browser, Slider liest beim Öffnen nur das eingebettete JSON. ODP/ODT/PDF als Download.                                                                                              |
+| E2  | **Microsoft-Formate** (PPTX, Word, Excel)                                                                  | **Geändert durch die Kürzung:** PPTX-Import bleibt vorerst (eigene Entscheidung offen); Word/Excel fallen mit LibreOffice weg. Ursprünglich: **Egal, werden entfernt.** `packages/pptx`, PPTX-Upload und -Sync, Word-Import, Word/Excel-Vorschau und -Text, SheetJS. Zeitpunkt: Ende Phase 2 („Aufräumen B“) – vorher hängt die e2e-Suite an `slider-demo.pptx` (ohne LibreOffice zeichnet nur `packages/pptx` die Vorschaubilder). Bestehende PPTX-Decks werden gelöscht. |
+| E3  | **Datei in Cloud**                                                                                         | **Gestrichen 2026-11-30** – ODP/ODT bleiben die Datei. Ursprünglich: **Eigenständige `.html`-Datei mit eingebettetem Modell** (`cloud_nodes.app = 'slider'` bzw. `'writer'`, wie heute Pages). Öffnet in jedem Browser, Slider liest beim Öffnen nur das eingebettete JSON. ODP/ODT/PDF als Download.                                                                                              |
 | E4  | **Gemeinsames Bearbeiten**                                                                                 | **Operationen behalten** (`SlideOperation`, `WriterOperation`, Server vergibt die Reihenfolge), nur auf JSON statt XML angewandt. Yjs überall wäre eine eigene spätere Entscheidung.                                                                                                                                          |
-| E5  | **Writer**                                                                                                 | **Zwei Stufen.** W1 (früh): LibreOffice raus aus Writer. W2 (nach Slider): Modell als Wahrheit, ODT nur Import/Export.                                                                                                                                                                                                        |
+| E5  | **Writer**                                                                                                 | **Nur W1** (W2 gestrichen 2026-11-30). Ursprünglich: **Zwei Stufen.** W1 (früh): LibreOffice raus aus Writer. W2 (nach Slider): Modell als Wahrheit, ODT nur Import/Export.                                                                                                                                                                                                        |
 | E6  | **Nicht darstellbar beim Import** (Diagramme, OLE, Fontwork)                                               | **Ersatzbild aus der Datei** (`ObjectReplacements/`, sonst Platzhalter), Original unverändert mitführen und beim ODF-Export zurückschreiben. Nicht bearbeitbar, „an die KI geben“ geht.                                                                                                                                       |
 | E7  | **Browser**                                                                                                | **Chrome/Edge sind Referenz.** Safari und Firefox: Ziel gleiche Zeilenumbrüche, gemessen in Phase 0.                                                                                                                                                                                                                          |
-| E8  | **Alter Verlauf, bestehende Decks**                                                                        | **Egal.** Beim Wechsel aufs Modell (Phase 4) wird die lokale DB zurückgesetzt bzw. jedes Deck einmal aus seiner neuesten ODP neu importiert; alte Schritte, Vorschläge und `deck_edits` fallen weg.                                                                                                                           |
+| E8  | **Alter Verlauf, bestehende Decks**                                                                        | **Egal.** (Phase 4 gestrichen; gilt weiter für Schemaänderungen.) Beim Wechsel aufs Modell (Phase 4) wird die lokale DB zurückgesetzt bzw. jedes Deck einmal aus seiner neuesten ODP neu importiert; alte Schritte, Vorschläge und `deck_edits` fallen weg.                                                                                                                           |
 
 ## Wo wir heute stehen
 
@@ -237,6 +254,13 @@ Elemente, die der Renderer noch nicht kann.
   Vorschaubild von Präsentationen.
 - `slide_versions.renderer` bekommt `'eigen'`; der Chip „Gerendert mit LibreOffice“ (`DeckBits.tsx`)
   verschwindet für solche Folien.
+- **Editor ohne LibreOffice, Teil 1** (Kürzung 2026-11-30): `edits/target.ts` sperrt ohne LibreOffice
+  nur noch Decks, deren Folien Elemente oder Master-Teile haben, die der Browser nicht ganz zeichnet
+  (eine Ebene wäre nötig); alle anderen ODP-Decks sind bearbeitbar, Folienbilder kommen vom
+  Server-Chrome. Begründung: Gesperrt wird heute nur, weil LibreOffice Bilder und Ebenen zeichnet
+  („ohne lassen sich Folien nicht neu zeichnen“); die ODP-Bearbeitung selbst ist TypeScript. Gate: ein
+  Deck nur aus Browser-Elementen öffnet und bearbeitet sich in einem Server ohne LibreOffice (api-Test
+  mit `rendering` ohne `libreOfficePdf`, e2e-Lauf mit `LIBREOFFICE_PATH=/nonexistent`).
 
 Gate:
 
@@ -253,7 +277,12 @@ Gate:
 - api `edits.test.ts`, `edit-commit`, `odp.test.ts` grün; MCP `view_slide`/`download_presentation`
   liefern Bilder/PDF.
 
-### Aufräumen B – Microsoft-Formate raus (S, Ende Phase 2)
+### Aufräumen B – Microsoft-Formate raus (S, Ende Phase 2) – geändert 2026-11-30
+
+**Nach der Kürzung:** PPTX bleibt (`packages/pptx`, PPTX-Import und -Sync, `slider-demo.pptx` in e2e)
+bis der User getrennt entscheidet. Word/Excel-Vorschau, Word-Import und `import/libreoffice.ts`
+fallen mit der LibreOffice-Entfernung (Rest von P7) weg, nicht hier. Damit entfällt Aufräumen B als
+eigener Schritt; der ursprüngliche Text steht darunter.
 
 Erst jetzt, weil der Server-Chrome ODP-Importe selbst zeichnet und die e2e-Suite auf eine
 ODP-Fixture wechseln kann (nur Elemente, die der Browser ganz zeichnet – läuft so ohne LibreOffice).
@@ -317,8 +346,13 @@ Gate:
   begründet und von dir abgenommen.
 - Danach: Schalter `LIBREOFFICE_LAYERS=off` – der ganze Korpus und `e2e:live` laufen ohne
   LibreOffice-Ebenen.
+- **Editor ohne LibreOffice, Teil 2** (Kürzung 2026-11-30): `edits/target.ts` braucht LibreOffice gar
+  nicht mehr; e2e öffnet den Editor (der Schalter `LIBREOFFICE_PATH=/nonexistent` in
+  `e2e/playwright.config.ts` bleibt und prüft genau das), `e2e:live` geht in `e2e` auf.
 
-### Phase 4 – Das Modell wird die Wahrheit (Slider) (XL)
+### Phase 4 – Das Modell wird die Wahrheit (Slider) (XL) – gestrichen 2026-11-30
+
+Gestrichen durch die Kürzung: ODP bleibt die Wahrheit. Der Text bleibt zur Nachvollziehbarkeit.
 
 Ziel: Gespeichert, synchronisiert und rückgängig gemacht wird das Modell. ODP wird nur noch beim
 Import gelesen und beim Export geschrieben.
@@ -362,7 +396,10 @@ Gate:
 - api `edits.test.ts`, `edit-commit`, `sync`, Nebenläufigkeit (zwei Editoren gleichzeitig, verlorene
   Schritte, Wiederholung mit `clientEditId`) grün gegen das Modell.
 
-### Phase 5 – KI, Vorlagen und Master auf dem Modell (L)
+### Phase 5 – KI, Vorlagen und Master auf dem Modell (L) – gestrichen 2026-11-30
+
+Gestrichen durch die Kürzung. Vorschaubilder von Vorlagen und Workspace-Mastern kommen trotzdem vom
+Server-Chrome (P2).
 
 - **KI** (ersetzt die XML-Brücke aus Phase 4): `write_slide`/`edit_slide` (rohes XML) werden zu
   Werkzeugen auf Modell-JSON (Elementliste
@@ -390,7 +427,7 @@ Gate:
 - Suchtext und `read_file`: direkt aus dem Modell (`OdtDocument.blocks()`), kein PDF-Umweg.
 - „Als PDF ablegen“ und **neuer PDF-Export** in Writer: Server-Chrome.
 
-**W2 – Modell als Wahrheit** (nach Phase 4, gleiches Muster):
+**W2 – Modell als Wahrheit** – gestrichen 2026-11-30 (ODT bleibt die Wahrheit):
 
 - Gespeichert wird `writer.ts`-JSON (Operationen + Schnappschüsse), Cloud-Datei nach E3.
 - ODT-Import nach Modell; was Writer nicht kennt (Rahmen, Felder, Fußnoten, Abschnitte,
@@ -406,7 +443,12 @@ Gate:
   LibreOffice geöffnet gegen das Original (Text, Absätze, Tabellen, Seitenzahl gleich); `model.test.ts`,
   `documents.test.ts`, Zusammenarbeit (zwei Editoren) grün.
 
-### Phase 7 – Dateien, Exporte, Aufräumen (M)
+### Phase 7 – Dateien, Exporte, Aufräumen (M) – gekürzt 2026-11-30
+
+**Nach der Kürzung bleibt nur die LibreOffice-Entfernung** (office-pool, office-worker, libreoffice.ts,
+Config, Dockerfile-apt, `desktop/libreoffice.mjs`, `smoke-convert` → Server-Chrome-Smoke, Doku) mit
+ihrem Gate. Gestrichen: Cloud-Datei nach E3, HTML-Download/-Import, `pptx_key`-Umbenennung. Sender-
+Anhänge: ODP/ODT-Vorschau über Import + Server-Chrome, Word/Excel ein Symbol.
 
 - **Cloud-Datei** nach E3: `.html` mit eingebettetem Modell, Darstellung mit eingebettetem CSS und
   Schriften (nur frei lizenzierte Schriften einbetten; Workspace-Schriften nur verlinkt, Lizenz!).
@@ -524,6 +566,14 @@ den Server-Chrome umgeschrieben.
 ```
 Aufräumen A (Material) ─ jederzeit
 
+P0 ─► P1 ─► P2 ─┬─► P3 ─► P7 (nur LibreOffice-Entfernung)
+                 └─► W1 ─────┘
+```
+
+Gekürzt 2026-11-30: P4, P5, W2, E3 gestrichen, Aufräumen B entfällt (PPTX bleibt, Word/Excel gehen mit
+LibreOffice). Ursprünglich:
+
+```
 P0 ─► P1 ─► P2 ─► Aufräumen B ─┬─► P3 ─► P4 ─► P5 ─┬─► P7
                                └─► W1               └─► W2 ─► P7
 ```
