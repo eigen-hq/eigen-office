@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 /*
  * Switching between views whose labels are the page's title (`ViewTitles`, the mailboxes'
  * `MailboxTabs`): the labels morph into each other at once, the page crossfades
- * (`styles/index.css`), and what the other view shows comes in piece by piece as it is there
+ * (`styles/index.css`), and what the other view shows comes in from top to bottom as it is there
  * (`watchEntering`) – read before, or only now on a first visit.
  */
 
@@ -16,11 +16,13 @@ import { prefersReducedMotion } from '@/lib/motion';
 const SWITCH_FALLBACK_MS = 4000;
 /** How long after a click what the other view puts on the page comes in – its first data too. */
 const ENTER_WINDOW_MS = 2500;
-/** One piece's way in, and how much later each next one starts. */
+/** One piece's way in. */
 const ENTER_MS = 300;
-const ENTER_STAGGER_MS = 40;
-/** Pieces that start one after another; the rest come with the last of them. */
-const ENTER_STAGGERED = 10;
+/**
+ * How much later a piece one screen's height further down starts: a front runs down the page,
+ * what stands side by side (a row of a grid) comes together.
+ */
+const ENTER_SWEEP_MS = 360;
 /** Taller than this, a piece comes as its parts – that many levels down at most. */
 const ENTER_BIG_PX = 240;
 const ENTER_DEPTH = 4;
@@ -42,6 +44,8 @@ let transitionReset: ReturnType<typeof setTimeout> | undefined;
 /** Watches for what the other view puts on the page (`watchEntering`), and its end. */
 let entering: MutationObserver | undefined;
 let enteringEnd: ReturnType<typeof setTimeout> | undefined;
+/** The front running down the page (`bringIn`): when it stood where. */
+let front: { at: number; top: number } | undefined;
 
 /** Every view's label in the title, open or not: how it grows or shrinks in a switch (index.css). */
 export const VIEW_TITLE_CLASS = '[view-transition-class:view-title]';
@@ -100,6 +104,7 @@ export function installViewSwitch() {
 function watchEntering() {
   entering?.disconnect();
   clearTimeout(enteringEnd);
+  front = undefined;
   if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
   const observer = new MutationObserver((records) => {
     const added: Element[] = [];
@@ -151,29 +156,42 @@ function splitPiece(node: Element, depth: number, pieces: HTMLElement[]) {
   }
 }
 
-/** Each piece on screen rises and fades in, one shortly after the other. */
+/**
+ * Each piece on screen rises and fades in as the front reaches it – by where it stands, not by
+ * when it came: what the page adds a moment later (the next page of a grid) joins the same front
+ * at its place. What comes only after the front has passed it (the first data, after its
+ * skeleton) starts a new front at its top.
+ */
 function bringIn(pieces: readonly HTMLElement[]) {
-  if (pieces.length === 0) return;
+  const height = window.innerHeight;
+  const shown = pieces
+    .map((piece) => ({ piece, box: piece.getBoundingClientRect() }))
+    .filter(({ box }) => box.height > 0 && box.width > 0 && box.top <= height);
+  if (shown.length === 0) return;
+  // The timeline's time: the same for all that comes in one frame.
+  const now = Number(document.timeline.currentTime ?? performance.now());
+  const top = Math.min(...shown.map(({ box }) => box.top));
+  if (!front || top < front.top + ((now - front.at) / ENTER_SWEEP_MS) * height) {
+    front = { at: now, top };
+  }
   const easing =
     getComputedStyle(document.documentElement).getPropertyValue('--ease-emphasized').trim() ||
     'ease-out';
-  let at = 0;
-  for (const piece of pieces) {
-    const box = piece.getBoundingClientRect();
-    if (box.height === 0 || box.width === 0 || box.top > window.innerHeight) continue;
-    piece.animate(
+  for (const { piece, box } of shown) {
+    const animation = piece.animate(
       [
         { opacity: 0, translate: '0 8px' },
         { opacity: 1, translate: '0 0' },
       ],
       {
         duration: ENTER_MS,
-        delay: Math.min(at, ENTER_STAGGERED) * ENTER_STAGGER_MS,
+        delay: ((box.top - front.top) / height) * ENTER_SWEEP_MS,
         easing,
         fill: 'backwards',
       },
     );
-    at += 1;
+    // All of a front from its one start: a row split over two frames still comes as one.
+    animation.startTime = front.at;
   }
 }
 
