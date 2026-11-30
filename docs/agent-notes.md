@@ -1792,6 +1792,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Lexical's RichText registers `KEY_ESCAPE_COMMAND` at `COMMAND_PRIORITY_EDITOR` (it blurs) and
   wins over an own handler of the same priority registered later: Esc (let go of the caret,
   send) is `LOW`, the slash menu (`commandPriority`) `NORMAL`, so an open menu closes first.
+- The format bar's „Link“ dispatches `TOGGLE_LINK_COMMAND`: without `LinkPlugin` mounted nothing
+  handles it and the button silently made nothing (until 2026-11-30). Its field takes only
+  `http(s)://` addresses.
 - `LexicalTypeaheadMenuPlugin` sets its match inside `startTransition`: an Enter typed right after
   the query selects with the match of a keystroke before, and `$splitNodeContainingQuery` splits
   off the wrong range (nothing lost, „/über“ left „/üb“). `SlashMenu`'s `$removeQuery` looks back
@@ -1854,7 +1857,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
   `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title
   is a field only then). A page opens with „Ansehen“ (`initialConfig.editable` false), `?neu` and
-  an unwritten Startseite with „Schreiben“ (`writesAtOnce`); unmounting puts „Ansehen“ back. Read
+  an unwritten Startseite with „Schreiben“ (`writesAtOnce`); unmounting puts „Ansehen“ back.
+  „Schreiben“ taken from „Ansehen“ focuses the editor (the caret where it was, else at the end –
+  as the old Bearbeiten), not after a drawing tool nor for the Pencil (`penState().start`). Read
   only, the blocks behave as in the old Lesen by themselves (`useLexicalEditable`: a click on a
   diagram opens it, links follow, an empty block has no height, no check box toggles); the Pencil
   from „Ansehen“ takes „Schreiben“ and draws (`PenCatcher` `onEdit`, re-scrolled by the drift).
