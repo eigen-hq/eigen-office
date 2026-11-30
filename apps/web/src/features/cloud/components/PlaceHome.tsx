@@ -18,9 +18,9 @@ import { PageScreen } from './PageScreen';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page
- * „Startseite.md“ where the place's pages lie, typable where it stands as every page. Its pages
- * are made from it („/Seite“) and lie beside it, as Notion's under a page. It starts empty –
- * nothing filled in for anyone: before anyone wrote one it is an empty page, typable for who may
+ * „Startseite.md“ where the place's pages lie, with the tools of every page. Its pages are made
+ * from it („/Seite“) and lie beside it, as Notion's under a page. It starts empty – nothing filled
+ * in for anyone: before anyone wrote one it is an empty page, „Schreiben“ in hand for who may
  * write there; what is first typed (or drawn) in it makes the file, with it in – opening it writes
  * nothing. It is the place's, so it is not deleted, only emptied.
  */
@@ -125,7 +125,7 @@ export function PlaceHome({
       {() =>
         nodes ? (
           // Not written yet, and not one's to write: an empty page, as an empty one reads.
-          <div className="page-frame w-full pt-2">
+          <div className="page-frame w-full">
             <div className="page-body" />
           </div>
         ) : (

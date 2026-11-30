@@ -4,8 +4,9 @@
  * words; shown scaled to the room there is, never above its own size (`usePageScale`) – in a wider
  * window it stands left with room at the right, or in the middle (`/einstellungen`). Only what lies on the sheet scales –
  * the dots behind are the room's, as on every other page (`dot-grid`). The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
- * Read only and typable are the same picture – only the caret, the slash menu and the format bar
- * tell them apart (and a picked block's ring). Colours are the theme's tokens.
+ * „Ansehen“ and typable („Schreiben“, the drawing tools) are the same picture – only the caret, the
+ * slash menu and the format bar tell them apart (and a picked block's ring, an empty block's line).
+ * Colours are the theme's tokens.
  */
 
 .page-frame {
@@ -34,12 +35,14 @@
   width: 960px;
   transform-origin: 0 0;
 }
+/* The first line right under the row of tools, as a list under its row on every other page – no
+   room of its own above it. */
 .page-sheet .page-body {
-  padding-top: 32px;
+  padding-top: 0;
   padding-inline: 48px;
 }
 .page-sheet .page-placeholder {
-  top: 32px;
+  top: 0;
   left: 48px;
 }
 
@@ -413,11 +416,11 @@
   color: var(--color-fg-subtle);
   font-size: 14px;
 }
-/* Nothing there yet (pages, files): no words, read only or typable. */
+/* Nothing there yet (pages, files): no words, in „Ansehen“ or typable. */
 .page-live-quiet {
   display: none;
 }
-/* Typable: an empty block keeps a line's height, to be picked (and deleted). */
+/* Typable: an empty block keeps a line's height, to be picked (and deleted); in „Ansehen“ none. */
 .page-frame[data-editing] .page-live:empty {
   min-height: 28px;
 }
@@ -768,8 +771,8 @@
 .page-ink-editing .page-ink-select {
   cursor: default;
 }
-/* The drawing tools (`InkPalette`): one row over the agent bar; narrower than they are, they
-   scroll sideways – never cut, never two rows. */
+/* The tools (`InkPalette`): one row under the title; narrower than they are, they scroll sideways
+   – never cut, never two rows. */
 .page-palette,
 .page-format-bar {
   overflow-x: auto;
