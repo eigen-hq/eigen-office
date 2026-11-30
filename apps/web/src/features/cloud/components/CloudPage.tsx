@@ -488,7 +488,8 @@ export function CloudPage({
     const current =
       (from instanceof Element ? from.closest<HTMLElement>(`[${SELECT_ID}]`) : null) ??
       item(shownId) ??
-      item(selected.at(-1)?.id);
+      // The last picked – a file or what is picked with them (`along`).
+      item(selection.selectedIds.at(-1));
     const group = current?.closest('[data-pick-group]') ?? content;
     const items = [...group.querySelectorAll<HTMLElement>(`[${SELECT_ID}]`)];
     const at = current ? items.indexOf(current) : -1;

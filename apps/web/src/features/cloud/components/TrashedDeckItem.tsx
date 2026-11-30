@@ -93,7 +93,14 @@ export function TrashedDeckItem({
         <div className="flex min-w-0 items-center gap-1 px-0.5">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate text-body font-medium text-fg">{deck.title}</span>
+              {/* ↑/↓ put the focus here, as on a file's name (`CloudPage`). */}
+              <span
+                data-name
+                tabIndex={-1}
+                className="truncate text-body font-medium text-fg outline-none"
+              >
+                {deck.title}
+              </span>
               {soon}
             </span>
             <span className="truncate text-xs text-fg-muted">
@@ -119,7 +126,10 @@ export function TrashedDeckItem({
       {/* Its picture and name, as a file's: a box starts from the rest of the row. */}
       <div data-grip className="flex max-w-full min-w-0 items-center gap-3.5 justify-self-start">
         <FileIcon kind="file" type="presentation" size={32} />
-        <span className="truncate text-sm font-medium text-fg">{deck.title}</span>
+        {/* ↑/↓ put the focus here, as on a file's name (`CloudPage`). */}
+        <span data-name tabIndex={-1} className="truncate text-sm font-medium text-fg outline-none">
+          {deck.title}
+        </span>
       </div>
       <span className="flex shrink-0 items-center gap-1.5">{soon}</span>
       <span

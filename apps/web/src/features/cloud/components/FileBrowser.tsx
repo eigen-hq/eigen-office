@@ -379,8 +379,13 @@ export function NameLink({
     );
   }
   if (node.deleted) {
-    // Deleted things open nowhere – brought back first.
-    return <FileName node={node} className={className} />;
+    // Deleted things open nowhere – brought back first. ↑/↓ put the focus here all the same
+    // (`CloudPage`), as on a link's name – the next step goes on from it.
+    return (
+      <span data-name tabIndex={-1} className="flex min-w-0 outline-none">
+        <FileName node={node} className={className} />
+      </span>
+    );
   }
   return (
     <Link
