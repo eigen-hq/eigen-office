@@ -52,7 +52,7 @@ const hitsIn = (element: Element) => [
 ];
 
 /** On the hits' list: ↑↓ step through them; ↑ on the first goes back to the field. */
-export function stepHits(event: KeyboardEvent<HTMLElement>) {
+function stepHits(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const all = hitsIn(event.currentTarget);
   const at = all.indexOf(document.activeElement as HTMLElement);
@@ -68,8 +68,9 @@ export function stepHits(event: KeyboardEvent<HTMLElement>) {
 const FIELD_MIN_PX = 200;
 
 /**
- * The app's search, in the middle of the header (Cloud, Sender – `HeaderCenter`): found while one
- * types, in a panel right under the field – nothing else opens over the page. Enter takes the
+ * The app's search, in the middle of the header (Cloud, Sender – `HeaderCenter`). With `hits`
+ * (Sender), found while one types, in a panel right under the field; without (Cloud), the page
+ * shows what it finds and nothing opens under the field. Enter takes the
  * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
  * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
  * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
@@ -84,8 +85,11 @@ export function HeaderSearch({
   query: string;
   onQuery: (query: string) => void;
   label: string;
-  /** What `query` finds; a pick calls `onPicked`. */
-  hits: (onPicked: () => void) => ReactNode;
+  /**
+   * What `query` finds, in a panel under the field; a pick calls `onPicked`. Without it, no
+   * panel: the page shows what the query finds (Cloud's `SearchResults`).
+   */
+  hits?: (onPicked: () => void) => ReactNode;
 }) {
   const root = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -96,7 +100,7 @@ export function HeaderSearch({
   // Narrow: the field over the header's row, from the magnifier or ⇧⌘F.
   const [over, setOver] = useState(false);
   const covering = narrow && over;
-  const shown = open && query.trim() !== '';
+  const shown = hits !== undefined && open && query.trim() !== '';
   // Not at it and nothing typed, it lies quiet: no glass, magnifier, word and key close together
   // in the middle (`compact` wide, as measured from `ghost`). At it, it grows to its full width
   // from there and its glass fades in.
@@ -249,7 +253,7 @@ export function HeaderSearch({
               }
             }}
           />
-          {shown && (
+          {shown && hits && (
             <PopoverPanel
               padding="md"
               className="max-h-[min(32rem,calc(100dvh-5rem))] w-full overflow-x-hidden overflow-y-auto"
@@ -270,20 +274,15 @@ export function HeaderSearch({
 export function ConversationHitRows({
   query,
   onPicked,
-  hideAreaChats,
 }: {
   query: string;
   onPicked: () => void;
-  /** Areas found as such (Cloud): their own chat is not listed again. */
-  hideAreaChats?: ReadonlySet<string>;
 }) {
   const ui = useSender();
   const navigate = useNavigate();
   const open = useOpenSenderDirect(ui.workspace.id);
   const [starting, setStarting] = useState<string | null>(null);
-  const hits = searchConversations(ui.home, ui.me.id, query).filter(
-    (hit) => !('kind' in hit && hit.kind === 'area' && hideAreaChats?.has(hit.areaId ?? '')),
-  );
+  const hits = searchConversations(ui.home, ui.me.id, query);
   const go = (to: string) => {
     onPicked();
     void navigate(to);

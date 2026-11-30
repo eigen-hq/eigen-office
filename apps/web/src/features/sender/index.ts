@@ -24,14 +24,8 @@ export {
 export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/SenderSidebar';
 export { chatsOf } from './lib/direct';
-export {
-  HeaderSearch,
-  ConversationHitRows,
-  HIT,
-  hitClass,
-  stepHits,
-} from './components/ConversationSearch';
-export { MailHitRows, useMailHits } from './components/mail/MailHits';
+export { HeaderSearch } from './components/ConversationSearch';
+export { useMailHits } from './components/mail/MailHits';
 export { searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull, type ChannelPlace } from './hooks/useSender';
 export { isNewKind, type NewKind } from './lib/new';

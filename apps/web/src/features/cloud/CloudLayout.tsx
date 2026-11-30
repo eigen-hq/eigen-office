@@ -23,7 +23,6 @@ import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
 import { CloudCommands } from './components/CloudCommands';
 import { useBarSearch } from './hooks/useBarSearch';
-import { BarHits } from './components/BarHits';
 import { SearchResults } from './SearchResults';
 import { CloudProvider } from './hooks/useCloud';
 import { useKeptPanel } from './hooks/useKeptPanel';
@@ -192,8 +191,8 @@ export function Component() {
 }
 
 /**
- * Cloud's search, in the header: what is called so – files, folders, areas, chats, people, mails –
- * in a panel under the field (`BarHits`); the page shows what it finds in detail (`SearchResults`).
+ * Cloud's search, in the header: no panel under the field – the page shows what it finds, files,
+ * folders, areas, chats, people and mails (`SearchResults`).
  */
 function Search() {
   const { query, setQuery } = useBarSearch();
@@ -202,7 +201,6 @@ function Search() {
       query={query}
       onQuery={setQuery}
       label="Dateien, Bereiche, Chats, Personen und Mails suchen"
-      hits={(onPicked) => <BarHits query={query} onPicked={onPicked} />}
     />
   );
 }
