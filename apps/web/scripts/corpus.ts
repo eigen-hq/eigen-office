@@ -61,11 +61,16 @@ async function databaseDecks(): Promise<CorpusFile[]> {
     }
   };
   const decks: CorpusFile[] = [];
+  const seen = new Map<string, number>();
   for (const [index, row] of rows.rows.entries()) {
     const file = path.join(dataDir, 'blobs', row.key);
     if (!existsSync(file)) continue;
     const bytes = openBlob(new Uint8Array(await readFile(file)), key, row.key);
-    decks.push({ group: 'decks', name: title(row.title, index), bytes });
+    // Titles repeat („Neue Präsentation“): the second and later get a number.
+    const name = title(row.title, index);
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    decks.push({ group: 'decks', name: count > 1 ? `${name} ${count}` : name, bytes });
   }
   return decks;
 }
