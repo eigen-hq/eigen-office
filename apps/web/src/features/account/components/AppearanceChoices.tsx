@@ -63,7 +63,7 @@ function ThemeTiles<P extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-2 gap-y-3"
+      className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-2 gap-y-3"
     >
       {keys.map((key) => {
         const theme = themes[key];

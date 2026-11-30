@@ -6,14 +6,16 @@ pattern is not in here, it is either added here first or it is a documented exce
 
 Slider is dark by default: the slides are the only bright surface on screen. Everything else is
 black canvas, frosted glass and white at fixed opacities. A light theme (`:root[data-theme='light']`)
-turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers five
+turns the white ladders into black ones. Within each, „Einstellungen › Darstellung“ offers seven
 themes: „Standard“, one of Slider's own tints (`data-palette`: dark Mitternacht, light Sand) that
 only tints the surfaces (`canvas`, `glass*`, `glass-solid`, `placeholder`, `surface-raised`) – the
 ladders stay –, one after a well-liked editor scheme (dark Gruvbox, light Nord) that also tints
-the text ladder (`fg*`, `primary*`, `dot`), and two playful ones in both that also set the radii
-to 0 and opaque glass with their own edge on every glass surface: Windows 98 (a 3D `--bevel`) and
-Terminal (monospace `--font-sans`, a 1px `--term-edge` in the text colour; the slides keep their
-fonts). Each is listed in `THEMES` (`lib/palette.ts`).
+the text ladder (`fg*`, `primary*`, `dot`), and four playful ones in both with opaque glass, three
+of them with their own radii and edge on every glass surface: Windows 98 (radii 0, a 3D
+`--bevel`), Mac OS Classic (Geneva, square windows, a black outline with a hard shadow
+`--mac-edge`), Terminal (monospace, radii 0, a 1px `--term-edge` in the text colour) – and Dieter
+Rams (Helvetica, one orange `primary`, a grille-like dot grid). `--font-sans` changes only the UI;
+the slides keep their fonts. Each is listed in `THEMES` (`lib/palette.ts`).
 A background picture (`data-backdrop`) lies blurred behind everything; the pages' `ground` turns
 see-through over it. All of it per browser, in `lib/theme.ts` and `public/theme-init.js`.
 

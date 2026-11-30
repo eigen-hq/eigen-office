@@ -18,8 +18,9 @@ export interface ThemeSwatch {
 /**
  * The themes within dark and within light (`styles/index.css`, `data-palette`), in the order
  * „Einstellungen › Darstellung“ offers them: the plain one, one of Slider's own tints, one
- * well-liked editor scheme, then the playful ones (Windows 98, Terminal – for Windows 98 `panel`
- * and `text` show its title bar in the tile). `canvas` is `--color-canvas` (the browser's chrome,
+ * well-liked editor scheme, then the playful ones (Windows 98, Mac OS Classic, Terminal, Dieter
+ * Rams – for Windows 98 `panel` and `text` show its title bar in the tile, for Dieter Rams `text`
+ * its orange). `canvas` is `--color-canvas` (the browser's chrome,
  * `theme-color`; mirrored in `public/theme-init.js` for the first paint). A stored theme no longer
  * listed here falls back to „Standard“ (`lib/theme.ts`).
  */
@@ -29,14 +30,28 @@ export const THEMES = {
     mitternacht: { label: 'Mitternacht', canvas: '#0a0f1c', panel: '#131b2d', text: '#ffffff' },
     gruvbox: { label: 'Gruvbox', canvas: '#282828', panel: '#1d2021', text: '#ebdbb2' },
     'windows-98': { label: 'Windows 98', canvas: '#004040', panel: '#404040', text: '#ffffff' },
+    'mac-os-classic': {
+      label: 'Mac OS Classic',
+      canvas: '#2b2b2b',
+      panel: '#3c3c3c',
+      text: '#ffffff',
+    },
     terminal: { label: 'Terminal', canvas: '#050a06', panel: '#0a140c', text: '#33ff66' },
+    'dieter-rams': { label: 'Dieter Rams', canvas: '#1f1e1c', panel: '#2b2a27', text: '#f07a2a' },
   },
   light: {
     standard: { label: 'Standard', canvas: '#f4f4f5', panel: '#ffffff', text: '#000000' },
     sand: { label: 'Sand', canvas: '#f3efe7', panel: '#fffcf6', text: '#000000' },
     nord: { label: 'Nord', canvas: '#e5e9f0', panel: '#eceff4', text: '#2e3440' },
     'windows-98': { label: 'Windows 98', canvas: '#c0c0c0', panel: '#000080', text: '#ffffff' },
+    'mac-os-classic': {
+      label: 'Mac OS Classic',
+      canvas: '#cccccc',
+      panel: '#ffffff',
+      text: '#000000',
+    },
     terminal: { label: 'Terminal', canvas: '#f1f5ec', panel: '#f8fbf5', text: '#0b6b2a' },
+    'dieter-rams': { label: 'Dieter Rams', canvas: '#ecebe6', panel: '#f8f7f3', text: '#e8600f' },
   },
 } as const satisfies Record<'dark' | 'light', Record<string, ThemeSwatch>>;
 

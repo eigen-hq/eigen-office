@@ -2753,6 +2753,127 @@
   background-color: var(--color-primary);
   color: var(--color-on-primary);
 }
+/*
+ * „Mac OS Classic“: System 7 and Platinum – Geneva type, square windows with a 1px black outline
+ * and a hard shadow at the bottom right (`--mac-edge`), softly rounded buttons outlined in 1px
+ * (`--mac-control-edge`), selection inverted (black, white text). Dark is NeXTSTEP-like: dark
+ * grey faces, black edges with a light inner edge, selection white.
+ */
+:root[data-palette='mac-os-classic'] {
+  --font-sans: Geneva, 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --radius-panel: 0px;
+  --radius-control: 6px;
+  --radius-control-sm: 5px;
+  --radius-chip: 4px;
+  --radius-badge: 3px;
+  --radius-thumb: 0px;
+  --radius-mark: 0px;
+  --shadow-float: none;
+}
+:root[data-theme='light'][data-palette='mac-os-classic'] {
+  --color-canvas: #cccccc;
+  --color-glass: #ffffff;
+  --color-glass-hover: #f2f2f2;
+  --color-glass-solid: #ffffff;
+  --color-placeholder: #e6e6e6;
+  --color-surface-raised: #bbbbbb;
+  --color-glass-panel: #ffffff;
+  --color-glass-control: #ffffff;
+  --color-glass-elevated: #ffffff;
+  --color-hover: rgb(0 0 0 / 0.08);
+  --color-focus: #000000;
+  --color-hairline: rgb(0 0 0 / 0.25);
+  --color-hairline-strong: rgb(0 0 0 / 0.6);
+  --color-primary: #000000;
+  --color-primary-hover: #333333;
+  --color-on-primary: #ffffff;
+  --color-dot: rgb(0 0 0 / 0.16);
+  --mac-edge: inset 0 0 0 1px #000000, inset -2px -2px 0 0 #000000;
+  --mac-control-edge: inset 0 0 0 1px #000000;
+}
+:root[data-theme='dark'][data-palette='mac-os-classic'] {
+  --color-canvas: #2b2b2b;
+  --color-glass: #3c3c3c;
+  --color-glass-hover: #474747;
+  --color-glass-solid: #3c3c3c;
+  --color-placeholder: #333333;
+  --color-surface-raised: #555555;
+  --color-glass-panel: #3c3c3c;
+  --color-glass-control: #3c3c3c;
+  --color-glass-elevated: #3c3c3c;
+  --color-primary: #ffffff;
+  --color-primary-hover: #dddddd;
+  --color-on-primary: #000000;
+  --color-dot: rgb(255 255 255 / 0.12);
+  --mac-edge: inset 0 0 0 1px #000000, inset -2px -2px 0 0 #000000, inset 2px 2px 0 0 #5e5e5e;
+  --mac-control-edge: inset 0 0 0 1px #000000, inset 2px 2px 0 0 #5a5a5a;
+}
+:root[data-palette='mac-os-classic'] :is(.glass, .glass-panel, .glass-elevated),
+:root[data-palette='mac-os-classic'] .glass-floating::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mac-edge);
+}
+:root[data-palette='mac-os-classic'] .glass-control {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mac-control-edge);
+}
+:root[data-palette='mac-os-classic'] ::selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+/*
+ * „Dieter Rams“: Braun's product design – Helvetica, matte opaque faces, the default soft corners,
+ * one orange accent as primary (dark text on it, like the calculators' keys) and a speaker-grille
+ * dot grid. Light is the warm off-white of the radios, dark the anthracite of the ET66.
+ */
+:root[data-palette='dieter-rams'] {
+  --font-sans: 'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme='light'][data-palette='dieter-rams'] {
+  --color-canvas: #ecebe6;
+  --color-glass: #f8f7f3;
+  --color-glass-hover: #ffffff;
+  --color-glass-solid: #f8f7f3;
+  --color-placeholder: #e2e0da;
+  --color-surface-raised: #d6d3cb;
+  --color-glass-panel: #f8f7f3;
+  --color-glass-control: #f8f7f3;
+  --color-glass-elevated: #f8f7f3;
+  --color-fg: rgb(36 35 33 / 0.9);
+  --color-fg-muted: rgb(36 35 33 / 0.66);
+  --color-fg-subtle: rgb(36 35 33 / 0.48);
+  --color-fg-faint: rgb(36 35 33 / 0.3);
+  --color-primary: #e8600f;
+  --color-primary-hover: #f27322;
+  --color-on-primary: #1a1918;
+  --color-dot: rgb(36 35 33 / 0.2);
+}
+:root[data-theme='dark'][data-palette='dieter-rams'] {
+  --color-canvas: #1f1e1c;
+  --color-glass: #2b2a27;
+  --color-glass-hover: #353431;
+  --color-glass-solid: #2b2a27;
+  --color-placeholder: #2f2e2b;
+  --color-surface-raised: #3d3c38;
+  --color-glass-panel: #2b2a27;
+  --color-glass-control: #2b2a27;
+  --color-glass-elevated: #2b2a27;
+  --color-fg: rgb(236 235 230 / 0.9);
+  --color-fg-muted: rgb(236 235 230 / 0.68);
+  --color-fg-subtle: rgb(236 235 230 / 0.48);
+  --color-fg-faint: rgb(236 235 230 / 0.3);
+  --color-primary: #f07a2a;
+  --color-primary-hover: #ff8f45;
+  --color-on-primary: #1a1918;
+  --color-dot: rgb(236 235 230 / 0.13);
+}
+:root[data-palette='dieter-rams'] :is(.glass, .glass-panel, .glass-control, .glass-elevated),
+:root[data-palette='dieter-rams'] .glass-floating::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* A tinted theme's loading bars shimmer in its own grounds, not the plain grey. */
 :root[data-palette] .skeleton {
   background-image: linear-gradient(
