@@ -139,3 +139,30 @@ export function folderColor(
   const area = node.areaId ? areas?.find((each) => each.id === node.areaId) : undefined;
   return area && !isWorkspaceOwn(area) ? area.color : null;
 }
+
+/**
+ * The side bar's areas in order, without those under a folded one. First the workspace itself
+ * as the home of the areas people set up – they stand under it, flush with it: only an area in
+ * another stands in. Cloud's and Sender's bars alike.
+ */
+export function areasShown<A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+  areas: readonly A[],
+  closed: ReadonlySet<string>,
+) {
+  const root = areas.find((area) => area.root);
+  const made = areaTree(areas.filter((area) => !isWorkspaceOwn(area)));
+  const tree = [...(root ? [{ area: root, depth: 0 }] : []), ...made];
+  const shown: { area: A; depth: number; open: boolean | null }[] = [];
+  // Rows deeper than this are under a folded area.
+  let hideBelow = Infinity;
+  tree.forEach(({ area, depth }, index) => {
+    if (depth > hideBelow) return;
+    hideBelow = Infinity;
+    // The workspace's own does not fold: it is the home the others stand in, not a group of them.
+    const parent = !area.root && (tree[index + 1]?.depth ?? 0) > depth;
+    const open = parent ? !closed.has(area.id) : null;
+    if (open === false) hideBelow = depth;
+    shown.push({ area, depth, open });
+  });
+  return shown;
+}
