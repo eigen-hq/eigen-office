@@ -24,5 +24,6 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 ## Kürzung 2026-11-30
 
 Stopp nach P3 (Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“). Gestrichen
-2026-11-30 – keine Gates mehr: P4, P5, W2, E3. Aufräumen B bleibt (Nachtrag: PPTX, Word, Excel ganz
-raus, Ende P2). Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Teil 2 in P3.
+2026-11-30 – keine Gates mehr: P4, P5, W2, E3. Nachtrag: Word/Excel sofort raus (Aufräumen W), PPTX mit
+Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Teil 2 in P3.
+| W | grep docx/xlsx/sheetjs nur Endungslisten; Typecheck; Tests grün | offen | – | – |

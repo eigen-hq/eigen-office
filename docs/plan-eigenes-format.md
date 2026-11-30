@@ -39,8 +39,8 @@ Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“
   eingebettetem Modell als Cloud-Datei). **ODP bzw. ODT bleibt die gespeicherte Datei und die
   Wahrheit**; Operationen laufen weiter über `packages/odp` bzw. `odt`.
 - **Microsoft-Formate ganz raus** (Nachtrag, Entscheidung des Users, ebenfalls über
-  „plan-größe-prüfen“): Aufräumen B gilt wie ursprünglich geplant, am Ende von P2 – PPTX, Word und
-  Excel in einem Zug (E2).
+  „plan-größe-prüfen“): **Word und Excel sofort** (Aufräumen W, unabhängig wie A); **PPTX** mit
+  Aufräumen B am Ende von P2 (wegen der e2e-Fixture `slider-demo.pptx`).
 - **Editor ohne LibreOffice** kommt damit nicht erst mit P4, sondern in P2/P3 (siehe dort): gesperrt
   wird heute nur, weil LibreOffice Folienbilder und Ebenen zeichnet; die ODP-Bearbeitung selbst ist
   TypeScript.
@@ -277,9 +277,19 @@ Gate:
 - api `edits.test.ts`, `edit-commit`, `odp.test.ts` grün; MCP `view_slide`/`download_presentation`
   liefern Bilder/PDF.
 
-### Aufräumen B – Microsoft-Formate raus (S, Ende Phase 2)
+### Aufräumen W – Word und Excel raus (S, sofort, unabhängig) – neu 2026-11-30
 
-Gilt wie geplant (bestätigt 2026-11-30 nach der Kürzung): PPTX, Word und Excel in einem Zug.
+- Word-Import in Writer, Word/Excel-Vorschau und -Text (Cloud, Sender-Anhänge, `read_file`, MCP),
+  Filter-Tabellen für Word/Excel in `import/libreoffice.ts`, `import/any-file.ts`, `import/sheets.ts`
+  (`readWorkbook`), SheetJS (`apps/api/package.json`); `cloud-agents.ts` schreibt Tabellen nur noch als
+  `.ods`. Microsoft-Dateien in Cloud bleiben als Dateien ohne Vorschau.
+
+Gate: `grep -ri "docx\|xlsx\|sheetjs"` in `apps/`, `packages/` findet nur Endungslisten für „ohne
+Vorschau“; Typecheck und betroffene Tests (cloud, edits, sender, link, documents) grün.
+
+### Aufräumen B – PPTX raus (S, Ende Phase 2)
+
+Gilt wie geplant für PPTX (bestätigt 2026-11-30); Word und Excel sind schon mit Aufräumen W weg.
 
 Erst jetzt, weil der Server-Chrome ODP-Importe selbst zeichnet und die e2e-Suite auf eine
 ODP-Fixture wechseln kann (nur Elemente, die der Browser ganz zeichnet – läuft so ohne LibreOffice).
@@ -563,8 +573,10 @@ den Server-Chrome umgeschrieben.
 ```
 Aufräumen A (Material) ─ jederzeit
 
-P0 ─► P1 ─► P2 ─► Aufräumen B ─┬─► P3 ─► P7 (nur LibreOffice-Entfernung)
-                               └─► W1 ─────┘
+Aufräumen W (Word/Excel) ─ sofort
+
+P0 ─► P1 ─► P2 ─► Aufräumen B (PPTX) ─┬─► P3 ─► P7 (nur LibreOffice-Entfernung)
+                                      └─► W1 ─────┘
 ```
 
 Gekürzt 2026-11-30: P4, P5, W2, E3 gestrichen. Ursprünglich:
