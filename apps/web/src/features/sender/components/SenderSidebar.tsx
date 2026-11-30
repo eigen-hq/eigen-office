@@ -420,11 +420,10 @@ export function SenderSidebar({
                 ),
               },
               {
-                // Everyone of the workspace, each with their „Profil“ – off until one turns it on.
+                // Everyone of the workspace – on at first (Cloud has it off), „Anpassen“.
                 id: 'contacts',
                 label: 'Kontakte',
                 icon: 'person',
-                shown: false,
                 row: (
                   <PlaceRow to={routes.messagesContacts(ui.workspace.id)} icon="person">
                     Kontakte

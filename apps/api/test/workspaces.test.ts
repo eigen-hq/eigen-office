@@ -494,8 +494,27 @@ describe('members', () => {
     const seenByGuest = await profile(guest.cookie);
     expect(seenByGuest).toMatchObject({ phone: null, birthday: null });
     expect(typeof seenByGuest === 'object' && seenByGuest.email).not.toBe('mia@firma.de');
+    // The whole list („Kontakte“): the same as one by one, by name.
+    const everyone = async (cookie: string) => {
+      const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/people`, { cookie });
+      return res.ok ? workspacePersonSchema.array().parse(await res.json()) : res.status;
+    };
+    const listed = await everyone(boss.cookie);
+    expect(Array.isArray(listed) && listed.find((each) => each.userId === memberA.user.id)).toEqual(
+      await profile(boss.cookie),
+    );
+    expect(Array.isArray(listed) && listed.map((each) => each.name)).toEqual(
+      Array.isArray(listed) &&
+        listed.map((each) => each.name).sort((a, b) => a.localeCompare(b, 'de')),
+    );
+    const listedForGuest = await everyone(guest.cookie);
+    expect(
+      Array.isArray(listedForGuest) &&
+        listedForGuest.find((each) => each.userId === memberA.user.id),
+    ).toEqual(seenByGuest);
     // Nobody outside the workspace, and only its people.
     const outsider = await signedInUser(ctx, { name: 'Olaf', email: 'olaf@extern.de' });
+    expect(await everyone(outsider.cookie)).toBe(404);
     expect(await profile(outsider.cookie)).toBe(404);
     expect(await profile(boss.cookie, outsider.user.id)).toBe(404);
     // Empty clears.

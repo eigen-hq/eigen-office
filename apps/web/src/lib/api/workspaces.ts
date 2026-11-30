@@ -347,6 +347,13 @@ export const useMembers = (workspaceId: string) =>
   });
 
 /** A person of the workspace for a direct chat's „Profil“: since when, areas, how to reach them. */
+/** Everyone of the workspace as „Kontakte“ lists them (by name; guests see less). */
+export const useWorkspacePeople = (workspaceId: string) =>
+  useQuery({
+    queryKey: workspaceKeys.people(workspaceId),
+    queryFn: () => api.get<WorkspacePerson[]>(`/workspaces/${workspaceId}/people`),
+  });
+
 export const usePerson = (workspaceId: string, userId: string | null) =>
   useQuery({
     queryKey: workspaceKeys.person(workspaceId, userId ?? ''),

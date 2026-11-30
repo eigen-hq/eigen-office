@@ -63,6 +63,7 @@ import {
   listMembers,
   listWorkspaces,
   personProfile,
+  workspacePeople,
   previewInvite,
   removeMember,
   removeWorkspaceLogo,
@@ -318,7 +319,11 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       .get('/workspaces/:id/members', viewer, async (c) =>
         c.json(await listMembers(deps.db, userId(c.var.viewer), c.req.param('id'))),
       )
-      /** A person of the workspace as a direct chat's „Profil“ shows them. */
+      /** The workspace's people as Sender's and Cloud's „Kontakte“ list them. */
+      .get('/workspaces/:id/people', viewer, async (c) =>
+        c.json(await workspacePeople(deps.db, userId(c.var.viewer), c.req.param('id'))),
+      )
+      /** A person of the workspace as the column beside a direct chat shows them. */
       .get('/workspaces/:id/people/:userId', viewer, async (c) =>
         c.json(
           await personProfile(

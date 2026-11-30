@@ -1,0 +1,231 @@
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import { searchFold, type WorkspacePerson } from '@slider/shared';
+import { useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
+import { routes } from '@/lib/routes';
+import { useViewChoice } from '@/lib/view-choice';
+import { Empty } from '@/features/cloud';
+import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
+import { SegmentedControl, Select, type Segment } from '@/ui';
+import { useSenderOrNull } from '../hooks/useSender';
+import { BIRTHDAY_DAYS } from '../lib/people';
+import { birthdayText, daysToBirthday, longDay } from '../lib/person';
+import { useChatAside } from './ChatAside';
+import { PeopleList, PersonTile } from './PeopleViews';
+
+type Filter = 'all' | 'new' | 'birthday';
+type Sort = 'name' | 'joined' | 'birthday';
+
+const VIEWS = ['grid', 'list'] as const;
+/** „Neu dabei“: in the workspace for at most so many days. */
+const NEW_DAYS = 90;
+const DAY = 86_400_000;
+
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'joined', label: 'Neueste zuerst' },
+  { value: 'birthday', label: 'Geburtstag' },
+];
+
+/** What a person is found by: name, mail, role, areas and titles, birthday, since when. */
+const textOf = (person: WorkspacePerson) =>
+  searchFold(
+    [
+      person.name,
+      person.email,
+      ROLE_LABELS[person.role],
+      ...person.areas.flatMap((area) => [area.name, area.title ?? '']),
+      person.birthday ? birthdayText(person.birthday) : '',
+      longDay.format(new Date(person.joinedAt)),
+    ].join(' '),
+  );
+
+const digits = (text: string) => text.replace(/\D/g, '');
+
+/**
+ * „Kontakte“ – everyone of the workspace, in Sender (a place of its side bar, on at first) and in
+ * Cloud (off at first, „Anpassen“): as tiles with their picture or as a list, found by name,
+ * mail, phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
+ * birthdays or one area; by name, by who came last or by the next birthday. What one sees of
+ * each is the server's (`workspacePeople`: guests no phone, birthday, whole address). A click
+ * opens the chat with them, its column beside it open (their profile) – oneself: the account.
+ * Returns the toolbar and the people, for the page to place.
+ */
+export function usePeopleDirectory(workspaceId: string, myId: string) {
+  const sender = useSenderOrNull();
+  const navigate = useNavigate();
+  const openDirect = useOpenSenderDirect(workspaceId);
+  const [, setAside] = useChatAside();
+  const query = useWorkspacePeople(workspaceId);
+  const everyone = query.data ?? [];
+  const [filter, setFilter] = useState<Filter>('all');
+  const [area, setArea] = useState('');
+  const [sort, setSort] = useState<Sort>('name');
+  const [words, setWords] = useState('');
+  const [view, setView] = useViewChoice('slider.contacts.view', VIEWS, 'grid');
+
+  const [now] = useState(() => Date.now());
+  const isNew = (person: WorkspacePerson) =>
+    now - new Date(person.joinedAt).getTime() <= NEW_DAYS * DAY;
+  const birthdaySoon = (person: WorkspacePerson) =>
+    !!person.birthday && daysToBirthday(person.birthday) <= BIRTHDAY_DAYS;
+  const wanted = searchFold(words.trim());
+  const wantedDigits = digits(words);
+  const found = (person: WorkspacePerson) =>
+    !wanted ||
+    textOf(person).includes(wanted) ||
+    (wantedDigits.length >= 3 && !!person.phone && digits(person.phone).includes(wantedDigits));
+
+  const areas = [
+    ...new Map(everyone.flatMap((person) => person.areas).map((each) => [each.id, each])).values(),
+  ];
+  const inArea = (person: WorkspacePerson) =>
+    !area || person.areas.some((each) => each.id === area);
+  const narrowed = everyone.filter(inArea).filter(found);
+  const people = narrowed
+    .filter((person) =>
+      filter === 'new' ? isNew(person) : filter === 'birthday' ? birthdaySoon(person) : true,
+    )
+    .sort((a, b) => {
+      if (sort === 'joined') return b.joinedAt.localeCompare(a.joinedAt);
+      if (sort === 'birthday') {
+        const next = (person: WorkspacePerson) =>
+          person.birthday ? daysToBirthday(person.birthday) : Infinity;
+        const by = next(a) - next(b);
+        if (by !== 0 && !Number.isNaN(by)) return by;
+      }
+      return a.name.localeCompare(b.name, 'de');
+    });
+
+  const segments: Segment<Filter>[] = [
+    { value: 'all', label: 'Alle', icon: 'groups', count: narrowed.length },
+    {
+      value: 'new',
+      label: 'Neu dabei',
+      icon: 'personAdd',
+      count: narrowed.filter(isNew).length,
+    },
+    {
+      value: 'birthday',
+      label: 'Geburtstag bald',
+      icon: 'calendar',
+      count: narrowed.filter(birthdaySoon).length,
+    },
+  ];
+
+  const open = (person: WorkspacePerson) => {
+    if (person.userId === myId) return void navigate(routes.account());
+    if (!sender) return;
+    const go = (path: string) => {
+      setAside(true);
+      void navigate(path);
+    };
+    const known = sender.home?.direct.find((each) => each.person?.id === person.userId);
+    if (known) return go(sender.pathOf(known));
+    if (openDirect.isPending) return;
+    openDirect.mutate(person.userId, {
+      onSuccess: (channel) => go(sender.pathOf(channel)),
+      onError: (error) => sender.notify(error.message, 'danger'),
+    });
+  };
+
+  const toolbar = (
+    <ViewToolbar
+      filter={(iconOnly) => (
+        <SegmentedControl
+          label="Kontakte filtern"
+          segments={segments}
+          value={filter}
+          onChange={setFilter}
+          iconOnly={iconOnly}
+        />
+      )}
+      action={
+        areas.length > 0
+          ? () => (
+              <Select
+                aria-label="Bereich"
+                size="toolbar"
+                value={area}
+                onChange={setArea}
+                options={[
+                  { value: '', label: 'Alle Bereiche' },
+                  ...areas.map((each) => ({ value: each.id, label: each.name })),
+                ]}
+              />
+            )
+          : undefined
+      }
+      search={
+        <ViewSearch
+          label="Kontakte durchsuchen"
+          value={words}
+          onChange={setWords}
+          count={
+            wanted ? (people.length === 1 ? '1 Person' : `${people.length} Personen`) : undefined
+          }
+        />
+      }
+      sort={
+        <Select
+          aria-label="Sortieren nach"
+          size="toolbar"
+          value={sort}
+          onChange={setSort}
+          options={SORTS}
+        />
+      }
+      view={view}
+      onViewChange={setView}
+    />
+  );
+
+  const body: ReactNode = query.isPending ? (
+    <div className="flex-1" aria-busy />
+  ) : query.isError ? (
+    <Empty
+      icon="person"
+      title="Kontakte konnten nicht geladen werden"
+      message={query.error.message}
+    />
+  ) : people.length === 0 ? (
+    <Empty
+      icon="person"
+      title={wanted ? 'Niemand gefunden' : 'Niemand hier'}
+      message={
+        wanted
+          ? `Niemand passt zu „${words.trim()}“.`
+          : filter === 'new'
+            ? `Niemand ist seit weniger als ${NEW_DAYS} Tagen dabei.`
+            : filter === 'birthday'
+              ? `Niemand hat in den nächsten ${BIRTHDAY_DAYS} Tagen Geburtstag.`
+              : 'Wer in den Workspace kommt, steht hier.'
+      }
+    />
+  ) : view === 'grid' ? (
+    <ul
+      aria-label="Kontakte"
+      className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 pb-6"
+    >
+      {people.map((person) => (
+        <PersonTile
+          key={person.userId}
+          person={person}
+          me={person.userId === myId}
+          opens={!!sender || person.userId === myId}
+          onOpen={() => open(person)}
+        />
+      ))}
+    </ul>
+  ) : (
+    <PeopleList
+      people={people}
+      myId={myId}
+      workspaceId={workspaceId}
+      opens={!!sender}
+      onOpen={open}
+    />
+  );
+
+  return { toolbar, body };
+}

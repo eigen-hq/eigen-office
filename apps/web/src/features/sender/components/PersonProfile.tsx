@@ -7,32 +7,9 @@ import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Badge, Icon, TextLink, type IconName } from '@/ui';
+import { Badge, cn, Icon, TextLink, type IconName } from '@/ui';
 import { useSender } from '../hooks/useSender';
-
-/** „12. März 2024“ – a whole day, as the server stored it (UTC, so no day slips). */
-const longDay = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-/** „12. März“ – a birthday without its year: the others see the day, not the age. */
-const birthDay = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-
-/** Today's `MM-DD` here, to tell a birthday that is today. */
-const todayMonthDay = () => {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
-
-/** A phone number as a `tel:` link: digits and a leading „+“ only. */
-const telHref = (phone: string) => `tel:${phone.replace(/(?!^\+)[^\d]/g, '')}`;
+import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (the user, 2026-12-01 –
@@ -48,7 +25,6 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
   const profile = query.data;
   const channelOf = (areaId: string) =>
     ui.home?.areas.find((area) => area.id === areaId)?.channels[0];
-  const birthday = profile?.birthday ? `${profile.birthday}T00:00:00Z` : null;
   const birthdayToday = !!profile?.birthday && profile.birthday.slice(5) === todayMonthDay();
 
   return (
@@ -127,10 +103,10 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
                 </TextLink>
               </ContactRow>
             )}
-            {birthday && (
+            {profile.birthday && (
               <ContactRow icon="calendar" label="Geburtstag">
                 <span className="text-fg">
-                  {birthDay.format(new Date(birthday))}
+                  {birthdayText(profile.birthday)}
                   {birthdayToday && <span className="text-fg-muted"> | heute</span>}
                 </span>
               </ContactRow>
@@ -155,14 +131,14 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
  * The person's picture as wide as the column, a square with round corners – their own
  * (Konto › Profil) where they chose one, else the one seeded by their name, as their `Avatar`.
  */
-function Portrait({ person }: { person: AccountAuthor }) {
+export function Portrait({ person, className }: { person: AccountAuthor; className?: string }) {
   const own = usePersonPicture(person.type === 'owner' ? person.id : undefined);
   return (
     <img
       src={own ?? generatedAvatar(person.name)}
       alt=""
       draggable={false}
-      className="aspect-square w-full rounded-panel bg-placeholder object-cover"
+      className={cn('aspect-square w-full rounded-panel bg-placeholder object-cover', className)}
     />
   );
 }

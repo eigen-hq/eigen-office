@@ -502,14 +502,21 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   „Profil und KI“ toggle; no tab – the user, 2026-12-01): picture as wide as the column, role and
   joined date, the person's areas the caller sees (not the root), mail, phone, birthday – no name.
   It reads `GET /workspaces/:id/people/:userId`. Guests (`reviewer`, `viewer`) get the masked
-  address and no phone/birthday, as `listMembers` masks. „Kontakte“ opens the chat with the column
-  open.
-  The birthday shows without its year.
+  address and no phone/birthday, as `listMembers` masks. The birthday shows without its year.
+- „Kontakte“ (`usePeopleDirectory`, `features/sender/components/PeopleDirectory.tsx`; Sender
+  `/nachrichten/kontakte` on at first, Cloud `/dateien/kontakte` off at first): everyone incl.
+  oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
+  same function, so list and profile never differ). Tiles (picture) or list (`ViewToolbar`,
+  `slider.contacts.view`), filter Alle | Neu dabei (≤ 90 days) | Geburtstag bald (≤ 30 days),
+  one area (Select), sort by name, newest, next birthday. The search is client-side over name,
+  mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
+  typed digits). A click opens the chat with them with its column open; oneself: Konto.
 - Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click /
   long press › „Anpassen“ switches each on or off and reorders them, kept per account under
   `side-bar-places:sender|cloud` (`/me/kept`). A new place gets an `id` that never changes;
-  `shown: false` offers it off (Sender's „Kontakte“, `/nachrichten/kontakte`). Cloud's „Geteilt“
-  and pins are not part of it.
+  `shown: false` offers it off (Cloud's „Kontakte“). An account that once saved its order keeps
+  what it saved (Sender's „Kontakte“ was off before 2026-12-01). Cloud's „Geteilt“ and pins are
+  not part of it.
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 

@@ -739,6 +739,18 @@ export function CloudSidebar({
                 ),
               },
               {
+                // Everyone of the workspace – off at first (Sender has it on), „Anpassen“.
+                id: 'contacts',
+                label: 'Kontakte',
+                icon: 'person',
+                shown: false,
+                row: (
+                  <NavRow to={routes.cloudContacts(workspace.id)} icon="person">
+                    Kontakte
+                  </NavRow>
+                ),
+              },
+              {
                 // One's own pages – a folder in one's own files, so only where there are those.
                 id: 'pages',
                 label: 'Seiten',

@@ -144,6 +144,7 @@ export const routes = {
     `/w/${workspaceId}/dateien/agenten/${agentId}/anruf/${callId}`,
   /** „Verbindungen“: the services outside one's agents work in. */
   cloudConnections: (workspaceId: string) => `/w/${workspaceId}/dateien/verbindungen`,
+  cloudContacts: (workspaceId: string) => `/w/${workspaceId}/dateien/kontakte`,
   /** Every area with its people. */
   cloudAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
   /** The admins' overview: storage, people, links. */

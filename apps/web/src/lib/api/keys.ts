@@ -68,6 +68,7 @@ export const workspaceKeys = {
   providers: ['auth', 'providers'] as const,
   members: (workspaceId: string) => ['workspaces', workspaceId, 'members'] as const,
   /** One person as a direct chat's „Profil“ shows them. */
+  people: (workspaceId: string) => ['workspaces', workspaceId, 'people'] as const,
   person: (workspaceId: string, userId: string) =>
     ['workspaces', workspaceId, 'people', userId] as const,
   invites: (workspaceId: string) => ['workspaces', workspaceId, 'invites'] as const,

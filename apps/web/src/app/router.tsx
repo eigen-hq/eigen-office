@@ -159,6 +159,7 @@ export const router = createBrowserRouter([
                   { path: 'geloescht', lazy: () => import('@/features/cloud/TrashPage') },
                   { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
                   { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
+                  { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },
                   { path: 'kalender', lazy: () => import('@/features/cloud/CalendarPage') },
                   {
                     path: 'kalender/konten',
