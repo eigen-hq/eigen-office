@@ -604,6 +604,11 @@ describe('To-dos', () => {
         .map((one) => one.name.toLowerCase())
         .filter((name) => ['standard', 'default', 'allgemein'].includes(name)),
     ).toEqual([]);
+    // A real project of such a name wins over the place's own.
+    await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Default' }));
+    const named = await app('create_todo', { title: 'Plakat', area: sales.id, project: 'default' });
+    expect(named.text).toContain('project „Default“');
+    await ok(send('DELETE', `/todos/${/^Made: (\S+) #/.exec(named.text)?.[1]}`), 204);
     await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Messe 2027' }));
     expect((await app('read_todo', { todo: standNumber })).text).toContain('project „Messe 2027“');
     await ok(send('DELETE', `/todo-projects/${fairProject.id}`), 204);

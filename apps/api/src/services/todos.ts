@@ -1044,9 +1044,10 @@ const DEFAULT_PROJECT_ALIASES = new Set(
 );
 
 /**
- * A project named by an agent or an app, in an area or one's own (`areaId` null): „Standard“ (or
- * `DEFAULT_PROJECT_ALIASES`, or nothing) is the place's own (`null`); else the one of that name
- * (case and spaces aside), or a new one – as milestones.
+ * A project named by an agent or an app, in an area or one's own (`areaId` null): the one of that
+ * name (case and spaces aside) – a real project named „Standard“ too –, else „Standard“ (or
+ * `DEFAULT_PROJECT_ALIASES`, or nothing) is the place's own (`null`), else a new one – as
+ * milestones.
  */
 export async function projectNamed(
   deps: AppDeps,
@@ -1055,10 +1056,11 @@ export async function projectNamed(
   areaId: string | null,
   name: string | null | undefined,
 ): Promise<string | null> {
-  if (!name || DEFAULT_PROJECT_ALIASES.has(fold(name))) return null;
+  if (!name) return null;
   const found = (await listProjects(deps, userId, workspaceId, areaId ? { areaId } : {})).find(
     (one) => one.areaId === areaId && fold(one.name) === fold(name),
   );
   if (found) return found.id;
+  if (DEFAULT_PROJECT_ALIASES.has(fold(name))) return null;
   return (await createProject(deps, userId, workspaceId, { name, areaId })).id;
 }
