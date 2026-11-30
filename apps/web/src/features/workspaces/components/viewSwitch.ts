@@ -43,6 +43,9 @@ let transitionReset: ReturnType<typeof setTimeout> | undefined;
 let entering: MutationObserver | undefined;
 let enteringEnd: ReturnType<typeof setTimeout> | undefined;
 
+/** Every view's label in the title, open or not: how it grows or shrinks in a switch (index.css). */
+export const VIEW_TITLE_CLASS = '[view-transition-class:view-title]';
+
 /** The other views' labels: smaller and lighter than the open one, ink on hover. */
 export const VIEW_LINK_CLASS =
   'text-xl font-medium text-fg-subtle transition-colors duration-200 hover:text-fg';

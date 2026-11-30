@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { routes } from '@/lib/routes';
 import { cn } from '@/ui';
-import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './viewSwitch';
+import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
 const VIEWS = [
-  // Written out in full so Tailwind finds the classes; the names are styled in index.css.
+  // Written out in full so Tailwind finds the classes; the morph is `.view-title`'s (index.css).
   {
     key: 'reviews',
     label: 'Präsentationen',
@@ -83,7 +83,7 @@ export const VIEW_NAMES = {
   first: VIEWS[0].name,
   second: VIEWS[1].name,
   agents: AGENTS_NAME,
-  files: 'workspace-view-files',
+  files: '[view-transition-name:workspace-view-files]',
   todos: TODOS_NAME,
   areas: AREAS_NAME,
 } as const;
@@ -98,7 +98,7 @@ export function ViewTitles({ views, current }: { views: readonly ViewTitle[]; cu
     <span className="flex min-w-0 items-baseline gap-5">
       {views.map((view) =>
         view.key === current ? (
-          <span key={view.key} aria-current="page" className={view.name}>
+          <span key={view.key} aria-current="page" className={cn(view.name, VIEW_TITLE_CLASS)}>
             {view.label}
           </span>
         ) : (
@@ -107,7 +107,7 @@ export function ViewTitles({ views, current }: { views: readonly ViewTitle[]; cu
             to={view.to}
             viewTransition
             onClick={startViewSwitch}
-            className={cn(view.name, VIEW_LINK_CLASS)}
+            className={cn(view.name, VIEW_TITLE_CLASS, VIEW_LINK_CLASS)}
           >
             {view.label}
           </Link>

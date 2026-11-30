@@ -11,7 +11,12 @@ export { WorkspaceSwitcher } from './components/WorkspaceSwitcher';
 export { ViewToolbar } from './components/ViewToolbar';
 export { ViewSearch } from './components/ViewSearch';
 export { ViewTitles, VIEW_NAMES, WorkspaceViews } from './components/WorkspaceViews';
-export { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './components/viewSwitch';
+export {
+  startViewSwitch,
+  useViewSwitchTop,
+  VIEW_LINK_CLASS,
+  VIEW_TITLE_CLASS,
+} from './components/viewSwitch';
 export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';
 export { useSignOut } from './hooks/useSignOut';

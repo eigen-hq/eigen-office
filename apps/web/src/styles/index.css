@@ -1345,34 +1345,37 @@
 ::view-transition-old(cloud-sidebar) {
   display: none;
 }
-/* `.view-title`: the mailboxes' names (MailboxTabs) – one name each by its place, the same morph. */
-::view-transition-group(workspace-view-reviews),
-::view-transition-group(workspace-view-material),
-::view-transition-group(workspace-view-agents),
-::view-transition-group(workspace-view-todos),
-::view-transition-group(workspace-view-files),
-::view-transition-group(workspace-view-areas),
+/* `.view-title`: every view's label in a page title (ViewTitles, ScopeTabs, the calendars, the
+   mailboxes, a chat's) – each its own name, it grows or shrinks to its new place. It is the same
+   word before and after, so there is no crossfade: the old picture goes, the new one alone is
+   scaled evenly from the old box (its height; the width follows). Crossfading the small, lighter
+   word into the big, bolder one stretched both to the same box and doubled them – the longer the
+   word, the further the letters ran apart. A label only on one side still fades. Elsewhere (an app
+   switch, where one name may hold another word) the default crossfade stays. */
 ::view-transition-group(.view-title) {
   animation-duration: 420ms;
   animation-timing-function: var(--ease-emphasized);
 }
-::view-transition-old(workspace-view-reviews),
-::view-transition-new(workspace-view-reviews),
-::view-transition-old(workspace-view-material),
-::view-transition-new(workspace-view-material),
-::view-transition-old(workspace-view-agents),
-::view-transition-new(workspace-view-agents),
-::view-transition-old(workspace-view-todos),
-::view-transition-new(workspace-view-todos),
-::view-transition-old(workspace-view-files),
-::view-transition-new(workspace-view-files),
-::view-transition-old(workspace-view-areas),
-::view-transition-new(workspace-view-areas),
 ::view-transition-old(.view-title),
 ::view-transition-new(.view-title) {
+  width: auto;
   height: 100%;
   animation-duration: 420ms;
   animation-timing-function: var(--ease-emphasized);
+}
+/* Only in a switch of views: there a name is the same label on both sides. */
+:root[data-transition='workspace-view']::view-transition-old(.view-title) {
+  display: none;
+}
+:root[data-transition='workspace-view']::view-transition-new(.view-title) {
+  animation-name: none;
+}
+:root[data-transition='workspace-view']::view-transition-old(.view-title):only-child {
+  display: block;
+  animation-name: view-fade-out;
+}
+:root[data-transition='workspace-view']::view-transition-new(.view-title):only-child {
+  animation-name: view-fade-in;
 }
 /* Switching mailbox: the folder group (MailFolderPicker) is its own piece instead of fading with
    the page – the same buttons stand still, where the other mailbox has other folders the group
@@ -1535,6 +1538,18 @@
 }
 :root[data-transition='workspace-view'] [data-view-part='view'] {
   view-transition-name: view-part-view;
+}
+/* A part's picture is taken on its own, so its glass has nothing behind it to blur (and its group
+   carries no blur, below): the dots showed through the field and the blur only came back at the
+   end. For the switch its glass lies on the canvas instead – the same tone, nothing to blur. */
+:root[data-transition='workspace-view'] :is([data-view-part].glass, [data-view-part] .glass) {
+  background-image: linear-gradient(var(--color-glass) 0 0);
+  background-color: var(--color-canvas);
+}
+:root[data-transition='workspace-view']
+  :is([data-view-part].glass-control, [data-view-part] .glass-control) {
+  background-image: linear-gradient(var(--color-glass-control) 0 0);
+  background-color: var(--color-canvas);
 }
 ::view-transition-group(view-part-filter),
 ::view-transition-group(view-part-action),

@@ -4,6 +4,7 @@ import {
   useViewSwitchTop,
   VIEW_LINK_CLASS,
   VIEW_NAMES,
+  VIEW_TITLE_CLASS,
 } from '@/features/workspaces';
 import { cn } from '@/ui';
 import { PAGE_TITLE } from '../lib/title';
@@ -71,7 +72,11 @@ export function ChatViews({
           <span
             key={each.key}
             aria-current="page"
-            className={cn(each.morph, each.grow ? 'min-w-0 truncate' : 'shrink-0')}
+            className={cn(
+              each.morph,
+              VIEW_TITLE_CLASS,
+              each.grow ? 'min-w-0 truncate' : 'shrink-0',
+            )}
           >
             {each.label}
           </span>
@@ -83,6 +88,7 @@ export function ChatViews({
             onClick={startViewSwitch}
             className={cn(
               each.morph,
+              VIEW_TITLE_CLASS,
               VIEW_LINK_CLASS,
               each.grow ? 'min-w-0 truncate' : 'shrink-0',
               'focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
