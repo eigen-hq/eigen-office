@@ -1,5 +1,5 @@
 /*
- * Editing chrome drawn on top of the slide image: resize handles, pin rings, name tags. It sits on
+ * Editing chrome drawn on top of the slide image: resize handles, pin rings. It sits on
  * whatever the slide shows – white paper as often as a dark photo – so it is pure white with an
  * accent edge, not one of the translucent `fg` tokens (which vanish on a white slide). This module
  * is the one place that white lives (design-system exception); the classes are spelled out so
@@ -28,10 +28,3 @@ export const PIN_DOT_RING = 'shadow-[0_0_0_2px_white,var(--shadow-pin)]';
 
 /** The draft's pin: white ring plus a soft white halo (it is still being placed). */
 export const DRAFT_PIN_RING = 'shadow-[0_0_0_2px_white,0_0_0_6px_var(--color-surface-4)]';
-
-/**
- * The author's first name on top of a box being edited, on their accent fill. White on every
- * accent, like the comment counts (`CountBubble`). Callers add padding and behaviour.
- */
-export const NAME_TAG_CLASS =
-  'absolute -top-6 -left-0.5 rounded-t-thumb rounded-br-thumb py-0.5 text-caption leading-4 font-medium whitespace-nowrap text-white';

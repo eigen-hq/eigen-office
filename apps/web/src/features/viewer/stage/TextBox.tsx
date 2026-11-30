@@ -9,12 +9,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { accentColor } from '@/lib/accent';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/ui';
 import { FRAME_ATTR, resized, useRectEdit, type RectCorner } from './hooks/useRectEdit';
 import { focusCommentField, SEND_TO_AI } from '../comments/lib/composer-focus';
 import { MIN_TEXT_WIDTH, normalizeTextRect, TEXT_BOX_RADIUS, TEXT_CLASS } from './lib/text-box';
 import { textShadow, textSurface } from './lib/text-box-surface';
-import { NAME_TAG_CLASS } from './lib/mark-chrome';
 import { useViewerData } from '../state/viewer-data';
 import { useViewerDispatch, type TextBoxDraft, type TextBoxPatch } from '../state/viewer-state';
 import { CORNERS } from './corners';
@@ -199,7 +198,7 @@ type Drag =
 
 /**
  * A text box typed into directly on the slide (or the Bild sheet). It grows with its text (to the
- * right edge, then it wraps), moves by its edge or name tag and resizes by its corner handles.
+ * right edge, then it wraps), moves by its edge and resizes by its corner handles.
  * ↵ / Tab = on to the comment (`onLeave`), ⇧↵ = new line, ⌘↵ / Ctrl↵ sends and asks the AI
  * (through the composer, `SEND_TO_AI`), Esc cancels (global shortcut, or `onEscape`).
  */
@@ -419,21 +418,6 @@ export function TextBoxField({
           />
         </div>
 
-        {/* Name tag – also the move handle. */}
-        <span
-          role="presentation"
-          title="Textfeld verschieben"
-          onPointerDown={(event) => startDrag(event, 'move')}
-          {...dragHandlers}
-          className={cn(
-            NAME_TAG_CLASS,
-            'flex cursor-move touch-none items-center gap-0.5 pr-1.5 pl-1 select-none',
-          )}
-          style={{ backgroundColor: color }}
-        >
-          <Icon name="moreVert" size="xs" />
-          {author.name.split(' ')[0]}
-        </span>
         {/* Resized by its corners as a picked element is while editing. */}
         <CornerBrackets
           frameRef={boxRef}

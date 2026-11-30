@@ -29,7 +29,7 @@ interface DraftMarkProps {
 }
 
 /**
- * The unsent comment's mark: a box (B2) that moves and resizes, with name tag – a double click
+ * The unsent comment's mark: a box (B2) that moves and resizes – a double click
  * or simply typing writes into it, ↵ / Tab go to the comment instead; a pin; or a drawing. A text
  * box is its own mark (`TextBoxEditor`).
  */
