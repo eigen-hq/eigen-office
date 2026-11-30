@@ -8,6 +8,7 @@ import {
   MATERIAL_CARD,
   MAX_BOARD_NOTE_LENGTH,
   MAX_CREATED_SLIDES,
+  MAX_CREATION_FILES,
   MIN_CREATED_SLIDES,
   boardUrlSchema,
   commentWords,
@@ -31,6 +32,7 @@ import { z } from 'zod';
 import { openToViewer, requireDeckAccess, type DeckViewerAccess } from '../auth/access';
 import {
   aiProposals,
+  cloudNodes,
   deckBoardItems,
   deckMaterials,
   decks,
@@ -458,12 +460,18 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: 'build_presentation',
     title: 'Build it with Slider’s AI',
-    description: `Slider's AI builds the slides of a presentation that is still empty (create_presentation) from its material and \`description\` – what it is about, for whom, what it should achieve, what must be in it. \`kind\`: ${DECK_KINDS.map((kind) => `${kind.id} (${kind.meaning})`).join(', ')}. \`pages\`: ${MIN_CREATED_SLIDES}–${MAX_CREATED_SLIDES} slides. Runs a few minutes in the background with the workspace's AI key; get_presentation shows its progress.`,
+    description: `Slider's AI builds the slides of a presentation that is still empty (create_presentation) from \`description\` – what it is about, for whom, what it should achieve, what must be in it – and \`files\`: ids of files in the workspace's files to build from (find them with search_files or list_folder, or write one with write_file first). \`kind\`: ${DECK_KINDS.map((kind) => `${kind.id} (${kind.meaning})`).join(', ')}. \`pages\`: ${MIN_CREATED_SLIDES}–${MAX_CREATED_SLIDES} slides. Runs a few minutes in the background with the workspace's AI key; get_presentation shows its progress.`,
     inputSchema: {
       type: 'object',
       properties: {
         ...presentationProperty,
         description: { type: 'string', minLength: 1, maxLength: 8000 },
+        files: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: MAX_CREATION_FILES,
+          description: 'File ids to build from.',
+        },
         kind: { type: 'string', enum: DECK_KINDS.map((kind) => kind.id) },
         pages: { type: 'integer', minimum: MIN_CREATED_SLIDES, maximum: MAX_CREATED_SLIDES },
       },
@@ -1886,6 +1894,7 @@ async function createPresentation(
 
 const buildInput = z.object({
   description: z.string().trim().min(1).max(8000),
+  files: z.array(z.string().min(1).max(100)).max(MAX_CREATION_FILES).optional(),
   kind: deckKindSchema.optional(),
   pages: z.number().int().min(MIN_CREATED_SLIDES).max(MAX_CREATED_SLIDES).optional(),
 });
@@ -1908,8 +1917,22 @@ async function buildPresentation(
   }
   const kind = input.kind ?? 'keynote';
   const pages = input.pages ?? DECK_KINDS.find((each) => each.id === kind)!.pages;
+  const wanted = input.files ?? [];
+  const found =
+    wanted.length === 0
+      ? []
+      : await deps.db
+          .select({ id: cloudNodes.id, name: cloudNodes.name, kind: cloudNodes.kind })
+          .from(cloudNodes)
+          .where(
+            and(inArray(cloudNodes.id, wanted), eq(cloudNodes.workspaceId, deck.workspaceId)),
+          );
+  const missing = wanted.filter((id) => !found.some((node) => node.id === id && node.kind === 'file'));
+  if (missing.length > 0)
+    throw new ApiError(400, 'bad_request', `No file with id ${missing.join(', ')} in this workspace.`);
   await startCreation(deps, caller.viewer, deck.id, {
     description: input.description,
+    files: wanted.map((id) => ({ id, name: found.find((node) => node.id === id)!.name })),
     kind,
     pages,
     templateId,

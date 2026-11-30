@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { DEFAULT_DECK_KIND, MAX_CREATION_PROMPT_LENGTH } from '@slider/shared';
+import {
+  DEFAULT_DECK_KIND,
+  MAX_CREATION_FILES,
+  MAX_CREATION_PROMPT_LENGTH,
+} from '@slider/shared';
 import { useHeardWords } from '../voice/hooks/useHeardWords';
 import {
   clearCreationDraft,
@@ -9,8 +13,7 @@ import {
 } from './creation-draft';
 import { KindChoice, MasterChoice, PagesChoice, pagesOf } from '@/features/onboarding';
 import {
-  useAttachMaterial,
-  useDeckMaterial,
+  attachCreationFile,
   useDismissCreation,
   useStartCreation,
   useWorkspaceMasters,
@@ -18,13 +21,13 @@ import {
 import { isModEnter } from '@/lib/keyboard';
 import { Button, Icon, IconButton, useFocusLoop } from '@/ui';
 import { useViewerData } from '../state/viewer-data';
-import { useViewerDispatch } from '../state/viewer-state';
 import { useViewerToast } from '../state/viewer-toast';
 
 /**
  * Folie 1 of a new deck while it is still blank: a large window on the slide to have the AI
  * build the deck – what it is about, the kind (8 cards, one picked), the workspace's template,
- * how many slides – and the files given to it (pasted or picked here; always read, never a switch).
+ * how many slides – and the files given to it (pasted or picked here: into Cloud beside the deck,
+ * always read, never a switch).
  * „Erstellen“ starts the run (the window closes at once, the progress shows), „Leer anfangen“
  * closes it for good.
  */
@@ -43,7 +46,6 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
   const dismiss = useDismissCreation(deck.id);
   const masters =
     useWorkspaceMasters(deck.workspaceId).data?.filter((master) => master.format === 'odp') ?? [];
-  const board = useDeckMaterial(deck.id).data;
   // Files on their way up: named in the line under the field until the server has them.
   const [sending, setSending] = useState<readonly string[]>([]);
 
@@ -75,10 +77,7 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
   const kindsId = useId();
   const textId = useId();
 
-  const dispatch = useViewerDispatch();
-  const files = board?.materials ?? [];
-  const reading = files.filter((file) => file.readState === 'pending').length;
-  const items = board?.items.length ?? 0;
+  const files = draft.files;
   // One just up may still count as on its way for a moment: named once.
   const names = [
     ...files.map((file) => file.name),
@@ -91,17 +90,10 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
           .slice(0, 2)
           .map((name) => `„${name}“`)
           .join(', ')} und ${names.length - 2} weitere`;
-  const materialLine =
-    names.length + items === 0
+  const filesLine =
+    names.length === 0
       ? 'Noch keine Dateien angehängt.'
-      : `Die KI nutzt ${[
-          names.length > 0 && named,
-          items > 0 && `${items} ${items === 1 ? 'Notiz oder Link' : 'Notizen und Links'}`,
-        ]
-          .filter(Boolean)
-          .join(
-            ', ',
-          )}.${sending.length > 0 ? ` ${sending.length === 1 ? 'Eine Datei wird' : `${sending.length} Dateien werden`} hochgeladen.` : ''}${reading > 0 ? ` ${reading === 1 ? 'Eine Datei wird' : `${reading} Dateien werden`} noch gelesen, die KI wartet darauf.` : ''}`;
+      : `Die KI nutzt ${named}.${sending.length > 0 ? ` ${sending.length === 1 ? 'Eine Datei wird' : `${sending.length} Dateien werden`} hochgeladen.` : ''}`;
 
   // Not while a file is still on its way: the run would start without it (the line says so).
   const ready = description.trim().length > 0 && sending.length === 0;
@@ -110,6 +102,7 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
     start.mutate(
       {
         description: description.trim(),
+        files,
         kind,
         pages: byAi ? null : shownPages,
         templateId: masterId || null,
@@ -128,14 +121,23 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
     }
   };
 
-  // Files pasted into the description or picked with the paper clip: into the deck's material,
+  // Files pasted into the description or picked with the paper clip: into Cloud beside the deck,
   // which the AI reads – the line under the field names them.
-  const attach = useAttachMaterial(deck.id);
   const picker = useRef<HTMLInputElement>(null);
-  const toMaterial = (list: File[]) => {
-    for (const file of list) {
+  const attach = (list: File[]) => {
+    const room = MAX_CREATION_FILES - files.length - sending.length;
+    if (list.length > room) toast(`Höchstens ${MAX_CREATION_FILES} Dateien.`, 'danger');
+    for (const file of list.slice(0, Math.max(0, room))) {
       setSending((now) => [...now, file.name]);
-      void attach(file)
+      void attachCreationFile(deck.id, file)
+        .then((stored) =>
+          setDraft((now) => ({
+            ...now,
+            files: now.files.some((each) => each.id === stored.id)
+              ? now.files
+              : [...now.files, stored],
+          })),
+        )
         .catch((error: unknown) =>
           toast(
             error instanceof Error ? error.message : `„${file.name}“ nicht angehängt`,
@@ -218,7 +220,7 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
                   const list = [...event.clipboardData.files];
                   if (list.length === 0) return;
                   event.preventDefault();
-                  toMaterial(list);
+                  attach(list);
                 }}
                 maxLength={MAX_CREATION_PROMPT_LENGTH}
                 placeholder={
@@ -238,7 +240,7 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
                 onChange={(event) => {
                   const list = [...(event.target.files ?? [])];
                   event.target.value = '';
-                  toMaterial(list);
+                  attach(list);
                 }}
               />
               <IconButton
@@ -272,17 +274,17 @@ export function CreatePrompt({ x, w, h, templateId }: PromptProps) {
             <p className="flex items-start gap-1.5 text-xs text-fg-subtle">
               <Icon name="attachFile" size={14} className="mt-px shrink-0" />
               <span>
-                {materialLine}
-                {/* What it uses, with „Löschen“ for a file given by mistake: „Material“. */}
-                {files.length + items > 0 && (
+                {filesLine}
+                {/* One given by mistake leaves the list (the file stays in Cloud). */}
+                {files.length > 0 && (
                   <>
                     {' '}
                     <button
                       type="button"
-                      onClick={() => dispatch({ type: 'materialPanelSet', open: true })}
+                      onClick={() => change({ files: [] })}
                       className="font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline"
                     >
-                      Ansehen
+                      Entfernen
                     </button>
                   </>
                 )}

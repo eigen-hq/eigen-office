@@ -28,7 +28,14 @@ describe('Folie 1 prompt', () => {
 
   it('keeps its draft per deck and account until cleared, and takes words heard after what is typed', () => {
     expect(loadCreationDraft('d1')).toEqual(EMPTY_CREATION_DRAFT);
-    const draft = { description: 'Pitch für', kind: 'pitch' as const, pages: 14, templateId: null };
+    const draft = {
+      description: 'Pitch für',
+      kind: 'pitch' as const,
+      pages: 14,
+      templateId: null,
+      // The files given, already in Cloud: back after a reload with the rest.
+      files: [{ id: 'n1', name: 'Zahlen.pdf' }],
+    };
     saveCreationDraft('d1', draft);
     // Another deck has its own; a reload reads it back.
     expect(loadCreationDraft('d2')).toEqual(EMPTY_CREATION_DRAFT);

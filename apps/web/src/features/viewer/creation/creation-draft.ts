@@ -1,8 +1,11 @@
 import {
+  creationFileSchema,
   deckKindSchema,
+  MAX_CREATION_FILES,
   MAX_CREATED_SLIDES,
   MAX_CREATION_PROMPT_LENGTH,
   MIN_CREATED_SLIDES,
+  type CreationFile,
   type DeckKind,
 } from '@slider/shared';
 import { accountKey } from '@/lib/api-client';
@@ -21,6 +24,8 @@ export interface CreationDraft {
   pages: number | 'ai' | null;
   /** `null`: not picked – the deck's own template. */
   templateId: string | null;
+  /** The files given for it, already in Cloud beside the deck. */
+  files: CreationFile[];
 }
 
 /** A stored draft as far as it is one; anything else throws (`readJson` falls back). */
@@ -42,6 +47,14 @@ function parseDraft(value: unknown): CreationDraft {
     kind: kind.success ? kind.data : null,
     pages,
     templateId: typeof raw.templateId === 'string' ? raw.templateId.slice(0, 100) : null,
+    files: Array.isArray(raw.files)
+      ? raw.files
+          .flatMap((each) => {
+            const file = creationFileSchema.safeParse(each);
+            return file.success ? [file.data] : [];
+          })
+          .slice(0, MAX_CREATION_FILES)
+      : [],
   };
 }
 
@@ -50,6 +63,7 @@ export const EMPTY_CREATION_DRAFT: CreationDraft = {
   kind: null,
   pages: null,
   templateId: null,
+  files: [],
 };
 
 /** Per account too (`accountKey`): not the next one's on this browser; signing out drops it. */

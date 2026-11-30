@@ -1,11 +1,14 @@
 import {
+  API_PREFIX,
+  creationFileSchema,
   deckCreationSchema,
+  type CreationFile,
   type Deck,
   type DeckCreation,
   type StartDeckCreationInput,
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../api-client';
+import { accountHeader, api, apiErrorFromText, unreachableError } from '../api-client';
 import { queryKeys } from './keys';
 
 /*
@@ -98,6 +101,34 @@ export function useCreateDeckWithAi(workspaceId: string) {
       }
     },
   });
+}
+
+/**
+ * A file to build the deck from (pasted into or picked at the prompt on Folie 1): sent whole into
+ * Cloud, beside the deck's own file – the run reads it there.
+ */
+export async function attachCreationFile(deckId: string, file: File): Promise<CreationFile> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${API_PREFIX}/decks/${encodeURIComponent(deckId)}/creation/files?${new URLSearchParams({ name: file.name })}`,
+      {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          ...accountHeader(),
+          Accept: 'application/json',
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      },
+    );
+  } catch {
+    throw unreachableError();
+  }
+  const text = await response.text();
+  if (!response.ok) throw apiErrorFromText(response.status, text);
+  return creationFileSchema.parse(JSON.parse(text));
 }
 
 /** „Abbrechen“: the slides built stay. */

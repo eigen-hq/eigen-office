@@ -109,7 +109,13 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
     const templateId = masterId || null;
     setPending(withAi ? 'ai' : 'blank');
     const run = withAi
-      ? { description: draft.description.trim(), kind, pages: byAi ? null : pages, templateId }
+      ? {
+          description: draft.description.trim(),
+          files: [],
+          kind,
+          pages: byAi ? null : pages,
+          templateId,
+        }
       : null;
     create.mutate(
       { templateId, run, place },

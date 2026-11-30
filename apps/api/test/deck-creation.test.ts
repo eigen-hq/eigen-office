@@ -18,7 +18,7 @@ import { creationAtWork } from '../src/services/deck-creation';
 import { createTestContext, type TestContext } from './helpers';
 import { DEMO_ODP, fakeOdpPdf } from './odp-helpers';
 
-/* A new deck built by the AI from the prompt on Folie 1, its material read first. */
+/* A new deck built by the AI from the prompt on Folie 1, the files given read first. */
 
 let ctx: TestContext | undefined;
 afterEach(async () => {
@@ -92,7 +92,7 @@ const lastResults = (body: Anthropic.Beta.MessageCreateParams) =>
 const b64 = (text: string) => Buffer.from(text).toString('base64');
 
 describe('deck creation', { timeout: 120_000 }, () => {
-  it('reads the material, outlines, builds slide after slide – stopped, the slides built stay; dismissed, the prompt is gone', async () => {
+  it('reads the files given, outlines, builds slide after slide – stopped, the slides built stay; dismissed, the prompt is gone', async () => {
     const anthropic = new FakeAnthropic();
     const live = new LiveHub();
     ctx = await createTestContext({
@@ -160,48 +160,35 @@ describe('deck creation', { timeout: 120_000 }, () => {
       false,
     ]);
 
-    // A spreadsheet in the material, over tus as the board takes files.
-    const csv = new TextEncoder().encode('Quartal,Umsatz\nQ1,1200\nQ2,1850\n');
     const tus = (url: string, init: RequestInit) =>
       context.request(url, {
         ...init,
         headers: { 'Tus-Resumable': '1.0.0', ...(init.headers as Record<string, string>) },
       });
-    const created = await tus('/api/decks/tus', {
+    // A spreadsheet given at the prompt: into Cloud, beside the deck's file.
+    const csv = new TextEncoder().encode('Quartal,Umsatz\nQ1,1200\nQ2,1850\n');
+    const given = await context.request(`/api/decks/${deckId}/creation/files?name=zahlen.csv`, {
       method: 'POST',
-      headers: {
-        'Upload-Length': String(csv.length),
-        'Upload-Metadata': `filename ${b64('zahlen.csv')},purpose ${b64('material')},deckId ${b64(deckId)}`,
-      },
-    });
-    const upload = created.headers.get('location') ?? '';
-    await tus(upload, {
-      method: 'PATCH',
       body: csv,
-      headers: { 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
+      headers: { 'Content-Type': 'text/csv' },
     });
-    expect(
-      (
-        await context.request(`/api/decks/${deckId}/materials`, {
-          method: 'POST',
-          json: {
-            id: crypto.randomUUID(),
-            upload: upload.split('/').pop(),
-            x: 0,
-            y: 0,
-            w: 220,
-            h: 200,
-          },
-        })
-      ).status,
-    ).toBe(201);
-    await context.deps.queue.idle();
-    await vi.waitFor(async () => {
-      const board = (await (await context.request(`/api/decks/${deckId}/board`)).json()) as {
-        materials: { readState: string }[];
-      };
-      expect(board.materials[0]?.readState).toBe('done');
-    });
+    expect(given.status).toBe(201);
+    const given1 = (await given.json()) as { id: string; name: string };
+    expect(given1.name).toBe('zahlen.csv');
+    const [deckNode] = await context.deps.db
+      .select({ parentId: cloudNodes.parentId, areaId: cloudNodes.areaId })
+      .from(cloudNodes)
+      .where(
+        eq(
+          cloudNodes.id,
+          (await context.deps.db.select().from(decks).where(eq(decks.id, deckId)))[0]!.cloudNodeId!,
+        ),
+      );
+    const [fileNode] = await context.deps.db
+      .select({ parentId: cloudNodes.parentId, areaId: cloudNodes.areaId })
+      .from(cloudNodes)
+      .where(eq(cloudNodes.id, given1.id));
+    expect(fileNode).toEqual(deckNode);
 
     const creationChanged = vi.spyOn(live, 'creationChanged');
     const slidesChanged = vi.spyOn(live, 'slidesChanged');
@@ -212,12 +199,13 @@ describe('deck creation', { timeout: 120_000 }, () => {
     const atSlide2 = new Promise<void>((resolve) => (asked = resolve));
     anthropic.steps = [
       message(
-        [call('list_materials', {}), call('read_sheet', { material: 'zahlen.csv' })],
+        [call('read_file', { file: given1.id }), call('read_file', { file: 'someone-elses' })],
         'tool_use',
       ),
       async (body) => {
-        // The material tools answered with the cells.
+        // Cloud's read_file answered with the text – only for the files given.
         expect(lastResults(body)).toContain('1850');
+        expect(lastResults(body)).toContain('not one of the given files');
         return message(
           [
             call('write_outline', {
@@ -270,6 +258,7 @@ describe('deck creation', { timeout: 120_000 }, () => {
       method: 'POST',
       json: {
         description: 'Umsatz 2026 für den Vorstand',
+        files: [given1],
         kind: 'status',
         pages: 5,
         templateId: null,
@@ -295,7 +284,7 @@ describe('deck creation', { timeout: 120_000 }, () => {
       step: 'Folie 1 von 2',
       outline: [{ title: 'Umsatz 2026' }, { title: 'Q2: 1850' }],
     });
-    // The first request: the description, the kind's guide, the material listed; the tools.
+    // The first request: the description, the kind's guide, the files listed; the tools.
     const first = anthropic.requests[0]!;
     const opening = JSON.stringify(first.messages[0]);
     expect(opening).toContain('Umsatz 2026 für den Vorstand');
@@ -306,9 +295,10 @@ describe('deck creation', { timeout: 120_000 }, () => {
     expect(opening).toContain('zahlen.csv');
     const names = first.tools?.map((tool) => ('name' in tool ? tool.name : ''));
     expect(names).toEqual(
-      expect.arrayContaining(['write_outline', 'read_sheet', 'change_elements']),
+      expect.arrayContaining(['write_outline', 'read_file', 'change_elements']),
     );
     expect(names).not.toContain('add_comment');
+    expect(names).not.toContain('read_sheet');
 
     // Slide 1 is in the deck, the empty start slide gone.
     const state = await editState(deckId);

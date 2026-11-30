@@ -33,11 +33,18 @@ export const MAX_CREATED_SLIDES = 30;
 export const MAX_CREATION_PROMPT_LENGTH = 8_000;
 
 /**
- * `POST /decks/:id/creation`: build the deck. `templateId` `null`: Slider's own look; `pages`
+ * `POST /decks/:id/creation`: build the deck from the description and the given files. `templateId` `null`: Slider's own look; `pages`
  * `null`: „KI wählt“ – as many slides as the content needs, within the bounds.
  */
+/** A file the deck is built from: a file in Cloud beside the deck (`POST /decks/:id/creation/files`). */
+export const creationFileSchema = z.object({ id: z.string().min(1).max(100), name: z.string() });
+export type CreationFile = z.infer<typeof creationFileSchema>;
+export const MAX_CREATION_FILES = 20;
+
 export const startDeckCreationInputSchema = z.object({
   description: z.string().trim().min(1).max(MAX_CREATION_PROMPT_LENGTH),
+  /** The files given for it; the AI reads them (`read_file`). */
+  files: z.array(creationFileSchema).max(MAX_CREATION_FILES).default([]),
   kind: deckKindSchema,
   pages: z.number().int().min(MIN_CREATED_SLIDES).max(MAX_CREATED_SLIDES).nullable(),
   templateId: z.string().max(100).nullable(),
@@ -87,7 +94,7 @@ export const deckCreationSchema = z.object({
   outline: z.array(outlineSlideSchema).nullable(),
   /** Slides built so far. */
   built: z.number().int().nonnegative(),
-  /** What it is doing right now, in a few words („Liest das Material“); `null` when not running. */
+  /** What it is doing right now, in a few words („Liest die Dateien“); `null` when not running. */
   step: z.string().nullable(),
   error: z.string().nullable(),
   updatedAt: z.iso.datetime(),
