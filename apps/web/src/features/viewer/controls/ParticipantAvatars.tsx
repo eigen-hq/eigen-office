@@ -1,6 +1,6 @@
 import type { AccentColor, Author } from '@slider/shared';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
-import { useAiProposals, useUpdateMe } from '@/lib/api';
+import { useAiProposals, useDeckCreation, useUpdateMe } from '@/lib/api';
 import {
   AiButton,
   Avatar,
@@ -143,7 +143,10 @@ function AiAvatarButton({ author, working }: { author: Author; working: boolean 
 export function useAiPresence() {
   const { deck, threads } = useViewerData();
   const { data: proposals } = useAiProposals(deck.id);
-  const aiWorking = proposals?.some((proposal) => proposal.status === 'running') ?? false;
+  // Building the deck from the prompt too: its panel lists how far it is (`DeckAiWork`).
+  const creating = useDeckCreation(deck.id, !deck.template).data?.status === 'running';
+  const aiWorking =
+    creating || (proposals?.some((proposal) => proposal.status === 'running') ?? false);
   // The AI is one of them once the workspace set it up – or while its comments are in the deck.
   const aiPresent =
     !!deck.ai?.available ||

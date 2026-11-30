@@ -12,6 +12,7 @@ import {
 import type { CSSProperties } from 'react';
 import { fontCss, metricsFor } from './fonts';
 import { elementTransform } from '../tilt/tilt-math';
+import { growsUpwards } from './grow';
 
 /*
  * How live elements are drawn, as CSS (the live editor): text laid out the way LibreOffice
@@ -118,6 +119,16 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
     textDecoration:
       [style.underline && 'underline', style.strike && 'line-through'].filter(Boolean).join(' ') ||
       'none',
+    // An underline as LibreOffice draws it: as thick and as low as the font says (its `post`
+    // table) and through the letters' descenders – the browser's own is thicker, closer to the
+    // letters, broken round a „p“.
+    ...(style.underline
+      ? {
+          textDecorationThickness: 'from-font',
+          textUnderlinePosition: 'from-font',
+          textDecorationSkipInk: 'none',
+        }
+      : {}),
     textTransform: style.caps ?? 'none',
     letterSpacing: style.letterSpacing ? u(style.letterSpacing) : 'normal',
     // LibreOffice kerns where the file says so (`kerning`).
@@ -129,6 +140,19 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
         }
       : {}),
   };
+}
+
+/**
+ * A run's text as LibreOffice lines it: its under- or strike-line stops at a line's last letter,
+ * the space where the line breaks not lined (the browser lines a space it hangs at the break).
+ * So the run's spaces collapse where a line breaks – each run of spaces kept as wide by
+ * non-breaking ones but its last (where it may break); leading ones all where they start the
+ * paragraph or follow a space (not to collapse into it).
+ */
+export function linedText(text: string, leading: boolean): string {
+  return text.replace(/ +/g, (spaces, at: number) =>
+    leading && at === 0 ? '\u00a0'.repeat(spaces.length) : `${'\u00a0'.repeat(spaces.length - 1)} `,
+  );
 }
 
 /** The style a paragraph's line box is measured by: its first run's, or its mark's. */
@@ -191,6 +215,21 @@ function letterShadowCss(shadow: ElementShadow): CSSProperties {
 }
 
 /**
+ * A box growing with its text: at least as high as in the file – its own height, as LibreOffice
+ * takes it (not the one it was drawn at), grown only by more text, and grown as LibreOffice grows
+ * it (`grownBox`): from its top down, from its foot up, from its middle both ways.
+ */
+function growingCss(y: number, h: number, upwards: number): CSSProperties {
+  // Placed by its anchor and moved up by its share of its own height – laid out from its top as
+  // any box, its letters on the same pixels as LibreOffice's (`bottom` put them one lower).
+  return {
+    top: `${(y + h * upwards) * 100}%`,
+    ...(upwards ? { translate: `0 ${-upwards * 100}%` } : {}),
+    minHeight: `${h * 100}%`,
+  };
+}
+
+/**
  * Where an element sits on the slide and how its box is drawn – `textOnly`: no fill, the shape
  * is LibreOffice's picture under it.
  */
@@ -210,11 +249,10 @@ export function boxCss(
   return {
     position: 'absolute',
     left: `${x * 100}%`,
-    top: `${y * 100}%`,
     width: `${w * 100}%`,
-    // A box growing with its text is at least as high as in the file – its own height, as
-    // LibreOffice takes it (not the one it was drawn at): grown only by more text.
-    ...(live.autoGrow ? { minHeight: `${h * 100}%` } : { height: `${h * 100}%` }),
+    ...(live.autoGrow
+      ? growingCss(y, h, growsUpwards(live))
+      : { top: `${y * 100}%`, height: `${h * 100}%` }),
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',

@@ -188,10 +188,24 @@ export function Timeline({
   useEffect(() => {
     dispatch({ type: 'commentsClosedSet', closed: commentsClosed });
   }, [dispatch, commentsClosed]);
+  // While the AI builds the deck, the slide it writes has its place after the last one – the first
+  // lies on the blank start instead (`SlideInTheMaking`).
+  const creation = useDeckCreation(deck.id, !deck.template).data;
+  const making =
+    creation?.status === 'running' && !(creation.built === 0 && slides.length === 1)
+      ? (aspectRatios.at(-1) ?? 16 / 9)
+      : 0;
   const layout = useMemo(
     () =>
-      slideH ? layoutTrack(aspectRatios, slideH, hasDeleted ? trailingWidth(slideH) : 0) : null,
-    [aspectRatios, slideH, hasDeleted],
+      slideH
+        ? layoutTrack(
+            aspectRatios,
+            slideH,
+            hasDeleted ? trailingWidth(slideH) : 0,
+            Math.round(slideH * making),
+          )
+        : null,
+    [aspectRatios, slideH, hasDeleted, making],
   );
 
   // Comments selected as the decks in "Präsentationen" are: a box drawn over them on the comment
@@ -432,7 +446,7 @@ export function Timeline({
 
   // Folie 1's prompt to build a new deck (`CreatePrompt`) needs room: the slides grow to it once,
   // the track's left edge kept where it is.
-  const creationPrompt = useDeckCreation(deck.id, !deck.template).data?.prompt ?? false;
+  const creationPrompt = creation?.prompt ?? false;
   const showsPrompt = creationPrompt && editing.available && slides.length === 1;
   const growForPrompt = useEffectEvent(() => {
     if (narrow || !geometry || !layout || layout.h >= PROMPT_MIN_H) return;

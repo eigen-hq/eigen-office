@@ -1,7 +1,7 @@
 import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slider/shared';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { listLabels } from '@slider/shared/live-text';
-import { boxCss, layoutSize, paragraphCss, strutOf, textCss, u } from './css';
+import { boxCss, layoutSize, linedText, paragraphCss, strutOf, textCss, u } from './css';
 import { fontCss } from './fonts';
 import { DEFAULT_STYLE, plainParagraph } from './model';
 
@@ -44,10 +44,28 @@ export function Bullet({ paragraph, label }: { paragraph: LiveParagraph; label?:
   );
 }
 
-export function RunView({ run, paragraph }: { run: LiveRun; paragraph: LiveParagraph }) {
+export function RunView({
+  run,
+  paragraph,
+  first = false,
+}: {
+  run: LiveRun;
+  paragraph: LiveParagraph;
+  /** First in its paragraph or after a space: its leading spaces are all kept. */
+  first?: boolean;
+}) {
+  // A tab keeps its stop only where spaces are kept as they are.
+  const lined = (run.underline || run.strike) && !run.text.includes('\t');
   return (
-    <span data-live-run="" style={textCss(run, paragraph)}>
-      {run.text}
+    <span
+      data-live-run=""
+      style={
+        lined
+          ? { ...textCss(run, paragraph), whiteSpaceCollapse: 'preserve-breaks' }
+          : textCss(run, paragraph)
+      }
+    >
+      {lined ? linedText(run.text, first) : run.text}
     </span>
   );
 }
@@ -76,7 +94,12 @@ export function ParagraphView({
     <p data-live-paragraph="" style={paragraphCss(paragraph, first)}>
       <Bullet paragraph={paragraph} label={label} />
       {runs.map((run, i) => (
-        <RunView key={i} run={run} paragraph={paragraph} />
+        <RunView
+          key={i}
+          run={run}
+          paragraph={paragraph}
+          first={i === 0 || runs[i - 1]!.text.endsWith(' ')}
+        />
       ))}
       {/* A line break at the end opens a line CSS would not show. */}
       {(!last || last.text.endsWith('\n')) && <EmptyMark paragraph={paragraph} />}

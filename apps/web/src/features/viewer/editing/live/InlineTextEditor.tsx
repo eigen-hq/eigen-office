@@ -44,6 +44,7 @@ import { useClicksReachText } from './useClicksReachText';
 import { RemoteCarets } from './RemoteCarets';
 import { typedAhead } from '../typed-ahead';
 import { caretAt, directedRangeOf, ordered, parse, rangeOf, select } from './editor-dom';
+import { grownBox } from './grow';
 
 /*
  * Typing in a live element on its slide (the live editor). The text is the browser's while one
@@ -204,7 +205,8 @@ export function InlineTextEditor({
     if (live.autoGrow && element?.id === elementId && element.resizable && box && layer) {
       const height = box.offsetHeight / Math.max(1, layer.offsetHeight);
       if (Math.abs(height - element.bbox.h) > GROWN_TOLERANCE) {
-        operations.push({ type: 'setBox', elementId, box: { ...element.bbox, h: height } });
+        // Grown as LibreOffice grows it: a text anchored at the bottom upwards (`grownBox`).
+        operations.push({ type: 'setBox', elementId, box: grownBox(element.bbox, height, live) });
       }
     }
     void apply(operations, { coalesce: `text:${elementId}` });

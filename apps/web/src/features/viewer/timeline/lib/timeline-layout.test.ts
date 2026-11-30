@@ -29,6 +29,10 @@ describe('columnSpans', () => {
     const track = layoutTrack([16 / 9, 4 / 3], 90);
     expect(track.slides[0]!.x).toBe(16);
     expect(track.slides[1]!.x).toBe(16 + 160 + gapWidth(90));
+    // The slide the AI is building comes after the last one, a divider after it.
+    const building = layoutTrack([16 / 9, 4 / 3], 90, 0, 160);
+    expect(building.making).toEqual({ x: 16 + 160 + 120 + 2 * gapWidth(90), w: 160 });
+    expect(building.contentW).toBe(track.contentW + 160 + gapWidth(90));
 
     // Halfway to the next column with comments, leaving room between them.
     const apart = columnSpans(layout, (i) => (i === 0 || i === 3 ? 1000 : 0), none);

@@ -169,6 +169,8 @@ export interface TrackLayout {
   /** The divider after slide i (one per slide, the last one is "after the last slide"). */
   gaps: { x: number; w: number }[];
   contentW: number;
+  /** While the AI builds the deck: the slide it is writing, after the last one's divider. */
+  making?: { x: number; w: number };
   /** Extra slot after the last divider – the "Gelöschte Folien" entry (BER-109). */
   trailing?: { x: number; w: number };
 }
@@ -181,6 +183,8 @@ export function layoutTrack(
   h: number,
   /** Width of a slot after the last slide's divider; 0 = none. */
   trailingW = 0,
+  /** Width of the slide the AI is building, before that slot (a divider after it); 0 = none. */
+  makingW = 0,
 ): TrackLayout {
   const g = gapWidth(h);
   const slides: TrackLayout['slides'] = [];
@@ -192,8 +196,20 @@ export function layoutTrack(
     gaps.push({ x: x + w, w: g });
     x += w + g;
   }
-  if (trailingW <= 0) return { h, slides, gaps, contentW: x + TRACK_PAD_X };
-  return { h, slides, gaps, trailing: { x, w: trailingW }, contentW: x + trailingW + TRACK_PAD_X };
+  let making: TrackLayout['making'];
+  if (makingW > 0) {
+    making = { x, w: makingW };
+    x += makingW + g;
+  }
+  if (trailingW <= 0) return { h, slides, gaps, making, contentW: x + TRACK_PAD_X };
+  return {
+    h,
+    slides,
+    gaps,
+    making,
+    trailing: { x, w: trailingW },
+    contentW: x + trailingW + TRACK_PAD_X,
+  };
 }
 
 /** Share of a slot (slide + gap) in unit space that belongs to the slide. */

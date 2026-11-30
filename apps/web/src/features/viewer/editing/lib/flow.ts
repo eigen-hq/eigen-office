@@ -1,6 +1,7 @@
 import type { EditableElement, ElementFlow, Rect, SlideOperation } from '@slider/shared';
 import { applyToElement, groupedElement } from '../live/model';
 import { shownRect, unionRect } from './group-layout';
+import { grownBox } from '../live/grow';
 
 /** What laying out a flow needs of the editor (`flowed`). */
 export interface FlowContext {
@@ -125,7 +126,7 @@ export function flowed(
         const measured = child.live?.autoGrow ? context.heightOf(child.id) : null;
         const bbox =
           measured !== null && measured > child.bbox.h
-            ? { ...child.bbox, h: measured }
+            ? grownBox(child.bbox, measured, child.live)
             : child.bbox;
         return { id: child.id, rect: shownRect({ ...child, bbox }, aspect) };
       });

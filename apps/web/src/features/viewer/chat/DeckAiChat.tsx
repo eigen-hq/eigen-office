@@ -15,6 +15,7 @@ import { useViewerData } from '../state/viewer-data';
 import { useViewerDispatch, useViewerState } from '../state/viewer-state';
 import { useViewerToast } from '../state/viewer-toast';
 import { ChatPanel } from './ChatPanel';
+import { DeckAiWork } from './DeckAiWork';
 import { useMaterialChat } from './material-chat';
 import { openSource, withoutSources } from './source-text';
 import { WithSources } from './sources';
@@ -67,6 +68,8 @@ function OpenAiChat() {
       workspaceId={deck.workspaceId}
       keep={`deck:${deck.id}`}
       panel={{ 'data-material-chat': true }}
+      // Over the chat, always: what the AI does in the deck right now and for whom.
+      sessions={<DeckAiWork />}
       earlier={
         <EarlierChats
           owner={owner}

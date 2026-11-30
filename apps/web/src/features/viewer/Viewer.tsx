@@ -194,7 +194,7 @@ function ViewerMain() {
                 <CursorLayer />
 
                 <Composer />
-                {/* A new deck built by the AI from Folie 1's prompt: its progress, bottom left. */}
+                {/* A new deck built by the AI from Folie 1's prompt: Folie 1 and a toast once it ends. */}
                 <CreationProgress />
                 <AskAiShortcut />
                 <ThreadZoom />
