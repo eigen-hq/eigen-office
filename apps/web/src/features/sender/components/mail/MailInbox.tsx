@@ -251,7 +251,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
     ),
   );
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
-  // On a Cloud page picked as files are – a box, ⌘/Shift-click, ⌘A –, then read, new again or
+  // Picked as files are, in Cloud and in Sender – a box, ⌘/Shift-click, ⌘A –, then read, new again or
   // deleted together.
   const selection = usePagePicks({
     ids: shown.map((each) => each.id),

@@ -49,7 +49,7 @@ export function DraftList({
   const all = useWorkspaceDrafts();
   const entries = draftsOf(all, kind, query);
   const [deleting, setDeleting] = useState<readonly string[] | null>(null);
-  // On a Cloud page picked as files are – a box, ⌘/Shift-click, ⌘A –, then deleted together.
+  // Picked as files are, in Cloud and in Sender – a box, ⌘/Shift-click, ⌘A –, then deleted together.
   const selection = usePagePicks({
     ids: entries.map((entry) => entry.key),
     label: 'Ausgewählte Entwürfe',

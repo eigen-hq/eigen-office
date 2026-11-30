@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { usePicksPage } from '@/features/cloud';
 import { ButtonLink, cn } from '@/ui';
 import { MailBody, MailboxTabs, MailToolbar, UnreadFilter } from './components/mail/MailView';
 import { useMailView } from './hooks/useMailView';
@@ -9,14 +10,21 @@ import { PAGE_HEADER, PAGE_TITLE } from './lib/title';
 /**
  * Sender's „Post“: one's mailboxes as the title, „Neue Mail“ and the open one's folders under it,
  * its mail conversations without a colleague on them below – wide, an opened one beside the list;
- * narrow, it takes the page.
+ * narrow, it takes the page. Mails are picked as on Cloud's page – a box, ⌘/Shift-click, ⌘A –, the
+ * bar in the toolbar's place.
  */
 export function Component() {
   const ui = useSender();
   const view = useMailView();
+  const picks = usePicksPage();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
-    <section aria-label="Post" className="flex min-h-0 flex-1 flex-col gap-3">
+    <section
+      aria-label="Post"
+      className="flex min-h-0 flex-1 flex-col gap-3"
+      style={picks.style}
+      onMouseDown={picks.onMouseDown}
+    >
       <header className={PAGE_HEADER}>
         <MenuButton />
         <h1 className={cn(PAGE_TITLE, 'flex')}>
@@ -35,9 +43,14 @@ export function Component() {
       <div
         className={cn('flex min-h-0 flex-1 flex-col gap-5', !view.account && !view.all && 'pt-2')}
       >
-        {(view.account || view.all) && <MailToolbar view={view} />}
-        <MailBody view={view} />
+        {(view.account || view.all) && (picks.bar ?? <MailToolbar view={view} />)}
+        {/* The list scrolls in itself (`MailBody`): the box is drawn over it, as on Cloud's page. */}
+        <div ref={picks.contentRef} className="relative flex min-h-0 flex-1 flex-col">
+          {picks.provide(<MailBody view={view} />)}
+          {picks.box}
+        </div>
       </div>
+      {picks.menu}
     </section>
   );
 }
