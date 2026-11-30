@@ -1,11 +1,20 @@
 import {
   withChildren,
   type EditableElement,
+  type DeckEditState,
   type FillLayer,
   type LiveDrag,
   type SlideLayers,
 } from '@slider/shared';
-import { memo, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useComposedLayers } from '@/lib/api';
 import { cn } from '@/ui';
 import { SwapImage } from '../../stage/SwapImage';
@@ -49,8 +58,33 @@ export function SlideCompositor({
   // The slide taken apart in 3D („Ebenen“) is the stage's, not mounted here.
   const enabled = editing.active;
   const parts = useComposedLayers(deck.id, slideId, editing.state?.seq, enabled).data;
+  const read = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   if (!enabled || !parts) return null;
-  return <Composed slideId={slideId} rounded={rounded} open={open} parts={parts} />;
+  const source: ComposeSource = {
+    state: editing.state,
+    elements: editing.elementsOf(slideId),
+    pageSize: editing.pageSize,
+    pictureUrl: read,
+    textEditing: editing.textEditing,
+  };
+  return <Composed slideId={slideId} rounded={rounded} open={open} parts={parts} source={source} />;
+}
+
+/**
+ * What a slide is composed from: the model's elements (the editor's: own edits on their way and
+ * others' steps applied), its step and size, where the file's pictures are read.
+ */
+export interface ComposeSource {
+  /** The model at its step – where pictures drawn at an older step were placed from. */
+  state: Pick<DeckEditState, 'seq' | 'slides'> | undefined;
+  /** The slide's elements as they show now. */
+  elements: readonly EditableElement[];
+  /** The slides' size in centimetres. */
+  pageSize: { width: number; height: number };
+  /** Where a picture of the file (or one uploaded for the editor) is read. */
+  pictureUrl: (src: string) => string;
+  /** The live element typed in: its text is the editor's then. */
+  textEditing: string | null;
 }
 
 function Composed({
@@ -58,15 +92,17 @@ function Composed({
   rounded,
   open,
   parts,
+  source,
 }: {
   slideId: string;
   rounded: string;
   open: boolean;
   parts: SlideLayers;
+  source: ComposeSource;
 }) {
-  const editing = useEditing();
-  const { deck } = useViewerData();
-  const shownElements = editing.elementsOf(slideId);
+  // What the painted items need of the source – the same object while it does not change.
+  const draw = useDraw(source.pageSize, source.pictureUrl);
+  const shownElements = source.elements;
   const everyId = withChildren(shownElements).map((item) => item.id);
   const preview = usePreviewAmong(everyId);
   // What the others drag right now (no step yet) and have picked.
@@ -84,7 +120,7 @@ function Composed({
       );
     });
   const elements = partsOf(shownElements);
-  const drawnAt = layerFrames(parts, editing.state, slideId);
+  const drawnAt = layerFrames(parts, source.state, slideId);
   const byId = new Map(parts.layers.map((layer) => [layer.elementId, layer]));
   // Every element LibreOffice draws needs its picture (one added a moment ago has none yet).
   const complete = elements.every((element) => element.paint || byId.has(element.id));
@@ -92,7 +128,7 @@ function Composed({
   // they were drawn): changed – a colour picked, a gradient's handle dragged – it shows in the same
   // frame, from the panel's draft until the model has it. Without one, the master's background
   // as LibreOffice drew it alone – „Wie Master“ shows at once too.
-  const slide = editing.state?.slides.find((item) => item.slideId === slideId);
+  const slide = source.state?.slides.find((item) => item.slideId === slideId);
   const own = slide?.ownBackground ? slide.backgroundFills : NO_FILLS;
   const draft = useBackgroundPreview(slideId);
   // Its picture's part being chosen on the slide: drawn with the part chosen so far.
@@ -115,7 +151,7 @@ function Composed({
   if (
     drawsGround &&
     !draft &&
-    parts.seq === editing.state?.seq &&
+    parts.seq === source.state?.seq &&
     drawnFrom?.url !== parts.background
   ) {
     setDrawnFrom({ url: parts.background, fills: own });
@@ -178,10 +214,8 @@ function Composed({
   }
   const standingIn = new Set<string>();
 
-  const pageStyle = liveLayerStyle(
-    editing.pageSize.width * PT_PER_CM,
-    editing.pageSize.height * PT_PER_CM,
-  );
+  const { pageSize } = source;
+  const pageStyle = liveLayerStyle(pageSize.width * PT_PER_CM, pageSize.height * PT_PER_CM);
   return (
     <>
       <div
@@ -207,12 +241,8 @@ function Composed({
               {!masterGround && (
                 <SlideGround
                   fills={ground}
-                  aspect={
-                    editing.pageSize.height > 0
-                      ? editing.pageSize.width / editing.pageSize.height
-                      : 16 / 9
-                  }
-                  pictureUrl={(path) => pictureUrl(deck.id, path)}
+                  aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+                  pictureUrl={source.pictureUrl}
                 />
               )}
               {masterShapes.url && masterShapes.box && (
@@ -237,7 +267,7 @@ function Composed({
         </div>
         {elements.map((element) => {
           const frame = shownFrame(element, preview, peers.drags.get(element.id));
-          const typing = editing.textEditing === element.id;
+          const typing = source.textEditing === element.id;
           const group = apart.get(element.id);
           if (group) {
             // Once, for the first of its elements: the group as it was drawn.
@@ -253,7 +283,7 @@ function Composed({
                 tilt={null}
                 typing={false}
                 stand={undefined}
-                deckId={deck.id}
+                draw={draw}
               />
             );
           }
@@ -273,7 +303,7 @@ function Composed({
                   element={painted}
                   frame={to}
                   typing={false}
-                  deckId={deck.id}
+                  draw={draw}
                 />
               ) : (
                 <LayerItem
@@ -285,7 +315,7 @@ function Composed({
                   tilt={null}
                   typing={false}
                   stand={undefined}
-                  deckId={deck.id}
+                  draw={draw}
                 />
               );
             });
@@ -297,7 +327,7 @@ function Composed({
                 element={element}
                 frame={frame}
                 typing={typing}
-                deckId={deck.id}
+                draw={draw}
               />
             );
           }
@@ -316,7 +346,7 @@ function Composed({
               }
               typing={typing}
               stand={lastPainted.get(element.id)}
-              deckId={deck.id}
+              draw={draw}
             />
           );
         })}
@@ -414,23 +444,35 @@ function shownFrame(
   return element;
 }
 
+/** The page and where its pictures are read, for the items drawn by the browser. */
+interface Draw {
+  pageSize: { width: number; height: number };
+  pictureUrl: (src: string) => string;
+}
+
+/** {@link Draw}, the same object while its page and reader stay (the items are memoised). */
+function useDraw(pageSize: Draw['pageSize'], read: Draw['pictureUrl']): Draw {
+  const { width, height } = pageSize;
+  return useMemo(() => ({ pageSize: { width, height }, pictureUrl: read }), [width, height, read]);
+}
+
 const PaintedItem = memo(function PaintedItem({
   element,
   frame,
   typing,
-  deckId,
+  draw,
 }: {
   element: EditableElement;
   frame: Frame;
   typing: boolean;
-  deckId: string;
+  draw: Draw;
 }) {
   const shown =
     frame === element
       ? element
       : { ...element, bbox: frame.bbox, rotation: frame.rotation, flip: frame.flip ?? null };
-  const src = element.picture?.src ? pictureUrl(deckId, element.picture.src) : undefined;
-  const { pageSize } = useEditing();
+  const src = element.picture?.src ? draw.pictureUrl(element.picture.src) : undefined;
+  const { pageSize } = draw;
   const textRef = useGrowMeasure(element.id, !!element.live?.autoGrow);
   return (
     <ElementView
@@ -455,7 +497,7 @@ const LayerItem = memo(function LayerItem({
   tilt,
   typing,
   stand,
-  deckId,
+  draw,
 }: {
   element: EditableElement;
   layer: SlideLayers['layers'][number] | undefined;
@@ -465,7 +507,7 @@ const LayerItem = memo(function LayerItem({
   typing: boolean;
   /** How the browser drew it last (`paint`): shown until its first picture is decoded. */
   stand: EditableElement | undefined;
-  deckId: string;
+  draw: Draw;
 }) {
   const shown =
     to === element
@@ -479,7 +521,7 @@ const LayerItem = memo(function LayerItem({
         element={{ ...stand, bbox: to.bbox, rotation: to.rotation }}
         frame={to}
         typing={typing}
-        deckId={deckId}
+        draw={draw}
       />
     );
   }
