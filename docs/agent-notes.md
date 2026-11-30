@@ -3412,7 +3412,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Export `anrufe.json` (own words + notes), deletion anonymises (`anonymiseCalls`). In a scratch
   check `page.route` the agent's GET (add a message with `call`) and `/api/calls/*/record`.
 
-## Companion – „Handy als Begleiter“ (`features/companion/`, `services/companion.ts`, `lib/companion.ts`)
+## Companion – „Begleiter“ (`features/companion/`, `services/companion.ts`, `lib/companion.ts`)
 
 - The phone beside the computer shows what goes with the computer's page at `/begleiter`: mail →
   „KI zur Mail“ (`MailAside`), chat → its agents, calendar → the event / the day's column, file →
@@ -3469,7 +3469,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (gone on the touch, its click would hit ✕ below); never during a show,
   the AI chat or an open to-do/event panel. A web page cannot dim the screen itself.
 - Setting `users.companion` (`auto` default | `ask` | `never`), on `/einstellungen` in its own
-  section „Handy als Begleiter“ and by the agents' `change_settings`. `auto` opens it on the phone only when it lies there (seen, untouched
+  section „Begleiter“ and by the agents' `change_settings`. `auto` opens it on the phone only when it lies there (seen, untouched
   20 s, no field focused, no call) and the computer is in use, not again after ✕ until the computer
   was left (`lib/auto.ts` `opensByItself`) – left = not heard in use for 2 min (`deskLeft`, timed
   on the phone: a desk tab reloading sends `desk: null` a moment, or the hub falls back to an

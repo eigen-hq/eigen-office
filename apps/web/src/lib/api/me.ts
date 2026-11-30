@@ -97,7 +97,7 @@ export function useSetMeetingNotice() {
   });
 }
 
-/** Einstellungen › „Handy als Begleiter“: by itself, offered, or never. */
+/** Einstellungen › „Begleiter“: by itself, offered, or never. */
 export function useSetCompanion() {
   const queryClient = useQueryClient();
   const put = (mode: CompanionMode) =>
