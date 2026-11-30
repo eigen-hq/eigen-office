@@ -170,7 +170,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'read_file',
     description:
-      'Reads the text of a file (PDF, document, presentation, spreadsheet, text file) from a page on – to learn what it is about before naming or filing it. A long text comes in parts: the answer says with which page to read on. Pictures and other files have no text.',
+      'Reads the text of a file (PDF, document, presentation, text or CSV file) from a page on – to learn what it is about before naming or filing it. A long text comes in parts: the answer says with which page to read on. Pictures and other files have no text.',
     input_schema: {
       type: 'object',
       properties: {
