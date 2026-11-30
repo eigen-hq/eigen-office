@@ -39,8 +39,9 @@ export function ChatAgents({
     <AsidePart label="Agenten" icon="autoAwesome" actions={add}>
       {channel.agents.length === 0 ? (
         <p className="text-caption text-fg-muted">
-          Noch kein Agent in dieser Unterhaltung. Füg einen hinzu, oder ruf einen mit @ und seinem
-          Namen – er liest dann mit, was zuvor hier stand.
+          {channel.kind === 'area' || channel.kind === 'channel'
+            ? 'Noch kein Agent in dieser Unterhaltung. Füg einen hinzu, oder ruf einen mit @ und seinem Namen – er liest dann mit, was zuvor hier stand.'
+            : 'Noch kein Agent in dieser Unterhaltung. Füg einen hinzu, dann rufst du ihn mit @ und seinem Namen – er liest dann mit, was zuvor hier stand.'}
         </p>
       ) : (
         <ul className="flex flex-col">

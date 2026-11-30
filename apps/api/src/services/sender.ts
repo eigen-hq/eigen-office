@@ -1312,9 +1312,9 @@ async function callableAgents(
 
 /**
  * A message's tags set the agents named to work (`@` and a name, at most
- * {@link MAX_AGENTS_CALLED}) – of those its writer may call there; a bare `@Agent` the
- * conversation's own: in an area's channels the area's (made when first tagged), elsewhere those
- * added that the writer may call.
+ * {@link MAX_AGENTS_CALLED}) – of those its writer may call there, in a group or a direct
+ * conversation only those added to it; a bare `@Agent` the conversation's own: in an area's
+ * channels the area's (made when first tagged), elsewhere those added that the writer may call.
  */
 async function callAgents(
   deps: AppDeps,
@@ -1335,7 +1335,12 @@ async function callAgents(
       )
     : callable;
   const { tagged, bare } = agentsTagged(message.text, seen);
-  const ids = tagged.map((agent) => agent.id);
+  // In a group or a direct conversation only an agent in it is called: one named but not in it is
+  // only linked – it learns nothing of what is said there.
+  const inIt = new Set(here.map((agent) => agent.id));
+  const ids = tagged
+    .filter((agent) => inArea(row) || inIt.has(agent.id))
+    .map((agent) => agent.id);
   if (bare) {
     if (inArea(row) && row.areaId) {
       const own = await areaOwnAgent(deps, viewer, row);
