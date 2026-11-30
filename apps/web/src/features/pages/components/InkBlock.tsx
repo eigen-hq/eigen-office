@@ -30,13 +30,10 @@ import {
   usePen,
   type PenStart,
 } from '../lib/pen';
-import { recognize } from '../lib/shapes';
 import {
   colorOf,
   ERASER,
   GRAB,
-  HOLD_MS,
-  HOLD_SLACK,
   MARKER_OPACITY,
   paint,
   STEP,
@@ -47,8 +44,7 @@ import { useBlockPick, useInkKey } from './useBlockPick';
 /*
  * A drawing on a page (```ink, `lib/ink.ts`) – as a drawing in Apple's Notes. Read only, its
  * strokes; on a page one may change drawn on where it stands: the pen and the mouse draw, a finger scrolls the page. The
- * pen draws thinner and thicker as it presses (perfect-freehand), the marker flat and see-through;
- * held still at its end, a stroke becomes the form it was meant to be (a line, a box, a circle).
+ * pen draws thinner and thicker as it presses (perfect-freehand), the marker flat and see-through.
  * The lasso picks strokes to move, colour or delete; the eraser wipes whole strokes or just what it
  * touches. Every change is one step back (⌘Z) and its lines in the file. The tools float over the
  * drawing drawn in last (`lib/pen.ts` – one pen for all); drawn near its foot it grows, its grip
@@ -62,10 +58,6 @@ type Action =
       kind: 'draw';
       id: number;
       stroke: InkStroke;
-      /** Where the pen was last held still, and the wait for it to stay. */
-      still: InkPoint;
-      timer: number;
-      snapped: boolean;
       frame: number;
       predicted: InkPoint[];
     }
@@ -225,34 +217,9 @@ export function InkBlock({ text }: { text: string }) {
     now.frame = requestAnimationFrame(() => {
       now.frame = 0;
       if (action.current !== now) return;
-      const shown = now.snapped
-        ? now.stroke
-        : { ...now.stroke, points: [...now.stroke.points, ...now.predicted] };
+      const shown = { ...now.stroke, points: [...now.stroke.points, ...now.predicted] };
       paint(live.current, shown);
     });
-  };
-
-  const snap = (now: Extract<Action, { kind: 'draw' }>) => {
-    if (action.current !== now || now.snapped) return;
-    const form = recognize(now.stroke.points);
-    if (!form) return;
-    now.snapped = true;
-    now.stroke = {
-      tool: now.stroke.tool,
-      color: now.stroke.color,
-      width: now.stroke.width,
-      points: form,
-      exact: true,
-    };
-    schedulePaint(now);
-  };
-
-  const holdStill = (now: Extract<Action, { kind: 'draw' }>, point: InkPoint) => {
-    if (now.snapped) return;
-    if (Math.hypot(point[0] - now.still[0], point[1] - now.still[1]) <= HOLD_SLACK) return;
-    now.still = point;
-    window.clearTimeout(now.timer);
-    now.timer = window.setTimeout(() => snap(now), HOLD_MS);
   };
 
   const startDraw = (id: number, points: InkPoint[]) => {
@@ -261,19 +228,14 @@ export function InkBlock({ text }: { text: string }) {
       kind: 'draw',
       id,
       stroke,
-      still: points.at(-1)!,
-      timer: 0,
-      snapped: false,
       frame: 0,
       predicted: [],
     };
     act(now);
-    now.timer = window.setTimeout(() => snap(now), HOLD_MS);
     schedulePaint(now);
   };
 
   const endDraw = (now: Extract<Action, { kind: 'draw' }>) => {
-    window.clearTimeout(now.timer);
     cancelAnimationFrame(now.frame);
     // Shown as it will be kept (the predicted points gone, the stroke whole); let go once it is in.
     paint(live.current, now.stroke, true);
@@ -418,14 +380,12 @@ export function InkBlock({ text }: { text: string }) {
       }
       return;
     }
-    if (now.snapped) return;
     const { points } = now.stroke;
     for (const each of all) {
       const point = pointOf(each);
       const last = points.at(-1);
       if (!point || (last && Math.hypot(point[0] - last[0], point[1] - last[1]) < STEP)) continue;
       points.push(point);
-      holdStill(now, point);
     }
     // Where the pen is about to be: drawn ahead, so the ink keeps up with the tip.
     now.predicted = (native.getPredictedEvents?.() ?? [])
@@ -479,7 +439,6 @@ export function InkBlock({ text }: { text: string }) {
     if (now?.id !== event.pointerId) return;
     act(null);
     if (now.kind === 'draw') {
-      window.clearTimeout(now.timer);
       cancelAnimationFrame(now.frame);
       paint(live.current, null);
     }

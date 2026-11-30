@@ -40,8 +40,7 @@ import {
   type InkKey,
   type PenTool,
 } from '../lib/pen';
-import { recognize } from '../lib/shapes';
-import { ERASER, GRAB, HOLD_MS, HOLD_SLACK, paint, STEP, wipeStroke } from '../lib/ink-paint';
+import { ERASER, GRAB, paint, STEP, wipeStroke } from '../lib/ink-paint';
 
 /*
  * The pen on the whole page (as OneNote's): the Pencil always draws – „Ansehen“ and „Schreiben“
@@ -133,9 +132,6 @@ type Gesture =
       kind: 'draw';
       anchor: HTMLElement;
       stroke: InkStroke;
-      still: InkPoint;
-      timer: number;
-      snapped: boolean;
       frame: number;
     }
   | {
@@ -342,26 +338,13 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
             paint(layer.live, now.stroke);
           });
         };
-        const snap = (now: Extract<Gesture, { kind: 'draw' }>) => {
-          if (gesture !== now || now.snapped) return;
-          const form = recognize(now.stroke.points);
-          if (!form) return;
-          now.snapped = true;
-          now.stroke = { ...now.stroke, points: form, exact: true };
-          paintLive(now);
-        };
         const addPoint = (now: Extract<Gesture, { kind: 'draw' }>, point: InkPoint) => {
           const { points } = now.stroke;
           const last = points.at(-1);
           if (last && Math.hypot(point[0] - last[0], point[1] - last[1]) < STEP) return;
           points.push(point);
-          if (Math.hypot(point[0] - now.still[0], point[1] - now.still[1]) <= HOLD_SLACK) return;
-          now.still = point;
-          window.clearTimeout(now.timer);
-          now.timer = window.setTimeout(() => snap(now), HOLD_MS);
         };
         const commitDraw = (now: Extract<Gesture, { kind: 'draw' }>) => {
-          window.clearTimeout(now.timer);
           cancelAnimationFrame(now.frame);
           const { stroke } = now;
           paint(layer.live, stroke, true);
@@ -550,14 +533,10 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
               kind: 'draw',
               anchor: anchorElement!,
               stroke: { tool, color, width: size, points: [] },
-              still: unitsOf(points[0]!),
-              timer: 0,
-              snapped: false,
               frame: 0,
             };
             gesture = now;
             for (const point of points) addPoint(now, unitsOf(point));
-            now.timer = window.setTimeout(() => snap(now), HOLD_MS);
             paintLive(now);
             if (done) finish();
             return;
@@ -603,7 +582,7 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
           const now = gesture;
           if (!now) return;
           if (now.kind === 'draw') {
-            if (!now.snapped) addPoint(now, unitsOf(point));
+            addPoint(now, unitsOf(point));
             paintLive(now);
           } else if (now.kind === 'wipe') wipeTo(now, point);
           else if (now.kind === 'lasso') {
@@ -713,10 +692,7 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
         const onCancel = (cancel: PointerEvent) => {
           if (cancel.pointerId !== id) return;
           begun = false;
-          if (gesture?.kind === 'draw') {
-            window.clearTimeout(gesture.timer);
-            cancelAnimationFrame(gesture.frame);
-          }
+          if (gesture?.kind === 'draw') cancelAnimationFrame(gesture.frame);
           gesture = null;
           paint(layer.live, null);
           layer.loop.setAttribute('d', '');

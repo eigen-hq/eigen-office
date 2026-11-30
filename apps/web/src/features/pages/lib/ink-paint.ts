@@ -11,10 +11,6 @@ export const ERASER: Record<EraserMode, number> = { stroke: 10, point: 9 };
 export const GRAB = 12;
 /** Points closer than this (units) to the last are left out – smooth lines, short files. */
 export const STEP = 1.2;
-/** Held this long still at its end, a stroke becomes its form (Apple's own pause). */
-export const HOLD_MS = 550;
-/** Moved less than this (units) the pen is held still. */
-export const HOLD_SLACK = 3;
 
 /** The marker: see-through, the writing under it read through it. */
 export const MARKER_OPACITY = 0.45;

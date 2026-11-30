@@ -19,7 +19,6 @@ import {
 import { moveInk } from './ink-keep';
 import { inkLines } from './ink-read';
 import { pencilTap, penState, setPen } from './pen';
-import { recognize } from './shapes';
 import { pasteWebAddress } from './web-links';
 
 const { nodes } = pageSchema;
@@ -212,44 +211,6 @@ describe('page ink and pen', () => {
     pencilTap('showColorPalette');
     expect(penState().tool).toBe('marker');
     setPen({ tool: 'pen' });
-    // Held at its end, a stroke drawn nearly straight is a line, nearly round a circle, nearly a
-    // box a box; a scribble stays as drawn.
-    const wobbly = Array.from({ length: 30 }, (_, at) => [at * 10, (at % 2) * 3] as const);
-    const straight = recognize(wobbly)!;
-    expect(straight).toHaveLength(2);
-    expect(straight[1]![1]).toBeCloseTo(0);
-    expect(straight[1]![0]).toBeCloseTo(290, 0);
-    const round = Array.from({ length: 60 }, (_, at) => {
-      const t = (at / 59) * Math.PI * 2;
-      return [200 + Math.cos(t) * (100 + (at % 3)), 200 + Math.sin(t) * (98 + (at % 2))] as const;
-    });
-    const circle = recognize(round)!;
-    expect(circle.length).toBeGreaterThan(30);
-    expect(Math.abs(Math.hypot(circle[5]![0] - 200, circle[5]![1] - 200) - 100)).toBeLessThan(4);
-    const edge = (from: readonly [number, number], to: readonly [number, number]) =>
-      Array.from(
-        { length: 10 },
-        (_, at) =>
-          [
-            from[0] + ((to[0] - from[0]) * at) / 10 + (at % 2),
-            from[1] + ((to[1] - from[1]) * at) / 10,
-          ] as const,
-      );
-    const boxed = recognize([
-      ...edge([0, 0], [200, 2]),
-      ...edge([200, 2], [201, 120]),
-      ...edge([201, 120], [1, 118]),
-      ...edge([1, 118], [0, 4]),
-    ]);
-    expect(boxed).toHaveLength(5);
-    expect(boxed![2]![0]).toBeCloseTo(201, -1);
-    expect(boxed![2]![1]).toBe(120);
-    expect(boxed![0]).toEqual(boxed![4]);
-    const scribble = Array.from(
-      { length: 80 },
-      (_, at) => [at * 4 + Math.sin(at) * 30, Math.cos(at * 1.7) * 40] as const,
-    );
-    expect(recognize(scribble)).toBeNull();
     expect(setHeight('```ink 300\n```', 540)).toBe('```ink 540\n```');
   });
 });

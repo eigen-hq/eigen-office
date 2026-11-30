@@ -1871,8 +1871,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   stroke drawn is one line more before the fence, a stroke wiped one line less, so the file gets
   only those. Lines (1000-wide frame): `draw <pen|marker> <text|accent> <width> x y force …` (force
   1–100, 0 = mouse, no pressure), `more x y force …` goes on past the 18 000-char line cap,
-  `shape <tool> <color> <width> x y …` a held stroke snapped true (`lib/shapes.ts`: hold 550 ms
-  still → line squared to 45°, box, polygon ≤ 6 corners, circle/ellipse), `text <mark> <words>`
+  `shape <tool> <color> <width> x y …` corners joined straight (still read and drawn; no longer
+  made – hold-still-to-shape was removed, a stroke stays as drawn), `text <mark> <words>`
   what the handwriting says (last line before the fence). 1.6.18's `pen|marker color width x y …`
   still reads. Strokes are perfect-freehand outlines (`simulatePressure` when no force), live
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
