@@ -172,7 +172,9 @@ export function PageScreen({
       barRow={barRow}
       actions={actions}
       toolbar={
-        opened.error ? undefined : <PageRow root={body} tools={canEdit ? setTools : undefined} />
+        opened.error ? undefined : (
+          <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
+        )
       }
       nodes={[]}
     >

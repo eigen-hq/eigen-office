@@ -118,8 +118,9 @@ export function PlaceHome({
       {...frame}
       crumbs={crumbs}
       nodes={[]}
-      // The row a written one has, so the page stands where it will.
-      toolbar={<PageRow root={null} />}
+      // The row a written one has, so the page stands where it will – the tools' place kept while
+      // the list is read for who may write here.
+      toolbar={<PageRow root={null} tools={canWrite ? keepPlace : undefined} />}
     >
       {() =>
         nodes ? (
@@ -134,6 +135,9 @@ export function PlaceHome({
     </CloudPage>
   );
 }
+
+/** The tools' place in the row, nothing put in it yet. */
+const keepPlace = () => {};
 
 /**
  * An area's Startseite (the workspace's: its own area's) – at `/bereich/:id` with the area's

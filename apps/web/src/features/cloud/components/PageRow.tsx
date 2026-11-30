@@ -179,7 +179,8 @@ function usePageOutline(root: HTMLElement | null, changes: number) {
 
 /**
  * `root`: the page's text – `null` while there is none. `tools`: the place for the page's drawing
- * tools, first on the left (the editor puts them there) – none for who may only read.
+ * tools, first on the left (the editor puts them there) – none for who may only read, kept
+ * while that is not known yet.
  */
 export function PageRow({
   root,
@@ -193,7 +194,10 @@ export function PageRow({
   const outline = usePageOutline(root, changes);
   return (
     <div className="flex min-w-0 items-center gap-x-4 gap-y-2 max-sm:flex-wrap">
-      {tools && <div ref={tools} className="flex max-w-full min-w-0 shrink-0" />}
+      {/* The pill's height, and on a phone its own line, from before it is there: nothing moves as the page is read. */}
+      {tools && (
+        <div ref={tools} className="flex min-h-10 max-w-full min-w-0 shrink-0 max-sm:basis-full" />
+      )}
       {outline.heads.length > 0 && (
         <div className="min-w-0 flex-1">
           <SegmentedControl
