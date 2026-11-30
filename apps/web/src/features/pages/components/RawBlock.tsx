@@ -21,7 +21,7 @@ export function tableRows(text: string): string[][] {
 
 /**
  * What the page keeps as it is written: a table drawn as one, anything else (HTML, a reference)
- * as its text. In Bearbeiten a double click opens its Markdown to type into, in its place.
+ * as its text. On a page one may change a double click opens its Markdown to type into, in its place.
  */
 export function RawBlock({ text, raw, nodeKey }: { text: string; raw: RawKind; nodeKey: NodeKey }) {
   const { editable, picked, pick, editor } = useBlockPick(nodeKey);

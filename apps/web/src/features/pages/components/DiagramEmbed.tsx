@@ -13,8 +13,8 @@ const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
 /**
  * A diagram on the page, drawn as it is now – the page's own (drawn on it, it is no file among the
- * files), so its ⋯ and a right click offer „Öffnen“ and „Herunterladen“ where it stands. In Lesen a
- * click opens it; in Bearbeiten a click picks it (⌫ takes it off the page, the file stays), a
+ * files), so its ⋯ and a right click offer „Öffnen“ and „Herunterladen“ where it stands. Read only, a
+ * click opens it; on a page one may change a click picks it (⌫ takes it off the page, the file stays), a
  * double click or „Öffnen“ opens it in its editor. What cannot be shown (gone, not one's to see)
  * says so where it stands.
  */

@@ -9,8 +9,8 @@ const plain = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
- * A web address in a sentence on the page: its chip (`LinkChip`). In Lesen a click opens it; in
- * Bearbeiten a click picks it – the bar over it switches between link, chip and card
+ * A web address in a sentence on the page: its chip (`LinkChip`). Read only, a click opens it; on
+ * a page one may change a click picks it – the bar over it switches between link, chip and card
  * (`WebLinkBar`), ⌫ takes it out –, ⌘-click opens it.
  */
 export function WebChipView({ url, nodeKey }: { url: string; nodeKey: NodeKey }) {

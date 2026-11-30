@@ -13,7 +13,7 @@ import { useBlockPick } from './useBlockPick';
 
 /*
  * A ```mermaid flowchart on a page (as agents and other tools write them), drawn – not edited
- * here: picked in Bearbeiten, „In Diagramm umwandeln“ makes it a diagram of its own (a Cloud file,
+ * here: picked by a click, „In Diagramm umwandeln“ makes it a diagram of its own (a Cloud file,
  * drawn in the editor) that takes its place on the page.
  */
 

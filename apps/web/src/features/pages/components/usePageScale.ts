@@ -178,7 +178,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         lastTap = null;
         return;
       }
-      // In Bearbeiten's text two taps pick a word, as anywhere one types.
+      // In a typable text two taps pick a word, as anywhere one types.
       const typing = (event.target as Element).closest('[contenteditable="true"]');
       if (
         lastTap &&

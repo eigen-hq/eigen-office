@@ -41,7 +41,7 @@ import { newInk } from '../lib/ink';
 import { usePageHost, type PageHost } from './PageHost';
 
 /*
- * „/“ at the start of a line or after a space, in Bearbeiten: the blocks a page has, filtered by
+ * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
  * what is typed after it (Notion's slash menu). Picked, the line becomes that block – or the block
  * goes in under it (a divider, a live block); „Seite“ makes a page beside this one and links it,
  * „Diagramm“ a diagram beside it, shown on the page and opened to be drawn.
@@ -207,7 +207,7 @@ export function SlashMenu() {
   return (
     <LexicalTypeaheadMenuPlugin<SlashOption>
       onQueryChange={setQuery}
-      // Above „Fertig“ on Esc (LOW): an open menu takes Esc, Enter and the arrows first.
+      // Above the page's Esc (LOW, lets go of the caret): an open menu takes Esc, Enter and the arrows first.
       commandPriority={COMMAND_PRIORITY_NORMAL}
       options={shown}
       triggerFn={trigger}

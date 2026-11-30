@@ -46,8 +46,8 @@ import {
 import { useBlockPick } from './useBlockPick';
 
 /*
- * A drawing on a page (```ink, `lib/ink.ts`) – as a drawing in Apple's Notes. Read, its strokes; in
- * Bearbeiten drawn on where it stands: the pen and the mouse draw, a finger scrolls the page. The
+ * A drawing on a page (```ink, `lib/ink.ts`) – as a drawing in Apple's Notes. Read only, its
+ * strokes; on a page one may change drawn on where it stands: the pen and the mouse draw, a finger scrolls the page. The
  * pen draws thinner and thicker as it presses (perfect-freehand), the marker flat and see-through;
  * held still at its end, a stroke becomes the form it was meant to be (a line, a box, a circle).
  * The lasso picks strokes to move, colour or delete; the eraser wipes whole strokes or just what it
@@ -283,7 +283,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     act(null);
   };
 
-  // A stroke the Pencil began on this drawing in Lesen (`PenCatcher`) goes on here in Bearbeiten.
+  // A stroke the Pencil began on this drawing elsewhere (`PenCatcher`) goes on here.
   useEffect(() => {
     if (!editable || pen.start?.key !== nodeKey) return;
     const start: PenStart | null = claimPenStart(nodeKey);
@@ -528,7 +528,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   // ── Drawn ───────────────────────────────────────────────────────────
 
-  // Read, as tall as its ink (the room left to write in is Bearbeiten's).
+  // Read only, as tall as its ink (the room left to write in is for who may change it).
   const shown = editable ? height : Math.min(height, lowestInk + 16);
   const box: readonly [number, number, number, number] | null =
     heldBox && moved

@@ -4,7 +4,7 @@
  * words; shown scaled to the room there is, never above its own size (`usePageScale`) – in a wider
  * window it stands left with room at the right, or in the middle (`/einstellungen`). Only what lies on the sheet scales –
  * the dots behind are the room's, as on every other page (`dot-grid`). The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
- * Lesen and Bearbeiten are the same picture – only the caret, the slash menu and the format bar
+ * Read only and typable are the same picture – only the caret, the slash menu and the format bar
  * tell them apart (and a picked block's ring). Colours are the theme's tokens.
  */
 
@@ -413,11 +413,11 @@
   color: var(--color-fg-subtle);
   font-size: 14px;
 }
-/* Nothing there yet (pages, files): no words, read or in Bearbeiten. */
+/* Nothing there yet (pages, files): no words, read only or typable. */
 .page-live-quiet {
   display: none;
 }
-/* Bearbeiten: an empty block keeps a line's height, to be picked (and deleted). */
+/* Typable: an empty block keeps a line's height, to be picked (and deleted). */
 .page-frame[data-editing] .page-live:empty {
   min-height: 28px;
 }

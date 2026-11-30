@@ -9,7 +9,7 @@ import { boundsOf, type InkEntry } from './ink';
  * stays a drawing, unread.
  */
 
-/** The update that writes what was read: sent like typing, in Lesen too (`PageEditor`). */
+/** The update that writes what was read: sent like typing, for who may only read too (`PageEditor`). */
 export const INK_READ_TAG = 'ink-read';
 
 export interface HandwritingPoint {

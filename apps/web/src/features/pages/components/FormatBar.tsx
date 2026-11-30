@@ -11,7 +11,7 @@ const GAP = 10;
 const EDGE = 8;
 
 /**
- * The format bar over the words selected in Bearbeiten – Figma's and Notion's floating bar, the
+ * The format bar over the words selected – Figma's and Notion's floating bar, the
  * one a Sender message has (`RichFormatToolbar`): bold, italic, underlined, struck
  * through, code, lists, a quote, headings, a link.
  */

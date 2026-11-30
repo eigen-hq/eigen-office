@@ -15,8 +15,8 @@ import {
 import { useEffect } from 'react';
 
 /**
- * A block that is not text (a live block, a table, what is kept as written): in Bearbeiten a
- * click picks it whole, ⌫ or Entf deletes it – as a picture in a text. Lesen does nothing.
+ * A block that is not text (a live block, a table, what is kept as written): on a page one may
+ * change a click picks it whole, ⌫ or Entf deletes it – as a picture in a text. Read only, nothing.
  */
 export function useBlockPick(nodeKey: NodeKey) {
   const [editor] = useLexicalComposerContext();

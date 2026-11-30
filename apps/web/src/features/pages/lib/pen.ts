@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 import type { InkColor, InkPoint, InkTool } from './ink';
 
 /*
- * The pen in hand, the same for every page (as Apple's tool picker; the palette in Bearbeiten,
- * `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
+ * The pen in hand, the same for every page (as Apple's tool picker; the palette in the row under
+ * the title, `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
  * holds. Kept for the tab. „Auswählen“ is the mouse's text tool – the Pencil draws with the pen then.
  */
 
@@ -25,8 +25,8 @@ export interface PenState {
 }
 
 /**
- * The Pencil down on the page (`PenCatcher`) – a pinch waits, the others' changes wait. Begun in
- * Lesen on a drawing with room of its own, the stroke goes on in it: `key` is that drawing, the
+ * The Pencil down on the page (`PenCatcher`) – a pinch waits, the others' changes wait. Begun
+ * on a drawing with room of its own, the stroke goes on in it: `key` is that drawing, the
  * points so far on the screen (client px), and whether the pen is already up.
  */
 export interface PenStart {
@@ -58,7 +58,7 @@ let before: PenTool = 'select';
 
 export const penState = () => state;
 
-/** Strokes, the eraser or the lasso under way in a drawing in Bearbeiten (`InkBlock`'s own pen). */
+/** Strokes, the eraser or the lasso under way in a drawing (`InkBlock`'s own pen). */
 let drawing = 0;
 
 /**

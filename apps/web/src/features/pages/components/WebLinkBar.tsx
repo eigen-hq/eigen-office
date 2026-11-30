@@ -32,7 +32,7 @@ const LOOKS = [
 ] as const satisfies readonly { value: WebLook; label: string; title: string }[];
 
 /**
- * Web addresses on a page in Bearbeiten, as Notion handles them: ⌘V of an address makes a link of
+ * Web addresses on a page one may change, as Notion handles them: ⌘V of an address makes a link of
  * the picked words, a card on an empty line, a chip in a sentence; a picked chip or card, or the
  * caret in a link, shows this bar over it – „Link | Erwähnung | Karte“, one always picked – to
  * show the address the other way. Nothing opens over the page beyond it; Esc goes on as ever.
