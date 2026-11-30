@@ -106,6 +106,9 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await find.press('Escape');
   await expect(find).toHaveValue('');
   expect(await marked('page-find-current')).toBe(0);
+  // One „#“ heading and one „##“: no outline beside it.
+  const outline = page.getByRole('radiogroup', { name: 'Gliederung' });
+  await expect(outline).toHaveCount(0);
   // Fetched from where they stand – a page and what is drawn on it are no files among the files:
   // a right click on the diagram, the page's ⋯.
   // In view first: the scroll's event comes a frame late and would close the menu (as it should).
@@ -154,6 +157,18 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
       (block) => (block.runs ?? []).map((run) => run.text).join(''),
     );
   await expect.poll(lines, { timeout: 10_000 }).toContain('# Neuer Abschnitt');
+  // A second „#“: the outline shows both, a click goes to one and picks it.
+  await expect(outline.getByRole('radio')).toHaveCount(2);
+  await outline.getByRole('radio', { name: 'Willkommen im Team' }).click();
+  await expect(outline.getByRole('radio', { name: 'Willkommen im Team' })).toBeChecked();
+  await expect(body.getByRole('heading', { name: 'Willkommen im Team' })).toBeInViewport();
+  await outline.getByRole('radio', { name: 'Neuer Abschnitt' }).click();
+  await expect(outline.getByRole('radio', { name: 'Neuer Abschnitt' })).toBeChecked();
+  await expect(body.getByRole('heading', { name: 'Neuer Abschnitt' })).toBeInViewport();
+  await shot(page, 'page-outline');
+  // Back into the text where it was.
+  await body.getByRole('heading', { name: 'Neuer Abschnitt' }).click();
+  await page.keyboard.press(LINE_END);
   const saved = await lines();
   // Everything before „Ende“ is as it was written.
   const before = FILE.split('\n');
