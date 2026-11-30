@@ -14,7 +14,7 @@ import {
   selectedRowClass,
   type ShowToast,
 } from '@/ui';
-import { ROW_GRID, type CloudItems } from './FileBrowser';
+import { RefusedMark, ROW_GRID, type CloudItems } from './FileBrowser';
 import { FileIcon } from './FileIcon';
 
 const SHOW_ON_HOVER =
@@ -101,6 +101,7 @@ export function TrashedDeckItem({
               >
                 {deck.title}
               </span>
+              <RefusedMark id={deck.id} />
               {soon}
             </span>
             <span className="truncate text-xs text-fg-muted">
@@ -126,9 +127,16 @@ export function TrashedDeckItem({
       {/* Its picture and name, as a file's: a box starts from the rest of the row. */}
       <div data-grip className="flex max-w-full min-w-0 items-center gap-3.5 justify-self-start">
         <FileIcon kind="file" type="presentation" size={32} />
-        {/* ↑/↓ put the focus here, as on a file's name (`CloudPage`). */}
-        <span data-name tabIndex={-1} className="truncate text-sm font-medium text-fg outline-none">
-          {deck.title}
+        <span className="flex min-w-0 items-center gap-1.5">
+          {/* ↑/↓ put the focus here, as on a file's name (`CloudPage`). */}
+          <span
+            data-name
+            tabIndex={-1}
+            className="truncate text-sm font-medium text-fg outline-none"
+          >
+            {deck.title}
+          </span>
+          <RefusedMark id={deck.id} />
         </span>
       </div>
       <span className="flex shrink-0 items-center gap-1.5">{soon}</span>

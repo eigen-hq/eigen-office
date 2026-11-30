@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CLOUD_TRASH_DAYS, searchFold } from '@slider/shared';
 import { useCloudList, useTrashedDecks } from '@/lib/api';
 import { ViewSearch } from '@/features/workspaces';
@@ -16,6 +16,9 @@ import type { TypeFilter } from './lib/kinds';
  */
 export function Component() {
   const ui = useCloud();
+  // What was refused here is said only while one stays.
+  const { forgetRefused } = ui;
+  useEffect(() => forgetRefused, [forgetRefused]);
   // A presentation whose file lies here already shows as that file – restored or deleted for
   // good, the presentation goes along (`trashNodes`, `restoreNodes`); only those without one stand
   // on their own.

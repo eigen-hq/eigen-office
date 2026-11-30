@@ -382,8 +382,11 @@ export function NameLink({
     // Deleted things open nowhere – brought back first. ↑/↓ put the focus here all the same
     // (`CloudPage`), as on a link's name – the next step goes on from it.
     return (
-      <span data-name tabIndex={-1} className="flex min-w-0 outline-none">
-        <FileName node={node} className={className} />
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span data-name tabIndex={-1} className="flex min-w-0 outline-none">
+          <FileName node={node} className={className} />
+        </span>
+        <RefusedMark id={node.id} />
       </span>
     );
   }
@@ -660,6 +663,20 @@ function AgentsBar({ node }: { node: CloudNode }) {
         </Link>
       </Tooltip>
     </span>
+  );
+}
+
+/**
+ * Beside a name in „Papierkorb“: why the last „Wiederherstellen“ or „Endgültig löschen“ left it
+ * there (`CloudUi.refused`) – until it is acted on again.
+ */
+export function RefusedMark({ id }: { id: string }) {
+  const reason = useCloud().refused.get(id);
+  if (!reason) return null;
+  return (
+    <Tooltip label={reason} maxWidth={64} decorative className="shrink-0">
+      <Icon name="warning" size={14} className="text-warning" label={reason} />
+    </Tooltip>
   );
 }
 

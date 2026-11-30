@@ -18,6 +18,7 @@ import {
   cloudExtension,
   cloudPaths,
   type CloudArea,
+  type CloudBatchResult,
   type CloudHome,
   type CloudListing,
   type CloudNode,
@@ -175,9 +176,19 @@ export interface CloudUi {
    * fresh list has it again. No details are asked for or kept for them.
    */
   gone: { has: (id: string) => boolean };
-  /** `decks`: deleted presentations without a file, picked with the files in „Papierkorb“. */
+  /**
+   * `decks`: deleted presentations without a file, picked with the files in „Papierkorb“. What the
+   * server refuses stays there with its reason beside its name (`refused`), without a toast.
+   */
   restore: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
   purge: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
+  /**
+   * Why „Wiederherstellen“ or „Endgültig löschen“ left a file, folder or presentation in the
+   * „Papierkorb“ (by its id) – drawn beside its name until it is acted on again.
+   */
+  refused: ReadonlyMap<string, string>;
+  /** The „Papierkorb“ is left: what was refused there is not said any more. */
+  forgetRefused: () => void;
   emptyTrash: () => void;
   download: (nodes: readonly CloudNode[]) => void;
   /**
@@ -251,6 +262,9 @@ const without = <T,>(map: ReadonlyMap<string, T>, ids: readonly string[]) =>
 /** A presentation as `named` says it: by its title. */
 const deckNamed = (deck: Deck) => ({ name: deck.title });
 
+/** What a request that failed as a whole says – about each it asked for. */
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /** What went through, and – when the server left some out – how many it did not and why. */
 const withSkipped = (done: string, skipped: readonly { reason: string }[]) => {
   const [first] = skipped;
@@ -291,6 +305,8 @@ export function CloudProvider({
   // Each with when the server had it deleted (`null` while asked): only a list fetched later than
   // that tells it is back.
   const [gone, setGone] = useState<ReadonlyMap<string, number | null>>(() => new Map());
+  const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const forgetRefused = useCallback(() => setRefused(new Map()), []);
   const rename = useCallback((node: CloudNode) => {
     // A file open over the list: its name up there is the one in view.
     const open = new URLSearchParams(window.location.search).get(CLOUD_FILE_PARAM) === node.id;
@@ -495,51 +511,49 @@ export function CloudProvider({
     [workspace.role],
   );
 
+  /**
+   * „Wiederherstellen“ or „Endgültig löschen“ of files and presentations (either, or both): what
+   * the server refused stays in the list with its reason beside its name – one that failed as a
+   * whole, each it asked for –, what went leaves it; a word only when all of it went.
+   */
+  const settle = useCallback(
+    (
+      nodes: readonly CloudNode[],
+      decks: readonly Deck[],
+      files: (ids: string[]) => Promise<{ skipped: CloudBatchResult['skipped'] }>,
+      presentations: (ids: string[]) => Promise<{ failed: { deckId: string; message: string }[] }>,
+      done: string,
+    ) => {
+      const ids = nodes.map((node) => node.id);
+      const deckIds = decks.map((deck) => deck.id);
+      // Acted on again: what was said about it before goes.
+      setRefused((now) => without(now, [...ids, ...deckIds]));
+      void Promise.allSettled([
+        ids.length > 0 ? files(ids) : { skipped: [] },
+        deckIds.length > 0 ? presentations(deckIds) : { failed: [] },
+      ]).then(([filed, presented]) => {
+        const left: [string, string][] = [
+          ...(filed.status === 'fulfilled'
+            ? filed.value.skipped.map((each): [string, string] => [each.id, each.reason])
+            : ids.map((id): [string, string] => [id, reasonOf(filed.reason)])),
+          ...(presented.status === 'fulfilled'
+            ? presented.value.failed.map((each): [string, string] => [each.deckId, each.message])
+            : deckIds.map((id): [string, string] => [id, reasonOf(presented.reason)])),
+        ];
+        if (left.length > 0) setRefused((now) => new Map([...now, ...left]));
+        else notify(named([...nodes, ...decks.map(deckNamed)], done, done));
+      });
+    },
+    [notify],
+  );
+
   const restore = useCallback(
     (nodes: readonly CloudNode[], decks: readonly Deck[] = []) => {
       const ids = nodes.map((node) => node.id);
       setGone((now) => without(now, ids));
-      if (decks.length > 0) {
-        // Presentations without a file go back beside them – one word on all of it.
-        void Promise.all([
-          ids.length > 0 ? restoreNodes.mutateAsync(ids) : { nodes: [], skipped: [] },
-          restoreDecks.mutateAsync(decks.map((deck) => deck.id)),
-        ]).then(([files, presentations]) => {
-          const back = [
-            ...files.nodes,
-            ...decks
-              .filter((deck) => presentations.done.some((each) => each.deckId === deck.id))
-              .map(deckNamed),
-          ];
-          const skipped = [
-            ...files.skipped,
-            ...presentations.failed.map((each) => ({ reason: each.message })),
-          ];
-          const [first] = skipped;
-          if (first && back.length === 0) return notify(first.reason, 'danger');
-          notify(
-            withSkipped(named(back, 'wiederhergestellt', 'wiederhergestellt'), skipped),
-            first ? 'danger' : 'neutral',
-          );
-        }, failed);
-        return;
-      }
-      restoreNodes.mutate(ids, {
-        onSuccess: (result) => {
-          const [skipped] = result.skipped;
-          if (skipped && result.nodes.length === 0) return notify(skipped.reason, 'danger');
-          notify(
-            withSkipped(
-              named(result.nodes, 'wiederhergestellt', 'wiederhergestellt'),
-              result.skipped,
-            ),
-            skipped ? 'danger' : 'neutral',
-          );
-        },
-        onError: failed,
-      });
+      settle(nodes, decks, restoreNodes.mutateAsync, restoreDecks.mutateAsync, 'wiederhergestellt');
     },
-    [failed, notify, restoreNodes, restoreDecks],
+    [settle, restoreNodes.mutateAsync, restoreDecks.mutateAsync],
   );
 
   const trashNow = useCallback(
@@ -989,6 +1003,8 @@ export function CloudProvider({
       gone,
       restore,
       purge: (nodes, decks = []) => setDialog({ kind: 'purge', nodes: [...nodes], decks }),
+      refused,
+      forgetRefused,
       emptyTrash: () => setDialog({ kind: 'emptyTrash' }),
       download,
       toComputer,
@@ -1029,6 +1045,8 @@ export function CloudProvider({
       trash,
       gone,
       restore,
+      refused,
+      forgetRefused,
       download,
       toComputer,
       newFolder,
@@ -1128,59 +1146,18 @@ export function CloudProvider({
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
-          pending={purgeNodes.isPending || purgeDecks.isPending}
-          error={purgeNodes.error?.message ?? purgeDecks.error?.message}
-          onConfirm={() =>
-            dialog.decks.length > 0
-              ? // Presentations without a file go with them; a refusal of the files (or of all the
-                // presentations at once) stays in the dialog (`error`) with only what is left, so
-                // trying again doesn't ask for what is gone already; a single presentation's
-                // refusal is said as the files' are.
-                void Promise.allSettled([
-                  dialog.nodes.length > 0
-                    ? purgeNodes.mutateAsync(dialog.nodes.map((node) => node.id))
-                    : Promise.resolve({ skipped: [] }),
-                  purgeDecks.mutateAsync(dialog.decks.map((deck) => deck.id)),
-                ]).then(([files, presentations]) => {
-                  const refused = [
-                    ...(files.status === 'fulfilled' ? files.value.skipped : []),
-                    ...(presentations.status === 'fulfilled'
-                      ? presentations.value.failed.map((each) => ({ reason: each.message }))
-                      : []),
-                  ];
-                  if (files.status === 'rejected' || presentations.status === 'rejected') {
-                    const [first] = refused;
-                    if (first) notify(first.reason, 'danger');
-                    return setDialog({
-                      kind: 'purge',
-                      nodes: files.status === 'rejected' ? dialog.nodes : [],
-                      decks: presentations.status === 'rejected' ? dialog.decks : [],
-                    });
-                  }
-                  const [skipped] = refused;
-                  if (skipped) notify(skipped.reason, 'danger');
-                  else
-                    notify(
-                      named(
-                        [...dialog.nodes, ...dialog.decks.map(deckNamed)],
-                        'endgültig gelöscht',
-                        'endgültig gelöscht',
-                      ),
-                    );
-                  close();
-                })
-              : purgeNodes.mutate(
-                  dialog.nodes.map((node) => node.id),
-                  {
-                    onSuccess: (result) => {
-                      const [skipped] = result.skipped;
-                      if (skipped) notify(skipped.reason, 'danger');
-                      else notify(named(dialog.nodes, 'endgültig gelöscht', 'endgültig gelöscht'));
-                      close();
-                    },
-                  },
-                )
-          }
+          onConfirm={() => {
+            // Gone at once, as every delete here: what the server refuses comes back with its
+            // reason beside its name (`settle`).
+            settle(
+              dialog.nodes,
+              dialog.decks,
+              purgeNodes.mutateAsync,
+              purgeDecks.mutateAsync,
+              'endgültig gelöscht',
+            );
+            close();
+          }}
         />
       )}
       {dialog?.kind === 'emptyTrash' && (
@@ -1192,7 +1169,9 @@ export function CloudProvider({
           confirmIcon="deleteForever"
           pending={emptyTrashNow.isPending}
           error={emptyTrashNow.error?.message}
-          onConfirm={() =>
+          onConfirm={() => {
+            // Acted on all of it: what was refused before is not said any more.
+            forgetRefused();
             emptyTrashNow.mutate(undefined, {
               onSuccess: ({ purged, skipped }) => {
                 const [first] = skipped;
@@ -1206,8 +1185,8 @@ export function CloudProvider({
                   );
                 close();
               },
-            })
-          }
+            });
+          }}
         />
       )}
       {dialog?.kind === 'color' && (
