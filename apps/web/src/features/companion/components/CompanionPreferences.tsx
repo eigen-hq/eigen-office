@@ -10,7 +10,7 @@ const SEGMENTS = [
 ] as const satisfies readonly { value: CompanionMode; label: string }[];
 
 /**
- * „Handy als Begleiter“ in `/einstellungen`: while one works at the computer, the phone beside it
+ * „Begleiter“ in `/einstellungen`: while one works at the computer, the phone beside it
  * shows what goes with the page there – by itself, offered by a sign beside the date in the
  * phone's header, or never. Kept with the account.
  */
@@ -21,7 +21,7 @@ export function CompanionPreferences({ onNotify }: { onNotify: ShowToast }) {
   return (
     <Section
       id="begleiter"
-      title="Handy als Begleiter"
+      title="Begleiter"
       description="Arbeitest du am Computer, zeigt das Handy daneben, was zur Seite dort gehört – bei einer Mail die KI zur Mail, bei einem Termin den Termin, bei einer Präsentation die Kommentare der Folie – und du sprichst dort mit der KI darüber. Der Bildschirm bleibt dabei an. Gilt auf allen deinen Geräten."
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

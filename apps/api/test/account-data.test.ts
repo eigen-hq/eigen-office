@@ -258,7 +258,7 @@ describe('data export (BER-145)', () => {
     expect((await notice(null)).status).toBe(200);
     expect((await meNow())?.meetingNoticeMinutes).toBeNull();
     expect((await notice(15)).status).toBe(200);
-    // „Handy als Begleiter“: „Automatisch“ until changed, only its three ways.
+    // „Begleiter“: „Automatisch“ until changed, only its three ways.
     expect((await meNow())?.companion).toBe('auto');
     const companion = (mode: string) =>
       ctx.request('/api/me', { method: 'PATCH', json: { companion: mode }, cookie: person.cookie });
