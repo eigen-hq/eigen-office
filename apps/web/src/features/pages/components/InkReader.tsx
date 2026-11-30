@@ -1,11 +1,5 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import {
-  $getNodeByKey,
-  $getRoot,
-  HISTORY_MERGE_TAG,
-  type EditorState,
-  type NodeKey,
-} from 'lexical';
+import type { Editor } from '@tiptap/core';
+import type { Transaction } from '@tiptap/pm/state';
 import { useEffect } from 'react';
 import {
   isInkFence,
@@ -15,15 +9,17 @@ import {
   type Ink,
   type InkEntry,
 } from '../lib/ink';
+import { inkOf, inksOf, setInkText } from '../lib/ink-edit';
 import { INK_READ_TAG, inkLines, inkRecognizer, readers } from '../lib/ink-read';
-import { $isRawBlockNode } from '../lib/nodes';
+import type { InkKey } from '../lib/pen';
+import { typedHere } from './PageNodes';
 
 /*
  * What the handwriting says, kept in its drawing (as Apple's Notes reads it): on a device that
- * reads handwriting itself (`lib/ink-read.ts` – the installed app, Chrome's own), a drawing is read
- * once the pen rests and its words go into the drawing's `text` line, which the search and the
- * page's AI read. Not an undo step of its own, nothing to see happen. Nothing is sent away for it;
- * where the device cannot read, nothing is read.
+ * reads handwriting itself (`lib/ink-read.ts` – the installed app, Chrome's own), a drawing drawn
+ * here is read once the pen rests and its words go into the drawing's `text` line, which the search
+ * and the page's AI read. Not an undo step of its own, nothing to see happen. Nothing is sent away
+ * for it; where the device cannot read, nothing is read. The others' drawings are theirs to read.
  */
 
 /** How long the pen rests before its drawing is read. */
@@ -32,14 +28,17 @@ const REST_MS = 1000;
 /** The mark of a drawing's strokes – what its `text` line must carry to be as read. */
 const markOf = (ink: Ink) => (ink.strokes.length > 0 ? strokesMark(ink) : '');
 
-export function InkReader() {
-  const [editor] = useLexicalComposerContext();
+const textOf = (key: InkKey) => {
+  const ink = inkOf(key);
+  return ink ? String(ink.node.attrs.text) : null;
+};
 
+export function InkReader({ editor }: { editor: Editor }) {
   useEffect(() => {
-    const timers = new Map<NodeKey, number>();
-    const seen = new Map<NodeKey, string>();
+    const timers = new Map<InkKey, number>();
+    const seen = new Map<InkKey, string>();
     /** A drawing being read: asked again, it waits for that first. */
-    const busy = new Map<NodeKey, Promise<string | null>>();
+    const busy = new Map<InkKey, Promise<string | null>>();
     let gone = false;
     let unlisten = () => {};
 
@@ -61,7 +60,7 @@ export function InkReader() {
         }
       };
 
-      const later = (key: NodeKey, ms: number) => {
+      const later = (key: InkKey, ms: number) => {
         window.clearTimeout(timers.get(key));
         timers.set(
           key,
@@ -69,11 +68,8 @@ export function InkReader() {
         );
       };
 
-      const readOnce = async (key: NodeKey): Promise<string | null> => {
-        const text = editor.read(() => {
-          const node = $getNodeByKey(key);
-          return $isRawBlockNode(node) ? node.getText() : null;
-        });
+      const readOnce = async (key: InkKey): Promise<string | null> => {
+        const text = textOf(key);
         if (text === null) return null;
         const ink = parseInk(text);
         const mark = markOf(ink);
@@ -81,23 +77,15 @@ export function InkReader() {
         if ((ink.transcript?.mark ?? '') === mark)
           return (ink.transcript?.text ?? '').split(' / ').join('\n');
         const said = mark ? await ask(ink.strokes) : '';
-        if (said === null || gone) return null;
-        editor.update(
-          () => {
-            const node = $getNodeByKey(key);
-            if (!$isRawBlockNode(node)) return;
-            const now = node.getText();
-            // Drawn in meanwhile: read again once it rests.
-            if (markOf(parseInk(now)) !== mark) return;
-            const written = setTranscript(now, mark, said);
-            if (written !== now) node.setText(written);
-          },
-          { tag: [HISTORY_MERGE_TAG, INK_READ_TAG] },
-        );
+        if (said === null || gone || editor.isDestroyed) return null;
+        const tr = editor.state.tr.setMeta('addToHistory', false).setMeta(INK_READ_TAG, true);
+        // Drawn in meanwhile: read again once it rests.
+        setInkText(tr, key, (now) => (markOf(parseInk(now)) === mark ? setTranscript(now, mark, said) : now));
+        if (tr.docChanged) editor.view.dispatch(tr);
         return said;
       };
 
-      const read = async (key: NodeKey): Promise<string | null> => {
+      const read = async (key: InkKey): Promise<string | null> => {
         window.clearTimeout(timers.get(key));
         timers.delete(key);
         const before = busy.get(key);
@@ -114,55 +102,48 @@ export function InkReader() {
       readers.set(editor, reader);
 
       /** What stands now is what was opened (or came in): seen, not read. */
-      const see = (state: EditorState) =>
-        state.read(() => {
-          for (const node of $getRoot().getChildren()) {
-            if ($isRawBlockNode(node)) seen.set(node.getKey(), node.getText());
-          }
-        });
+      const see = () => {
+        for (const { key, node } of inksOf(editor)) seen.set(key, String(node.attrs.text));
+      };
 
       /** Drawings whose words are not (or no longer) as they read – changed where none read them. */
-      const readStale = () =>
-        editor.getEditorState().read(() => {
-          for (const node of $getRoot().getChildren()) {
-            if (!$isRawBlockNode(node) || !isInkFence(node.getText().split('\n'))) continue;
-            const ink = parseInk(node.getText());
-            if ((ink.transcript?.mark ?? '') !== markOf(ink)) later(node.getKey(), REST_MS);
+      const readStale = () => {
+        for (const { key, node } of inksOf(editor)) {
+          const text = String(node.attrs.text);
+          if (!isInkFence(text.split('\n'))) continue;
+          const ink = parseInk(text);
+          if ((ink.transcript?.mark ?? '') !== markOf(ink)) later(key, REST_MS);
+        }
+      };
+
+      // What was drawn where no one could read it is read once the page is first changed here –
+      // opening it writes nothing.
+      let checked = false;
+      const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+        if (!transaction.docChanged) return;
+        if (!typedHere(transaction) || transaction.getMeta(INK_READ_TAG) || !editor.isEditable) {
+          // The others' strokes (or the words just read): seen as they stand.
+          requestAnimationFrame(see);
+          return;
+        }
+        if (!checked) {
+          checked = true;
+          readStale();
+        }
+        // Once the views of drawings just put down are drawn (their keys known).
+        requestAnimationFrame(() => {
+          for (const { key, node } of inksOf(editor)) {
+            const text = String(node.attrs.text);
+            if (seen.get(key) === text) continue;
+            seen.set(key, text);
+            if (isInkFence(text.split('\n')) && parseInk(text).strokes.length > 0) later(key, REST_MS);
           }
         });
-
-      // What was drawn where no one could read it is read once the page is first changed – opening
-      // it writes nothing.
-      let checked = false;
-      const offUpdates = editor.registerUpdateListener(
-        ({ editorState, tags, dirtyElements, dirtyLeaves }) => {
-          if (tags.has('page-load')) {
-            see(editorState);
-            return;
-          }
-          if (tags.has(INK_READ_TAG) || !editor.isEditable()) return;
-          if (!checked && (dirtyElements.size > 0 || dirtyLeaves.size > 0)) {
-            checked = true;
-            readStale();
-          }
-          editorState.read(() => {
-            for (const node of $getRoot().getChildren()) {
-              if (!$isRawBlockNode(node)) continue;
-              const key = node.getKey();
-              const text = node.getText();
-              if (seen.get(key) === text) continue;
-              const first = !seen.has(key);
-              seen.set(key, text);
-              // A block just made (a drawing put down) has nothing to read yet.
-              if (first || !isInkFence(text.split('\n'))) continue;
-              later(key, REST_MS);
-            }
-          });
-        },
-      );
-      see(editor.getEditorState());
+      };
+      editor.on('transaction', onTransaction);
+      see();
       unlisten = () => {
-        offUpdates();
+        editor.off('transaction', onTransaction);
         if (readers.get(editor) === reader) readers.delete(editor);
       };
     });

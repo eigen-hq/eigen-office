@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Icon, type IconName } from '@/ui';
-import type { PageLinkKind } from '../lib/nodes';
+import type { PageLinkKind } from '@slider/shared/page';
 import { usePageHost } from './PageHost';
 
 const ICONS: Record<PageLinkKind, IconName> = {

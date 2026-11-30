@@ -1,4 +1,3 @@
-import type { NodeKey } from 'lexical';
 import type { MouseEvent } from 'react';
 import { LinkCard, LinkChip } from '@/lib/links';
 import { cn } from '@/ui';
@@ -13,8 +12,8 @@ const plain = (event: MouseEvent) =>
  * a page one may change a click picks it – the bar over it switches between link, chip and card
  * (`WebLinkBar`), ⌫ takes it out –, ⌘-click opens it.
  */
-export function WebChipView({ url, nodeKey }: { url: string; nodeKey: NodeKey }) {
-  const { editable, picked, pick } = useBlockPick(nodeKey);
+export function WebChipView({ url }: { url: string }) {
+  const { editable, picked, pick } = useBlockPick();
   return (
     <LinkChip
       url={url}
@@ -33,8 +32,8 @@ export function WebChipView({ url, nodeKey }: { url: string; nodeKey: NodeKey })
  * A web address alone on its line: its card (`LinkCard`), Notion's bookmark – a chip where the
  * page has none (no title, not reached). Picked and opened as the chip is.
  */
-export function WebCardView({ url, nodeKey }: { url: string; nodeKey: NodeKey }) {
-  const { editable, picked, pick } = useBlockPick(nodeKey);
+export function WebCardView({ url }: { url: string }) {
+  const { editable, picked, pick } = useBlockPick();
   return (
     <div
       className={cn('page-web-card', picked && 'page-picked')}

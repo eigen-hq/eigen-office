@@ -1,0 +1,70 @@
+import { pageSchema } from '@slider/shared/page';
+import type { Editor } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import {
+  absolutePositionToRelativePosition,
+  relativePositionToAbsolutePosition,
+  ySyncPluginKey,
+} from '@tiptap/y-tiptap';
+
+/*
+ * Blocks put into the page where one is: the slash menu's, the format bar's, a drawing's.
+ */
+
+/** The page-level block around `pos`: where it starts and ends. */
+export function topBlockAt(doc: PMNode, pos: number) {
+  const $pos = doc.resolve(Math.min(pos, doc.content.size));
+  if ($pos.depth === 0) {
+    const node = $pos.nodeAfter ?? $pos.nodeBefore;
+    if (!node) return null;
+    const from = $pos.nodeAfter ? pos : pos - node.nodeSize;
+    return { from, to: from + node.nodeSize, node };
+  }
+  return { from: $pos.before(1), to: $pos.after(1), node: $pos.node(1) };
+}
+
+const emptyParagraph = (node: PMNode) =>
+  node.type === pageSchema.nodes.paragraph && node.content.size === 0;
+
+/**
+ * `node` at the page's top where the block at `pos` stands: in its place if that is an empty
+ * line, else under it. The caret goes on in the line after (made if there is none) – or the block
+ * is picked (`pick`).
+ */
+export function placeBlock(tr: Transaction, pos: number, node: PMNode, pick = false): Transaction {
+  const block = topBlockAt(tr.doc, pos);
+  let at: number;
+  if (!block) {
+    at = tr.doc.content.size;
+    tr.insert(at, node);
+  } else if (emptyParagraph(block.node)) {
+    at = block.from;
+    tr.replaceWith(block.from, block.to, node);
+  } else {
+    at = block.to;
+    tr.insert(at, node);
+  }
+  const after = at + node.nodeSize;
+  if (pick) return tr.setSelection(NodeSelection.create(tr.doc, at));
+  if (!node.isTextblock) {
+    const next = tr.doc.resolve(after).nodeAfter;
+    if (!next?.isTextblock) tr.insert(after, pageSchema.nodes.paragraph!.create());
+    return tr.setSelection(TextSelection.create(tr.doc, after + 1));
+  }
+  return tr.setSelection(TextSelection.create(tr.doc, at + 1 + node.content.size));
+}
+
+/**
+ * A place in the page kept through what changes meanwhile (others typing while a page or a
+ * diagram is made) – held in the Yjs document, where the others' changes do not move it.
+ */
+export function keepPos(editor: Editor, pos: number): () => number {
+  const sync = ySyncPluginKey.getState(editor.state);
+  if (!sync?.binding) return () => Math.min(pos, editor.state.doc.content.size);
+  const { doc, type, binding } = sync;
+  const kept = absolutePositionToRelativePosition(pos, type, binding.mapping);
+  return () =>
+    relativePositionToAbsolutePosition(doc, type, kept, binding.mapping) ??
+    Math.min(pos, editor.state.doc.content.size);
+}

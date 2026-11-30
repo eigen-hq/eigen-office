@@ -1,0 +1,253 @@
+import { pageSchema, writePage } from '@slider/shared/page';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { EditorState, TextSelection } from '@tiptap/pm/state';
+import { describe, expect, it } from 'vitest';
+import { loneUrl } from '@/lib/links';
+import {
+  addStrokes,
+  INK_HEIGHT,
+  lassoHolds,
+  parseInk,
+  parseStroke,
+  replaceStrokes,
+  setHeight,
+  setTranscript,
+  strokeLines,
+  strokesMark,
+  wipePoints,
+} from './ink';
+import { moveInk } from './ink-keep';
+import { inkLines } from './ink-read';
+import { pencilTap, penState, setPen } from './pen';
+import { recognize } from './shapes';
+import { pasteWebAddress } from './web-links';
+
+const { nodes } = pageSchema;
+
+/** ⌘V of `url` with `from`–`to` selected in `doc`: the page as Markdown after, or null if it made nothing. */
+function pasted(doc: PMNode, from: number, to: number, url: string): string[] | null {
+  const state = EditorState.create({ doc, selection: TextSelection.create(doc, from, to) });
+  const tr = pasteWebAddress(state, url);
+  return tr ? writePage([], tr.doc).map((line) => line.text) : null;
+}
+
+describe('page ink and pen', () => {
+  it('draws, wipes, holds, reads and keeps strokes; pastes web addresses as Markdown reads them', () => {
+    // ⌘V of an address: over words their link, in code nothing of its own, on an empty line a
+    // card only where it reads back as one.
+    const doc = nodes.doc!.create(null, [
+      nodes.paragraph!.create(null, pageSchema.text('Mehr hier lesen')),
+      nodes.paragraph!.create(),
+      nodes.codeBlock!.create(null, pageSchema.text('code')),
+    ]);
+    expect(pasted(doc, 6, 10, 'https://x.example')?.[0]).toBe('Mehr [hier](https://x.example) lesen');
+    expect(pasted(doc, 22, 22, 'https://x.example')).toBeNull();
+    expect(pasted(doc, 18, 18, 'https://x.example/a.')?.slice(0, 3)).toEqual([
+      'Mehr hier lesen',
+      '',
+      '<https://x.example/a.>',
+    ]);
+    expect(loneUrl('https://de.wikipedia.org/wiki/Foo_(Bar)')).toEqual({
+      url: 'https://de.wikipedia.org/wiki/Foo_(Bar)',
+      pointy: false,
+    });
+
+    // A drawing by hand (```ink): a stroke drawn is one line more before its fence; a stroke
+    // wiped is that line gone; a stroke longer than a line holds goes on in a line of its own.
+    const stroke = {
+      tool: 'marker',
+      color: 'yellow',
+      width: 22,
+      points: [
+        [5, 5],
+        [50, 6],
+      ],
+    } as const;
+    const drawnInk = addStrokes('```ink 300\npen text 4 10 10 20 20\n```', [
+      { ...stroke, points: [...stroke.points] },
+    ]).split('\n');
+    expect(drawnInk).toEqual([
+      '```ink 300',
+      'pen text 4 10 10 20 20',
+      'draw marker yellow 22 5 5 0 50 6 0',
+      '```',
+    ]);
+    const ink = parseInk(drawnInk.join('\n'));
+    expect(ink.height).toBe(300);
+    // Ink over the text (```ink 0, before the block it lies on): no room of its own ever
+    // (`setHeight`); a fence without a height has the old room.
+    const overInk = '```ink 0\ndraw pen text 4 10 -40 0 900 30 0\n```';
+    expect(parseInk(overInk).height).toBe(0);
+    expect(parseInk(overInk).strokes[0]?.stroke.points[0]).toEqual([10, -40]);
+    expect(setHeight(overInk, 600)).toBe(overInk);
+    // Moved with its words (⌫ joining lines, `$carry`): no further than the sheet's edge – a
+    // stroke in the margin, not moved sideways, stays out there.
+    const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
+    expect(moveInk(margin, 0, 20, 100)).toBe('```ink 0\ndraw pen text 4 -56 30 0 300 60 0\n```');
+    expect(moveInk(margin, 2000, 0, 100)).toBe('```ink 0\ndraw pen text 4 698 10 0 1054 40 0\n```');
+    expect(moveInk(margin, -100, 0, 100)).toBe(margin);
+    expect(moveInk(margin, 2000, 0, 5)).toBe(margin);
+    expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
+    expect(ink.strokes.map(({ lines }) => lines)).toEqual([[1], [2]]);
+    expect(
+      replaceStrokes(drawnInk.join('\n'), new Map([[0, []]])),
+    ).toBe('```ink 300\ndraw marker yellow 22 5 5 0 50 6 0\n```');
+    // The pen's press is kept per point (1–100), a mouse's stroke without; a stroke longer than a
+    // line holds goes on in `more` lines – one stroke still, wiped whole.
+    expect(parseStroke('draw pen red 5 1 2 50 3 4 0')?.points).toEqual([
+      [1, 2, 0.5],
+      [3, 4],
+    ]);
+    const long = strokeLines({
+      tool: 'pen',
+      color: 'text',
+      width: 4,
+      points: Array.from({ length: 2400 }, (_, at) => [at, at, 0.5] as const),
+    });
+    expect(long).toHaveLength(2);
+    expect(long[1]!.startsWith('more ')).toBe(true);
+    expect(long.every((line) => line.length < 20_000)).toBe(true);
+    const longInk = ['```ink 300', 'pen text 4 10 10 20 20', ...long, '```'].join('\n');
+    const longParsed = parseInk(longInk);
+    expect(longParsed.strokes.map(({ lines }) => lines)).toEqual([[1], [2, 3]]);
+    expect(longParsed.strokes[1]!.stroke.points).toHaveLength(2400);
+    expect(replaceStrokes(longInk, new Map([[1, []]]))).toBe(
+      '```ink 300\npen text 4 10 10 20 20\n```',
+    );
+    expect(parseStroke('pen text 4 1 2 3')).toBeNull();
+    expect(parseStroke('draw pen text 4 1 2 3 4')).toBeNull();
+    // A form drawn true is its corners; what the handwriting says is a line of its own, before
+    // the fence – new strokes go above it, its mark says which strokes it was read from.
+    expect(parseStroke('shape pen blue 4 0 0 100 0')).toEqual({
+      tool: 'pen',
+      color: 'blue',
+      width: 4,
+      points: [
+        [0, 0],
+        [100, 0],
+      ],
+      exact: true,
+    });
+    const said = setTranscript('```ink 300\npen text 4 10 10 20 20\n```', 'abc', 'Milch\n Eier ');
+    expect(said).toBe('```ink 300\npen text 4 10 10 20 20\ntext abc Milch / Eier\n```');
+    expect(parseInk(said).transcript).toEqual({ line: 2, mark: 'abc', text: 'Milch / Eier' });
+    expect(addStrokes(said, [{ ...stroke, points: [...stroke.points] }]).split('\n')[2]).toMatch(
+      /^draw /,
+    );
+    expect(setTranscript(said, 'abc', '')).toBe(
+      '```ink 300\npen text 4 10 10 20 20\ntext abc\n```',
+    );
+    expect(parseInk(setTranscript(said, 'abc', '')).transcript).toEqual({
+      line: 2,
+      mark: 'abc',
+      text: '',
+    });
+    expect(setTranscript(said, '', '')).toBe('```ink 300\npen text 4 10 10 20 20\n```');
+    expect(strokesMark(parseInk(said))).not.toBe(
+      strokesMark(parseInk(addStrokes(said, [{ ...stroke, points: [...stroke.points] }]))),
+    );
+    // The precise eraser cuts a stroke in two; the lasso holds what lies inside its loop.
+    const line = {
+      tool: 'pen',
+      color: 'text',
+      width: 2,
+      points: [0, 10, 20, 30, 40].map((x) => [x, 0] as const),
+    } as const;
+    expect(
+      wipePoints({ ...line, points: [...line.points] }, [20, 0], 3).map(
+        (piece) => piece.points.length,
+      ),
+    ).toEqual([2, 2]);
+    const loop = [
+      [-5, -5],
+      [15, -5],
+      [15, 5],
+      [-5, 5],
+    ] as const;
+    expect(lassoHolds({ ...line, points: [...line.points] }, [...loop])).toBe(false);
+    expect(lassoHolds({ ...line, points: line.points.slice(0, 3) }, [...loop])).toBe(true);
+    // Read on the device, line by line: pen strokes in the order drawn, a line those whose middles
+    // lie within its height; the marker and a form drawn true are no writing.
+    const page = parseInk(
+      [
+        '```ink 300',
+        'draw pen text 4 60 100 0 80 120 0',
+        'draw pen text 4 10 10 0 30 40 0',
+        'draw pen text 4 40 15 0 50 35 0',
+        'draw marker yellow 22 0 20 0 90 20 0',
+        'shape pen text 4 200 10 300 10 300 60',
+        '```',
+      ].join('\n'),
+    );
+    expect(inkLines(page.strokes)).toEqual([
+      [
+        [
+          { x: 10, y: 10 },
+          { x: 30, y: 40 },
+        ],
+        [
+          { x: 40, y: 15 },
+          { x: 50, y: 35 },
+        ],
+      ],
+      [
+        [
+          { x: 60, y: 100 },
+          { x: 80, y: 120 },
+        ],
+      ],
+    ]);
+    // The Pencil's double tap (the installed app): the eraser and back to the tool before; the
+    // tool before; what the iPad may offer besides, nothing.
+    setPen({ tool: 'marker' });
+    pencilTap('eraser');
+    expect(penState().tool).toBe('eraser');
+    pencilTap('eraser');
+    expect(penState().tool).toBe('marker');
+    setPen({ tool: 'lasso' });
+    pencilTap('previous');
+    expect(penState().tool).toBe('marker');
+    pencilTap('showColorPalette');
+    expect(penState().tool).toBe('marker');
+    setPen({ tool: 'pen' });
+    // Held at its end, a stroke drawn nearly straight is a line, nearly round a circle, nearly a
+    // box a box; a scribble stays as drawn.
+    const wobbly = Array.from({ length: 30 }, (_, at) => [at * 10, (at % 2) * 3] as const);
+    const straight = recognize(wobbly)!;
+    expect(straight).toHaveLength(2);
+    expect(straight[1]![1]).toBeCloseTo(0);
+    expect(straight[1]![0]).toBeCloseTo(290, 0);
+    const round = Array.from({ length: 60 }, (_, at) => {
+      const t = (at / 59) * Math.PI * 2;
+      return [200 + Math.cos(t) * (100 + (at % 3)), 200 + Math.sin(t) * (98 + (at % 2))] as const;
+    });
+    const circle = recognize(round)!;
+    expect(circle.length).toBeGreaterThan(30);
+    expect(Math.abs(Math.hypot(circle[5]![0] - 200, circle[5]![1] - 200) - 100)).toBeLessThan(4);
+    const edge = (from: readonly [number, number], to: readonly [number, number]) =>
+      Array.from(
+        { length: 10 },
+        (_, at) =>
+          [
+            from[0] + ((to[0] - from[0]) * at) / 10 + (at % 2),
+            from[1] + ((to[1] - from[1]) * at) / 10,
+          ] as const,
+      );
+    const boxed = recognize([
+      ...edge([0, 0], [200, 2]),
+      ...edge([200, 2], [201, 120]),
+      ...edge([201, 120], [1, 118]),
+      ...edge([1, 118], [0, 4]),
+    ]);
+    expect(boxed).toHaveLength(5);
+    expect(boxed![2]![0]).toBeCloseTo(201, -1);
+    expect(boxed![2]![1]).toBe(120);
+    expect(boxed![0]).toEqual(boxed![4]);
+    const scribble = Array.from(
+      { length: 80 },
+      (_, at) => [at * 4 + Math.sin(at) * 30, Math.cos(at * 1.7) * 40] as const,
+    );
+    expect(recognize(scribble)).toBeNull();
+    expect(setHeight('```ink 300\n```', 540)).toBe('```ink 540\n```');
+  });
+});

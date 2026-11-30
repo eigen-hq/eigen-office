@@ -1,5 +1,4 @@
 import { cloudPaths } from '@slider/shared';
-import type { NodeKey } from 'lexical';
 import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { DiagramPreview } from '@/features/diagrams';
@@ -18,18 +17,10 @@ const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
  * double click or „Öffnen“ opens it in its editor. What cannot be shown (gone, not one's to see)
  * says so where it stands.
  */
-export function DiagramEmbed({
-  id,
-  name,
-  nodeKey,
-}: {
-  id: string;
-  name: string;
-  nodeKey: NodeKey;
-}) {
+export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const host = usePageHost();
   const navigate = useNavigate();
-  const { editable, picked, pick } = useBlockPick(nodeKey);
+  const { editable, picked, pick } = useBlockPick();
   const opened = useDiagram(id);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const href = host.linkTo('file', id, name);

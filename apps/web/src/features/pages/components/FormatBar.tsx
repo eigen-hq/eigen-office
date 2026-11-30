@@ -1,63 +1,60 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { mergeRegister } from '@lexical/utils';
-import { $getSelection, $isRangeSelection, BLUR_COMMAND, COMMAND_PRIORITY_LOW } from 'lexical';
+import type { Editor } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
+import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RichFormatToolbar } from '@/lib/rich-format';
+import { cn, IconButton, Toolbar, ToolbarDivider, type IconName } from '@/ui';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;
 /** How near the window's edge it may come. */
 const EDGE = 8;
 
+type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
+
 /**
- * The format bar over the words selected – Figma's and Notion's floating bar, the
- * one a Sender message has (`RichFormatToolbar`): bold, italic, underlined, struck
- * through, code, lists, a quote, headings, a link.
+ * The format bar over the words selected – Figma's and Notion's floating bar, in the look a Sender
+ * message's has (`RichFormatToolbar`): bold, italic, underlined, struck through, code, lists, a
+ * quote, headings, a link.
  */
-export function FormatBar() {
-  const [editor] = useLexicalComposerContext();
+export function FormatBar({ editor }: { editor: Editor }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   // While a link's address is typed the text loses its selection: the bar stays where it was.
   const linking = useRef(false);
 
   useEffect(() => {
     const place = () => {
-      const selection = window.getSelection();
-      const root = editor.getRootElement();
-      if (!selection || selection.rangeCount === 0 || !root?.contains(selection.anchorNode)) {
-        return null;
-      }
-      const rect = selection.getRangeAt(0).getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) return null;
-      return { left: rect.left + rect.width / 2, top: rect.top - GAP };
+      const { from, to } = editor.state.selection;
+      const start = editor.view.coordsAtPos(from);
+      const end = editor.view.coordsAtPos(to);
+      const left = Math.min(start.left, end.left);
+      const right = Math.max(start.right, end.right);
+      return { left: start.top === end.top ? (left + right) / 2 : left + 120, top: start.top - GAP };
     };
-    const follow = () =>
-      editor.getEditorState().read(() => {
-        const selection = $getSelection();
-        const words =
-          editor.isEditable() &&
-          $isRangeSelection(selection) &&
-          !selection.isCollapsed() &&
-          document.activeElement === editor.getRootElement();
-        if (!words && linking.current) return;
-        setAt(words ? place() : null);
-      });
+    const follow = () => {
+      const { selection } = editor.state;
+      const words =
+        editor.isEditable &&
+        selection instanceof TextSelection &&
+        !selection.empty &&
+        editor.view.hasFocus();
+      if (!words && linking.current) return;
+      setAt(words ? place() : null);
+    };
+    const onBlur = () => {
+      if (!linking.current) setAt(null);
+    };
     const onScroll = () => setAt((was) => (was ? place() : was));
+    editor.on('transaction', follow);
+    editor.on('focus', follow);
+    editor.on('blur', onBlur);
     window.addEventListener('scroll', onScroll, true);
-    return mergeRegister(
-      editor.registerUpdateListener(follow),
-      editor.registerEditableListener(follow),
-      editor.registerCommand(
-        BLUR_COMMAND,
-        () => {
-          if (!linking.current) setAt(null);
-          return false;
-        },
-        COMMAND_PRIORITY_LOW,
-      ),
-      () => window.removeEventListener('scroll', onScroll, true),
-    );
+    return () => {
+      editor.off('transaction', follow);
+      editor.off('focus', follow);
+      editor.off('blur', onBlur);
+      window.removeEventListener('scroll', onScroll, true);
+    };
   }, [editor]);
 
   // Kept on the screen: a page as wide as the window has words picked at its very edge.
@@ -83,13 +80,139 @@ export function FormatBar() {
         maxWidth: `calc(100vw - ${2 * EDGE}px)`,
       }}
     >
-      <RichFormatToolbar
-        chat
+      <PageFormatToolbar
+        editor={editor}
         onLinking={(on) => {
           linking.current = on;
         }}
       />
     </div>,
     document.body,
+  );
+}
+
+function PageFormatToolbar({
+  editor,
+  onLinking,
+}: {
+  editor: Editor;
+  onLinking: (linking: boolean) => void;
+}) {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: now }) => ({
+      bold: now.isActive('bold'),
+      italic: now.isActive('italic'),
+      underline: now.isActive('underline'),
+      strike: now.isActive('strike'),
+      code: now.isActive('code'),
+      link: now.isActive('link'),
+      block: (now.isActive('bulletList') || now.isActive('taskList')
+        ? 'ul'
+        : now.isActive('orderedList')
+          ? 'ol'
+          : now.isActive('heading', { level: 1 })
+            ? 'h1'
+            : now.isActive('heading', { level: 2 })
+              ? 'h2'
+              : now.isActive('blockquote')
+                ? 'quote'
+                : now.isActive('paragraph')
+                  ? 'paragraph'
+                  : 'other') as Block,
+    }),
+  });
+  const [linking, setLinkingState] = useState<string | null>(null);
+  const setLinking = (next: string | null) => {
+    setLinkingState(next);
+    onLinking(next !== null);
+  };
+  const chain = () => editor.chain().focus();
+  const button = (icon: IconName, label: string, on: boolean, run: () => void) => (
+    <IconButton
+      key={label}
+      icon={icon}
+      label={label}
+      size="compact"
+      aria-pressed={on}
+      className={cn(on && 'bg-selected text-fg')}
+      // Keeps the caret in the text.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={run}
+    />
+  );
+  if (linking !== null)
+    return (
+      <form
+        className="flex items-center gap-1 p-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const url = linking.trim();
+          setLinking(null);
+          if (!/^https?:\/\//i.test(url)) return;
+          if (editor.state.selection.empty) {
+            chain()
+              .insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] })
+              .run();
+          } else chain().extendMarkRange('link').setLink({ href: url }).run();
+        }}
+      >
+        <input
+          autoFocus
+          value={linking}
+          placeholder="https://"
+          aria-label="Adresse des Links"
+          className="h-7 w-56 rounded-control bg-surface-1 px-2 text-body text-fg outline-none"
+          onChange={(event) => setLinking(event.target.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setLinking(null);
+              editor.commands.focus();
+            }
+          }}
+        />
+        <IconButton type="submit" icon="check" label="Link setzen" size="compact" />
+      </form>
+    );
+  const list = (kind: 'ul' | 'ol') =>
+    kind === 'ul' ? chain().toggleBulletList().run() : chain().toggleOrderedList().run();
+  const block = (next: 'paragraph' | 'h1' | 'h2') =>
+    next === 'paragraph'
+      ? chain().setParagraph().run()
+      : chain().setHeading({ level: next === 'h1' ? 1 : 2 }).run();
+  return (
+    <Toolbar label="Text formatieren">
+      {button('formatBold', 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
+      {button('formatItalic', 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
+      {button('formatUnderlined', 'Unterstrichen (⌘U)', state.underline, () =>
+        chain().toggleUnderline().run(),
+      )}
+      {button('formatStrikethrough', 'Durchgestrichen', state.strike, () =>
+        chain().toggleStrike().run(),
+      )}
+      {button('code', 'Code (`)', state.code, () => chain().toggleCode().run())}
+      <ToolbarDivider />
+      {button('formatListBulleted', 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
+      {button('formatListNumbered', 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button('formatQuote', 'Zitat (> )', state.block === 'quote', () =>
+        chain().toggleBlockquote().run(),
+      )}
+      <ToolbarDivider />
+      {(
+        [
+          ['paragraph', 'Text', 'textFields'],
+          ['h2', 'Groß (## )', 'formatSize'],
+          ['h1', 'Überschrift (# )', 'title'],
+        ] as const
+      ).map(([tag, label, icon]) =>
+        button(icon as IconName, label, state.block === tag, () => block(tag)),
+      )}
+      <ToolbarDivider />
+      {button('link', state.link ? 'Link entfernen' : 'Link', state.link, () =>
+        state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
+      )}
+    </Toolbar>
   );
 }

@@ -1,42 +1,12 @@
-import { $createCodeNode } from '@lexical/code-core';
-import {
-  INSERT_CHECK_LIST_COMMAND,
-  INSERT_ORDERED_LIST_COMMAND,
-  INSERT_UNORDERED_LIST_COMMAND,
-} from '@lexical/list';
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $createHorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-  useBasicTypeaheadTriggerMatch,
-} from '@lexical/react/LexicalTypeaheadMenuPlugin';
-import { $createHeadingNode, $createQuoteNode } from '@lexical/rich-text';
-import { $setBlocksType } from '@lexical/selection';
-import { $insertNodeToNearestRoot } from '@lexical/utils';
-import {
-  $createParagraphNode,
-  $getNodeByKey,
-  COMMAND_PRIORITY_NORMAL,
-  $getSelection,
-  $isRangeSelection,
-  $isTextNode,
-  type LexicalEditor,
-  type LexicalNode,
-  type TextNode,
-} from 'lexical';
-import { useMemo, useState } from 'react';
+import { pageSchema, type LiveKind } from '@slider/shared/page';
+import type { Editor } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { Icon, MenuItem, type IconName } from '@/ui';
-import {
-  $createCalloutNode,
-  $createDiagramEmbedNode,
-  $createLiveBlockNode,
-  $createPageLinkNode,
-  $createRawBlockNode,
-  type LiveKind,
-} from '../lib/nodes';
+import { keepPos, placeBlock } from '../lib/blocks';
 import { newInk } from '../lib/ink';
 import { usePageHost, type PageHost } from './PageHost';
 
@@ -48,37 +18,34 @@ import { usePageHost, type PageHost } from './PageHost';
  */
 
 interface Ctx {
-  editor: LexicalEditor;
+  editor: Editor;
   host: PageHost;
-  /** The line the menu was opened in (its top-level node). */
-  line: string | null;
+  /** Where the menu was opened (the line it stood in). */
+  at: number;
   /** Goes to a place of the app (a diagram just made, to draw it). */
   open: (href: string) => void;
 }
 
-class SlashOption extends MenuOption {
-  constructor(
-    readonly label: string,
-    readonly glyph: IconName,
-    readonly words: string,
-    readonly run: (ctx: Ctx) => void,
-  ) {
-    super(label);
-  }
+interface SlashOption {
+  label: string;
+  glyph: IconName;
+  words: string;
+  run: (ctx: Ctx) => void;
 }
 
-/** A block made after a wait (a page, a diagram) goes on the menu's line if it is empty, else under it. */
-function $placeLater(node: LexicalNode, line: string | null) {
-  const at = line ? $getNodeByKey(line) : null;
-  if (at && at.getTextContentSize() === 0) at.replace(node);
-  else if (at) at.insertAfter(node);
-  else $insertNodeToNearestRoot(node);
-}
+const { nodes } = pageSchema;
 
-const blockOf = (make: () => LexicalNode) => () => {
-  const selection = $getSelection();
-  if ($isRangeSelection(selection)) $setBlocksType(selection, make as never);
+/** A block put in at the page's top: in place of the empty line, else under it. */
+const block = (make: () => PMNode) => ({ editor, at }: Ctx) => {
+  editor.view.dispatch(placeBlock(editor.state.tr, at, make()));
+  editor.view.focus();
 };
+
+/** A block made after a wait (a page, a diagram), at the menu's line however the page changed. */
+function placeLater(editor: Editor, at: () => number, node: PMNode) {
+  if (editor.isDestroyed) return;
+  editor.view.dispatch(placeBlock(editor.state.tr, at(), node, true));
+}
 
 const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] = [
   { kind: 'unterseiten', label: 'Seiten', icon: 'article', words: 'unterseiten pages liste inhalt' },
@@ -89,52 +56,60 @@ const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] =
 ];
 
 function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
-  const inEditor = (run: () => void) => () => run();
+  const run = (label: string, glyph: IconName, words: string, act: (ctx: Ctx) => void) => ({
+    label,
+    glyph,
+    words,
+    run: act,
+  });
   return [
-    new SlashOption('Text', 'textFields', 'absatz paragraph', inEditor(blockOf($createParagraphNode))),
-    new SlashOption('Überschrift 1', 'title', 'h1 heading titel', inEditor(blockOf(() => $createHeadingNode('h1')))),
-    new SlashOption('Überschrift 2', 'title', 'h2 heading', inEditor(blockOf(() => $createHeadingNode('h2')))),
-    new SlashOption('Überschrift 3', 'title', 'h3 heading', inEditor(blockOf(() => $createHeadingNode('h3')))),
-    new SlashOption('Aufzählung', 'formatListBulleted', 'liste bullet ul', ({ editor }) =>
-      editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined),
+    run('Text', 'textFields', 'absatz paragraph', ({ editor }) => editor.chain().focus().setParagraph().run()),
+    run('Überschrift 1', 'title', 'h1 heading titel', ({ editor }) =>
+      editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
-    new SlashOption('Nummerierung', 'formatListNumbered', 'liste numbered ol', ({ editor }) =>
-      editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined),
+    run('Überschrift 2', 'title', 'h2 heading', ({ editor }) =>
+      editor.chain().focus().setHeading({ level: 2 }).run(),
     ),
-    new SlashOption('Checkliste', 'checklist', 'todo aufgabe check', ({ editor }) =>
-      editor.dispatchCommand(INSERT_CHECK_LIST_COMMAND, undefined),
+    run('Überschrift 3', 'title', 'h3 heading', ({ editor }) =>
+      editor.chain().focus().setHeading({ level: 3 }).run(),
     ),
-    new SlashOption('Zitat', 'formatQuote', 'quote', inEditor(blockOf($createQuoteNode))),
-    new SlashOption('Hinweis', 'info', 'callout note box', inEditor(blockOf(() => $createCalloutNode('NOTE')))),
-    new SlashOption('Code', 'code', 'codeblock', inEditor(blockOf(() => $createCodeNode()))),
-    new SlashOption('Trennlinie', 'lineSolid', 'divider linie hr', () => {
-      $insertNodeToNearestRoot($createHorizontalRuleNode());
-    }),
-    new SlashOption('Zeichnung', 'gesture', 'zeichnen stift pen handschrift skizze ink draw', () => {
-      $insertNodeToNearestRoot($createRawBlockNode(newInk(), 'ink'));
-    }),
-    ...LIVE.map(
-      (live) =>
-        new SlashOption(live.label, live.icon, `${live.words} live`, () => {
-          $insertNodeToNearestRoot($createLiveBlockNode(live.kind));
-        }),
+    run('Aufzählung', 'formatListBulleted', 'liste bullet ul', ({ editor }) =>
+      editor.chain().focus().toggleBulletList().run(),
+    ),
+    run('Nummerierung', 'formatListNumbered', 'liste numbered ol', ({ editor }) =>
+      editor.chain().focus().toggleOrderedList().run(),
+    ),
+    run('Checkliste', 'checklist', 'todo aufgabe check', ({ editor }) =>
+      editor.chain().focus().toggleTaskList().run(),
+    ),
+    run('Zitat', 'formatQuote', 'quote', ({ editor }) => editor.chain().focus().toggleBlockquote().run()),
+    run('Hinweis', 'info', 'callout note box', ({ editor }) =>
+      editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
+    ),
+    run('Code', 'code', 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
+    run('Trennlinie', 'lineSolid', 'divider linie hr', block(() => nodes.horizontalRule!.create())),
+    run(
+      'Zeichnung',
+      'gesture',
+      'zeichnen stift pen handschrift skizze ink draw',
+      block(() => nodes.rawBlock!.create({ text: newInk(), raw: 'ink' })),
+    ),
+    ...LIVE.map((live) =>
+      run(live.label, live.icon, `${live.words} live`, block(() => nodes.liveBlock!.create({ live: live.kind }))),
     ),
     ...(withDiagrams
       ? [
-          new SlashOption(
+          run(
             'Diagramm',
             'accountTree',
             'flussdiagramm flowchart ablauf schaubild abhängigkeiten zeichnung',
-            ({ editor, host, line, open }) => {
+            ({ editor, host, at, open }) => {
+              const place = keepPos(editor, at);
               void host.createDiagram?.('Neues Diagramm').then((file) => {
                 if (!file) return;
-                editor.update(
-                  () => {
-                    $placeLater($createDiagramEmbedNode(file.id, file.name), line);
-                  },
-                  // Drawn at once, as a new diagram from Cloud: the page keeps it (it saves as it closes).
-                  { onUpdate: () => open(host.linkTo('file', file.id, file.name)) },
-                );
+                placeLater(editor, place, nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
+                // Drawn at once, as a new diagram from Cloud: the page keeps it (sent before it closes).
+                open(host.linkTo('file', file.id, file.name));
               });
             },
           ),
@@ -142,19 +117,20 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
       : []),
     ...(withPages
       ? [
-          new SlashOption('Seite', 'article', 'page unterseite neu', ({ editor, host, line, open }) => {
+          run('Seite', 'article', 'page unterseite neu', ({ editor, host, at, open }) => {
+            const place = keepPos(editor, at);
             void host.createPage?.('Neue Seite').then((page) => {
               if (!page) return;
-              editor.update(
-                () => {
-                  $placeLater(
-                    $createParagraphNode().append($createPageLinkNode('file', page.id, page.name)),
-                    line,
-                  );
-                },
-                // Opened to be named and written, as Notion's; this page keeps the link (it saves as it closes).
-                { onUpdate: () => open(page.href) },
+              placeLater(
+                editor,
+                place,
+                nodes.paragraph!.create(
+                  null,
+                  nodes.pageLink!.create({ kind: 'file', target: page.id, name: page.name }),
+                ),
               );
+              // Opened to be named and written, as Notion's; this page keeps the link.
+              open(page.href);
             });
           }),
         ]
@@ -162,37 +138,33 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
   ];
 }
 
-/**
- * Takes the typed „/…“ out of the line. It ends where the caret was – the end of `end`, the node the
- * menu split off – and starts at the last „/“ before. The menu's own match may be a keystroke behind
- * (it is set in a transition; Enter typed fast comes first), so it is looked for, not trusted.
- */
-function $removeQuery(end: TextNode) {
-  const chain: TextNode[] = [];
-  for (let node: LexicalNode | null = end; $isTextNode(node); node = node.getPreviousSibling()) {
-    chain.push(node);
-    const text = node.getTextContent();
-    const slash = text.lastIndexOf('/');
-    if (slash < 0) continue;
-    for (const each of chain.slice(0, -1)) each.remove();
-    if (slash === 0) node.remove();
-    else node.spliceText(slash, text.length - slash, '', true);
-    return;
-  }
+/** „/…“ typed before the caret: where the „/“ stands and what follows it. */
+function slashBefore(editor: Editor): { from: number; query: string } | null {
+  const { selection } = editor.state;
+  if (!(selection instanceof TextSelection) || !selection.empty) return null;
+  const $at = selection.$from;
+  if (!$at.parent.isTextblock || $at.parent.type.spec.code) return null;
+  const before = $at.parent.textBetween(0, $at.parentOffset, undefined, '￼');
+  const match = /(?:^|\s)\/([^\n/￼]{0,24})$/.exec(before);
+  if (!match) return null;
+  return { from: $at.pos - match[1]!.length - 1, query: match[1]! };
 }
 
-export function SlashMenu() {
-  const [editor] = useLexicalComposerContext();
+const KEYS = new PluginKey('page-slash');
+
+export function SlashMenu({ editor }: { editor: Editor }) {
   const host = usePageHost();
-  const [query, setQuery] = useState<string | null>(null);
-  const trigger = useBasicTypeaheadTriggerMatch('/', { minLength: 0, maxLength: 24, allowWhitespace: true });
   const navigate = useNavigate();
+  const [found, setFound] = useState<{ from: number; query: string } | null>(null);
+  const [index, setIndex] = useState(0);
+  // Esc closed it: not again for this „/“ (typing on after it opens nothing).
+  const dismissed = useRef<number | null>(null);
   const all = useMemo(
     () => options(host.createPage !== undefined, host.createDiagram !== undefined),
     [host.createPage, host.createDiagram],
   );
   const shown = useMemo(() => {
-    const q = (query ?? '').trim().toLowerCase();
+    const q = (found?.query ?? '').trim().toLowerCase();
     if (!q) return all;
     // The block named so first („/Seite“ makes a page, not the list „Seiten“), then those it begins.
     const rank = (option: SlashOption) => {
@@ -202,53 +174,107 @@ export function SlashMenu() {
     return all
       .filter((option) => `${option.label} ${option.words}`.toLowerCase().includes(q))
       .sort((one, other) => rank(one) - rank(other));
-  }, [all, query]);
+  }, [all, found?.query]);
+  const open = found !== null && shown.length > 0;
 
-  return (
-    <LexicalTypeaheadMenuPlugin<SlashOption>
-      onQueryChange={setQuery}
-      // Above the page's Esc (LOW, lets go of the caret): an open menu takes Esc, Enter and the arrows first.
-      commandPriority={COMMAND_PRIORITY_NORMAL}
-      options={shown}
-      triggerFn={trigger}
-      onSelectOption={(option, textNode, close) => {
-        editor.update(() => {
-          const line = textNode?.getTopLevelElement()?.getKey() ?? null;
-          if (textNode) $removeQuery(textNode);
-          option.run({ editor, host, line, open: (href) => void navigate(href) });
-          close();
-        });
-      }}
-      menuRenderFn={(anchor, { selectedIndex, selectOptionAndCleanUp, setHighlightedIndex }) =>
-        anchor.current && shown.length > 0
-          ? createPortal(
-              <div
-                data-popover-panel=""
-                className="glass-elevated page-slash-menu rounded-panel p-1"
-                role="listbox"
-                aria-label="Blöcke"
-              >
-                {shown.map((option, index) => (
-                  <MenuItem
-                    key={option.key}
-                    ref={(element: HTMLElement | null) => option.setRefElement(element)}
-                    role="option"
-                    aria-selected={selectedIndex === index}
-                    selected={selectedIndex === index}
-                    size="sm"
-                    icon={<Icon name={option.glyph} size={18} />}
-                    onMouseEnter={() => setHighlightedIndex(index)}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectOptionAndCleanUp(option)}
-                  >
-                    {option.label}
-                  </MenuItem>
-                ))}
-              </div>,
-              anchor.current,
-            )
-          : null
-      }
-    />
+  useEffect(() => {
+    const follow = () => {
+      const next = editor.isEditable && editor.view.hasFocus() ? slashBefore(editor) : null;
+      if (next && dismissed.current === next.from) return setFound(null);
+      if (!next) dismissed.current = null;
+      setFound((was) => (was?.from === next?.from && was?.query === next?.query ? was : next));
+    };
+    editor.on('transaction', follow);
+    editor.on('blur', follow);
+    return () => {
+      editor.off('transaction', follow);
+      editor.off('blur', follow);
+    };
+  }, [editor]);
+  useEffect(() => setIndex(0), [found?.query]);
+
+  // What is picked: the „/…“ goes, the block comes.
+  const choose = (option: SlashOption) => {
+    const now = slashBefore(editor) ?? found;
+    if (!now) return;
+    setFound(null);
+    const { state } = editor;
+    editor.view.dispatch(state.tr.delete(now.from, state.selection.from));
+    option.run({ editor, host, at: now.from, open: (href) => void navigate(href) });
+  };
+
+  // The menu's keys before the page's (Enter would break the line, Esc put the tool down).
+  const live = useRef({ open, shown, index, choose, found });
+  live.current = { open, shown, index, choose, found };
+  useEffect(() => {
+    const plugin = new Plugin({
+      key: KEYS,
+      props: {
+        handleKeyDown(_view, event) {
+          const { open: on, shown: list, index: at, choose: pick, found: where } = live.current;
+          if (!on) return false;
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            setIndex((at + step + list.length) % list.length);
+            return true;
+          }
+          if (event.key === 'Enter' || event.key === 'Tab') {
+            const option = list[at];
+            if (option) pick(option);
+            return true;
+          }
+          if (event.key === 'Escape') {
+            dismissed.current = where?.from ?? null;
+            setFound(null);
+            return true;
+          }
+          return false;
+        },
+      },
+    });
+    editor.registerPlugin(plugin, (mine, plugins) => [mine, ...plugins]);
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(KEYS);
+    };
+  }, [editor]);
+
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!found) return setAt(null);
+    const box = editor.view.coordsAtPos(found.from);
+    setAt({ left: box.left, top: box.bottom });
+  }, [editor, found]);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [index]);
+
+  if (!open || !at) return null;
+  return createPortal(
+    <div
+      ref={list}
+      data-popover-panel=""
+      className="glass-elevated page-slash-menu fixed z-(--z-raised) rounded-panel p-1"
+      style={{ left: at.left, top: at.top }}
+      role="listbox"
+      aria-label="Blöcke"
+    >
+      {shown.map((option, position) => (
+        <MenuItem
+          key={option.label}
+          role="option"
+          aria-selected={index === position}
+          selected={index === position}
+          size="sm"
+          icon={<Icon name={option.glyph} size={18} />}
+          onMouseEnter={() => setIndex(position)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(option)}
+        >
+          {option.label}
+        </MenuItem>
+      ))}
+    </div>,
+    document.body,
   );
 }

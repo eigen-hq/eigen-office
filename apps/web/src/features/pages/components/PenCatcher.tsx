@@ -1,11 +1,5 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import {
-  $getNearestNodeFromDOMNode,
-  $getNodeByKey,
-  $getRoot,
-  type LexicalEditor,
-  type NodeKey,
-} from 'lexical';
+import { pageSchema } from '@slider/shared/page';
+import type { Editor } from '@tiptap/core';
 import { useEffect, useEffectEvent } from 'react';
 import { isTextTarget } from '@/lib/dom';
 import {
@@ -22,17 +16,20 @@ import {
   type InkStroke,
 } from '../lib/ink';
 import {
-  $isOverInk,
-  $rewriteInk,
+  blockPosOf,
   columnOf,
   deleteHeld,
-  INK_EDIT_TAG,
+  INK_EDIT,
+  inkKeyAt,
+  inkKeyOf,
+  inkOf,
+  isOverInkNode,
   originOf,
   OVER_INK,
+  rewriteInk,
   setInkPreview,
+  watchEditable,
 } from '../lib/ink-edit';
-import { registerInkKeeper } from '../lib/ink-keep';
-import { $createRawBlockNode } from '../lib/nodes';
 import {
   inkToolOf,
   NOTHING_HELD,
@@ -40,6 +37,7 @@ import {
   setPen,
   subscribePen,
   toolFor,
+  type InkKey,
   type PenTool,
 } from '../lib/pen';
 import { recognize } from '../lib/shapes';
@@ -85,31 +83,24 @@ function scrollerOf(element: HTMLElement): HTMLElement {
 /** The block a stroke at y lies on: the first whose bottom is below y, else the last. */
 function blockAt(root: HTMLElement, y: number): HTMLElement | null {
   const blocks = (Array.from(root.children) as HTMLElement[]).filter(
-    (block) => !block.classList.contains(OVER_INK),
+    // Not the ink over the text, nor what the editor draws between blocks (the gap's caret).
+    (block) => !block.classList.contains(OVER_INK) && !block.matches('.ProseMirror-gapcursor, .ProseMirror-widget'),
   );
   return blocks.find((block) => block.getBoundingClientRect().bottom > y) ?? blocks.at(-1) ?? null;
 }
 
-function keyAt(editor: LexicalEditor, element: HTMLElement): NodeKey | null {
-  return editor.read(() => {
-    const node = $getNearestNodeFromDOMNode(element);
-    return (node?.getTopLevelElement() ?? node)?.getKey() ?? null;
+/** The ink over the text there is, each with its y 0 on the screen now. */
+function fencesOf(root: HTMLElement): { key: InkKey; ink: Ink; origin: number }[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(`:scope > .${OVER_INK}`)).flatMap((element) => {
+    const key = inkKeyOf(element);
+    const node = key ? inkOf(key)?.node : null;
+    return key && node ? [{ key, ink: parseInk(String(node.attrs.text)), origin: originOf(element) }] : [];
   });
 }
 
-/** The ink over the text there is, each with its y 0 on the screen now. */
-function fencesOf(editor: LexicalEditor): { key: NodeKey; ink: Ink; origin: number }[] {
-  const nodes = editor.read(() =>
-    $getRoot()
-      .getChildren()
-      .filter($isOverInk)
-      .map((node) => ({ key: node.getKey(), ink: parseInk(node.getText()) })),
-  );
-  return nodes.flatMap((each) => {
-    const element = editor.getElementByKey(each.key);
-    return element ? [{ ...each, origin: originOf(element) }] : [];
-  });
-}
+/** Ink over the text, new: its fence (```ink 0) with these strokes. */
+const overInk = (strokes: InkStroke[]) =>
+  pageSchema.nodes.rawBlock!.create({ text: addStrokes(newInk(0), strokes), raw: 'ink' });
 
 /** The page's layer for what is being drawn: the live stroke, the lasso's loop, what it holds. */
 function layerIn(sheet: HTMLElement) {
@@ -134,7 +125,7 @@ function layerIn(sheet: HTMLElement) {
 type Gesture =
   | {
       kind: 'draw';
-      anchor: NodeKey;
+      anchor: HTMLElement;
       stroke: InkStroke;
       still: InkPoint;
       timer: number;
@@ -143,15 +134,14 @@ type Gesture =
     }
   | {
       kind: 'wipe';
-      fences: { key: NodeKey; ink: Ink; origin: number; boxes: (Box | null)[] }[];
+      fences: { key: InkKey; ink: Ink; origin: number; boxes: (Box | null)[] }[];
       last: Client;
-      changes: Map<NodeKey, Map<number, InkStroke[]>>;
+      changes: Map<InkKey, Map<number, InkStroke[]>>;
     }
   | { kind: 'lasso'; loop: Client[] }
   | { kind: 'move'; from: Client; by: [number, number]; box: DOMRect };
 
-export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
-  const [editor] = useLexicalComposerContext();
+export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => void }) {
   const edit = useEffectEvent(() => onEdit?.());
   const canEdit = onEdit !== undefined;
 
@@ -161,9 +151,9 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
     const bridge = window.sliderInk;
     if (!bridge?.pencilDraws) return;
     const inField = () => document.activeElement?.matches('input, textarea, select') ?? false;
-    const tell = () => bridge.pencilDraws?.((editor.isEditable() || canEdit) && !inField());
+    const tell = () => bridge.pencilDraws?.((editor.isEditable || canEdit) && !inField());
     tell();
-    const off = editor.registerEditableListener(tell);
+    const off = watchEditable(editor, tell);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const later = () => {
       clearTimeout(timer);
@@ -180,15 +170,12 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
     };
   }, [editor, canEdit]);
 
-  // Typing keeps ink on its words (`lib/ink-keep.ts`).
-  useEffect(() => registerInkKeeper(editor), [editor]);
-
   // ⌫ deletes what the lasso holds, Esc lets it go – the caret may still be in the text.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const { held, tool } = penState();
-      if (held.size === 0 || !editor.isEditable()) return;
-      const inText = isTextTarget(event.target) && event.target !== editor.getRootElement();
+      if (held.size === 0 || !editor.isEditable) return;
+      const inText = isTextTarget(event.target) && event.target !== editor.view.dom;
       if (inText || (tool !== 'lasso' && isTextTarget(event.target))) return;
       if (event.key === 'Backspace' || event.key === 'Delete') {
         event.preventDefault();
@@ -204,11 +191,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
   }, [editor]);
 
   useEffect(() => {
-    let off = () => {};
-    const unroot = editor.registerRootListener((root) => {
-      off();
-      off = root ? watch(root) : () => {};
-    });
+    const off = watch(editor.view.dom as HTMLElement);
 
     function watch(root: HTMLElement) {
       const sheet = (root.closest('.page-sheet') as HTMLElement | null) ?? root;
@@ -224,13 +207,13 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
 
       const showTool = () => {
         const { tool } = penState();
-        if (editor.isEditable() && tool !== 'select') sheet.dataset.inkTool = tool;
+        if (editor.isEditable && tool !== 'select') sheet.dataset.inkTool = tool;
         else delete sheet.dataset.inkTool;
       };
       const showBox = () => {
         const { tool, held } = penState();
         const paths =
-          tool === 'lasso' && held.size > 0 && editor.isEditable()
+          tool === 'lasso' && held.size > 0 && editor.isEditable
             ? Array.from(root.querySelectorAll('.page-ink-anchor .page-ink-held'))
             : [];
         if (paths.length === 0) {
@@ -263,17 +246,14 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         showBoxSoon();
       });
       // Not editable (any more, „Ansehen“): the lasso lets go – nothing held where nothing is saved.
-      const offEditable = editor.registerEditableListener((editable) => {
+      const offEditable = watchEditable(editor, (editable) => {
         if (!editable) setPen({ held: NOTHING_HELD });
         showTool();
         showBoxSoon();
       });
-      // Read anew from the file (someone else's step): every block has a new key, what was held by
-      // the old ones is let go – else ⌫ would delete nothing and still be taken from the text.
-      const offUpdate = editor.registerUpdateListener(({ tags }) => {
-        if (tags.has('page-load') && penState().held.size > 0) setPen({ held: NOTHING_HELD });
-        showBoxSoon();
-      });
+      // The others' changes move the ink held too: its frame follows.
+      editor.on('update', showBoxSoon);
+      const offUpdate = () => editor.off('update', showBoxSoon);
 
       /** What the lasso holds on the screen, room to grab it round it. */
       const heldBox = (): DOMRect | null => {
@@ -290,7 +270,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       let penDown = false;
       const onTouch = (event: TouchEvent) => {
         if (!(penDown || isStylus(event)) || (event.target as Element).closest(OWN)) return;
-        if (!editor.isEditable() && !canEdit) return;
+        if (!editor.isEditable && !canEdit) return;
         held = true;
         event.preventDefault();
       };
@@ -299,7 +279,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         if (event.pointerType === 'touch' || (event.button !== 0 && event.button !== 5)) return;
         const target = event.target as Element;
         const isPen = event.pointerType === 'pen';
-        const editable = editor.isEditable();
+        const editable = editor.isEditable;
         if (!editable && !(isPen && canEdit)) return;
         const use: PenTool | null =
           (event.buttons & 32) !== 0 ? 'eraser' : toolFor(event.pointerType);
@@ -312,19 +292,15 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         if (!editable && !draws) return;
         // From „Ansehen“ on such a drawing: the stroke goes on in it once „Schreiben“ stands
         // (`InkBlock`).
-        const old = editable ? null : target.closest<HTMLElement>('.page-ink');
-        const oldKey = old ? keyAt(editor, old) : null;
+        const old = editable ? null : target.closest<HTMLElement>('[data-ink-key]');
+        const oldKey = inkKeyOf(old);
         const anchorElement = blockAt(root, event.clientY);
-        const anchorKey = anchorElement ? keyAt(editor, anchorElement) : null;
-        if (draws && !anchorKey) return;
+        if (draws && !anchorElement) return;
         event.preventDefault();
         if (isPen) penDown = true;
         const id = event.pointerId;
         const down = { x: event.clientX, y: event.clientY };
-        const topOf = () => {
-          const element = anchorKey ? editor.getElementByKey(anchorKey) : null;
-          return element ? element.getBoundingClientRect().top : 0;
-        };
+        const topOf = () => (anchorElement?.isConnected ? anchorElement.getBoundingClientRect().top : 0);
         const top0 = topOf();
         const column = columnOf(root);
         const unit = column.unit;
@@ -382,16 +358,18 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           cancelAnimationFrame(now.frame);
           const { stroke } = now;
           paint(layer.live, stroke, true);
-          editor.update(
-            () => {
-              const anchor = $getNodeByKey(now.anchor);
-              if (!anchor?.isAttached()) return;
-              const before = anchor.getPreviousSibling();
-              if ($isOverInk(before)) before.setText(addStrokes(before.getText(), [stroke]));
-              else anchor.insertBefore($createRawBlockNode(addStrokes(newInk(0), [stroke]), 'ink'));
-            },
-            { tag: INK_EDIT_TAG },
-          );
+          const at = blockPosOf(editor, now.anchor);
+          if (at !== null) {
+            const tr = editor.state.tr.setMeta(INK_EDIT, true);
+            const before = tr.doc.resolve(at).nodeBefore;
+            if (isOverInkNode(before))
+              tr.setNodeMarkup(at - before.nodeSize, undefined, {
+                ...before.attrs,
+                text: addStrokes(String(before.attrs.text), [stroke]),
+              });
+            else tr.insert(at, overInk([stroke]));
+            editor.view.dispatch(tr);
+          }
           // Shown by its own drawing once the page has it.
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
@@ -408,8 +386,8 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           let changed = false;
           // Each drawing's changes copied once it changes here: the ink that did not change keeps
           // its own (`InkOver` draws anew only what changed).
-          const copied = new Set<NodeKey>();
-          const changesOf = (key: NodeKey) => {
+          const copied = new Set<InkKey>();
+          const changesOf = (key: InkKey) => {
             if (!copied.has(key)) {
               copied.add(key);
               now.changes.set(key, new Map(now.changes.get(key) ?? []));
@@ -445,19 +423,15 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         const commitWipe = (now: Extract<Gesture, { kind: 'wipe' }>) => {
           setInkPreview(null);
           if (now.changes.size === 0) return;
-          editor.update(
-            () => {
-              for (const fence of now.fences) {
-                const changes = now.changes.get(fence.key);
-                if (!changes) continue;
-                const byKey = new Map<string, InkStroke[]>();
-                for (const [index, pieces] of changes)
-                  byKey.set(fence.ink.strokes[index]!.key, pieces);
-                $rewriteInk(fence.key, byKey);
-              }
-            },
-            { tag: INK_EDIT_TAG },
-          );
+          const tr = editor.state.tr.setMeta(INK_EDIT, true);
+          for (const fence of now.fences) {
+            const changes = now.changes.get(fence.key);
+            if (!changes) continue;
+            const byKey = new Map<string, InkStroke[]>();
+            for (const [index, pieces] of changes) byKey.set(fence.ink.strokes[index]!.key, pieces);
+            rewriteInk(tr, fence.key, byKey);
+          }
+          if (tr.docChanged) editor.view.dispatch(tr);
         };
 
         // ── Lasso ─────────────────────────────────────────────────────
@@ -471,8 +445,8 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
         };
         const commitLasso = (loop: readonly Client[]) => {
           layer.loop.setAttribute('d', '');
-          const next = new Map<NodeKey, Set<string>>();
-          for (const fence of fencesOf(editor)) {
+          const next = new Map<InkKey, Set<string>>();
+          for (const fence of fencesOf(root)) {
             const around = loop.map(([x, y]): InkPoint => [
               (x - column.left) * unit,
               (y - fence.origin) * unit,
@@ -491,44 +465,54 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           // Less than a unit (a page drawn large): the file's whole units would not change.
           if (Math.abs(dx * unit) < 1 && Math.abs(dy * unit) < 1) return;
           const target = blockAt(root, now.box.top + dy);
-          const targetKey = target ? keyAt(editor, target) : null;
-          if (!target || !targetKey) return;
+          const at = target ? blockPosOf(editor, target) : null;
+          if (!target || at === null) return;
           const targetTop = target.getBoundingClientRect().top;
-          const fences = new Map(fencesOf(editor).map((fence) => [fence.key, fence]));
+          const fences = new Map(fencesOf(root).map((fence) => [fence.key, fence]));
           const { held: holding } = penState();
-          let kept: ReadonlyMap<NodeKey, ReadonlySet<string>> = NOTHING_HELD;
-          editor.update(
-            () => {
-              const anchor = $getNodeByKey(targetKey);
-              if (!anchor) return;
-              const before = anchor.getPreviousSibling();
-              const into = $isOverInk(before) ? before : $createRawBlockNode(newInk(0), 'ink');
-              const moved: InkStroke[] = [];
-              const gone = new Map<NodeKey, Set<string>>();
-              for (const [key, keys] of holding) {
-                const fence = fences.get(key);
-                if (!fence) continue;
-                const shift = (fence.origin - targetTop) * unit;
-                for (const entry of fence.ink.strokes) {
-                  if (!keys.has(entry.key)) continue;
-                  const stroke = moveStroke(entry.stroke, dx * unit, dy * unit + shift);
-                  // Written where it was, as it was: it stays (taken out by its text, it and its
-                  // copy would both go).
-                  if (key === into.getKey() && strokeKey(stroke) === entry.key) continue;
-                  moved.push(stroke);
-                  gone.set(key, (gone.get(key) ?? new Set()).add(entry.key));
-                }
-              }
-              if (moved.length === 0) return;
-              if (into !== before) anchor.insertBefore(into);
-              into.setText(addStrokes(into.getText(), moved));
-              for (const [key, keys] of gone)
-                $rewriteInk(key, new Map([...keys].map((each) => [each, []])));
-              kept = new Map([[into.getKey(), new Set(moved.map(strokeKey))]]);
-            },
-            { tag: INK_EDIT_TAG, discrete: true },
-          );
-          setPen({ held: kept });
+          const tr = editor.state.tr.setMeta(INK_EDIT, true);
+          const before = tr.doc.resolve(at).nodeBefore;
+          const into = isOverInkNode(before) ? before : null;
+          const intoKey = into ? inkKeyOf(target.previousElementSibling) : null;
+          const moved: InkStroke[] = [];
+          const gone = new Map<InkKey, Set<string>>();
+          for (const [key, keys] of holding) {
+            const fence = fences.get(key);
+            if (!fence) continue;
+            const shift = (fence.origin - targetTop) * unit;
+            for (const entry of fence.ink.strokes) {
+              if (!keys.has(entry.key)) continue;
+              const stroke = moveStroke(entry.stroke, dx * unit, dy * unit + shift);
+              // Written where it was, as it was: it stays (taken out by its text, it and its copy
+              // would both go).
+              if (key === intoKey && strokeKey(stroke) === entry.key) continue;
+              moved.push(stroke);
+              gone.set(key, (gone.get(key) ?? new Set()).add(entry.key));
+            }
+          }
+          if (moved.length === 0) return;
+          // The strokes on the block under them first, then taken from where they were: a drawing
+          // left empty goes – never the one they came to.
+          const intoAt = into ? at - into.nodeSize : at;
+          if (into)
+            tr.setNodeMarkup(intoAt, undefined, {
+              ...into.attrs,
+              text: addStrokes(String(into.attrs.text), moved),
+            });
+          else tr.insert(at, overInk(moved));
+          const steps = tr.steps.length;
+          for (const [key, keys] of gone) rewriteInk(tr, key, new Map([...keys].map((each) => [each, []])));
+          const fenceAt = tr.mapping.slice(steps).map(intoAt);
+          editor.view.dispatch(tr);
+          const keys = new Set(moved.map(strokeKey));
+          setPen({ held: NOTHING_HELD });
+          // Held still, where they lie now – once the drawing they came to is drawn.
+          const hold = (tries: number) => {
+            const key = intoKey && inkOf(intoKey) ? intoKey : inkKeyAt(editor, fenceAt);
+            if (key) setPen({ held: new Map([[key, keys]]) });
+            else if (tries > 0) requestAnimationFrame(() => hold(tries - 1));
+          };
+          hold(3);
         };
 
         // ── The gesture ───────────────────────────────────────────────
@@ -556,7 +540,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
             const { color, size } = penState()[tool];
             const now: Extract<Gesture, { kind: 'draw' }> = {
               kind: 'draw',
-              anchor: anchorKey!,
+              anchor: anchorElement!,
               stroke: { tool, color, width: size, points: [] },
               still: unitsOf(points[0]!),
               timer: 0,
@@ -573,7 +557,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
           if (use === 'eraser') {
             const now: Extract<Gesture, { kind: 'wipe' }> = {
               kind: 'wipe',
-              fences: fencesOf(editor).map((fence) => ({
+              fences: fencesOf(root).map((fence) => ({
                 ...fence,
                 boxes: fence.ink.strokes.map(({ stroke }) => boundsOf([stroke])),
               })),
@@ -626,13 +610,13 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
 
         const begin = () => {
           begun = true;
-          if (editor.isEditable()) {
+          if (editor.isEditable) {
             go();
             return;
           }
           // From „Ansehen“: „Schreiben“ first – what is drawn in „Ansehen“ would not be kept. The
           // page, drawn anew, scrolled back so the words drawn on stay under the pen.
-          const unlisten = editor.registerEditableListener((editable) => {
+          const unlisten = watchEditable(editor, (editable) => {
             if (!editable) return;
             unlisten();
             requestAnimationFrame(() => {
@@ -752,13 +736,10 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
             link.click();
             return;
           }
-          if (!editor.isEditable()) return;
-          const range = document.caretRangeFromPoint?.(up.clientX, up.clientY);
-          if (!range) return;
-          root.focus({ preventScroll: true });
-          const selection = window.getSelection();
-          selection?.removeAllRanges();
-          selection?.addRange(range);
+          if (!editor.isEditable) return;
+          const pos = editor.view.posAtCoords({ left: up.clientX, top: up.clientY });
+          if (!pos) return;
+          editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(pos.pos).run();
         };
 
         window.addEventListener('pointermove', onMove);
@@ -782,10 +763,7 @@ export function PenCatcher({ onEdit }: { onEdit?: () => void }) {
       };
     }
 
-    return () => {
-      unroot();
-      off();
-    };
+    return off;
   }, [editor, canEdit]);
 
   return null;

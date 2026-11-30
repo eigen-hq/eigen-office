@@ -1,7 +1,6 @@
-import { $getNodeByKey, type NodeKey } from 'lexical';
 import { useState } from 'react';
 import { AutosizeTextarea, cn } from '@/ui';
-import { $isRawBlockNode, type RawKind } from '../lib/nodes';
+import type { RawKind } from '@slider/shared/page';
 import { useBlockPick } from './useBlockPick';
 
 /** A table's rows as cells: the line under the head left out, `\|` a bar in a cell. */
@@ -23,8 +22,8 @@ export function tableRows(text: string): string[][] {
  * What the page keeps as it is written: a table drawn as one, anything else (HTML, a reference)
  * as its text. On a page one may change a double click opens its Markdown to type into, in its place.
  */
-export function RawBlock({ text, raw, nodeKey }: { text: string; raw: RawKind; nodeKey: NodeKey }) {
-  const { editable, picked, pick, editor } = useBlockPick(nodeKey);
+export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
+  const { editable, picked, pick, setAttrs, remove } = useBlockPick();
   const [typing, setTyping] = useState<string | null>(null);
 
   const done = () => {
@@ -32,12 +31,8 @@ export function RawBlock({ text, raw, nodeKey }: { text: string; raw: RawKind; n
     const next = typing;
     setTyping(null);
     if (next === text) return;
-    editor.update(() => {
-      const node = $getNodeByKey(nodeKey);
-      if (!$isRawBlockNode(node)) return;
-      if (next.trim() === '') node.remove();
-      else node.setText(next);
-    });
+    if (next.trim() === '') remove();
+    else setAttrs({ text: next });
   };
 
   if (editable && typing !== null) {

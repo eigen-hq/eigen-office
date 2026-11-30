@@ -1,6 +1,6 @@
 import type { Diagram } from '@slider/shared';
 import { createContext, useContext, type ReactNode } from 'react';
-import type { LiveKind, PageLinkKind } from '../lib/nodes';
+import type { LiveKind, PageLinkKind } from '@slider/shared/page';
 
 /**
  * What a page needs from where it is shown (Cloud): where a named file, folder, area or

@@ -1,4 +1,4 @@
-import type { LexicalEditor } from 'lexical';
+import type { Editor } from '@tiptap/core';
 import { useEffect, useState } from 'react';
 import { boundsOf, type InkEntry } from './ink';
 
@@ -9,7 +9,7 @@ import { boundsOf, type InkEntry } from './ink';
  * stays a drawing, unread.
  */
 
-/** The update that writes what was read: sent like typing, for who may only read too (`PageEditor`). */
+/** Set on the change that writes what was read: no step back of its own (`InkReader`). */
 export const INK_READ_TAG = 'ink-read';
 
 export interface HandwritingPoint {
@@ -149,10 +149,10 @@ export interface InkReading {
 }
 
 /** Each page's reader, for strokes to be read at once („Als Text kopieren“). */
-export const readers = new WeakMap<LexicalEditor, InkReading>();
+export const readers = new WeakMap<Editor, InkReading>();
 
 /** What some strokes say (a lasso's), read at once – not kept. */
 export const readStrokesNow = (
-  editor: LexicalEditor,
+  editor: Editor,
   strokes: readonly InkEntry[],
 ): Promise<string | null> => readers.get(editor)?.strokes(strokes) ?? Promise.resolve(null);

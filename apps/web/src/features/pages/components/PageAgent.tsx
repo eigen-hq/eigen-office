@@ -1,5 +1,5 @@
 import type { WriterOpened } from '@slider/shared';
-import type { LexicalEditor } from 'lexical';
+import type { Editor } from '@tiptap/core';
 import { use, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { VoiceBarView, VoiceContext } from '@/features/viewer';
@@ -8,8 +8,8 @@ import { ringColor } from '@/lib/accent';
 import { useMe } from '@/lib/api';
 import { IconButton } from '@/ui';
 import { PAGE_AGENT_STATE, type PageAgentArrival } from '../lib/agent';
-import { $anchorOf, lineAt, linesInView, showLine } from '../lib/look';
-import type { PageSync } from '../lib/sync';
+import type { PageLines } from '../lib/lines';
+import { anchorOf, lineAt, linesInView, showLine } from '../lib/look';
 import { AgentBar } from './AgentBar';
 import { usePageHost } from './PageHost';
 
@@ -19,9 +19,15 @@ import { usePageHost } from './PageHost';
  * and the microphone in the bar turns it into the voice bar until what was said is sent.
  */
 
+/** The page as the agent sees it: its file's lines, and what is typed sent at once. */
+export interface PageLook {
+  lines: PageLines;
+  flush(): void;
+}
+
 export interface PageAgentProps {
-  editor: LexicalEditor;
-  sync: RefObject<PageSync | null>;
+  editor: Editor;
+  sync: RefObject<PageLook | null>;
   document: WriterOpened['document'];
   frame: RefObject<HTMLElement | null>;
   /** Over the bar: the page's drawing tools. */
@@ -48,10 +54,10 @@ export function PageAgent({ editor, sync, document: file, frame, tools }: PageAg
       sample: (pointer) => {
         const page = sync.current;
         if (!page) return { paragraphs: [], pointer: null, selection: null };
-        const anchor = editor.read(() => $anchorOf(page.codec));
+        const anchor = anchorOf(editor, page.lines);
         return {
-          paragraphs: linesInView(editor, page.codec).slice(0, 120),
-          pointer: pointer ? lineAt(editor, page.codec, pointer.x, pointer.y) : null,
+          paragraphs: linesInView(editor, page.lines).slice(0, 120),
+          pointer: pointer ? lineAt(editor, page.lines, pointer.x, pointer.y) : null,
           selection: anchor && {
             paragraphId: anchor.paragraphId,
             start: anchor.start,
@@ -62,7 +68,7 @@ export function PageAgent({ editor, sync, document: file, frame, tools }: PageAg
       },
       show: (lineId) => {
         const page = sync.current;
-        if (page) showLine(editor, page.codec, lineId);
+        if (page) showLine(editor, page.lines, lineId);
       },
     }),
     [editor, sync],
@@ -126,9 +132,9 @@ function Bar({
       flush={() => sync.current?.flush()}
       anchor={() => {
         const page = sync.current;
-        return page ? editor.read(() => $anchorOf(page.codec)) : null;
+        return page ? anchorOf(editor, page.lines) : null;
       }}
-      onLeave={() => editor.focus()}
+      onLeave={() => editor.commands.focus()}
       voice={
         speaking?.available && ai && me
           ? {

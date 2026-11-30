@@ -1,4 +1,3 @@
-import { $getNodeByKey, type NodeKey } from 'lexical';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { cn } from '@/ui';
 import {
@@ -19,7 +18,7 @@ import {
   type InkShape,
   type InkStroke,
 } from '../lib/ink';
-import { $isRawBlockNode } from '../lib/nodes';
+import { setInkText } from '../lib/ink-edit';
 import {
   claimPenStart,
   holdPen,
@@ -43,7 +42,7 @@ import {
   STEP,
   wipeStroke,
 } from '../lib/ink-paint';
-import { useBlockPick } from './useBlockPick';
+import { useBlockPick, useInkKey } from './useBlockPick';
 
 /*
  * A drawing on a page (```ink, `lib/ink.ts`) – as a drawing in Apple's Notes. Read only, its
@@ -101,8 +100,9 @@ export function StrokePath({
   );
 }
 
-export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
-  const { editable, picked, pick, editor } = useBlockPick(nodeKey);
+export function InkBlock({ text }: { text: string }) {
+  const { editable, picked, pick, editor } = useBlockPick();
+  const inkKey = useInkKey();
   const pen = usePen();
   const ink = useMemo(() => parseInk(text), [text]);
   const [tall, setTall] = useState<number | null>(null);
@@ -132,9 +132,9 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
   const inkTool = inkToolOf(tool);
   const { color, size } = pen[inkTool];
   // What the lasso holds here (another tool: nothing – `setPen` lets go).
-  const selection = (editable && pen.held.get(nodeKey)) || NONE;
+  const selection = (editable && pen.held.get(inkKey)) || NONE;
   const setSelection = (keys: ReadonlySet<string>) =>
-    setPen({ held: keys.size > 0 ? new Map([[nodeKey, keys]]) : NOTHING_HELD });
+    setPen({ held: keys.size > 0 ? new Map([[inkKey, keys]]) : NOTHING_HELD });
 
   /** The pointer in the drawing's units, with how hard a pen pressed. */
   const pointOf = (event: {
@@ -153,10 +153,9 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   /** Writes the block anew – one step back in the page's history. */
   const write = (change: (text: string) => string) => {
-    editor.update(() => {
-      const node = $getNodeByKey(nodeKey);
-      if ($isRawBlockNode(node)) node.setText(change(node.getText()));
-    });
+    const tr = editor.state.tr;
+    setInkText(tr, inkKey, change);
+    if (tr.docChanged) editor.view.dispatch(tr);
   };
 
   /** The block grown for ink reaching `lowest`: room below for the next line. */
@@ -285,8 +284,8 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
 
   // A stroke the Pencil began on this drawing elsewhere (`PenCatcher`) goes on here.
   useEffect(() => {
-    if (!editable || pen.start?.key !== nodeKey) return;
-    const start: PenStart | null = claimPenStart(nodeKey);
+    if (!editable || pen.start?.key !== inkKey) return;
+    const start: PenStart | null = claimPenStart(inkKey);
     const points = (start?.points ?? []).flatMap(([clientX, clientY, pressure]) => {
       const point = pointOf({ clientX, clientY, pressure, pointerType: 'pen' });
       return point ? [point] : [];
@@ -620,6 +619,7 @@ export function InkBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) 
     <div
       className={cn('page-ink page-ink-editing', picked && 'page-picked')}
       contentEditable={false}
+      data-own-events=""
       // „Schreiben“: a click picks the drawing whole – ⌫ deletes it, as a picture.
       onClick={(event) => {
         if (penState().tool === 'select') pick(event);

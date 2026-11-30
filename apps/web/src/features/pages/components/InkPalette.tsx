@@ -1,20 +1,9 @@
 import type { AccentColor } from '@slider/shared';
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
-import { mergeRegister } from '@lexical/utils';
-import {
-  $createParagraphNode,
-  $createTextNode,
-  $getNodeByKey,
-  CAN_REDO_COMMAND,
-  CAN_UNDO_COMMAND,
-  COMMAND_PRIORITY_LOW,
-  ElementNode,
-  REDO_COMMAND,
-  UNDO_COMMAND,
-  type LexicalNode,
-} from 'lexical';
-import { useEffect, useState } from 'react';
+import { pageSchema } from '@slider/shared/page';
+import type { Editor } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
+import { useEditorState } from '@tiptap/react';
+import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import {
   cn,
@@ -26,9 +15,8 @@ import {
   type IconName,
 } from '@/ui';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
-import { $rewriteInk, deleteHeld, heldStrokes, INK_EDIT_TAG } from '../lib/ink-edit';
+import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
 import { readStrokesNow, useInkRecognizer } from '../lib/ink-read';
-import { $isRawBlockNode } from '../lib/nodes';
 import {
   inkToolOf,
   NOTHING_HELD,
@@ -68,37 +56,20 @@ const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
 
 /** The key a stroke will have once written (`InkEntry.key`): its lines as the file has them. */
 
-export function InkPalette() {
-  const [editor] = useLexicalComposerContext();
+export function InkPalette({ editor }: { editor: Editor }) {
   const pen = usePen();
-  const editable = useLexicalEditable();
   const host = usePageHost();
   const readable = useInkRecognizer();
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
   const [reading, setReading] = useState(false);
-  useEffect(
-    () =>
-      mergeRegister(
-        editor.registerCommand(
-          CAN_UNDO_COMMAND,
-          (can) => {
-            setCanUndo(can);
-            return false;
-          },
-          COMMAND_PRIORITY_LOW,
-        ),
-        editor.registerCommand(
-          CAN_REDO_COMMAND,
-          (can) => {
-            setCanRedo(can);
-            return false;
-          },
-          COMMAND_PRIORITY_LOW,
-        ),
-      ),
-    [editor],
-  );
+  // One's own changes only: the others' stay (the page's Yjs history, `Collaboration`).
+  const { editable, canUndo, canRedo } = useEditorState({
+    editor,
+    selector: ({ editor: now }) => ({
+      editable: now.isEditable,
+      canUndo: now.can().undo(),
+      canRedo: now.can().redo(),
+    }),
+  });
 
   const { tool } = pen;
   const inkTool = inkToolOf(tool);
@@ -106,24 +77,21 @@ export function InkPalette() {
   const holding = pen.held.size > 0;
 
   const recolor = (next: InkColor) => {
-    const held = heldStrokes(editor);
+    const held = heldStrokes();
     const kept = new Map<string, Set<string>>();
-    editor.update(
-      () => {
-        for (const { key, entries } of held) {
-          const changes = new Map<string, InkStroke[]>();
-          const keys = new Set<string>();
-          for (const entry of entries) {
-            const stroke = { ...entry.stroke, color: next };
-            changes.set(entry.key, [stroke]);
-            keys.add(strokeKey(stroke));
-          }
-          $rewriteInk(key, changes);
-          kept.set(key, keys);
-        }
-      },
-      { tag: INK_EDIT_TAG },
-    );
+    const tr = editor.state.tr.setMeta(INK_EDIT, true);
+    for (const { key, entries } of held) {
+      const changes = new Map<string, InkStroke[]>();
+      const keys = new Set<string>();
+      for (const entry of entries) {
+        const stroke = { ...entry.stroke, color: next };
+        changes.set(entry.key, [stroke]);
+        keys.add(strokeKey(stroke));
+      }
+      rewriteInk(tr, key, changes);
+      kept.set(key, keys);
+    }
+    if (tr.docChanged) editor.view.dispatch(tr);
     setPen({ held: kept });
   };
 
@@ -147,7 +115,7 @@ export function InkPalette() {
 
   const words = async (): Promise<string | null> => {
     setReading(true);
-    const strokes = heldStrokes(editor).flatMap(({ entries }) => entries);
+    const strokes = heldStrokes().flatMap(({ entries }) => entries);
     const said = await readStrokesNow(editor, strokes).finally(() => setReading(false));
     if (said === null) host.notify('Die Handschrift ließ sich nicht lesen.', 'danger');
     else if (!said.trim()) host.notify('In der Auswahl steht kein Text.');
@@ -173,31 +141,31 @@ export function InkPalette() {
   };
   /** The words as lines of text where the drawing is, the strokes read gone. */
   const toText = async () => {
-    const held = heldStrokes(editor);
+    const held = heldStrokes();
     const said = await words();
-    if (said === null || held.length === 0) return;
-    editor.update(
-      () => {
-        const first = $getNodeByKey(held[0]!.key);
-        if (!$isRawBlockNode(first)) return;
-        // Ink over the text: the words go under the block it lies on; a drawing's own room: under it.
-        let at: LexicalNode = first;
-        if (parseInk(first.getText()).height === 0) {
-          let next = first.getNextSibling();
-          while ($isRawBlockNode(next) && next.__raw === 'ink') next = next.getNextSibling();
-          if (next) at = next;
-        }
-        for (const line of said.split('\n').filter((each) => each.trim())) {
-          const paragraph = $createParagraphNode().append($createTextNode(line.trim()));
-          at.insertAfter(paragraph);
-          at = paragraph;
-        }
-        if (at instanceof ElementNode) at.selectEnd();
-        for (const { key, entries } of held)
-          $rewriteInk(key, new Map(entries.map((entry) => [entry.key, []])));
-      },
-      { tag: INK_EDIT_TAG },
-    );
+    const first = held[0] ? inkOf(held[0].key) : null;
+    if (said === null || !first || editor.isDestroyed) return;
+    const { doc } = editor.state;
+    // Ink over the text: the words go under the block it lies on; a drawing's own room: under it.
+    let after = first.pos + first.node.nodeSize;
+    if (parseInk(String(first.node.attrs.text)).height === 0) {
+      let next = doc.nodeAt(after);
+      while (next?.type.name === 'rawBlock' && next.attrs.raw === 'ink') {
+        after += next.nodeSize;
+        next = doc.nodeAt(after);
+      }
+      if (next) after += next.nodeSize;
+    }
+    const lines = said
+      .split('\n')
+      .filter((each) => each.trim())
+      .map((line) => pageSchema.nodes.paragraph!.create(null, pageSchema.text(line.trim())));
+    const tr = editor.state.tr.setMeta(INK_EDIT, true).insert(after, lines);
+    const end = after + lines.reduce((size, line) => size + line.nodeSize, 0) - 1;
+    for (const { key, entries } of held) rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));
+    tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.slice(1).map(end))));
+    editor.view.dispatch(tr);
+    editor.view.focus();
     setPen({ held: NOTHING_HELD });
   };
 
@@ -229,14 +197,14 @@ export function InkPalette() {
         label="Rückgängig"
         size="sm"
         disabled={!canUndo || !editable}
-        onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
+        onClick={() => editor.commands.undo()}
       />
       <IconButton
         icon="redo"
         label="Wiederholen"
         size="sm"
         disabled={!canRedo || !editable}
-        onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
+        onClick={() => editor.commands.redo()}
       />
       {colorShown && (
         <>

@@ -1,11 +1,10 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import type { NodeKey } from 'lexical';
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/ui';
 import { boundsOf, inkShape, keptShape, parseInk, type InkStroke } from '../lib/ink';
 import { columnOf, originOf, useInkPreviewOf } from '../lib/ink-edit';
 import { penState, subscribePen } from '../lib/pen';
 import { StrokePath } from './InkBlock';
+import { useInkKey, usePageNode } from './useBlockPick';
 
 /*
  * Ink over the page's text (```ink 0) – as OneNote's: drawn where it was written, on the words,
@@ -17,12 +16,13 @@ import { StrokePath } from './InkBlock';
 /** Room round the strokes (units) for their width: the picture is cut to what is drawn. */
 const PAD = 40;
 
-export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
-  const [editor] = useLexicalComposerContext();
+export function InkOver({ text }: { text: string }) {
+  const { editor } = usePageNode();
+  const inkKey = useInkKey();
   // Only what concerns this ink: a stroke elsewhere, the lasso moving other ink draw nothing here.
-  const heldNow = () => penState().held.get(nodeKey);
+  const heldNow = () => penState().held.get(inkKey);
   const held = useSyncExternalStore(subscribePen, heldNow, heldNow);
-  const wiped = useInkPreviewOf((now) => now.wiped.get(nodeKey));
+  const wiped = useInkPreviewOf((now) => now.wiped.get(inkKey));
   const moved = useInkPreviewOf((now) => (held ? now.moved : null));
   const ink = useMemo(() => parseInk(text), [text]);
   const anchor = useRef<HTMLDivElement>(null);
@@ -31,8 +31,9 @@ export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
 
   useLayoutEffect(() => {
     const element = anchor.current;
-    const root = editor.getRootElement();
-    const fence = element?.parentElement;
+    const root = editor.view.dom as HTMLElement;
+    // The node view's element, a child of the page's root (the wrapper's parent).
+    const fence = element?.closest('.page-ink-over');
     if (!element || !root || !fence) return;
     const measure = () => {
       const { scale } = columnOf(root);
@@ -43,7 +44,8 @@ export function InkOver({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
       );
     };
     measure();
-    const off = editor.registerUpdateListener(measure);
+    editor.on('update', measure);
+    const off = () => editor.off('update', measure);
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     return () => {

@@ -1,12 +1,10 @@
-import { $isCodeNode, CodeNode } from '@lexical/code-core';
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $createNodeSelection, $getNodeByKey, $setSelection, type NodeKey } from 'lexical';
+import { pageSchema } from '@slider/shared/page';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn, Icon } from '@/ui';
 import { diagramFromMermaid } from '../lib/diagram/convert';
 import { layoutDiagram, type Placed } from '../lib/diagram/layout';
 import { isFlowchart, parseDiagram, type Diagram } from '../lib/diagram/parse';
-import { $createDiagramEmbedNode, $createRawBlockNode, $isRawBlockNode } from '../lib/nodes';
 import { DiagramView, MIN_SCALE } from './DiagramView';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
@@ -47,8 +45,8 @@ function useFontsReady(): number {
   return tick;
 }
 
-export function DiagramBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey }) {
-  const { editable, picked, pick, editor } = useBlockPick(nodeKey);
+export function DiagramBlock({ text }: { text: string }) {
+  const { editable, picked, pick, replace } = useBlockPick();
   const host = usePageHost();
   const fonts = useFontsReady();
   const body = bodyOf(text);
@@ -78,16 +76,8 @@ export function DiagramBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey
     const file = await host.createDiagram(name, diagramFromMermaid(drawn.diagram));
     setTurning(false);
     if (!file) return;
-    editor.update(() => {
-      const node = $getNodeByKey(nodeKey);
-      if (!$isRawBlockNode(node)) return;
-      // It stays picked as what it now is (the old block's pick would point at nothing).
-      const embed = $createDiagramEmbedNode(file.id, file.name);
-      node.replace(embed);
-      const selection = $createNodeSelection();
-      selection.add(embed.getKey());
-      $setSelection(selection);
-    });
+    // It stays picked as what it now is.
+    replace(pageSchema.nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
   };
 
   return (
@@ -123,21 +113,37 @@ export function DiagramBlock({ text, nodeKey }: { text: string; nodeKey: NodeKey
 
 /**
  * A flowchart pasted into a ```mermaid code block is drawn at once – as the file shows it when
- * opened again. One still being typed stays code until it draws something.
+ * opened again. One still being typed stays code until it draws something. Only for what is typed
+ * here (never the others' updates, nor the page as it opens: each browser would turn it at once).
  */
-export function DiagramPlugin() {
-  const [editor] = useLexicalComposerContext();
-  useEffect(
-    () =>
-      editor.registerNodeTransform(CodeNode, (node) => {
-        if (!$isCodeNode(node) || node.getLanguage()?.toLowerCase() !== 'mermaid') return;
-        const code = node.getTextContent();
-        if (!isFlowchart(code)) return;
+export const diagramTurn = (typed: (tr: import('@tiptap/pm/state').Transaction) => boolean) =>
+  new Plugin({
+    key: new PluginKey('page-diagram-turn'),
+    appendTransaction(trs, _old, state) {
+      if (!trs.some((tr) => tr.docChanged && typed(tr))) return null;
+      const turns: { from: number; to: number; code: string }[] = [];
+      state.doc.descendants((node, pos) => {
+        if (node.type.name !== 'codeBlock') return node.isBlock && node.type.name !== 'paragraph';
+        if (String(node.attrs.language ?? '').toLowerCase() !== 'mermaid') return false;
+        const code = node.textContent;
+        if (!isFlowchart(code)) return false;
         const parsed = parseDiagram(code);
-        if ('error' in parsed || parsed.diagram.edges.length === 0) return;
-        node.replace($createRawBlockNode(`\`\`\`mermaid\n${code}\n\`\`\``, 'diagram'));
-      }),
-    [editor],
-  );
-  return null;
-}
+        if ('error' in parsed || parsed.diagram.edges.length === 0) return false;
+        turns.push({ from: pos, to: pos + node.nodeSize, code });
+        return false;
+      });
+      if (turns.length === 0) return null;
+      const tr = state.tr;
+      for (const turn of turns.reverse()) {
+        tr.replaceWith(
+          turn.from,
+          turn.to,
+          pageSchema.nodes.rawBlock!.create({
+            text: `\`\`\`mermaid\n${turn.code}\n\`\`\``,
+            raw: 'diagram',
+          }),
+        );
+      }
+      return tr;
+    },
+  });

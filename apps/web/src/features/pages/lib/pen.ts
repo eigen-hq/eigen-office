@@ -1,4 +1,3 @@
-import type { NodeKey } from 'lexical';
 import { useSyncExternalStore } from 'react';
 import type { InkColor, InkPoint, InkTool } from './ink';
 
@@ -11,6 +10,9 @@ import type { InkColor, InkPoint, InkTool } from './ink';
  * „Schreiben“ first, `PenCatcher`); every other tool is a drawing tool on a typable page.
  */
 
+/** A drawing on the page, as its view knows it (`registerInk`). */
+export type InkKey = string;
+
 export type PenTool = 'view' | 'select' | InkTool | 'eraser' | 'lasso';
 export type EraserMode = 'stroke' | 'point';
 /** The tools in the palette's order – Tab steps through them (`tabStep`). */
@@ -22,7 +24,7 @@ export interface PenState {
   pen: { color: InkColor; size: number };
   marker: { color: InkColor; size: number };
   /** What the lasso holds: each drawing's strokes (their keys, `InkEntry.key`). */
-  held: ReadonlyMap<NodeKey, ReadonlySet<string>>;
+  held: ReadonlyMap<InkKey, ReadonlySet<string>>;
   /** The Pencil's stroke under way; one begun on a drawing with room of its own is for it to take. */
   start: PenStart | null;
 }
@@ -33,7 +35,7 @@ export interface PenState {
  * points so far on the screen (client px), and whether the pen is already up.
  */
 export interface PenStart {
-  key: NodeKey | null;
+  key: InkKey | null;
   pointerId: number;
   points: InkPoint[];
   done: boolean;
@@ -45,7 +47,7 @@ export const SIZES: Record<InkTool, readonly [number, number, number]> = {
   marker: [14, 24, 36],
 };
 
-export const NOTHING_HELD: ReadonlyMap<NodeKey, ReadonlySet<string>> = new Map();
+export const NOTHING_HELD: ReadonlyMap<InkKey, ReadonlySet<string>> = new Map();
 
 let state: PenState = {
   tool: 'view',
@@ -120,7 +122,7 @@ export function toolFor(pointerType: string, tool: PenTool = state.tool): PenToo
 }
 
 /** The stroke begun outside, taken by the drawing it was meant for (once). */
-export function claimPenStart(key: NodeKey): PenStart | null {
+export function claimPenStart(key: InkKey): PenStart | null {
   const start = state.start;
   if (!start || start.key !== key) return null;
   setPen({ start: null });

@@ -97,6 +97,19 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), vadAssets(), spellAssets()],
   resolve: {
     alias: { '@': new URL('./src', import.meta.url).pathname },
+    // Pages live (Tiptap on Yjs): one copy each, or plugin keys and Yjs types stop matching.
+    dedupe: [
+      'yjs',
+      'y-protocols',
+      'lib0',
+      '@tiptap/pm',
+      '@tiptap/core',
+      '@tiptap/y-tiptap',
+      'prosemirror-model',
+      'prosemirror-state',
+      'prosemirror-view',
+      'prosemirror-transform',
+    ],
   },
   server: {
     port: 5173,

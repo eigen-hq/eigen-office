@@ -1,65 +1,67 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
-import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
-import { mergeRegister } from '@lexical/utils';
-import {
-  $getNodeByKey,
-  $getSelection,
-  $isNodeSelection,
-  $setSelection,
-  COMMAND_PRIORITY_LOW,
-  KEY_BACKSPACE_COMMAND,
-  KEY_DELETE_COMMAND,
-  type NodeKey,
-} from 'lexical';
-import { useEffect } from 'react';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection } from '@tiptap/pm/state';
+import type { NodeViewProps } from '@tiptap/react';
+import { createContext, useContext } from 'react';
+
+/** The page typable now („Schreiben“ or a drawing tool) – what its blocks may offer goes by it. */
+export const PageEditingContext = createContext(false);
+export const usePageEditing = () => useContext(PageEditingContext);
+
+/** The drawing's key a block's view holds (`registerInk`); null for anything else. */
+export const InkKeyContext = createContext<string | null>(null);
+
+export function useInkKey(): string {
+  const key = useContext(InkKeyContext);
+  if (!key) throw new Error('useInkKey outside a drawing');
+  return key;
+}
+
+/** The node a block's view draws (its Tiptap node view's props). */
+export const PageNodeContext = createContext<NodeViewProps | null>(null);
+
+export function usePageNode(): NodeViewProps {
+  const props = useContext(PageNodeContext);
+  if (!props) throw new Error('usePageNode outside a page node view');
+  return props;
+}
 
 /**
  * A block that is not text (a live block, a table, what is kept as written): on a page one may
  * change a click picks it whole, ⌫ or Entf deletes it – as a picture in a text. Read only, nothing.
  */
-export function useBlockPick(nodeKey: NodeKey) {
-  const [editor] = useLexicalComposerContext();
-  const editable = useLexicalEditable();
-  const [picked, setPicked, clearPicked] = useLexicalNodeSelection(nodeKey);
+export function useBlockPick() {
+  const props = usePageNode();
+  const editable = usePageEditing();
+  const { editor, getPos, selected } = props;
 
-  useEffect(() => {
-    if (!editable) return;
-    const remove = (event: KeyboardEvent | null) => {
-      const selection = $getSelection();
-      if (!picked || !$isNodeSelection(selection)) return false;
-      event?.preventDefault();
-      $getNodeByKey(nodeKey)?.remove();
-      return true;
-    };
-    return mergeRegister(
-      editor.registerCommand(KEY_BACKSPACE_COMMAND, remove, COMMAND_PRIORITY_LOW),
-      editor.registerCommand(KEY_DELETE_COMMAND, remove, COMMAND_PRIORITY_LOW),
-    );
-  }, [editor, editable, picked, nodeKey]);
-
-  // Picked, a press elsewhere lets go of it first: else Lexical keeps the pick and wipes the caret
-  // the press puts into the text (one had to click twice to type).
-  useEffect(() => {
-    const root = editor.getRootElement();
-    if (!editable || !picked || !root) return;
-    const press = (event: PointerEvent) => {
-      if (event.shiftKey || editor.getElementByKey(nodeKey)?.contains(event.target as Node)) return;
-      editor.update(
-        () => {
-          if ($isNodeSelection($getSelection())) $setSelection(null);
-        },
-        { discrete: true },
-      );
-    };
-    root.addEventListener('pointerdown', press, true);
-    return () => root.removeEventListener('pointerdown', press, true);
-  }, [editor, editable, picked, nodeKey]);
-
-  const pick = (event: { shiftKey: boolean }) => {
-    if (!editable) return;
-    if (!event.shiftKey) clearPicked();
-    setPicked(true);
+  const at = () => {
+    const pos = getPos();
+    return typeof pos === 'number' ? pos : null;
   };
-  return { editable, picked: editable && picked, pick, editor };
+  const pick = (_event?: { shiftKey: boolean }) => {
+    const pos = at();
+    if (!editable || pos === null) return;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+    editor.view.focus();
+  };
+  /** Its attributes changed (the text kept as written, typed in its own field). */
+  const setAttrs = (attrs: Record<string, unknown>) => props.updateAttributes(attrs);
+  /** Something else in its place, picked as it. */
+  const replace = (node: PMNode) => {
+    const pos = at();
+    if (pos === null) return;
+    const tr = editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, node);
+    tr.setSelection(NodeSelection.create(tr.doc, pos));
+    editor.view.dispatch(tr);
+  };
+  return {
+    editable,
+    picked: editable && selected,
+    pick,
+    editor,
+    node: props.node,
+    setAttrs,
+    replace,
+    remove: () => props.deleteNode(),
+  };
 }

@@ -1,27 +1,9 @@
-import { $isListNode } from '@lexical/list';
-import { mergeRegister } from '@lexical/utils';
-import {
-  $addUpdateTag,
-  $createParagraphNode,
-  $getNodeByKey,
-  $getRoot,
-  $getSelection,
-  $isElementNode,
-  $isRangeSelection,
-  $onUpdate,
-  COLLABORATION_TAG,
-  COMMAND_PRIORITY_LOW,
-  CUT_TAG,
-  DELETE_CHARACTER_COMMAND,
-  HISTORIC_TAG,
-  HISTORY_MERGE_TAG,
-  INSERT_PARAGRAPH_COMMAND,
-  type ElementNode,
-  type LexicalEditor,
-  type LexicalNode,
-  type NodeKey,
-  type RangeSelection,
-} from 'lexical';
+import { pageSchema } from '@slider/shared/page';
+import { Extension, type Editor } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { canJoin } from '@tiptap/pm/transform';
+import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import {
   boundsOf,
   INK_WIDTH,
@@ -31,9 +13,7 @@ import {
   parseInk,
   replaceStrokes,
 } from './ink';
-import { $isOverInk, columnOf, INK_EDIT_TAG } from './ink-edit';
-import { $createRawBlockNode, RawBlockNode } from './nodes';
-import { NOTHING_HELD, setPen } from './pen';
+import { columnOf, INK_EDIT, isOverInkNode } from './ink-edit';
 
 /*
  * Typing never takes ink over the text (```ink 0) away from its words, and never deletes it:
@@ -45,8 +25,7 @@ import { NOTHING_HELD, setPen } from './pen';
  * - Anything else that takes the ink's fence out (a selection deleted or typed over): it is put
  *   back, before the block it lay on (or the next one still there) – in the same step back. Cut
  *   takes it along (the clipboard has it, ⌘V brings it).
- * Undo, redo, the file read anew (someone else's change, the AI's) and the ink tools' own changes
- * are left as they are.
+ * Undo, redo, the others' changes and the ink tools' own are left as they are.
  */
 
 /** The sheet's margin beside the text column, in units. */
@@ -70,223 +49,228 @@ export function moveInk(text: string, dx: number, dy: number, firstLine: number)
   return replaceStrokes(text, moved);
 }
 
-/** Cut (⌘X) takes the ink along, as Figma: on the clipboard with its words, ⌘V brings it back. */
-const LEFT_ALONE = [HISTORIC_TAG, COLLABORATION_TAG, INK_EDIT_TAG, CUT_TAG, 'page-load'];
+const { nodes } = pageSchema;
+const isList = (node: PMNode | null | undefined) =>
+  !!node && (node.type === nodes.bulletList || node.type === nodes.orderedList || node.type === nodes.taskList);
+const textOf = (node: PMNode) => String(node.attrs.text ?? '');
 
-/** The caret is at the very start of the block (nothing before it inside). */
-function atStart(selection: RangeSelection, block: ElementNode): boolean {
-  if (selection.anchor.offset !== 0) return false;
-  for (let at: LexicalNode = selection.anchor.getNode(); !at.is(block);) {
-    if (at.getPreviousSibling()) return false;
-    const parent = at.getParent();
-    if (!parent) return false;
-    at = parent;
-  }
-  return true;
+/** The page-level block of a collapsed caret, and whether the caret is at its very start / end. */
+function caretBlock(editor: Editor) {
+  const { selection } = editor.state;
+  if (!(selection instanceof TextSelection) || !selection.empty) return null;
+  const $at = selection.$from;
+  if ($at.depth < 1) return null;
+  const from = $at.before(1);
+  const block = $at.node(1);
+  return {
+    from,
+    to: from + block.nodeSize,
+    block,
+    atStart: $at.pos === TextSelection.atStart(block).from + from,
+    atEnd: $at.pos === TextSelection.atEnd(block).from + from,
+  };
 }
 
-/** The caret is at the very end of the block. */
-function atEnd(selection: RangeSelection, block: ElementNode): boolean {
-  const point = selection.anchor;
-  const node = point.getNode();
-  const size = $isElementNode(node) ? node.getChildrenSize() : node.getTextContentSize();
-  if (point.offset !== size) return false;
-  for (let at: LexicalNode = node; !at.is(block);) {
-    if (at.getNextSibling()) return false;
-    const parent = at.getParent();
-    if (!parent) return false;
-    at = parent;
+/** The fences of ink over the text standing right before `pos` (page level), first to last. */
+function fencesBefore(doc: PMNode, pos: number): { from: number; to: number; nodes: PMNode[] } {
+  const fences: PMNode[] = [];
+  let at = pos;
+  for (let before = doc.resolve(at).nodeBefore; isOverInkNode(before); before = doc.resolve(at).nodeBefore) {
+    fences.unshift(before);
+    at -= before.nodeSize;
   }
-  return true;
+  return { from: at, to: pos, nodes: fences };
 }
 
-/** Where the character at `offset` of an element's text is drawn (none past its end). */
-function charRect(element: HTMLElement, offset: number): DOMRect | null {
-  const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  let left = offset;
-  for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
-    if (left < text.data.length) {
-      const range = element.ownerDocument.createRange();
-      range.setStart(text, left);
-      range.setEnd(text, left + 1);
-      return range.getClientRects()[0] ?? range.getBoundingClientRect();
-    }
-    left -= text.data.length;
-  }
-  return null;
+/** Enter at the start of the block ink lies on: the empty line above the ink. */
+function enterAboveInk(editor: Editor): boolean {
+  const at = caretBlock(editor);
+  if (!at?.atStart || isList(at.block) || at.block.content.size === 0) return false;
+  const fences = fencesBefore(editor.state.doc, at.from);
+  if (fences.nodes.length === 0) return false;
+  editor.view.dispatch(
+    editor.state.tr.setMeta(INK_EDIT, true).insert(fences.from, nodes.paragraph!.create()).scrollIntoView(),
+  );
+  return true;
 }
 
 /**
- * Ink lying on `from` laid on `to`, which `from`'s words join at its end: each fence before `to`,
- * its strokes moved along with the words – measured once the join is drawn, from where the first
- * of them stood to where it stands now (at the end of `to`'s last line, or on the line below when
- * it does not fit there). Strokes on the first line go along; those further down only up or down.
- * In the same step back.
+ * ⌫ / Entf next to ink: the blocks on both sides joined, the ink kept where it is – moved with the
+ * words that join the line before, measured once the join is drawn.
  */
-function $carry(
-  editor: LexicalEditor,
-  fences: readonly RawBlockNode[],
-  from: LexicalNode,
-  to: LexicalNode,
-) {
-  const root = editor.getRootElement();
-  const a = editor.getElementByKey(from.getKey());
-  const toKey = to.getKey();
-  for (const fence of fences) to.insertBefore(fence);
-  if (!root || !a) return;
-  const was = a.getBoundingClientRect().top;
-  const words = charRect(a, 0);
-  const offset = to.getTextContentSize();
-  const keys = fences.map((fence) => fence.getKey());
-  $onUpdate(() => {
-    const b = editor.getElementByKey(toKey);
-    if (!b) return;
+function joinPastInk(editor: Editor, backward: boolean): boolean {
+  const at = caretBlock(editor);
+  if (!at) return false;
+  const { doc } = editor.state;
+  let fences: { from: number; to: number; nodes: PMNode[] };
+  let into: { from: number; node: PMNode } | null;
+  let from: { from: number; node: PMNode } | null;
+  if (backward) {
+    if (!at.atStart) return false;
+    fences = fencesBefore(doc, at.from);
+    if (fences.nodes.length === 0) return false;
+    const before = doc.resolve(fences.from).nodeBefore;
+    into = before ? { from: fences.from - before.nodeSize, node: before } : null;
+    from = { from: at.from, node: at.block };
+  } else {
+    if (!at.atEnd) return false;
+    let end = at.to;
+    const found: PMNode[] = [];
+    for (let after = doc.nodeAt(end); isOverInkNode(after); after = doc.nodeAt(end)) {
+      found.push(after);
+      end += after.nodeSize;
+    }
+    if (found.length === 0) return false;
+    fences = { from: at.to, to: end, nodes: found };
+    into = { from: at.from, node: at.block };
+    const after = doc.nodeAt(end);
+    from = after ? { from: end, node: after } : null;
+  }
+  // The words of a list item stop at the ink: the item is taken out of its list, the ink stays.
+  if (backward && isList(from?.node)) {
+    return editor.commands.liftListItem('listItem') || editor.commands.liftListItem('taskItem') || true;
+  }
+  // Nothing on the other side, or blocks that do not join (a list, a table, a picture): the ink
+  // stops the key – it never deletes the ink, nor picks it.
+  if (!into || !from || !into.node.isTextblock || !from.node.isTextblock) {
+    if (backward && !into && from?.node.type === nodes.heading) return editor.commands.setParagraph();
+    return true;
+  }
+  const tr = editor.state.tr.setMeta(INK_EDIT, true);
+  // An empty line above the words goes: they move up, their ink with them.
+  if (into.node.type === nodes.paragraph && into.node.content.size === 0) {
+    tr.delete(into.from, into.from + into.node.nodeSize);
+    if (!backward) tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(from.from) + 1));
+    editor.view.dispatch(tr.scrollIntoView());
+    return true;
+  }
+  // The fences go before the line the words join, then the two lines are one.
+  const view = editor.view;
+  const fromElement = view.nodeDOM(from.from) as HTMLElement | null;
+  const was = fromElement?.getBoundingClientRect().top ?? 0;
+  const words = from.node.content.size > 0 ? view.coordsAtPos(from.from + 1, 1) : null;
+  const slice = doc.slice(fences.from, fences.to);
+  tr.delete(fences.from, fences.to);
+  tr.insert(into.from, slice.content);
+  const boundary = tr.mapping.map(from.from, -1);
+  if (!canJoin(tr.doc, boundary)) return true;
+  tr.join(boundary);
+  const joinAt = boundary - 1;
+  tr.setSelection(TextSelection.create(tr.doc, joinAt));
+  const fenceFrom = into.from;
+  const count = fences.nodes.length;
+  view.dispatch(tr.scrollIntoView());
+  if (!fromElement || !words) return true;
+  requestAnimationFrame(() => {
+    if (editor.isDestroyed) return;
+    const { doc: now } = editor.state;
+    const root = view.dom as HTMLElement;
+    let end = fenceFrom;
+    const kept: number[] = [];
+    for (let index = 0; index < count; index++) {
+      const node = now.nodeAt(end);
+      if (!isOverInkNode(node)) return;
+      kept.push(end);
+      end += node.nodeSize;
+    }
+    const joined = view.nodeDOM(end) as HTMLElement | null;
+    if (!joined || joinAt > now.content.size) return;
     const { unit } = columnOf(root);
-    const now = words ? charRect(b, offset) : null;
-    const dx = words && now ? (now.left - words.left) * unit : 0;
-    const dy =
-      (was - b.getBoundingClientRect().top + (words && now ? now.top - words.top : 0)) * unit;
+    const after = view.coordsAtPos(joinAt, 1);
+    const dx = (after.left - words.left) * unit;
+    const dy = (was - joined.getBoundingClientRect().top + (after.top - words.top)) * unit;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-    const firstLine = words ? (words.bottom - was) * unit : 0;
-    editor.update(
-      () => {
-        for (const key of keys) {
-          const fence = $getNodeByKey(key);
-          if ($isOverInk(fence)) fence.setText(moveInk(fence.getText(), dx, dy, firstLine));
-        }
-      },
-      { tag: [HISTORY_MERGE_TAG, INK_EDIT_TAG] },
-    );
+    const firstLine = (words.bottom - was) * unit;
+    // Merged into the same step back (Yjs' history takes changes this close together as one).
+    const move = editor.state.tr.setMeta(INK_EDIT, true);
+    for (const pos of kept) {
+      const node = move.doc.nodeAt(pos)!;
+      move.setNodeMarkup(pos, undefined, { ...node.attrs, text: moveInk(textOf(node), dx, dy, firstLine) });
+    }
+    view.dispatch(move);
   });
+  return true;
 }
 
-/** The top-level block of a collapsed caret. */
-function caretBlock(): { selection: RangeSelection; block: ElementNode } | null {
-  const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return null;
-  const block = selection.anchor.getNode().getTopLevelElement();
-  return $isElementNode(block) ? { selection, block } : null;
+/** Ink over the text on the page, by its text: how many of each. */
+function fencesIn(doc: PMNode): Map<string, number> {
+  const all = new Map<string, number>();
+  doc.forEach((node) => {
+    if (isOverInkNode(node)) all.set(textOf(node), (all.get(textOf(node)) ?? 0) + 1);
+  });
+  return all;
 }
 
-export function registerInkKeeper(editor: LexicalEditor): () => void {
-  return mergeRegister(
-    // Enter at the start of the block ink lies on: the empty line above the ink.
-    editor.registerCommand(
-      INSERT_PARAGRAPH_COMMAND,
-      () => {
-        const at = caretBlock();
-        if (!at || $isListNode(at.block) || at.block.isEmpty() || !atStart(at.selection, at.block))
-          return false;
-        let first = at.block.getPreviousSibling();
-        if (!$isOverInk(first)) return false;
-        while ($isOverInk(first.getPreviousSibling())) first = first.getPreviousSibling()!;
-        first.insertBefore($createParagraphNode());
-        $addUpdateTag(INK_EDIT_TAG);
-        return true;
-      },
-      COMMAND_PRIORITY_LOW,
-    ),
-    // ⌫ / Entf next to ink: the blocks on both sides joined, the ink kept where it is.
-    editor.registerCommand(
-      DELETE_CHARACTER_COMMAND,
-      (backward) => {
-        const at = caretBlock();
-        if (!at) return false;
-        const { selection, block } = at;
-        const fences: RawBlockNode[] = [];
-        let into: LexicalNode | null;
-        let from: LexicalNode | null;
-        if (backward) {
-          if (!atStart(selection, block)) return false;
-          let before = block.getPreviousSibling();
-          while ($isOverInk(before)) {
-            fences.unshift(before);
-            before = before.getPreviousSibling();
-          }
-          into = before;
-          from = block;
-        } else {
-          if (!atEnd(selection, block)) return false;
-          let after = block.getNextSibling();
-          while ($isOverInk(after)) {
-            fences.push(after);
-            after = after.getNextSibling();
-          }
-          into = block;
-          from = after;
-        }
-        if (fences.length === 0) return false;
-        // Only blocks of text join past the ink; anything else is Lexical's (a list item outdented, a
-        // heading at the top made text) – it stops at the ink (`isIsolated`), the ink stays.
-        if (!$isElementNode(into) || !$isElementNode(from) || $isListNode(from)) return false;
-        $addUpdateTag(INK_EDIT_TAG);
-        // An empty line above the words goes: they move up, their ink with them.
-        if (into.isEmpty() && !$isListNode(into)) {
-          into.remove();
-          if (!backward) from.selectStart();
-          return true;
-        }
-        $carry(editor, fences, from, into);
-        selection.deleteCharacter(backward);
-        return true;
-      },
-      COMMAND_PRIORITY_LOW,
-    ),
-    // Ink taken out by typing: put back.
-    editor.registerMutationListener(
-      RawBlockNode,
-      (mutations, { prevEditorState, updateTags }) => {
-        if (LEFT_ALONE.some((tag) => updateTags.has(tag))) return;
-        const lost: { text: string; after: NodeKey[] }[] = [];
-        prevEditorState.read(
-          () => {
-            for (const [key, mutation] of mutations) {
-              if (mutation !== 'destroyed') continue;
-              const node = $getNodeByKey(key);
-              if (!$isOverInk(node) || !$isElementNode(node.getParent())) continue;
-              const after = node
-                .getNextSiblings()
-                .filter((each) => !$isOverInk(each))
-                .map((each) => each.getKey());
-              lost.push({ text: node.getText(), after });
-            }
-          },
-          { editor },
-        );
-        if (lost.length === 0) return;
-        editor.update(() => {
-          $addUpdateTag(HISTORY_MERGE_TAG);
-          $addUpdateTag(INK_EDIT_TAG);
-          const root = $getRoot();
-          // Its block gone with the words typed over: on the block the caret is in – where the words
-          // left of the selection and after it stand now.
-          const selection = $getSelection();
-          const caret = $isRangeSelection(selection)
-            ? selection.anchor.getNode().getTopLevelElement()
-            : null;
-          for (const { text, after } of lost) {
-            const fence = $createRawBlockNode(text, 'ink');
-            const own = after[0] ? $getNodeByKey(after[0]) : null;
-            const on = own?.getParent()?.is(root)
-              ? own
-              : (caret ??
-                after.map((key) => $getNodeByKey(key)).find((node) => node?.getParent()?.is(root)));
-            if (on) {
-              on.insertBefore(fence);
-              continue;
-            }
-            // Nothing after it is left: on the last block (ink is never last on the page).
-            const last = root.getLastChild();
-            if (last) last.insertBefore(fence);
-            else root.append(fence, $createParagraphNode());
-          }
-        });
-      },
-      { skipInitialization: true },
-    ),
-    // The file read anew: its nodes are new, the lasso holds nothing of them.
-    editor.registerUpdateListener(({ tags }) => {
-      if (tags.has('page-load')) setPen({ held: NOTHING_HELD });
-    }),
-  );
+/** A change typed here that may take ink away: not the others', not undo, not the ink tools', not cut. */
+function mayLoseInk(tr: Transaction): boolean {
+  if (!tr.docChanged || tr.getMeta(INK_EDIT) || tr.getMeta('uiEvent') === 'cut') return false;
+  const sync = tr.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined;
+  return !sync?.isChangeOrigin;
 }
+
+/** Ink taken out by typing: put back, before the block it lay on – or the caret's, or the last. */
+const putBack = new Plugin({
+  key: new PluginKey('page-ink-keep'),
+  appendTransaction(transactions, before, after) {
+    const typed = transactions.filter(mayLoseInk);
+    if (typed.length === 0) return null;
+    const now = fencesIn(after.doc);
+    const lost: { text: string; next: number }[] = [];
+    before.doc.forEach((node, offset) => {
+      if (!isOverInkNode(node)) return;
+      const text = textOf(node);
+      const left = now.get(text) ?? 0;
+      if (left > 0) {
+        now.set(text, left - 1);
+        return;
+      }
+      // The block it lay on: the next one that is not ink over the text.
+      let next = offset + node.nodeSize;
+      for (let at = before.doc.nodeAt(next); isOverInkNode(at); at = before.doc.nodeAt(next)) next += at.nodeSize;
+      lost.push({ text, next });
+    });
+    if (lost.length === 0) return null;
+    // The mapping of only the changes typed here (the others' are not between).
+    const tr = after.tr.setMeta(INK_EDIT, true);
+    const mapped = (pos: number) => {
+      let at = pos;
+      for (const each of transactions) {
+        const result = each.mapping.mapResult(at, 1);
+        if (result.deleted) return null;
+        at = result.pos;
+      }
+      return at;
+    };
+    const caret = after.selection.$from.depth > 0 ? after.selection.$from.before(1) : null;
+    for (const { text, next } of lost.reverse()) {
+      const kept = next < before.doc.content.size ? mapped(next) : null;
+      let at = kept ?? caret;
+      if (at !== null) {
+        const $at = tr.doc.resolve(tr.mapping.map(at));
+        at = $at.depth === 0 ? $at.pos : $at.before(1);
+      } else {
+        // Nothing after it is left: before the last block (ink is never last on the page).
+        const last = tr.doc.lastChild;
+        at = last ? tr.doc.content.size - last.nodeSize : 0;
+      }
+      tr.insert(at, nodes.rawBlock!.create({ text, raw: 'ink' }));
+    }
+    return tr;
+  },
+});
+
+/** The page's ink kept on its words while one types (`PageNodes`). */
+export const InkKeeper = Extension.create({
+  name: 'pageInkKeeper',
+  priority: 200,
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => enterAboveInk(this.editor),
+      Backspace: () => joinPastInk(this.editor, true),
+      Delete: () => joinPastInk(this.editor, false),
+    };
+  },
+  addProseMirrorPlugins() {
+    return [putBack];
+  },
+});
