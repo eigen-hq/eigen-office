@@ -45,6 +45,7 @@ import { canFrame, canMove } from './live/model';
 import { pictureFit } from './picture-fit';
 import { fillToCrop, useCropFill } from './fills/useCropFill';
 import { PictureFitLayer } from './PictureFitLayer';
+import { grownBox } from './live/grow';
 
 const area = (element: EditableElement) => element.bbox.w * element.bbox.h;
 /** How close (screen pixels) a resized text box is caught at its text's own size. */
@@ -171,7 +172,7 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
    */
   const boxOf = (element: EditableElement): Rect => {
     const height = element.live?.autoGrow ? editing.heightOf(element.id) : null;
-    return height === null ? element.bbox : { ...element.bbox, h: height };
+    return grownBox(element.bbox, height, element.live);
   };
 
   // Moved and resized, an element is caught at the other elements' sides and middles too (locked

@@ -44,10 +44,40 @@ export function Bullet({ paragraph, label }: { paragraph: LiveParagraph; label?:
   );
 }
 
-export function RunView({ run, paragraph }: { run: LiveRun; paragraph: LiveParagraph }) {
+/**
+ * A run's text as LibreOffice lines it: its under- or strike-line stops at a line's last letter,
+ * the space where the line breaks not lined (the browser lines a space it hangs at the break).
+ * So the run's spaces collapse where a line breaks – each run of spaces kept as wide by
+ * non-breaking ones but its last (where it may break), a paragraph's leading ones all.
+ */
+function linedText(text: string, leading: boolean): string {
+  return text.replace(/ +/g, (spaces, at: number) =>
+    leading && at === 0 ? '\u00a0'.repeat(spaces.length) : `${'\u00a0'.repeat(spaces.length - 1)} `,
+  );
+}
+
+export function RunView({
+  run,
+  paragraph,
+  first = false,
+}: {
+  run: LiveRun;
+  paragraph: LiveParagraph;
+  /** The paragraph's first run: its leading spaces stay where a line starts. */
+  first?: boolean;
+}) {
+  // A tab keeps its stop only where spaces are kept as they are.
+  const lined = (run.underline || run.strike) && !run.text.includes('\t');
   return (
-    <span data-live-run="" style={textCss(run, paragraph)}>
-      {run.text}
+    <span
+      data-live-run=""
+      style={
+        lined
+          ? { ...textCss(run, paragraph), whiteSpaceCollapse: 'preserve-breaks' }
+          : textCss(run, paragraph)
+      }
+    >
+      {lined ? linedText(run.text, first) : run.text}
     </span>
   );
 }
@@ -76,7 +106,7 @@ export function ParagraphView({
     <p data-live-paragraph="" style={paragraphCss(paragraph, first)}>
       <Bullet paragraph={paragraph} label={label} />
       {runs.map((run, i) => (
-        <RunView key={i} run={run} paragraph={paragraph} />
+        <RunView key={i} run={run} paragraph={paragraph} first={i === 0} />
       ))}
       {/* A line break at the end opens a line CSS would not show. */}
       {(!last || last.text.endsWith('\n')) && <EmptyMark paragraph={paragraph} />}

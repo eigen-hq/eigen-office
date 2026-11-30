@@ -8,6 +8,7 @@ import {
 } from '@slider/shared';
 import { useMemo } from 'react';
 import { useEditing } from '../../editing/editing-context';
+import { grownBox } from '../../editing/live/grow';
 
 /** A box on the slide that box mode outlines and a comment can attach to. */
 export interface SlideBox extends TurnedBox {
@@ -34,12 +35,10 @@ export function useSlideBoxes(slide: Slide): readonly SlideBox[] {
     () =>
       elements === null
         ? slide.shapes
-        : elements.flatMap(({ id, name, bbox, rotation, tilt }, at) => {
+        : elements.flatMap(({ id, name, bbox, rotation, tilt, live }, at) => {
             if (bbox.w <= 0 || bbox.h <= 0) return [];
             const height = heights[at] ?? null;
-            return [
-              { id, name, bbox: height === null ? bbox : { ...bbox, h: height }, rotation, tilt },
-            ];
+            return [{ id, name, bbox: grownBox(bbox, height, live), rotation, tilt }];
           }),
     // `heights` is read through `heightsKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

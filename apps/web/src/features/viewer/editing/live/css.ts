@@ -12,6 +12,7 @@ import {
 import type { CSSProperties } from 'react';
 import { fontCss, metricsFor } from './fonts';
 import { elementTransform } from '../tilt/tilt-math';
+import { growsUpwards } from './grow';
 
 /*
  * How live elements are drawn, as CSS (the live editor): text laid out the way LibreOffice
@@ -118,6 +119,11 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
     textDecoration:
       [style.underline && 'underline', style.strike && 'line-through'].filter(Boolean).join(' ') ||
       'none',
+    // Lines as LibreOffice draws them: as thick and as low as the font says (its `post` table) –
+    // the browser's own are thicker, the underline closer to the letters.
+    ...(style.underline || style.strike
+      ? { textDecorationThickness: 'from-font', textUnderlinePosition: 'from-font' }
+      : {}),
     textTransform: style.caps ?? 'none',
     letterSpacing: style.letterSpacing ? u(style.letterSpacing) : 'normal',
     // LibreOffice kerns where the file says so (`kerning`).
@@ -191,6 +197,18 @@ function letterShadowCss(shadow: ElementShadow): CSSProperties {
 }
 
 /**
+ * A box growing with its text: at least as high as in the file – its own height, as LibreOffice
+ * takes it (not the one it was drawn at), grown only by more text, and grown as LibreOffice grows
+ * it (`grownBox`): from its top down, from its foot up, from its middle both ways.
+ */
+function growingCss(y: number, h: number, upwards: number): CSSProperties {
+  const minHeight = `${h * 100}%`;
+  if (upwards === 1) return { bottom: `${(1 - y - h) * 100}%`, minHeight };
+  if (upwards === 0.5) return { top: `${(y + h / 2) * 100}%`, translate: '0 -50%', minHeight };
+  return { top: `${y * 100}%`, minHeight };
+}
+
+/**
  * Where an element sits on the slide and how its box is drawn – `textOnly`: no fill, the shape
  * is LibreOffice's picture under it.
  */
@@ -210,11 +228,10 @@ export function boxCss(
   return {
     position: 'absolute',
     left: `${x * 100}%`,
-    top: `${y * 100}%`,
     width: `${w * 100}%`,
-    // A box growing with its text is at least as high as in the file – its own height, as
-    // LibreOffice takes it (not the one it was drawn at): grown only by more text.
-    ...(live.autoGrow ? { minHeight: `${h * 100}%` } : { height: `${h * 100}%` }),
+    ...(live.autoGrow
+      ? growingCss(y, h, growsUpwards(live))
+      : { top: `${y * 100}%`, height: `${h * 100}%` }),
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',

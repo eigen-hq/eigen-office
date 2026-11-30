@@ -33,6 +33,7 @@ import {
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
 import { boxCss } from './css';
+import { grownBox } from './grow';
 import { editorFonts } from './fonts';
 
 const style = (over: Partial<LiveTextStyle> = {}): LiveTextStyle => ({
@@ -309,6 +310,13 @@ describe('the editor’s changes before the server answers', () => {
     })!;
     expect(boxCss(lower, lower.live!)).toMatchObject({ minHeight: '4%' });
     expect(boxCss(lower, lower.live!).height).toBeUndefined();
+    // Anchored at its foot it grows upwards, as LibreOffice grows it – drawn, framed, written.
+    const footed = { ...lower, live: { ...lower.live!, verticalAlign: 'bottom' as const } };
+    expect(boxCss(footed, footed.live)).toMatchObject({ bottom: '96%', minHeight: '4%' });
+    expect(boxCss(footed, footed.live).top).toBeUndefined();
+    const grown = grownBox(footed.bbox, 0.1, footed.live);
+    expect([grown.y, grown.h]).toEqual([expect.closeTo(-0.06), 0.1]);
+    expect(grownBox(lower.bbox, 0.1, lower.live)).toMatchObject({ y: 0, h: 0.1 });
     // Pasted from outside (BER-202): a picture wins, but text an office app put beside its own
     // picture of it is meant as text; text alone becomes a text box.
     const png = new File([''], 'a.png', { type: 'image/png' });

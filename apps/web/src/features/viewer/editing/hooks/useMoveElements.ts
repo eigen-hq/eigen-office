@@ -2,13 +2,14 @@ import type { EditableElement, Rect, SlideOperation } from '@slider/shared';
 import { useEditing } from '../editing-context';
 import type { GroupMoves } from '../lib/group-layout';
 import { canFrame, canMove, canSize } from '../live/model';
+import { grownBox } from '../live/grow';
 
 /** Where an element shows: a box growing with its text as high as it is drawn live. */
 export function useShownBox() {
   const editing = useEditing();
   return (element: EditableElement): Rect => {
     const height = element.live?.autoGrow ? editing.heightOf(element.id) : null;
-    return height === null ? element.bbox : { ...element.bbox, h: height };
+    return grownBox(element.bbox, height, element.live);
   };
 }
 
