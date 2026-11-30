@@ -38,9 +38,9 @@ Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“
 - **Gestrichen:** P4 (Modell als Wahrheit), P5 (KI/Vorlagen/Master aufs Modell), W2, E3 (`.html` mit
   eingebettetem Modell als Cloud-Datei). **ODP bzw. ODT bleibt die gespeicherte Datei und die
   Wahrheit**; Operationen laufen weiter über `packages/odp` bzw. `odt`.
-- **PPTX-Import bleibt** (`packages/pptx`, eigener Parser ohne LibreOffice) – darüber entscheidet der
-  User getrennt; `slider-demo.pptx` bleibt in e2e. Word/Excel-Vorschau und Word-Import hängen an
-  LibreOffice (`import/libreoffice.ts`) und fallen mit der LibreOffice-Entfernung weg.
+- **Microsoft-Formate ganz raus** (Nachtrag, Entscheidung des Users, ebenfalls über
+  „plan-größe-prüfen“): Aufräumen B gilt wie ursprünglich geplant, am Ende von P2 – PPTX, Word und
+  Excel in einem Zug (E2).
 - **Editor ohne LibreOffice** kommt damit nicht erst mit P4, sondern in P2/P3 (siehe dort): gesperrt
   wird heute nur, weil LibreOffice Folienbilder und Ebenen zeichnet; die ODP-Bearbeitung selbst ist
   TypeScript.
@@ -54,7 +54,7 @@ dürfen weg. Keine Umstellung, kein Einfrieren, keine Rücksicht auf alte Ständ
 | #   | Frage                                                                                                      | Entschieden                                                                                                                                                                                                                                                                                                                   |
 | --- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | E1  | **Material** (Büroklammer auf Folie 1, „Material“ im ⋯-Menü und ⌘K, MCP-Material-Werkzeuge, Writer-Boards) | **Raus, ganz.** Eigene kleine Phase („Aufräumen A“), sofort möglich. Die Erstellung bekommt Beschreibung und Dateien direkt als Eingabe des Auftrags statt über Material.                                                                                                                                                     |
-| E2  | **Microsoft-Formate** (PPTX, Word, Excel)                                                                  | **Geändert durch die Kürzung:** PPTX-Import bleibt vorerst (eigene Entscheidung offen); Word/Excel fallen mit LibreOffice weg. Ursprünglich: **Egal, werden entfernt.** `packages/pptx`, PPTX-Upload und -Sync, Word-Import, Word/Excel-Vorschau und -Text, SheetJS. Zeitpunkt: Ende Phase 2 („Aufräumen B“) – vorher hängt die e2e-Suite an `slider-demo.pptx` (ohne LibreOffice zeichnet nur `packages/pptx` die Vorschaubilder). Bestehende PPTX-Decks werden gelöscht. |
+| E2  | **Microsoft-Formate** (PPTX, Word, Excel)                                                                  | **Egal, werden entfernt** (bestätigt 2026-11-30 nach der Kürzung, auch PPTX). `packages/pptx`, PPTX-Upload und -Sync, Word-Import, Word/Excel-Vorschau und -Text, SheetJS. Zeitpunkt: Ende Phase 2 („Aufräumen B“) – vorher hängt die e2e-Suite an `slider-demo.pptx` (ohne LibreOffice zeichnet nur `packages/pptx` die Vorschaubilder). Bestehende PPTX-Decks werden gelöscht. |
 | E3  | **Datei in Cloud**                                                                                         | **Gestrichen 2026-11-30** – ODP/ODT bleiben die Datei. Ursprünglich: **Eigenständige `.html`-Datei mit eingebettetem Modell** (`cloud_nodes.app = 'slider'` bzw. `'writer'`, wie heute Pages). Öffnet in jedem Browser, Slider liest beim Öffnen nur das eingebettete JSON. ODP/ODT/PDF als Download.                                                                                              |
 | E4  | **Gemeinsames Bearbeiten**                                                                                 | **Operationen behalten** (`SlideOperation`, `WriterOperation`, Server vergibt die Reihenfolge), nur auf JSON statt XML angewandt. Yjs überall wäre eine eigene spätere Entscheidung.                                                                                                                                          |
 | E5  | **Writer**                                                                                                 | **Nur W1** (W2 gestrichen 2026-11-30). Ursprünglich: **Zwei Stufen.** W1 (früh): LibreOffice raus aus Writer. W2 (nach Slider): Modell als Wahrheit, ODT nur Import/Export.                                                                                                                                                                                                        |
@@ -277,12 +277,9 @@ Gate:
 - api `edits.test.ts`, `edit-commit`, `odp.test.ts` grün; MCP `view_slide`/`download_presentation`
   liefern Bilder/PDF.
 
-### Aufräumen B – Microsoft-Formate raus (S, Ende Phase 2) – geändert 2026-11-30
+### Aufräumen B – Microsoft-Formate raus (S, Ende Phase 2)
 
-**Nach der Kürzung:** PPTX bleibt (`packages/pptx`, PPTX-Import und -Sync, `slider-demo.pptx` in e2e)
-bis der User getrennt entscheidet. Word/Excel-Vorschau, Word-Import und `import/libreoffice.ts`
-fallen mit der LibreOffice-Entfernung (Rest von P7) weg, nicht hier. Damit entfällt Aufräumen B als
-eigener Schritt; der ursprüngliche Text steht darunter.
+Gilt wie geplant (bestätigt 2026-11-30 nach der Kürzung): PPTX, Word und Excel in einem Zug.
 
 Erst jetzt, weil der Server-Chrome ODP-Importe selbst zeichnet und die e2e-Suite auf eine
 ODP-Fixture wechseln kann (nur Elemente, die der Browser ganz zeichnet – läuft so ohne LibreOffice).
@@ -448,7 +445,7 @@ Gate:
 **Nach der Kürzung bleibt nur die LibreOffice-Entfernung** (office-pool, office-worker, libreoffice.ts,
 Config, Dockerfile-apt, `desktop/libreoffice.mjs`, `smoke-convert` → Server-Chrome-Smoke, Doku) mit
 ihrem Gate. Gestrichen: Cloud-Datei nach E3, HTML-Download/-Import, `pptx_key`-Umbenennung. Sender-
-Anhänge: ODP/ODT-Vorschau über Import + Server-Chrome, Word/Excel ein Symbol.
+Anhänge: ODP/ODT-Vorschau über Import + Server-Chrome, andere Formate ein Symbol.
 
 - **Cloud-Datei** nach E3: `.html` mit eingebettetem Modell, Darstellung mit eingebettetem CSS und
   Schriften (nur frei lizenzierte Schriften einbetten; Workspace-Schriften nur verlinkt, Lizenz!).
@@ -566,12 +563,11 @@ den Server-Chrome umgeschrieben.
 ```
 Aufräumen A (Material) ─ jederzeit
 
-P0 ─► P1 ─► P2 ─┬─► P3 ─► P7 (nur LibreOffice-Entfernung)
-                 └─► W1 ─────┘
+P0 ─► P1 ─► P2 ─► Aufräumen B ─┬─► P3 ─► P7 (nur LibreOffice-Entfernung)
+                               └─► W1 ─────┘
 ```
 
-Gekürzt 2026-11-30: P4, P5, W2, E3 gestrichen, Aufräumen B entfällt (PPTX bleibt, Word/Excel gehen mit
-LibreOffice). Ursprünglich:
+Gekürzt 2026-11-30: P4, P5, W2, E3 gestrichen. Ursprünglich:
 
 ```
 P0 ─► P1 ─► P2 ─► Aufräumen B ─┬─► P3 ─► P4 ─► P5 ─┬─► P7
