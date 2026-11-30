@@ -16,9 +16,9 @@ import type { TypeFilter } from './lib/kinds';
  */
 export function Component() {
   const ui = useCloud();
-  // What was refused here is said only while one stays.
-  const { forgetRefused } = ui;
-  useEffect(() => forgetRefused, [forgetRefused]);
+  // What is refused here is said beside its name, only while one stays.
+  const { showRefused } = ui;
+  useEffect(showRefused, [showRefused]);
   // A presentation whose file lies here already shows as that file – restored or deleted for
   // good, the presentation goes along (`trashNodes`, `restoreNodes`); only those without one stand
   // on their own.

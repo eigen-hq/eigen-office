@@ -187,8 +187,11 @@ export interface CloudUi {
    * „Papierkorb“ (by its id) – drawn beside its name until it is acted on again.
    */
   refused: ReadonlyMap<string, string>;
-  /** The „Papierkorb“ is left: what was refused there is not said any more. */
-  forgetRefused: () => void;
+  /**
+   * The „Papierkorb“ is on screen: refusals are drawn there (`refused`) instead of toasted, as
+   * elsewhere (a „Rückgängig“). Returns its end – left, what was refused is not said any more.
+   */
+  showRefused: () => () => void;
   emptyTrash: () => void;
   download: (nodes: readonly CloudNode[]) => void;
   /**
@@ -306,7 +309,14 @@ export function CloudProvider({
   // that tells it is back.
   const [gone, setGone] = useState<ReadonlyMap<string, number | null>>(() => new Map());
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const forgetRefused = useCallback(() => setRefused(new Map()), []);
+  const trashShown = useRef(false);
+  const showRefused = useCallback(() => {
+    trashShown.current = true;
+    return () => {
+      trashShown.current = false;
+      setRefused(new Map());
+    };
+  }, []);
   const rename = useCallback((node: CloudNode) => {
     // A file open over the list: its name up there is the one in view.
     const open = new URLSearchParams(window.location.search).get(CLOUD_FILE_PARAM) === node.id;
@@ -512,9 +522,10 @@ export function CloudProvider({
   );
 
   /**
-   * „Wiederherstellen“ or „Endgültig löschen“ of files and presentations (either, or both): what
-   * the server refused stays in the list with its reason beside its name – one that failed as a
-   * whole, each it asked for –, what went leaves it; a word only when all of it went.
+   * „Wiederherstellen“ or „Endgültig löschen“ of files and presentations (either, or both): in the
+   * „Papierkorb“ what the server refused stays in the list with its reason beside its name – one
+   * that failed as a whole, each it asked for –, what went leaves it; a word only when all of it
+   * went. Elsewhere (a „Rückgängig“) a refusal is a toast, as before.
    */
   const settle = useCallback(
     (
@@ -540,8 +551,14 @@ export function CloudProvider({
             ? presented.value.failed.map((each): [string, string] => [each.deckId, each.message])
             : deckIds.map((id): [string, string] => [id, reasonOf(presented.reason)])),
         ];
-        if (left.length > 0) setRefused((now) => new Map([...now, ...left]));
-        else notify(named([...nodes, ...decks.map(deckNamed)], done, done));
+        const all = [...nodes, ...decks.map((deck) => ({ id: deck.id, ...deckNamed(deck) }))];
+        const [first] = left;
+        if (!first) return notify(named(all, done, done));
+        if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
+        const went = all.filter((each) => !left.some(([id]) => id === each.id));
+        const reasons = left.map(([, reason]) => ({ reason }));
+        if (went.length === 0) return notify(first[1], 'danger');
+        notify(withSkipped(named(went, done, done), reasons), 'danger');
       });
     },
     [notify],
@@ -1004,7 +1021,7 @@ export function CloudProvider({
       restore,
       purge: (nodes, decks = []) => setDialog({ kind: 'purge', nodes: [...nodes], decks }),
       refused,
-      forgetRefused,
+      showRefused,
       emptyTrash: () => setDialog({ kind: 'emptyTrash' }),
       download,
       toComputer,
@@ -1046,7 +1063,7 @@ export function CloudProvider({
       gone,
       restore,
       refused,
-      forgetRefused,
+      showRefused,
       download,
       toComputer,
       newFolder,
@@ -1171,7 +1188,7 @@ export function CloudProvider({
           error={emptyTrashNow.error?.message}
           onConfirm={() => {
             // Acted on all of it: what was refused before is not said any more.
-            forgetRefused();
+            setRefused(new Map());
             emptyTrashNow.mutate(undefined, {
               onSuccess: ({ purged, skipped }) => {
                 const [first] = skipped;
