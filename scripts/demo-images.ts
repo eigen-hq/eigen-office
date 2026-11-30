@@ -1,11 +1,13 @@
 /**
  * Draws the demo pictures: the photo slides of the seed workspace (apps/api/seed/assets/slide-1.png,
- * slide-4.png) and the comment examples of the website (sketch-image.jpg, video-thumb.jpg). The
+ * slide-4.png) and the comment examples of the website (sketch-image.jpg, video-thumb.jpg, written
+ * into the eigen-website checkout: WEBSITE_DIR, or ../eigen-website next to this repository). The
  * landscape in them is generated here – ridges from seeded noise over a lake – so no stock photo
  * is involved. Renders with Playwright's Chromium; run from the repository root:
  *
  *   bun scripts/demo-images.ts
  */
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { chromium, type Page } from '@playwright/test';
 
@@ -192,16 +194,21 @@ await shoot(page, contentSlide(), 1920, 1080, 'apps/api/seed/assets/slide-4.png'
 await page.setViewportSize({ width: 1920, height: 1080 });
 await page.setContent(`<body style="margin:0">${titleSlide()}</body>`);
 const title = await page.screenshot({ type: 'png' });
-for (const [file, width, height] of [
-  ['apps/site/public/home-b/comments/sketch-image.jpg', 480, 270],
-  ['apps/site/public/product-b/sketch-image.jpg', 600, 337],
-] as const) {
-  await shoot(page, scaled(title, width, height), width, height, file);
-}
-for (const [file, width, height] of [
-  ['apps/site/public/home-b/comments/video-thumb.jpg', 480, 233],
-  ['apps/site/public/product-b/video-thumb.jpg', 576, 279],
-] as const) {
-  await shoot(page, videoFrame(width, height), width, height, file);
+const site = process.env.WEBSITE_DIR ?? '../eigen-website';
+if (existsSync(`${site}/public`)) {
+  for (const [file, width, height] of [
+    ['public/home-b/comments/sketch-image.jpg', 480, 270],
+    ['public/product-b/sketch-image.jpg', 600, 337],
+  ] as const) {
+    await shoot(page, scaled(title, width, height), width, height, `${site}/${file}`);
+  }
+  for (const [file, width, height] of [
+    ['public/home-b/comments/video-thumb.jpg', 480, 233],
+    ['public/product-b/video-thumb.jpg', 576, 279],
+  ] as const) {
+    await shoot(page, videoFrame(width, height), width, height, `${site}/${file}`);
+  }
+} else {
+  console.info(`skip the website's pictures: no eigen-website checkout at ${site}`);
 }
 await browser.close();

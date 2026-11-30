@@ -66,13 +66,15 @@ if [[ -n $image ]]; then
 else
   docker compose build slider
 fi
-# The product website ships on its own (deploy/deploy-website.sh): a Slider release leaves the
-# running site alone and only builds it while there is no image yet.
+# The product website lives in its own repository (eigen-hq/eigen-website) and ships on its own
+# (its deploy/deploy-website.sh): a Slider release leaves the running site alone. Its image is
+# never built here – without one, deploy the website first.
 # Services read first: piping compose into `grep -q` fails at random under pipefail.
 services=$(docker compose config --services)
 if grep -qx website <<<"$services" &&
   ! docker image inspect slider-website:local >/dev/null 2>&1; then
-  docker compose build website
+  echo "the website is enabled but slider-website:local is missing: deploy eigen-website first" >&2
+  exit 1
 fi
 # Speech to text on this server (COMPOSE_PROFILES=stt in deploy/.env): its image holds the model,
 # so it is built once and kept – `up --no-build` below would fail without it.

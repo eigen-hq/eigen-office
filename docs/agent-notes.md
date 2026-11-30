@@ -3560,6 +3560,15 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Keep registered while the old host lives: DNS of slider.bertro.dev (Cloudflare, proxied) and
   its old redirect URIs at Google/Microsoft beside the new ones. Cloud connections (Slider as MCP
   client) registered with the old callback register anew on their next sign-in.
+- The website (bertro.dev: `/office`, `/slider`, …, `/me`) left this repository on 2026-11-30:
+  it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
+  `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
+  It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
+  look no longer reach it. Still in this repo: the stack's side (`deploy/docker-compose.website.yml`,
+  `WEBSITE_DOMAIN`/`WEBSITE_DIR` in deploy/.env – Caddy mounts the site's `website.caddy` from
+  that checkout at `/opt/slider-site`) and the API routes the site calls (`/api/contact`,
+  `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
+  change both). `deploy.sh` no longer builds the site's image: it stops while it is missing.
 
 ## Desktop app (`desktop/`)
 

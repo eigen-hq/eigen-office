@@ -48,7 +48,6 @@ copy('bun.lock');
 for (const workspace of [
   'apps/api',
   'apps/web',
-  'apps/site',
   'packages/shared',
   'packages/pptx',
   'packages/odp',

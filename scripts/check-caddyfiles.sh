@@ -7,10 +7,11 @@
 # `caddy adapt --validate` parses each file and provisions its modules (directives, CIDR ranges,
 # placeholders), as `docker compose up` would – a mistake would otherwise first show up on the
 # owner's server as a Caddy crash loop without HTTPS. Covered:
-#   deploy/Caddyfile        with its (empty) sites directory, without and with the product website
-#                           (deploy/website/website.caddy, mounted by docker-compose.website.yml)
+#   deploy/Caddyfile        with its (empty) sites directory, and with the product website's rules
+#                           (website.caddy of eigen-website, mounted by docker-compose.website.yml)
+#                           when that checkout is found: WEBSITE_DIR, or ../eigen-website next to
+#                           this repository
 #   deploy/proxy/Caddyfile  with the templates of deploy/proxy/examples
-#   deploy/website/Caddyfile  the static file server inside the website container
 # each without Cloudflare (TRUSTED_PROXIES empty, the default) and with the Cloudflare list of
 # deploy/.env.example.
 #
@@ -19,6 +20,9 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+website_dir=${WEBSITE_DIR:-${root}/../eigen-website}
+website=
+[ ! -d "${website_dir}/deploy/website" ] || website=$(cd "${website_dir}/deploy/website" && pwd)
 image=caddy:2
 cloudflare=$(sed -n 's/^# TRUSTED_PROXIES=//p' "${root}/deploy/.env.example")
 [ -n "$cloudflare" ] || {
@@ -55,11 +59,12 @@ for trusted in "" "$cloudflare"; do
   label=${label:-no proxy trusted}
   adapt "${root}/deploy/Caddyfile" "${root}/deploy/sites" "$trusted"
   echo "ok   deploy/Caddyfile (${label})"
-  adapt "${root}/deploy/Caddyfile" "${root}/deploy/sites" "$trusted" "${root}/deploy/website"
-  echo "ok   deploy/Caddyfile + website/website.caddy (${label})"
+  if [ -n "$website" ]; then
+    adapt "${root}/deploy/Caddyfile" "${root}/deploy/sites" "$trusted" "$website"
+    echo "ok   deploy/Caddyfile + eigen-website's website.caddy (${label})"
+  fi
   adapt "${root}/deploy/proxy/Caddyfile" "${root}/deploy/proxy/examples" "$trusted"
   echo "ok   deploy/proxy/Caddyfile + examples/*.caddy (${label})"
 done
 
-adapt "${root}/deploy/website/Caddyfile" "${root}/deploy/sites" ""
-echo "ok   deploy/website/Caddyfile"
+[ -n "$website" ] || echo "skip the website's rules: no eigen-website checkout at ${website_dir}"

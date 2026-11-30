@@ -22,8 +22,6 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-# The website (apps/site) is not part of the image, but bun.lock lists it as a workspace.
-COPY apps/site/package.json apps/site/
 COPY packages/shared/package.json packages/shared/
 COPY packages/pptx/package.json packages/pptx/
 COPY packages/odp/package.json packages/odp/

@@ -84,7 +84,7 @@ compatible licenses it lists. All 23 language versions of the EUPL are equally v
 one is in [LICENSE.de.txt](LICENSE.de.txt).
 
 The EUPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
-texts and pictures (`apps/site`) are not licensed under it: all rights reserved.
+texts and pictures (repository eigen-hq/eigen-website) are not licensed under it: all rights reserved.
 
 Support, hosting and operation for public administrations and companies, as well as a commercial
 license for those who need other terms: office@bertro.dev.

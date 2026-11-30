@@ -4,7 +4,7 @@ name: Deploy
 # release.yml calls this after its jobs `image` and `image-tags`, which run only when publish.yml
 # (its full CI) passed – a failed check deploys nothing, and neither does a failed image. Pushes
 # deploy nothing, and neither does Release run again by hand. The desktop apps are not waited for.
-# The product website is not part of it: it deploys on every push to main (deploy-website.yml).
+# The product website is not part of it: it lives in eigen-hq/eigen-website and deploys from there.
 # The job copies the tagged checkout to /opt/slider on the server, writes deploy/.env from a
 # secret (with OFFICE_IMAGE, the release's image) and runs deploy/deploy.sh there (pull, restart,
 # wait for the health check) – nothing of Slider is built on the server. Nothing has to be set up
