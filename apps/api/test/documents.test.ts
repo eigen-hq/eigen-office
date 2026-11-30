@@ -26,6 +26,7 @@ import {
   fromBase64,
   type PageSyncAnswer,
 } from '@slider/shared/page';
+import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
 import { closeOpenPages } from '../src/routes/documents';
@@ -769,6 +770,22 @@ describe('Writer – text documents', () => {
     expect(again.reset).toBe(false);
     Y.applyUpdate(browser, fromBase64(again.update));
     expect(await content()).toBe(source);
+    // Where one is in the page: passed on, and handed to who opens it after (their carets at
+    // once); a caret without its tab is refused.
+    const here = new Awareness(browser);
+    here.setLocalStateField('user', { name: 'Anna' });
+    const caret = (tab?: string) =>
+      ctx.request(`/api/documents/${page.id}/page/awareness`, {
+        method: 'POST',
+        json: { update: toBase64(encodeAwarenessUpdate(here, [browser.clientID])), tab },
+      });
+    expect((await caret()).status).toBe(400);
+    expect((await caret('tab0000000000001')).status).toBe(204);
+    const later = new Awareness(new Y.Doc());
+    applyAwarenessUpdate(later, fromBase64((await sync({ lineage: null, sv: '' })).awareness!), 'server');
+    expect(later.getStates().get(browser.clientID)).toEqual({ user: { name: 'Anna' } });
+    here.destroy();
+    later.destroy();
 
     // Typed into: the update sent, the file written a moment later – only that line.
     const typeInto = async (at: number, text: string) => {
