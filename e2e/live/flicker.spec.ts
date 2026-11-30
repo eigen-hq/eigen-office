@@ -1318,6 +1318,9 @@ test('two editors see each other at once', async ({ page, browser }) => {
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     locale: 'de-DE',
+    // h holds B's refetch back (`b.route`): a request the service worker answers (bundle mode,
+    // `sw.js` `API_READS`) never reaches the page's routes – it would go through.
+    serviceWorkers: 'block',
   });
   const b = await other.newPage();
   const deckId = await together(page, b, decoder);
