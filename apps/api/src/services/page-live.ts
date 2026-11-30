@@ -96,13 +96,14 @@ interface Session {
   chain: Promise<unknown>;
   /** The steps this page wrote, so their events are not read back in. */
   own: Set<string>;
-  rights: Map<string, { edit: boolean; until: number }>;
   usedAt: number;
   closed: boolean;
 }
 
 export class PageLive {
   private readonly sessions = new Map<string, Promise<Session>>();
+  /** Who may write which page, believed a while (`RIGHTS_MS`). */
+  private readonly rights = new Map<string, { edit: boolean; until: number }>();
   private readonly stopWatching: () => void;
   private readonly clock: ReturnType<typeof setInterval>;
 
@@ -147,10 +148,10 @@ export class PageLive {
 
   /** Typed into the page in a browser. */
   async update(userId: string, documentId: string, input: PageUpdateInput): Promise<void> {
+    await this.mayWrite(userId, documentId);
     const session = await this.session(documentId);
     session.usedAt = Date.now();
     if (input.lineage !== session.lineage) throw pageReset();
-    await this.mayWrite(session, userId);
     const bytes = fromBase64(input.update);
     if (bytes.byteLength > MAX_PAGE_UPDATE_BYTES) throw badRequest('Diese Änderung ist zu groß.');
     try {
@@ -162,9 +163,9 @@ export class PageLive {
 
   /** Where someone is in the page, passed on to the others. */
   async awareness(userId: string, documentId: string, update: string): Promise<void> {
+    await this.mayWrite(userId, documentId);
     const session = await this.session(documentId);
     session.usedAt = Date.now();
-    await this.mayWrite(session, userId);
     this.live.publish(documentId, { type: 'page-awareness', update });
   }
 
@@ -174,7 +175,7 @@ export class PageLive {
    * it meanwhile, then theirs stands and the browser takes it (`page_reset`).
    */
   async adopt(userId: string, documentId: string, lineage: string, state: string): Promise<void> {
-    await this.mayRead(userId, documentId);
+    await this.mayWrite(userId, documentId);
     if (!/^[0-9a-f-]{36}$/.test(lineage)) throw badRequest('Ungültige Seite.');
     if (this.sessions.has(documentId)) throw pageReset();
     const file = await pageFileLines(this.deps, documentId);
@@ -191,7 +192,6 @@ export class PageLive {
     if (this.sessions.has(documentId)) throw pageReset();
     const session = this.start(documentId, file.workspaceId, doc, lineage, file, userId);
     this.sessions.set(documentId, Promise.resolve(session));
-    await this.mayWrite(session, userId);
     // What was typed after the file was made goes into it.
     this.afterRead(session);
     this.persistSoon(session);
@@ -213,13 +213,15 @@ export class PageLive {
     await documentOf(this.deps, userId, documentId);
   }
 
-  private async mayWrite(session: Session, userId: string): Promise<void> {
-    const known = session.rights.get(userId);
+  private async mayWrite(userId: string, documentId: string): Promise<void> {
+    const key = `${documentId}:${userId}`;
+    const known = this.rights.get(key);
     let edit = known && known.until > Date.now() ? known.edit : null;
     if (edit === null) {
-      const document = await documentOf(this.deps, userId, session.id);
+      const document = await documentOf(this.deps, userId, documentId);
       edit = document.permissions.canEdit;
-      session.rights.set(userId, { edit, until: Date.now() + RIGHTS_MS });
+      if (this.rights.size > 5_000) this.rights.clear();
+      this.rights.set(key, { edit, until: Date.now() + RIGHTS_MS });
     }
     if (!edit) throw forbidden('Diese Seite darfst du nur ansehen.');
   }
@@ -302,7 +304,6 @@ export class PageLive {
       persisting: Promise.resolve(),
       chain: Promise.resolve(),
       own: new Set(),
-      rights: new Map(),
       usedAt: Date.now(),
       closed: false,
     };
@@ -330,6 +331,13 @@ export class PageLive {
     return run;
   }
 
+  /** `queue`, its failure logged – for work no one waits for. */
+  private later(session: Session, work: () => Promise<unknown>): void {
+    this.queue(session, work).catch((error: unknown) =>
+      this.deps.log.error(`Page ${session.id}: failed`, error),
+    );
+  }
+
   // ── Writing the file ─────────────────────────────────────────────────────
 
   private markDirty(session: Session): void {
@@ -340,7 +348,7 @@ export class PageLive {
     const wait = Math.max(0, Math.min(FLUSH_MS, session.firstDirtyAt + FLUSH_MAX_MS - now));
     session.flushTimer = setTimeout(() => {
       session.flushTimer = null;
-      void this.queue(session, () => this.flush(session));
+      this.later(session, () => this.flush(session));
     }, wait);
   }
 
@@ -348,20 +356,23 @@ export class PageLive {
   private async flush(session: Session): Promise<void> {
     if (!session.dirty || session.closed) return;
     session.dirty = false;
-    const out = writePage(session.base, pageOfY(session.doc));
-    if (sameLines(out, session.base)) return;
-    const typist = session.typist;
-    if (!typist) return;
     const clientEditId = crypto.randomUUID();
     session.own.add(clientEditId);
     try {
+      const out = writePage(session.base, pageOfY(session.doc));
+      if (sameLines(out, session.base)) return;
+      const typist = session.typist;
+      if (!typist) return;
+      // Kept first, with all that goes into the file: stopped right after writing, the restart
+      // finds the typing in its own document (merged in once, never twice).
+      await this.persist(session);
       const result = await editDocument(
         this.deps,
         this.live,
         typist,
         session.id,
         { operations: lineSteps(session.base, out), clientEditId },
-        { on: session.versionId },
+        { on: session.versionId, together: true },
       );
       if (result.dropped.length === 0 && result.versionId) {
         session.base = out;
@@ -372,7 +383,7 @@ export class PageLive {
         session.base = file.lines;
         session.versionId = file.versionId;
       }
-      this.persistSoon(session);
+      await this.persist(session);
     } catch (error) {
       if (error instanceof FileMovedOn) {
         // Changed elsewhere since: read in, then written on top of it.
@@ -401,11 +412,14 @@ export class PageLive {
     if (event.type !== 'step' && event.type !== 'restored') return;
     const pending = this.sessions.get(documentId);
     if (!pending) return;
-    void pending.then((session) => {
-      if (event.type === 'step' && session.own.has(event.step.clientEditId ?? '')) return;
-      if (event.type === 'step' && event.step.versionId === session.versionId) return;
-      void this.queue(session, () => this.readIn(session));
-    });
+    pending.then(
+      (session) => {
+        if (event.type === 'step' && session.own.has(event.step.clientEditId ?? '')) return;
+        if (event.type === 'step' && event.step.versionId === session.versionId) return;
+        this.later(session, () => this.readIn(session));
+      },
+      () => {},
+    );
   }
 
   /** The file as it is now read into the page, if it changed since it was last read or written. */
@@ -482,6 +496,14 @@ export class PageLive {
   }
 
   private async tick(): Promise<void> {
+    try {
+      await this.tickAll();
+    } catch (error) {
+      this.deps.log.error('Pages: looking at the open ones failed', error);
+    }
+  }
+
+  private async tickAll(): Promise<void> {
     for (const pending of [...this.sessions.values()]) {
       const session = await pending.catch(() => null);
       if (!session || session.closed) continue;
@@ -491,7 +513,7 @@ export class PageLive {
       }
       // An upload of a new version tells no one: looked at now and then.
       const version = await pageFileVersion(this.deps, session.id).catch(() => session.versionId);
-      if (version !== session.versionId) void this.queue(session, () => this.readIn(session));
+      if (version !== session.versionId) this.later(session, () => this.readIn(session));
     }
   }
 }

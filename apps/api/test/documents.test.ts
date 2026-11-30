@@ -29,6 +29,8 @@ import {
 import * as Y from 'yjs';
 import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
 import { closeOpenPages } from '../src/routes/documents';
+import { DocumentLive } from '../src/services/documents';
+import { PageLive } from '../src/services/page-live';
 import { documentAiIdle, keepInkWithItsText, planChanges } from '../src/services/document-ai';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
@@ -795,6 +797,19 @@ describe('Writer – text documents', () => {
       await (await ctx.request(`/api/documents/${page.id}`)).json(),
     ).content.blocks.map((block) => block.id);
     expect(lines).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8']);
+    // Killed right after writing (no time to keep anything after): the next server goes on in
+    // the same lineage, the typing in the page once.
+    const killed = new PageLive(ctx.deps, new DocumentLive());
+    const after = await killed.sync(ctx.ownerId, page.id, {
+      lineage: first.lineage,
+      sv: toBase64(Y.encodeStateVector(browser)),
+    });
+    expect(after.reset).toBe(false);
+    Y.applyUpdate(browser, fromBase64(after.update));
+    expect(pageOfY(browser).child(1).textContent).toBe('Erster Absatz, getippt.');
+    await killed.closeAll();
+    // Typed on: one version of the file while the typing goes on, not one per write.
+    expect(await versions()).toBe(2);
 
     // Changed elsewhere while open (an agent's step): read into the page, what is typed stays.
     const step = await ctx.request(`/api/documents/${page.id}/edits`, {

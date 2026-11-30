@@ -582,6 +582,11 @@ export interface EditOptions {
    * refused with `FileMovedOn`, not written onto.
    */
   on?: string;
+  /**
+   * Typed together (an open page, `page-live.ts`): whoever types on goes on in the version of the
+   * moment before, though another typed it – not a version per person changing turns.
+   */
+  together?: boolean;
 }
 
 /**
@@ -695,7 +700,7 @@ async function editOnce(
       const typingOn =
         !options.apart &&
         state?.draftVersionId === version.id &&
-        state.draftBy === userId &&
+        (state.draftBy === userId || options.together === true) &&
         state.draftAt !== null &&
         now.getTime() - state.draftAt.getTime() < DRAFT_WINDOW_MS &&
         version.label === null &&
