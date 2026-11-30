@@ -85,9 +85,9 @@ test('Sender: a message is formatted, answered with its quote, found from the si
   await page.keyboard.press('Enter');
   await expect(page.getByText('Messe im März', { exact: true })).toBeVisible();
 
-  // The side bar's search finds the words in messages, and the hit opens the conversation.
+  // The header's search finds the words in messages, and the hit opens the conversation.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
-  await page.getByPlaceholder('Suchen').first().fill('Kabel');
+  await page.getByRole('searchbox', { name: 'Chats, Personen und Mails suchen' }).fill('Kabel');
   const hit = page.getByRole('listitem').filter({ hasText: 'Ich bringe die Kabel' });
   await hit.click();
   await expect(page).toHaveURL(new RegExp(`/kanal/${chat.id}$`));

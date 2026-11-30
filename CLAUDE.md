@@ -44,7 +44,7 @@ facts go there, not into private agent memory.
   names only where the vendor is meant. Never „·“ between words in our UI – „ | “ („vor 2 Min |
   Anna“) or a sentence.
 - As little as possible opens over the page: a field in the page is typed into where it stands
-  (the side bar's search in Cloud and Sender), hits and forms open in the page. A dialog only for a question
+  (the header's search in Cloud and Sender), hits and forms open in the page. A dialog only for a question
   that must be answered (delete, share, place).
 - No toasts for what one sees happen – moved, renamed, saved, created, pinned: the page shows it.
   A toast only where it adds something: a refusal or error, an outcome not visible where one is

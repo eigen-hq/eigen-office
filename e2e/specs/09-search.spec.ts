@@ -1,6 +1,6 @@
 import { expect, sampleDeckFile, shot, test, uploadSampleDeck } from '../support';
 
-test('the search finds slide text and opens the review at that slide (BER-175), the library its contents too, Cloud’s bar what is typed fast, ⌘K’s panel a typed command over any field, areas, a presentation file opened in Slider, the deck’s own commands, the agent’s toast, Abmelden, a click on a file its details', async ({
+test('the search finds slide text and opens the review at that slide (BER-175), the library its contents too, Cloud’s header search what is typed fast, ⌘K’s panel a typed command over any field, areas, a presentation file opened in Slider, the deck’s own commands, the agent’s toast, Abmelden, a click on a file its details', async ({
   page,
 }) => {
   const deck = await uploadSampleDeck(page);
@@ -56,7 +56,7 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(page).toHaveURL(new RegExp(`/d/${deck.id}\\?slide=`));
   await expect(page.getByRole('heading', { level: 1, name: 'slider-demo' })).toBeVisible();
 
-  // Cloud's side bar – the whole app's search, ⇧⌘F – keeps every letter typed fast – the address
+  // Cloud's header search – the whole app's, ⇧⌘F – keeps every letter typed fast – the address
   // follows after (it lagged, and „Bericht“ became „t“); „Zurück“ ends the search.
   await page.goto('/');
   const bar = page.getByRole('searchbox', {

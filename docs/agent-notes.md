@@ -2152,29 +2152,34 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   channel's topic shows only while being changed).
 - Sender's header has Cloud's ✨ too: `WorkspaceChat` (`CloudChat.tsx`) is the same chat
   (`cloud:<workspace>`) about the whole workspace, with starters of its own.
-- Search, not a form, starts a direct message (the user's call 2026-11-19): each bar has one
-  `BarSearchField` under „Neu“, its hits replace the bar's list in place. Sender: chats and
-  people (`ConversationHits`, ⇧⌘F). Cloud: one field for everything, its query in the address
+- Search, not a form, starts a direct message (the user's call 2026-11-19). The search stands in
+  the middle of the app's header (the user's call 2026-11-30; it was under „Neu“ in each side
+  bar): `HeaderSearch` (`ConversationSearch.tsx`), portalled there by `CloudLayout` /
+  `SenderLayout` through `HeaderCenter` (`shell/`; the header sits above their providers in
+  `WorkspaceLayout`), so Settings and onboarding have none. Its hits in a `PopoverPanel` right
+  under the field (Tab goes round field and hits, a click elsewhere closes them, Esc empties and
+  then leaves the field); the header raises over the page while they are open
+  (`[data-header-search]`). Below 200px of the header's middle (≲ 1150px wide, the right side is
+  long) a magnifier lays the field over the whole row, the sides hidden. Sender: chats and
+  people (`ConversationHits`). Cloud: one field for everything, its query in the address
   (`useBarSearch`: `?suche=…&ort=…&von=…`, first letter pushes, „Zurück“ ends it, going anywhere
-  ends it). Small searches names only – the bar (`BarHits`: files/folders, areas,
-  `ConversationHitRows`) and ⇧⌘F –; the page (`SearchResults`, in the page's place) always names
+  ends it). Small searches names only – the header's panel (`BarHits`: files/folders, areas,
+  `ConversationHitRows`) –; the page (`SearchResults`, in the page's place) always names
   and what files say (`in=all`: names first, then text hits, their place a line under the name –
   `FileBrowser` `notes`), „Suche nach: „…““ where the path stands, „Ort“ (all, Meine Dateien, Mit mir geteilt, an area: API `area=own|shared|<id>`)
   and „Von“ (API `owner=<user id>`) as `Select`s – narrowed, areas and chats step aside (the user's
-  call 2026-11-19). The bar folded, its search moves into that path row (`CrumbSearch`,
-  `lib/crumb-search.ts`: `BarFolded` from `CloudLayout`, ⇧⌘F/the magnifier `askCrumbSearch`): one
-  types after „Suche nach:“ in the page, and the search page's path is the field again. An area found as such hides its own
+  call 2026-11-19). An area found as such hides its own
   chat from the chat hits. Keys (the user's call 2026-11-24, ⌘K is kept free for a command panel;
   `isSearchKey` / `searchKeyLabel` in `lib/keyboard.ts`, `lib/platform.ts`): ⌘F is the page's own
   search – its field, or what a presentation, PDF or document says (their find bars) –; a page
-  without either leaves ⌘F to the browser. ⇧⌘F is always the side bar's search, the whole app's – Cloud's `SearchPalette`: the bar's field (`data-cloud-search="bar"`), else the
-  path row (bar folded), else the palette (narrow); Sender's `BarSearchField shortcut`. A page's
+  without either leaves ⌘F to the browser. ⇧⌘F is always the header's search, the whole app's
+  (`HeaderSearch`: the field, or the magnifier's field over the row where it is narrow). A page's
   own field is one component, `ViewSearch`, on ⌘F (its `Kbd` says so), always on the right in the
   page's own row (the user's call): Präsentationen, Bibliothek, PDFs, Dokumente (`ViewToolbar`),
   Meine Dateien/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
   before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Zuletzt (the
-  bar is its search), Bereiche (tree/net), short lists (Verbindungen, Postfächer, Entwürfe). Mails are in every search: bar, ⇧⌘F palette and `SearchResults` – the bar
-  and palette by subject, names, addresses; the page and Post's field (`?in=all`) by what the
+  header's is its search), Bereiche (tree/net), short lists (Verbindungen, Postfächer, Entwürfe). Mails are in every search: the header's and `SearchResults` – the header's
+  by subject, names, addresses; the page and Post's field (`?in=all`) by what the
   mails say too (sealed, so read per search: the newest 20 000 within 3 s, ~1 s for 20 000 of 3 KB;
   the hit's preview is where it says so). Chat order (`lib/search.ts`): named conversations, people
   without a chat (click = `useOpenSenderDirect`, straight in), groups found only by a member.
