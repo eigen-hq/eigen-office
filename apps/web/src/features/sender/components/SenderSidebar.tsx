@@ -380,7 +380,9 @@ export function SenderSidebar({
   const [sizes, setSizes] = useSideBarSizes(SIZES_KEY);
   const placesRef = useRef<HTMLDivElement>(null);
   const areasRef = useRef<HTMLDivElement>(null);
-  const { eight, squeezed } = useAreasRoom(areasRef, shownAreas.length, folded);
+  // Its rows: each area's own and its other channels – a channel added or gone measures anew.
+  const areaRows = shownAreas.reduce((sum, { area }) => sum + area.channels.length, 0);
+  const { eight, squeezed } = useAreasRoom(areasRef, areaRows, folded);
   return (
     <SideBarFolded value={folded}>
       <nav aria-label="Sender" className={cn(sideBarNav(folded), 'pb-4', className)}>
