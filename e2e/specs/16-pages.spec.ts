@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, shot, test } from '../support';
 
 // Leaving a diagram's editor sends its last save as the page goes (a fetch the browser may cut).
@@ -8,6 +9,7 @@ const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 
 test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
   page,
+  browser,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
     id: string;
@@ -80,7 +82,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const made: string[] = [];
   page.on('request', (request) => {
     if (request.method() !== 'POST') return;
-    if (/\/api\/documents\/[^/]+\/edits$/.test(request.url())) edits.push(request.url());
+    if (/\/api\/documents\/[^/]+\/(edits|page\/update)$/.test(request.url())) edits.push(request.url());
     if (/\/cloud\/files\?/.test(request.url())) made.push(request.url());
   });
   type Opened = {
@@ -222,6 +224,44 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(saved.slice(0, before.indexOf('Ende'))).toEqual(before.slice(0, before.indexOf('Ende')));
   expect(saved).toContain('Ende – ergänzt');
   await shot(page, 'page-edit');
+
+  // Two at once on the page: what one types shows at the other's at once, without a reload;
+  // where the other types shows as their caret with their name, and goes when they leave.
+  const otherContext = await browser.newContext({
+    storageState: await page.context().storageState(),
+    locale: 'de-DE',
+  });
+  const other: Page = await otherContext.newPage();
+  await other.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
+  const otherBody = other.locator('.page-body');
+  await expect(otherBody).toContainText('Neuer Abschnitt');
+  // Where I am shows there at once, before I move.
+  await expect(other.locator('.page-caret')).toHaveCount(1);
+  await page.keyboard.type(' jetzt');
+  await expect(otherBody.getByRole('heading', { name: 'Neuer Abschnitt jetzt' })).toBeVisible({
+    timeout: 3000,
+  });
+  await other.keyboard.press('t');
+  await otherBody.getByText('Ende – ergänzt', { exact: true }).click();
+  await other.keyboard.press(LINE_END);
+  await other.keyboard.type(' gemeinsam');
+  await expect(body.getByText('Ende – ergänzt gemeinsam', { exact: true })).toBeVisible({
+    timeout: 3000,
+  });
+  const caret = page.locator('.page-caret');
+  await expect(caret).toHaveCount(1);
+  await expect(caret.locator('.page-caret-name')).not.toBeEmpty();
+  await shot(page, 'page-together');
+  // Mine typed on: both lines as both typed them, in the file too.
+  await expect(otherBody.getByRole('heading', { name: 'Neuer Abschnitt jetzt' })).toBeVisible();
+  await expect.poll(lines, { timeout: 10_000 }).toContain('Ende – ergänzt gemeinsam');
+  expect(await lines()).toContain('# Neuer Abschnitt jetzt');
+  // Closed: the caret goes at once.
+  await other.close({ runBeforeUnload: true });
+  await expect(caret).toHaveCount(0, { timeout: 3000 });
+  await otherContext.close();
+  for (let i = 0; i < ' jetzt'.length; i += 1) await page.keyboard.press('Backspace');
+  await expect(body.getByRole('heading', { name: 'Neuer Abschnitt', exact: true })).toBeVisible();
 
   // Esc closes an open menu first, then lets go of the caret – „Ansehen“ again.
   await page.keyboard.press('Enter');

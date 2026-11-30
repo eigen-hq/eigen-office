@@ -15,6 +15,12 @@ import {
   type PageSyncRequest,
   type PageUpdateInput,
 } from '@slider/shared/page';
+import {
+  applyAwarenessUpdate,
+  Awareness,
+  encodeAwarenessUpdate,
+  removeAwarenessStates,
+} from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { ApiError, badRequest, forbidden } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
@@ -96,6 +102,10 @@ interface Session {
   chain: Promise<unknown>;
   /** The steps this page wrote, so their events are not read back in. */
   own: Set<string>;
+  /** Where everyone is in the page (their carets), as the browsers sent it. */
+  awareness: Awareness;
+  /** The carets each open tab sent (`user:tab`): taken away when its live stream ends. */
+  tabs: Map<string, Set<number>>;
   usedAt: number;
   closed: boolean;
 }
@@ -137,12 +147,16 @@ export class PageLive {
     } catch {
       throw badRequest('Der Stand der Seite ist unlesbar.');
     }
+    const carets = [...session.awareness.getStates().keys()];
     return {
       lineage: session.lineage,
       update: toBase64(update),
       sv: toBase64(Y.encodeStateVector(session.doc)),
       reset: !same,
       schema: PAGE_SCHEMA_VERSION,
+      ...(carets.length > 0
+        ? { awareness: toBase64(encodeAwarenessUpdate(session.awareness, carets)) }
+        : {}),
     };
   }
 
@@ -161,12 +175,32 @@ export class PageLive {
     }
   }
 
-  /** Where someone is in the page, passed on to the others. */
-  async awareness(userId: string, documentId: string, update: string): Promise<void> {
+  /** Where someone is in the page, passed on to the others – and kept for who comes later. */
+  async awareness(userId: string, documentId: string, update: string, tab: string): Promise<void> {
     await this.mayWrite(userId, documentId);
     const session = await this.session(documentId);
     session.usedAt = Date.now();
+    try {
+      applyAwarenessUpdate(session.awareness, fromBase64(update), `${userId}:${tab}`);
+    } catch {
+      throw badRequest('Unlesbar.');
+    }
     this.live.publish(documentId, { type: 'page-awareness', update });
+  }
+
+  /** A tab's live stream ended (closed, gone to sleep, offline): its carets go for the others. */
+  async left(userId: string, documentId: string, tab: string): Promise<void> {
+    const session = await this.sessions.get(documentId)?.catch(() => null);
+    if (!session || session.closed) return;
+    const key = `${userId}:${tab}`;
+    const carets = [...(session.tabs.get(key) ?? [])];
+    session.tabs.delete(key);
+    if (carets.length === 0) return;
+    removeAwarenessStates(session.awareness, carets, 'left');
+    this.live.publish(documentId, {
+      type: 'page-awareness',
+      update: toBase64(encodeAwarenessUpdate(session.awareness, carets)),
+    });
   }
 
   /**
@@ -304,9 +338,23 @@ export class PageLive {
       persisting: Promise.resolve(),
       chain: Promise.resolve(),
       own: new Set(),
+      awareness: new Awareness(doc),
+      tabs: new Map(),
       usedAt: Date.now(),
       closed: false,
     };
+    // The server has no caret of its own; a tab's carets are kept under it (`left`).
+    session.awareness.setLocalState(null);
+    session.awareness.on(
+      'update',
+      ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
+        for (const client of removed) for (const carets of session.tabs.values()) carets.delete(client);
+        if (typeof origin !== 'string' || origin === 'left') return;
+        const carets = session.tabs.get(origin) ?? new Set<number>();
+        session.tabs.set(origin, carets);
+        for (const client of [...added, ...updated]) carets.add(client);
+      },
+    );
     doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (session.closed) return;
       const typed = isTyped(origin) ? origin : null;
@@ -491,6 +539,7 @@ export class PageLive {
     session.persistTimer = null;
     if (write) await this.persist(session);
     session.closed = true;
+    session.awareness.destroy();
     session.doc.destroy();
     this.sessions.delete(session.id);
   }

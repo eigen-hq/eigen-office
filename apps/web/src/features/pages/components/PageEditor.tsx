@@ -117,10 +117,15 @@ function PageBody(props: PageEditorProps) {
     });
     setCollab(page);
     page.start();
-    const leave = () => page.flush();
+    const leave = () => page.leave();
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted) page.back();
+    };
     window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', back);
     return () => {
       window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', back);
       page.dispose();
     };
     // One document per page opened (keyed by it); its file given later is adopted below.

@@ -25,6 +25,7 @@ import {
   pageAdoptInputSchema,
   pageAwarenessInputSchema,
   pageSyncRequestSchema,
+  pageTabSchema,
   pageUpdateInputSchema,
   type PageSyncAnswer,
 } from '@slider/shared/page';
@@ -352,12 +353,25 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
             return true;
           }
         };
+        // A page's tab (`PageCollab`): its carets go with its stream.
+        const tab = pageTabSchema.safeParse(c.req.query('tab'));
         return streamSSE(c, async (stream) => {
           const open = () => !stream.aborted && !stream.closed;
-          const leave = live.join(documentId, author, (event) => {
+          const unjoin = live.join(documentId, author, (event) => {
             if (!open()) return;
             stream.writeSSE({ event: DOCUMENT_EVENT, data: JSON.stringify(event) }).catch(() => {});
           });
+          let left = false;
+          const leave = () => {
+            if (left) return;
+            left = true;
+            unjoin();
+            if (tab.success) {
+              pages.left(userId, documentId, tab.data).catch((error: unknown) =>
+                deps.log.warn(`Page ${documentId}: carets not taken away`, error),
+              );
+            }
+          };
           stream.onAbort(leave);
           let checkedAt = Date.now();
           try {
@@ -388,7 +402,7 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
       })
       .post('/documents/:documentId/page/awareness', viewer, pageRequests, async (c) => {
         const input = await readJson(c, pageAwarenessInputSchema);
-        await pages.awareness(user(c), c.req.param('documentId'), input.update);
+        await pages.awareness(user(c), c.req.param('documentId'), input.update, input.tab);
         return c.body(null, 204);
       })
       .post('/documents/:documentId/page/adopt', viewer, async (c) => {

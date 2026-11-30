@@ -81,6 +81,8 @@ export interface PageSyncAnswer {
   sv: string;
   reset: boolean;
   schema: number;
+  /** Where the others are in it now (a Yjs awareness update, base64), if anyone is. */
+  awareness?: string;
 }
 
 /** Typed into the page (base64 Yjs update), in that lineage. */
@@ -93,7 +95,9 @@ export const pageUpdateInputSchema = z.object({
 export type PageUpdateInput = z.infer<typeof pageUpdateInputSchema>;
 
 /** Where one is in the page (y-protocols awareness update, base64). */
-export const pageAwarenessInputSchema = z.object({ update: base64(64 * 1024) });
+/** One open page in one browser tab (`PageCollab`): its carets go when its live stream ends. */
+export const pageTabSchema = z.string().regex(/^[0-9a-z]{8,32}$/);
+export const pageAwarenessInputSchema = z.object({ update: base64(64 * 1024), tab: pageTabSchema });
 
 /** A Startseite's document made in the browser before its file (`PageLive.adopt`). */
 export const pageAdoptInputSchema = z.object({ lineage, state: base64(MAX_PAGE_UPDATE_CHARS) });

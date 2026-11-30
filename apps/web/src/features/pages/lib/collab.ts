@@ -12,7 +12,7 @@ import {
   removeAwarenessStates,
 } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { api } from '@/lib/api-client';
+import { api, apiRequest } from '@/lib/api-client';
 import { documentLiveUrl } from '@/lib/api/writer';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
 import { penBusy, subscribePen } from './pen';
@@ -74,6 +74,15 @@ const RECONNECT_MS = 3000;
 
 const pagePath = (id: string) => `/documents/${encodeURIComponent(id)}/page`;
 
+/** A post that outlives the tab when it is small enough for the browser to keep it going. */
+const KEEPALIVE_CHARS = 60_000;
+const send = (path: string, body: Record<string, unknown>) =>
+  apiRequest<void>(path, {
+    method: 'POST',
+    body,
+    keepalive: JSON.stringify(body).length < KEEPALIVE_CHARS,
+  });
+
 export class PageCollab {
   doc = new Y.Doc();
   awareness = new Awareness(this.doc);
@@ -104,6 +113,8 @@ export class PageCollab {
    * is up – what it drew on stays as it was under it until then.
    */
   private penHeld: Uint8Array[] = [];
+  /** This tab's page: its carets go for the others when its live stream ends. */
+  private readonly tab = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   private readonly offPen = subscribePen(() => {
     if (penBusy() || this.penHeld.length === 0) return;
     // After the pen's own change has landed (it is sent first).
@@ -134,7 +145,10 @@ export class PageCollab {
   /** Opens the stream; each (re)open asks for what is missing. */
   start() {
     if (!this.documentId || this.gone) return;
-    const stream = new EventSource(documentLiveUrl(this.documentId), { withCredentials: true });
+    const url = documentLiveUrl(this.documentId);
+    const stream = new EventSource(`${url}${url.includes('?') ? '&' : '?'}tab=${this.tab}`, {
+      withCredentials: true,
+    });
     this.source = stream;
     stream.addEventListener('open', () => void this.sync());
     stream.addEventListener('document', (message) => {
@@ -178,14 +192,12 @@ export class PageCollab {
     this.source?.close();
     if (this.documentId && this.canSend && this.pending.length > 0 && this.lineage) {
       // Sent as the page leaves, without waiting for an answer.
-      void api
-        .post<void>(`${pagePath(this.documentId)}/update`, this.updateBody(Y.mergeUpdates(this.pending)))
-        .catch(() => {});
+      void send(`${pagePath(this.documentId)}/update`, this.updateBody(Y.mergeUpdates(this.pending))).catch(
+        () => {},
+      );
     }
     this.pending = [];
-    if (this.documentId && this.canSend && this.lineage) {
-      removeAwarenessStates(this.awareness, [this.doc.clientID], 'dispose');
-    }
+    this.hideCaret();
     this.offDoc();
     this.awareness.destroy();
   }
@@ -194,6 +206,28 @@ export class PageCollab {
   setMe(me: PageUser | null) {
     this.options.me = me;
     if (me) this.awareness.setLocalStateField('user', me);
+  }
+
+  /** The tab goes (closed, reloaded, put away): what is typed and one's caret go now. */
+  leave() {
+    this.flush();
+    this.hideCaret();
+  }
+
+  /** The tab back from the browser's cache: one's caret shows again. */
+  back() {
+    if (this.options.me) this.awareness.setLocalStateField('user', this.options.me);
+  }
+
+  /** One's caret gone for the others at once (they also drop it 30 s after its last sign). */
+  private hideCaret() {
+    const id = this.documentId;
+    if (!id || !this.canSend || !this.lineage || this.awareness.getLocalState() === null) return;
+    window.clearTimeout(this.awarenessTimer);
+    this.awarenessTimer = 0;
+    removeAwarenessStates(this.awareness, [this.doc.clientID], 'leave');
+    const update = encodeAwarenessUpdate(this.awareness, [this.doc.clientID]);
+    void send(`${pagePath(id)}/awareness`, { update: toBase64(update), tab: this.tab }).catch(() => {});
   }
 
   /** Sends what is typed now (leaving the page, „Ansehen“). */
@@ -334,6 +368,8 @@ export class PageCollab {
     for (const early of this.early.splice(0)) {
       if (early.lineage === this.lineage) Y.applyUpdate(this.doc, early.update, REMOTE);
     }
+    // The others' carets as they are now, not only once they move.
+    if (answer.awareness) applyAwarenessUpdate(this.awareness, fromBase64(answer.awareness), REMOTE);
     this.ready = true;
     if (first) this.options.onDoc();
     // What the server lacks (typed while away): sent as one update.
@@ -359,7 +395,7 @@ export class PageCollab {
     const update = Y.mergeUpdates(this.pending);
     this.pending = [];
     try {
-      await api.post<void>(`${pagePath(id)}/update`, this.updateBody(update));
+      await send(`${pagePath(id)}/update`, this.updateBody(update));
       this.tries = 0;
     } catch (error) {
       this.sending = false;
@@ -398,7 +434,9 @@ export class PageCollab {
       this.awarenessTimer = 0;
       if (this.gone) return;
       const update = encodeAwarenessUpdate(this.awareness, [this.doc.clientID]);
-      void api.post<void>(`${pagePath(id)}/awareness`, { update: toBase64(update) }).catch(() => {});
+      void send(`${pagePath(id)}/awareness`, { update: toBase64(update), tab: this.tab }).catch(
+        () => {},
+      );
     }, AWARENESS_MS);
   }
 
