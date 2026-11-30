@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -96,6 +97,23 @@ export function HeaderSearch({
   const [over, setOver] = useState(false);
   const covering = narrow && over;
   const shown = open && query.trim() !== '';
+  // Not at it and nothing typed, it lies quiet: no glass, magnifier, word and key close together
+  // in the middle (`compact` wide, as measured from `ghost`). At it, it grows to its full width
+  // from there and its glass fades in.
+  const [at, setAt] = useState(false);
+  const quiet = !at && query === '';
+  const ghost = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = ghost.current;
+    if (!element) return;
+    // A pixel or two over, so the word is never cut.
+    const measure = () => setCompact(Math.ceil(element.getBoundingClientRect().width) + 2);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [narrow, over]);
   useLayoutEffect(() => {
     const middle = root.current?.parentElement;
     if (!middle) return;
@@ -171,15 +189,48 @@ export function HeaderSearch({
           onClick={() => setOver(true)}
         />
       ) : (
-        <div className="relative w-full">
+        <div
+          // 100% ↔ px, both lengths: the width animates (`none` or `fit-content` would jump).
+          className={cn(
+            'relative w-full transition-[max-width] duration-300 ease-out motion-reduce:transition-none',
+            quiet ? 'max-w-(--compact,fit-content)' : 'max-w-full',
+          )}
+          style={compact === null ? undefined : ({ '--compact': `${compact}px` } as CSSProperties)}
+          onFocus={() => setAt(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setAt(false);
+          }}
+          onMouseDown={(event) => {
+            // The magnifier and the key are the field too – in the quiet cluster half of it.
+            const target = event.target as Element;
+            if (target === field.current || target.closest('[data-popover-panel]')) return;
+            event.preventDefault();
+            field.current?.focus();
+          }}
+        >
+          {/* The quiet cluster as it lays out, unseen: its width is `compact`. */}
+          <div
+            ref={ghost}
+            aria-hidden
+            className="pointer-events-none invisible absolute top-0 left-0 flex w-max items-center gap-3 px-3 text-sm"
+          >
+            <span className="size-5 shrink-0" />
+            <span>Suchen</span>
+            <Kbd>{searchKeyLabel('main')}</Kbd>
+          </div>
           <TextField
             ref={field}
             type="search"
             icon="search"
             aria-label={label}
             placeholder="Suchen"
-            // Not at it and nothing typed: no glass, only the magnifier, the word and the key.
-            fieldClassName="transition-[background-color,box-shadow] not-focus-within:has-[input:placeholder-shown]:bg-transparent not-focus-within:has-[input:placeholder-shown]:shadow-none not-focus-within:has-[input:placeholder-shown]:backdrop-filter-none"
+            // One inset edge at both ends (transparent when quiet), so it fades instead of jumping.
+            // Quiet, Chrome's hidden clear button would still take its room and cut the word.
+            fieldClassName={cn(
+              'duration-300 ease-out motion-reduce:transition-none',
+              quiet &&
+                'cursor-text bg-transparent! backdrop-filter-none! [box-shadow:inset_0_0_0_1px_transparent]! hover:[box-shadow:inset_0_0_0_1px_var(--color-hairline)]! [&_input::-webkit-search-cancel-button]:hidden',
+            )}
             value={query}
             onChange={(event) => {
               onQuery(event.target.value);

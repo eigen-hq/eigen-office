@@ -43,7 +43,7 @@ export function TextField({
       )}
       <div
         className={cn(
-          'glass focus-field flex items-center gap-3 rounded-control px-3 transition-shadow',
+          'glass focus-field flex items-center gap-3 rounded-control px-3 transition-[background-color,box-shadow,backdrop-filter]',
           'has-[input:disabled]:opacity-40',
           size === 'lg' ? 'h-11' : 'h-10',
           error && 'shadow-[inset_0_0_0_1px_var(--color-danger)]!',
