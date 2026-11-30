@@ -185,7 +185,8 @@ export function PageScreen({
       {() =>
         opened.data || pageId === null ? (
           <PageHostProvider value={host}>
-            <div ref={setBody} className="w-full">
+            {/* Up by the sheet's own room above its first line (`page.css`). */}
+            <div ref={setBody} className="-mt-5 w-full">
               <PageEditor
                 opened={opened.data ?? null}
                 label={docTitle}

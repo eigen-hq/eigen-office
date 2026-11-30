@@ -35,14 +35,15 @@
   width: 960px;
   transform-origin: 0 0;
 }
-/* The first line right under the row of tools, as a list under its row on every other page – no
-   room of its own above it. */
+/* The first line right under the row of tools, as a list under its row on every other page: the
+   page's 20 px under the row are the sheet's own (`PageScreen` pulls it up by as much), so a
+   stroke or a lasso can begin above the first line. */
 .page-sheet .page-body {
-  padding-top: 0;
+  padding-top: 20px;
   padding-inline: 48px;
 }
 .page-sheet .page-placeholder {
-  top: 0;
+  top: 20px;
   left: 48px;
 }
 
