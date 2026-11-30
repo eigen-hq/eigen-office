@@ -29,7 +29,10 @@ export function FormatBar({ editor }: { editor: Editor }) {
       const end = editor.view.coordsAtPos(to);
       const left = Math.min(start.left, end.left);
       const right = Math.max(start.right, end.right);
-      return { left: start.top === end.top ? (left + right) / 2 : left + 120, top: start.top - GAP };
+      return {
+        left: start.top === end.top ? (left + right) / 2 : left + 120,
+        top: start.top - GAP,
+      };
     };
     const follow = () => {
       const { selection } = editor.state;
@@ -152,7 +155,11 @@ function PageFormatToolbar({
           if (!/^https?:\/\//i.test(url)) return;
           if (editor.state.selection.empty) {
             chain()
-              .insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] })
+              .insertContent({
+                type: 'text',
+                text: url,
+                marks: [{ type: 'link', attrs: { href: url } }],
+              })
               .run();
           } else chain().extendMarkRange('link').setLink({ href: url }).run();
         }}
@@ -181,7 +188,9 @@ function PageFormatToolbar({
   const block = (next: 'paragraph' | 'h1' | 'h2') =>
     next === 'paragraph'
       ? chain().setParagraph().run()
-      : chain().setHeading({ level: next === 'h1' ? 1 : 2 }).run();
+      : chain()
+          .setHeading({ level: next === 'h1' ? 1 : 2 })
+          .run();
   return (
     <Toolbar label="Text formatieren">
       {button('formatBold', 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}

@@ -59,7 +59,11 @@ export function fromBase64(text: string): Uint8Array {
   return bytes;
 }
 
-const base64 = (max: number) => z.string().max(max).regex(/^[A-Za-z0-9+/]*={0,2}$/);
+const base64 = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .regex(/^[A-Za-z0-9+/]*={0,2}$/);
 const lineage = z.string().regex(/^[0-9a-f-]{36}$/);
 
 /** What the browser asks for when it (re)connects: what it has, in which lineage. */

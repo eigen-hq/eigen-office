@@ -6,7 +6,7 @@ import { isBareWebUrl, isFlowchart, isInkFence } from './fences';
  * (`{{dateien}}`), the front matter – and what
  * the page does not know (HTML, a heading underlined, a reference) as a block of its own that is
  * shown and kept as it stands. Each block keeps its lines (with their ids) and the blank lines
- * after it, so a block nobody touched goes back into the file byte for byte (`codec.ts`).
+ * after it, so a block nobody touched goes back into the file byte for byte (`write.ts`).
  */
 
 /** A line of the file as the server sends it: its id and its characters. */
@@ -82,7 +82,12 @@ export function isDiagramFence(lines: readonly Line[]): boolean {
   if (lines[0]!.text.slice(open[0].length).trim().toLowerCase() !== 'mermaid') return false;
   const close = lines.at(-1)!.text.trim();
   if (!close.startsWith(open[1]!) || !/^[`~]+$/.test(close)) return false;
-  return isFlowchart(lines.slice(1, -1).map((line) => line.text).join('\n'));
+  return isFlowchart(
+    lines
+      .slice(1, -1)
+      .map((line) => line.text)
+      .join('\n'),
+  );
 }
 
 /** The file's lines as blocks; `lead`: blank lines before the first. */
@@ -122,7 +127,11 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       }
       const block = lines.slice(at, end);
       push(
-        isDiagramFence(block) ? 'diagram' : isInkFence(block.map((line) => line.text)) ? 'ink' : 'code',
+        isDiagramFence(block)
+          ? 'diagram'
+          : isInkFence(block.map((line) => line.text))
+            ? 'ink'
+            : 'code',
         end,
       );
       continue;
@@ -220,11 +229,12 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       if (interrupts(lines, end)) break;
       end += 1;
     }
-    // A heading underlined (`===`) Lexical does not read: kept as it stands.
+    // A heading underlined (`===`): kept as it stands, not read as a heading.
     push(underlined ? 'raw' : 'paragraph', end);
   }
   return { lead, units };
 }
 
 /** What a block says, as one text. */
-export const unitText = (unit: Pick<Unit, 'lines'>) => unit.lines.map((line) => line.text).join('\n');
+export const unitText = (unit: Pick<Unit, 'lines'>) =>
+  unit.lines.map((line) => line.text).join('\n');

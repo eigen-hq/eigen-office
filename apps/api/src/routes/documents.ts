@@ -367,9 +367,11 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
             left = true;
             unjoin();
             if (tab.success) {
-              pages.left(userId, documentId, tab.data).catch((error: unknown) =>
-                deps.log.warn(`Page ${documentId}: carets not taken away`, error),
-              );
+              pages
+                .left(userId, documentId, tab.data)
+                .catch((error: unknown) =>
+                  deps.log.warn(`Page ${documentId}: carets not taken away`, error),
+                );
             }
           };
           stream.onAbort(leave);

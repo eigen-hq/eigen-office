@@ -44,7 +44,7 @@ export function WebLinkBar({ editor }: { editor: Editor }) {
   const queryClient = useQueryClient();
   const workspaceId = useLinkScope();
   const [target, setTarget] = useState<WebTarget | null>(null);
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const [at, setAt] = useState<{ target: WebTarget; left: number; top: number } | null>(null);
 
   useEffect(() => {
     const follow = () => {
@@ -60,11 +60,11 @@ export function WebLinkBar({ editor }: { editor: Editor }) {
 
   // Placed over the address, kept there as the page scrolls.
   useEffect(() => {
-    if (!target) return setAt(null);
+    if (!target) return;
     const place = () => {
       const box = boxOf(editor, target);
       if (!box || (box.width === 0 && box.height === 0)) return setAt(null);
-      setAt({ left: box.left + Math.min(box.width, 448) / 2, top: box.top - GAP });
+      setAt({ target, left: box.left + Math.min(box.width, 448) / 2, top: box.top - GAP });
     };
     const frame = requestAnimationFrame(place);
     window.addEventListener('scroll', place, true);
@@ -84,7 +84,7 @@ export function WebLinkBar({ editor }: { editor: Editor }) {
     element.style.left = `${Math.min(Math.max(at.left, half), window.innerWidth - half)}px`;
   }, [at]);
 
-  if (!target || !at) return null;
+  if (!target || !at || at.target !== target) return null;
   const choose = (look: WebLook) => {
     const title =
       queryClient.getQueryData<LinkPreview | null>(['link-preview', workspaceId, target.url])

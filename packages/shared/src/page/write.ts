@@ -85,7 +85,7 @@ export function alignBlocks(units: readonly Unit[], nodes: readonly PMNode[]): n
         a[start + i] === b[start + j]
           ? table[i + 1]![j + 1]! + 1
           : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
-  for (let i = 0, j = 0; i < n && j < m; ) {
+  for (let i = 0, j = 0; i < n && j < m;) {
     if (a[start + i] === b[start + j]) {
       match[start + j] = start + i;
       i += 1;
@@ -191,7 +191,8 @@ export function mergeFile(base: readonly Line[], next: readonly Line[], doc: PMN
   // What follows a known node up to the next known one: empty paragraphs and blocks typed here.
   const followers = (child: number) => {
     const out: PMNode[] = [];
-    for (let at = child + 1; at < children.length && !known.has(at); at += 1) out.push(children[at]!);
+    for (let at = child + 1; at < children.length && !known.has(at); at += 1)
+      out.push(children[at]!);
     return out;
   };
   const unitOfLine = new Map<string, number>();
@@ -263,7 +264,7 @@ function reusedIds(old: readonly Line[], texts: readonly string[]): (string | un
           old[i]!.text === texts[j]
             ? table[i + 1]![j + 1]! + 1
             : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
-    for (let i = 0, j = 0; i < n && j < m; ) {
+    for (let i = 0, j = 0; i < n && j < m;) {
       if (old[i]!.text === texts[j]) pairs.push([i++, j++]);
       else if (table[i + 1]![j]! >= table[i]![j + 1]!) i += 1;
       else j += 1;
@@ -300,7 +301,8 @@ export function lineSteps(before: readonly Line[], after: readonly Line[]): Writ
   const order = before.map((line) => line.id).filter((id) => keep.has(id));
   after.forEach((line, index) => {
     const prev = index > 0 ? after[index - 1]!.id : undefined;
-    const place = prev !== undefined ? { afterId: prev } : order.length ? { beforeId: order[0]! } : {};
+    const place =
+      prev !== undefined ? { afterId: prev } : order.length ? { beforeId: order[0]! } : {};
     if (!old.has(line.id)) {
       ops.push({ type: 'insertParagraph', id: line.id, ...place, paragraph: paragraph(line.text) });
       order.splice(index, 0, line.id);

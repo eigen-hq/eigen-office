@@ -26,13 +26,13 @@ import { ApiError, badRequest, forbidden } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import {
   documentOf,
-  DocumentLive,
   editDocument,
   FileMovedOn,
   pageFileLines,
   pageFileVersion,
   type DocumentDeps,
   type DocumentEvent,
+  type DocumentLive,
 } from './documents';
 
 /*
@@ -303,7 +303,8 @@ export class PageLive {
       const bytes = await this.deps.storage.get(blobKeys.pageState(workspaceId, documentId));
       if (!bytes) return null;
       const kept = JSON.parse(new TextDecoder().decode(bytes)) as Kept;
-      if (kept.v !== 1 || !kept.lineage || !kept.versionId || !Array.isArray(kept.base)) return null;
+      if (kept.v !== 1 || !kept.lineage || !kept.versionId || !Array.isArray(kept.base))
+        return null;
       // Readable as a page, or made anew.
       const doc = new Y.Doc();
       Y.applyUpdate(doc, fromBase64(kept.state));
@@ -347,8 +348,12 @@ export class PageLive {
     session.awareness.setLocalState(null);
     session.awareness.on(
       'update',
-      ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
-        for (const client of removed) for (const carets of session.tabs.values()) carets.delete(client);
+      (
+        { added, updated, removed }: { added: number[]; updated: number[]; removed: number[] },
+        origin: unknown,
+      ) => {
+        for (const client of removed)
+          for (const carets of session.tabs.values()) carets.delete(client);
         if (typeof origin !== 'string' || origin === 'left') return;
         const carets = session.tabs.get(origin) ?? new Set<number>();
         session.tabs.set(origin, carets);

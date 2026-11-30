@@ -1,12 +1,7 @@
 import { isBareWebUrl } from '@slider/shared/page';
 import { getMarkRange } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
-import {
-  NodeSelection,
-  TextSelection,
-  type EditorState,
-  type Transaction,
-} from '@tiptap/pm/state';
+import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 
 /*
  * The three ways a web address stands on a page – Notion's „URL“, „Mention“, „Bookmark“:
@@ -37,16 +32,17 @@ export function webTargetOf(state: EditorState): WebTarget | null {
   if (selection instanceof NodeSelection) {
     const node = selection.node;
     const url = String(node.attrs.url ?? '');
-    if (node.type.name === 'webChip') return { look: 'chip', from: selection.from, to: selection.to, url };
-    if (node.type.name === 'webCard') return { look: 'card', from: selection.from, to: selection.to, url };
+    if (node.type.name === 'webChip')
+      return { look: 'chip', from: selection.from, to: selection.to, url };
+    if (node.type.name === 'webCard')
+      return { look: 'card', from: selection.from, to: selection.to, url };
     return null;
   }
   if (!selection.empty) return null;
   const $at = selection.$from;
   const link = ($at.marks().find((mark) => mark.type === marks.link) ??
     $at.nodeAfter?.marks.find((mark) => mark.type === marks.link)) as
-    | { attrs: { href?: string } }
-    | undefined;
+    { attrs: { href?: string } } | undefined;
   const href = String(link?.attrs.href ?? '');
   if (!link || !WEB.test(href)) return null;
   const range = getMarkRange($at, marks.link!, link.attrs);
@@ -106,7 +102,11 @@ export function setWebLook(
   }
   if (target.look === 'card') {
     if (look === 'chip') {
-      tr.replaceWith(from, to, nodes.paragraph!.create(null, nodes.webChip!.create({ url, pointy: true })));
+      tr.replaceWith(
+        from,
+        to,
+        nodes.paragraph!.create(null, nodes.webChip!.create({ url, pointy: true })),
+      );
       return tr.setSelection(NodeSelection.create(tr.doc, from + 1));
     }
     const link = linkOf(state.schema, url, title);
@@ -139,11 +139,9 @@ export function pasteWebAddress(state: EditorState, url: string): Transaction | 
   const { nodes, marks } = state.schema;
   if (!selection.empty) {
     if (!state.doc.textBetween(selection.from, selection.to).trim()) return null;
-    return tr.removeMark(selection.from, selection.to, marks.link).addMark(
-      selection.from,
-      selection.to,
-      marks.link!.create({ href: url }),
-    );
+    return tr
+      .removeMark(selection.from, selection.to, marks.link)
+      .addMark(selection.from, selection.to, marks.link!.create({ href: url }));
   }
   const block = blockAround(state.doc, selection.from);
   if (

@@ -82,7 +82,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const made: string[] = [];
   page.on('request', (request) => {
     if (request.method() !== 'POST') return;
-    if (/\/api\/documents\/[^/]+\/(edits|page\/update)$/.test(request.url())) edits.push(request.url());
+    if (/\/api\/documents\/[^/]+\/(edits|page\/update)$/.test(request.url()))
+      edits.push(request.url());
     if (/\/cloud\/files\?/.test(request.url())) made.push(request.url());
   });
   type Opened = {

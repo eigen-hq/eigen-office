@@ -8,11 +8,7 @@ export function LiveBlock({ live }: { live: LiveKind }) {
   const host = usePageHost();
   const { picked, pick } = useBlockPick();
   return (
-    <div
-      className={cn('page-live', picked && 'page-picked')}
-      data-live={live}
-      onClick={pick}
-    >
+    <div className={cn('page-live', picked && 'page-picked')} data-live={live} onClick={pick}>
       {host.live(live)}
     </div>
   );

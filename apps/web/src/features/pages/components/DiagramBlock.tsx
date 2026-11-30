@@ -1,4 +1,4 @@
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn, Icon } from '@/ui';
 import { diagramFromMermaid } from '../lib/diagram/convert';
@@ -115,7 +115,7 @@ export function DiagramBlock({ text }: { text: string }) {
  * opened again. One still being typed stays code until it draws something. Only for what is typed
  * here (never the others' updates, nor the page as it opens: each browser would turn it at once).
  */
-export const diagramTurn = (typed: (tr: import('@tiptap/pm/state').Transaction) => boolean) =>
+export const diagramTurn = (typed: (tr: Transaction) => boolean) =>
   new Plugin({
     key: new PluginKey('page-diagram-turn'),
     appendTransaction(trs, _old, state) {

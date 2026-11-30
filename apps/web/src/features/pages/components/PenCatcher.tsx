@@ -84,18 +84,24 @@ function scrollerOf(element: HTMLElement): HTMLElement {
 function blockAt(root: HTMLElement, y: number): HTMLElement | null {
   const blocks = (Array.from(root.children) as HTMLElement[]).filter(
     // Not the ink over the text, nor what the editor draws between blocks (the gap's caret).
-    (block) => !block.classList.contains(OVER_INK) && !block.matches('.ProseMirror-gapcursor, .ProseMirror-widget'),
+    (block) =>
+      !block.classList.contains(OVER_INK) &&
+      !block.matches('.ProseMirror-gapcursor, .ProseMirror-widget'),
   );
   return blocks.find((block) => block.getBoundingClientRect().bottom > y) ?? blocks.at(-1) ?? null;
 }
 
 /** The ink over the text there is, each with its y 0 on the screen now. */
 function fencesOf(root: HTMLElement): { key: InkKey; ink: Ink; origin: number }[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(`:scope > .${OVER_INK}`)).flatMap((element) => {
-    const key = inkKeyOf(element);
-    const node = key ? inkOf(key)?.node : null;
-    return key && node ? [{ key, ink: parseInk(String(node.attrs.text)), origin: originOf(element) }] : [];
-  });
+  return Array.from(root.querySelectorAll<HTMLElement>(`:scope > .${OVER_INK}`)).flatMap(
+    (element) => {
+      const key = inkKeyOf(element);
+      const node = key ? inkOf(key)?.node : null;
+      return key && node
+        ? [{ key, ink: parseInk(String(node.attrs.text)), origin: originOf(element) }]
+        : [];
+    },
+  );
 }
 
 /** Ink over the text, new: its fence (```ink 0) with these strokes. */
@@ -300,7 +306,8 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
         if (isPen) penDown = true;
         const id = event.pointerId;
         const down = { x: event.clientX, y: event.clientY };
-        const topOf = () => (anchorElement?.isConnected ? anchorElement.getBoundingClientRect().top : 0);
+        const topOf = () =>
+          anchorElement?.isConnected ? anchorElement.getBoundingClientRect().top : 0;
         const top0 = topOf();
         const column = columnOf(root);
         const unit = column.unit;
@@ -501,7 +508,8 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
             });
           else tr.insert(at, overInk(tr.doc.type.schema, moved));
           const steps = tr.steps.length;
-          for (const [key, keys] of gone) rewriteInk(tr, key, new Map([...keys].map((each) => [each, []])));
+          for (const [key, keys] of gone)
+            rewriteInk(tr, key, new Map([...keys].map((each) => [each, []])));
           const fenceAt = tr.mapping.slice(steps).map(intoAt);
           editor.view.dispatch(tr);
           const keys = new Set(moved.map(strokeKey));
@@ -739,7 +747,11 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
           if (!editor.isEditable) return;
           const pos = editor.view.posAtCoords({ left: up.clientX, top: up.clientY });
           if (!pos) return;
-          editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(pos.pos).run();
+          editor
+            .chain()
+            .focus(undefined, { scrollIntoView: false })
+            .setTextSelection(pos.pos)
+            .run();
         };
 
         window.addEventListener('pointermove', onMove);

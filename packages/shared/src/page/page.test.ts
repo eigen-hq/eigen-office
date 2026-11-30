@@ -122,7 +122,20 @@ describe('page file and nodes', () => {
     expect(children(page)[3]!.child(1).attrs.checked).toBe(true);
 
     // Blocks with no blank line between them stay so: opening puts none in.
-    const TIGHT = ['---', 'a: 1', '---', '# A', 'Text', 'Intro:', '- a', '- b', '```', 'x', '```', 'Nach'];
+    const TIGHT = [
+      '---',
+      'a: 1',
+      '---',
+      '# A',
+      'Text',
+      'Intro:',
+      '- a',
+      '- b',
+      '```',
+      'x',
+      '```',
+      'Nach',
+    ];
     expect(writePage(lines(TIGHT), readPage(lines(TIGHT)))).toEqual(lines(TIGHT));
     // A diagram's line right under a text line, or the file's last, is the diagram all the same.
     const CLOSE = ['Text', `[[file:${ID}|A.diagram]]`, 'Mehr', '', `[[file:${ID}|B.diagram]]`];
@@ -208,22 +221,37 @@ describe('page file and nodes', () => {
     const base = lines(FILE);
     const page = readPage(base);
     // A word typed into the heading: its line keeps its id, everything else stays as it was.
-    const typed = replaced(page, 0, nodes.heading!.create({ level: 1 }, pageSchema.text('Hallo Team')));
+    const typed = replaced(
+      page,
+      0,
+      nodes.heading!.create({ level: 1 }, pageSchema.text('Hallo Team')),
+    );
     const after = writePage(base, typed);
     expect(after[4]).toEqual({ id: 'L5', text: '# Hallo Team' });
     expect(after.filter((line, index) => line.text !== FILE[index])).toHaveLength(1);
     expect(lineSteps(base, after)).toEqual([
-      { type: 'setParagraph', id: 'L5', paragraph: { kind: 'text', runs: [{ text: '# Hallo Team' }] } },
+      {
+        type: 'setParagraph',
+        id: 'L5',
+        paragraph: { kind: 'text', runs: [{ text: '# Hallo Team' }] },
+      },
     ]);
 
     // A paragraph put in after the heading: its line and a blank one, both new; an empty
     // paragraph typed besides is nothing in the file.
-    const added = writePage(base, doc([...children(typed).slice(0, 1), p('Neu'), p(), ...children(typed).slice(1)]));
+    const added = writePage(
+      base,
+      doc([...children(typed).slice(0, 1), p('Neu'), p(), ...children(typed).slice(1)]),
+    );
     expect(texts(added.slice(4, 8))).toEqual(['# Hallo Team', '', 'Neu', '']);
     expect(added[6]!.id).toMatch(/^p[a-z0-9]{6,}$/);
     expect(added).toHaveLength(FILE.length + 2);
     const steps = lineSteps(base, added);
-    expect(steps.map((step) => step.type)).toEqual(['setParagraph', 'insertParagraph', 'insertParagraph']);
+    expect(steps.map((step) => step.type)).toEqual([
+      'setParagraph',
+      'insertParagraph',
+      'insertParagraph',
+    ]);
 
     // The table deleted: its lines and the blank one after it go, the rest stays.
     const table = children(page).findIndex((node) => node.attrs.raw === 'table');
@@ -266,9 +294,24 @@ describe('page file and nodes', () => {
     const drawn = readPage(lines(DRAWN));
     const renamed = writePage(
       lines(DRAWN),
-      replaced(drawn, 0, nodes.rawBlock!.create({ raw: 'diagram', text: '~~~ mermaid\ngraph TD\n  A --> B[Zwei]\n~~~' })),
+      replaced(
+        drawn,
+        0,
+        nodes.rawBlock!.create({
+          raw: 'diagram',
+          text: '~~~ mermaid\ngraph TD\n  A --> B[Zwei]\n~~~',
+        }),
+      ),
     );
-    expect(texts(renamed)).toEqual(['~~~ mermaid', 'graph TD', '  A --> B[Zwei]', '~~~', '', 'Nach', '']);
+    expect(texts(renamed)).toEqual([
+      '~~~ mermaid',
+      'graph TD',
+      '  A --> B[Zwei]',
+      '~~~',
+      '',
+      'Nach',
+      '',
+    ]);
     expect(renamed.map((line) => line.id)).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']);
     // A ```mermaid typed is the same block once reopened.
     const typedDiagram = serializeBlock(
@@ -283,10 +326,32 @@ describe('page file and nodes', () => {
     expect(kindOf(inked.firstChild!)).toBe('raw:ink');
     const drawnInk = writePage(
       lines(INKED),
-      replaced(inked, 0, nodes.rawBlock!.create({ raw: 'ink', text: '```ink 300\npen text 4 10 10 20 20\ndraw marker yellow 22 5 5 0 50 6 0\n```' })),
+      replaced(
+        inked,
+        0,
+        nodes.rawBlock!.create({
+          raw: 'ink',
+          text: '```ink 300\npen text 4 10 10 20 20\ndraw marker yellow 22 5 5 0 50 6 0\n```',
+        }),
+      ),
     );
-    expect(texts(drawnInk)).toEqual(['```ink 300', 'pen text 4 10 10 20 20', 'draw marker yellow 22 5 5 0 50 6 0', '```', '', 'Nach', '']);
-    expect(drawnInk.filter((line) => line.id.startsWith('L')).map((line) => line.id)).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
+    expect(texts(drawnInk)).toEqual([
+      '```ink 300',
+      'pen text 4 10 10 20 20',
+      'draw marker yellow 22 5 5 0 50 6 0',
+      '```',
+      '',
+      'Nach',
+      '',
+    ]);
+    expect(drawnInk.filter((line) => line.id.startsWith('L')).map((line) => line.id)).toEqual([
+      'L1',
+      'L2',
+      'L3',
+      'L4',
+      'L5',
+      'L6',
+    ]);
     const OVER = ['Vor', '', '```ink 0', 'draw pen text 4 10 -40 0 900 30 0', '```', 'Nach', ''];
     expect(writePage(lines(OVER), readPage(lines(OVER)))).toEqual(lines(OVER));
 
@@ -297,7 +362,12 @@ describe('page file and nodes', () => {
     const next = sent.map((line) => (line.text === 'Ende' ? { ...line, text: 'Schluss' } : line));
     next.splice(5, 0, { id: 'X1', text: 'Von der KI' }, { id: 'X2', text: '' });
     const merged = children(mergeFile(sent, next, here));
-    expect(merged.slice(0, 4).map((node) => node.textContent)).toEqual(['Hallo Team', '', 'Von der KI', 'Ein Absatz, derüber zwei Zeilen geht.']);
+    expect(merged.slice(0, 4).map((node) => node.textContent)).toEqual([
+      'Hallo Team',
+      '',
+      'Von der KI',
+      'Ein Absatz, derüber zwei Zeilen geht.',
+    ]);
     expect(merged.at(-1)!.textContent).toBe('Schluss');
     expect(merged[0]).toBe(children(here)[0]);
     // Typed here and not written yet when the file changed: a block put in stays after the block
@@ -305,7 +375,9 @@ describe('page file and nodes', () => {
     const unsent = doc([
       children(here)[0]!,
       nodes.rawBlock!.create({ raw: 'ink', text: '```ink 0\ndraw pen text 4 1 2 0 3 4 0\n```' }),
-      ...children(here).slice(1).filter((node) => node.textContent !== 'Ende'),
+      ...children(here)
+        .slice(1)
+        .filter((node) => node.textContent !== 'Ende'),
     ]);
     const mergedUnsent = children(mergeFile(sent, next, unsent));
     expect(mergedUnsent.map(kindOf).slice(0, 2)).toEqual([kindOf(children(here)[0]!), 'raw:ink']);

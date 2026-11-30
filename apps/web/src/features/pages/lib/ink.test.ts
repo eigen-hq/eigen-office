@@ -40,7 +40,9 @@ describe('page ink and pen', () => {
       nodes.paragraph!.create(),
       nodes.codeBlock!.create(null, pageSchema.text('code')),
     ]);
-    expect(pasted(doc, 6, 10, 'https://x.example')?.[0]).toBe('Mehr [hier](https://x.example) lesen');
+    expect(pasted(doc, 6, 10, 'https://x.example')?.[0]).toBe(
+      'Mehr [hier](https://x.example) lesen',
+    );
     expect(pasted(doc, 22, 22, 'https://x.example')).toBeNull();
     expect(pasted(doc, 18, 18, 'https://x.example/a.')?.slice(0, 3)).toEqual([
       'Mehr hier lesen',
@@ -89,9 +91,9 @@ describe('page ink and pen', () => {
     expect(moveInk(margin, 2000, 0, 5)).toBe(margin);
     expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
     expect(ink.strokes.map(({ lines }) => lines)).toEqual([[1], [2]]);
-    expect(
-      replaceStrokes(drawnInk.join('\n'), new Map([[0, []]])),
-    ).toBe('```ink 300\ndraw marker yellow 22 5 5 0 50 6 0\n```');
+    expect(replaceStrokes(drawnInk.join('\n'), new Map([[0, []]]))).toBe(
+      '```ink 300\ndraw marker yellow 22 5 5 0 50 6 0\n```',
+    );
     // The pen's press is kept per point (1–100), a mouse's stroke without; a stroke longer than a
     // line holds goes on in `more` lines – one stroke still, wiped whole.
     expect(parseStroke('draw pen red 5 1 2 50 3 4 0')?.points).toEqual([

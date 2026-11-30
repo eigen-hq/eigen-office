@@ -67,7 +67,10 @@ const steps = new Plugin<Range | null>({
     const first = typed[0]!;
     const here = changedIn(first);
     const elsewhere =
-      !last || !here || here[0] > first.mapping.map(last[1], 1) || here[1] < first.mapping.map(last[0], -1);
+      !last ||
+      !here ||
+      here[0] > first.mapping.map(last[1], 1) ||
+      here[1] < first.mapping.map(last[0], -1);
     const lines = textblocks(first.before) !== textblocks(first.doc);
     if (elsewhere || lines) yUndoPluginKey.getState(before)?.undoManager.stopCapturing();
     return null;

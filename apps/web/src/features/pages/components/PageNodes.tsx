@@ -12,9 +12,9 @@ import { Extension, InputRule, type AnyExtension, type Editor } from '@tiptap/co
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Gapcursor, Placeholder } from '@tiptap/extensions';
-import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
-import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
@@ -82,7 +82,11 @@ function view(Draw: ComponentType<{ node: NodeViewProps['node'] }>, inline = fal
   return ReactNodeViewRenderer(NodeView, {
     as: inline ? 'span' : 'div',
     attrs: ({ node }) => ({
-      class: inline ? 'page-inline' : isOverInkNode(node) ? 'page-block page-ink-over' : 'page-block',
+      class: inline
+        ? 'page-inline'
+        : isOverInkNode(node)
+          ? 'page-block page-ink-over'
+          : 'page-block',
     }),
     stopEvent: ({ event }) => {
       const target = event.target as HTMLElement | null;
@@ -122,7 +126,7 @@ const PageInputRules = Extension.create({
   addInputRules() {
     const { schema } = this.editor;
     const { nodes, marks } = schema;
-    const wholeLine = (find: RegExp, make: (match: RegExpMatchArray) => import('@tiptap/pm/model').Node | null) =>
+    const wholeLine = (find: RegExp, make: (match: RegExpMatchArray) => PMNode | null) =>
       new InputRule({
         find,
         handler: ({ state, range, match }) => {
@@ -135,7 +139,9 @@ const PageInputRules = Extension.create({
       });
     return [
       // A diagram's link alone on its line: the diagram, drawn (anywhere else it stays a link).
-      wholeLine(DIAGRAM_LINE, (match) => nodes.diagramEmbed!.create({ target: match[1], name: match[2] })),
+      wholeLine(DIAGRAM_LINE, (match) =>
+        nodes.diagramEmbed!.create({ target: match[1], name: match[2] }),
+      ),
       // `{{dateien}}` and the other live blocks.
       wholeLine(/^\{\{\s*([a-zäöü]+)\s*\}\}$/, (match) =>
         isLiveKind(match[1] ?? '') ? nodes.liveBlock!.create({ live: match[1] }) : null,
@@ -167,26 +173,22 @@ const PageInputRules = Extension.create({
   },
 });
 
-export interface PageKeysOptions {
-  /** Esc and ⌘↵ on a typable page: keep the text, let go of the caret, „Ansehen“ again. */
-  onDone: () => void;
-}
+/** Told on the page's element (`view.dom`) by Esc and ⌘↵ on a typable page: keep the text, let
+ * go of the caret, „Ansehen“ again (`PageEditor`). */
+export const PAGE_DONE = 'page-done';
 
 /**
  * The page's own keys and clicks: Esc and ⌘↵ put the tool down (after the slash menu's, which
  * stands first), ⌘V of a web address makes a link, card or chip, a link in the text opens – in
  * „Ansehen“ by a click, while typing by ⌘-click –, a ```mermaid flowchart typed is drawn.
  */
-const PageKeys = Extension.create<PageKeysOptions>({
+const PageKeys = Extension.create({
   name: 'pageKeys',
   priority: 50,
-  addOptions() {
-    return { onDone: () => {} };
-  },
   addKeyboardShortcuts() {
     const done = () => {
       if (!this.editor.isEditable) return false;
-      this.options.onDone();
+      this.editor.view.dom.dispatchEvent(new CustomEvent(PAGE_DONE));
       return true;
     };
     return { Escape: done, 'Mod-Enter': done };
@@ -217,7 +219,6 @@ export interface PageEditorSetup {
   awareness: Awareness;
   user: PageUser | null;
   placeholder: string;
-  onDone: () => void;
 }
 
 /** Carets of the others: their colour (a theme's, `accentColor`), their name over it. */
@@ -255,7 +256,7 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
     PageInputRules,
     InkKeeper,
     PageSteps,
-    PageKeys.configure({ onDone: setup.onDone }),
+    PageKeys,
   ];
 }
 

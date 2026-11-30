@@ -743,12 +743,10 @@ describe('Writer – text documents', () => {
       { method: 'POST', body: bytes, headers: { 'Content-Length': String(bytes.length) } },
     );
     const page = writerDocumentSchema.parse(await brought.json());
-    const content = async () =>
-      (await ctx.request(`/api/cloud/nodes/${page.id}/content`)).text();
+    const content = async () => (await ctx.request(`/api/cloud/nodes/${page.id}/content`)).text();
     const versions = async () =>
-      (
-        await ctx.deps.db.select().from(cloudVersions).where(eq(cloudVersions.nodeId, page.id))
-      ).length;
+      (await ctx.deps.db.select().from(cloudVersions).where(eq(cloudVersions.nodeId, page.id)))
+        .length;
     const sync = async (body: { lineage: string | null; sv: string }) => {
       const answer = await ctx.request(`/api/documents/${page.id}/page/sync`, {
         method: 'POST',
@@ -766,7 +764,10 @@ describe('Writer – text documents', () => {
     expect(pageOfY(browser).child(1).textContent).toBe('Erster Absatz.');
     expect(await versions()).toBe(1);
     // Opened again in the same lineage: nothing it lacks.
-    const again = await sync({ lineage: first.lineage, sv: toBase64(Y.encodeStateVector(browser)) });
+    const again = await sync({
+      lineage: first.lineage,
+      sv: toBase64(Y.encodeStateVector(browser)),
+    });
     expect(again.reset).toBe(false);
     Y.applyUpdate(browser, fromBase64(again.update));
     expect(await content()).toBe(source);
@@ -782,7 +783,11 @@ describe('Writer – text documents', () => {
     expect((await caret()).status).toBe(400);
     expect((await caret('tab0000000000001')).status).toBe(204);
     const later = new Awareness(new Y.Doc());
-    applyAwarenessUpdate(later, fromBase64((await sync({ lineage: null, sv: '' })).awareness!), 'server');
+    applyAwarenessUpdate(
+      later,
+      fromBase64((await sync({ lineage: null, sv: '' })).awareness!),
+      'server',
+    );
     expect(later.getStates().get(browser.clientID)).toEqual({ user: { name: 'Anna' } });
     here.destroy();
     later.destroy();
@@ -810,9 +815,9 @@ describe('Writer – text documents', () => {
     await expect
       .poll(content, { timeout: 5_000 })
       .toBe('# Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nEnde\n');
-    const lines = writerOpenedSchema.parse(
-      await (await ctx.request(`/api/documents/${page.id}`)).json(),
-    ).content.blocks.map((block) => block.id);
+    const lines = writerOpenedSchema
+      .parse(await (await ctx.request(`/api/documents/${page.id}`)).json())
+      .content.blocks.map((block) => block.id);
     expect(lines).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8']);
     // Killed right after writing (no time to keep anything after): the next server goes on in
     // the same lineage, the typing in the page once.
@@ -832,12 +837,21 @@ describe('Writer – text documents', () => {
     const step = await ctx.request(`/api/documents/${page.id}/edits`, {
       method: 'POST',
       json: {
-        operations: [{ type: 'setParagraph', id: 'L8', paragraph: { kind: 'text', runs: [{ text: 'Schluss' }] } }],
+        operations: [
+          {
+            type: 'setParagraph',
+            id: 'L8',
+            paragraph: { kind: 'text', runs: [{ text: 'Schluss' }] },
+          },
+        ],
         clientEditId: crypto.randomUUID(),
       },
     });
     expect(step.status).toBe(200);
-    const merged = await sync({ lineage: first.lineage, sv: toBase64(Y.encodeStateVector(browser)) });
+    const merged = await sync({
+      lineage: first.lineage,
+      sv: toBase64(Y.encodeStateVector(browser)),
+    });
     Y.applyUpdate(browser, fromBase64(merged.update));
     expect(pageOfY(browser).lastChild!.textContent).toBe('Schluss');
     expect(pageOfY(browser).child(1).textContent).toBe('Erster Absatz, getippt.');
@@ -858,6 +872,8 @@ describe('Writer – text documents', () => {
     expect(back.reset).toBe(false);
     Y.applyUpdate(browser, fromBase64(back.update));
     expect(pageOfY(browser).childCount).toBe(4);
-    expect(await content()).toBe('Neuer Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nSchluss\n');
+    expect(await content()).toBe(
+      'Neuer Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nSchluss\n',
+    );
   });
 });

@@ -80,7 +80,9 @@ export function InkReader({ editor }: { editor: Editor }) {
         if (said === null || gone || editor.isDestroyed) return null;
         const tr = editor.state.tr.setMeta('addToHistory', false).setMeta(INK_READ_TAG, true);
         // Drawn in meanwhile: read again once it rests.
-        setInkText(tr, key, (now) => (markOf(parseInk(now)) === mark ? setTranscript(now, mark, said) : now));
+        setInkText(tr, key, (now) =>
+          markOf(parseInk(now)) === mark ? setTranscript(now, mark, said) : now,
+        );
         if (tr.docChanged) editor.view.dispatch(tr);
         return said;
       };
@@ -136,7 +138,8 @@ export function InkReader({ editor }: { editor: Editor }) {
             const text = String(node.attrs.text);
             if (seen.get(key) === text) continue;
             seen.set(key, text);
-            if (isInkFence(text.split('\n')) && parseInk(text).strokes.length > 0) later(key, REST_MS);
+            if (isInkFence(text.split('\n')) && parseInk(text).strokes.length > 0)
+              later(key, REST_MS);
           }
         });
       };

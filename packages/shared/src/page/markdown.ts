@@ -1,6 +1,10 @@
 import markdownIt, { type Token } from 'markdown-it';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { MarkdownParser, MarkdownSerializer, type MarkdownSerializerState } from 'prosemirror-markdown';
+import {
+  MarkdownParser,
+  MarkdownSerializer,
+  type MarkdownSerializerState,
+} from 'prosemirror-markdown';
 import { isCalloutTone, isLiveKind, pageSchema, type RawKind } from './schema';
 import { isBareWebUrl, WEB_URL } from './fences';
 import { DIAGRAM_LINE, unitText, type Unit } from './units';
@@ -34,10 +38,7 @@ const LIVE = /^\{\{\s*([a-zäöü]+)\s*\}\}\s*$/;
 const CALLOUT_HEAD = /^\s{0,3}>\s*\[!([A-Z]+)\]\s*$/;
 const TASK = /^\[([ xX])\] /;
 
-const IN_TEXT = new RegExp(
-  `${PAGE_LINK.source}|<(https?:\\/\\/[^\\s<>]+)>|(${WEB_URL})`,
-  'g',
-);
+const IN_TEXT = new RegExp(`${PAGE_LINK.source}|<(https?:\\/\\/[^\\s<>]+)>|(${WEB_URL})`, 'g');
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 

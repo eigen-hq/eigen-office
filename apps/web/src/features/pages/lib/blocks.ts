@@ -23,8 +23,7 @@ export function topBlockAt(doc: PMNode, pos: number) {
   return { from: $pos.before(1), to: $pos.after(1), node: $pos.node(1) };
 }
 
-const emptyParagraph = (node: PMNode) =>
-  node.type.name === 'paragraph' && node.content.size === 0;
+const emptyParagraph = (node: PMNode) => node.type.name === 'paragraph' && node.content.size === 0;
 
 /**
  * `node` at the page's top where the block at `pos` stands: in its place if that is an empty

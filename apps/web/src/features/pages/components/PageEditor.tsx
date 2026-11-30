@@ -18,7 +18,7 @@ import { FormatBar } from './FormatBar';
 import { InkPalette } from './InkPalette';
 import { InkReader } from './InkReader';
 import { usePageHost } from './PageHost';
-import { pageEditorExtensions, typedHere } from './PageNodes';
+import { PAGE_DONE, pageEditorExtensions, typedHere } from './PageNodes';
 import { PenCatcher } from './PenCatcher';
 import { SlashMenu } from './SlashMenu';
 import { PageEditingContext } from './useBlockPick';
@@ -112,10 +112,13 @@ function PageBody(props: PageEditorProps) {
       me: null,
       onState,
       onRefused,
-      onDoc: () => setGeneration((now) => now + 1),
+      // There (first, or another lineage): shown, the editor made anew on it.
+      onDoc: () => {
+        setCollab(page);
+        setGeneration((now) => now + 1);
+      },
       onEvent,
     });
-    setCollab(page);
     page.start();
     const leave = () => page.leave();
     const back = (event: PageTransitionEvent) => {
@@ -151,17 +154,24 @@ function PageFrame(_props: PageEditorProps) {
   return <div className="page-frame" />;
 }
 
-function PageView(
-  props: PageEditorProps & { collab: PageCollab; me: Author | null },
-) {
-  const { opened, label, tools, fresh = false, onTyped, onWriting, placeholder, collab, me } = props;
+function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | null }) {
+  const {
+    opened,
+    label,
+    tools,
+    fresh = false,
+    onTyped,
+    onWriting,
+    placeholder,
+    collab,
+    me,
+  } = props;
   const navigate = useNavigate();
   const frame = useRef<HTMLDivElement>(null);
   const { pan, fit, sheet } = usePageScale(frame);
   const canEdit = opened ? opened.document.permissions.canEdit : true;
   const name = opened?.document.title ?? label ?? 'Seite';
   const hint = placeholder ?? 'Schreib etwas oder „/“ für Blöcke';
-  const done = useRef(() => {});
 
   const editor = useEditor({
     extensions: pageEditorExtensions({
@@ -169,24 +179,30 @@ function PageView(
       awareness: collab.awareness,
       user: me ? pageUser(me) : null,
       placeholder: hint,
-      onDone: () => done.current(),
     }),
     // „Ansehen“ as it opens – „Schreiben“ from the first paint for a page just made and for one
     // without a file yet (only who may write there is shown it to type in).
     editable: writesAtOnce(props),
-    editorProps: { attributes: { class: 'page-body', 'aria-label': name, 'aria-placeholder': hint } },
+    editorProps: {
+      attributes: { class: 'page-body', 'aria-label': name, 'aria-placeholder': hint },
+    },
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
   });
   const [editing, setEditing] = useState(editor.isEditable);
 
   // Esc, ⌘↵: nothing picked, no caret – a picked block let go too – and „Ansehen“ again.
-  done.current = () => {
-    collab.flush();
-    editor.commands.blur();
-    window.getSelection()?.removeAllRanges();
-    setPen({ tool: 'view' });
-  };
+  useEffect(() => {
+    const element = editor.view.dom;
+    const done = () => {
+      collab.flush();
+      editor.commands.blur();
+      window.getSelection()?.removeAllRanges();
+      setPen({ tool: 'view' });
+    };
+    element.addEventListener(PAGE_DONE, done);
+    return () => element.removeEventListener(PAGE_DONE, done);
+  }, [collab, editor]);
 
   // ── Ansehen and Schreiben: the tool in hand ───────────────────────────────
   useEffect(() => {
@@ -256,7 +272,8 @@ function PageView(
       if (event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       const anchor = target?.closest('a.page-anchor[href]');
-      if (!(anchor instanceof HTMLAnchorElement) || anchor.closest('.page-block, .page-inline')) return;
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.closest('.page-block, .page-inline'))
+        return;
       const mod = event.metaKey || event.ctrlKey;
       if (editor.isEditable && !mod) return;
       event.preventDefault();

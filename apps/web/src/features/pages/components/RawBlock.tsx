@@ -46,7 +46,10 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
         onBlur={done}
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey))) {
+          if (
+            event.key === 'Escape' ||
+            (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
+          ) {
             event.preventDefault();
             done();
           }
@@ -67,7 +70,9 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
         <table className="page-table">
           <thead>
             <tr>
-              {rows[0]?.map((cell, index) => <th key={index}>{cell}</th>)}
+              {rows[0]?.map((cell, index) => (
+                <th key={index}>{cell}</th>
+              ))}
             </tr>
           </thead>
           <tbody>

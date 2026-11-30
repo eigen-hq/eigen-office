@@ -36,7 +36,9 @@ export function registerInk(key: InkKey, view: InkView): () => void {
 }
 
 /** A drawing as the page has it now: where it stands, its node, its element. */
-export function inkOf(key: InkKey): { editor: Editor; pos: number; node: PMNode; element: HTMLElement | null } | null {
+export function inkOf(
+  key: InkKey,
+): { editor: Editor; pos: number; node: PMNode; element: HTMLElement | null } | null {
   const view = views.get(key);
   if (!view || view.editor.isDestroyed) return null;
   const pos = view.getPos();
@@ -68,7 +70,11 @@ export function setInkText(tr: Transaction, key: InkKey, change: (text: string) 
  * A drawing's strokes changed by their keys (what takes each one's place; none: wiped). Ink over
  * the text that is left without a stroke goes; a drawing with room of its own stays, empty.
  */
-export function rewriteInk(tr: Transaction, key: InkKey, changes: ReadonlyMap<string, readonly InkStroke[]>) {
+export function rewriteInk(
+  tr: Transaction,
+  key: InkKey,
+  changes: ReadonlyMap<string, readonly InkStroke[]>,
+) {
   setInkText(tr, key, (now) => {
     const ink = parseInk(now);
     const byIndex = new Map<number, readonly InkStroke[]>();
@@ -99,7 +105,8 @@ export function deleteHeld(editor: Editor) {
   const held = heldStrokes();
   if (held.length === 0) return;
   const tr = editor.state.tr.setMeta(INK_EDIT, true);
-  for (const { key, entries } of held) rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));
+  for (const { key, entries } of held)
+    rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));
   editor.view.dispatch(tr);
   setPen({ held: NOTHING_HELD });
 }

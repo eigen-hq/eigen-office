@@ -144,7 +144,14 @@ export class PageCollab {
 
   /** Opens the stream; each (re)open asks for what is missing. */
   start() {
-    if (!this.documentId || this.gone) return;
+    if (this.gone) return;
+    // No file yet: its own document is there at once (told after this call, as a sync's is).
+    if (!this.documentId) {
+      queueMicrotask(() => {
+        if (!this.gone && !this.documentId) this.options.onDoc();
+      });
+      return;
+    }
     const url = documentLiveUrl(this.documentId);
     const stream = new EventSource(`${url}${url.includes('?') ? '&' : '?'}tab=${this.tab}`, {
       withCredentials: true,
@@ -192,9 +199,10 @@ export class PageCollab {
     this.source?.close();
     if (this.documentId && this.canSend && this.pending.length > 0 && this.lineage) {
       // Sent as the page leaves, without waiting for an answer.
-      void send(`${pagePath(this.documentId)}/update`, this.updateBody(Y.mergeUpdates(this.pending))).catch(
-        () => {},
-      );
+      void send(
+        `${pagePath(this.documentId)}/update`,
+        this.updateBody(Y.mergeUpdates(this.pending)),
+      ).catch(() => {});
     }
     this.pending = [];
     this.hideCaret();
@@ -227,7 +235,9 @@ export class PageCollab {
     this.awarenessTimer = 0;
     removeAwarenessStates(this.awareness, [this.doc.clientID], 'leave');
     const update = encodeAwarenessUpdate(this.awareness, [this.doc.clientID]);
-    void send(`${pagePath(id)}/awareness`, { update: toBase64(update), tab: this.tab }).catch(() => {});
+    void send(`${pagePath(id)}/awareness`, { update: toBase64(update), tab: this.tab }).catch(
+      () => {},
+    );
   }
 
   /** Sends what is typed now (leaving the page, „Ansehen“). */
@@ -354,7 +364,9 @@ export class PageCollab {
     if (this.gone) return;
     if (answer.schema !== PAGE_SCHEMA_VERSION) {
       this.outdated = true;
-      this.options.onRefused('Eigen Office wurde erneuert. Lade die Seite neu, um weiterzuschreiben.');
+      this.options.onRefused(
+        'Eigen Office wurde erneuert. Lade die Seite neu, um weiterzuschreiben.',
+      );
     }
     const update = fromBase64(answer.update);
     const first = !this.ready;
@@ -369,7 +381,8 @@ export class PageCollab {
       if (early.lineage === this.lineage) Y.applyUpdate(this.doc, early.update, REMOTE);
     }
     // The others' carets as they are now, not only once they move.
-    if (answer.awareness) applyAwarenessUpdate(this.awareness, fromBase64(answer.awareness), REMOTE);
+    if (answer.awareness)
+      applyAwarenessUpdate(this.awareness, fromBase64(answer.awareness), REMOTE);
     this.ready = true;
     if (first) this.options.onDoc();
     // What the server lacks (typed while away): sent as one update.

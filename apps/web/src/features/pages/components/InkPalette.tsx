@@ -161,7 +161,8 @@ export function InkPalette({ editor }: { editor: Editor }) {
       .map((line) => editor.schema.nodes.paragraph!.create(null, editor.schema.text(line.trim())));
     const tr = editor.state.tr.setMeta(INK_EDIT, true).insert(after, lines);
     const end = after + lines.reduce((size, line) => size + line.nodeSize, 0) - 1;
-    for (const { key, entries } of held) rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));
+    for (const { key, entries } of held)
+      rewriteInk(tr, key, new Map(entries.map((entry) => [entry.key, []])));
     tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.slice(1).map(end))));
     editor.view.dispatch(tr);
     editor.view.focus();

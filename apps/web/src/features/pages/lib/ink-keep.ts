@@ -1,6 +1,13 @@
 import { Extension, type Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { canJoin } from '@tiptap/pm/transform';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import {
@@ -74,7 +81,11 @@ function caretBlock(editor: Editor) {
 function fencesBefore(doc: PMNode, pos: number): { from: number; to: number; nodes: PMNode[] } {
   const fences: PMNode[] = [];
   let at = pos;
-  for (let before = doc.resolve(at).nodeBefore; isOverInkNode(before); before = doc.resolve(at).nodeBefore) {
+  for (
+    let before = doc.resolve(at).nodeBefore;
+    isOverInkNode(before);
+    before = doc.resolve(at).nodeBefore
+  ) {
     fences.unshift(before);
     at -= before.nodeSize;
   }
@@ -88,7 +99,10 @@ function enterAboveInk(editor: Editor): boolean {
   const fences = fencesBefore(editor.state.doc, at.from);
   if (fences.nodes.length === 0) return false;
   editor.view.dispatch(
-    editor.state.tr.setMeta(INK_EDIT, true).insert(fences.from, editor.schema.nodes.paragraph!.create()).scrollIntoView(),
+    editor.state.tr
+      .setMeta(INK_EDIT, true)
+      .insert(fences.from, editor.schema.nodes.paragraph!.create())
+      .scrollIntoView(),
   );
   return true;
 }
@@ -127,12 +141,15 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   }
   // The words of a list item stop at the ink: the item is taken out of its list, the ink stays.
   if (backward && isList(from?.node)) {
-    return editor.commands.liftListItem('listItem') || editor.commands.liftListItem('taskItem') || true;
+    return (
+      editor.commands.liftListItem('listItem') || editor.commands.liftListItem('taskItem') || true
+    );
   }
   // Nothing on the other side, or blocks that do not join (a list, a table, a picture): the ink
   // stops the key – it never deletes the ink, nor picks it.
   if (!into || !from || !into.node.isTextblock || !from.node.isTextblock) {
-    if (backward && !into && from?.node.type.name === 'heading') return editor.commands.setParagraph();
+    if (backward && !into && from?.node.type.name === 'heading')
+      return editor.commands.setParagraph();
     return true;
   }
   const tr = editor.state.tr.setMeta(INK_EDIT, true);
@@ -183,7 +200,10 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   const move = editor.state.tr.setMeta(INK_EDIT, true).setMeta(INK_FOLLOWS, true);
   for (const pos of kept) {
     const node = move.doc.nodeAt(pos)!;
-    move.setNodeMarkup(pos, undefined, { ...node.attrs, text: moveInk(textOf(node), dx, dy, firstLine) });
+    move.setNodeMarkup(pos, undefined, {
+      ...node.attrs,
+      text: moveInk(textOf(node), dx, dy, firstLine),
+    });
   }
   view.dispatch(move);
   return true;
@@ -223,7 +243,8 @@ const putBack = new Plugin({
       }
       // The block it lay on: the next one that is not ink over the text.
       let next = offset + node.nodeSize;
-      for (let at = before.doc.nodeAt(next); isOverInkNode(at); at = before.doc.nodeAt(next)) next += at.nodeSize;
+      for (let at = before.doc.nodeAt(next); isOverInkNode(at); at = before.doc.nodeAt(next))
+        next += at.nodeSize;
       lost.push({ text, next });
     });
     if (lost.length === 0) return null;
@@ -270,7 +291,11 @@ const passOver = new Plugin({
     const $from = after.doc.resolve(back ? selection.from : selection.to);
     const target =
       Selection.findFrom($from, back ? -1 : 1, true) ??
-      Selection.findFrom(after.doc.resolve(back ? selection.to : selection.from), back ? 1 : -1, true);
+      Selection.findFrom(
+        after.doc.resolve(back ? selection.to : selection.from),
+        back ? 1 : -1,
+        true,
+      );
     return target ? after.tr.setSelection(target) : null;
   },
 });

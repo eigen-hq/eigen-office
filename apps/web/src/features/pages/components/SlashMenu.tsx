@@ -34,10 +34,12 @@ interface SlashOption {
 }
 
 /** A block put in at the page's top: in place of the empty line, else under it. */
-const block = (make: (nodes: Schema['nodes']) => PMNode) => ({ editor, at }: Ctx) => {
-  editor.view.dispatch(placeBlock(editor.state.tr, at, make(editor.schema.nodes)));
-  editor.view.focus();
-};
+const block =
+  (make: (nodes: Schema['nodes']) => PMNode) =>
+  ({ editor, at }: Ctx) => {
+    editor.view.dispatch(placeBlock(editor.state.tr, at, make(editor.schema.nodes)));
+    editor.view.focus();
+  };
 
 /** A block made after a wait (a page, a diagram), at the menu's line however the page changed. */
 function placeLater(editor: Editor, at: () => number, node: PMNode) {
@@ -46,7 +48,12 @@ function placeLater(editor: Editor, at: () => number, node: PMNode) {
 }
 
 const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] = [
-  { kind: 'unterseiten', label: 'Seiten', icon: 'article', words: 'unterseiten pages liste inhalt' },
+  {
+    kind: 'unterseiten',
+    label: 'Seiten',
+    icon: 'article',
+    words: 'unterseiten pages liste inhalt',
+  },
   { kind: 'dateien', label: 'Dateien', icon: 'folderOpen', words: 'files ordner' },
   { kind: 'aufgaben', label: 'Aufgaben', icon: 'checkCircle', words: 'todos tasks' },
   { kind: 'personen', label: 'Personen', icon: 'groups', words: 'people team mitglieder' },
@@ -61,7 +68,9 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
     run: act,
   });
   return [
-    run('Text', 'textFields', 'absatz paragraph', ({ editor }) => editor.chain().focus().setParagraph().run()),
+    run('Text', 'textFields', 'absatz paragraph', ({ editor }) =>
+      editor.chain().focus().setParagraph().run(),
+    ),
     run('Überschrift 1', 'title', 'h1 heading titel', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
@@ -80,12 +89,19 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
     run('Checkliste', 'checklist', 'todo aufgabe check', ({ editor }) =>
       editor.chain().focus().toggleTaskList().run(),
     ),
-    run('Zitat', 'formatQuote', 'quote', ({ editor }) => editor.chain().focus().toggleBlockquote().run()),
+    run('Zitat', 'formatQuote', 'quote', ({ editor }) =>
+      editor.chain().focus().toggleBlockquote().run(),
+    ),
     run('Hinweis', 'info', 'callout note box', ({ editor }) =>
       editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
     ),
     run('Code', 'code', 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
-    run('Trennlinie', 'lineSolid', 'divider linie hr', block((nodes) => nodes.horizontalRule!.create())),
+    run(
+      'Trennlinie',
+      'lineSolid',
+      'divider linie hr',
+      block((nodes) => nodes.horizontalRule!.create()),
+    ),
     run(
       'Zeichnung',
       'gesture',
@@ -93,7 +109,12 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
       block((nodes) => nodes.rawBlock!.create({ text: newInk(), raw: 'ink' })),
     ),
     ...LIVE.map((live) =>
-      run(live.label, live.icon, `${live.words} live`, block((nodes) => nodes.liveBlock!.create({ live: live.kind }))),
+      run(
+        live.label,
+        live.icon,
+        `${live.words} live`,
+        block((nodes) => nodes.liveBlock!.create({ live: live.kind })),
+      ),
     ),
     ...(withDiagrams
       ? [
@@ -106,7 +127,11 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
               const { nodes } = editor.schema;
               void host.createDiagram?.('Neues Diagramm').then((file) => {
                 if (!file) return;
-                placeLater(editor, place, nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
+                placeLater(
+                  editor,
+                  place,
+                  nodes.diagramEmbed!.create({ target: file.id, name: file.name }),
+                );
                 // Drawn at once, as a new diagram from Cloud: the page keeps it (sent before it closes).
                 open(host.linkTo('file', file.id, file.name));
               });
@@ -158,6 +183,8 @@ export function SlashMenu({ editor }: { editor: Editor }) {
   const [found, setFound] = useState<{ from: number; query: string } | null>(null);
   const [index, setIndex] = useState(0);
   // Esc closed it: not again for this „/“ (typing on after it opens nothing).
+  /** The query last seen: typed on, the first option is picked again. */
+  const typed = useRef<string | null>(null);
   const dismissed = useRef<number | null>(null);
   const all = useMemo(
     () => options(host.createPage !== undefined, host.createDiagram !== undefined),
@@ -182,6 +209,12 @@ export function SlashMenu({ editor }: { editor: Editor }) {
       const next = editor.isEditable && editor.view.hasFocus() ? slashBefore(editor) : null;
       if (next && dismissed.current === next.from) return setFound(null);
       if (!next) dismissed.current = null;
+      // Typed on: the first option picked again.
+      const query = next?.query ?? null;
+      if (query !== typed.current) {
+        typed.current = query;
+        setIndex(0);
+      }
       setFound((was) => (was?.from === next?.from && was?.query === next?.query ? was : next));
     };
     editor.on('transaction', follow);
@@ -191,7 +224,6 @@ export function SlashMenu({ editor }: { editor: Editor }) {
       editor.off('blur', follow);
     };
   }, [editor]);
-  useEffect(() => setIndex(0), [found?.query]);
 
   // What is picked: the „/…“ goes, the block comes.
   const choose = (option: SlashOption) => {
@@ -205,7 +237,9 @@ export function SlashMenu({ editor }: { editor: Editor }) {
 
   // The menu's keys before the page's (Enter would break the line, Esc put the tool down).
   const live = useRef({ open, shown, index, choose, found });
-  live.current = { open, shown, index, choose, found };
+  useLayoutEffect(() => {
+    live.current = { open, shown, index, choose, found };
+  });
   useEffect(() => {
     const plugin = new Plugin({
       key: KEYS,
@@ -238,11 +272,11 @@ export function SlashMenu({ editor }: { editor: Editor }) {
     };
   }, [editor]);
 
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
-  useLayoutEffect(() => {
-    if (!found) return setAt(null);
+  // Under the „/“, as the page stands (its view is drawn before React is told).
+  const at = useMemo(() => {
+    if (!found) return null;
     const box = editor.view.coordsAtPos(found.from);
-    setAt({ left: box.left, top: box.bottom });
+    return { left: box.left, top: box.bottom };
   }, [editor, found]);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {

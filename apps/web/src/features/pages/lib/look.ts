@@ -59,7 +59,9 @@ export function anchorOf(editor: Editor, lines: PageLines): WriterAnchor | null 
   if (!place) return null;
   const { line, base } = place;
   const length = line.text.length;
-  const quote = selection.empty ? '' : doc.textBetween(selection.from, selection.to, '\n').slice(0, 600);
+  const quote = selection.empty
+    ? ''
+    : doc.textBetween(selection.from, selection.to, '\n').slice(0, 600);
   const start = Math.min(length, base + before.length);
   // Words picked past the line: those of this line from the caret on.
   const end = Math.min(length, start + quote.length);
@@ -90,9 +92,14 @@ export function linesInView(editor: Editor, lines: PageLines): string[] {
 
 /** A line brought into the window (the AI was asked to go there). */
 export function showLine(editor: Editor, lines: PageLines, lineId: string) {
-  const index = lines.of(editor.state.doc).findIndex((each) => each.some((line) => line.id === lineId));
+  const index = lines
+    .of(editor.state.doc)
+    .findIndex((each) => each.some((line) => line.id === lineId));
   if (index < 0) return;
   let pos = 0;
   for (let at = 0; at < index; at++) pos += editor.state.doc.child(at).nodeSize;
-  (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({
+    block: 'center',
+    behavior: 'smooth',
+  });
 }

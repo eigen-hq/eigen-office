@@ -17,7 +17,7 @@ import Underline from '@tiptap/extension-underline';
 
 /*
  * What a page is made of, the same in the browser (the editor, `features/pages`) and on the
- * server (the page typed in together, `realtime/page-collab.ts`): the page lives as a Y document
+ * server (the page typed in together, `apps/api/src/services/page-live.ts`): the page lives as a Y document
  * of these nodes while it is open, and its Markdown file is written from them (`markdown.ts`).
  * The browser adds how each one looks and behaves (`extend`), never a node or an attribute: a
  * node one side does not know is deleted by the other – for everyone.
@@ -101,7 +101,12 @@ function atom(
   });
 }
 
-export const PageLinkNode = atom('pageLink', true, { kind: 'file', target: '', name: '' }, 'page-link');
+export const PageLinkNode = atom(
+  'pageLink',
+  true,
+  { kind: 'file', target: '', name: '' },
+  'page-link',
+);
 export const WebChipNode = atom('webChip', true, { url: '', pointy: false }, 'page-web');
 export const WebCardNode = atom('webCard', false, { url: '' }, 'page-block');
 export const LiveBlockNode = atom('liveBlock', false, { live: 'dateien' }, 'page-block');
