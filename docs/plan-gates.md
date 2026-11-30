@@ -46,3 +46,11 @@ an Unabhängigem weiter.
 
 - Der KI-Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über Material). Das
   Panel zeigt nur noch, was die KI tut, und den Anruf. Soll es wieder einen Chat über die Folien geben?
+- `do-not-break.md` nach Phase 1 (Plan: „erst nach deiner Freigabe eintragen“). Vorschlag:
+  - Zeilen 12–14 (veraltet: „Prüfen and exports are always LibreOffice“) → „Bearbeiten and Prüfen draw
+    with the same SlideCompositor for everyone with view rights. Prüfen shows the LibreOffice picture
+    only past `MAX_COMPOSED_PARTS` or while layers are missing. Exports stay LibreOffice.“
+  - „Instant fill/stroke/move/delete“: + „also in Prüfen and for viewers, once the server has pre-drawn
+    the layers.“
+  - „No flicker“: + „in Prüfen and the show too; switching Bearbeiten ↔ Besprechen never drops the layer.“
+  - „Slide background changes draw live“: + „in Prüfen too.“
