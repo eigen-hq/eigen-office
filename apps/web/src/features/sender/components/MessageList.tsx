@@ -15,7 +15,7 @@ import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { Avatar, Badge, Button, cn, Icon, IconButton, useCopyToClipboard } from '@/ui';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
 import { markupTrim } from '../lib/markup';
-import { MessageText } from './MessageText';
+import { MessageText, type NamedAgent } from './MessageText';
 import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
@@ -232,6 +232,7 @@ export function MessageList({
   readSeq,
   me,
   people,
+  agents,
   editing,
   older,
   intro,
@@ -260,6 +261,8 @@ export function MessageList({
   readSeq: number;
   me: AccountAuthor;
   people: readonly AccountAuthor[];
+  /** Agents one may open: named with @ in a message, a link to their page. */
+  agents?: readonly NamedAgent[];
   editing: string | null;
   older: { more: boolean; loading: boolean; load: () => void };
   /** Above the first message, once there are no older ones. */
@@ -531,7 +534,7 @@ export function MessageList({
               <>
                 {(message.text || !message.attachments?.length) && (
                   <div className="text-body leading-[1.45] break-words whitespace-pre-wrap text-fg select-text">
-                    <MessageText text={message.text} people={people} me={me} />
+                    <MessageText text={message.text} people={people} me={me} agents={agents} />
                     {message.editedAt && (
                       <span
                         className="ml-1 text-xs text-fg-subtle"

@@ -1,7 +1,14 @@
 import { createEditor } from 'lexical';
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { MessageText } from '../components/MessageText';
 import { markupLines, markupPlain, markupRuns, markupTrim } from './markup';
 import { $getMarkup, $setMarkup, RICH_MARKUP_NODES } from './rich-markup';
+
+// The words between the @-names as they are: their chips need the Sender around them.
+vi.mock('../components/LinkedText', () => ({ LinkedText: ({ text }: { text: string }) => text }));
 
 /** The text put into the editor and read back out of it. */
 function throughEditor(text: string): string {
@@ -65,6 +72,27 @@ describe('Sender markup', () => {
       { kind: 'link', url: 'https://w.de/Foo_(bar)', runs: [{ kind: 'text', text: 'Foo' }] },
     ]);
     expect(markupLines('- a\r\n> b').map((line) => line.kind)).toEqual(['bullet', 'quote']);
+    // An agent named with @ is a link to its page – a person's name goes first, and one not
+    // given (not seen) stays plain words.
+    const anna = { type: 'owner', id: 'u1', name: 'Anna Berg', color: 'blue' } as const;
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(MessageText, {
+          text: '@Ablage ordnen fass zusammen, @Anna schau, @Fremd',
+          people: [anna],
+          me: { ...anna, id: 'u2', name: 'Ben' },
+          agents: [
+            { title: 'Ablage ordnen', to: '/agent/1' },
+            { title: 'Anna', to: '/agent/2' },
+          ],
+        }),
+      ),
+    );
+    expect(html).toMatch(/<a [^>]*href="\/agent\/1"[^>]*>@Ablage ordnen<\/a>/);
+    expect(html).not.toContain('/agent/2');
+    expect(html).toContain('@Fremd');
   });
 
   it('comes out of the editor as it went in', () => {

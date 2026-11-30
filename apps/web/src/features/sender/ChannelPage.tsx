@@ -242,6 +242,16 @@ export function Conversation({
     ? { ...page.channel, ...ui.channel(channelId), members: page.channel.members }
     : undefined;
   const isRootArea = !!ui.home?.areas.some((area) => area.root && area.id === channel?.areaId);
+  const { agentPath } = ui;
+  // Named with @ in a message, a link to its page: those here first, then all one sees.
+  const named = useMemo(
+    () =>
+      [...(channel?.agents ?? []), ...(cloudAgents.data ?? [])].map((agent) => ({
+        title: agent.title,
+        to: agentPath(agent.id),
+      })),
+    [channel?.agents, cloudAgents.data, agentPath],
+  );
   // Where the „Neu“ line stands: what was read when it opened, not what is read now.
   const [readAt, setReadAt] = useState<{ id: string; seq: number } | null>(null);
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
@@ -586,6 +596,7 @@ export function Conversation({
                   readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
                   me={ui.me}
                   people={ui.home?.people ?? []}
+                  agents={named}
                   editing={editing}
                   older={{
                     more: query.hasNextPage,
