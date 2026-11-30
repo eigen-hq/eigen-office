@@ -23,25 +23,32 @@ function trashDaysLeft(deck: Deck, now = Date.now()): number {
 /**
  * What a deleted presentation does, however it is drawn – here as Slider's, in Cloud's
  * „Papierkorb“ as a file's row or tile: its menu (also on a right click), „Wiederherstellen“, and
- * the question before it goes for good.
+ * the question before it goes for good. `own`: done as the files beside it are (Cloud's
+ * „Papierkorb“) – its question and what a refusal shows are theirs.
  */
-export function useTrashedDeck(deck: Deck, onNotify: ShowToast) {
+export function useTrashedDeck(
+  deck: Deck,
+  onNotify: ShowToast,
+  own?: { restore: () => void; purge: () => void },
+) {
   const [purging, setPurging] = useState(false);
   const menu = useDeckContextMenu();
   const restoreDeck = useRestoreDeck();
   const daysLeft = trashDaysLeft(deck);
-  const restore = () =>
-    restoreDeck.mutate(deck.id, {
-      onSuccess: () => onNotify(`„${deck.title}“ wiederhergestellt`),
-      onError: (error) => onNotify(error.message, 'danger'),
-    });
+  const restore =
+    own?.restore ??
+    (() =>
+      restoreDeck.mutate(deck.id, {
+        onSuccess: () => onNotify(`„${deck.title}“ wiederhergestellt`),
+        onError: (error) => onNotify(error.message, 'danger'),
+      }));
   const actions: MenuAction[] = [
     { label: 'Wiederherstellen', icon: 'history', onSelect: restore },
     {
       label: 'Endgültig löschen',
       icon: 'deleteForever',
       tone: 'danger',
-      onSelect: () => setPurging(true),
+      onSelect: own?.purge ?? (() => setPurging(true)),
     },
   ];
   const label = `Aktionen für „${deck.title}“`;

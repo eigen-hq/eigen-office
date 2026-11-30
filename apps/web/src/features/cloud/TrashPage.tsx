@@ -76,13 +76,7 @@ export function Component() {
       items={(view, selection) =>
         found.length > 0
           ? found.map((deck) => (
-              <TrashedDeckItem
-                key={deck.id}
-                deck={deck}
-                view={view}
-                selection={selection}
-                onNotify={ui.notify}
-              />
+              <TrashedDeckItem key={deck.id} deck={deck} view={view} selection={selection} />
             ))
           : null
       }

@@ -12,8 +12,8 @@ import {
   Menu,
   SelectedMark,
   selectedRowClass,
-  type ShowToast,
 } from '@/ui';
+import { useCloud } from '../hooks/useCloud';
 import { RefusedMark, ROW_GRID, type CloudItems } from './FileBrowser';
 import { FileIcon } from './FileIcon';
 
@@ -25,21 +25,22 @@ const SHOW_ON_HOVER =
  * `FileTile`) in the same list: its symbol or picture, the name, when it went, whose it is, the
  * days it stays – „Wiederherstellen“ on hover and the menu at the end. Picked with the files, as
  * one of them (`CloudPage`'s `along`): a box, ⌘/Shift-click, ⌘A, ⌫ and a right click on the picked.
+ * Brought back or deleted for good as they are: a refusal stays beside its name (`RefusedMark`).
  */
 export function TrashedDeckItem({
   deck,
   view,
   selection,
-  onNotify,
 }: {
   deck: Deck;
   view: 'list' | 'tiles';
   selection: CloudItems;
-  onNotify: ShowToast;
 }) {
+  const ui = useCloud();
   const { actions, label, daysLeft, restore, onContextMenu, dialogs } = useTrashedDeck(
     deck,
-    onNotify,
+    ui.notify,
+    { restore: () => ui.restore([], [deck]), purge: () => ui.purge([], [deck]) },
   );
   const selected = selection.selected.has(deck.id);
   // One picked is the one in hand: shown, not marked as a selection of several (as a file's).
