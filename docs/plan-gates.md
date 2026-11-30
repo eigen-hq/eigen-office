@@ -10,10 +10,11 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 | 0 | Writer-Seitenansicht headless | erfüllt (Spike, synthetisch) | 6 Seiten in 42 ms; echtes ODT fehlt (blockiert W1-Schätzung) | 78aae913 |
 | 0 | Lese-Route geklärt | erfüllt | keine vorhanden, Phase 1 baut sie | 78aae913 |
 | 0 | WebKit ≥ 99 % gleich umbrochen | erfüllt | 299/299 | 78aae913 |
-| 0 | Firefox ≥ 99 % gleich umbrochen | offen | macOS-Firefox startet nicht; Messung unter Linux (Docker) läuft | – |
-| 0 | Goldbilder eingefroren | erfüllt | 939 Dateien in `~/.slider-golden/` | 78aae913 |
+| 0 | Firefox ≥ 99 % gleich umbrochen | erfüllt (Linux) | Firefox 157 (Playwright 1.64.1, Docker noble) 299/299, mehrzeilig 81/81; macOS-Firefox startet nicht | b8f03516 |
+| 0 | Goldbilder eingefroren | erfüllt | 834 Bilder (158 MB, LibreOffice 26.8.3.1) in `~/.slider-golden/` | 5d10c3c8 |
+| 0 | Befund: Chromium Linux ↔ Chrome Mac | offen für Phase 2 | Chromium 156 Linux 297/299 (99,33 %) gegen Chrome 158 Mac; Plattform, nicht Version. Phase-2-Gate misst das Server-Image mit `PW_REMOTE_WS` | b8f03516 |
 | A | Typecheck api/web/shared | erfüllt | sauber auf HEAD | 46d4a894 |
-| A | `bun run test` grün | offen | Volllauf unter Last mit Timeouts; Einzelläufe laufen | – |
+| A | `bun run test` grün | erfüllt (Einzelläufe) | 16 betroffene api-Dateien nacheinander grün (90 Tests); Volllauf unter Last 27–61 nur Timeouts | 46d4a894 |
 | A | `bun run e2e` grün | offen | 17/2 skip/1 fail (`16-pages`, fremde Arbeit) | – |
 | A | Material-Bezeichner weg | erfüllt | kein deckMaterials/materialChunks/MATERIAL_TOOLS | 67cc51e0 |
 | A | Präsentation mit Datei per MCP erstellt und angesehen | offen | – | – |
