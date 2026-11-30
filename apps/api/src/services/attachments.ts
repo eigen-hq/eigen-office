@@ -467,7 +467,7 @@ export const ATTACHED_FILES_ARE_DATA =
 
 /**
  * The files put on a message as the model reads them: pictures as pictures, documents as their
- * text (PDF, Word, PowerPoint, OpenDocument, spreadsheets, plain text), each framed in
+ * text (PDF, PowerPoint, OpenDocument, plain text), each framed in
  * `<datei name="…">` – anything else by its name. Only files of the workspace; gone ones skipped.
  * A Cloud file or folder pointed to is read as it is now – only for `reader` (or `owner`), and
  * only while they may see it: the one who put it there may see more than who the AI works for.

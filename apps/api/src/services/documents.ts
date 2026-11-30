@@ -434,7 +434,7 @@ export async function createDocument(
   return store(deps, userId, input.workspaceId, `${title}.${WRITER_EXTENSION}`, bytes, place);
 }
 
-/** A file brought to Writer: a text document as it is, a Word or text file made into one. */
+/** A file brought to Writer: a text document as it is, an RTF or text file made into one. */
 export async function importDocument(
   deps: DocumentDeps,
   userId: string,

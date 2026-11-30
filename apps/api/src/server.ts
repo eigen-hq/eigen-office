@@ -160,11 +160,11 @@ async function main(): Promise<void> {
         pool: officePool,
       })
     : null;
-  // Word, Excel and text files picked in a cloud become PDF decks through it, too.
+  // PowerPoint variants and text files picked in a cloud become PDF decks through it, too.
   const documentPdf = soffice
     ? createLibreOfficeDocumentPdf({ binary: soffice, log, timeoutMs: config.libreOfficeTimeoutMs })
     : null;
-  // Word and PowerPoint files in Cloud: shown page by page from a PDF of them.
+  // Text documents and presentations in Cloud: shown page by page from a PDF of them.
   const materialPdf = soffice
     ? createMaterialPdf({
         binary: soffice,
@@ -173,7 +173,7 @@ async function main(): Promise<void> {
         pool: officePool,
       })
     : null;
-  // Writer: Word and text files become text documents.
+  // Writer: RTF and text files become text documents.
   const documentOdt = soffice
     ? createTextDocumentOdt({ binary: soffice, log, timeoutMs: config.libreOfficeTimeoutMs })
     : null;

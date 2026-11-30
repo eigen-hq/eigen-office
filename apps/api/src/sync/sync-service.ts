@@ -52,7 +52,7 @@ export interface SyncServiceDeps {
   clock: Clock;
   log: Logger;
   config: Pick<Config, 'plans'>;
-  /** LibreOffice for Word, Excel and text files (see `toDeckBytes`); absent → none of those. */
+  /** LibreOffice for PowerPoint variants and text (see `toDeckBytes`); absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /** How long a pull waits for its import; {@link SYNC_MANUAL_WAIT_MS} unless a test says. */
   waitMs?: number;

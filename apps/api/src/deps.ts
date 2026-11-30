@@ -78,14 +78,14 @@ export interface AppDeps {
   rendering?: { renderers: SlideRenderers; progress: RenderProgress };
   /** The blank slide drawn ahead: „Neue Präsentation“ is ready at once. Absent → imported. */
   blankDecks?: BlankDecks;
-  /** LibreOffice for Word, Excel and text files picked in a cloud; absent → none of those. */
+  /** LibreOffice for PowerPoint variants and text picked in a cloud; absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /**
-   * LibreOffice (its pool when running) for Word and PowerPoint files in Cloud, shown page by
+   * LibreOffice (its pool when running) for text documents and presentations in Cloud, page by
    * page from the PDF; absent → they are not shown so.
    */
   materialPdf?: MaterialToPdf | null;
-  /** LibreOffice making a text document of a Word or text file (Writer); absent → only .odt. */
+  /** LibreOffice making a text document of an RTF or text file (Writer); absent → only .odt. */
   documentOdt?: DocumentToOdt | null;
   /** Generic OpenID Connect login (BER-129); `null` when OIDC_ISSUER is not set. */
   oidc: OidcClient | null;
