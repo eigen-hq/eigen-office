@@ -10,16 +10,19 @@ export function PersonFace({
   person,
   size,
   workspaceId,
+  ring,
 }: {
   person: AccountAuthor;
   size: AvatarSize;
   workspaceId: string;
+  /** The avatar's presence ring – off in the side bars. */
+  ring?: boolean;
 }) {
   const online = useOnlineMembers(workspaceId).data?.some((each) => each.id === person.id);
   const dot = Math.max(6, Math.round(size / 4));
   return (
     <span className="relative inline-flex shrink-0">
-      <Avatar author={person} size={size} />
+      <Avatar author={person} size={size} ring={ring} />
       {online && (
         <span
           role="img"

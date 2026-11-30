@@ -342,7 +342,12 @@ export function SenderSidebar({ className }: { className?: string }) {
                 muted={each}
                 mark={
                   each.person ? (
-                    <PersonFace person={each.person} size={18} workspaceId={ui.workspace.id} />
+                    <PersonFace
+                      person={each.person}
+                      size={18}
+                      workspaceId={ui.workspace.id}
+                      ring={false}
+                    />
                   ) : (
                     <Icon name="groups" size={18} />
                   )

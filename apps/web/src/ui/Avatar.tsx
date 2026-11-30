@@ -25,6 +25,8 @@ interface AvatarProps {
   picture?: string;
   /** Over the picture, inside the ring (a sender's logo once it has loaded). */
   children?: ReactNode;
+  /** The pastel presence ring; off where faces stand as plain marks beside names (side bars). */
+  ring?: boolean;
   className?: string;
 }
 
@@ -41,14 +43,14 @@ export function Avatar({
   nativeTitle = true,
   picture,
   children,
+  ring: showRing = true,
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
   // The ring is the picture's own border, so ring and picture share one circle.
-  const ring = {
-    borderWidth: size >= 32 ? 2 : 1.5,
-    borderColor: ringColor(author.color),
-  };
+  const ring = showRing
+    ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
+    : { borderWidth: 0 };
   return (
     <span
       className={cn('relative inline-flex shrink-0', className)}
