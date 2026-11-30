@@ -1484,7 +1484,7 @@ describe('Cloud – the workspace’s files', () => {
           stop_reason: 'tool_use',
           content: [
             call('write_file', {
-              name: 'Zahlen.xlsx',
+              name: 'Zahlen.ods',
               content: 'a,b\n1,2',
               folder: made,
             }),
@@ -1882,7 +1882,7 @@ describe('Cloud – the workspace’s files', () => {
     });
     const shelf = (await list({}, anna.cookie)).nodes[0];
     const inShelf = await list({ folder: shelf?.id ?? '' }, anna.cookie);
-    expect(names(inShelf).sort()).toEqual(['Planung.md', 'Zahlen.xlsx']);
+    expect(names(inShelf).sort()).toEqual(['Planung.md', 'Zahlen.ods']);
     // What others then see waits for her click too: a share, a copy into an area – a copy into
     // her own files is just done.
     const asAnna = { kind: 'owner', author: { id: anna.user.id, name: 'Anna' } } as Viewer;
@@ -1918,22 +1918,23 @@ describe('Cloud – the workspace’s files', () => {
     expect(await askText(ctx.deps, asAnna, ctx.workspaceId, 'copy_files', toOwnShelf)).toBe(
       '„Ablage“ in „Ablage“ kopieren? Wer den Ordner sieht, sieht es dann.',
     );
-    const numbers = inShelf.nodes.find((n) => n.name === 'Zahlen.xlsx');
-    // A real sheet, not its CSV: a zip.
-    expect(
-      new TextDecoder().decode(
-        (await (await content(numbers?.id ?? '', { cookie: anna.cookie })).arrayBuffer()).slice(
-          0,
-          2,
-        ),
-      ),
-    ).toBe('PK');
+    const numbers = inShelf.nodes.find((n) => n.name === 'Zahlen.ods');
+    // A real sheet, not its CSV: an OpenDocument zip, its cells in it.
+    const ods = await JSZip.loadAsync(
+      await (await content(numbers?.id ?? '', { cookie: anna.cookie })).arrayBuffer(),
+    );
+    expect(await ods.file('mimetype')?.async('string')).toBe(
+      'application/vnd.oasis.opendocument.spreadsheet',
+    );
+    expect(await ods.file('content.xml')?.async('string')).toContain(
+      '<table:table-row><table:table-cell office:value-type="float" office:value="1"><text:p>1</text:p>',
+    );
     const done = await agentOf(agentId, anna.cookie);
     expect(done.interrupted).toBe(false);
     const did = done.files.slice(-6);
     expect(did.map((each) => [each.name, each.kind, each.status, each.where, each.from])).toEqual([
       ['Ablage', 'folder', 'taken', 'Meine Dateien', null],
-      ['Zahlen.xlsx', 'new', 'taken', 'Meine Dateien › Ablage', null],
+      ['Zahlen.ods', 'new', 'taken', 'Meine Dateien › Ablage', null],
       ['Plan.md', 'move', 'taken', 'Meine Dateien › Ablage', null],
       ['Planung.md', 'rename', 'taken', 'Meine Dateien › Ablage', 'Plan.md'],
       ['Planung.md', 'change', 'taken', 'Meine Dateien › Ablage', null],
@@ -3495,7 +3496,7 @@ describe('Cloud – the workspace’s files', () => {
 
     // An area only for its people: the others don't even learn it exists.
     const board = await area('Geschäftsführung', { visibility: 'members', color: 'yellow' });
-    const secret = await uploaded('Gehälter.xlsx', 'PK', { areaId: board.id });
+    const secret = await uploaded('Gehälter.ods', 'PK', { areaId: board.id });
     const home = cloudHomeSchema.parse(
       await (
         await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: anna.cookie })

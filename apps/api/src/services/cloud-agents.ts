@@ -1,6 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
-import { read as readSheet, write as writeSheet } from 'xlsx';
 import { ZodError, z } from 'zod';
 import {
   ACCENT_COLORS,
@@ -122,6 +121,7 @@ import {
   type MailToolName,
 } from './mail-agent';
 import { besideMail, runMailTool } from './mail-agent-run';
+import { odsFromCsv } from './ods';
 import { fileUrl } from '../storage/file-urls';
 import {
   AUTO_INPUTS,
@@ -310,7 +310,7 @@ const READING = CLOUD_TOOLS.filter((tool) =>
 );
 
 /** Sheets are written as CSV and become the real file when taken over. */
-const SHEET_EXTENSIONS = new Set(['xlsx', 'ods']);
+const SHEET_EXTENSIONS = new Set(['ods']);
 const MAX_BATCH = 200;
 
 const id = z.string().min(1).max(100);
@@ -426,7 +426,7 @@ const WHERE = 'Say where to: exactly one of folder, area, own or desk_folder.';
 const DESK_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'write_file',
-    description: `Writes a new file into the files, at once. Text files (${writable}) as their text; a sheet (xlsx, ods) as CSV, it becomes the real sheet. ${WHERE} Writing again under the same name for the same place makes the next version of the file you wrote.`,
+    description: `Writes a new file into the files, at once. Text files (${writable}) as their text; a sheet (.ods) as CSV, it becomes the real sheet. ${WHERE} Writing again under the same name for the same place makes the next version of the file you wrote.`,
     input_schema: {
       type: 'object',
       properties: {
@@ -866,7 +866,7 @@ const system = (
 What you can do, with the tools:
 - Files: search_files by name, list_folder to look around, list_tree to see a whole folder or area at any depth in one call, read_file to read (PDFs, documents, sheets and text). Read what you need before you write – several files, page by page where they are long.
 - You work in the files and presentations themselves, at once – like a colleague, and together with other agents and people who may be at the same thing. Nothing waits to be approved – except what cannot be undone or reaches out (deleting anything, sending a mail, leaving or removing people, a link for anyone): those tools put a card in this chat, and it happens only when the person clicks it there; never ask for that in words first as well. So be careful: do what the order asks, no more. Everything you make or change is also listed on your desk, beside this chat: from there the person opens it, and takes a thing back if they do not want it.
-- Write: write_file makes a new file – text (${writable}) as its text, a sheet (xlsx, ods) as CSV. change_file writes the next version of a text file that exists; the one before stays among its versions. Always whole files. Other kinds of file you cannot write: say so. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables and diagrams. ${DIAGRAM_FILE_NOTE}
+- Write: write_file makes a new file – text (${writable}) as its text, a sheet (.ods) as CSV. change_file writes the next version of a text file that exists; the one before stays among its versions. Always whole files. Other kinds of file you cannot write: say so. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables and diagrams. ${DIAGRAM_FILE_NOTE}
 - Order the files: create_folder, move and rename happen at once; delete waits for the person's „Löschen“ on a card in the chat. A folder you made has an id: give it as folder to write or move things into it. What is deleted lies in the „Papierkorb“ for 30 days.
 - Presentations (Slider): list_presentations, search and get_presentation read them. A new one: create_presentation, then build_presentation with a description and the ids of the files to build from (search_files, list_folder) to have the slides built. To change one that exists: edit_slides, by its id – Slider's own AI changes the real slides, others at work in it see that at once; undo_edit takes a change back. Read the presentation again before you change it when others may be working in it. A presentation is a file in the files too – a new one lies in the person's own files („Meine Dateien“), only they see it there, unless create_presentation is given a folder or an area – and where that file lies says who sees it: to put one that exists into a folder or an area, move it, with its presentation id among items. Never write a file with a link to it instead. set_access says who opens it (all of the workspace, or only some); delete_presentation puts it in the trash – that waits for the person's click.
 ${connections ? CONNECTION_LINES : SHARED_CONNECTION_LINE}
@@ -2091,7 +2091,7 @@ async function runDeskTool(
       const extension = cloudExtension(input.name);
       if (!TEXT_EXTENSIONS.has(extension) && !SHEET_EXTENSIONS.has(extension))
         throw new ToolChatError(
-          `Only text files (${writable}) and sheets (xlsx, ods, written as CSV) can be written.`,
+          `Only text files (${writable}) and sheets (.ods, written as CSV) can be written.`,
         );
       const at = await placeOf(input);
       const same = made.find(
@@ -3143,10 +3143,7 @@ async function begin(
       const from = each.userId !== userId ? by : undefined;
       const answered = each.replyTo && before.find((one) => one.id === each.replyTo);
       const text = answered ? `${quoted(answered.text)}\n\n${each.text}` : each.text;
-      const cut = (from ? `[${promptName(from.name)}] ${text}` : text).slice(
-        0,
-        MAX_CHAT_TEXT,
-      );
+      const cut = (from ? `[${promptName(from.name)}] ${text}` : text).slice(0, MAX_CHAT_TEXT);
       // What it did with its tools beside its answer – after the cut, which must not take it.
       const steps = stepsOf(each);
       const said = steps.length > 0 ? `${cut}\n${workNote(steps)}`.trim() : cut;
@@ -4327,13 +4324,10 @@ export async function readCloudAgentFile(
 const TAKEN = 'Das ist schon übernommen.';
 
 /** A desk file's bytes: its text – or, written as CSV, the sheet it is to be. */
-function bytesOf(file: CloudAgentFileRow): Uint8Array {
-  const extension = cloudExtension(file.name);
-  if (!SHEET_EXTENSIONS.has(extension)) return new TextEncoder().encode(file.content);
-  const book = readSheet(file.content, { type: 'string' });
-  return new Uint8Array(
-    writeSheet(book, { bookType: extension as 'xlsx' | 'ods', type: 'array' }) as ArrayBuffer,
-  );
+async function bytesOf(file: CloudAgentFileRow): Promise<Uint8Array> {
+  return SHEET_EXTENSIONS.has(cloudExtension(file.name))
+    ? odsFromCsv(file.content)
+    : new TextEncoder().encode(file.content);
 }
 
 /**
@@ -4374,7 +4368,7 @@ async function carryOut(
   switch (file.kind) {
     case 'new':
     case 'change': {
-      const bytes = bytesOf(file);
+      const bytes = await bytesOf(file);
       const source = {
         data: (async function* () {
           yield bytes;

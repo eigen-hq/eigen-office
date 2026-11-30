@@ -1,17 +1,16 @@
 import { extensionOf, inflateEntry, zipEntriesAtMost } from '@slider/shared';
 import JSZip from 'jszip';
-import { utils } from 'xlsx';
 import type { MailAttachmentRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { runPdfTask } from '../import/pdf-jobs';
-import { readWorkbook } from '../import/sheets';
 
 /*
  * What a mail's attachments say, for the AI beside the mail (what it is, the bullets, a reply's
  * draft) – only their text, read the safe way: plain text as it is; PDF with pdf.js (in its
- * worker, nothing run); Word, PowerPoint and OpenDocument files as the XML in their zip – the
- * words between the tags, nothing else opened (no macros, no LibreOffice for a stranger's file);
- * spreadsheets with SheetJS (values as shown, never formulas). Each file capped going in (size,
+ * worker, nothing run); PowerPoint and OpenDocument files as the XML in their zip – the words
+ * between the tags, nothing else opened (no macros, no LibreOffice for a stranger's file); an
+ * OpenDocument sheet row by row, its cells' values as shown (never formulas). Word and Excel files
+ * are not read (gone 2026-11-30): only their name. Each file capped going in (size,
  * zip parts, unpacked bytes) and coming out (characters). The text is data for the model, framed
  * as such where it is used – never an instruction.
  */
@@ -29,7 +28,6 @@ const MAX_ZIP_PARTS = 2000;
 const MAX_UNPACKED = 40 * 1024 * 1024;
 
 const TEXT = new Set(['txt', 'md', 'csv', 'tsv', 'log', 'ics', 'vcf', 'json', 'xml']);
-const SHEETS = new Set(['xlsx', 'xlsm', 'ods']);
 const OPEN_DOCUMENT = new Set(['odt', 'odp', 'ods']);
 
 /** Whether an attachment is one whose text is read (by its name). */
@@ -37,9 +35,8 @@ export const readableAttachment = (name: string) => {
   const extension = extensionOf(name);
   return (
     TEXT.has(extension) ||
-    SHEETS.has(extension) ||
     OPEN_DOCUMENT.has(extension) ||
-    ['pdf', 'docx', 'docm', 'pptx', 'pptm'].includes(extension)
+    ['pdf', 'pptx', 'pptm'].includes(extension)
   );
 };
 
@@ -90,22 +87,38 @@ async function zipParts(bytes: Uint8Array, pick: (path: string) => boolean): Pro
   return parts;
 }
 
+const csvCell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+
+/** An OpenDocument sheet's tables as CSV, each under its name; empty rows left out. */
+function sheetText(content: string): string {
+  return content
+    .split(/<table:table[\s>]/)
+    .slice(1)
+    .map((table) => {
+      const name = decoded(/^[^>]*\btable:name="([^"]*)"/.exec(table)?.[1] ?? '');
+      const rows = table
+        .split(/<table:table-row[\s>/]/)
+        .slice(1)
+        .map((row) =>
+          row
+            .split(/<table:(?:covered-)?table-cell[\s>/]/)
+            .slice(1)
+            .map((cell) => csvCell(xmlWords(`<x ${cell}`).replace(/\n/g, ' ')))
+            .join(',')
+            .replace(/,+$/, ''),
+        )
+        .filter(Boolean);
+      return `Tabelle „${name}“:\n${rows.join('\n')}`;
+    })
+    .join('\n\n');
+}
+
 async function textOf(name: string, bytes: Uint8Array): Promise<string> {
   const extension = extensionOf(name);
   if (TEXT.has(extension)) return new TextDecoder().decode(bytes.subarray(0, MAX_FILE_CHARS * 4));
-  if (SHEETS.has(extension)) {
-    const book = await readWorkbook(bytes, name);
-    return book.SheetNames.map((sheet) => {
-      const rows = book.Sheets[sheet];
-      return rows ? `Tabelle „${sheet}“:\n${utils.sheet_to_csv(rows, { blankrows: false })}` : '';
-    }).join('\n\n');
-  }
   if (extension === 'pdf') {
     const read = await runPdfTask({ kind: 'text', bytes }, undefined, { background: true });
     return read.pages.map((page, index) => `Seite ${index + 1}:\n${page}`).join('\n\n');
-  }
-  if (extension === 'docx' || extension === 'docm') {
-    return (await zipParts(bytes, (path) => path === 'word/document.xml')).map(xmlWords).join('\n');
   }
   if (extension === 'pptx' || extension === 'pptm') {
     const slides = await zipParts(bytes, (path) => /^ppt\/slides\/slide\d+\.xml$/.test(path));
@@ -122,6 +135,7 @@ async function textOf(name: string, bytes: Uint8Array): Promise<string> {
         .map((page, index) => `Folie ${index + 1}:\n${xmlWords(`<x ${page}`)}`)
         .join('\n\n');
     }
+    if (extension === 'ods') return sheetText(content);
     return xmlWords(content);
   }
   return '';
