@@ -59,7 +59,7 @@ export { Empty, LoadFailed } from './components/Empty';
 export { NamedIcon } from './components/Named';
 export { namedHref, type Named } from './lib/named';
 export { AgentAsks } from './components/AgentAsks';
-export { AreaDot } from './components/AreaDot';
+export { AreaAvatar, AreaDot } from './components/AreaDot';
 export { PeopleGraph } from './components/PeopleGraph';
 export { peopleFound } from './lib/people-graph';
 export { VersionList } from './components/VersionList';

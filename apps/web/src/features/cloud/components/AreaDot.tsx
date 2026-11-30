@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ACCENT_COLORS, type AccentColor, type CloudAreaColor } from '@slider/shared';
-import { accentColor } from '@/lib/accent';
+import { accentColor, isLightAccent } from '@/lib/accent';
+import { generatedAreaInitials } from '@/lib/generated-avatar';
 import { cn } from '@/ui';
 
 const isAccent = (color: CloudAreaColor): color is AccentColor =>
@@ -12,6 +13,44 @@ export const areaColor = (color: CloudAreaColor): string =>
 
 const fill = (color: CloudAreaColor): CSSProperties => ({ backgroundColor: areaColor(color) });
 
+/** Whether letters on the colour must be dark: a light accent, or one's own light colour. */
+const isLight = (color: CloudAreaColor): boolean => {
+  if (isAccent(color)) return isLightAccent(color);
+  const hex = /^#?([0-9a-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return false;
+  const channel = (at: number) => parseInt(hex.slice(at, at + 2), 16) / 255;
+  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4) > 0.6;
+};
+
+/**
+ * An area as an avatar – its colour with DiceBear's initials of its name on it, as large and as
+ * round as the workspace's mark beside it (`WorkspaceMark`).
+ */
+export function AreaAvatar({
+  area,
+  size = 24,
+  className,
+}: {
+  area: { name: string; color: CloudAreaColor };
+  size?: 24 | 28 | 32;
+  className?: string;
+}) {
+  const letters = generatedAreaInitials(area.name, isLight(area.color));
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-flex shrink-0 overflow-hidden',
+        size === 24 ? 'rounded-badge' : 'rounded-chip',
+        className,
+      )}
+      style={{ width: size, height: size, ...fill(area.color) }}
+    >
+      {letters && <img src={letters} alt="" draggable={false} className="size-full" />}
+    </span>
+  );
+}
+
 /** An area's colour as its small square – beside its name everywhere it is named. */
 export function AreaDot({
   color,
@@ -19,20 +58,9 @@ export function AreaDot({
   className,
 }: {
   color: CloudAreaColor;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md';
   className?: string;
 }) {
-  // Large: the square alone, in a slot as wide as an avatar beside it – no box around it.
-  if (size === 'lg') {
-    return (
-      <span
-        aria-hidden
-        className={cn('flex size-8 shrink-0 items-center justify-center', className)}
-      >
-        <span className="size-3.5 rounded-thumb" style={fill(color)} />
-      </span>
-    );
-  }
   return (
     <span
       aria-hidden

@@ -62,6 +62,31 @@ export function generatedInitials(name: string, address: string): string {
   return uri;
 }
 
+const areaInitialsCache = new Map<string, string>();
+
+/**
+ * An area's letters – DiceBear "initials" of its name, on a clear ground: the area's colour lies
+ * under it as CSS, so it follows the theme as everywhere else (DiceBear takes only hex). Dark
+ * letters on a light colour, else white. `null` where the name has no letter to show.
+ */
+export function generatedAreaInitials(name: string, dark: boolean): string | null {
+  const seed = name.trim();
+  if (!/\p{L}/u.test(seed)) return null;
+  const key = `${dark ? 'd' : 'l'}:${seed}`;
+  let uri = areaInitialsCache.get(key);
+  if (!uri) {
+    uri = new Avatar(initialsStyle, {
+      seed,
+      backgroundColor: '#00000000',
+      textColor: dark ? '#1a1a1a' : '#ffffff',
+      fontWeight: 600,
+      scale: 0.8,
+    }).toDataUri();
+    areaInitialsCache.set(key, uri);
+  }
+  return uri;
+}
+
 /** Picture of a workspace without a logo, seeded by its name like `generatedAvatar`. */
 export function generatedLandscape(name: string): string {
   const seed = name.trim().toLowerCase();
