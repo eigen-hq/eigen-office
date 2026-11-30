@@ -35,7 +35,7 @@ export function RichText({
 }: {
   rich: Record<string, unknown>;
   className?: string;
-  /** A text run's content – the material answers turn their sources into chips. */
+  /** A text run's content, drawn as the place wants it (named things as chips). */
   renderText?: (text: string) => ReactNode;
 }) {
   const root = (rich as { root?: Serialized }).root;

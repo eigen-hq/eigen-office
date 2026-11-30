@@ -470,7 +470,7 @@ describe('viewerReducer', () => {
     expect(gone.draft).toMatchObject({ slideId: null, slideGone: true });
   });
 
-  it('shares the right side between the thread, deleted slides, layers, layout, background and material panels', () => {
+  it('shares the right side between the thread, deleted slides, layers, layout, background and AI panels', () => {
     expect(viewerReducer(initial, { type: 'deletedPanelSet', open: false })).toBe(initial);
     let state = run(
       { type: 'threadFocused', threadId: 't1', openPanel: true },
@@ -557,18 +557,16 @@ describe('viewerReducer', () => {
     expect(bg).toMatchObject({ backgroundPanelPageId: null, threadPanelOpen: true });
     expect(viewerReducer(initial, { type: 'backgroundPanelSet', pageId: null })).toBe(initial);
 
-    // „Material“ takes the side like the others, and gives it to the next one.
-    let material = run(
+    // The AI's panel takes the side like the others, and gives it to the next one.
+    let ai = run(
       { type: 'threadFocused', threadId: 't1', openPanel: true },
-      { type: 'materialPanelSet', open: true },
+      { type: 'aiChatSet', open: true },
     );
-    expect(material).toMatchObject({ materialPanelOpen: true, threadPanelOpen: false });
-    material = viewerReducer(material, { type: 'sharePanelSet', open: true });
-    expect(material).toMatchObject({ materialPanelOpen: false, sharePanelOpen: true });
-    material = viewerReducer(material, { type: 'materialPanelSet', open: true });
-    expect(material).toMatchObject({ materialPanelOpen: true, sharePanelOpen: false });
-    material = viewerReducer(material, { type: 'aiChatSet', open: true });
-    expect(material).toMatchObject({ materialPanelOpen: false, aiChatOpen: true });
-    expect(viewerReducer(initial, { type: 'materialPanelSet', open: false })).toBe(initial);
+    expect(ai).toMatchObject({ aiChatOpen: true, threadPanelOpen: false });
+    ai = viewerReducer(ai, { type: 'sharePanelSet', open: true });
+    expect(ai).toMatchObject({ aiChatOpen: false, sharePanelOpen: true });
+    ai = viewerReducer(ai, { type: 'aiChatSet', open: true });
+    expect(ai).toMatchObject({ aiChatOpen: true, sharePanelOpen: false });
+    expect(viewerReducer(initial, { type: 'aiChatSet', open: false })).toBe(initial);
   });
 });

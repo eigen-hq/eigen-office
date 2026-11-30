@@ -44,7 +44,6 @@ import { LayersPanel } from './editing/layers/LayersPanel';
 import { SlideBackgroundPanel } from './editing/SlideBackgroundPanel';
 import { LayersProvider } from './editing/layers/LayersProvider';
 import { DeletedSlidesPanel } from './revisions/DeletedSlidesPanel';
-import { DeckMaterialPanel } from './material/DeckMaterialPanel';
 import { DeckAiChat } from './chat/DeckAiChat';
 import { SyncStatus } from './revisions/SyncStatus';
 import { useViewerData } from './state/viewer-data';
@@ -201,10 +200,8 @@ function ViewerMain() {
                 <ThreadPanel />
                 <MediaReplyDialog />
                 <DeletedSlidesPanel />
-                {/* The AI's chat (a click on its avatar). */}
+                {/* The AI's panel (a click on its avatar). */}
                 <DeckAiChat />
-                {/* „Material“ (⌘K, `?material`): what was collected for the deck. */}
-                <DeckMaterialPanel />
                 <FormatBar />
                 {/* Tilted elements changed: drawn tilted anew, picked or not. */}
                 <TiltRefreshes />

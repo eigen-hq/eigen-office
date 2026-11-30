@@ -11,7 +11,7 @@ export const AI_MODEL_ROLES = {
   },
   create: {
     label: 'Präsentation erstellen',
-    hint: 'Baut ganze Präsentationen aus eurem Material. Am besten das stärkste Modell.',
+    hint: 'Baut ganze Präsentationen aus einer Beschreibung und euren Dateien. Am besten das stärkste Modell.',
   },
   quick: {
     label: 'Schnelle Aufträge',

@@ -10,7 +10,7 @@ import {
   type NextcloudSettings,
 } from '@slider/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiFile, apiRequest } from '../api-client';
+import { api, apiRequest } from '../api-client';
 import { queryKeys, workspaceKeys } from './keys';
 
 // Nextcloud as a source (BER-135): connected accounts, the file browser and its imports.
@@ -79,13 +79,6 @@ export const useNextcloudListing = (connectionId: string | null, view: Nextcloud
 /** The thumbnail URL – the API proxies it, the app password stays on the server. */
 export const nextcloudPreviewUrl = (connectionId: string, fileId: string) =>
   `${API_PREFIX}/nextcloud/${encodeURIComponent(connectionId)}/preview/${encodeURIComponent(fileId)}`;
-
-/** A file's bytes, picked in the Nextcloud browser as material – uploaded like one from disk. */
-export const downloadNextcloudFile = (connectionId: string, fileId: string, name: string) =>
-  apiFile(
-    `/nextcloud/${encodeURIComponent(connectionId)}/download/${encodeURIComponent(fileId)}`,
-    name,
-  );
 
 /** A presentation picked in the Nextcloud browser. */
 export function useImportNextcloudItem(workspaceId: string | null) {

@@ -11,8 +11,7 @@ import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
 
 /*
- * The AI in Cloud: ✨ in the header opens a chat in a side panel over the whole height, as
- * beside a presentation's material. It finds things, names them, makes folders and tidies –
+ * The AI in Cloud: ✨ in the header opens a chat in a side panel over the whole height. It finds things, names them, makes folders and tidies –
  * with the person's own rights (`services/cloud-chat.ts`); the lists follow while it works.
  * Sender has the same chat (`WorkspaceChat`): one workspace, one AI, one conversation.
  */
@@ -157,7 +156,7 @@ export function WorkspaceChat({
   fileId?: string | null;
   starters?: readonly string[];
   notify: Notify;
-  /** It opened: another side panel beside it closes (Writer's „Material“). */
+  /** It opened: another side panel beside it closes. */
   onOpen?: () => void;
 }) {
   const { open, ask, asked, close } = useChatOpen(onOpen);

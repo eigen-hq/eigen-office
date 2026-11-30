@@ -29,10 +29,9 @@ export function useLive() {
       }, COMMENTS_REFETCH_DELAY_MS);
     };
     // Edited by someone (or the AI's proposals changed): the slides and the editor's state reload.
-    // The deck's material changed (a file given at the prompt, an AI app): what counts it reloads.
     // A deck built from the prompt on Folie 1 moved on: its progress reloads – with the slides,
     // as the prompt shows only while the deck is blank.
-    const onDeckChange = (change: 'slides' | 'proposals' | 'board' | 'creation') => {
+    const onDeckChange = (change: 'slides' | 'proposals' | 'creation') => {
       const keys =
         change === 'slides'
           ? [
@@ -41,11 +40,9 @@ export function useLive() {
               queryKeys.deck(deckId),
               queryKeys.creation(deckId),
             ]
-          : change === 'board'
-            ? [queryKeys.board(deckId)]
-            : change === 'creation'
-              ? [queryKeys.creation(deckId)]
-              : [queryKeys.proposals(deckId)];
+          : change === 'creation'
+            ? [queryKeys.creation(deckId)]
+            : [queryKeys.proposals(deckId)];
       for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
     };
     const disconnect = connectLive(deckId, refetchComments, onDeckChange);

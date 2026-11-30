@@ -121,7 +121,6 @@ export class LiveHub {
       textCaret: null,
       picked: null,
       drag: null,
-      onMaterial: false,
       send,
       close,
       lastSeen: this.now(),
@@ -265,8 +264,7 @@ export class LiveHub {
       JSON.stringify(connection.cursor) === JSON.stringify(input.cursor) &&
       JSON.stringify(connection.textCaret) === JSON.stringify(input.textCaret) &&
       connection.picked === input.picked &&
-      JSON.stringify(connection.drag) === JSON.stringify(input.drag) &&
-      connection.onMaterial === input.onMaterial
+      JSON.stringify(connection.drag) === JSON.stringify(input.drag)
     ) {
       return true;
     }
@@ -276,7 +274,6 @@ export class LiveHub {
     connection.textCaret = input.textCaret;
     connection.picked = input.picked;
     connection.drag = input.drag;
-    connection.onMaterial = input.onMaterial;
     this.broadcast(
       connection.deckId,
       { type: 'peer', peer: toPeer(connection) },
@@ -378,7 +375,6 @@ const toPeer = ({
   textCaret,
   picked,
   drag,
-  onMaterial,
 }: LivePeer): LivePeer => ({
   connectionId,
   author,
@@ -388,5 +384,4 @@ const toPeer = ({
   textCaret,
   picked,
   drag,
-  onMaterial,
 });

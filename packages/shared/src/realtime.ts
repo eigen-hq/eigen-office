@@ -107,8 +107,6 @@ export const livePresenceInputSchema = z.object({
   picked: z.string().min(1).max(100).nullable().default(null),
   /** The element they drag, resize or turn, where it is now; `null` (or left out): none. */
   drag: liveDragSchema.nullable().default(null),
-  /** On the deck's material page rather than the slides (left out: on the slides). */
-  onMaterial: z.boolean().default(false),
 });
 export type LivePresenceInput = z.infer<typeof livePresenceInputSchema>;
 

@@ -28,7 +28,7 @@ export const isBoxModeActive = (state: Pick<ViewerState, 'boxMode' | 'boxModeFli
 
 /**
  * One of the presentation's right side panels is open: a thread, deleted slides, layers, a
- * background, layout, sharing, the material, the AI's chat.
+ * background, layout, sharing, the AI's chat.
  */
 export const isSidePanelOpen = (
   state: Pick<
@@ -39,7 +39,6 @@ export const isSidePanelOpen = (
     | 'backgroundPanelPageId'
     | 'layoutGridPanelOpen'
     | 'sharePanelOpen'
-    | 'materialPanelOpen'
     | 'aiChatOpen'
   >,
 ) =>
@@ -49,7 +48,6 @@ export const isSidePanelOpen = (
   state.backgroundPanelPageId !== null ||
   state.layoutGridPanelOpen ||
   state.sharePanelOpen ||
-  state.materialPanelOpen ||
   state.aiChatOpen;
 
 export function useViewerState(): ViewerControls {

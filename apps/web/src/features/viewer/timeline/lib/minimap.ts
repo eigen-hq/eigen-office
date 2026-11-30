@@ -83,7 +83,7 @@ export function bracketFor(
 ): Bracket {
   const all = track.contentW <= viewportW + 0.5;
   if (mini.slides.length === 0) return { left: 0, width: 0, all };
-  // From the first thumbnail: the material tile before it is not part of the track.
+  // From the first thumbnail.
   const from = mini.slides[0]!.x;
   const start = clamp(xAt(mini, unitAt(track, scrollLeft)), from, mini.contentW);
   const end = clamp(xAt(mini, unitAt(track, scrollLeft + viewportW)), from, mini.contentW);

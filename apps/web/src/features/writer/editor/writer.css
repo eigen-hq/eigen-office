@@ -214,7 +214,7 @@
     height: auto !important;
     overflow: visible !important;
     background: #fff !important;
-    /* Printed from its material page: the document where it stands, not moved out. */
+    /* Printed: the document where it stands, not moved out. */
     translate: none !important;
   }
   .writer-editor [data-chrome] {

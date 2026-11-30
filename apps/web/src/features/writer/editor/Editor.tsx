@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
-import { closeCloudChat, FileChat, FileChatButton } from '@/features/cloud';
+import { FileChat, FileChatButton } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import {
   isWriterMarkdown,
@@ -25,7 +25,6 @@ import {
 } from '@slider/shared';
 import {
   gridTracks,
-  MaterialPanel,
   MentionPeopleContext,
   statusSegments,
   type MentionPeople,
@@ -37,7 +36,6 @@ import {
   documentFilePath,
   documentLiveUrl,
   documentPictureUrl,
-  boardKeys,
   cloudKeys,
   fetchDocument,
   sendDocumentEdit,
@@ -52,7 +50,7 @@ import { isModKey } from '@/lib/keyboard';
 import { readString, writeString } from '@/lib/storage';
 import { wheelFactor } from '@/lib/wheel';
 import { isApplePlatform } from '@/lib/platform';
-import { MATERIAL_PARAM, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import {
   AvatarStack,
   Button,
@@ -123,7 +121,6 @@ type LiveEvent =
   | { type: 'step'; step: WriterStep }
   | { type: 'comments' }
   | { type: 'restored' }
-  | { type: 'board' }
   | { type: 'cursor'; author: Author; sel: WriterPresence['sel'] }
   | { type: 'people'; people: Author[] };
 
@@ -159,8 +156,7 @@ const SYNC_LABEL: Record<WriterSync, string | null> = {
 /**
  * The open document. The pages lie small on the left, one under the other, with the bracket of
  * what is in the window; the sheet stands in the middle with what is said about it on both sides, each comment at its words; the tools
- * are on the right. Its material is a page of its own to the left (M, the tile above the pages):
- * it slides in while the document moves out to the right, as a presentation does.
+ * are on the right.
  */
 export function Editor({
   opened,
@@ -176,28 +172,8 @@ export function Editor({
   onMarkdownView?: (view: MarkdownView) => Promise<void>;
 }) {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const linked = params.get('kommentar');
-  // „Material“ (⌘K, or `?material` from the document's ⋯ menu in the lists): beside the text,
-  // in ✨'s chat's place – one side panel at a time, as beside a presentation.
-  const [materialOpen, setMaterialOpen] = useState(() => params.has(MATERIAL_PARAM));
-  const openMaterial = () => {
-    closeCloudChat();
-    setMaterialOpen(true);
-  };
-  const materialAsked = params.has(MATERIAL_PARAM);
-  useEffect(() => {
-    // Open from the start (`useState` above); the address forgets it, a reload does not reopen it.
-    if (!materialAsked) return;
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(MATERIAL_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
-  }, [materialAsked, setParams]);
   const queryClient = useQueryClient();
   const [toast, notify] = useToast();
   const title = opened.document.title;
@@ -587,10 +563,7 @@ export function Editor({
       void engine.restored();
       comments.refresh();
       void queryClient.invalidateQueries({ queryKey: cloudKeys.node(workspaceId, id) });
-    } else if (event.type === 'board')
-      // Its material changed (an AI app added, someone deleted): „Material“ reads it anew.
-      void queryClient.invalidateQueries({ queryKey: boardKeys.board({ kind: 'document', id }) });
-    else if (event.type === 'cursor') remote.onCursor(event.author, event.sel);
+    } else if (event.type === 'cursor') remote.onCursor(event.author, event.sel);
     else if (event.type === 'people') {
       setPeople(event.people.filter((each) => each.id !== me.id));
       remote.keep(event.people);
@@ -885,15 +858,13 @@ export function Editor({
 
   const inApp = inWriterDesktopBar();
   useWriterDesktopBar({ export: true, exportOpen: false });
-  // ⌘K: what the document's pill offers – printing, the file, ✕ (in the app its tab bar's) – and
-  // its „Material“.
+  // ⌘K: what the document's pill offers – printing, the file, ✕ (in the app its tab bar's).
   usePageCommands({
     group: 'Dokument',
     workspaceId,
     actions: [
       { label: 'Drucken', icon: 'print', onSelect: () => window.print() },
       { label: 'Exportieren', icon: 'iosShare', onSelect: download },
-      { label: 'Material', icon: 'folderOpen', onSelect: openMaterial },
       { label: 'Dokument schließen', icon: 'close', onSelect: close },
     ],
   });
@@ -1220,17 +1191,7 @@ export function Editor({
             fileId={id}
             starters={CHAT_STARTERS}
             notify={notify}
-            onOpen={() => setMaterialOpen(false)}
           />
-          {materialOpen && (
-            <MaterialPanel
-              owner={{ kind: 'document', id }}
-              canComment={permissions.canComment}
-              canManage={permissions.canManage}
-              onClose={() => setMaterialOpen(false)}
-              onRefused={(message) => notify(message, 'danger')}
-            />
-          )}
           {finding && (
             <FindBar
               query={query}

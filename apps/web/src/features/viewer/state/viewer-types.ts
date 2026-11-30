@@ -176,8 +176,6 @@ export interface ViewerState {
    * the thread, the deleted slides, the layers, a background or the layout grid would be.
    */
   sharePanelOpen: boolean;
-  /** „Material“: what was collected for the deck – its files, notes and links – in the side panel. */
-  materialPanelOpen: boolean;
   /** The AI's chat as a side panel over the slides (a click on its avatar). */
   aiChatOpen: boolean;
   /** The direction of the grid being set (its fields in use): only it shows meanwhile. */
@@ -270,7 +268,6 @@ export type ViewerAction =
   | { type: 'layoutGridToggled' }
   | { type: 'layoutGridPanelSet'; open: boolean }
   | { type: 'sharePanelSet'; open: boolean }
-  | { type: 'materialPanelSet'; open: boolean }
   | { type: 'aiChatSet'; open: boolean }
   | { type: 'layoutGridAxisSet'; axis: 'columns' | 'rows' | null }
   | { type: 'showHiddenSlidesToggled' }

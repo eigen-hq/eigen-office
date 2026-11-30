@@ -86,4 +86,3 @@ export {
   reactionState,
   type ReactionState,
 } from './comments/hooks/useCommentReaction';
-export { MaterialPanel } from './material/MaterialList';

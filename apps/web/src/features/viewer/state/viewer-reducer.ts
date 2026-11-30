@@ -43,7 +43,6 @@ export function createInitialState(options: {
     showLayoutGrid: false,
     layoutGridPanelOpen: false,
     sharePanelOpen: false,
-    materialPanelOpen: false,
     aiChatOpen: false,
     layoutGridAxis: null,
     showHiddenSlides: options.showHiddenSlides ?? false,
@@ -107,7 +106,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         backgroundPanelPageId: threadPanelOpen ? null : next.backgroundPanelPageId,
         layoutGridPanelOpen: threadPanelOpen ? false : next.layoutGridPanelOpen,
         sharePanelOpen: threadPanelOpen ? false : next.sharePanelOpen,
-        materialPanelOpen: threadPanelOpen ? false : next.materialPanelOpen,
         aiChatOpen: threadPanelOpen ? false : next.aiChatOpen,
       };
     }
@@ -123,7 +121,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         backgroundPanelPageId: null,
         layoutGridPanelOpen: false,
         sharePanelOpen: false,
-        materialPanelOpen: false,
         aiChatOpen: false,
         editingCommentId: action.commentId,
       };
@@ -211,7 +208,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             layersPanelOpen: false,
             backgroundPanelPageId: null,
             sharePanelOpen: false,
-            materialPanelOpen: false,
             aiChatOpen: false,
           };
     case 'layoutGridAxisSet':
@@ -240,7 +236,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             backgroundPanelPageId: null,
             layoutGridPanelOpen: false,
             sharePanelOpen: false,
-            materialPanelOpen: false,
             aiChatOpen: false,
           }
         : next.deletedPanelOpen
@@ -253,7 +248,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             ...next,
             sharePanelOpen: true,
             aiChatOpen: false,
-            materialPanelOpen: false,
             threadPanelOpen: false,
             focusedThreadId: null,
             editingCommentId: null,
@@ -277,26 +271,8 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             backgroundPanelPageId: null,
             layoutGridPanelOpen: false,
             sharePanelOpen: false,
-            materialPanelOpen: false,
           }
         : { ...next, aiChatOpen: false };
-    case 'materialPanelSet':
-      if (action.open === next.materialPanelOpen) return next;
-      return action.open
-        ? {
-            ...next,
-            materialPanelOpen: true,
-            threadPanelOpen: false,
-            focusedThreadId: null,
-            editingCommentId: null,
-            deletedPanelOpen: false,
-            layersPanelOpen: false,
-            backgroundPanelPageId: null,
-            layoutGridPanelOpen: false,
-            sharePanelOpen: false,
-            aiChatOpen: false,
-          }
-        : { ...next, materialPanelOpen: false };
     case 'layersSet':
     case 'layersPanelSet': {
       // The mode on leaves the side as it is (its panel opens on asking); off, both go. The panel
@@ -317,7 +293,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             backgroundPanelPageId: null,
             layoutGridPanelOpen: false,
             sharePanelOpen: false,
-            materialPanelOpen: false,
             aiChatOpen: false,
           }
         : { ...next, layersOpen, layersPanelOpen };
@@ -336,7 +311,6 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
             layersPanelOpen: false,
             layoutGridPanelOpen: false,
             sharePanelOpen: false,
-            materialPanelOpen: false,
             aiChatOpen: false,
           };
     case 'layoutRenameSet':

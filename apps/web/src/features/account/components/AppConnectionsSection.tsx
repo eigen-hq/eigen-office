@@ -80,7 +80,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
     <Section
       id="ki-apps"
       title="KI-Apps"
-      description="Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen Präsentationen, Dateien und Material, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über MCP."
+      description="Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen Präsentationen, Dokumente und Dateien, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über MCP."
       aside={
         <Button variant="secondary" size="sm" icon="key" onClick={() => setCreating(true)}>
           Token erstellen

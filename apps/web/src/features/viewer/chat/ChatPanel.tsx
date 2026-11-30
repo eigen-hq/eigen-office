@@ -32,7 +32,7 @@ import { RichText } from './rich-text';
 /*
  * A chat with the AI in a side panel, as with Claude or ChatGPT: the talk, what the AI does
  * while it writes, the field below. One look and one set of keys wherever the AI is asked –
- * beside a presentation's material (`MaterialChat`) and beside the files in Cloud.
+ * beside the files in Cloud, on Slider's start page.
  */
 
 export interface ChatEntry {

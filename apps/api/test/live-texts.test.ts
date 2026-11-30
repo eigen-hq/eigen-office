@@ -80,12 +80,13 @@ function setup(graceMs = 30_000) {
 describe('texts typed in together', () => {
   it('keeps a text a while after the last one left and lets connections and editors leave apart', async () => {
     {
-      // Presence says who is on the material page; left out, they are on the slides.
+      // Presence: what is left out is none – no caret, nothing picked or dragged.
       const { hub, heard, a } = setup();
       const bare = { activeSlideId: null, cursor: null, focusedThreadId: null };
-      expect(livePresenceInputSchema.parse(bare).onMaterial).toBe(false);
-      hub.update(a, livePresenceInputSchema.parse({ ...bare, onMaterial: true }));
-      expect(heard.at(-1)).toMatchObject({ type: 'peer', peer: { onMaterial: true } });
+      const parsed = livePresenceInputSchema.parse(bare);
+      expect(parsed).toMatchObject({ textCaret: null, picked: null, drag: null });
+      hub.update(a, livePresenceInputSchema.parse({ ...bare, picked: 'el' }));
+      expect(heard.at(-1)).toMatchObject({ type: 'peer', peer: { picked: 'el' } });
     }
     {
       const { texts, a, join } = setup(20);

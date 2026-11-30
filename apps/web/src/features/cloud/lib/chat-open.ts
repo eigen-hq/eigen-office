@@ -15,7 +15,7 @@ export function askCloudChat(ask: ChatAsk) {
   window.dispatchEvent(new CustomEvent<ChatAsk>(OPEN_CHAT_EVENT, { detail: ask }));
 }
 
-/** Closes the chat: another side panel takes its place (Writer's „Material“). */
+/** Closes the chat: another side panel takes its place. */
 export function closeCloudChat() {
   window.dispatchEvent(new Event(CLOSE_CHAT_EVENT));
 }

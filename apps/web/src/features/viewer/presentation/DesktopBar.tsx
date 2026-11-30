@@ -6,7 +6,7 @@ import { useViewerDispatch, useViewerState } from '../state/viewer-state';
 
 /**
  * In the desktop app: the presentation's buttons in the tab bar, top right (Präsentieren,
- * Referentenansicht, Exportieren, ✕), in place of the deck pill's – reports what it offers (nothing while presenting or on the material page) and does what
+ * Referentenansicht, Exportieren, ✕), in place of the deck pill's – reports what it offers (nothing while presenting) and does what
  * is clicked there, as the pill's buttons and P / ⌥P / S do.
  */
 export function DesktopBar({

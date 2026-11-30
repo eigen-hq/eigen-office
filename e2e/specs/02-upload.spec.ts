@@ -1,6 +1,6 @@
 import { expect, sampleDeckFile, SAMPLE_SLIDES, shot, test } from '../support';
 
-test('uploading a PPTX imports it and opens the viewer; its „Material“ lists and deletes', async ({
+test('uploading a PPTX imports it and opens the viewer and lists it on the home page', async ({
   page,
 }) => {
   await page.goto('/slider');
@@ -30,7 +30,6 @@ test('uploading a PPTX imports it and opens the viewer; its „Material“ lists
   await expect(page.getByRole('heading', { level: 1, name: 'slider-demo' })).toBeVisible({
     timeout: 30_000,
   });
-  const deckId = /\/d\/([0-9a-f-]{36})/.exec(page.url())![1]!;
   // The overview holds the slides only; the last ones are reached through it.
   const overview = page.getByRole('navigation', { name: 'Folienübersicht' });
   const slideButtons = overview.getByRole('button');
@@ -69,37 +68,10 @@ test('uploading a PPTX imports it and opens the viewer; its „Material“ lists
   await expect(page.getByText('slider-demo').first()).toBeVisible();
   await shot(page, 'home-with-review');
 
-  // „Material“ in its ⋯ menu: what was collected for it (here what an AI app put there), beside
-  // the slides – a note unfolds in place, one's own is deleted after asking, Esc closes.
-  for (const item of [
-    { kind: 'box', text: 'Marktanteil\n\n40 % im Süden', url: null },
-    { kind: 'link', text: 'Studie', url: 'https://example.com/studie' },
-  ]) {
-    const made = await page.request.post(`/api/decks/${deckId}/board/items`, {
-      data: { id: crypto.randomUUID(), x: 0, y: 0, w: 360, h: 120, ...item },
-    });
-    expect(made.ok()).toBe(true);
-  }
-  // The card's ⋯ shows on hover; a right click opens the same menu.
+  // The card's ⋯ shows on hover; a right click opens the same menu – no „Material“ any more.
   await page.getByRole('link', { name: 'slider-demo' }).first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Material' }).click();
-  // The viewer adds ?slide= once the slide has stayed 300 ms (useSlideUrlSync) – with or without.
-  await expect(page).toHaveURL(new RegExp(`/d/${deckId}(\\?slide=[^&]+)?$`));
-  const material = page.locator('[data-material-panel]');
-  const entries = material.locator('[data-material-entry]');
-  await expect(entries).toHaveCount(2);
-  await material.getByRole('button', { name: /^Marktanteil/ }).click();
-  await expect(material).toContainText('40 % im Süden');
-  // Unfolded without its first line again – the row shows it.
-  await expect(material.getByText('Marktanteil', { exact: true })).toHaveCount(1);
-  await shot(page, 'material');
-  await material.getByRole('button', { name: '„Studie“ löschen' }).click();
-  // Tab stays in the question, not pulled back into the panel behind it.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1);
-  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
-  await expect(entries).toHaveCount(1);
+  await expect(page.getByRole('menuitem', { name: 'Anpinnen' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Material' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(material).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Anpinnen' })).toHaveCount(0);
 });

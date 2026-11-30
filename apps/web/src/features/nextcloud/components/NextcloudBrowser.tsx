@@ -46,7 +46,7 @@ function sortEntries(entries: NextcloudEntry[], sort: Sort): NextcloudEntry[] {
   );
 }
 
-/** What happens to a picked file: imported as a presentation, or taken as material. */
+/** What happens to a picked file: imported as a presentation. */
 type OnPick = (entry: NextcloudEntry, connectionId: string) => Promise<unknown>;
 
 /** A presentation by its name – any other file gets a plain file icon. */
@@ -56,11 +56,11 @@ const connectionLabel = (connection: NextcloudConnection) =>
   `${connection.account} | ${nextcloudHost(connection.server)}`;
 
 /**
- * Picks a file from a connected Nextcloud (BER-135) – a presentation to import, or material for
- * a deck: the body of the panel the "Aus Nextcloud wählen" button opens into. Nextcloud has no
- * picker to embed, so this lists its folders, "Mit mir geteilt" and search results through the
- * API; every file and folder shows. Without an account it connects one first. `onPick` runs while
- * the file shows a spinner; what it throws shows under the list.
+ * Picks a file from a connected Nextcloud (BER-135) – a presentation to import: the body of the
+ * panel the "Aus Nextcloud wählen" button opens into. Nextcloud has no picker to embed, so this
+ * lists its folders, "Mit mir geteilt" and search results through the API; every file and folder
+ * shows. Without an account it connects one first. `onPick` runs while the file shows a spinner;
+ * what it throws shows under the list.
  */
 export function NextcloudBrowser({ onPick, className }: { onPick: OnPick; className?: string }) {
   const connections = useNextcloudConnections();

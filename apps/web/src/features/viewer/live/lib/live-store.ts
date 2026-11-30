@@ -119,7 +119,7 @@ interface Connection {
   heartbeat: ReturnType<typeof setInterval>;
   onComments: () => void;
   /** The deck was edited, or an AI proposal changed (BER-180, BER-183). */
-  onDeckChange: (change: 'slides' | 'proposals' | 'board' | 'creation') => void;
+  onDeckChange: (change: 'slides' | 'proposals' | 'creation') => void;
   closed: boolean;
   /** The tab is hidden: the stream is let go until it shows again (`suspend`). */
   suspended: boolean;
@@ -133,7 +133,7 @@ let current: Connection | null = null;
 export function connectLive(
   deckId: string,
   onComments: () => void,
-  onDeckChange: (change: 'slides' | 'proposals' | 'board' | 'creation') => void = () => undefined,
+  onDeckChange: (change: 'slides' | 'proposals' | 'creation') => void = () => undefined,
 ): () => void {
   // `encodeURIComponent` leaves `.`/`..` alone, and the browser would resolve them out of the
   // path (`/decks/../live`) – like `apiRequest`, such an id never reaches the server.
@@ -151,7 +151,6 @@ export function connectLive(
       textCaret: null,
       picked: null,
       drag: null,
-      onMaterial: false,
     },
     dirty: true,
     inFlight: false,
@@ -333,7 +332,6 @@ function handle(connection: Connection, event: LiveEvent) {
       connection.onDeckChange(event.type);
       return;
     case 'proposals':
-    case 'board':
     case 'creation':
       connection.onDeckChange(event.type);
       return;
@@ -395,8 +393,7 @@ export function setPresence(next: Partial<LivePresenceInput>) {
     sameCursor(presence.cursor, connection.presence.cursor) &&
     JSON.stringify(presence.textCaret) === JSON.stringify(connection.presence.textCaret) &&
     presence.picked === connection.presence.picked &&
-    JSON.stringify(presence.drag) === JSON.stringify(connection.presence.drag) &&
-    presence.onMaterial === connection.presence.onMaterial
+    JSON.stringify(presence.drag) === JSON.stringify(connection.presence.drag)
   ) {
     return;
   }
