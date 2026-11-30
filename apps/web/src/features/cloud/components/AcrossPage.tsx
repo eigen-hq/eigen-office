@@ -11,9 +11,9 @@ import {
   type CloudView,
   type TypeFilter,
 } from '../lib/kinds';
-import { CloudPage } from './CloudPage';
+import { CloudPage, type CloudAlong } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
-import { FileBrowser, FileBrowserSkeleton, type BrowserMode } from './FileBrowser';
+import { FileBrowser, FileBrowserSkeleton, type BrowserMode, type CloudItems } from './FileBrowser';
 import { ListToolbar } from './ListToolbar';
 
 /** A list across folders – „Geteilt“, „Papierkorb“: where each thing lies beside it. */
@@ -27,6 +27,7 @@ export function AcrossPage({
   search,
   above,
   items,
+  along,
   filled = false,
   query = '',
   filter,
@@ -45,7 +46,9 @@ export function AcrossPage({
   /** Between toolbar and list. */
   above?: (nodes: readonly CloudNode[], view: CloudView) => ReactNode;
   /** More `<li>`s first in the files' own list, drawn as theirs (`FileBrowser`'s `lead`). */
-  items?: (view: 'list' | 'tiles') => ReactNode;
+  items?: (view: 'list' | 'tiles', selection: CloudItems) => ReactNode;
+  /** What `items` shows, picked together with the files. */
+  along?: CloudAlong | undefined;
   /** Something else fills the page (`above`, `items`): no „nothing here“ under it. */
   filled?: boolean;
   /** What the page's search field says: only the names with it in them. */
@@ -74,6 +77,7 @@ export function AcrossPage({
       title={title}
       crumbs={[{ label: title }]}
       nodes={nodes}
+      along={along}
       actions={actions?.(all)}
       toolbar={
         <ListToolbar

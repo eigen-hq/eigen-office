@@ -63,9 +63,10 @@ interface BrowserProps {
   aside?: ((node: CloudNode) => ReactNode) | undefined;
   /**
    * More items first in the same list – `<li>`s drawn as rows (`ROW_GRID`) or tiles – what is not
-   * a file in Cloud but lies with them (the deleted presentations in „Papierkorb“).
+   * a file in Cloud but lies with them (the deleted presentations in „Papierkorb“), picked with
+   * them (`CloudPage`'s `along`).
    */
-  lead?: ((view: 'list' | 'tiles') => ReactNode) | undefined;
+  lead?: ((view: 'list' | 'tiles', selection: CloudItems) => ReactNode) | undefined;
 }
 
 // ── One item, however it is drawn ───────────────────────────────────────────
@@ -1093,7 +1094,7 @@ export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] g
  * folder moves there. Folders come first (`sortNodes`), in the same grid or list as the files.
  */
 export function FileBrowser({ nodes, mode, view, selection, notes, aside, lead }: BrowserProps) {
-  const first = lead?.(view === 'tiles' ? 'tiles' : 'list');
+  const first = lead?.(view === 'tiles' ? 'tiles' : 'list', selection);
   return (
     <div className="flex flex-col gap-5">
       {(nodes.length > 0 || first) &&

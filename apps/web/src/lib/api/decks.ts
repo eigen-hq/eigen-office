@@ -251,6 +251,25 @@ export function useDeleteDecks(forGood = false) {
   });
 }
 
+/** „Wiederherstellen“ of several out of the trash (picked with files in Cloud's „Papierkorb“). */
+export function useRestoreDecks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deckIds: readonly string[]) =>
+      eachDeck(deckIds, (deckId) => api.post(`/decks/${deckId}/restore`)),
+    // A deck the server refused comes back once the lists are reloaded (`onSettled`).
+    onMutate: (deckIds) => {
+      void changeLists(queryClient, TRASH_LISTS, without(deckIds));
+    },
+    onSettled: () => {
+      // One trash for both apps: its file in Cloud came with it.
+      void queryClient.invalidateQueries({ queryKey: ['cloud'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+    },
+  });
+}
+
 /** "Neu rendern" for several decks; follow them with {@link useDeckStatuses}. */
 export function useRerenderDecks() {
   const queryClient = useQueryClient();

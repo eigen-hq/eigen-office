@@ -21,6 +21,7 @@ import {
   type CloudHome,
   type CloudListing,
   type CloudNode,
+  type Deck,
   type Workspace,
 } from '@slider/shared';
 import {
@@ -35,6 +36,8 @@ import {
   useMoveCloudNodes,
   usePurgeCloudNodes,
   useRestoreCloudNodes,
+  useDeleteDecks,
+  useRestoreDecks,
   useRenameCloudNode,
   usePinCloudNode,
   useTrashCloudNodes,
@@ -105,7 +108,7 @@ type DialogState =
   | { kind: 'share'; node: CloudNode }
   | { kind: 'color'; node: CloudNode }
   | { kind: 'trash'; nodes: CloudNode[]; onTrashed?: () => void }
-  | { kind: 'purge'; nodes: CloudNode[] }
+  | { kind: 'purge'; nodes: CloudNode[]; decks: readonly Deck[] }
   | { kind: 'emptyTrash' }
   | { kind: 'area'; area?: CloudArea; parent?: CloudArea }
   | { kind: 'areaPeople'; area: CloudArea }
@@ -172,8 +175,9 @@ export interface CloudUi {
    * fresh list has it again. No details are asked for or kept for them.
    */
   gone: { has: (id: string) => boolean };
-  restore: (nodes: readonly CloudNode[]) => void;
-  purge: (nodes: readonly CloudNode[]) => void;
+  /** `decks`: deleted presentations without a file, picked with the files in „Papierkorb“. */
+  restore: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
+  purge: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
   emptyTrash: () => void;
   download: (nodes: readonly CloudNode[]) => void;
   /**
@@ -210,7 +214,7 @@ export function useCloud(): CloudUi {
   return ui;
 }
 
-const named = (nodes: readonly CloudNode[], one: string, many: string) => {
+const named = (nodes: readonly { name: string }[], one: string, many: string) => {
   const [first] = nodes;
   return nodes.length === 1 && first
     ? `„${first.name}“ ${one}`
@@ -243,6 +247,9 @@ const GONE_SETTLE_MS = 2000;
 
 const without = <T,>(map: ReadonlyMap<string, T>, ids: readonly string[]) =>
   new Map([...map].filter(([id]) => !ids.includes(id)));
+
+/** A presentation as `named` says it: by its title. */
+const deckNamed = (deck: Deck) => ({ name: deck.title });
 
 /** What went through, and – when the server left some out – how many it did not and why. */
 const withSkipped = (done: string, skipped: readonly { reason: string }[]) => {
@@ -300,6 +307,7 @@ export function CloudProvider({
     setConfirmName('');
     // What a confirm dialog said went wrong is not the next one's.
     purgeNodes.reset();
+    purgeDecks.reset();
     emptyTrashNow.reset();
     deleteAreaNow.reset();
   };
@@ -312,6 +320,8 @@ export function CloudProvider({
   const trashNodes = useTrashCloudNodes(workspace.id);
   const restoreNodes = useRestoreCloudNodes(workspace.id);
   const purgeNodes = usePurgeCloudNodes(workspace.id);
+  const restoreDecks = useRestoreDecks();
+  const purgeDecks = useDeleteDecks(true);
   const emptyTrashNow = useEmptyCloudTrash(workspace.id);
   const presentNode = usePresentCloudNode();
   const colorNode = useColorCloudNode(workspace.id);
@@ -486,9 +496,34 @@ export function CloudProvider({
   );
 
   const restore = useCallback(
-    (nodes: readonly CloudNode[]) => {
+    (nodes: readonly CloudNode[], decks: readonly Deck[] = []) => {
       const ids = nodes.map((node) => node.id);
       setGone((now) => without(now, ids));
+      if (decks.length > 0) {
+        // Presentations without a file go back beside them – one word on all of it.
+        void Promise.all([
+          ids.length > 0 ? restoreNodes.mutateAsync(ids) : { nodes: [], skipped: [] },
+          restoreDecks.mutateAsync(decks.map((deck) => deck.id)),
+        ]).then(([files, presentations]) => {
+          const back = [
+            ...files.nodes,
+            ...decks
+              .filter((deck) => presentations.done.some((each) => each.deckId === deck.id))
+              .map(deckNamed),
+          ];
+          const skipped = [
+            ...files.skipped,
+            ...presentations.failed.map((each) => ({ reason: each.message })),
+          ];
+          const [first] = skipped;
+          if (first && back.length === 0) return notify(first.reason, 'danger');
+          notify(
+            withSkipped(named(back, 'wiederhergestellt', 'wiederhergestellt'), skipped),
+            first ? 'danger' : 'neutral',
+          );
+        }, failed);
+        return;
+      }
       restoreNodes.mutate(ids, {
         onSuccess: (result) => {
           const [skipped] = result.skipped;
@@ -504,7 +539,7 @@ export function CloudProvider({
         onError: failed,
       });
     },
-    [failed, notify, restoreNodes],
+    [failed, notify, restoreNodes, restoreDecks],
   );
 
   const trashNow = useCallback(
@@ -749,7 +784,7 @@ export function CloudProvider({
             label: 'Endgültig löschen',
             icon: 'deleteForever',
             tone: 'danger',
-            onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes] }),
+            onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes], decks: [] }),
           },
         ];
       }
@@ -953,7 +988,7 @@ export function CloudProvider({
       trash,
       gone,
       restore,
-      purge: (nodes) => setDialog({ kind: 'purge', nodes: [...nodes] }),
+      purge: (nodes, decks = []) => setDialog({ kind: 'purge', nodes: [...nodes], decks }),
       emptyTrash: () => setDialog({ kind: 'emptyTrash' }),
       download,
       toComputer,
@@ -1089,24 +1124,51 @@ export function CloudProvider({
       {dialog?.kind === 'purge' && (
         <ConfirmDialog
           onClose={close}
-          title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
+          title={`${named([...dialog.nodes, ...dialog.decks.map(deckNamed)], 'endgültig', 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
-          pending={purgeNodes.isPending}
+          pending={purgeNodes.isPending || purgeDecks.isPending}
           error={purgeNodes.error?.message}
           onConfirm={() =>
-            purgeNodes.mutate(
-              dialog.nodes.map((node) => node.id),
-              {
-                onSuccess: (result) => {
-                  const [skipped] = result.skipped;
-                  if (skipped) notify(skipped.reason, 'danger');
-                  else notify(named(dialog.nodes, 'endgültig gelöscht', 'endgültig gelöscht'));
-                  close();
-                },
-              },
-            )
+            dialog.decks.length > 0
+              ? // Presentations without a file go with them; a refusal of the files stays in the
+                // dialog (`error`), a presentation's is said as the files' are.
+                void Promise.all([
+                  dialog.nodes.length > 0
+                    ? purgeNodes.mutateAsync(dialog.nodes.map((node) => node.id))
+                    : { skipped: [] },
+                  purgeDecks.mutateAsync(dialog.decks.map((deck) => deck.id)),
+                ]).then(
+                  ([files, presentations]) => {
+                    const [skipped] = [
+                      ...files.skipped,
+                      ...presentations.failed.map((each) => ({ reason: each.message })),
+                    ];
+                    if (skipped) notify(skipped.reason, 'danger');
+                    else
+                      notify(
+                        named(
+                          [...dialog.nodes, ...dialog.decks.map(deckNamed)],
+                          'endgültig gelöscht',
+                          'endgültig gelöscht',
+                        ),
+                      );
+                    close();
+                  },
+                  () => undefined,
+                )
+              : purgeNodes.mutate(
+                  dialog.nodes.map((node) => node.id),
+                  {
+                    onSuccess: (result) => {
+                      const [skipped] = result.skipped;
+                      if (skipped) notify(skipped.reason, 'danger');
+                      else notify(named(dialog.nodes, 'endgültig gelöscht', 'endgültig gelöscht'));
+                      close();
+                    },
+                  },
+                )
           }
         />
       )}

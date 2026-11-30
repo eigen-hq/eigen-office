@@ -1,8 +1,20 @@
 import type { Deck } from '@slider/shared';
 import { useTrashedDeck } from '@/features/reviews';
+import { selectableItemProps } from '@/lib/collection-selection';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Avatar, Badge, cn, IconButton, Menu, type ShowToast } from '@/ui';
-import { ROW_GRID } from './FileBrowser';
+import {
+  Avatar,
+  Badge,
+  cn,
+  highlightedCardClass,
+  highlightedRowClass,
+  IconButton,
+  Menu,
+  SelectedMark,
+  selectedRowClass,
+  type ShowToast,
+} from '@/ui';
+import { ROW_GRID, type CloudItems } from './FileBrowser';
 import { FileIcon } from './FileIcon';
 
 const SHOW_ON_HOVER =
@@ -11,22 +23,28 @@ const SHOW_ON_HOVER =
 /**
  * A deleted presentation in Cloud's „Papierkorb“, drawn as a deleted file there (`FileRow`,
  * `FileTile`) in the same list: its symbol or picture, the name, when it went, whose it is, the
- * days it stays – „Wiederherstellen“ on hover and the menu at the end. It does not take part in
- * the files' selection.
+ * days it stays – „Wiederherstellen“ on hover and the menu at the end. Picked with the files, as
+ * one of them (`CloudPage`'s `along`): a box, ⌘/Shift-click, ⌘A, ⌫ and a right click on the picked.
  */
 export function TrashedDeckItem({
   deck,
   view,
+  selection,
   onNotify,
 }: {
   deck: Deck;
   view: 'list' | 'tiles';
+  selection: CloudItems;
   onNotify: ShowToast;
 }) {
   const { actions, label, daysLeft, restore, onContextMenu, dialogs } = useTrashedDeck(
     deck,
     onNotify,
   );
+  const selected = selection.selected.has(deck.id);
+  // One picked is the one in hand: shown, not marked as a selection of several (as a file's).
+  const alone = selected && selection.selected.size === 1;
+  const pick = selectableItemProps(deck.id, selection);
   const when = deck.deletedAt ?? deck.updatedAt;
   const soon = daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>;
   const controls = (className?: string) => (
@@ -45,8 +63,14 @@ export function TrashedDeckItem({
   );
   if (view === 'tiles') {
     return (
-      <li className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
-        <div className="relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline group-hover:bg-surface-2">
+      <li {...pick} className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
+        <div
+          className={cn(
+            'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline transition-[scale,background-color] duration-200 group-hover:bg-surface-2',
+            selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
+          )}
+        >
+          {selected && !alone && <SelectedMark />}
           {deck.thumbnailUrl ? (
             // As a presentation file's tile: the top of its first slide, lying on it.
             <span className="block size-full overflow-hidden px-[14%] pt-[9%]">
@@ -82,13 +106,16 @@ export function TrashedDeckItem({
   }
   return (
     <li
+      {...pick}
       className={cn(
         'group relative grid h-13 items-center gap-3 rounded-control px-3 transition-colors hover:bg-surface-1',
         ROW_GRID.trash,
+        selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
       onContextMenu={onContextMenu}
     >
-      <div className="flex max-w-full min-w-0 items-center gap-3.5 justify-self-start">
+      {/* Its picture and name, as a file's: a box starts from the rest of the row. */}
+      <div data-grip className="flex max-w-full min-w-0 items-center gap-3.5 justify-self-start">
         <FileIcon kind="file" type="presentation" size={32} />
         <span className="truncate text-sm font-medium text-fg">{deck.title}</span>
       </div>

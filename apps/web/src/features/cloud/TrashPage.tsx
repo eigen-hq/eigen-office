@@ -4,13 +4,15 @@ import { useCloudList, useTrashedDecks } from '@/lib/api';
 import { ViewSearch } from '@/features/workspaces';
 import { Button } from '@/ui';
 import { AcrossPage } from './components/AcrossPage';
+import type { CloudAlong } from './components/CloudPage';
 import { TrashedDeckItem } from './components/TrashedDeckItem';
 import { useCloud } from './hooks/useCloud';
 import type { TypeFilter } from './lib/kinds';
 
 /**
  * „Papierkorb“: what was deleted – the files, and the presentations out of Slider drawn as files
- * in the same list –, with where it lay and how long it stays; the kinds as over a place's list.
+ * in the same list, picked with them –, with where it lay and how long it stays; the kinds as over
+ * a place's list.
  */
 export function Component() {
   const ui = useCloud();
@@ -30,6 +32,25 @@ export function Component() {
     filter === 'all' || filter === 'presentations'
       ? decks.filter((deck) => searchFold(deck.title).includes(needle))
       : [];
+  // Picked with the files, brought back or deleted for good with them – as the files' own actions.
+  const pickedOf = (ids: readonly string[]) => found.filter((deck) => ids.includes(deck.id));
+  const along: CloudAlong = {
+    ids: found.map((deck) => deck.id),
+    actions: (ids, nodes) => [
+      {
+        label: 'Wiederherstellen',
+        icon: 'history',
+        onSelect: () => ui.restore(nodes, pickedOf(ids)),
+      },
+      {
+        label: 'Endgültig löschen',
+        icon: 'deleteForever',
+        tone: 'danger',
+        onSelect: () => ui.purge(nodes, pickedOf(ids)),
+      },
+    ],
+    remove: (ids, nodes) => () => ui.purge(nodes, pickedOf(ids)),
+  };
   return (
     <AcrossPage
       scope="trash"
@@ -48,10 +69,17 @@ export function Component() {
         )
       }
       filled={found.length > 0}
-      items={(view) =>
+      along={along}
+      items={(view, selection) =>
         found.length > 0
           ? found.map((deck) => (
-              <TrashedDeckItem key={deck.id} deck={deck} view={view} onNotify={ui.notify} />
+              <TrashedDeckItem
+                key={deck.id}
+                deck={deck}
+                view={view}
+                selection={selection}
+                onNotify={ui.notify}
+              />
             ))
           : null
       }
