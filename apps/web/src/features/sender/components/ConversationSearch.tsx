@@ -98,7 +98,12 @@ export function HeaderSearch({
   useLayoutEffect(() => {
     const middle = root.current?.parentElement;
     if (!middle) return;
-    const observer = new ResizeObserver(() => setNarrow(middle.clientWidth < FIELD_MIN_PX));
+    const observer = new ResizeObserver(() => {
+      const now = middle.clientWidth < FIELD_MIN_PX;
+      setNarrow(now);
+      // Wide again: the field stands in its place, the row's sides come back.
+      if (!now) setOver(false);
+    });
     observer.observe(middle);
     return () => observer.disconnect();
   }, []);
