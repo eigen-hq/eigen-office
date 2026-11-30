@@ -129,6 +129,9 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 
 ## Migrations
 
+- No users yet (2026-11-30): all data is test data. Schema changes need not keep old rows,
+  history or deck versions – drop or reset instead of writing data migrations. Plan:
+  `docs/plan-eigenes-format.md` (E8).
 - Drizzle applies only migrations whose journal `when` is greater than the last applied one.
   Hand-written entries use future day steps (0130 = 1796040000000, +86400000 each); a generated
   entry gets the real clock and lands *before* them – tests (fresh DB) pass, existing databases
