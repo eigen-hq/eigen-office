@@ -1759,10 +1759,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   an empty page, typable (`PageScreen` with `pageId` null, `PageEditor` `opened` null); the
   first change makes the file with what stands (`onlyNew`, a 409 reads the list anew), then the
   same editor goes on with it – no remount (`PageEditor` keeps its composer key, `PlaceHome`
-  its `PageScreen` key): `PageSync.adopt` keeps what was typed meanwhile and the caret, and sends
-  the difference on the file's own line ids (the file's one line is changed, never removed:
-  `MarkdownText` keeps one line, a `remove` of it is dropped and the page read anew showed the
-  first keystroke left over). `useDocument(null)` is disabled for it. Subpages are flat: „/Seite“ makes a page beside the one
+  its `PageScreen` key): `PageSync.adopt` touches no node (an open slash menu, the caret, undo
+  stay) – the codec forgets its blocks and measures against the file's lines (`PageCodec.adopt`),
+  so the next send writes it all anew. `useDocument(null)` is disabled for it.
+- `MarkdownText` keeps a text's one line: a `remove` of the last is dropped, and the page read
+  anew brought the line back (the first keystroke left over above what was typed; a one-line
+  page's line turned into a heading by „/“ came back as „/“). `PageSync.flush` sends removes last
+  (`stepsBetween` emits them first; same result, Writer's order left alone). Subpages are flat: „/Seite“ makes a page beside the one
   being written and links it – the tree is links, not folders. The `{{unterseiten}}` block never
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
