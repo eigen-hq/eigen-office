@@ -469,7 +469,7 @@ function ChatRow({
       className="rounded-mark"
     />
   ) : chat.person ? (
-    <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} ring={false} />
+    <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} />
   ) : (
     <Icon name="groups" size={18} />
   );

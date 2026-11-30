@@ -1,6 +1,5 @@
 import type { Author, CommentSource } from '@slider/shared';
 import type { ReactNode } from 'react';
-import { ringColor } from '@/lib/accent';
 import { AI_ICON } from './ai-icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
@@ -21,18 +20,16 @@ interface AvatarProps {
   source?: CommentSource;
   /** Native name tooltip; off where the caller shows its own. */
   nativeTitle?: boolean;
-  /** Another picture in the ring instead of the one seeded by the name (a mail sender's initials). */
+  /** Another picture in the circle instead of the one seeded by the name (a mail sender's initials). */
   picture?: string;
-  /** Over the picture, inside the ring (a sender's logo once it has loaded). */
+  /** Over the picture, inside the circle (a sender's logo once it has loaded). */
   children?: ReactNode;
-  /** The pastel presence ring; off where faces stand as plain marks beside names (side bars). */
-  ring?: boolean;
   className?: string;
 }
 
 /**
- * UI kit "Avatar": circle with a pastel presence ring around the person's own picture, else a
- * DiceBear avatar seeded by the name, so everyone has one (PowerPoint authors too). A deleted account shows a plain person
+ * UI kit "Avatar": the person's own picture as a circle – no ring around it, the picture fills it
+ * – else a DiceBear avatar seeded by the name, so everyone has one (PowerPoint authors too). A deleted account shows a plain person
  * icon instead – no avatar that could still point to who it was (BER-145); the AI its own sign
  * (the sparkles of „KI“ everywhere else in the app) in white on a grey circle – not Slider's mark.
  */
@@ -43,14 +40,9 @@ export function Avatar({
   nativeTitle = true,
   picture,
   children,
-  ring: showRing = true,
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
-  // The ring is the picture's own border, so ring and picture share one circle.
-  const ring = showRing
-    ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
-    : { borderWidth: 0 };
   return (
     <span
       className={cn('relative inline-flex shrink-0', className)}
@@ -62,18 +54,14 @@ export function Avatar({
           <Icon name={AI_ICON} size={Math.round(size * 0.6)} className="text-white" />
         </span>
       ) : author.type === 'deleted' ? (
-        <span
-          className="flex size-full items-center justify-center rounded-full border-solid bg-placeholder"
-          style={ring}
-        >
+        <span className="flex size-full items-center justify-center rounded-full bg-placeholder">
           <Icon name="person" size={Math.round(size * 0.66)} className="text-fg-subtle" />
         </span>
       ) : (
         <img
           src={picture ?? own ?? generatedAvatar(author.name)}
           alt=""
-          className="size-full rounded-full border-solid bg-placeholder object-cover"
-          style={ring}
+          className="size-full rounded-full bg-placeholder object-cover"
           draggable={false}
         />
       )}
