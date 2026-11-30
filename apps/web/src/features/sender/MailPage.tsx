@@ -16,14 +16,15 @@ import { PAGE_HEADER, PAGE_TITLE } from './lib/title';
 export function Component() {
   const ui = useSender();
   const view = useMailView();
-  const picks = usePicksPage();
+  // Taken apart: the refs in it go to `ref` alone, the rest is read while rendering.
+  const { bar, box, contentRef, menu, onMouseDown, provide, style } = usePicksPage();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <section
       aria-label="Post"
       className="flex min-h-0 flex-1 flex-col gap-3"
-      style={picks.style}
-      onMouseDown={picks.onMouseDown}
+      style={style}
+      onMouseDown={onMouseDown}
     >
       <header className={PAGE_HEADER}>
         <MenuButton />
@@ -43,14 +44,14 @@ export function Component() {
       <div
         className={cn('flex min-h-0 flex-1 flex-col gap-5', !view.account && !view.all && 'pt-2')}
       >
-        {(view.account || view.all) && (picks.bar ?? <MailToolbar view={view} />)}
+        {(view.account || view.all) && (bar ?? <MailToolbar view={view} />)}
         {/* The list scrolls in itself (`MailBody`): the box is drawn over it, as on Cloud's page. */}
-        <div ref={picks.contentRef} className="relative flex min-h-0 flex-1 flex-col">
-          {picks.provide(<MailBody view={view} />)}
-          {picks.box}
+        <div ref={contentRef} className="relative flex min-h-0 flex-1 flex-col">
+          {provide(<MailBody view={view} />)}
+          {box}
         </div>
       </div>
-      {picks.menu}
+      {menu}
     </section>
   );
 }

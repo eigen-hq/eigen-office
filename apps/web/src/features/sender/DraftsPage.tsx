@@ -9,27 +9,28 @@ import { PAGE_HEADER, PAGE_TITLE } from './lib/title';
  * stands here.
  */
 export function Component() {
-  const picks = usePicksPage();
+  // Taken apart: the refs in it go to `ref` alone, the rest is read while rendering.
+  const { bar, box, contentRef, menu, onMouseDown, provide, scrollRef, style } = usePicksPage();
   return (
     <section
       aria-label="Entwürfe"
       className="flex min-h-0 flex-1 flex-col gap-3"
-      style={picks.style}
-      onMouseDown={picks.onMouseDown}
+      style={style}
+      onMouseDown={onMouseDown}
     >
       <header className={PAGE_HEADER}>
         <MenuButton />
         <h1 className={PAGE_TITLE}>Entwürfe</h1>
         {/* As high as the title: the list under it stays where it is as the bar comes. */}
-        {picks.bar && <div className="flex h-9 min-w-0 flex-1 items-center">{picks.bar}</div>}
+        {bar && <div className="flex h-9 min-w-0 flex-1 items-center">{bar}</div>}
       </header>
-      <div ref={picks.scrollRef} className="min-h-0 flex-1 overflow-y-auto pt-2 pb-6">
-        <div ref={picks.contentRef} className="relative min-h-full">
-          {picks.provide(<DraftList />)}
-          {picks.box}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pt-2 pb-6">
+        <div ref={contentRef} className="relative min-h-full">
+          {provide(<DraftList />)}
+          {box}
         </div>
       </div>
-      {picks.menu}
+      {menu}
     </section>
   );
 }
