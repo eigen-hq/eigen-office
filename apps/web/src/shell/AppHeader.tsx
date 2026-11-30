@@ -22,12 +22,11 @@ import {
   WorkspaceSwitcher,
 } from '@/features/workspaces';
 import { cn, Logo, LOGO_ANIMATIONS, ToolbarDivider, type LogoAnimation } from '@/ui';
+import { headerCenterRef } from './HeaderCenter';
 
 interface AppHeaderProps {
   /** Next to the workspace switcher, e.g. the page's primary action. */
   leading?: ReactNode;
-  /** Centred on the page, independent of how wide the two sides are. */
-  center?: ReactNode;
   actions?: ReactNode;
   /** Where the logo leads; the reviews by default. */
   logoLink?: { to: string; label: string };
@@ -39,7 +38,6 @@ interface AppHeaderProps {
  */
 export function AppHeader({
   leading,
-  center,
   actions,
   logoLink = { to: routes.reviews(), label: 'Slider – Präsentationen' },
 }: AppHeaderProps) {
@@ -122,8 +120,9 @@ export function AppHeader({
       data-app-header
       className={cn(
         // 60px: 12px above and below its 36px controls (`h-9`), as 16px at its sides.
-        // Over what stands close under it (Cloud's path) only while one of its menus is open.
-        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true]]:z-(--z-chrome) shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,312px)_minmax(max-content,1fr)] items-center gap-3 px-4 sm:gap-6',
+        // Over what stands close under it (Cloud's path) only while one of its menus or the
+        // search's hits are open. The search over the whole row (a phone): the sides step back.
+        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true],[data-header-search]]:z-(--z-chrome) has-[[data-header-search=over]]:[&>:not(:nth-child(2))]:invisible shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,312px)_minmax(max-content,1fr)] items-center gap-3 px-4 sm:gap-6',
       )}
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -195,7 +194,8 @@ export function AppHeader({
         <OnlineMembers />
         {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}
       </div>
-      <div className="flex min-w-0 justify-center">{center}</div>
+      {/* The page's search (Cloud, Sender – `HeaderCenter`), centred whatever the sides take. */}
+      <div ref={headerCenterRef} className="flex min-w-0 justify-center" />
       {/* A side panel in Cloud takes the whole height: the people step aside for it. */}
       <div className="flex items-center justify-end gap-3 transition-[margin] duration-300 ease-out md:[body:has([data-cloud-panel])_&]:mr-[400px]">
         {actions}
