@@ -3,6 +3,7 @@ import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   DECK_KINDS,
+  deckKindSchema,
   MAX_CREATED_SLIDES,
   MIN_CREATED_SLIDES,
   outlineSlideSchema,
@@ -70,7 +71,7 @@ const slidesWanted = (input: StartDeckCreationInput) =>
 const slidesBrief = (input: StartDeckCreationInput) =>
   input.pages
     ? `It has ${input.pages} slides (the title slide included).`
-    : `Choose how many slides it has, the title slide included: as many as the content and the given files need – ${MIN_CREATED_SLIDES} to ${MAX_CREATED_SLIDES}, for this kind usually about ${DECK_KINDS.find((each) => each.id === input.kind)?.pages ?? 10}. Fewer strong slides beat padding.`;
+    : `Choose how many slides it has, the title slide included: as many as the content and the given files need – ${MIN_CREATED_SLIDES} to ${MAX_CREATED_SLIDES}${input.kind === 'auto' ? '' : `, for this kind usually about ${DECK_KINDS.find((each) => each.id === input.kind)?.pages ?? 10}`}. Fewer strong slides beat padding.`;
 
 /*
  * A new deck built by the AI from the prompt on Folie 1 (see docs/do-not-break.md, „A new deck is
@@ -259,7 +260,8 @@ function toDto(row: DeckCreationRow, prompt: boolean, masterId: string | null): 
   return {
     status: row.status,
     prompt,
-    kind: row.kind ?? null,
+    // A kind no longer offered (Vertrieb, before 2026-11-30) reads as none.
+    kind: deckKindSchema.safeParse(row.kind).data ?? null,
     pages: row.pages ?? null,
     // Not asked yet: the template the deck is made from (picked in the prompt to begin with).
     templateId: row.templateId ?? masterId,

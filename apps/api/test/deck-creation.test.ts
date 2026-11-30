@@ -15,6 +15,7 @@ import { eq } from 'drizzle-orm';
 import { cloudEvents, cloudNodes, decks } from '../src/db/schema';
 import { LiveHub } from '../src/realtime/live-hub';
 import { creationAtWork } from '../src/services/deck-creation';
+import { kindBrief } from '../src/services/deck-creation/kinds';
 import { createTestContext, type TestContext } from './helpers';
 import { DEMO_ODP, fakeOdpPdf } from './odp-helpers';
 
@@ -293,6 +294,8 @@ describe('deck creation', { timeout: 120_000 }, () => {
     expect(opening).toContain('Pictures: No photos.');
     expect(opening).toContain('Motion: None or fade');
     expect(opening).toContain('zahlen.csv');
+    // „Automatisch“: every kind's guide, the AI picks the one that fits.
+    expect(kindBrief('auto')).toMatch(/left to you[\s\S]*investors[\s\S]*project status report/);
     const names = first.tools?.map((tool) => ('name' in tool ? tool.name : ''));
     expect(names).toEqual(
       expect.arrayContaining(['write_outline', 'read_file', 'change_elements']),

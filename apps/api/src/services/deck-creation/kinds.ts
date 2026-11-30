@@ -19,7 +19,10 @@ export interface KindGuide {
   motion: string;
 }
 
-export const KIND_GUIDES: Record<DeckKind, KindGuide> = {
+/** The kinds with a guide of their own – „Automatisch“ has the AI pick one of them. */
+type GuidedKind = Exclude<DeckKind, 'auto'>;
+
+export const KIND_GUIDES: Record<GuidedKind, KindGuide> = {
   school: {
     name: 'a school presentation or student talk (Referat)',
     structure:
@@ -32,9 +35,9 @@ export const KIND_GUIDES: Record<DeckKind, KindGuide> = {
       'Morph where the subject unfolds: from the whole thing to a detail of the same picture (zoomed and cropped), along a process or a timeline step by step, a diagram growing; a calm fade elsewhere. Entrances where they explain: a diagram’s parts one after another, the key fact rising in.',
   },
   pitch: {
-    name: 'an investor pitch',
+    name: 'a pitch – to investors, or an offer to a customer',
     structure:
-      'Title (company, one-line promise) – Problem – Solution – Market (size, figures) – Product – Business model – Traction (figures, customers) – Competition – Team – Financials or plan – The ask (how much, for what) – contact.',
+      'For investors: Title (company, one-line promise) – Problem – Solution – Market (size, figures) – Product – Business model – Traction (figures, customers) – Competition – Team – Financials or plan – The ask (how much, for what) – contact. For a customer: Title (offer for the customer) – their situation and goals – our solution and scope – benefits and results – references – prices or packages – timeline – next steps and contact.',
     tone: 'Confident, concrete, short sentences; every claim backed by a figure from the material where there is one.',
     text: 'Very little text: a headline that states the point and one big figure, a short list or a picture. Never a paragraph.',
     pictures:
@@ -63,17 +66,6 @@ export const KIND_GUIDES: Record<DeckKind, KindGuide> = {
       'Photography leads: large, full-bleed or cut into shapes, on most slides – the company’s own pictures from the material first, else stock photos or generated pictures in one consistent style (light, colour, mood). Figures large over or beside the pictures.',
     motion:
       'Morph between pictures and their crops (a photo full-bleed becoming a circle beside the text), the brand’s shape travelling across slides; fade elsewhere. Entrances quiet: pictures fading, a claim rising in.',
-  },
-  sales: {
-    name: 'a sales offer or proposal',
-    structure:
-      'Title (offer for the customer) – The customer’s situation and goals – Our solution – How it works or scope – Benefits and results – References – Prices or packages – Timeline – Next steps and contact.',
-    tone: 'Customer-centred and persuasive, addressing the customer; concrete promises, no superlatives without proof.',
-    text: 'Headlines that state the benefit, 3–4 bullets or a comparison table; prices and dates exactly as in the material.',
-    pictures:
-      'The customer’s world in a few pictures (their industry, product or situation), icons for benefits or packages, the timeline drawn with shapes; references as logos from the material.',
-    motion:
-      'Fade, with morph for the timeline moving on and the chosen package coming forward. Entrances for the benefits one after another.',
   },
   status: {
     name: 'a project status report',
@@ -110,8 +102,17 @@ export const KIND_GUIDES: Record<DeckKind, KindGuide> = {
   },
 };
 
-/** The guide of `kind` as the AI's first message gives it. */
+const guideLines = (guide: KindGuide) =>
+  `- Usual structure: ${guide.structure}\n- Tone: ${guide.tone}\n- Text per slide: ${guide.text}\n- Pictures: ${guide.pictures}\n- Motion: ${guide.motion}`;
+
+/**
+ * The guide of `kind` as the AI's first message gives it; for „Automatisch“ every guide, the AI
+ * picking the one that fits.
+ */
 export function kindBrief(kind: DeckKind): string {
-  const guide = KIND_GUIDES[kind];
-  return `The deck is ${guide.name}.\n- Usual structure: ${guide.structure}\n- Tone: ${guide.tone}\n- Text per slide: ${guide.text}\n- Pictures: ${guide.pictures}\n- Motion: ${guide.motion}`;
+  if (kind !== 'auto') return `The deck is ${KIND_GUIDES[kind].name}.\n${guideLines(KIND_GUIDES[kind])}`;
+  const all = Object.values(KIND_GUIDES)
+    .map((guide) => `${guide.name}:\n${guideLines(guide)}`)
+    .join('\n\n');
+  return `What kind of deck it is was left to you: decide from the description and the given files which of these kinds fits best and follow its guide; where none fits, take the closest and adapt it.\n\n${all}`;
 }

@@ -189,7 +189,7 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   `deck-creation.test.ts`, `mcp.test.ts` (no material tools), e2e `02-upload` (no „Material“).
 - **A new deck is built from the prompt on Folie 1** – „Neue Präsentation“ opens on Folie 1, the
   prompt; while the deck is its blank start Folie 1 is the prompt (description kept per deck, takes live speech
-  with a strict `claim`; 8 kinds; Stil = templates; 5–30 pages; files from Cloud as its input); „Erstellen“
+  with a strict `claim`; „Automatisch“ + 7 kinds; Stil = templates; 5–30 pages; files from Cloud as its input); „Erstellen“
   closes at once, outline shows, each slide its own AI step, Abbrechen keeps what is built; „Leer
   anfangen“ closes for good. No popup: the slide being written lies on the track in the AI's light
   (`SlideInTheMaking`), outline, step and Abbrechen at the top of the AI's panel (`DeckAiWork`).

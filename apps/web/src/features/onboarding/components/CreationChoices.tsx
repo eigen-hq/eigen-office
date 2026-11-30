@@ -3,34 +3,37 @@ import { DECK_KINDS, MAX_CREATED_SLIDES, MIN_CREATED_SLIDES, type DeckKind } fro
 import { Button, cn, Icon, NumberField, type IconName } from '@/ui';
 
 const KIND_ICONS: Record<DeckKind, IconName> = {
+  auto: 'autoAwesome',
   school: 'article',
   pitch: 'arrowUpward',
   consulting: 'compareArrows',
   brand: 'localOffer',
-  sales: 'send',
   status: 'checkCircleOutline',
   training: 'draw',
   keynote: 'mic',
 };
 
 /**
- * „Art der Präsentation“: the 8 kinds as cards, one picked – on Neue Präsentation and in the
+ * „Art der Präsentation“: „Automatisch“ and the 7 kinds as cards, one picked – on Neue Präsentation and in the
  * prompt on Folie 1 alike.
  */
 export function KindChoice({
   kind,
   onChange,
   className,
+  columns = 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]',
 }: {
   kind: DeckKind;
   onChange: (kind: DeckKind) => void;
   className?: string;
+  /** The grid's columns – as many as fit, unless the place wants even rows. */
+  columns?: string;
 }) {
   const id = useId();
   return (
     <fieldset className={cn('flex flex-col gap-2', className)} aria-describedby={id}>
       <legend className="mb-2 text-xs font-medium text-fg-muted">Art der Präsentation</legend>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
+      <div className={cn('grid gap-2', columns)}>
         {DECK_KINDS.map((each) => {
           const selected = each.id === kind;
           return (

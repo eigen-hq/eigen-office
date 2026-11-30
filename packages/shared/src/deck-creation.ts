@@ -8,13 +8,14 @@ import { z } from 'zod';
 /**
  * The kinds of deck the prompt offers, in the order shown: one word on its card, the longer
  * meaning as its tooltip; each has a build guide on the server (`deck-creation/kinds.ts`).
+ * „Automatisch“ first: the AI picks the kind that fits the description and the files.
  */
 export const DECK_KINDS = [
+  { id: 'auto', label: 'Automatisch', meaning: 'Die KI wählt die passende Art', pages: 10 },
   { id: 'school', label: 'Schule', meaning: 'Schule und Referat', pages: 8 },
-  { id: 'pitch', label: 'Pitch', meaning: 'Pitch für Investoren', pages: 12 },
+  { id: 'pitch', label: 'Pitch', meaning: 'Pitch für Investoren oder Kunden', pages: 12 },
   { id: 'consulting', label: 'Consulting', meaning: 'Consulting und Strategie', pages: 12 },
   { id: 'brand', label: 'Marke', meaning: 'Marke und Firmenvorstellung', pages: 10 },
-  { id: 'sales', label: 'Vertrieb', meaning: 'Vertrieb und Angebot', pages: 10 },
   { id: 'status', label: 'Status', meaning: 'Projektstatus und Bericht', pages: 8 },
   { id: 'training', label: 'Workshop', meaning: 'Training und Workshop', pages: 12 },
   { id: 'keynote', label: 'Vortrag', meaning: 'Vortrag und Keynote', pages: 10 },
@@ -25,7 +26,7 @@ export const deckKindSchema = z.enum(
   DECK_KINDS.map((kind) => kind.id) as [DeckKind, ...DeckKind[]],
 );
 /** Picked when the prompt opens. */
-export const DEFAULT_DECK_KIND: DeckKind = 'keynote';
+export const DEFAULT_DECK_KIND: DeckKind = 'auto';
 
 export const MIN_CREATED_SLIDES = 5;
 export const MAX_CREATED_SLIDES = 30;
