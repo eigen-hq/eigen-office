@@ -165,10 +165,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(body).not.toContainText('Endexy');
   await expect(body).toHaveAttribute('contenteditable', 'false');
   await inHand('Ansehen');
-  // „Schreiben“ (T): the page and the title typable – nothing picked, nothing written by picking it.
+  // „Schreiben“ (T): the page and the title typable, the caret in the page – nothing picked,
+  // nothing written by picking it.
   await page.keyboard.press('t');
   await inHand('Schreiben');
   await expect(body).toHaveAttribute('contenteditable', 'true');
+  await expect(body).toBeFocused();
   await expect(page.getByRole('textbox', { name: 'Titel' })).toBeVisible();
   await expect(page.locator('.page-picked')).toHaveCount(0);
   // Clicked into, the caret moved, let go (Esc): nothing written, „Ansehen“ again.

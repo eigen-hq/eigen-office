@@ -226,6 +226,9 @@ function PageBody(props: PageEditorProps) {
       editor.setEditable(writing);
       // Back to „Ansehen“: what was typed goes now, not 600 ms later.
       if (!writing) sync.current?.flush();
+      // „Schreiben“ from „Ansehen“: the caret in the page at once, as the old Bearbeiten – not
+      // for the Pencil's stroke (it takes „Schreiben“ itself), nor for a drawing tool.
+      else if (penState().tool === 'select' && !penState().start) editor.focus();
     };
     const off = subscribePen(follow);
     return () => {
