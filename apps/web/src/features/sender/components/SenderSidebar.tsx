@@ -1,17 +1,38 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { SenderAgent, SenderArea, SenderPinKind } from '@slider/shared';
-import { AgentFace, AreaDot, useDeleteAgentAction } from '@/features/cloud';
-import { canCreateDecks, WorkspaceMark } from '@/features/workspaces';
-import { Button, cn, ContextMenu, Icon, SegmentedControl } from '@/ui';
+import {
+  AgentFace,
+  AreaMarkOf,
+  areasShown,
+  useClosedAreas,
+  useDeleteAgentAction,
+} from '@/features/cloud';
+import { canCreateDecks } from '@/features/workspaces';
+import { Button, cn, ContextMenu, Icon, SegmentedControl, type IconName } from '@/ui';
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useMailThreads, useOwnColor } from '@/lib/api';
 import { routes } from '@/lib/routes';
+import { BarHandle } from '@/shell/BarHandle';
 import { BarStartLink } from '@/shell/BarStartLink';
+import {
+  areasHeight,
+  SIDEBAR_MARK,
+  SIDEBAR_ROW_HEIGHT,
+  SideBarFoldButton,
+  SideBarFolded,
+  sideBarFoldedRow,
+  sideBarHide,
+  SideBarMark,
+  sideBarNav,
+  sideBarRow,
+  useAreasRoom,
+  useSideBarFolded,
+  useSideBarSizes,
+} from '@/shell/SideBar';
 import { useSender } from '../hooks/useSender';
 import { chatsOf } from '../lib/direct';
 import { isMailChat, mailGroupName, unreadMailOf, withMailChats } from '../lib/mail';
-
 import { useWorkspaceDrafts } from '../hooks/useWorkspaceDrafts';
 import { isNewKind, newKinds } from '../lib/new';
 import { useMuteAction } from '../hooks/useMuteAction';
@@ -22,20 +43,8 @@ import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
 import { pinKindOf } from '../lib/pins';
 import { MutedMark, PinnedMark } from './PinnedMark';
 
-const rowClass = ({ isActive }: { isActive: boolean }, unread: boolean) =>
-  cn(
-    'flex h-8 shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
-    isActive
-      ? 'bg-selected font-medium text-fg'
-      : unread
-        ? 'font-semibold text-fg hover:bg-hover'
-        : 'text-fg-muted hover:bg-hover hover:text-fg',
-  );
-
-/** Between the sorts of conversations, as Cloud's bar sets its places apart. */
-export function SidebarDivider() {
-  return <div role="separator" className="mx-2 my-2 shrink-0 border-t border-hairline-strong" />;
-}
+/** Where the bar's handles stand, as Cloud's (`slider.cloud.barSizes`) – its places differ. */
+const SIZES_KEY = 'slider.sender.barSizes';
 
 /** What is unread: a count in one's own colour (Einstellungen), „@“ when someone wrote one's name. */
 export function Unread({ count, mentioned }: { count: number; mentioned?: boolean }) {
@@ -55,14 +64,15 @@ export function Unread({ count, mentioned }: { count: number; mentioned?: boolea
   );
 }
 
+/** A conversation's row – an area's, a channel's, a person's, a group's or an agent's. */
 function Row({
   to,
   mark,
   name,
   unread = 0,
   mentioned = false,
-  indent = false,
-  after,
+  indent = 0,
+  end,
   title,
   pin,
   muted,
@@ -74,8 +84,10 @@ function Row({
   name: string;
   unread?: number;
   mentioned?: boolean;
-  indent?: boolean;
-  after?: ReactNode;
+  /** How far it stands in: an area under another, a channel under its area – a step each. */
+  indent?: number;
+  /** Room at its end for a button over it (an area's toggle). */
+  end?: boolean;
   title?: string;
   /** A chat: its menu (right click, long press) pins it to the top of the list or lets it go. */
   pin?: { kind: SenderPinKind; id: string; pinnedAt?: string | null };
@@ -87,6 +99,7 @@ function Row({
   alsoAt?: string;
 }) {
   const ui = useSender();
+  const folded = useSideBarFolded();
   const { pathname } = useLocation();
   const menu = useRowMenu();
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
@@ -105,22 +118,27 @@ function Row({
     <>
       <NavLink
         to={to}
-        title={title}
+        title={folded ? name : title}
         {...(pin ? menu.props : {})}
         className={({ isActive }) =>
           cn(
-            rowClass({ isActive: isActive || pathname === alsoAt }, shown > 0 || mentioned),
-            indent && 'pl-[34px]',
+            sideBarRow({ isActive: isActive || pathname === alsoAt }, shown > 0 || mentioned),
+            'h-8',
+            folded && sideBarFoldedRow,
+            end && !folded && 'pr-8',
             pin && ROW_MENU_CLASS,
           )
         }
+        // A step of 16px per level, as Cloud's areas under another.
+        style={indent > 0 && !folded ? { paddingLeft: 10 + indent * 16 } : undefined}
       >
-        <span className="flex size-[18px] shrink-0 items-center justify-center">{mark}</span>
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-        {pin?.pinnedAt && <PinnedMark />}
-        {quiet && <MutedMark />}
-        {after}
-        <Unread count={shown} mentioned={mentioned} />
+        <SideBarMark>{mark}</SideBarMark>
+        <span className={cn('min-w-0 flex-1 truncate', folded && sideBarHide)}>{name}</span>
+        {pin?.pinnedAt && <PinnedMark className={cn(folded && sideBarHide)} />}
+        {quiet && <MutedMark className={cn(folded && sideBarHide)} />}
+        <span className={cn('flex', folded && sideBarHide)}>
+          <Unread count={shown} mentioned={mentioned} />
+        </span>
       </NavLink>
       {pin && menu.at && (
         <ContextMenu
@@ -147,42 +165,106 @@ function Row({
   );
 }
 
-function AreaBlock({ area }: { area: SenderArea }) {
+/** One of the places over the areas – „Post“, „Entwürfe“ – as Cloud's: 34px, a plain count. */
+function PlaceRow({
+  to,
+  icon,
+  count,
+  children,
+}: {
+  to: string;
+  icon: IconName;
+  count?: number;
+  children: string;
+}) {
+  const folded = useSideBarFolded();
+  // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
+  const [params] = useSearchParams();
+  const away = isNewKind(params.get('neu'));
+  return (
+    <NavLink
+      to={to}
+      title={folded ? children : undefined}
+      {...(away ? { 'aria-current': false as const } : {})}
+      className={(state) =>
+        cn(sideBarRow({ isActive: state.isActive && !away }), folded && sideBarFoldedRow)
+      }
+    >
+      <Icon name={icon} size={18} />
+      <span className={cn('min-w-0 flex-1 truncate', folded && sideBarHide)}>{children}</span>
+      {count ? (
+        <span className={cn('text-xs text-fg-subtle tabular-nums', folded && sideBarHide)}>
+          {count}
+        </span>
+      ) : null}
+    </NavLink>
+  );
+}
+
+/**
+ * An area as Cloud's bar shows it – its mark, a step in under the one it lies in, a toggle where
+ * areas lie under it – leading to its own channel; its other channels follow, a step further in.
+ */
+function AreaRows({
+  area,
+  depth,
+  open,
+  onToggle,
+}: {
+  area: SenderArea;
+  depth: number;
+  /** Whether the areas under it show; `null`: it has none. */
+  open: boolean | null;
+  onToggle: () => void;
+}) {
   const ui = useSender();
+  const folded = useSideBarFolded();
   const [own, ...more] = area.channels;
   if (!own) return null;
+  const toggles = open !== null && !folded;
   return (
-    <div className="flex flex-col gap-0.5">
-      <div className="group/area relative flex flex-col">
+    <>
+      <div className="group/area relative flex shrink-0 flex-col">
         <Row
           to={ui.pathOf(own)}
           name={area.name}
           unread={own.unread}
           mentioned={own.mentioned}
           muted={own}
+          indent={depth}
+          end={toggles}
           alsoAt={area.root ? ui.areasPath : undefined}
-          mark={
-            area.root ? (
-              <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={18} />
-            ) : (
-              <AreaDot color={area.color} />
-            )
-          }
+          mark={<AreaMarkOf area={area} size="md" workspace={ui.workspace} />}
         />
+        {toggles && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={
+              open
+                ? `Unterbereiche von ${area.name} einklappen`
+                : `Unterbereiche von ${area.name} ausklappen`
+            }
+            onClick={onToggle}
+            className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            <Icon name={open ? 'expandMore' : 'chevronRight'} size={16} />
+          </button>
+        )}
       </div>
       {more.map((channel) => (
         <Row
           key={channel.id}
-          indent
+          indent={depth + 1}
           to={ui.pathOf(channel)}
           name={channel.name}
           unread={channel.unread}
           mentioned={channel.mentioned}
           muted={channel}
-          mark={<Icon name="chatBubble" size={16} />}
+          mark={<Icon name="chatBubble" size={18} />}
         />
       ))}
-    </div>
+    </>
   );
 }
 
@@ -200,7 +282,7 @@ function AgentRow({ agent }: { agent: SenderAgent }) {
       mark={
         <AgentFace
           agent={agent}
-          size={18}
+          size={SIDEBAR_MARK}
           showArea
           areas={ui.home?.areas}
           workspace={ui.workspace}
@@ -212,19 +294,26 @@ function AgentRow({ agent }: { agent: SenderAgent }) {
   );
 }
 
-/** „Neu“: the page where what is new is picked – an agent first, where one may have them. */
-function NewButton() {
+/** Where „Neu“ leads: the page where what is new is picked – an agent first, where one may. */
+function useNewPath() {
   const ui = useSender();
-  const navigate = useNavigate();
   const [first = 'gruppe'] = newKinds(canCreateDecks(ui.workspace.role));
+  return ui.newPath(first);
+}
+
+/** „Neu“ – folded, it gives up its place: a right click on the start opens its page. */
+function NewButton() {
+  const navigate = useNavigate();
+  const to = useNewPath();
+  const folded = useSideBarFolded();
   return (
     <Button
       variant="secondary"
       size="md"
       icon="add"
       // Half the row, the start the other half.
-      className="min-w-0 flex-1"
-      onClick={() => void navigate(ui.newPath(first))}
+      className={cn('min-w-0 flex-1', folded && sideBarHide)}
+      onClick={() => void navigate(to)}
     >
       Neu
     </Button>
@@ -234,6 +323,7 @@ function NewButton() {
 /** Sender's start beside „Neu“, as Cloud's „Zuletzt“: what is unread and what happened. */
 function StartButton() {
   const ui = useSender();
+  const folded = useSideBarFolded();
   // Under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
   const [params] = useSearchParams();
   return (
@@ -241,6 +331,7 @@ function StartButton() {
       to={routes.messages(ui.workspace.id)}
       label="Aktuell"
       away={isNewKind(params.get('neu'))}
+      folded={folded}
     />
   );
 }
@@ -253,13 +344,27 @@ const DIRECT_FILTERS: { value: DirectFilter; label: string }[] = [
 ];
 
 /**
- * Sender's side bar: its start beside „Neu“, every area with its channels (its own first), then
- * „Direkt“ – people, groups and agents as one list, the latest first, pinned ones above them
- * (their menu: right click, long press) – what is unread bold with its count.
+ * Sender's side bar – Cloud's (`CloudSidebar`) with Sender's places only: its start beside „Neu“,
+ * „Post“ and „Entwürfe“, the areas with their channels, then the chats – people, groups and agents
+ * as one list, the latest first, pinned ones above them (their menu: right click, long press),
+ * what is unread bold with its count – with a filter over them. Beside the page it folds to its
+ * icons as Cloud's does, by the same setting.
  */
-export function SenderSidebar({ className }: { className?: string }) {
+export function SenderSidebar({
+  className,
+  folded = false,
+  onFold,
+}: {
+  className?: string;
+  /** Icons alone (where the bar stands beside the page). */
+  folded?: boolean;
+  /** None: no fold button (the panel on narrow screens). */
+  onFold?: (folded: boolean) => void;
+}) {
   const ui = useSender();
   const home = ui.home;
+  const navigate = useNavigate();
+  const newPath = useNewPath();
   // One list: a person, a few people and an agent are all someone one writes with.
   // A mail a colleague is on stands among them, as a group would.
   const threads = useMailThreads(ui.workspace.id).data;
@@ -269,43 +374,85 @@ export function SenderSidebar({ className }: { className?: string }) {
   const direct = all.filter((each) =>
     who === 'all' ? true : (!isMailChat(each) && 'title' in each) === (who === 'agents'),
   );
-  const unreadMail = unreadMailOf(threads);
   const drafts = useWorkspaceDrafts();
+  const [closedAreas, toggleArea] = useClosedAreas();
+  const shownAreas = areasShown(home?.areas ?? [], closedAreas);
+  const [sizes, setSizes] = useSideBarSizes(SIZES_KEY);
+  const placesRef = useRef<HTMLDivElement>(null);
+  const areasRef = useRef<HTMLDivElement>(null);
+  const { eight, squeezed } = useAreasRoom(areasRef, shownAreas.length, folded);
   return (
-    <nav aria-label="Sender" className={cn('flex w-57 shrink-0 flex-col gap-0.5', className)}>
-      {/* The start and „Neu“ side by side, as in Cloud. Its search is the header's
-        (`SenderLayout`). */}
-      <div className="flex shrink-0 gap-2">
-        <StartButton />
-        <NewButton />
-      </div>
-      <div className="mt-2 flex min-h-0 flex-1 flex-col pb-6">
-        {/* Above the conversations, as Cloud's lists across folders: what is not sent yet. */}
-        <Row
-          to={ui.draftsPath}
-          name="Entwürfe"
-          mark={<Icon name="edit" size={18} />}
-          after={
-            drafts.length > 0 ? (
-              <span className="text-xs text-fg-subtle tabular-nums">{drafts.length}</span>
-            ) : null
+    <SideBarFolded value={folded}>
+      <nav aria-label="Sender" className={cn(sideBarNav(folded), 'pb-4', className)}>
+        {/* Over „Aktuell“ and „Neu“, in the row under the header – as in Cloud. */}
+        {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
+        {/* The start and „Neu“ side by side, as in Cloud – folded, the start alone, „Neu“ on its
+          right click. Its search is the header's (`SenderLayout`). */}
+        <div
+          className="flex shrink-0 gap-2"
+          onContextMenu={
+            folded
+              ? (event) => {
+                  event.preventDefault();
+                  void navigate(newPath);
+                }
+              : undefined
           }
+        >
+          <StartButton />
+          <NewButton />
+        </div>
+        {/* The places, whole by default; the handle under them gives the areas more room. */}
+        <div
+          ref={placesRef}
+          className="scrollbar-none mt-2 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
+          style={sizes.places === null ? undefined : { height: sizes.places }}
+        >
+          {/* Mail from outside: one's mailboxes' conversations without a colleague on them. */}
+          <PlaceRow to={ui.mailPath} icon="mail" count={unreadMailOf(threads)}>
+            Post
+          </PlaceRow>
+          {/* What was written in any chat and not sent – across areas, groups and people. */}
+          <PlaceRow to={ui.draftsPath} icon="edit" count={drafts.length}>
+            Entwürfe
+          </PlaceRow>
+        </div>
+        <BarHandle
+          label="Orte und Bereiche"
+          target={placesRef}
+          onSize={(height) => setSizes({ places: height })}
+          onReset={() => setSizes({ places: null })}
         />
-        {/* Mail from outside: one's mailboxes' conversations without a colleague on them. */}
-        <Row
-          to={ui.mailPath}
-          name="Post"
-          unread={unreadMail}
-          mark={<Icon name="mail" size={18} />}
-        />
-        <SidebarDivider />
-        {/* Areas and „Direkt“ scroll each on their own, as in Cloud. */}
-        <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
-          {home?.areas.map((area) => (
-            <AreaBlock key={area.id} area={area} />
+        {/* Areas and chats scroll each on their own: the areas show their first eight rows (or
+          as many as the handle under them says), the chats take the rest. */}
+        <div
+          ref={areasRef}
+          className="scrollbar-none flex min-h-0 shrink grow-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
+          style={areasHeight(sizes, eight, all.length > 0)}
+        >
+          {shownAreas.map(({ area, depth, open }) => (
+            <AreaRows
+              key={area.id}
+              area={area}
+              depth={depth}
+              open={open}
+              onToggle={() => toggleArea(area.id)}
+            />
           ))}
         </div>
-        {home && <SidebarDivider />}
+        {home &&
+          (squeezed ? (
+            <div className="h-4 shrink-0" />
+          ) : (
+            <BarHandle
+              label="Bereiche und Chats"
+              target={areasRef}
+              min={SIDEBAR_ROW_HEIGHT}
+              onSize={(height) => setSizes({ areas: height })}
+              // Back to the first eight – there, all of them.
+              onReset={() => setSizes({ areas: sizes.areas === null ? 'all' : null })}
+            />
+          ))}
         {home && (
           <SegmentedControl
             label="Direkt zeigen"
@@ -314,10 +461,10 @@ export function SenderSidebar({ className }: { className?: string }) {
             value={who}
             onChange={setWho}
             segments={DIRECT_FILTERS}
-            className="mb-1 shrink-0"
+            className={cn('mb-1 shrink-0', folded && sideBarHide)}
           />
         )}
-        <div className="scrollbar-none flex min-h-0 shrink flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
+        <div className="scrollbar-none flex min-h-0 flex-1 basis-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
           {direct.map((each) =>
             isMailChat(each) ? (
               <Row
@@ -342,7 +489,11 @@ export function SenderSidebar({ className }: { className?: string }) {
                 muted={each}
                 mark={
                   each.person ? (
-                    <PersonFace person={each.person} size={18} workspaceId={ui.workspace.id} />
+                    <PersonFace
+                      person={each.person}
+                      size={SIDEBAR_MARK}
+                      workspaceId={ui.workspace.id}
+                    />
                   ) : (
                     <Icon name="groups" size={18} />
                   )
@@ -351,12 +502,17 @@ export function SenderSidebar({ className }: { className?: string }) {
             ),
           )}
           {home && direct.length === 0 && (
-            <p className="px-2.5 py-1 text-xs leading-4.5 text-fg-subtle">
+            <p
+              className={cn(
+                'px-2.5 py-1 text-xs leading-4.5 text-fg-subtle',
+                folded && sideBarHide,
+              )}
+            >
               {who === 'agents' ? 'Noch kein Agent.' : 'Schreib jemandem aus dem Workspace.'}
             </p>
           )}
         </div>
-      </div>
-    </nav>
+      </nav>
+    </SideBarFolded>
   );
 }

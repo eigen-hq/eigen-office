@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { WorkspaceChat } from '@/features/cloud';
+import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice, WorkspaceChat } from '@/features/cloud';
 import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
@@ -73,6 +73,9 @@ function Layout() {
   const open = narrow && menu === location.pathname + location.search;
   const panelRef = useRef<HTMLElement>(null);
   const titleId = useId();
+  // Beside the page it folds in to its icons – Cloud's setting, the same bar in both.
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+  const folded = sidebar === 'icons';
   useDesktopMenu();
   useEffect(() => {
     if (!open) return;
@@ -113,13 +116,24 @@ function Layout() {
             </SidePanel>
           )
         ) : (
-          <div className="sticky top-0 flex h-[calc(100dvh-60px)] shrink-0 py-4 pl-4">
-            <SenderSidebar className="h-full" />
+          // As Cloud's (`CloudLayout`): its fold button in a row of its own under the header
+          // (`pt-8`); `data-cloud-sidebar` keeps it out of a view's crossfade, `data-folded` moves
+          // the header's logo onto the folded bar's axis.
+          <div
+            data-cloud-sidebar
+            data-folded={folded ? '' : undefined}
+            className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-60px)] shrink-0 pt-8 pb-4 pl-4"
+          >
+            <SenderSidebar
+              className="h-full"
+              folded={folded}
+              onFold={(fold) => setSidebar(fold ? 'icons' : 'open')}
+            />
           </div>
         ))}
       {/* The AI's panel stands beside the page, not over it – as in Cloud (`CloudLayout`); a page's
           own column (`data-page-aside`, the mail's) is lain over instead. */}
-      <div className="dot-grid flex h-[calc(100dvh-60px)] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-4 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
+      <div className="dot-grid flex h-[calc(100dvh-60px)] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-8 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
         <SenderMenuContext.Provider
           value={
             narrow
