@@ -2158,6 +2158,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   no tiles/rows toggle; in Sender wrapped in a `CloudProvider` for the cards' menu (`inCloud` where
   Cloud's own is around). No agent row of its own above the chats in either bar. Cloud's „Neu“ menu
   keeps its Kanal/Gruppe entries, opening the same page.
+- Sender's side bar is Cloud's with Sender's places only (the user's call 2026-11-30): both build on
+  `shell/SideBar.tsx` (rows, 24px marks, fold button, line, handle sizes, areas' room) – change
+  the look there, not in one bar. Folding is one setting for both (`SIDEBAR_KEY`), as are folded
+  sub-areas (`useClosedAreas`); handle sizes are per bar (`slider.cloud.barSizes`,
+  `slider.sender.barSizes`). Sender keeps its places „Post“, „Entwürfe“, its areas' channels under
+  them and the „Alle | Personen | Agenten“ filter over the chats. Its page column has Cloud's
+  `pt-8` (the fold button's row).
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
