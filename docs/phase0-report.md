@@ -146,13 +146,45 @@ Ergebnis: 49 Folien mit Live-Text, 299 Absätze, davon 81 mehrzeilig.
 | Chromium headless shell (Playwright)                  | 156.0.8078.4  | 299/299 (100 %)             | 81/81                   |
 | Chromium voll, neuer Headless (`channel: 'chromium'`) | 156.0.8078.4  | 299/299 (100 %)             | 81/81                   |
 | WebKit (Playwright)                                   | 27.2          | 299/299 (100 %)             | 81/81                   |
-| Firefox (Playwright)                                  | 157.0         | startet nicht               | –                       |
+| Firefox auf macOS (Playwright)                        | 157.0         | startet nicht               | –                       |
+
+Dieselbe Messung auf **Linux**: Playwright-Server im Docker-Image
+`mcr.microsoft.com/playwright:v1.64.1-noble` (colima, aarch64), verbunden mit `PW_REMOTE_WS`.
+Seiten und Fonts kommen über dieselbe Route vom Mac, es sind also dieselben Dateien. Referenz bleibt
+Chrome 158 auf dem Mac.
+
+| Browser auf Linux (Playwright 1.64.1) | Version       | gleich umbrochen wie Chrome 158 (Mac) | davon mehrzeilig gleich |
+| ------------------------------------- | ------------- | ------------------------------------- | ----------------------- |
+| Firefox                               | 157.0         | 299/299 (100 %)                       | 81/81                   |
+| WebKit                                | 27.2          | 299/299 (100 %)                       | 81/81                   |
+| Chromium headless shell               | 156.0.8078.80 | 297/299 (99,33 %)                     | 79/81                   |
+
+Chromium auf Linux weicht in zwei Absätzen ab (beide `Neue Präsentation 4`, Folie 2):
+
+- „Nach der gescheiterten Generalunternehmer-Vergabe 2008 …“: Chrome beginnt Zeilen bei
+  0,23,42,68,94,117,135, Chromium/Linux bei 0,23,50,72,98,122,135. Chrome trennt nach
+  „Generalunternehmer-“, Linux nimmt „Generalunternehmer-Vergabe“ ganz in die Zeile.
+- „Der Aufsichtsrat war mit Politikern …“: Chrome 0,25,45,68,88,111, Linux 0,25,45,72,88,111.
+
+Chromium 156 auf dem Mac bricht diese Absätze wie Chrome 158 um, und die Probe weicht auf Linux in
+Zeile 2 um 1 px ab (319/114). Der Unterschied kommt also von der **Plattform**, wahrscheinlich von
+den Glyphenbreiten (Hinting, Subpixel-Positionierung unter Linux). Ein kurzer Versuch mit
+`--font-render-hinting=none` und `--enable-font-subpixel-positioning` änderte nichts. Nicht
+geprüft ist, ob die Flags über den Launch-Header überhaupt ankamen.
+
+Negativkontrolle (`CROSS_BROWSER_NO_FONTS=webkit`): WebKit auf dem Mac ohne die Office-Fonts bricht
+nur 246/299 (82,27 %) gleich um, mehrzeilig 28/81. Die Messung erkennt also fehlende Fonts.
 
 Einschränkungen:
 
-- Die Stichprobe ist klein. Zwei Drittel der Textelemente sind heute nicht live (Text ohne
-  Umbruch, Formen; siehe Abschnitt 1) und fehlen deshalb. Bei 81 mehrzeiligen Absätzen läge schon
-  eine einzige Abweichung unter 99 %.
+- Die Stichprobe ist klein. Gemessen wird nur Live-Text. Text ohne Umbruch (2597 Elemente auf
+  Folien) und Text in Formen, die der Live-Editor nicht annimmt (216), sind heute nicht live und
+  fehlen deshalb (Abschnitt 1). Bei 81 mehrzeiligen Absätzen läge schon eine einzige Abweichung
+  unter 99 %.
+- Die Fonts waren auf allen 49 Folien in jedem Browser geladen (im Schnitt 1,7 Office-Fonts je
+  Folie, keine Folie ohne). Vor dem Warten auf `document.fonts.ready` erzwingt das Skript ein
+  Layout, und eine Folie ohne geladenen Font lässt den Lauf scheitern. Die Negativkontrolle
+  (`CROSS_BROWSER_NO_FONTS`) steht oben.
 - Gemessen sind nur Umbrüche, keine Pixel-Abweichung je Folie. Das Gate verlangt Umbrüche.
 - Playwrights Chromium 156 und WebKit blieben auf macOS 27 gelegentlich ganz hängen, ohne Timeout
   (je einmal pro Lauf). Das Skript startet den Browser dann neu und versucht die Folie noch einmal.
@@ -177,7 +209,14 @@ kommt von der Version.**
 
 ### Firefox
 
-Nicht messbar. Playwrights Firefox 157.0 (Build 1555, passend zu `@playwright/test` 1.64.1)
+**Auf Linux gemessen: 299/299 (100 %), mehrzeilig 81/81**, Firefox 157.0 (Playwright 1.64.1,
+Docker-Image `mcr.microsoft.com/playwright:v1.64.1-noble`). Fonts waren auf allen 49 Folien
+geladen. Die Probe endet bei 317/115 px (Chrome 319/113), das ist Antialiasing an der
+Unterstreichung, kein Umbruch. Bun kann sich nicht mit dem Playwright-Server verbinden (WebSocket,
+Timeout). Für den Linux-Lauf hat deshalb `bun build --target=node` das Skript gebündelt, ohne
+Playwright und PGlite, und Node hat es ausgeführt.
+
+Auf macOS nicht messbar: Playwrights Firefox 157.0 (Build 1555, passend zu `@playwright/test` 1.64.1)
 startet auf macOS 27.0.1 nicht. Die Meldung lautet „Could not find profile folder.“, auch beim
 direkten Aufruf der Binary mit `-profile`. Neu installiert mit `npx playwright install --force
 firefox` und ohne Sandbox getestet: Der Fehler bleibt. Auf diesem Rechner ist auch kein anderer
@@ -227,8 +266,9 @@ Rollen (`deckPermissions`):
 - member bearbeitet;
 - admin verwaltet.
 
-Gäste gibt es für Decks nicht („only members see decks“). Live-Gäste per Link sehen Folienbilder.
-Darum sehen viewer und reviewer heute LibreOffice-Bilder. Auch die Präsentation zeichnet Ebenen nur
+Gäste und Freigabe-Links gibt es für Decks nicht. Jeder Betrachter ist ein Konto mit Rolle
+(`auth/viewer.ts:20`, `auth/access.ts:89`). Der Kommentar „guests by link“ in `routes/live.ts:50`
+ist veraltet. Darum sehen viewer und reviewer heute LibreOffice-Bilder. Auch die Präsentation zeichnet Ebenen nur
 mit Bearbeitungsrecht (`do-not-break.md`, Entrances).
 
 Was Phase 1 hinzufügen muss:
@@ -240,22 +280,21 @@ Was Phase 1 hinzufügen muss:
    eigenes Ziel mit Recht `'view'` statt `editTarget`. Achtung: `slideLayers` ist ein `POST` und
    startet LibreOffice-Arbeit (Pool `background`). Für Leser gehört ein Rate-Limit davor, wie bei
    `backgrounds`. Oder es bekommt einen `GET`, der nur Fertiges aus dem Cache liefert.
-3. **Live-Gäste:** Die Show bekommt für Gäste per Link weiter Bilder, außer der Link trägt das
-   Leserecht für Modell und Ebenen. Das muss Phase 1 entscheiden. Mit dem Ziel „alle sehen dasselbe“
-   braucht der Link-Token Zugriff auf die Lese-Route.
+3. **Freigabe-Links** gibt es heute nicht. Kommen sie später, brauchen sie dieselbe Lese-Route,
+   sonst sehen Link-Leser wieder LibreOffice-Bilder.
 4. **Tests:** In der api-Suite einen viewer gegen die neue Route laufen lassen (200), und denselben
    viewer gegen `/edit/operations` (403 bleibt).
 
 ## Gates
 
-| Gate                                                              | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Zählung mit Grund für jedes nicht vom Browser gezeichnete Element | **erfüllt.** Alle 12 705 nicht ganz vom Browser gezeichneten Elemente haben einen Grund: 3031 auf Folien, 9674 auf Mastern (mit Platzhaltern).                                                                                                                                                                                                                                                                                                                                                                                    |
-| Welcher Chrome auf den Server                                     | **entschieden.** Die headless shell reicht, denn sie bricht um und zeichnet wie der volle Build derselben Version (299/299, Probe gleich). Entscheidend ist die **Version**: 156 und 158 unterscheiden sich sichtbar (Unterstreichung überhängender Leerzeichen). Auf den Server kommt deshalb Chrome-for-Testing-headless-shell in der **aktuellen stabilen Version**, im Docker-Image fest eingetragen und mit jedem stabilen Chrome-Release angehoben. Vor jedem Anheben läuft `cross-browser.ts` gegen den Chrome der Nutzer. |
-| Writer-Seitenansicht headless aus dem Modell                      | **erfüllt** (Spike). W1 bleibt „S“, zuzüglich der drei Punkte aus Abschnitt 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Lese-Route ohne Bearbeitungsrecht geklärt                         | **erfüllt.** Es gibt keine; Abschnitt 5 sagt, was Phase 1 hinzufügt.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| WebKit ≥ 99 % gleich umbrochen                                    | **erfüllt:** 299/299 (100 %), mehrzeilig 81/81. Die Stichprobe ist klein; wiederholen, sobald Text ohne Umbruch live ist (Phase 3).                                                                                                                                                                                                                                                                                                                                                                                               |
-| Firefox ≥ 99 % gleich umbrochen                                   | **nicht erfüllt: nicht gemessen.** Firefox startet auf macOS 27.0.1 nicht. Messen auf Linux oder einem anderen Mac nötig, bevor Phase 1 darauf baut.                                                                                                                                                                                                                                                                                                                                                                              |
+| Gate                                                              | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zählung mit Grund für jedes nicht vom Browser gezeichnete Element | **erfüllt.** Alle 12 705 nicht ganz vom Browser gezeichneten Elemente haben einen Grund: 3031 auf Folien, 9674 auf Mastern (mit Platzhaltern).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Welcher Chrome auf den Server                                     | **entschieden, mit offenem Punkt.** Die headless shell reicht, denn sie bricht um und zeichnet wie der volle Build derselben Version (Mac: 299/299, Probe gleich). Version zählt: 156 und 158 unterscheiden sich sichtbar (Unterstreichung überhängender Leerzeichen). Auf den Server kommt Chrome-for-Testing-headless-shell in der **aktuellen stabilen Version**, im Docker-Image fest eingetragen und mit jedem stabilen Release angehoben. **Plattform zählt auch:** Chromium 156 auf Linux bricht 297/299 (99,33 %) wie Chrome 158 auf dem Mac um. Das liegt über 99 %, aber nicht bei 100 %. Nicht gemessen ist eine headless shell 158 auf Linux. Vor Phase 1 muss `cross-browser.ts` mit `PW_REMOTE_WS` gegen das echte Server-Image laufen. |
+| Writer-Seitenansicht headless aus dem Modell                      | **erfüllt** (Spike). W1 bleibt „S“, zuzüglich der vier Punkte aus Abschnitt 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Lese-Route ohne Bearbeitungsrecht geklärt                         | **erfüllt.** Es gibt keine; Abschnitt 5 sagt, was Phase 1 hinzufügt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| WebKit ≥ 99 % gleich umbrochen                                    | **erfüllt:** 299/299 (100 %), mehrzeilig 81/81. Die Stichprobe ist klein; wiederholen, sobald Text ohne Umbruch live ist (Phase 3).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Firefox ≥ 99 % gleich umbrochen                                   | **erfüllt (Linux):** Firefox 157.0 auf Linux (Docker, Playwright 1.64.1) 299/299 (100 %), mehrzeilig 81/81. Auf macOS 27 startet Playwrights Firefox nicht; dort ist nichts gemessen. Die Stichprobe ist klein; wiederholen in Phase 3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Was das am Plan ändert
 
@@ -273,4 +312,8 @@ Was Phase 1 hinzufügen muss:
 - **LibreOffices eigene Vorlagen** sind auf Folien zu 46,7 % nur LibreOffice. Fremde ODP liegen also
   deutlich hinter den eigenen Decks (ohne das PowerPoint-Deck).
 - **Server-Chrome** muss der Chrome-Version der Nutzer folgen, nicht eingefroren sein (siehe Gate).
+  Dazu kommt die Plattform: Chromium auf Linux weicht in 2 von 299 Absätzen von Chrome auf dem Mac
+  ab. „Alle sehen dasselbe“ gilt zwischen Server und Mac-Nutzern deshalb heute nur zu 99,3 %. Phase 1
+  misst das Server-Image und entscheidet, ob das reicht oder ob die Glyphenbreiten angeglichen
+  werden müssen.
 - **Writer W1:** Barrel-Import auflösen, Kopf und Fuß in einen Druck-Einstieg.
