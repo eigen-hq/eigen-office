@@ -21,7 +21,7 @@ import { retryDelay, sendOutcome } from '@/lib/outbox';
 import { PageCodec, sameLines } from './codec';
 import { $isOverInk } from './ink-edit';
 import { penBusy, subscribePen } from './pen';
-import type { Line } from './units';
+import type { Line } from '@slider/shared/page';
 
 /*
  * A page open: its Markdown file as the server keeps it (a line a paragraph, Writer's

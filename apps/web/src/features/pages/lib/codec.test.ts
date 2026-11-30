@@ -40,7 +40,7 @@ import {
 import { PAGE_NODES } from './transformers';
 import { $pasteWebAddress } from './web-links';
 import { loneUrl } from '@/lib/links';
-import type { Line } from './units';
+import type { Line } from '@slider/shared/page';
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 

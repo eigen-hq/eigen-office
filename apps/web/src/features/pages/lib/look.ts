@@ -8,7 +8,7 @@ import {
   type LexicalNode,
 } from 'lexical';
 import type { PageCodec } from './codec';
-import type { Line } from './units';
+import type { Line } from '@slider/shared/page';
 
 /*
  * Where one is on a page, in the file's terms – the line ids the server knows: the caret or the

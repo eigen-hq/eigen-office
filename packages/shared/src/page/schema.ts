@@ -1,0 +1,169 @@
+import { getSchema, Node, type AnyExtension } from '@tiptap/core';
+import Blockquote from '@tiptap/extension-blockquote';
+import Bold from '@tiptap/extension-bold';
+import Code from '@tiptap/extension-code';
+import CodeBlock from '@tiptap/extension-code-block';
+import Document from '@tiptap/extension-document';
+import HardBreak from '@tiptap/extension-hard-break';
+import Heading from '@tiptap/extension-heading';
+import HorizontalRule from '@tiptap/extension-horizontal-rule';
+import Italic from '@tiptap/extension-italic';
+import Link from '@tiptap/extension-link';
+import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
+import Paragraph from '@tiptap/extension-paragraph';
+import Strike from '@tiptap/extension-strike';
+import Text from '@tiptap/extension-text';
+import Underline from '@tiptap/extension-underline';
+
+/*
+ * What a page is made of, the same in the browser (the editor, `features/pages`) and on the
+ * server (the page typed in together, `realtime/page-collab.ts`): the page lives as a Y document
+ * of these nodes while it is open, and its Markdown file is written from them (`markdown.ts`).
+ * The browser adds how each one looks and behaves (`extend`), never a node or an attribute: a
+ * node one side does not know is deleted by the other – for everyone.
+ *
+ * Beside Markdown's headings, paragraphs, lists, check lists, quotes, code and rules:
+ * - `pageLink` – a file, folder, area or presentation named in the text (`[[file:id|Name]]`, as
+ *   the agents write them); a page under this one is such a link on a line of its own.
+ * - `webChip` – a web address in a sentence (`https://…`, `<https://…>`): its site's icon and title.
+ * - `webCard` – a web address alone on its line: its card (Notion's bookmark).
+ * - `liveBlock` – what lives elsewhere, shown as it is now (`{{dateien}}`, …).
+ * - `diagramEmbed` – a diagram from Cloud, drawn: its link alone on a line (`[[file:id|X.diagram]]`).
+ * - `rawBlock` – what the page draws but does not type in: a table, a ```mermaid flowchart, a
+ *   drawing (```ink), HTML or a reference; its Markdown kept as it stands (`text`).
+ * - `callout` – a box with a tone (`> [!NOTE]`, as GitHub writes it).
+ */
+
+/** Raised whenever a node or an attribute changes: an editor of another schema is refused. */
+export const PAGE_SCHEMA_VERSION = 1;
+
+export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as const;
+export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
+
+/** What a live block shows: the pages under this one, the files beside it, the area's … */
+export const LIVE_KINDS = ['unterseiten', 'dateien', 'aufgaben', 'personen', 'termine'] as const;
+export type LiveKind = (typeof LIVE_KINDS)[number];
+export const isLiveKind = (value: string): value is LiveKind =>
+  (LIVE_KINDS as readonly string[]).includes(value);
+
+/**
+ * `table`: drawn as a table; `diagram`: a ```mermaid flowchart, drawn; `ink`: a drawing by hand
+ * (```ink); `raw`: shown as written.
+ */
+export const RAW_KINDS = ['table', 'diagram', 'ink', 'raw'] as const;
+export type RawKind = (typeof RAW_KINDS)[number];
+
+/** The tones GitHub writes (`> [!NOTE]`), each with its look. */
+export const CALLOUT_TONES = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'] as const;
+export type CalloutTone = (typeof CALLOUT_TONES)[number];
+export const isCalloutTone = (value: string): value is CalloutTone =>
+  (CALLOUT_TONES as readonly string[]).includes(value);
+
+/** An attribute kept in the node and copied with it (`data-…` in the clipboard's HTML). */
+const kept = (name: string, fallback: unknown) => ({
+  default: fallback,
+  parseHTML: (element: HTMLElement) => {
+    const value = element.getAttribute(`data-${name}`);
+    if (value === null) return fallback;
+    return typeof fallback === 'boolean' ? value === 'true' : value;
+  },
+  renderHTML: (attributes: Record<string, unknown>) => ({
+    [`data-${name}`]: String(attributes[name] ?? ''),
+  }),
+});
+
+/** A node the page draws itself (the browser's node view), one block or one word wide. */
+function atom(
+  name: string,
+  inline: boolean,
+  attributes: Record<string, unknown>,
+  className: string,
+) {
+  const tag = inline ? 'span' : 'div';
+  return Node.create({
+    name,
+    group: inline ? 'inline' : 'block',
+    inline,
+    atom: true,
+    selectable: true,
+    draggable: false,
+    addAttributes() {
+      return Object.fromEntries(
+        Object.entries(attributes).map(([key, fallback]) => [key, kept(key, fallback)]),
+      );
+    },
+    parseHTML() {
+      return [{ tag: `${tag}[data-${name}]` }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [tag, { ...HTMLAttributes, [`data-${name}`]: '', class: className }];
+    },
+  });
+}
+
+export const PageLinkNode = atom('pageLink', true, { kind: 'file', target: '', name: '' }, 'page-link');
+export const WebChipNode = atom('webChip', true, { url: '', pointy: false }, 'page-web');
+export const WebCardNode = atom('webCard', false, { url: '' }, 'page-block');
+export const LiveBlockNode = atom('liveBlock', false, { live: 'dateien' }, 'page-block');
+export const DiagramEmbedNode = atom('diagramEmbed', false, { target: '', name: '' }, 'page-block');
+export const RawBlockNode = atom('rawBlock', false, { text: '', raw: 'raw' }, 'page-block');
+
+export const CalloutNode = Node.create({
+  name: 'callout',
+  group: 'block',
+  content: 'inline*',
+  defining: true,
+  addAttributes() {
+    return { tone: kept('tone', 'NOTE') };
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-callout]' }];
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const tone = String(node.attrs.tone).toLowerCase();
+    return [
+      'div',
+      { ...HTMLAttributes, 'data-callout': '', class: `page-callout page-callout--${tone}` },
+      0,
+    ];
+  },
+});
+
+/** Every node and mark of a page, as the browser and the server both know them. */
+export const PAGE_EXTENSIONS: AnyExtension[] = [
+  Document,
+  Paragraph.configure({ HTMLAttributes: { class: 'page-p' } }),
+  Text,
+  Heading.configure({ levels: [1, 2, 3, 4, 5, 6] }),
+  Blockquote.configure({ HTMLAttributes: { class: 'page-quote' } }),
+  BulletList.configure({ HTMLAttributes: { class: 'page-ul' } }),
+  OrderedList.configure({ HTMLAttributes: { class: 'page-ol' } }),
+  ListItem.configure({ HTMLAttributes: { class: 'page-li' } }),
+  TaskList.configure({ HTMLAttributes: { class: 'page-checklist' } }),
+  TaskItem.configure({ nested: true, HTMLAttributes: { class: 'page-li-check' } }),
+  CodeBlock.configure({ HTMLAttributes: { class: 'page-code' } }),
+  HorizontalRule.configure({ HTMLAttributes: { class: 'page-rule' } }),
+  HardBreak,
+  CalloutNode,
+  PageLinkNode,
+  WebChipNode,
+  WebCardNode,
+  LiveBlockNode,
+  DiagramEmbedNode,
+  RawBlockNode,
+  Bold.configure({ HTMLAttributes: { class: 'page-bold' } }),
+  Italic.configure({ HTMLAttributes: { class: 'page-italic' } }),
+  Underline.configure({ HTMLAttributes: { class: 'page-underline' } }),
+  Strike.configure({ HTMLAttributes: { class: 'page-strike' } }),
+  Code.configure({ HTMLAttributes: { class: 'page-inline-code' } }),
+  Link.configure({
+    openOnClick: false,
+    autolink: false,
+    linkOnPaste: false,
+    protocols: ['http', 'https', 'mailto'],
+    HTMLAttributes: { class: 'page-anchor', target: null, rel: null },
+  }),
+];
+
+/** The schema of a page – on the server too, where no editor runs. */
+export const pageSchema = getSchema(PAGE_EXTENSIONS);

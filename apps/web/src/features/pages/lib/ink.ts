@@ -1,4 +1,5 @@
 import { ACCENT_COLORS, type AccentColor } from '@slider/shared';
+import { INK_OPEN as OPEN, isInkFence, isOverInk } from '@slider/shared/page';
 import { getStroke, type StrokeOptions } from 'perfect-freehand';
 
 /*
@@ -66,17 +67,9 @@ export interface Ink {
   transcript: { line: number; mark: string; text: string } | null;
 }
 
-/** The fence's first line: ```ink, its height after it. */
-const OPEN = /^\s{0,3}(`{3,}|~{3,})\s*ink(?:\s+(\d+))?\s*$/i;
-const COLORS = new Set<string>(['text', ...ACCENT_COLORS]);
+export { isInkFence, isOverInk };
 
-/** Whether the block's lines are a drawing: ```ink, closed. */
-export function isInkFence(lines: readonly string[]): boolean {
-  const open = OPEN.exec(lines[0] ?? '');
-  if (!open || lines.length < 2) return false;
-  const close = lines.at(-1)!.trim();
-  return close.startsWith(open[1]!) && /^[`~]+$/.test(close);
-}
+const COLORS = new Set<string>(['text', ...ACCENT_COLORS]);
 
 const numbersOf = (words: readonly string[]): number[] | null => {
   const numbers = words.map(Number);
@@ -234,12 +227,6 @@ export function replaceStrokes(text: string, changes: ReadonlyMap<number, readon
  * Ink over the page's text (```ink 0): no room of its own, it never gets any – read from its first
  * line alone.
  */
-export function isOverInk(text: string): boolean {
-  const end = text.indexOf('\n');
-  const open = OPEN.exec(end < 0 ? text : text.slice(0, end));
-  return open?.[2] !== undefined && Number(open[2]) === 0;
-}
-
 /** The block at this height: its first line written anew, the rest as it stands. */
 export function setHeight(text: string, height: number): string {
   const lines = text.split('\n');

@@ -7,6 +7,10 @@
  * from (`edit.ts`) and the rest of the block stays as it was typed.
  */
 
+import { isFlowchart } from '@slider/shared/page';
+
+export { isFlowchart };
+
 export type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
 export type Shape =
@@ -101,18 +105,6 @@ export interface Diagram {
 }
 
 export type Parsed = { diagram: Diagram } | { error: string; line: number | null };
-
-/** Whether a ```mermaid block's text is a flowchart (its first line that says something). */
-export function isFlowchart(body: string): boolean {
-  for (const raw of body.split('\n').slice(0, 40)) {
-    const line = raw.trim();
-    if (!line || line.startsWith('%%')) continue;
-    if (line === '---')
-      return /^---[\s\S]*?\n---\s*\n\s*(?:%%.*\n\s*)*(flowchart|graph)\b/.test(body.trimStart());
-    return /^(flowchart|graph)\b/.test(line);
-  }
-  return false;
-}
 
 const DIRECTIONS: Record<string, Direction> = {
   TB: 'TB',

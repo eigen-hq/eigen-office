@@ -1,0 +1,304 @@
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { describe, expect, it } from 'vitest';
+import { serializeBlock } from './markdown';
+import { pageSchema } from './schema';
+import type { Line } from './units';
+import { lineSteps, mergeFile, readPage, writePage } from './write';
+
+const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+
+const FILE = [
+  '---',
+  'icon: notes',
+  '---',
+  '',
+  '# Willkommen',
+  '',
+  'Ein Absatz, der',
+  'über zwei Zeilen geht.',
+  '',
+  '* eins',
+  '* zwei',
+  '  * tiefer',
+  '',
+  '- [ ] offen',
+  '- [x] erledigt',
+  '',
+  '> zitiert',
+  '',
+  '> [!NOTE]',
+  '> Ein **Hinweis**',
+  '',
+  '```ts',
+  'const a = 1;',
+  '```',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  A[Eins] -->|ja| B{Zwei?}',
+  '```',
+  '',
+  '```mermaid',
+  'sequenceDiagram',
+  '  A->>B: Hallo',
+  '```',
+  '',
+  '| A | B |',
+  '|---|---|',
+  '| 1 | 2 |',
+  '',
+  '<div align="center">roh</div>',
+  '',
+  'Unterstrichen',
+  '=============',
+  '',
+  '{{unterseiten}}',
+  '',
+  `[[file:${ID}|Protokolle]]`,
+  '',
+  `[[file:${ID}|Ablauf.diagram]]`,
+  '',
+  '---',
+  '',
+  'Ende',
+  '',
+];
+
+const lines = (texts: readonly string[]): Line[] =>
+  texts.map((text, index) => ({ id: `L${index + 1}`, text }));
+
+const { nodes } = pageSchema;
+const children = (doc: PMNode) => {
+  const out: PMNode[] = [];
+  doc.forEach((child) => out.push(child));
+  return out;
+};
+const kindOf = (node: PMNode) =>
+  node.type.name === 'rawBlock'
+    ? `raw:${String(node.attrs.raw)}`
+    : node.type.name === 'callout'
+      ? `callout:${String(node.attrs.tone)}`
+      : node.type.name === 'liveBlock'
+        ? `live:${String(node.attrs.live)}`
+        : node.type.name;
+const doc = (blocks: PMNode[]) => nodes.doc!.create(null, blocks);
+const p = (text = '') => nodes.paragraph!.create(null, text ? pageSchema.text(text) : null);
+const texts = (out: readonly Line[]) => out.map((line) => line.text);
+const replaced = (page: PMNode, at: number, ...blocks: PMNode[]) => {
+  const list = children(page);
+  list.splice(at, 1, ...blocks);
+  return doc(list);
+};
+
+describe('page file and nodes', () => {
+  it('gives an untouched file back line for line, ids and all, and reads its blocks', () => {
+    const page = readPage(lines(FILE));
+    expect(writePage(lines(FILE), page)).toEqual(lines(FILE));
+    expect(lineSteps(lines(FILE), writePage(lines(FILE), page))).toEqual([]);
+    expect(children(page).map(kindOf)).toEqual([
+      'heading',
+      'paragraph',
+      'bulletList',
+      'taskList',
+      'blockquote',
+      'callout:NOTE',
+      'codeBlock',
+      // A flowchart is drawn; any other Mermaid stays a code block.
+      'raw:diagram',
+      'codeBlock',
+      'raw:table',
+      'raw:raw',
+      'raw:raw',
+      'live:unterseiten',
+      'paragraph',
+      // A diagram's link alone on its line: the diagram, drawn.
+      'diagramEmbed',
+      'horizontalRule',
+      'paragraph',
+    ]);
+    // The page link is a link inside its paragraph, written as the agents write it.
+    const link = children(page)[13]!.firstChild!;
+    expect([link.type.name, link.attrs.name]).toEqual(['pageLink', 'Protokolle']);
+    expect(children(page)[3]!.child(1).attrs.checked).toBe(true);
+
+    // Blocks with no blank line between them stay so: opening puts none in.
+    const TIGHT = ['---', 'a: 1', '---', '# A', 'Text', 'Intro:', '- a', '- b', '```', 'x', '```', 'Nach'];
+    expect(writePage(lines(TIGHT), readPage(lines(TIGHT)))).toEqual(lines(TIGHT));
+    // A diagram's line right under a text line, or the file's last, is the diagram all the same.
+    const CLOSE = ['Text', `[[file:${ID}|A.diagram]]`, 'Mehr', '', `[[file:${ID}|B.diagram]]`];
+    expect(children(readPage(lines(CLOSE))).map(kindOf)).toEqual([
+      'paragraph',
+      'diagramEmbed',
+      'paragraph',
+      'diagramEmbed',
+    ]);
+    expect(writePage(lines(CLOSE), readPage(lines(CLOSE)))).toEqual(lines(CLOSE));
+    // Web addresses: in a sentence a chip (the full stop is the sentence's), alone on a line a
+    // card, `<…>` alone a chip, `[Text](…)` a link – each written back as it stood.
+    const WEB = [
+      'Siehe https://a.example/x und <https://b.example>.',
+      'https://c.example/artikel?id=1',
+      '',
+      '<https://d.example>',
+      '',
+      '[https://e.example](https://e.example)',
+      '',
+      '- Liste mit https://f.example',
+      '',
+      '(siehe https://g.example/a) und https://de.wikipedia.org/wiki/Foo_(Bar).',
+      '',
+      'https://de.wikipedia.org/wiki/Foo_(Bar)',
+    ];
+    const web = readPage(lines(WEB));
+    expect(writePage(lines(WEB), web)).toEqual(lines(WEB));
+    const chips = (node: PMNode) => {
+      const urls: string[] = [];
+      node.descendants((child) => {
+        if (child.type.name === 'webChip') urls.push(String(child.attrs.url));
+      });
+      return urls.length ? `${node.type.name}:${urls.join(',')}` : node.type.name;
+    };
+    expect(children(web).map(chips)).toEqual([
+      'paragraph:https://a.example/x,https://b.example',
+      'webCard',
+      'paragraph:https://d.example',
+      'paragraph',
+      'bulletList:https://f.example',
+      'paragraph:https://g.example/a,https://de.wikipedia.org/wiki/Foo_(Bar)',
+      'webCard',
+    ]);
+    // Written so it reads back as itself: words right after a chip, an address not bare-readable.
+    const chip = (url: string, pointy = false) => nodes.webChip!.create({ url, pointy });
+    const bold = pageSchema.marks.bold!.create();
+    const sentence = nodes.paragraph!.create(null, [
+      chip('https://x.example'),
+      pageSchema.text('-Seite, '),
+      chip('https://x.example/a.'),
+      pageSchema.text(' und '),
+      chip('https://x.example'),
+      pageSchema.text('. '),
+      chip('https://y.example'),
+      chip('https://z.example'),
+      pageSchema.text('.', [bold]),
+    ]);
+    expect(serializeBlock(sentence)).toBe(
+      '<https://x.example>-Seite, <https://x.example/a.> und https://x.example. <https://y.example><https://z.example>**.**',
+    );
+    expect(serializeBlock(nodes.webCard!.create({ url: 'https://x.example/a.' }))).toBe(
+      '<https://x.example/a.>',
+    );
+    // What would start another block at a line's start is escaped; a line break stays a line.
+    const broken = nodes.paragraph!.create(null, [
+      pageSchema.text('Erst'),
+      nodes.hardBreak!.create(),
+      pageSchema.text('# kein Titel {{dateien}}'),
+    ]);
+    expect(serializeBlock(broken)).toBe('Erst\n\\# kein Titel {{dateien}}');
+    expect(serializeBlock(p('{{dateien}}'))).toBe('\\{{dateien}}');
+    for (const block of [broken, sentence, p('- *nicht* [fett]'), p('<div>'), p('a\\b ` _x_')]) {
+      const written = serializeBlock(block);
+      const again = readPage(lines(written.split('\n')));
+      expect(children(again)).toHaveLength(1);
+      expect(serializeBlock(again.firstChild!)).toBe(written);
+      expect(again.firstChild!.textContent).toBe(block.textContent);
+    }
+  });
+
+  it('writes only what changed: the same line ids, new ones for new blocks, none for gone ones', () => {
+    const base = lines(FILE);
+    const page = readPage(base);
+    // A word typed into the heading: its line keeps its id, everything else stays as it was.
+    const typed = replaced(page, 0, nodes.heading!.create({ level: 1 }, pageSchema.text('Hallo Team')));
+    const after = writePage(base, typed);
+    expect(after[4]).toEqual({ id: 'L5', text: '# Hallo Team' });
+    expect(after.filter((line, index) => line.text !== FILE[index])).toHaveLength(1);
+    expect(lineSteps(base, after)).toEqual([
+      { type: 'setParagraph', id: 'L5', paragraph: { kind: 'text', runs: [{ text: '# Hallo Team' }] } },
+    ]);
+
+    // A paragraph put in after the heading: its line and a blank one, both new; an empty
+    // paragraph typed besides is nothing in the file.
+    const added = writePage(base, doc([...children(typed).slice(0, 1), p('Neu'), p(), ...children(typed).slice(1)]));
+    expect(texts(added.slice(4, 8))).toEqual(['# Hallo Team', '', 'Neu', '']);
+    expect(added[6]!.id).toMatch(/^p[a-z0-9]{6,}$/);
+    expect(added).toHaveLength(FILE.length + 2);
+    const steps = lineSteps(base, added);
+    expect(steps.map((step) => step.type)).toEqual(['setParagraph', 'insertParagraph', 'insertParagraph']);
+
+    // The table deleted: its lines and the blank one after it go, the rest stays.
+    const table = children(page).findIndex((node) => node.attrs.raw === 'table');
+    const less = writePage(base, replaced(page, table));
+    expect(less.some((line) => line.text.includes('| A | B |'))).toBe(false);
+    expect(less).toHaveLength(FILE.length - 4);
+    expect(less.at(-2)).toEqual({ id: `L${FILE.length - 1}`, text: 'Ende' });
+    expect(lineSteps(base, less).every((step) => step.type === 'remove')).toBe(true);
+
+    // Everything deleted (the live block alone, or with the text over it): one blank line stays,
+    // the first one – the server keeps a text's last line, a remove of it was dropped and the
+    // block came back.
+    for (const file of [['{{dateien}}'], ['ASD', '', '{{dateien}}']]) {
+      expect(writePage(lines(file), doc([p()]))).toEqual([{ id: 'L1', text: '' }]);
+    }
+
+    // A line put in above a list's lines: they keep their ids (no set-text for each of them).
+    const list = readPage(lines(['- [ ] offen', '- [x] erledigt', '']));
+    const items = children(list.firstChild!);
+    const listed = writePage(
+      lines(['- [ ] offen', '- [x] erledigt', '']),
+      doc([
+        nodes.taskList!.create(null, [
+          nodes.taskItem!.create({ checked: false }, p('neu')),
+          ...items,
+        ]),
+      ]),
+    );
+    expect(texts(listed)).toEqual(['- [ ] neu', '- [ ] offen', '- [x] erledigt', '']);
+    expect(listed.slice(1).map((line) => line.id)).toEqual(['L1', 'L2', 'L3']);
+
+    // A list switching from - to 1. is two blocks, each its own.
+    const mixed = readPage(lines(['- x', '1. y', '']));
+    expect(children(mixed).map(kindOf)).toEqual(['bulletList', 'orderedList']);
+    expect(writePage(lines(['- x', '1. y', '']), mixed)).toEqual(lines(['- x', '1. y', '']));
+
+    // A diagram changed on its drawing (a box renamed): only its line is new text, the fence as
+    // written (`~~~ mermaid`), every id kept.
+    const DRAWN = ['~~~ mermaid', 'graph TD', '  A --> B', '~~~', '', 'Nach', ''];
+    const drawn = readPage(lines(DRAWN));
+    const renamed = writePage(
+      lines(DRAWN),
+      replaced(drawn, 0, nodes.rawBlock!.create({ raw: 'diagram', text: '~~~ mermaid\ngraph TD\n  A --> B[Zwei]\n~~~' })),
+    );
+    expect(texts(renamed)).toEqual(['~~~ mermaid', 'graph TD', '  A --> B[Zwei]', '~~~', '', 'Nach', '']);
+    expect(renamed.map((line) => line.id)).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']);
+    // A ```mermaid typed is the same block once reopened.
+    const typedDiagram = serializeBlock(
+      nodes.codeBlock!.create({ language: 'mermaid' }, pageSchema.text('flowchart TD\n  A --> B')),
+    );
+    expect(kindOf(readPage(lines(typedDiagram.split('\n'))).firstChild!)).toBe('raw:diagram');
+
+    // A drawing by hand: a stroke drawn is one line more before its fence, every other line and
+    // id kept; ink over the text (```ink 0) read and written as it stands.
+    const INKED = ['```ink 300', 'pen text 4 10 10 20 20', '```', '', 'Nach', ''];
+    const inked = readPage(lines(INKED));
+    expect(kindOf(inked.firstChild!)).toBe('raw:ink');
+    const drawnInk = writePage(
+      lines(INKED),
+      replaced(inked, 0, nodes.rawBlock!.create({ raw: 'ink', text: '```ink 300\npen text 4 10 10 20 20\ndraw marker yellow 22 5 5 0 50 6 0\n```' })),
+    );
+    expect(texts(drawnInk)).toEqual(['```ink 300', 'pen text 4 10 10 20 20', 'draw marker yellow 22 5 5 0 50 6 0', '```', '', 'Nach', '']);
+    expect(drawnInk.filter((line) => line.id.startsWith('L')).map((line) => line.id)).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
+    const OVER = ['Vor', '', '```ink 0', 'draw pen text 4 10 -40 0 900 30 0', '```', 'Nach', ''];
+    expect(writePage(lines(OVER), readPage(lines(OVER)))).toEqual(lines(OVER));
+
+    // Changed elsewhere meanwhile (the AI): its blocks come in, what is typed here stays – a
+    // block typed in, the empty paragraphs after a block.
+    const here = doc([...children(typed).slice(0, 1), p(), ...children(typed).slice(1)]);
+    const sent = writePage(base, here);
+    const next = sent.map((line) => (line.text === 'Ende' ? { ...line, text: 'Schluss' } : line));
+    next.splice(5, 0, { id: 'X1', text: 'Von der KI' }, { id: 'X2', text: '' });
+    const merged = children(mergeFile(sent, next, here));
+    expect(merged.slice(0, 4).map((node) => node.textContent)).toEqual(['Hallo Team', '', 'Von der KI', 'Ein Absatz, derüber zwei Zeilen geht.']);
+    expect(merged.at(-1)!.textContent).toBe('Schluss');
+    expect(merged[0]).toBe(children(here)[0]);
+  });
+});

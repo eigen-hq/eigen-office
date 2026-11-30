@@ -1,5 +1,4 @@
-import { isFlowchart } from './diagram/parse';
-import { isInkFence } from './ink';
+import { isBareWebUrl, isFlowchart, isInkFence } from './fences';
 
 /*
  * A page's Markdown file cut into its blocks, as written: a heading, a paragraph, a list, a quote,
@@ -50,6 +49,8 @@ const SETEXT = /^\s{0,3}(=+|-+)\s*$/;
 const TABLE_DIVIDER = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 /** A live block alone on its line: `{{dateien}}`, `{{aufgaben}}` … */
 export const LIVE_LINE = /^\{\{\s*([a-zäöü]+)\s*\}\}\s*$/;
+/** A diagram's link alone on its line: the diagram, drawn – a block of its own even right under text. */
+export const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]\s?$/;
 
 /** Whether this line starts a block that ends the paragraph before it. */
 function interrupts(lines: readonly Line[], at: number): boolean {
@@ -61,6 +62,8 @@ function interrupts(lines: readonly Line[], at: number): boolean {
     QUOTE.test(text) ||
     HTML.test(text) ||
     LIVE_LINE.test(text) ||
+    DIAGRAM_LINE.test(text) ||
+    isBareWebUrl(text) ||
     /^\s{0,3}([-*+]|1[.)])\s+\S/.test(text) ||
     isTableStart(lines, at)
   );
@@ -132,6 +135,11 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       push('rule', at + 1);
       continue;
     }
+    // A diagram's link or a web address alone on its line: drawn, a card – a block of its own.
+    if (DIAGRAM_LINE.test(text) || isBareWebUrl(text)) {
+      push('paragraph', at + 1);
+      continue;
+    }
     if (LIVE_LINE.test(text)) {
       push('live', at + 1);
       continue;
@@ -157,10 +165,24 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       continue;
     }
     if (LIST.test(text)) {
+      // Another marker at the list's own depth starts another list (CommonMark): `- a` then `1. b`.
+      const first = LIST.exec(text)!;
+      const depth = first[1]!.length;
+      // A check list's item (`- [ ] …`) is a list of its own on the page, too.
+      const markerOf = (item: RegExpExecArray, line: string) =>
+        /\d/.test(item[2]!)
+          ? item[2]!.slice(-1)
+          : `${item[2]}${/^\[[ xX]\](\s|$)/.test(line.slice(item[0].length)) ? '[]' : ''}`;
+      const kind = markerOf(first, text);
+      const sameList = (line: string) => {
+        const item = LIST.exec(line);
+        return !item || item[1]!.length > depth || markerOf(item, line) === kind;
+      };
       let end = at + 1;
       while (end < lines.length) {
         const line = lines[end]!.text;
         if (!blank(line)) {
+          if (!sameList(line)) break;
           // An item, or a line of the one before (indented, or lazily going on).
           if (LIST.test(line) || /^\s+\S/.test(line)) {
             end += 1;
@@ -173,7 +195,11 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
         // A blank line inside the list: only where another item or an indented line follows.
         let next = end;
         while (next < lines.length && blank(lines[next]!.text)) next += 1;
-        if (next < lines.length && (LIST.test(lines[next]!.text) || /^\s{2,}\S/.test(lines[next]!.text))) {
+        if (
+          next < lines.length &&
+          sameList(lines[next]!.text) &&
+          (LIST.test(lines[next]!.text) || /^\s{2,}\S/.test(lines[next]!.text))
+        ) {
           end = next;
           continue;
         }

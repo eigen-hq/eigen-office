@@ -10,7 +10,7 @@ import {
 } from 'lexical';
 import { $createCalloutNode, $createRawBlockNode, isCalloutTone, type CalloutTone } from './nodes';
 import { PAGE_TRANSFORMERS } from './transformers';
-import { splitUnits, unitText, type Line, type Unit } from './units';
+import { splitUnits, unitText, type Line, type Unit } from '@slider/shared/page';
 
 /*
  * Between a page's Markdown file and the editor. The file is read block by block (`units.ts`);
