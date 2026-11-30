@@ -23,6 +23,7 @@ import {
   useSetCloudConnectionMayChange,
 } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
+import { selectableItemProps } from '@/lib/collection-selection';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import {
@@ -30,6 +31,7 @@ import {
   Button,
   ButtonLink,
   buttonClasses,
+  cn,
   ConfirmDialog,
   Icon,
   IconButton,
@@ -38,13 +40,14 @@ import {
   Menu,
   RowList,
   SegmentedControl,
+  selectedRowClass,
   TextField,
   TextLink,
   Toggle,
 } from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AgentChat } from './components/AgentChat';
-import { CloudPage } from './components/CloudPage';
+import { CloudPage, type CloudPicks, type CloudSelection } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 
@@ -74,10 +77,13 @@ function rowSubtitle(connection: CloudConnection) {
 
 function ConnectionRow({
   connection,
+  selection,
   onRemove,
   onTake,
 }: {
   connection: CloudConnection;
+  /** Picked as files are, removed together (`CloudPage`'s `picks`). */
+  selection: CloudSelection;
   onRemove: () => void;
   /** A proposal: connect it – its key typed into the form above. */
   onTake: () => void;
@@ -94,12 +100,16 @@ function ConnectionRow({
   return (
     <ListRow
       textGap="tight"
+      // Its „Anmelden“ is a link of its own: a ⌘-click there opens it, as any link.
+      itemProps={selectableItemProps(connection.id, selection, 'a')}
+      className={cn(selection.selected.has(connection.id) && selectedRowClass)}
       leading={
         <IconTile>
           <Icon name={connection.kind === 'api' ? 'code' : 'link'} size={20} />
         </IconTile>
       }
-      title={connection.name}
+      // Its name is the row's: a box starts from the rest of it, as on a file's row.
+      title={<span data-grip>{connection.name}</span>}
       badge={
         <Badge tone={checked ? 'neutral' : state.tone}>
           {check.isPending ? 'Prüft' : checked ? 'Geprüft' : state.label}
@@ -368,7 +378,7 @@ export function Component() {
   const [key, setKey] = useState<string | null>(null);
   const [api, setApi] = useState<ApiDraft | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<CloudConnection | null>(null);
+  const [removing, setRemoving] = useState<readonly CloudConnection[] | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const connections = [...(list.data ?? [])].sort(
     (a, b) => Number(b.state === 'proposed') - Number(a.state === 'proposed'),
@@ -475,14 +485,31 @@ export function Component() {
     formRef.current?.scrollIntoView({ block: 'nearest' });
   };
   const typedUrl = addressOf(address.trim());
+  // Picked as files are – a box, ⌘/Shift-click, ⌘A –, then removed together.
+  const pickedOf = (ids: readonly string[]) =>
+    connections.filter((connection) => ids.includes(connection.id));
+  const picks: CloudPicks = {
+    ids: connections.map((connection) => connection.id),
+    label: 'Ausgewählte Verbindungen',
+    actions: (ids) => [
+      {
+        label: 'Entfernen',
+        icon: 'delete',
+        tone: 'danger',
+        onSelect: () => setRemoving(pickedOf(ids)),
+      },
+    ],
+    remove: (ids) => (ids.length > 0 ? () => setRemoving(pickedOf(ids)) : undefined),
+  };
   return (
     <CloudPage
       docTitle="Verbindungen"
       title="Verbindungen"
       crumbs={[{ label: 'Verbindungen' }]}
       nodes={[]}
+      picks={picks}
     >
-      {() => (
+      {(selection) => (
         <div className="flex flex-col gap-6">
           {may && (
             <form
@@ -494,7 +521,15 @@ export function Component() {
                 connect(address);
               }}
             >
-              <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
+              {/* What is picked and what to do with it, in the field's place – as on „Agenten“. */}
+              {selection.bar}
+              {/* Under the bar it stays as typed (hidden, not gone). */}
+              <div
+                className={cn(
+                  'flex items-start gap-2 max-sm:flex-col max-sm:items-stretch',
+                  selection.bar && 'hidden',
+                )}
+              >
                 <div className="min-w-0 flex-1">
                   <TextField
                     icon={api ? 'code' : 'link'}
@@ -613,6 +648,8 @@ export function Component() {
               onClose={() => setParams({}, { replace: true })}
             />
           )}
+          {/* No field above: the bar of what is picked stands over the list. */}
+          {!may && selection.bar}
           {list.isPending ? (
             <div aria-hidden className="flex flex-col gap-3">
               {[0, 1].map((row) => (
@@ -639,25 +676,51 @@ export function Component() {
                 <ConnectionRow
                   key={connection.id}
                   connection={connection}
-                  onRemove={() => setRemoving(connection)}
+                  selection={selection}
+                  onRemove={() => setRemoving([connection])}
                   onTake={() => take(connection)}
                 />
               ))}
             </RowList>
           )}
-          {removing && (
+          {removing && removing.length > 0 && (
             <ConfirmDialog
               onClose={() => setRemoving(null)}
-              title={`„${removing.name}“ entfernen?`}
-              description="Deine Agenten kommen dann nicht mehr dorthin. Was dort liegt, bleibt."
+              title={
+                removing.length === 1
+                  ? `„${removing[0]?.name ?? ''}“ entfernen?`
+                  : `${pluralize(removing.length, 'Verbindung', 'Verbindungen')} entfernen?`
+              }
+              description={
+                <span className="flex flex-col gap-2">
+                  {removing.length > 1 && (
+                    <span className="flex flex-col gap-0.5 text-fg">
+                      {removing.map((each) => (
+                        <span key={each.id} className="truncate">
+                          „{each.name}“
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span>Deine Agenten kommen dann nicht mehr dorthin. Was dort liegt, bleibt.</span>
+                </span>
+              }
               confirmLabel="Entfernen"
               onConfirm={() => {
-                const { id, name } = removing;
+                const gone = removing;
                 setRemoving(null);
-                remove.mutate(id, {
-                  onSuccess: () => ui.notify(`„${name}“ entfernt`),
-                  onError: (error) => ui.notify(error.message, 'danger'),
-                });
+                remove.mutate(
+                  gone.map((each) => each.id),
+                  {
+                    onSuccess: () =>
+                      ui.notify(
+                        gone.length === 1
+                          ? `„${gone[0]?.name ?? ''}“ entfernt`
+                          : `${pluralize(gone.length, 'Verbindung', 'Verbindungen')} entfernt`,
+                      ),
+                    onError: (error) => ui.notify(error.message, 'danger'),
+                  },
+                );
               }}
             />
           )}

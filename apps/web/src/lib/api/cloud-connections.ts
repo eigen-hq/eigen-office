@@ -2,6 +2,7 @@ import type { CloudConnection, CloudConnectionInput } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
 import { cloudKeys } from './cloud';
+import { deleteEach } from './delete-each';
 
 /**
  * „Verbindungen“ in Cloud: the services outside a person connected so that their agents work
@@ -72,10 +73,17 @@ export function useRemoveCloudConnection(workspaceId: string) {
   const queryClient = useQueryClient();
   const key = cloudConnectionKeys.list(workspaceId);
   return useMutation({
-    mutationFn: (connectionId: string) => api.delete(`/cloud/connections/${connectionId}`),
-    onMutate: (connectionId) => {
+    // One or several (picked together): all gone at once, the list asked again when every one is
+    // through – refused ones come back with it.
+    mutationFn: (connectionIds: readonly string[]) =>
+      deleteEach(
+        connectionIds,
+        (connectionId) => api.delete(`/cloud/connections/${connectionId}`),
+        'entfernt',
+      ),
+    onMutate: (connectionIds) => {
       queryClient.setQueryData<CloudConnection[]>(key, (list) =>
-        list?.filter((each) => each.id !== connectionId),
+        list?.filter((each) => !connectionIds.includes(each.id)),
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),

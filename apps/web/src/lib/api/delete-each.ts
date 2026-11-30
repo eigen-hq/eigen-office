@@ -2,11 +2,12 @@
  * Several things deleted at once (picked together): every request sent, all waited for – the
  * caller's lists are asked again once, when every one is through, so none comes back for a
  * moment. Refused ones make the error: the first refusal as it came – with how many went anyway,
- * when some did.
+ * when some did. `said`: what went is called – „entfernt“ where a link goes and the thing stays.
  */
 export async function deleteEach(
   ids: readonly string[],
   remove: (id: string) => Promise<unknown>,
+  said = 'gelöscht',
 ): Promise<void> {
   const results = await Promise.allSettled(ids.map((id) => remove(id)));
   const refused = results.filter((result) => result.status === 'rejected');
@@ -15,5 +16,5 @@ export async function deleteEach(
   const done = ids.length - refused.length;
   if (done === 0) throw first.reason;
   const reason = first.reason instanceof Error ? first.reason.message : String(first.reason);
-  throw new Error(`${done} von ${ids.length} gelöscht. ${reason}`);
+  throw new Error(`${done} von ${ids.length} ${said}. ${reason}`);
 }
