@@ -10,9 +10,11 @@ import {
   deckEditStateSchema,
   deckNotesSchema,
   deckSchema,
+  deckViewStateSchema,
   integrationsSchema,
   slideLayersSchema,
   slideSchema,
+  viewSlideLayersSchema,
   LIVE_TEXT_VERSION,
   liveTextJoinSchema,
   uploadedEditImageSchema,
@@ -307,6 +309,11 @@ describe('editing an ODP deck', () => {
       operations: [{ type: 'deleteElement', elementId: 't1' }],
     });
     expect(refused.status).toBe(409);
+    // A PDF has no model to draw: its readers keep its pictures.
+    expect((await ctx.request(`/api/decks/${other.id}/view`)).status).toBe(409);
+    expect(
+      (await ctx.request(`/api/decks/${other.id}/view/slides/${other.id}/layers`)).status,
+    ).toBe(409);
   });
 
   it('applies an edit or take-back sent again under its id once – also while the first is still applied, and after a restart', async () => {
@@ -1355,10 +1362,44 @@ describe('editing an ODP deck', () => {
       notes: 'Langsam.\nPause.',
       notesRich: noted.slides[2]!.notesRich,
     });
+    // The model too (Prüfen draws it), for a viewer alike: the slides `/slides` shows – the hidden
+    // variant and the notes included –, nothing of editing (checked unparsed: zod drops extras).
+    const looker = await signedInUser(ctx, { name: 'Vera', email: 'vera@example.org' });
+    await ctx.deps.db
+      .insert(workspaceMembers)
+      .values({ workspaceId: ctx.workspaceId, userId: looker.user.id, role: 'viewer' });
+    const owned = await stateOf(ctx, deckId);
+    const shown = (await slidesOf(ctx, deckId)).map((slide) => slide.id);
+    for (const reader of [reviewer, looker]) {
+      const res = await ctx.request(`/api/decks/${deckId}/view`, { cookie: reader.cookie });
+      expect(res.status).toBe(200);
+      const raw = (await res.json()) as Record<string, unknown>;
+      expect(Object.keys(raw).sort()).toEqual(['fonts', 'pageSize', 'seq', 'slides']);
+      const view = deckViewStateSchema.parse(raw);
+      expect(view).toEqual({
+        seq: noted.seq,
+        fonts: owned.fonts,
+        pageSize: owned.pageSize,
+        slides: owned.slides,
+      });
+      expect(view.slides.map((slide) => slide.slideId)).toEqual(shown);
+      expect(view.slides[3]).toMatchObject({ hidden: true, variantOf: pages[2] });
+      expect(view.slides[2]!.notes).toBe('Langsam.\nPause.');
+      // Looking only: the edit state and an edit stay refused.
+      expect(
+        (await ctx.request(`/api/decks/${deckId}/edit`, { cookie: reader.cookie })).status,
+      ).toBe(403);
+      const tried = await ctx.request(`/api/decks/${deckId}/edit/operations`, {
+        method: 'POST',
+        json: {
+          operations: [{ type: 'setSlideNotes', pageId: pages[2]!, text: 'Nein' }],
+          baseSeq: noted.seq,
+        },
+        cookie: reader.cookie,
+      });
+      expect(tried.status).toBe(403);
+    }
     // Reviewers only look and comment; every member edits every deck, not only their own.
-    expect(
-      (await ctx.request(`/api/decks/${deckId}/edit`, { cookie: reviewer.cookie })).status,
-    ).toBe(403);
     const colleague = await signedInUser(ctx, { name: 'Mia', email: 'mia@example.org' });
     await ctx.deps.db
       .insert(workspaceMembers)
@@ -1369,9 +1410,10 @@ describe('editing an ODP deck', () => {
     expect(colleagueState.status).toBe(200);
     expect(((await colleagueState.json()) as { editable: boolean }).editable).toBe(true);
     const stranger = await signedInUser(ctx, { name: 'Tom', email: 'tom@example.org' });
-    expect(
-      (await ctx.request(`/api/decks/${deckId}/notes`, { cookie: stranger.cookie })).status,
-    ).toBe(404);
+    for (const path of ['notes', 'view', `view/slides/${shown[0]}/layers`])
+      expect(
+        (await ctx.request(`/api/decks/${deckId}/${path}`, { cookie: stranger.cookie })).status,
+      ).toBe(404);
     const refused = await ctx.request(`/api/decks/${deckId}/edit/operations`, {
       method: 'POST',
       json: {
@@ -1580,6 +1622,41 @@ describe('the layers view', () => {
       return slideLayersSchema.parse(await res.json());
     };
 
+    // Who may only look reads the layers too – only those drawn already: never drawn for them.
+    const looker = await signedInUser(ctx, { name: 'Vera', email: 'vera@example.org' });
+    await ctx.deps.db
+      .insert(workspaceMembers)
+      .values({ workspaceId: ctx.workspaceId, userId: looker.user.id, role: 'viewer' });
+    await ctx.request(`/api/decks/${deckId}/access`, {
+      method: 'PUT',
+      json: { restricted: false, userIds: [] },
+    });
+    const looked = async (compose = false) => {
+      const res = await ctx.request(
+        `/api/decks/${deckId}/view/slides/${slide.slideId}/layers${compose ? '?compose=1' : ''}`,
+        { cookie: looker.cookie },
+      );
+      expect(res.status).toBe(200);
+      return viewSlideLayersSchema.parse(await res.json());
+    };
+    const unseen = await looked();
+    expect(calls).toEqual([]);
+    expect(unseen).toMatchObject({
+      seq: 0,
+      background: null,
+      missing: { background: true, master: false, elements: ids },
+    });
+    expect(unseen.layers.every((layer) => layer.url === null && layer.box === null)).toBe(true);
+    // Drawing stays the editor's.
+    expect(
+      (
+        await ctx.request(`/api/decks/${deckId}/edit/slides/${slide.slideId}/layers`, {
+          method: 'POST',
+          cookie: looker.cookie,
+        })
+      ).status,
+    ).toBe(403);
+
     const first = await layers();
     // The slide without its elements, then each element alone on white and on black.
     expect(calls).toEqual([{ pages: Array.from({ length: 1 + 2 * ids.length }, (_, i) => 3 + i) }]);
@@ -1592,6 +1669,30 @@ describe('the layers view', () => {
     calls.length = 0;
     expect(await layers()).toEqual(first);
     expect(calls).toEqual([]);
+    // Once drawn, readers see the same pictures, still drawing nothing.
+    const { missing: none, ...seen } = await looked();
+    expect(calls).toEqual([]);
+    expect(none).toEqual({ background: false, master: false, elements: [] });
+    expect(seen).toEqual(first);
+    expect((await ctx.request(seen.layers[0]!.url!, { cookie: looker.cookie })).status).toBe(200);
+    // And the file's pictures a fill is drawn from – not the editor's route.
+    const picture = 'Pictures/1000000000000140000000B4BC9E3B02.png';
+    const viewed = await ctx.request(
+      `/api/decks/${deckId}/view/pictures?path=${encodeURIComponent(picture)}`,
+      { cookie: looker.cookie },
+    );
+    expect(viewed.status).toBe(200);
+    expect(viewed.headers.get('content-type')).toBe('image/png');
+    expect(
+      (
+        await ctx.request(
+          `/api/decks/${deckId}/edit/pictures?path=${encodeURIComponent(picture)}`,
+          {
+            cookie: looker.cookie,
+          },
+        )
+      ).status,
+    ).toBe(403);
 
     // The first element on top: the slide's order changes – nothing looks other, nothing is drawn.
     const res = await edit(ctx, deckId, {
@@ -1639,6 +1740,11 @@ describe('the layers view', () => {
     });
     expect(boxed.status).toBe(200);
     calls.length = 0;
+    // Until someone editing looks again, readers miss that element alone.
+    const stale = await looked();
+    expect(calls).toEqual([]);
+    expect(stale.missing).toEqual({ background: false, master: false, elements: [moved.id] });
+    expect(stale.seq).toBe(3);
     const third = await layers();
     const top = 3 + 2 * (ids.length - 1);
     expect(calls).toEqual([{ pages: [top + 1, top + 2] }]);
@@ -1657,6 +1763,10 @@ describe('the layers view', () => {
     for (const layer of parts.layers) {
       expect(layer.url === null).toBe(painted.has(layer.elementId));
     }
+    // Composed for readers alike: what the browser draws is never missing.
+    const { missing: composedMissing, ...composedSeen } = await looked(true);
+    expect(composedMissing.elements).toEqual([]);
+    expect(composedSeen).toEqual(parts);
 
     const missing = await ctx.request(`/api/decks/${deckId}/edit/slides/nope/layers`, {
       method: 'POST',

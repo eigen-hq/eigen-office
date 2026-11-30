@@ -38,7 +38,7 @@ import { setProposalReaction, withProposalReactions } from '../services/proposal
 import { cutOutElement } from '../services/cut-outs';
 import { generateEditImage } from '../services/image-generation';
 import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/stock-photos';
-import { slideLayers } from '../services/edit-backgrounds';
+import { slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
 import { getDeckLayouts } from '../services/workspace-masters';
 import {
   MAX_EDIT_IMAGE_BYTES,
@@ -50,11 +50,13 @@ import {
   filePicture,
   getDeckNotes,
   getEditState,
+  getViewState,
   revertEdit,
   keepExport,
   sendExport,
   uploadEditImage,
   uploadedPicture,
+  viewFilePicture,
 } from '../services/edits';
 
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
@@ -84,6 +86,17 @@ export function editsRoutes(deps: AppDeps) {
     assertWithinLimit(
       c,
       backgroundWindow.hit(c.var.viewer.author.id),
+      'Zu viele Anfragen auf einmal. Bitte warte einen Moment.',
+    );
+    await next();
+  });
+  // Readers' layers and pictures (`/view/…`): never drawn for them, but each ask still reads the
+  // file and fingerprints a slide's elements – a line of their own, as wide as the editor's.
+  const viewWindow = fixedWindow({ limit: 600, windowMs: 60_000, clock: deps.clock });
+  const views = createMiddleware<ViewerEnv>(async (c, next) => {
+    assertWithinLimit(
+      c,
+      viewWindow.hit(c.var.viewer.author.id),
       'Zu viele Anfragen auf einmal. Bitte warte einen Moment.',
     );
     await next();
@@ -155,6 +168,40 @@ export function editsRoutes(deps: AppDeps) {
       .get('/decks/:deckId/edit', viewer, async (c) =>
         c.json(await getEditState(deps, c.var.viewer, c.req.param('deckId'))),
       )
+      // The model for everyone who may view the deck (Prüfen, the slide show draw it): no edit
+      // flags, AI, photos or mail; 409 while there is none to draw (the slide pictures stay).
+      .get('/decks/:deckId/view', viewer, async (c) =>
+        c.json(await getViewState(deps, c.var.viewer, c.req.param('deckId'))),
+      )
+      // A slide's layers for them: only those drawn already – reading never makes LibreOffice
+      // draw (`storedSlideLayers`); `missing` says what the slide's picture stands in for.
+      .get('/decks/:deckId/view/slides/:slideId/layers', viewer, views, async (c) =>
+        c.json(
+          await storedSlideLayers(
+            deps,
+            c.var.viewer,
+            c.req.param('deckId'),
+            c.req.param('slideId'),
+            c.req.query('compose') === '1',
+          ),
+        ),
+      )
+      // The file's pictures a fill is drawn from (as `/edit/pictures`); no LibreOffice either.
+      .get('/decks/:deckId/view/pictures', viewer, views, async (c) => {
+        const path = c.req.query('path') ?? '';
+        if (!path.startsWith('Pictures/') || path.length > 300) throw badRequest('Kein Bild.');
+        const { bytes, mediaType } = await viewFilePicture(
+          deps,
+          c.var.viewer,
+          c.req.param('deckId'),
+          path,
+        );
+        return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
+          'Content-Type': mediaType,
+          'Cache-Control': 'private, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
+        });
+      })
       // The speaker notes alone: for everyone who may view the deck (the presenter view).
       .get('/decks/:deckId/notes', viewer, async (c) =>
         c.json(await getDeckNotes(deps, c.var.viewer, c.req.param('deckId'))),

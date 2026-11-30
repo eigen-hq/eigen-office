@@ -13,7 +13,9 @@ export {
   filePicture,
   getDeckNotes,
   getEditState,
+  getViewState,
   uploadedPicture,
+  viewFilePicture,
 } from './state';
 export { withProposalLock } from './lock';
 export { NotThatStep, applyEdit, editFile, moveAiStep, revertEdit } from './steps';
@@ -22,6 +24,7 @@ export {
   openFile,
   readFile,
   slideIdsOf,
+  viewTarget,
   withFileProblems,
   type EditTarget,
 } from './target';

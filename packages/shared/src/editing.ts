@@ -1330,6 +1330,21 @@ export const deckNotesSchema = z.object({
 export type DeckNotes = z.infer<typeof deckNotesSchema>;
 
 /**
+ * `GET /decks/:id/view` – the deck's model for everyone who may open it (Prüfen and the slide
+ * show draw it like Bearbeiten): its step, fonts, size and slides with their elements – hidden
+ * slides, variants and notes included, as `GET /decks/:id/slides` and `/notes` show them. Nothing
+ * that presumes editing (whether it can be edited, AI, photos, cut-outs, mail). A deck without a
+ * model (still being processed, PDF, PPTX) answers 409: its slide pictures stay.
+ */
+export const deckViewStateSchema = deckEditStateSchema.pick({
+  seq: true,
+  fonts: true,
+  pageSize: true,
+  slides: true,
+});
+export type DeckViewState = z.infer<typeof deckViewStateSchema>;
+
+/**
  * `POST /decks/:id/notes/write` – the AI writes speaker notes for the slides that have none (or
  * for `pageIds`), from what is on them and around them. It changes nothing: the editor puts them
  * in as one step of its own (`setSlideNotes`), so ⌘Z takes them back.
@@ -1463,6 +1478,25 @@ export const slideLayersSchema = z.object({
   ),
 });
 export type SlideLayers = z.infer<typeof slideLayersSchema>;
+
+/**
+ * `GET /decks/:id/view/slides/:slideId/layers` – a slide's layers for everyone who may open the
+ * deck, but only those already drawn (by someone editing it): reading never makes LibreOffice
+ * draw. `missing` names what is not drawn yet; it has no URL here (`background` `null`,
+ * `masterShapes`/a layer `url` and `box` `null`, no `masterGround`) – the slide's picture stands
+ * in for it until it is.
+ */
+export const viewSlideLayersSchema = slideLayersSchema.extend({
+  background: z.string().nullable(),
+  missing: z.object({
+    background: z.boolean(),
+    /** The master's background or shapes (composed only). */
+    master: z.boolean(),
+    /** Elements LibreOffice draws whose picture is not there yet. */
+    elements: z.array(z.string()),
+  }),
+});
+export type ViewSlideLayers = z.infer<typeof viewSlideLayersSchema>;
 
 /** `POST /decks/:id/edit/images` – a picture ready for `replaceImage`. */
 export const uploadedEditImageSchema = z.object({

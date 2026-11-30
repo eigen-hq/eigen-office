@@ -66,6 +66,24 @@ export async function editTarget(
   return { deck, revision };
 }
 
+/**
+ * The deck to draw from its model, for everyone who may open it (Prüfen, the slide show) – the
+ * same blockers as {@link editTarget}: while it has no model to draw (still being processed, not
+ * an ODP, no LibreOffice for the parts the browser cannot draw) a 409, and its slide pictures stay.
+ */
+export async function viewTarget(
+  deps: AppDeps,
+  viewer: Viewer,
+  deckId: string,
+): Promise<EditTarget> {
+  const deck = await requireDeckAccess(deps, viewer, deckId, 'view');
+  const revision = await currentRevision(deps.db, deck);
+  if (!revision || blocker(deps, deck, revision)) {
+    throw new ApiError(409, 'bad_request', 'Diese Präsentation zeigt ihre Folienbilder.');
+  }
+  return { deck, revision };
+}
+
 export async function readFile(
   deps: Pick<AppDeps, 'storage'>,
   key: string | null,

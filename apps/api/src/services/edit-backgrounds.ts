@@ -1,5 +1,5 @@
 import { placedBox, type LayerPlacement } from '@slider/odp';
-import type { Rect, SlideLayers, Viewer } from '@slider/shared';
+import type { Rect, SlideLayers, Viewer, ViewSlideLayers } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { createHash } from 'node:crypto';
@@ -7,7 +7,7 @@ import { fontSubstituteFor } from '../import/libreoffice';
 import { PoolBusy, type PoolPriority } from '../import/office-pool';
 import { drawLayers, PAGE_IMAGE_WIDTH } from '../import/pdf-pages';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
-import { editTarget, openFile, readFile, slideIdsOf } from './edits';
+import { editTarget, openFile, readFile, slideIdsOf, viewTarget, type EditTarget } from './edits';
 import { drawingFonts, type DrawingFonts } from './workspace-fonts';
 
 /** A layer drawn where it lies (`toLayerBytes` placements). */
@@ -127,7 +127,63 @@ export async function slideLayers(
   /** For the per-element editor (`toLayerBytes` `compose`): browser-drawn elements not drawn. */
   compose = false,
 ): Promise<SlideLayers> {
-  const { deck, revision } = await editTarget(deps, viewer, deckId);
+  const target = await editTarget(deps, viewer, deckId);
+  return (await layersOf(deps, target, slideId, { priority, compose, draw: true })).layers;
+}
+
+/**
+ * {@link slideLayers} for everyone who may open the deck (Prüfen, the slide show) – but only what
+ * is drawn already: reading never sets LibreOffice to work. Who may only look can be many (a
+ * deck shown to a room, a script with a viewer's account); drawing for them would queue two pages
+ * per element per slide in the pool the editors wait on. The parts are drawn when someone edits
+ * the slide (and the editor draws ahead), stored by revision and fingerprint – readers get those.
+ * Not drawn yet (a deck never opened in Bearbeiten): `missing` says what, and the slide's picture
+ * stands in for it. Still a fingerprint per element (`toLayerBytes`, no LibreOffice): throttled
+ * in the route.
+ */
+export async function storedSlideLayers(
+  deps: AppDeps,
+  viewer: Viewer,
+  deckId: string,
+  slideId: string,
+  compose = false,
+): Promise<ViewSlideLayers> {
+  const target = await viewTarget(deps, viewer, deckId);
+  const { layers, missing } = await layersOf(deps, target, slideId, {
+    priority: 'background',
+    compose,
+    draw: false,
+  });
+  const notThere = new Set(missing.elements);
+  // No URL for what is not drawn: a `null` there would otherwise read as "draws nothing".
+  return {
+    seq: layers.seq,
+    background: missing.background ? null : layers.background,
+    ...(layers.masterShapes && {
+      masterShapes: missing.master ? { url: null, box: null } : layers.masterShapes,
+    }),
+    ...(layers.masterGround && !missing.master && { masterGround: layers.masterGround }),
+    layers: layers.layers.map((layer) =>
+      notThere.has(layer.elementId) ? { ...layer, url: null, box: null } : layer,
+    ),
+    missing,
+  };
+}
+
+/** What of a slide's layers is not drawn (stored) yet. */
+interface MissingLayers {
+  background: boolean;
+  master: boolean;
+  elements: string[];
+}
+
+/** A slide's layers: drawn first where missing (`draw`), else as far as they are stored. */
+async function layersOf(
+  deps: AppDeps,
+  { deck, revision }: EditTarget,
+  slideId: string,
+  { priority, compose, draw }: { priority: PoolPriority; compose: boolean; draw: boolean },
+): Promise<{ layers: SlideLayers; missing: MissingLayers }> {
   const fonts = await drawingFonts(deps, deck.workspaceId);
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
   if (!toPdf?.pages) throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
@@ -182,7 +238,8 @@ export async function slideLayers(
         .map((at) => [drawing.layers[at] as string, at]),
     ).values(),
   ];
-  if (drawBackground || drawMaster || missing.length > 0) {
+  const missingPrints = new Set(missing.map((at) => drawing.layers[at]));
+  if (draw && (drawBackground || drawMaster || missing.length > 0)) {
     const pending = `${revision.id}:layers:${drawBackground ? drawing.background : ''}:${
       drawMaster ? drawing.masterShapes : ''
     }:${missing.map((at) => drawing.layers[at]).join(',')}`;
@@ -257,11 +314,24 @@ export async function slideLayers(
     masterShapes = { url: box ? fileUrl(key(drawing.masterShapes, 'image')) : null, box };
   }
   return {
-    seq: revision.editSeq,
-    background: fileUrl(background),
-    ...(masterShapes && { masterShapes }),
-    ...(ground && { masterGround: fileUrl(ground) }),
-    layers,
+    layers: {
+      seq: revision.editSeq,
+      background: fileUrl(background),
+      ...(masterShapes && { masterShapes }),
+      ...(ground && { masterGround: fileUrl(ground) }),
+      layers,
+    },
+    // Drawn just now, nothing is; else what was missing before is still.
+    missing: draw
+      ? { background: false, master: false, elements: [] }
+      : {
+          background: drawBackground,
+          master: drawMaster,
+          elements: drawing.elementIds.filter((_, at) => {
+            const fingerprint = drawing.layers[at];
+            return fingerprint != null && missingPrints.has(fingerprint);
+          }),
+        },
   };
 }
 

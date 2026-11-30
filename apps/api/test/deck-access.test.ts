@@ -119,6 +119,9 @@ async function reach(cookie: string, ids: { commentId: string; mediaId: string; 
   return {
     detail: await get(`/api/decks/${deckId}`),
     slides: await get(`/api/decks/${deckId}/slides`),
+    // The model readers draw from: access first, then whether there is one (none here: a PPTX).
+    view: await get(`/api/decks/${deckId}/view`),
+    viewLayers: await get(`/api/decks/${deckId}/view/slides/${deck.slideIds[0]}/layers`),
     people: await get(`/api/decks/${deckId}/people`),
     comments: await get(`/api/decks/${deckId}/comments`),
     status: await get(`/api/decks/${deckId}/status`),
@@ -167,6 +170,8 @@ async function reach(cookie: string, ids: { commentId: string; mediaId: string; 
 const OPEN = {
   detail: 200,
   slides: 200,
+  view: 409,
+  viewLayers: 409,
   people: 200,
   comments: 200,
   status: 200,

@@ -1,4 +1,4 @@
-import type { DeckEditState, DeckNotes, Viewer } from '@slider/shared';
+import type { DeckEditState, DeckNotes, DeckViewState, Viewer } from '@slider/shared';
 import { imageSize, OdpDocument } from '@slider/odp';
 import { requireDeckAccess } from '../../auth/access';
 import type { AppDeps } from '../../deps';
@@ -13,7 +13,15 @@ import { drawingFonts, workspaceFontsOf } from '../workspace-fonts';
 import { templateFile } from '../workspace-masters';
 import { fileSlides } from './file-slides';
 import { loadEditImage } from './images';
-import { blocker, currentRevision, editTarget, readFile, slideIdsOf } from './target';
+import {
+  blocker,
+  currentRevision,
+  editTarget,
+  readFile,
+  slideIdsOf,
+  viewTarget,
+  type EditTarget,
+} from './target';
 
 /** What the editor needs of a deck: whether it can be edited, its step, and its slides' elements. */
 export async function getEditState(
@@ -64,30 +72,63 @@ export async function getEditState(
     mail: deps.mailer.configured,
     fonts,
     pageSize: file.pageSize,
-    slides: file.slides.flatMap((slide) => {
-      const slideId = slideIds[slide.index];
-      return slideId
-        ? [
-            {
-              slideId,
-              pageId: slide.pageId as string,
-              index: slide.index,
-              name: slide.name,
-              hidden: slide.hidden,
-              background: slide.background,
-              ownBackground: slide.ownBackground,
-              backgroundFills: slide.backgroundFills,
-              transition: slide.transition,
-              notes: slide.notes,
-              ...(slide.notesRich && { notesRich: slide.notesRich }),
-              variantOf: slide.variantOf,
-              grid: slide.grid,
-              layoutGrid: slide.layoutGrid,
-              elements: slide.elements,
-            },
-          ]
-        : [];
-    }),
+    slides: editSlides(file, slideIds),
+  };
+}
+
+/** The file's slides as the editor and Prüfen draw them, tied to the viewer's by `slideId`. */
+function editSlides(
+  file: Awaited<ReturnType<typeof fileSlides>>,
+  slideIds: readonly string[],
+): DeckEditState['slides'] {
+  return file.slides.flatMap((slide) => {
+    const slideId = slideIds[slide.index];
+    return slideId
+      ? [
+          {
+            slideId,
+            pageId: slide.pageId as string,
+            index: slide.index,
+            name: slide.name,
+            hidden: slide.hidden,
+            background: slide.background,
+            ownBackground: slide.ownBackground,
+            backgroundFills: slide.backgroundFills,
+            transition: slide.transition,
+            notes: slide.notes,
+            ...(slide.notesRich && { notesRich: slide.notesRich }),
+            variantOf: slide.variantOf,
+            grid: slide.grid,
+            layoutGrid: slide.layoutGrid,
+            elements: slide.elements,
+          },
+        ]
+      : [];
+  });
+}
+
+/**
+ * The deck's model for everyone who may open it (`GET /decks/:id/view`): what the editor draws a
+ * slide from, without what editing presumes (`editable`, AI, photos, cut-outs, mail). Hidden
+ * slides, variants and notes come along – `GET /decks/:id/slides` and `/notes` give them to the
+ * same people. No model to draw: a 409 ({@link viewTarget}).
+ */
+export async function getViewState(
+  deps: AppDeps,
+  viewer: Viewer,
+  deckId: string,
+): Promise<DeckViewState> {
+  const { deck, revision } = await viewTarget(deps, viewer, deckId);
+  const [file, slideIds, fonts] = await Promise.all([
+    fileSlides(deps, revision.pptxKey),
+    slideIdsOf(deps.db, revision.id),
+    workspaceFontsOf(deps, deck.workspaceId),
+  ]);
+  return {
+    seq: revision.editSeq,
+    fonts,
+    pageSize: file.pageSize,
+    slides: editSlides(file, slideIds),
   };
 }
 
@@ -177,7 +218,28 @@ export async function filePicture(
   deckId: string,
   path: string,
 ): Promise<{ bytes: Uint8Array; mediaType: string }> {
-  const { revision } = await editTarget(deps, viewer, deckId);
+  return pictureIn(deps, await editTarget(deps, viewer, deckId), path);
+}
+
+/**
+ * The same for everyone who may open the deck (Prüfen draws picture fills from it too). Only the
+ * file's own pictures: a committed model names no other (`fills.ts` reads `Pictures/…` alone);
+ * what is uploaded for the editor and not in the file yet (`uploadedPicture`) stays the editor's.
+ */
+export async function viewFilePicture(
+  deps: AppDeps,
+  viewer: Viewer,
+  deckId: string,
+  path: string,
+): Promise<{ bytes: Uint8Array; mediaType: string }> {
+  return pictureIn(deps, await viewTarget(deps, viewer, deckId), path);
+}
+
+async function pictureIn(
+  deps: AppDeps,
+  { revision }: EditTarget,
+  path: string,
+): Promise<{ bytes: Uint8Array; mediaType: string }> {
   // Only the zip: a picture is asked for per layer, the whole file need not be read for it.
   const bytes = await OdpDocument.pictureOf(await readFile(deps, revision.pptxKey), path);
   const size = bytes && imageSize(bytes);
