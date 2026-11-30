@@ -36,6 +36,11 @@ export const queryKeys = {
   /** The layouts of a deck's own design, with their pictures (managers only). */
   deckLayouts: (deckId: string) => ['decks', deckId, 'layouts'] as const,
   deckNotes: (deckId: string) => ['decks', deckId, 'notes'] as const,
+  /** The model for everyone who may open the deck (Prüfen, the slide show draw it). */
+  deckView: (deckId: string) => ['decks', deckId, 'view'] as const,
+  /** A slide's layers as far as drawn, for readers – by step, like `slideLayers`. */
+  viewLayers: (deckId: string, slideId: string, seq: number | undefined, compose: boolean) =>
+    ['viewLayers', deckId, slideId, seq, compose] as const,
   /**
    * A slide taken apart at an edit step – never changes, so outside the deck's keys: what
    * refreshes the deck (`useLive`) does not ask for it again.

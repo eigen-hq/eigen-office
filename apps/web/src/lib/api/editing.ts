@@ -17,6 +17,8 @@ import type {
   DeckEditState,
   DeckLayouts,
   DeckNotes,
+  DeckViewState,
+  ViewSlideLayers,
   WriteNotesInput,
   WrittenNotes,
   GenerateEditImageInput,
@@ -30,6 +32,7 @@ import type {
   UpdateAiProposalInput,
   UploadedEditImage,
 } from '@slider/shared';
+import { API_PREFIX } from '@slider/shared';
 import { useEffect } from 'react';
 import { api, apiDownload, isStoredAnswer, unreachableError } from '../api-client';
 import { queryKeys } from './keys';
@@ -65,6 +68,55 @@ export const useDeckNotes = (deckId: string, enabled = true) =>
     queryFn: () => api.get<DeckNotes>(`/decks/${deckId}/notes`),
     enabled,
   });
+
+/**
+ * The deck's model for whoever may open it (`DeckViewState`) – what Prüfen and the slide show draw
+ * from. 409 while it has none (still processed, PDF, PPTX): the slide pictures stay, not asked
+ * again.
+ */
+export const useDeckView = (deckId: string, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.deckView(deckId),
+    queryFn: () => api.get<DeckViewState>(`/decks/${deckId}/view`),
+    enabled,
+    retry: false,
+  });
+
+/** How long readers' layers with parts not drawn yet stand before they are asked for again. */
+const MISSING_LAYERS_STALE_MS = 30_000;
+
+/**
+ * A slide's layers for whoever may open the deck (`ViewSlideLayers`): only what someone editing
+ * had drawn already – `missing` says what the slide's picture stands in for. Complete, they never
+ * change at that step; with parts missing, asked again after a while.
+ */
+export const useViewLayers = (
+  deckId: string,
+  slideId: string,
+  seq: number | undefined,
+  { enabled = true, compose = true }: { enabled?: boolean; compose?: boolean } = {},
+) =>
+  useQuery({
+    queryKey: queryKeys.viewLayers(deckId, slideId, seq, compose),
+    queryFn: () =>
+      api.get<ViewSlideLayers>(
+        `/decks/${deckId}/view/slides/${encodeURIComponent(slideId)}/layers${
+          compose ? '?compose=1' : ''
+        }`,
+      ),
+    enabled: enabled && !isStandInSlide(slideId) && seq !== undefined,
+    staleTime: (query) => {
+      const missing = query.state.data?.missing;
+      return missing && !missing.background && !missing.master && missing.elements.length === 0
+        ? Infinity
+        : MISSING_LAYERS_STALE_MS;
+    },
+    retry: false,
+  });
+
+/** Where a reader's fill picture of the file is drawn from (as `pictureUrl` for the editor). */
+export const viewPictureUrl = (deckId: string, path: string) =>
+  `${API_PREFIX}/decks/${deckId}/view/pictures?path=${encodeURIComponent(path)}`;
 
 /**
  * The layouts of the deck's own design, for „Folie einfügen“. Asked again each time it opens: a
