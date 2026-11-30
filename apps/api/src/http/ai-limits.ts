@@ -14,8 +14,9 @@ function createWindows(deps: AppDeps) {
     aiRequests: perMinute(20),
     // A deck is built a few times a day at most; a script asking again and again is stopped.
     deckCreations: perMinute(6),
-    // „Fragen“ on the material page: each answer reads up to a dozen turns of material.
-    materialQuestions: perMinute(10),
+    // A message to a chat with tools (Cloud, the start, an agent, a to-do): each answer runs up
+    // to a dozen turns.
+    chatAnswers: perMinute(10),
     // Every search reads and decrypts the text of all decks: typing pauses ask, a loop does not.
     searches: perMinute(SEARCHES_PER_MINUTE),
     // Cloud's search reads every name of the workspace: a budget of its own beside the decks'.

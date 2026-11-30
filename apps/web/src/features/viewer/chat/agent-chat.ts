@@ -1,6 +1,6 @@
 import {
-  MAX_MATERIAL_CHAT_MESSAGES,
-  MAX_MATERIAL_CHAT_TEXT,
+  MAX_CHAT_MESSAGES,
+  MAX_CHAT_TEXT,
   type Attachment,
   type CloudChatEvent,
 } from '@slider/shared';
@@ -40,10 +40,10 @@ function historyOf(entries: readonly ChatEntry[]) {
     .filter((entry) => entry.text.trim() || entry.attachments?.length)
     .map((entry) => ({
       role: entry.role,
-      text: entry.text.slice(0, MAX_MATERIAL_CHAT_TEXT),
+      text: entry.text.slice(0, MAX_CHAT_TEXT),
       ...(entry.attachments?.length ? { attachments: entry.attachments } : {}),
     }));
-  return said.slice(-MAX_MATERIAL_CHAT_MESSAGES);
+  return said.slice(-MAX_CHAT_MESSAGES);
 }
 
 /** The events every such chat tells; the others are the place's own. */

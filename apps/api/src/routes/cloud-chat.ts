@@ -15,7 +15,7 @@ import { answerCloudChat, startCloudChat } from '../services/cloud-chat';
  */
 export function cloudChatRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
   return new Hono<ViewerEnv>().post('/workspaces/:id/cloud/chat', viewer, async (c) => {
     requireOwner(c.var.viewer);
     const userId = c.var.viewer.author.id;

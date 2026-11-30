@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { ZodError } from 'zod';
-import type { Attachment, CloudChatEvent, MaterialChatAnswerState } from '@slider/shared';
+import type { Attachment, CloudChatEvent, ChatAnswerState } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { failureMessage, keyProblem, refusesKey, runTurn, type AiConnection } from './ai-providers';
@@ -94,7 +94,7 @@ export async function answerToolChat(
   const stop = () => controller.abort();
   if (signal.aborted) stop();
   else signal.addEventListener('abort', stop, { once: true });
-  let state: MaterialChatAnswerState = 'done';
+  let state: ChatAnswerState = 'done';
   let wrote = false;
   let streamed = false;
   try {

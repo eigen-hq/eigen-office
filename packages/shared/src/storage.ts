@@ -39,3 +39,22 @@ export const pruneDeckStorageResultSchema = z.object({
   storage: deckStorageSchema,
 });
 export type PruneDeckStorageResult = z.infer<typeof pruneDeckStorageResultSchema>;
+
+/** The file's extension in lower case, `''` without one. */
+export const extensionOf = (name: string): string => {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+};
+
+/** „2,4 MB“: a file's size for its card. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toLocaleString('de-DE', { maximumFractionDigits: value < 10 ? 1 : 0 })} ${units[unit]}`;
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_MATERIAL_CHAT_MESSAGE, type MaterialChatAnswerState } from './material-chat';
+import { MAX_CHAT_MESSAGE, type ChatAnswerState } from './cloud-chat';
 import type { Author } from './model';
 import { attachmentIdsSchema } from './attachments';
 import type { SenderMessage } from './sender';
@@ -23,7 +23,7 @@ export const MAX_CLOUD_AGENT_FILES = 400;
 
 export const cloudAgentInputSchema = z.object({
   /** May stay empty where files are put on it. */
-  text: z.string().trim().max(MAX_MATERIAL_CHAT_MESSAGE, 'Die Nachricht ist zu lang.'),
+  text: z.string().trim().max(MAX_CHAT_MESSAGE, 'Die Nachricht ist zu lang.'),
   /** Files put on it (`@slider/shared` attachments): the agent reads them. */
   attachments: attachmentIdsSchema,
   /** Which of the agent's chats; left out: its first. */
@@ -134,7 +134,7 @@ export type CloudAgentRepeatRule = z.infer<typeof cloudAgentRepeatRuleSchema>;
 export const cloudAgentRepeatInputSchema = z.object({
   repeat: cloudAgentRepeatRuleSchema
     .extend({
-      text: z.string().trim().min(1).max(MAX_MATERIAL_CHAT_MESSAGE, 'Der Auftrag ist zu lang.'),
+      text: z.string().trim().min(1).max(MAX_CHAT_MESSAGE, 'Der Auftrag ist zu lang.'),
     })
     .nullable(),
 });
@@ -270,7 +270,7 @@ export interface CloudAgentFile {
 export interface CloudAgentMessage extends SenderMessage {
   role: 'user' | 'assistant';
   /** The agent's: `answering` while it works; `null` for a person's. */
-  state: MaterialChatAnswerState | 'answering' | null;
+  state: ChatAnswerState | 'answering' | null;
   error: string | null;
   /** What the agent asked to be confirmed while it wrote this answer: a card each under it. */
   asks?: CloudAgentAsk[];

@@ -26,7 +26,7 @@ import { BOARD_OWNER_PATH, ownerIn } from './materials';
  */
 export function materialChatRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
 
   return new Hono<ViewerEnv>()
     .get(`${BOARD_OWNER_PATH}/material-chats`, viewer, async (c) =>

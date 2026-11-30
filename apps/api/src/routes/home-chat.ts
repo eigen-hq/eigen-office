@@ -15,7 +15,7 @@ import { answerHomeChat, startHomeChat } from '../services/home-chat';
  */
 export function homeChatRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
   return new Hono<ViewerEnv>().post('/workspaces/:id/chat', viewer, async (c) => {
     requireOwner(c.var.viewer);
     const userId = c.var.viewer.author.id;

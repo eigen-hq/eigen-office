@@ -4,7 +4,7 @@ import { utils } from 'xlsx';
 import type { MailAttachmentRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { runPdfTask } from '../import/pdf-jobs';
-import { readWorkbook } from './material-extract';
+import { readWorkbook } from '../import/sheets';
 
 /*
  * What a mail's attachments say, for the AI beside the mail (what it is, the bullets, a reply's

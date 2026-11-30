@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { MAX_MATERIAL_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
+import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -128,7 +128,7 @@ export function AgentRepeat({
             <div className="field-well focus-field rounded-control px-3 py-2">
               <AutosizeTextarea
                 id={textId}
-                maxLength={MAX_MATERIAL_CHAT_MESSAGE}
+                maxLength={MAX_CHAT_MESSAGE}
                 maxHeight={140}
                 rows={2}
                 value={text}

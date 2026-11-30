@@ -6,7 +6,7 @@ import {
   CLOUD_AGENT_WATCH_KINDS,
   CLOUD_AGENT_WATCH_QUIET,
   MAX_CLOUD_AGENT_WATCHES,
-  MAX_MATERIAL_CHAT_MESSAGE,
+  MAX_CHAT_MESSAGE,
   type CloudAgentRepeatRule,
   type CloudAgentWatch,
   type CloudAgentWatching,
@@ -49,7 +49,7 @@ const MAX_EVENTS = 2000;
 /** The longest a watch waits for quiet, in seconds. */
 const MAX_QUIET = 24 * 60 * 60;
 
-const text = z.string().trim().min(1).max(MAX_MATERIAL_CHAT_MESSAGE);
+const text = z.string().trim().min(1).max(MAX_CHAT_MESSAGE);
 export const AUTO_INPUTS = {
   repeat_order: z.object({
     every: z.enum(CLOUD_AGENT_REPEATS),

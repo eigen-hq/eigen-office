@@ -4,7 +4,7 @@
  * their messages as the agent's run reads and writes them (`cloud-agents.ts`).
  */
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import type { Attachment, MaterialChatAnswerState } from '@slider/shared';
+import type { Attachment, ChatAnswerState } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { senderChannels, senderMembers, senderMessages, type CloudAgentRow } from '../db/schema';
 import { notFound } from '../http/errors';
@@ -34,7 +34,7 @@ export interface AgentMessageRow {
   text: string;
   attachments: Attachment[];
   /** How the agent's answer ended. */
-  state: MaterialChatAnswerState | null;
+  state: ChatAnswerState | null;
   error: string | null;
   /** „Antworten“: the message of the chat it answers. */
   replyTo: string | null;
@@ -143,7 +143,7 @@ export async function keepAgentMessage(
     byAgent?: boolean;
     text: string;
     attachments?: Attachment[];
-    state?: MaterialChatAnswerState | null;
+    state?: ChatAnswerState | null;
     error?: string | null;
     callId?: string | null;
     /** „Antworten“: a message of this chat. */

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { MAX_MATERIAL_CHAT_MESSAGE, type Attachment } from '@slider/shared';
+import { MAX_CHAT_MESSAGE, type Attachment } from '@slider/shared';
 import type { Attachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
 import type { DraftTarget } from '@/lib/drafts';
@@ -72,7 +72,7 @@ export function AgentComposer({
       label="Nachricht an den Agenten"
       people={[]}
       attach={attach}
-      maxLength={MAX_MATERIAL_CHAT_MESSAGE}
+      maxLength={MAX_CHAT_MESSAGE}
       maxHeight={200}
       variant={top ? 'top' : inline ? 'inline' : 'float'}
       focusOnOpen={autoFocus}

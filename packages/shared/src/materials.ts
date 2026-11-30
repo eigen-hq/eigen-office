@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { extensionOf } from './storage';
 import { accentColorSchema, authorSchema } from './model';
 
 /*
@@ -239,25 +240,7 @@ const EXTENSION_KINDS: Record<string, MaterialKind> = {
   json: 'text',
 };
 
-/** The file's extension in lower case, `''` without one. */
-export const extensionOf = (name: string): string => {
-  const dot = name.lastIndexOf('.');
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-};
 
 /** What a file is by its name – the server checks the bytes again. */
 export const materialKindOf = (name: string): MaterialKind =>
   EXTENSION_KINDS[extensionOf(name)] ?? 'other';
-
-/** „2,4 MB“: a file's size for its card. */
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value.toLocaleString('de-DE', { maximumFractionDigits: value < 10 ? 1 : 0 })} ${units[unit]}`;
-}

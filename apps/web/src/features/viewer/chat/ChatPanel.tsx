@@ -1,6 +1,6 @@
 import {
   aiInSentence,
-  MAX_MATERIAL_CHAT_MESSAGE,
+  MAX_CHAT_MESSAGE,
   markdownToRich,
   type Attachment,
 } from '@slider/shared';
@@ -291,7 +291,7 @@ export function ChatPanel({
               ref={fieldRef}
               aria-label="Nachricht"
               placeholder={`Frag ${aiInSentence(title)} …`}
-              maxLength={MAX_MATERIAL_CHAT_MESSAGE}
+              maxLength={MAX_CHAT_MESSAGE}
               maxHeight={160}
               value={body}
               onPaste={attach.onPaste}

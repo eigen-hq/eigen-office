@@ -1,6 +1,6 @@
 import {
   aiInSentence,
-  MAX_MATERIAL_CHAT_MESSAGE,
+  MAX_CHAT_MESSAGE,
   type CompanionView,
   type Workspace,
 } from '@slider/shared';
@@ -260,7 +260,7 @@ function CompanionWorkspace({
             <input
               aria-label="Nachricht"
               value={body}
-              maxLength={MAX_MATERIAL_CHAT_MESSAGE}
+              maxLength={MAX_CHAT_MESSAGE}
               onChange={(event) => setBody(event.target.value)}
               placeholder={`Frag ${aiInSentence(workspace.aiName)} dazu …`}
               className="glass-elevated h-10 min-w-0 flex-1 rounded-control px-3 text-body text-fg placeholder:text-fg-subtle focus-visible:outline-none"

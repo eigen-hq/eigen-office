@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { attachmentIdsSchema, type Attachment } from './attachments';
+import {
+  MAX_CHAT_MESSAGE as MAX_MATERIAL_CHAT_MESSAGE,
+  MAX_CHAT_MESSAGES as MAX_MATERIAL_CHAT_MESSAGES,
+  MAX_CHAT_TEXT as MAX_MATERIAL_CHAT_TEXT,
+  type ChatAnswerState,
+} from './cloud-chat';
+
+export { MAX_MATERIAL_CHAT_MESSAGES, MAX_MATERIAL_CHAT_TEXT };
 
 /*
  * The AI on the material page (✨ in its controls): a chat in a side panel, as Claude or ChatGPT
@@ -8,12 +16,6 @@ import { attachmentIdsSchema, type Attachment } from './attachments';
  * per deck, kept until they delete them; what it puts on the board is everyone's.
  */
 
-/** Longest message one writes. */
-export const MAX_MATERIAL_CHAT_MESSAGE = 8000;
-/** Longest message the AI is given of the chat so far (a longer answer is cut). */
-export const MAX_MATERIAL_CHAT_TEXT = 60_000;
-/** Messages of the chat so far the AI is given (the latest ones; older fall away). */
-export const MAX_MATERIAL_CHAT_MESSAGES = 40;
 /** A chat's title: the start of its first message. */
 export const MAX_MATERIAL_CHAT_TITLE = 80;
 
@@ -27,8 +29,7 @@ export const materialChatInputSchema = z.object({
 });
 export type MaterialChatInput = z.output<typeof materialChatInputSchema>;
 
-/** How an answer of the AI ended (`stopped`: the person stopped it). */
-export type MaterialChatAnswerState = 'done' | 'failed' | 'stopped';
+export type MaterialChatAnswerState = ChatAnswerState;
 
 /** One message of a chat: the person's (`state` null) or the AI's answer. */
 export interface MaterialChatMessage {

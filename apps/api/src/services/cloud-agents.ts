@@ -15,8 +15,8 @@ import {
   isTagChat,
   MAX_CLOUD_AGENT_FILE_CHARS,
   MAX_CLOUD_AGENT_FILES,
-  MAX_MATERIAL_CHAT_MESSAGES,
-  MAX_MATERIAL_CHAT_TEXT,
+  MAX_CHAT_MESSAGES,
+  MAX_CHAT_TEXT,
   type Attachment,
   type CallModel,
   type Author,
@@ -32,7 +32,7 @@ import {
   type CloudAgentRepeatInput,
   type CloudAgentUndo,
   type CloudAgentSummary,
-  type MaterialChatAnswerState,
+  type ChatAnswerState,
   type Viewer,
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
@@ -3157,7 +3157,7 @@ async function begin(
       const text = answered ? `${quoted(answered.text)}\n\n${each.text}` : each.text;
       const cut = (from ? `[${promptName(from.name)}] ${text}` : text).slice(
         0,
-        MAX_MATERIAL_CHAT_TEXT,
+        MAX_CHAT_TEXT,
       );
       // What it did with its tools beside its answer – after the cut, which must not take it.
       const steps = stepsOf(each);
@@ -3167,7 +3167,7 @@ async function begin(
       // Every message with its writer's name, whoever writes now: what a summary reads.
       const own =
         by && !from && each.role === 'user'
-          ? `[${promptName(by.name)}] ${text}`.slice(0, MAX_MATERIAL_CHAT_TEXT)
+          ? `[${promptName(by.name)}] ${text}`.slice(0, MAX_CHAT_TEXT)
           : cut;
       const named = steps.length > 0 ? `${own}\n${workNote(steps)}`.trim() : own;
       const last = history.at(-1);
@@ -3222,7 +3222,7 @@ async function begin(
   await announceAgent(deps, agent);
   const { meter } = found.connection;
   runInBackground(deps, async () => {
-    let state: MaterialChatAnswerState = 'done';
+    let state: ChatAnswerState = 'done';
     let failure: string | null = null;
     // How full its context was at the last turn: the meter on its page.
     let contextTokens = 0;
@@ -3286,7 +3286,7 @@ async function begin(
             chat,
             turns,
             history,
-            MAX_MATERIAL_CHAT_MESSAGES,
+            MAX_CHAT_MESSAGES,
             run.controller.signal,
           );
       // What it changes while it works is its own doing: its watches do not take it for news.

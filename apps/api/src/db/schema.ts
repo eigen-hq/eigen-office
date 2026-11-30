@@ -40,7 +40,7 @@ import type {
   CloudShareRole,
   ShowRun,
   AppConnectionKind,
-  MaterialChatAnswerState,
+  ChatAnswerState,
   MaterialQuestionKind,
   MaterialQuestionState,
   AccentColor,
@@ -1700,7 +1700,7 @@ export const materialChatMessages = pgTable(
       .notNull()
       .default([]),
     /** How the AI's answer ended; `null` for the person's message. */
-    state: text('state').$type<MaterialChatAnswerState>(),
+    state: text('state').$type<ChatAnswerState>(),
     error: text('error'),
     createdAt: createdAt(),
   },
@@ -2739,7 +2739,7 @@ export const senderMessages = pgTable(
       onDelete: 'set null',
     }),
     /** An agent's answer in a chat with it: how it ended (`null`: anything else). */
-    state: text('state').$type<MaterialChatAnswerState>(),
+    state: text('state').$type<ChatAnswerState>(),
     error: text('error'),
     createdAt: createdAt(),
   },

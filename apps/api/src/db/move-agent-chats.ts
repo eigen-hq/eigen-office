@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import type { Attachment, MaterialChatAnswerState } from '@slider/shared';
+import type { Attachment, ChatAnswerState } from '@slider/shared';
 import { isEncrypted, openText } from '../crypto/content-crypto';
 import type { Logger } from '../logger';
 import { dropAttachmentRows } from '../services/attachments';
@@ -30,7 +30,7 @@ interface OldMessage {
   role: 'user' | 'assistant';
   text: string;
   attachments: unknown;
-  state: MaterialChatAnswerState | null;
+  state: ChatAnswerState | null;
   error: string | null;
   created_at: Date | string;
 }

@@ -33,7 +33,7 @@ export const MATERIAL_ANSWER_EVENT = 'answer';
  */
 export function materialQuestionsRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
 
   return new Hono<ViewerEnv>()
     .get(`${BOARD_OWNER_PATH}/material-questions`, viewer, async (c) =>

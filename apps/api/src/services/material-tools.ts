@@ -8,7 +8,8 @@ import { deckBoardItems, deckMaterials, materialChunks, type DeckMaterialRow } f
 import type { AppDeps } from '../deps';
 import { runPdfTask } from '../import/pdf-jobs';
 import { ownedBy, type BoardOwner } from './board-owner';
-import { materialAsPdf, readWorkbook, sheetRows } from './material-extract';
+import { readWorkbook } from '../import/sheets';
+import { materialAsPdf, sheetRows } from './material-extract';
 
 /*
  * What the AI reads of a deck's material page – through tools, never all at once: the first

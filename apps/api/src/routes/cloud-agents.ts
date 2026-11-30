@@ -50,7 +50,7 @@ const asideSchema = z.object({ aside: z.boolean() });
  */
 export function cloudAgentRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
   const TOO_MANY = 'Zu viele Aufträge auf einmal. Bitte warte einen Moment.';
   return (
     new Hono<ViewerEnv>()

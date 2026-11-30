@@ -40,7 +40,7 @@ import {
 export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   // „Losschicken“ starts an agent's run: counted as the agents' orders are.
-  const asks = aiLimits(deps).materialQuestions;
+  const asks = aiLimits(deps).chatAnswers;
   const TOO_MANY = 'Zu viele Aufträge auf einmal. Bitte warte einen Moment.';
   const me = (c: { var: ViewerEnv['Variables'] }) => {
     requireOwner(c.var.viewer);
