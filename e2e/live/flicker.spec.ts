@@ -1,4 +1,5 @@
-import type { CDPSession, Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { Browser, CDPSession, Page } from '@playwright/test';
 import { expect, test } from '../support';
 
 /*
@@ -1319,12 +1320,166 @@ test('two editors see each other at once', async ({ page, browser }) => {
     locale: 'de-DE',
   });
   const b = await other.newPage();
-  await together(page, b, decoder);
+  const deckId = await together(page, b, decoder);
+  // B leaves (its `leave` on pagehide): its pick no longer drawn on A's slide.
+  await b.goto('about:blank');
   await other.close();
+  await aViewerSeesTheSame(page, browser, decoder, deckId);
   await decoder.close();
 });
 
-async function together(a: Page, b: Page, decoder: Page) {
+/*
+ * A viewer (view rights only, Phase 1 of docs/plan-eigenes-format.md) sees the slide as the editor
+ * does: composed from the read route, pixel for pixel; an editor's step reaches it once the server
+ * has drawn it ahead – never a blank frame meanwhile.
+ */
+async function aViewerSeesTheSame(a: Page, browser: Browser, decoder: Page, deckId: string) {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+    locale: 'de-DE',
+    colorScheme: 'dark',
+  });
+  const v = await context.newPage();
+  // Signed in by the mail's link (the API logs it: no SMTP here), then in A's workspace as viewer.
+  const log = new URL('../.live-data/api.log', import.meta.url);
+  const email = `leser${Date.now()}@example.org`;
+  const before = readFileSync(log, 'utf8').length;
+  expect((await v.request.post('/api/auth/email/start', { data: { email } })).status()).toBe(204);
+  let token: string | undefined;
+  await expect
+    .poll(
+      () =>
+        (token = /\/anmelden\/([A-Za-z0-9_-]+)/.exec(readFileSync(log, 'utf8').slice(before))?.[1]),
+    )
+    .toBeTruthy();
+  expect((await v.request.post('/api/auth/email/confirm', { data: { token } })).ok()).toBe(true);
+  const { workspaceId } = (await (await a.request.get(`/api/decks/${deckId}`)).json()) as {
+    workspaceId: string;
+  };
+  const invite = await a.request.post(`/api/workspaces/${workspaceId}/invites`, {
+    data: { role: 'viewer' },
+  });
+  const { url } = (await invite.json()) as { url: string };
+  expect((await v.request.post(`/api/join/${url.split('/join/')[1]}`)).ok()).toBe(true);
+  // A new deck is its maker's alone: opened to the workspace.
+  const opened = await a.request.put(`/api/decks/${deckId}/access`, {
+    data: { restricted: false, userIds: [] },
+  });
+  expect(opened.ok()).toBe(true);
+
+  await v.addInitScript(() =>
+    localStorage.setItem('slider.workPreferences.v1', JSON.stringify({ autoZoom: false })),
+  );
+  await v.goto(`/d/${deckId}`);
+  await expect(v.getByRole('radio', { name: 'Bearbeiten' })).toHaveCount(0);
+  // A, still on the deck: nothing picked, in Besprechen (Prüfen).
+  await a.keyboard.press('Escape');
+  await a.getByRole('radio', { name: 'Besprechen' }).click();
+  // The slide composed for both – the same pixels (the editor in Prüfen, then in Bearbeiten).
+  const same = async () => {
+    const [mine, theirs] = [await composedShot(a), await composedShot(v)];
+    return differing(decoder, mine, theirs);
+  };
+  expect(await same(), 'viewer = editor (Prüfen), share of pixels').toBeLessThanOrEqual(0.0005);
+  await a.getByRole('radio', { name: 'Bearbeiten' }).click();
+  await a.keyboard.press('Escape');
+  expect(await same(), 'viewer = editor (Bearbeiten), share of pixels').toBeLessThanOrEqual(0.0005);
+
+  // A recolours the green box: on the viewer's slide once drawn ahead, never blank meanwhile.
+  const state = await editState(a, deckId);
+  const green = state.slides[0]!.elements.find((item) => item.id === 'slgreenbox01')!.bbox;
+  const inside = { x: green.x + 0.03, y: green.y + 0.03 };
+  const frames = await record(
+    v,
+    decoder,
+    [inside],
+    async () => {
+      await apply(a, deckId, [{ type: 'setShapeStyle', elementId: 'slgreenbox01', fill: BLUE }]);
+      await expect
+        .poll(async () => near(await pixelAt(v, decoder, inside), hex(BLUE)), { timeout: 30_000 })
+        .toBe(true);
+    },
+    0,
+    true,
+  );
+  staysOnceShown(frames, 0, hex(BLUE), 'viewer: recoloured box');
+  expect(frames.some((frame) => near(frame.colors[0]!, WHITE, 8))).toBe(false);
+  expect(await same(), 'viewer = editor after the step, share of pixels').toBeLessThanOrEqual(
+    0.0005,
+  );
+  await context.close();
+}
+
+/** The slide's composed layer alone (what lies over it made see-through), as PNG. */
+async function composedShot(page: Page): Promise<Buffer> {
+  const layer = page.locator('[data-compose-layer][data-compose-shown]').first();
+  await expect(layer).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-hidden-for-shot]')) {
+      el.style.removeProperty('opacity');
+      el.removeAttribute('data-hidden-for-shot');
+    }
+    const layer = document.querySelector('[data-compose-layer][data-compose-shown]')!;
+    for (
+      let node: Element | null = layer;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      for (const sibling of node.parentElement?.children ?? []) {
+        if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+        sibling.style.setProperty('opacity', '0', 'important');
+        sibling.setAttribute('data-hidden-for-shot', '');
+      }
+      if (node.matches('[role="group"]')) break;
+    }
+    // The others' cursors over the page (each sees them with or without the name).
+    const cursors = document.querySelector<HTMLElement>('[data-live-cursors]');
+    cursors?.style.setProperty('opacity', '0', 'important');
+    cursors?.setAttribute('data-hidden-for-shot', '');
+  });
+  await page.waitForTimeout(400);
+  const shot = await layer.screenshot();
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-hidden-for-shot]')) {
+      el.style.removeProperty('opacity');
+      el.removeAttribute('data-hidden-for-shot');
+    }
+  });
+  return shot;
+}
+
+/** The share of pixels of two PNGs of one size that differ (summed RGB over 24); 1 for sizes. */
+async function differing(decoder: Page, a: Buffer, b: Buffer): Promise<number> {
+  return decoder.evaluate(
+    async ({ a, b }) => {
+      const load = async (data: string) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height);
+      };
+      const [x, y] = [await load(a), await load(b)];
+      if (x.width !== y.width || x.height !== y.height) return 1;
+      let off = 0;
+      for (let i = 0; i < x.data.length; i += 4) {
+        const d =
+          Math.abs(x.data[i]! - y.data[i]!) +
+          Math.abs(x.data[i + 1]! - y.data[i + 1]!) +
+          Math.abs(x.data[i + 2]! - y.data[i + 2]!);
+        if (d > 24) off += 1;
+      }
+      return off / (x.width * x.height);
+    },
+    { a: a.toString('base64'), b: b.toString('base64') },
+  );
+}
+
+async function together(a: Page, b: Page, decoder: Page): Promise<string> {
   const created = await a.request.post('/api/decks/blank', { data: {} });
   expect(created.status()).toBe(201);
   const deck = (await created.json()) as Deck;
@@ -1732,4 +1887,5 @@ async function together(a: Page, b: Page, decoder: Page) {
     await expect.poll(thumbs, { timeout: REMOTE_MS }).toEqual([first]);
     await settled(b);
   }
+  return deck.id;
 }

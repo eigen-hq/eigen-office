@@ -60,8 +60,10 @@ export default defineConfig({
     {
       command: [
         `rm -rf "${dataDir}"`,
+        `mkdir -p "${dataDir}"`,
         ...(BUNDLE ? ['bun run --cwd apps/web vite build --logLevel warn'] : []),
-        'bun apps/api/src/server.ts',
+        // Its log in the data folder: a second person signs in by the mail's link logged there.
+        `bun apps/api/src/server.ts > "${dataDir}/api.log" 2>&1`,
       ].join(' && '),
       cwd: repoRoot,
       url: `${API_ORIGIN}/api/health`,
@@ -75,6 +77,9 @@ export default defineConfig({
         OFFICE_SECRET: randomBytes(32).toString('base64url'),
         WEB_ORIGIN,
         AUTH_DEV_LOGIN: 'true',
+        // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
+        SMTP_URL: '',
+        MAIL_FROM: '',
         LIBREOFFICE_PATH: SOFFICE,
         ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
       },

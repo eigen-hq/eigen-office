@@ -139,7 +139,11 @@ export function CursorLayer() {
 
   if (!hasOthers) return null;
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-(--z-overlay) overflow-hidden">
+    <div
+      aria-hidden
+      data-live-cursors
+      className="pointer-events-none fixed inset-0 z-(--z-overlay) overflow-hidden"
+    >
       {others.map((peer) => (
         <LiveCursor
           key={peer.connectionId}
