@@ -349,16 +349,24 @@ test('a page reads first, Bearbeiten writes back only what changed; areas open o
   await page.keyboard.type('Ende der Liste');
   const milk = page.locator('.page-body .page-p', { hasText: 'Milch und Brot' });
   const end = page.locator('.page-body .page-p', { hasText: 'Ende der Liste' });
-  // The page made comes in with the switch of views – its words slide a few px into place
-  // (~200 ms, longer on a busy machine): measured once every finite animation is done, so only
-  // the ink can move them after.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
+  // The page made comes in with the switch of views – its words glide a few px into place
+  // (~200 ms, longer on a busy machine; no CSS animation to wait for): measured once they have
+  // stood still for 250 ms, so only the ink can move them after.
+  await milk.evaluate(
+    (element) =>
+      new Promise<void>((done) => {
+        const start = performance.now();
+        let last = element.getBoundingClientRect().y;
+        let since = start;
+        const look = () => {
+          const y = element.getBoundingClientRect().y;
+          const now = performance.now();
+          if (y !== last) [last, since] = [y, now];
+          if (now - since >= 250 || now - start > 5000) done();
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
   );
   const at = (await milk.boundingBox())!;
   // The drawing tools stand in Bearbeiten, always: „Auswählen“ is the mouse's text tool, it
