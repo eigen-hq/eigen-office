@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { isModEnter } from '@/lib/keyboard';
+import { useKeyHints } from '@/lib/preferences/key-hints';
 import { cn } from './cn';
 import { Icon, type IconName } from './Icon';
 import { Kbd, ReturnKey } from './Kbd';
@@ -215,6 +216,7 @@ export function PaletteBody({
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const keyHints = useKeyHints();
   const [active, setActive] = useState(0);
   const picked = Math.min(active, Math.max(0, entries.length - 1));
   useEffect(() => {
@@ -311,18 +313,25 @@ export function PaletteBody({
         })}
         {children}
       </div>
-      <footer className="flex shrink-0 items-center gap-4 border-t border-hairline px-5 py-2.5 text-xs text-fg-subtle">
-        <span className="flex items-center gap-1.5">
-          <Kbd>↑↓</Kbd> wählen
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>
-            <ReturnKey />
-          </Kbd>{' '}
-          {pick}
-        </span>
-        {hints}
-      </footer>
+      {/* Without the keys' hints only what `hints` says stands here (the AI at work), if anything. */}
+      {(keyHints || hints) && (
+        <footer className="flex shrink-0 items-center gap-4 border-t border-hairline px-5 py-2.5 text-xs text-fg-subtle">
+          {keyHints && (
+            <>
+              <span className="flex items-center gap-1.5">
+                <Kbd>↑↓</Kbd> wählen
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Kbd>
+                  <ReturnKey />
+                </Kbd>{' '}
+                {pick}
+              </span>
+            </>
+          )}
+          {hints}
+        </footer>
+      )}
     </div>
   );
 }

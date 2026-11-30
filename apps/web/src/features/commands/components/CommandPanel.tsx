@@ -19,6 +19,7 @@ import {
 import { formatRelativeTime } from '@/lib/format';
 import { appHome, useCurrentApp, windowForApp } from '@/lib/apps';
 import { isApplePlatform } from '@/lib/platform';
+import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import {
@@ -178,6 +179,7 @@ function CommandBody({
   const mounted = useMounted();
   const [query, setQuery] = useState('');
   const [refused, setRefused] = useState<string | null>(null);
+  const keyHints = useKeyHints();
   const navigate = useNavigate();
   const openApp = useOpenApp();
   const app = useCurrentApp();
@@ -488,7 +490,8 @@ function CommandBody({
           // Also a presentation that could not be made of its file.
           <span className="min-w-0 leading-snug text-danger">{refused}</span>
         ) : (
-          mayOrder && (
+          mayOrder &&
+          keyHints && (
             <span className="flex items-center gap-1.5">
               <Kbd>
                 {isApplePlatform() ? '⌘' : 'Strg'} <ReturnKey />

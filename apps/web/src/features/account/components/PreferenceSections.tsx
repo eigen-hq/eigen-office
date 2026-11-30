@@ -10,6 +10,7 @@ import {
   type PlacedApp,
 } from '@/features/cloud';
 import { loadStoredBoxMode, storeBoxMode } from '@/lib/preferences/box-mode';
+import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import {
   loadWorkPreferences,
@@ -126,6 +127,20 @@ export function PageAlignChoice() {
         onChange={pick}
       />
     </div>
+  );
+}
+
+/** „⇧⌘F“ and the like beside a field or a button (`Kbd`): shown unless turned off here. */
+export function KeyHintsChoice() {
+  const on = useKeyHints();
+  return (
+    <Toggle
+      className="pt-3"
+      label="Tastaturkürzel anzeigen"
+      description="Hinweise wie ⌘F oder ⇧⌘F neben Feldern und Knöpfen – in diesem Browser"
+      checked={on}
+      onChange={storeKeyHints}
+    />
   );
 }
 

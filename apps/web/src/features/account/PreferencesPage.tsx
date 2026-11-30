@@ -10,6 +10,7 @@ import { CallVoiceSection } from './components/CallVoiceSection';
 import {
   AppsSection,
   ColorPicker,
+  KeyHintsChoice,
   PageAlignChoice,
   ViewDefaultChoice,
   WorkSection,
@@ -62,6 +63,7 @@ export function Component() {
           <BackdropChoice onNotify={showToast} />
           <ViewDefaultChoice />
           <PageAlignChoice />
+          <KeyHintsChoice />
         </div>
       </Section>
       <CompanionPreferences onNotify={showToast} />
