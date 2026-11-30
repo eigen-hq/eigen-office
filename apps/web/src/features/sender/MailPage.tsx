@@ -17,7 +17,7 @@ export function Component() {
   const ui = useSender();
   const view = useMailView();
   // Taken apart: the refs in it go to `ref` alone, the rest is read while rendering.
-  const { bar, box, contentRef, menu, onMouseDown, provide, style } = usePicksPage();
+  const { bar, box, contentRef, menu, onMouseDown, provide, scrollRef, style } = usePicksPage();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <section
@@ -45,11 +45,8 @@ export function Component() {
         className={cn('flex min-h-0 flex-1 flex-col gap-5', !view.account && !view.all && 'pt-2')}
       >
         {(view.account || view.all) && (bar ?? <MailToolbar view={view} />)}
-        {/* The list scrolls in itself (`MailBody`): the box is drawn over it, as on Cloud's page. */}
-        <div ref={contentRef} className="relative flex min-h-0 flex-1 flex-col">
-          {provide(<MailBody view={view} />)}
-          {box}
-        </div>
+        {/* The list scrolls in itself (`MailBody`): the box is drawn in it, scrolling with it. */}
+        {provide(<MailBody view={view} scrollRef={scrollRef} contentRef={contentRef} box={box} />)}
       </div>
       {menu}
     </section>
