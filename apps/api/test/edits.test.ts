@@ -1385,6 +1385,11 @@ describe('editing an ODP deck', () => {
       expect(view.slides.map((slide) => slide.slideId)).toEqual(shown);
       expect(view.slides[3]).toMatchObject({ hidden: true, variantOf: pages[2] });
       expect(view.slides[2]!.notes).toBe('Langsam.\nPause.');
+      const layers = await ctx.request(`/api/decks/${deckId}/view/slides/${shown[2]}/layers`, {
+        cookie: reader.cookie,
+      });
+      expect(layers.status).toBe(200);
+      expect(viewSlideLayersSchema.parse(await layers.json()).seq).toBe(noted.seq);
       // Looking only: the edit state and an edit stay refused.
       expect(
         (await ctx.request(`/api/decks/${deckId}/edit`, { cookie: reader.cookie })).status,
