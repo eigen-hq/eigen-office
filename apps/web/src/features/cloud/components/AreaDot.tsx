@@ -22,14 +22,12 @@ export function AreaDot({
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  // Large: the square alone, in a slot as wide as an avatar beside it – no box around it.
   if (size === 'lg') {
     return (
       <span
         aria-hidden
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2',
-          className,
-        )}
+        className={cn('flex size-8 shrink-0 items-center justify-center', className)}
       >
         <span className="size-3.5 rounded-thumb" style={fill(color)} />
       </span>

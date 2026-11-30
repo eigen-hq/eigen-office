@@ -58,7 +58,6 @@ import {
   usePopover,
   type IconName,
   type MenuAction,
-  useMediaQuery,
 } from '@/ui';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
@@ -76,14 +75,8 @@ import { isMine } from './todos/order';
  * beside the page (`lg`) – as the panel that slides over it on narrow screens it keeps its names.
  */
 const Folded = createContext(false);
-/**
- * A row's mark – an avatar, an area's colour – in its box: larger in a folded bar (on a wide
- * screen), where it is all the row shows.
- */
-function useMarkSize() {
-  const wide = useMediaQuery('(min-width: 1024px)');
-  return use(Folded) && wide ? 24 : 18;
-}
+/** A row's mark – an avatar, an area's colour – in its box: one size, open or folded. */
+const MARK_SIZE = 18;
 /** What a folded bar leaves out: names, counts, headings. */
 const foldedHide = 'lg:hidden';
 
@@ -350,7 +343,6 @@ function AreaRow({
       : []),
   ];
   const toggles = open !== null && !folded;
-  const markSize = useMarkSize();
   // The workspace's own row is where a new area is made: every area stands under it.
   const adds = area.root && !!ui.home?.canCreateAreas && !folded;
   const areaTo = routes.cloudArea(ui.workspace.id, area.id);
@@ -381,9 +373,9 @@ function AreaRow({
       >
         <span
           className="flex shrink-0 items-center justify-center"
-          style={{ width: markSize, height: markSize }}
+          style={{ width: MARK_SIZE, height: MARK_SIZE }}
         >
-          <AreaMark area={area} size={markSize === 24 ? 'md' : 'sm'} />
+          <AreaMark area={area} />
         </span>
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
         {area.visibility === 'members' && (
@@ -463,14 +455,13 @@ function ChatRow({
     workspaceId: ui.workspace.id,
     notify: ui.notify,
   });
-  const markSize = useMarkSize();
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
     <Icon name="groups" size={18} />
   ) : 'title' in chat ? (
     <AgentFace
       agent={chat}
-      size={markSize}
+      size={MARK_SIZE}
       showArea
       areas={ui.home?.areas}
       workspace={ui.workspace}
@@ -478,7 +469,7 @@ function ChatRow({
       className="rounded-mark"
     />
   ) : chat.person ? (
-    <PersonFace person={chat.person} size={markSize} workspaceId={ui.workspace.id} />
+    <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} />
   ) : (
     <Icon name="groups" size={18} />
   );
@@ -534,7 +525,7 @@ function ChatRow({
       >
         <span
           className="flex shrink-0 items-center justify-center"
-          style={{ width: markSize, height: markSize }}
+          style={{ width: MARK_SIZE, height: MARK_SIZE }}
         >
           {mark}
         </span>
