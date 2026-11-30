@@ -601,6 +601,34 @@ async function sampleDeck(): Promise<OdpDocument> {
       after: empty.pageId!,
     },
   ]);
+  // A slide of texts growing past their box: anchored at the foot upwards, in the middle both ways.
+  const grownLines = ['Erste Zeile', 'zweite Zeile', 'dritte Zeile, länger als die Box'].map(
+    (text) => ({
+      align: 'left' as const,
+      runs: [run(text, { size: 24 })],
+    }),
+  );
+  document.apply([
+    {
+      type: 'duplicateSlide',
+      pageId: empty.pageId!,
+      newPageId: 'slsample-grown',
+      after: empty.pageId!,
+    },
+    ...(['bottom', 'middle'] as const).flatMap((anchor, i): SlideOperation[] => [
+      {
+        type: 'addElement',
+        pageId: 'slsample-grown',
+        elementId: `slsample-grown-${anchor}`,
+        kind: 'text',
+        box: { x: 0.05 + i * 0.5, y: 0.35, w: 0.4, h: 0.08 },
+        fill: '#e5e7eb',
+        stroke: null,
+        paragraphs: grownLines,
+      },
+      { type: 'setShapeStyle', elementId: `slsample-grown-${anchor}`, verticalAlign: anchor },
+    ]),
+  ]);
   const shapes: NewShape[] = [
     'hexagon',
     'ellipse',

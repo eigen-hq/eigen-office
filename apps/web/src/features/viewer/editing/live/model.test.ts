@@ -32,7 +32,7 @@ import {
 } from './model';
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
-import { boxCss } from './css';
+import { boxCss, linedText } from './css';
 import { grownBox } from './grow';
 import { editorFonts } from './fonts';
 
@@ -312,11 +312,21 @@ describe('the editor’s changes before the server answers', () => {
     expect(boxCss(lower, lower.live!).height).toBeUndefined();
     // Anchored at its foot it grows upwards, as LibreOffice grows it – drawn, framed, written.
     const footed = { ...lower, live: { ...lower.live!, verticalAlign: 'bottom' as const } };
-    expect(boxCss(footed, footed.live)).toMatchObject({ bottom: '96%', minHeight: '4%' });
-    expect(boxCss(footed, footed.live).top).toBeUndefined();
+    expect(boxCss(footed, footed.live)).toMatchObject({
+      top: '4%',
+      translate: '0 -100%',
+      minHeight: '4%',
+    });
     const grown = grownBox(footed.bbox, 0.1, footed.live);
     expect([grown.y, grown.h]).toEqual([expect.closeTo(-0.06), 0.1]);
     expect(grownBox(lower.bbox, 0.1, lower.live)).toMatchObject({ y: 0, h: 0.1 });
+    const centred = { ...lower, live: { ...lower.live!, verticalAlign: 'middle' as const } };
+    expect(boxCss(centred, centred.live)).toMatchObject({ top: '2%', translate: '0 -50%' });
+    expect(grownBox(centred.bbox, 0.1, centred.live).y).toBeCloseTo(-0.03);
+    // An underline stops at a line's last letter: spaces kept wide by non-breaking ones, the last
+    // of each run of them collapsing where the line breaks; a paragraph's leading ones all kept.
+    expect(linedText('was öffentliche  Bauherren', false)).toBe('was öffentliche\u00a0 Bauherren');
+    expect(linedText('  eingerückt', true)).toBe('\u00a0\u00a0eingerückt');
     // Pasted from outside (BER-202): a picture wins, but text an office app put beside its own
     // picture of it is meant as text; text alone becomes a text box.
     const png = new File([''], 'a.png', { type: 'image/png' });

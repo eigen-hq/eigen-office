@@ -57,11 +57,14 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - Turned text in LO's PDF is ~0.9 px off across the baseline (open; ~2.4 % in parity).
 - `draw:auto-grow-height="true"` → drawn `max(svg:height, text)`; `fo:min-height` is ignored.
   It grows away from its text's anchor: top → down, bottom → up (foot stays), middle → both
-  (`live/grow.ts`, `boxCss`).
-- Under-/strike-lines: LO draws them as thick and low as the font's `post` table says (CSS
-  `from-font`); the line stops at a line's last letter – Chrome ≥ 158 lines the space hanging at a
-  soft break, so lined runs collapse spaces at breaks (`RunView`). Playwright's headless shell
-  (156) does not show that – check such things with `chromium.launch({ channel: 'chrome' })`.
+  (`live/grow.ts`, `boxCss` – placed by `top` + `translate`; `bottom` put the letters 1 px low).
+- Underline: LO puts its top at the font's `post` underlinePosition, as thick as its
+  underlineThickness, through descenders – CSS `from-font` + `skip-ink: none` match (Space
+  Grotesk 80 pt exact; small sizes ±1 px, Chrome snaps the line to pixels). Strike-through: LO's
+  sits ~0.06 em lower than Chrome's (CSS can't move it; open). At a soft break LO lines all but
+  the last space; Chrome ≥ 158 lines the hanging one too, so lined runs collapse spaces at breaks
+  (`linedText`). Playwright's headless shell (156) never lines trailing spaces – check such things
+  with `chromium.launch({ channel: 'chrome' })`.
 - A shape's text wraps in the first rect of `draw:text-areas`, not its box (`textAreaInset`).
 - „Sperren“ = `style:protect="position size"`; only `position` counts as locked (files carry
   `size` on self-sized frames). PPTX export loses the lock.

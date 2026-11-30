@@ -119,10 +119,15 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
     textDecoration:
       [style.underline && 'underline', style.strike && 'line-through'].filter(Boolean).join(' ') ||
       'none',
-    // Lines as LibreOffice draws them: as thick and as low as the font says (its `post` table) –
-    // the browser's own are thicker, the underline closer to the letters.
-    ...(style.underline || style.strike
-      ? { textDecorationThickness: 'from-font', textUnderlinePosition: 'from-font' }
+    // An underline as LibreOffice draws it: as thick and as low as the font says (its `post`
+    // table) and through the letters' descenders – the browser's own is thicker, closer to the
+    // letters, broken round a „p“.
+    ...(style.underline
+      ? {
+          textDecorationThickness: 'from-font',
+          textUnderlinePosition: 'from-font',
+          textDecorationSkipInk: 'none',
+        }
       : {}),
     textTransform: style.caps ?? 'none',
     letterSpacing: style.letterSpacing ? u(style.letterSpacing) : 'normal',
@@ -135,6 +140,19 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
         }
       : {}),
   };
+}
+
+/**
+ * A run's text as LibreOffice lines it: its under- or strike-line stops at a line's last letter,
+ * the space where the line breaks not lined (the browser lines a space it hangs at the break).
+ * So the run's spaces collapse where a line breaks – each run of spaces kept as wide by
+ * non-breaking ones but its last (where it may break); leading ones all where they start the
+ * paragraph or follow a space (not to collapse into it).
+ */
+export function linedText(text: string, leading: boolean): string {
+  return text.replace(/ +/g, (spaces, at: number) =>
+    leading && at === 0 ? '\u00a0'.repeat(spaces.length) : `${'\u00a0'.repeat(spaces.length - 1)} `,
+  );
 }
 
 /** The style a paragraph's line box is measured by: its first run's, or its mark's. */
@@ -202,10 +220,13 @@ function letterShadowCss(shadow: ElementShadow): CSSProperties {
  * it (`grownBox`): from its top down, from its foot up, from its middle both ways.
  */
 function growingCss(y: number, h: number, upwards: number): CSSProperties {
-  const minHeight = `${h * 100}%`;
-  if (upwards === 1) return { bottom: `${(1 - y - h) * 100}%`, minHeight };
-  if (upwards === 0.5) return { top: `${(y + h / 2) * 100}%`, translate: '0 -50%', minHeight };
-  return { top: `${y * 100}%`, minHeight };
+  // Placed by its anchor and moved up by its share of its own height – laid out from its top as
+  // any box, its letters on the same pixels as LibreOffice's (`bottom` put them one lower).
+  return {
+    top: `${(y + h * upwards) * 100}%`,
+    ...(upwards ? { translate: `0 ${-upwards * 100}%` } : {}),
+    minHeight: `${h * 100}%`,
+  };
 }
 
 /**
