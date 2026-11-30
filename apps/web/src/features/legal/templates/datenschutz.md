@@ -99,7 +99,7 @@ Kommentare, die schon in einer Präsentationsdatei stehen, übernimmt Slider sam
 
 **Gelöscht und Fassungen:** Gelöschte Dateien, Ordner und Präsentationen liegen 30 Tage im Papierkorb und lassen sich wiederherstellen; danach löscht Eigen Office sie endgültig. Frühere Fassungen einer Datei bleiben 180 Tage, Fassungen mit eigenem Namen und die aktuelle so lange wie die Datei.
 
-**Writer:** Textdokumente und Markdown-Dateien bearbeitest du in Writer; andere Textformate (etwa .docx) wandelt Eigen Office dafür in ein Textdokument (.odt) um. Was du schreibst, speichern wir als neue Fassung der Datei in Cloud, und wer das Dokument gerade offen hat, sieht es sofort. Zu Dokumenten speichern wir Kommentare und Reaktionen darauf mit dem Namen der Person, die sie geschrieben hat.
+**Writer:** Textdokumente und Markdown-Dateien bearbeitest du in Writer; andere Textformate (etwa .rtf) wandelt Eigen Office dafür in ein Textdokument (.odt) um. Was du schreibst, speichern wir als neue Fassung der Datei in Cloud, und wer das Dokument gerade offen hat, sieht es sofort. Zu Dokumenten speichern wir Kommentare und Reaktionen darauf mit dem Namen der Person, die sie geschrieben hat.
 
 **Reader:** PDFs öffnest du in Reader. Die Datei selbst ändert Reader nicht: Formularfelder, die du ausfüllst, Texte, Häkchen und Unterschriften, die du auf eine Seite setzt, speichern wir neben der Datei, zusammen mit der Person, die sie eingetragen hat. Alle, die das PDF sehen, sehen diese Einträge; beim Herunterladen und Drucken werden sie in die Datei geschrieben. Unterschriften, die du für später speicherst (bis zu sechs), sind Bilder, die nur du siehst und jederzeit löschen kannst. Kommentare speichern wir wie in Writer.
 
