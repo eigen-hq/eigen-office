@@ -64,10 +64,14 @@ Gemessen und gelesen (Pfade relativ zum Repo):
   Browser-Text auf LibreOffice-Bild (`live` ohne `paint`), sonst LibreOffice-Bild je Element
   (Hell/Dunkel-Paar für Transparenz, `toLayerBytes`).
 - **Zählung** (Phase-0-Vorgeschmack, ältere Kopie der lokalen DB, 7 ODP-Decks, 72 Folien, 3727
-  Elemente): **27,5 %** ganz vom Browser, **4,7 %** Browser-Text auf LibreOffice-Bild, **67,8 %** nur
-  LibreOffice – davon 2452 `draw:custom-shape` (fast alle in einem Deck), 57 `draw:rect` ohne
-  Live-Text, 7 Gruppen, 4 Bilder, 1 Tabelle, Ellipsen und Pfade. Die 73 Vorlagen (`.otp`) haben ihre
-  Elemente auf Master-Seiten – diese zählt die Zählung noch nicht.
+  Elemente). Über alles 67,8 % nur LibreOffice – **aber das täuscht**: ein einziges Deck (29 Folien,
+  aus PowerPoint stammend) hat 2509 der 2528 reinen LibreOffice-Elemente. Seine Formen sind fast nur
+  **Rechtecke** (`ooxml-rect` 3069, `ooxml-non-primitive` = freie Pfade 129, `ooxml-ellipse` 39 – nur
+  3 Formtypen); LibreOffice zeichnet sie wegen Text oder Stil, nicht wegen der Form. Die anderen sechs
+  Decks haben zusammen **26** reine LibreOffice-Elemente (8 Ellipsen, 2 Pfade, 4 Bilder, 1 Tabelle, 7
+  Gruppen, 4 Rechtecke ohne Live-Text). Die 73 Vorlagen (`.otp`) haben ihre Elemente auf Master-Seiten
+  – diese zählt die Zählung noch nicht. Folge: Phase 1 deckt die meisten echten Decks schon fast ganz
+  ab; die „~180 Presets“ sind nicht der erste Brocken.
 - **LibreOffice-Nutzer außerhalb des Editors**: Prüfen, Folienleiste, Präsentation und Morph,
   Ebenen-/3D-Bilder (`edit-backgrounds.ts`), Hintergrund-Unschärfe (`edits/backdrops.ts`), Exporte
   (PDF, Folie als PDF/PNG, `/edit/send`, `/edit/keep`), KI-Sicht (`view_slide`, `deck_overview`,
@@ -107,9 +111,11 @@ Grundsätze:
 - **Gezeichnet wird nur aus dem Modell**, nie aus fremdem HTML. Eine hochgeladene `.html` wird nur nach
   ihrem eingebetteten JSON gelesen und geprüft (Schema), ihr Markup nie eingefügt („Uploaded files run
   nothing in Slider's origin“ bleibt wahr).
-- **Server-Chrome**: Playwrights Chromium mit fester Version, Netz gesperrt außer eigenem Server für
-  Bilder/Schriften, wartet auf `document.fonts.ready` und decodierte Bilder, rendert dasselbe Bundle wie
-  der Client.
+- **Server-Chrome**: ein **voller Chrome-Build** mit fester Version (nicht Playwrights „headless
+  shell“ – die zeichnet nachweislich anders, siehe unterstrichene Leerzeichen), Netz gesperrt außer
+  eigenem Server für Bilder/Schriften, wartet auf `document.fonts.ready` und decodierte Bilder, rendert
+  dasselbe Bundle wie der Client. Dieselbe Chrome-Art nutzen die Parity-Skripte.
+- **SVG-Bilder** nur über `<img>` (nie eingebettetes SVG-Markup), im Client wie im Server.
 - **Dieselben Schriftdateien** überall (`apps/web/public/fonts/office`, Workspace-Schriften).
 - **LibreOffice bleibt Messlatte**: einmal eingefrorene Goldbilder plus ein Dev/CI-Skript, das unseren
   ODF-Export in echtem LibreOffice öffnet. Im Produkt: nichts mehr.
@@ -135,12 +141,23 @@ Ziel: die echte Größe des Umbaus kennen, bevor jemand baut.
    Repos (`~/.slider-golden/`, Pfad per Env). Spätere Vergleiche brauchen dann kein LibreOffice mehr.
 4. **Browser-Vergleich**: `live-parity` mit Chromium (Playwright), echtem Chrome (`channel: 'chrome'`),
    WebKit und Firefox über den Korpus; gemessen werden Zeilenumbrüche je Absatz (gleich/ungleich) und
-   Pixel-Abweichung je Folie.
-5. **Entscheidungen E1–E7** von dir.
+   Pixel-Abweichung je Folie. Dazu klären, **woher** der gemessene Unterschied 156 ↔ 158 kommt: Version
+   oder „headless shell“ gegen vollen Chrome (gleiche Version in beiden Arten vergleichen) – davon hängt
+   ab, welcher Chrome auf den Server kommt.
+5. **Writer headless**: prüfen, ob die Seitenansicht des Writer-Editors (`paginate.ts`) aus dem Modell
+   allein in einem Server-Chrome entsteht (Voraussetzung für W1 als „S“).
+6. **Rechte für Prüfen**: klären, ob Modell und Ebenen ohne Bearbeitungsrecht lesbar sind (heute unter
+   `/edit/`; die Präsentation nutzt Ebenen nur „with edit rights; else the plain picture“). Ohne das
+   sähen Kommentierende, Lesende und Freigabe-Links weiter LibreOffice-Bilder – zwei Leute auf derselben
+   Folie sähen Verschiedenes. Phase 1 braucht eine Lese-Route für alle mit Leserecht.
+7. **Entscheidungen E1–E7** von dir.
 
 Gate:
 
 - Zählung liegt vor, mit Grund für jedes nicht vom Browser gezeichnete Element.
+- Entschieden, welcher Chrome auf den Server kommt (Version und Art), mit Messung belegt.
+- Writer-Seitenansicht entsteht headless aus dem Modell (sonst W1 neu schätzen).
+- Lese-Route für Modell und Ebenen ohne Bearbeitungsrecht ist geklärt.
 - WebKit und Firefox: **≥ 99 % der Absätze gleich umbrochen** wie Chrome, sonst Zielbild für diese
   Browser neu besprechen (z. B. Umbrüche vom Modell vorgeben statt den Browser umbrechen lassen).
 
@@ -154,8 +171,13 @@ den Rest nicht schlechter als heute.
   `css.ts`, `grow.ts`, `fonts.ts`, `ElementView`, `LineView`, `SlideGround`, Füllungen, Formpfade aus
   `shared/shape-path.ts`). React bleibt; der Server rendert dasselbe Paket.
 - Prüfen, Präsentation und Morph zeigen den `SlideCompositor` (wie Bearbeiten, ohne Griffe) statt
-  `slide.imageUrl`. Elemente, die der Browser nicht kann, kommen wie heute als LibreOffice-Ebene je
-  Element – auch in Prüfen.
+  `slide.imageUrl` – **für jeden mit Leserecht** (auch Kommentierende und Freigabe-Links), über eine
+  Lese-Route für Modell und Ebenen (Phase 0, Punkt 6). Elemente, die der Browser nicht kann, kommen wie
+  heute als LibreOffice-Ebene je Element – auch in Prüfen.
+- Folien mit sehr vielen LibreOffice-Ebenen (das Ausreißer-Deck hätte ~85 je Folie) zeigen bis zur
+  vollen Abdeckung das ganze Folienbild statt einzelner Ebenen (Schwelle messen), damit Prüfen nicht
+  langsamer öffnet als heute.
+- **PDF- und PPTX-Decks** haben kein Modell: Sie behalten ihre Bilder (Prüfen-only wie heute).
 - Folienleiste, Karten, Minimap bleiben vorerst Bilder (Phase 2 macht sie mit unserem Renderer).
 - `do-not-break` „Instant fill/stroke/move“, „No flicker“, „Slide background changes draw live“ gelten
   jetzt auch für Prüfen.
@@ -168,13 +190,18 @@ Gate:
   Goldbilder.
 - Präsentation: 60 fps beim Folienwechsel und Morph auf einem mittleren Laptop (Trace in Playwright,
   keine Frames > 32 ms).
+- **Zeit bis zur ersten Folie in Prüfen** nicht schlechter als heute (ein Bild): gemessen auf dem
+  BER-Deck und dem Ausreißer-Deck, kalter und warmer Cache.
+- **Offline**: ein Deck in Prüfen offline wieder öffnen (`e2e:live:bundle` `offline.spec.ts`).
+- Kommentierende und ein Freigabe-Link sehen dieselbe Darstellung wie Bearbeitende (e2e mit zwei
+  Rollen).
 
 ### Phase 2 – Server-Chrome statt LibreOffice-Bilder (M)
 
 Ziel: Jedes Bild und jedes PDF kommt aus unserem Renderer. LibreOffice liefert nur noch Ebenen für
 Elemente, die der Renderer noch nicht kann.
 
-- `apps/api/src/render/`: Pool aus Playwright-Chromium-Seiten (Größe per `RENDER_WORKERS`), eine
+- `apps/api/src/render/`: Pool aus Seiten eines vollen Chrome-Builds (feste Version, über Playwright gesteuert) (Größe per `RENDER_WORKERS`), eine
   Seite lädt das Render-Bundle einmal, bekommt Modell + Ebenen-URLs, liefert WebP (3840/1280) oder PDF
   (`page.pdf`, Foliengröße als Seitengröße, Vektor-Text). Netz gesperrt bis auf eigene Bild- und
   Schrift-URLs (Playwright `route`), Zeitlimit je Auftrag, Seite nach N Aufträgen neu.
@@ -187,8 +214,12 @@ Elemente, die der Renderer noch nicht kann.
 
 Gate:
 
-- **Server-Bild = Client-DOM**: dieselbe Folie im Server-Chrome und im Playwright-Client mit
-  derselben Chromium-Version ≤ 0,1 %; gegen echten Chrome ≤ 0,5 % (dokumentiert, nicht blockierend).
+- **Server-Bild = echter Chrome des Nutzers** (blockierend): dieselbe Folie im Server-Chrome und in
+  einem aktuellen echten Chrome (`channel: 'chrome'`) ≤ 0,5 % je Folie über den Korpus. (Server gegen
+  Client mit derselben Engine wäre gleich per Bauart und prüft nichts.)
+- **PDF-Treue**: Druckweg (`page.pdf`) kann Filter, `backdrop-filter` und 3D anders oder gerastert
+  ausgeben. Jede PDF-Seite mit pdf.js (liegt im Repo) rastern und gegen das Folienbild vergleichen,
+  ≤ 1 % je Seite; Folien mit Effekten und gekippten Elementen im Korpus.
 - Durchsatz: eine geänderte Folie ≤ 0,15 s bis zum Bild (heute 0,05–0,1 s mit dem Pool), 30 Folien PDF
   ≤ 5 s; Speicher je Seite gemessen und in `docs/self-hosting.md` notiert.
 - Sicherheit: Test, dass eine Folie mit externer Bild-URL im Server-Chrome **keine** Anfrage nach außen
@@ -201,31 +232,36 @@ Gate:
 Ziel: Die Zählung aus Phase 0 geht auf **null**. Danach braucht keine Folie mehr LibreOffice.
 Reihenfolge nach Häufigkeit in der Zählung (vorläufig, Phase 0 entscheidet):
 
-1. **Sonderformen** (`draw:custom-shape` mit `draw:enhanced-geometry`): eine Geometrie-Engine, die
+1. **Häufige Formen mit fremdem Stil**: Rechtecke und Ellipsen (auch `ooxml-rect`/`ooxml-ellipse`),
+   die heute nur wegen Text, Füllung oder Linie an LibreOffice gehen – laut Zählung die große Masse.
+   Gründe aus der Phase-0-Zählung einzeln abarbeiten.
+2. **Freie Pfade, Polygone, Verbinder** (`draw:path`, `draw:polygon`, `draw:connector`,
+   `ooxml-non-primitive`).
+3. **Sonderformen** (`draw:custom-shape` mit `draw:enhanced-geometry`): eine Geometrie-Engine, die
    ODF-Formeln (`draw:equation`), Griffe (`draw:handle`), Pfade (`draw:enhanced-path`), Spiegeln und
-   Textbereiche auswertet und SVG-Pfade liefert – alle LibreOffice-eigenen Formen und die ~180
-   `ooxml-*`-Presets. Größter Einzelposten, aber klar definiert (der ODF-Standard beschreibt jede
-   Formel).
-2. **Pfade, Polygone, Verbinder** (`draw:path`, `draw:polygon`, `draw:connector`).
-3. **Gruppen als Ganzes**, Spiegeln mit Text, wachsende Nicht-Rechtecke.
-4. **Füllungen und Linien**: alle Verlaufsarten (Rand, Intensität, Stufen, mehr Stopps,
+   Textbereiche auswertet und SVG-Pfade liefert – LibreOffice-eigene Formen und `ooxml-*`-Presets.
+   Generisch statt Form für Form; klar definiert (der ODF-Standard beschreibt jede Formel). Größe
+   hängt davon ab, wie viele Typen der Korpus wirklich nutzt.
+4. **Gruppen als Ganzes**, Spiegeln mit Text, wachsende Nicht-Rechtecke.
+5. **Füllungen und Linien**: alle Verlaufsarten (Rand, Intensität, Stufen, mehr Stopps,
    Transparenzverlauf), Schraffur, Bildfüllung (Kacheln, Strecken), mehrere Ebenen, alle Strichmuster,
    Linienenden und Pfeilspitzen.
-5. **Effekte**: Schatten, Glühen, weiche Kante, Unschärfe (CSS/SVG-Filter, an Goldbildern
-   abgeglichen); **Hintergrund-Unschärfe live** über `backdrop-filter` statt Backen auf dem Server
-   (`edits/backdrops.ts` entfällt).
-6. **Bilder**: fremde Zuschnitte, Helligkeit/Kontrast/Gamma/Umfärben (SVG-Filter), Transparenz,
+6. **Effekte**: Schatten, Glühen, weiche Kante, Unschärfe (CSS/SVG-Filter, an Goldbildern
+   abgeglichen); **Hintergrund-Unschärfe live** über `backdrop-filter` statt Backen beim Bearbeiten
+   (`edits/backdrops.ts` entfällt). Der **ODP-Export backt sie** dann (Server-Chrome zeichnet den
+   unscharfen Ausschnitt als Bildfüllung), sonst wäre sie in LibreOffice weg.
+7. **Bilder**: fremde Zuschnitte, Helligkeit/Kontrast/Gamma/Umfärben (SVG-Filter), Transparenz,
    Rahmen, Vektor-/Metafile-Bilder (SVG direkt; WMF/EMF → Ersatzbild der Datei).
-7. **Gekippte Elemente (3D)**: CSS-3D statt LibreOffice-Bild.
-8. **Text**: hoch/tief, Kapitälchen, doppelte Durchstreichung, Kontur, Textschatten, Skalierung,
+8. **Gekippte Elemente (3D)**: CSS-3D statt LibreOffice-Bild.
+9. **Text**: hoch/tief, Kapitälchen, doppelte Durchstreichung, Kontur, Textschatten, Skalierung,
    Relief, Symbolschriften, Durchschuss, relative Ränder, senkrechter Text, gedrehter Text,
    Absatzrahmen/-hintergrund, Felder (Foliennummer, Datum, Fußzeile – vom Renderer eingesetzt),
    Nummerierung mehrstufig und mit Neustart, Bild-Aufzählungszeichen, „an Größe anpassen“ (Text
    schrumpft), Breite wachsen, kein Umbruch.
-9. **Tabellen mit Zellmodell** (Zeilen, Spalten, verbundene Zellen, Zellstile) – gezeichnet in Phase 3,
-   bearbeitbar ab Phase 4.
-10. **Diagramme, OLE, Fontwork**: Ersatzbild aus der Datei (E6).
-11. **Master und Layouts**: Master-Formen und -Hintergründe vom Renderer statt LibreOffice-Bild
+10. **Tabellen mit Zellmodell** (Zeilen, Spalten, verbundene Zellen, Zellstile) – gezeichnet in Phase 3,
+    bearbeitbar ab Phase 4.
+11. **Diagramme, OLE, Fontwork**: Ersatzbild aus der Datei (E6).
+12. **Master und Layouts**: Master-Formen und -Hintergründe vom Renderer statt LibreOffice-Bild
     (`masterShapes`).
 
 Für jeden Punkt: Folie im `--sample`-Deck ergänzen, Gate gegen Goldbild. Was der Browser zeichnen
@@ -262,6 +298,14 @@ Import gelesen und beim Export geschrieben.
   Revision an, alte Schritte (ODP je Schritt) bleiben **nur lesbar** (Verlauf ansehen, als ODP
   herunterladen), das letzte ODP bleibt für eine Rückkehr. Kommentar-Anker behalten ihre Ids
   (`xml:id` → Element-Id).
+- **Brücke für die KI bis Phase 5**: Die KI schreibt bis dahin weiter Folien-XML (`write_slide`,
+  `edit_slide`, `writeChanges` in der Erstellung, Vorschläge). Für umgestellte Decks läuft das über
+  Export → XML-Änderung → Import nur der betroffenen Folie (abgesichert durch das Rundreise-Gate);
+  KI-Rückgängig springt wie heute auf einen Stand, nur als Modell-Schnappschuss. So bleibt der
+  meistgenutzte Weg in jeder Phase nutzbar.
+- **Cloud-Version bis Phase 7**: Die Präsentation in Cloud zeigt weiter auf eine ODP – nach jedem
+  Schritt (entprellt wie heute `scheduleDeckFile`) aus dem Modell exportiert. Der Wechsel auf die
+  `.html`-Datei (E3) kommt erst in Phase 7.
 - `edits/target.ts` gibt den Editor ohne LibreOffice frei. **e2e öffnet ab jetzt den Editor** – der
   Schalter `LIBREOFFICE_PATH=/nonexistent` in `e2e/playwright.config.ts` fällt, `e2e:live` geht in
   `e2e` auf.
@@ -280,7 +324,8 @@ Gate:
 
 ### Phase 5 – KI, Vorlagen und Master auf dem Modell (L)
 
-- **KI**: `write_slide`/`edit_slide` (rohes XML) werden zu Werkzeugen auf Modell-JSON (Elementliste
+- **KI** (ersetzt die XML-Brücke aus Phase 4): `write_slide`/`edit_slide` (rohes XML) werden zu
+  Werkzeugen auf Modell-JSON (Elementliste
   einer Folie lesen und schreiben, Schema-geprüft); Tabellen und Diagramme über das Modell;
   `change_elements`, Voice-Quick-Edits, Erstellung (`deck-creation/`) und MCP `edit_slides` laufen
   ohnehin über Operationen. Vorschläge speichern Modell-Diffs statt `draw:page`-XML.
@@ -298,7 +343,7 @@ Gate:
 
 ### Phase 6 – Writer (W1: S, W2: L)
 
-**W1 – LibreOffice raus aus Writer** (kann nach Phase 2 parallel laufen):
+**W1 – LibreOffice raus aus Writer** (kann nach Phase 2 parallel laufen; „S“ nur, wenn Phase 0 Punkt 5 bestätigt):
 
 - Vorschaubild und Seitenansicht in Cloud: Server-Chrome rendert die Lese-Ansicht des Writer-Editors
   (gleicher Seitenumbruch `paginate.ts`).
