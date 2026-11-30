@@ -166,9 +166,11 @@ export function writePage(base: readonly Line[], doc: PMNode): Line[] {
 
 /**
  * The page's document with what changed in its file from elsewhere (`base` to `next`: the AI,
- * Writer, a version brought back) – what is typed meanwhile stays where nothing else changed.
- * A block changed in the file is taken from the file; blocks put in or taken out there are put in
- * or taken out here; the empty paragraphs typed between blocks stay after their block.
+ * Writer, a version brought back) – what is typed here meanwhile and not written yet stays. A
+ * three-way merge by block: a block changed in the file is taken from the file (changed here as
+ * well: the file's); one put in there comes in, one taken out there goes; a block typed in here
+ * stays after the block it followed, one taken out here stays out (unless the file changed it);
+ * the empty paragraphs typed between blocks stay after their block.
  */
 export function mergeFile(base: readonly Line[], next: readonly Line[], doc: PMNode): PMNode {
   const was = blocksOf(base).units;
@@ -180,16 +182,16 @@ export function mergeFile(base: readonly Line[], next: readonly Line[], doc: PMN
     was,
     filled.map((index) => children[index]!),
   );
-  // The document's node of each block of the file it was read from, and the empty ones after it.
+  // The document's node of each block of the file it was read from.
   const nodeOf = new Map<number, number>();
   filled.forEach((child, index) => {
     if (match[index]! >= 0) nodeOf.set(match[index]!, child);
   });
-  const emptiesAfter = (child: number) => {
+  const known = new Set(nodeOf.values());
+  // What follows a known node up to the next known one: empty paragraphs and blocks typed here.
+  const followers = (child: number) => {
     const out: PMNode[] = [];
-    for (let at = child + 1; at < children.length && isEmptyBlock(children[at]!); at += 1) {
-      out.push(children[at]!);
-    }
+    for (let at = child + 1; at < children.length && !known.has(at); at += 1) out.push(children[at]!);
     return out;
   };
   const unitOfLine = new Map<string, number>();
@@ -201,22 +203,44 @@ export function mergeFile(base: readonly Line[], next: readonly Line[], doc: PMN
     a.lines.length === b.lines.length &&
     a.lines.every((line, index) => line.text === b.lines[index]!.text);
 
-  const out: PMNode[] = [];
-  for (const child of children) {
-    if (!isEmptyBlock(child)) break;
-    out.push(child);
-  }
-  const taken = new Set<number>();
-  for (const unit of now) {
+  // Each block of the file it came from: the block of the file now, if it is still there.
+  const kept = new Map<number, number>();
+  const cameFrom = new Map<number, number>();
+  now.forEach((unit, index) => {
     const from = unit.lines.map((line) => unitOfLine.get(line.id)).find((at) => at !== undefined);
-    const own = from !== undefined && !taken.has(from) ? from : undefined;
-    if (own !== undefined) taken.add(own);
-    const child = own !== undefined ? nodeOf.get(own) : undefined;
-    out.push(
-      child !== undefined && sameText(was[own!]!, unit) ? children[child]! : parseUnit(unit),
-    );
-    if (child !== undefined) out.push(...emptiesAfter(child));
-  }
+    if (from === undefined || kept.has(from)) return;
+    kept.set(from, index);
+    cameFrom.set(index, from);
+  });
+  // What followed a block taken out of the file follows the block before it that is still there.
+  const after = new Map<number, PMNode[]>();
+  let lead: PMNode[] = [];
+  for (let at = 0; at < children.length && !known.has(at); at += 1) lead.push(children[at]!);
+  let last: number | null = null;
+  was.forEach((_unit, index) => {
+    const child = nodeOf.get(index);
+    if (kept.has(index)) last = index;
+    if (child === undefined) return;
+    const rest = followers(child);
+    if (last === null) lead = [...lead, ...rest];
+    else after.set(last, [...(after.get(last) ?? []), ...rest]);
+  });
+
+  const out: PMNode[] = [...lead];
+  now.forEach((unit, index) => {
+    const from = cameFrom.get(index);
+    if (from === undefined) {
+      out.push(parseUnit(unit));
+      return;
+    }
+    const child = nodeOf.get(from);
+    const unchanged = sameText(was[from]!, unit);
+    // Taken out here and not changed there: it stays out.
+    if (child !== undefined || !unchanged) {
+      out.push(child !== undefined && unchanged ? children[child]! : parseUnit(unit));
+    }
+    out.push(...(after.get(from) ?? []));
+  });
   if (out.length === 0) out.push(pageSchema.nodes.paragraph!.create());
   return pageSchema.nodes.doc!.create(null, out);
 }

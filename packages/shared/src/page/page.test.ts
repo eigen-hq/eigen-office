@@ -300,5 +300,21 @@ describe('page file and nodes', () => {
     expect(merged.slice(0, 4).map((node) => node.textContent)).toEqual(['Hallo Team', '', 'Von der KI', 'Ein Absatz, derüber zwei Zeilen geht.']);
     expect(merged.at(-1)!.textContent).toBe('Schluss');
     expect(merged[0]).toBe(children(here)[0]);
+    // Typed here and not written yet when the file changed: a block put in stays after the block
+    // it followed, one taken out stays out.
+    const unsent = doc([
+      children(here)[0]!,
+      nodes.rawBlock!.create({ raw: 'ink', text: '```ink 0\ndraw pen text 4 1 2 0 3 4 0\n```' }),
+      ...children(here).slice(1).filter((node) => node.textContent !== 'Ende'),
+    ]);
+    const mergedUnsent = children(mergeFile(sent, next, unsent));
+    expect(mergedUnsent.map(kindOf).slice(0, 2)).toEqual([kindOf(children(here)[0]!), 'raw:ink']);
+    expect(mergedUnsent.map((node) => node.textContent)).toContain('Von der KI');
+    expect(mergedUnsent.at(-1)!.textContent).toBe('Schluss');
+    const untouched = sent.map((line) => (line.text === 'Hallo Team' ? { ...line } : line));
+    untouched.splice(5, 0, { id: 'X1', text: 'Von der KI' }, { id: 'X2', text: '' });
+    const droppedHere = children(mergeFile(sent, untouched, unsent));
+    expect(droppedHere.map((node) => node.textContent)).not.toContain('Ende');
+    expect(droppedHere.map((node) => node.textContent)).toContain('Von der KI');
   });
 });
