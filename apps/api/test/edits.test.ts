@@ -74,7 +74,7 @@ async function odpDeck(
 ) {
   ctx = await createTestContext({
     libreOfficePdf: fakeOdpPdf(options.calls),
-    // A Word file in Cloud drawn as a PDF: one page.
+    // A text file in Cloud drawn as a PDF: one page.
     documentPdf: async () => DOCUMENT_PDF,
     cutOuts: options.cutOuts,
     mailer: options.mailer,
@@ -237,6 +237,7 @@ describe('editing an ODP deck', () => {
       cloudBatchResultSchema.parse(await (await asPdf([placed!.nodeId!], cookie)).json()),
     ).toMatchObject({ nodes: [], skipped: [{ id: placed!.nodeId }] });
     // Any other office file: the PDF Cloud's preview shows of it; two of one name give one PDF.
+    // A Word file has none (Word and Excel went, 2026-11-30): skipped.
     const upload = async (name: string) => {
       const letter = Buffer.from('ein Brief');
       const uploaded = await ctx.request(
@@ -252,26 +253,30 @@ describe('editing an ODP deck', () => {
       );
       return cloudUploadResultSchema.parse(await uploaded.json()).node;
     };
-    const docx = await upload('Brief.docx');
+    const text = await upload('Brief.txt');
     const odt = await upload('Brief.odt');
-    const letterPdf = await asPdf([docx.id, odt.id]);
+    const word = await upload('Brief.docx');
+    const letterPdf = await asPdf([text.id, odt.id, word.id]);
     const letters = cloudBatchResultSchema.parse(await letterPdf.json());
-    expect(letters.skipped).toMatchObject([{ id: odt.id, name: 'Brief.odt' }]);
+    expect(letters.skipped).toMatchObject([
+      { id: odt.id, name: 'Brief.odt' },
+      { id: word.id, name: 'Brief.docx' },
+    ]);
     // A few per request: a large pick goes in several, none held open for minutes.
-    expect((await asPdf(Array.from({ length: 11 }, () => docx.id))).status).toBe(400);
+    expect((await asPdf(Array.from({ length: 11 }, () => text.id))).status).toBe(400);
     // Two of one name are known by the PDF's own name: a presentation's is its deck's, whatever
     // its file is called now.
     await ctx.request(`/api/cloud/nodes/${placed!.nodeId}`, {
       method: 'PATCH',
       json: { name: 'Anders.odp' },
     });
-    const sameName = await upload('Strategie.docx');
+    const sameName = await upload('Strategie.txt');
     expect(
       cloudBatchResultSchema.parse(await (await asPdf([placed!.nodeId!, sameName.id])).json()),
     ).toMatchObject({ nodes: [{ name: 'Strategie.pdf' }], skipped: [{ id: sameName.id }] });
     // Each PDF drawn counts against the five a minute; once over, the rest are skipped.
     expect((await asPdf([sameName.id])).status).toBe(200);
-    const over = cloudBatchResultSchema.parse(await (await asPdf([docx.id, odt.id])).json());
+    const over = cloudBatchResultSchema.parse(await (await asPdf([text.id, odt.id])).json());
     expect(over.nodes).toEqual([]);
     expect(over.skipped.map((each) => each.reason)).toEqual([
       expect.stringMatching(/Zu viele PDFs/),

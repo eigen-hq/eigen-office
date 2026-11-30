@@ -640,17 +640,7 @@ export type CreateWriterDocumentInput = z.infer<typeof createWriterDocumentInput
 /** What Writer opens as it is, and what it takes in by making a document of it. */
 export const WRITER_EXTENSION = 'odt';
 export const WRITER_MIME = 'application/vnd.oasis.opendocument.text';
-export const WRITER_IMPORTS = [
-  'odt',
-  'ott',
-  'docx',
-  'docm',
-  'doc',
-  'rtf',
-  'txt',
-  'md',
-  'markdown',
-] as const;
+export const WRITER_IMPORTS = ['odt', 'ott', 'rtf', 'txt', 'md', 'markdown'] as const;
 export const WRITER_PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 export const MAX_WRITER_PICTURE_BYTES = 20 * 1024 ** 2;
 

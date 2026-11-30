@@ -85,23 +85,10 @@ export interface CloudTarget extends UploadTarget {
 }
 
 /**
- * The presentations, documents and tables of which the server's LibreOffice makes a PDF
+ * The presentations and text documents of which the server's LibreOffice makes a PDF
  * (`MATERIAL_PDF_FILTERS`, `DOCUMENT_IMPORT_FILTERS`) – „Als PDF ablegen“.
  */
-const PDF_ABLE = new Set([
-  'pptx',
-  'pptm',
-  'ppsx',
-  'ppt',
-  'odp',
-  'docx',
-  'docm',
-  'doc',
-  'odt',
-  'rtf',
-  'xlsx',
-  'xlsm',
-]);
+const PDF_ABLE = new Set(['pptx', 'pptm', 'ppsx', 'ppt', 'odp', 'odt', 'rtf']);
 const pdfAble = (node: CloudNode) => PDF_ABLE.has(cloudExtension(node.name));
 
 type DialogState =
@@ -937,7 +924,7 @@ export function CloudProvider({
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
-      // Presentations, documents and tables LibreOffice reads: each as a PDF of its own beside it,
+      // Presentations and text documents LibreOffice reads: each as a PDF of its own beside it,
       // as in Slider's „Exportieren“ – while it is made a line in the uploads, which opens it.
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
         actions.push({
