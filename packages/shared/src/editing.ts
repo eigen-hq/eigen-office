@@ -7,6 +7,7 @@ import {
   slideTransitionSchema,
   type TemplatePlaceholderKind,
 } from './model';
+import { connectorSchema } from './connector-route';
 import { shapeOutlineSchema } from './shape-outline';
 import { elementPictureSchema, pictureFitSchema, pictureFocusSchema } from './image-fit';
 import { workspaceFontSchema } from './workspaces';
@@ -765,6 +766,11 @@ export const editableElementSchema = z.object({
    * corners of its box, the way it runs its `flip` (`lineEnds`); its look `look.stroke`.
    */
   line: z.object({ heads: lineHeadsSchema }).optional(),
+  /**
+   * A connector (`draw:connector`): the elements it is glued to – moved, its way is laid again
+   * (`layConnector`), its box round that way. Left out: no connector.
+   */
+  connector: connectorSchema.optional(),
   /** A rectangle's corner radius in pt (`setCornerRadius`), 0 when sharp. Left out: no rectangle. */
   cornerRadius: z.number().nonnegative().optional(),
   /** A picture element's picture and how it fills its frame (`setImageFit`). Left out: no picture. */
