@@ -205,7 +205,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   ) : view === 'grid' ? (
     <ul
       aria-label="Kontakte"
-      className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 pb-6"
+      className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 pb-6"
     >
       {people.map((person) => (
         <PersonTile

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Badge, cn, Icon, TextLink } from '@/ui';
+import { cn, Icon, TextLink } from '@/ui';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
@@ -57,26 +57,31 @@ export function PersonTile({
   opens: boolean;
   onOpen: () => void;
 }) {
+  // A business card: landscape like one (85 × 55 mm, taller only when more must fit), name and
+  // role top left, the picture top right, the areas below, how to reach them at the bottom.
   return (
-    <li className="group glass relative flex flex-col gap-3 rounded-panel p-3 transition-colors hover:bg-glass-hover">
-      <Portrait person={authorOf(person)} className="rounded-control" />
-      <div className="flex min-w-0 flex-col gap-1 px-1">
-        <OpenName
-          person={person}
-          me={me}
-          opens={opens}
-          onOpen={onOpen}
-          className="text-body font-medium text-fg"
-        />
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
-          <Badge>{ROLE_LABELS[person.role]}</Badge>
-          <span>Seit {longDay.format(new Date(person.joinedAt))}</span>
-        </p>
+    <li className="group glass relative flex aspect-[85/55] flex-col gap-3 rounded-panel p-5 transition-colors hover:bg-glass-hover">
+      <div className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <OpenName
+            person={person}
+            me={me}
+            opens={opens}
+            onOpen={onOpen}
+            className="text-base font-semibold text-fg"
+          />
+          <p className="truncate text-xs text-fg-muted">
+            {ROLE_LABELS[person.role]} | Seit {longDay.format(new Date(person.joinedAt))}
+          </p>
+        </div>
+        <div className="w-14 shrink-0">
+          <Portrait person={authorOf(person)} className="rounded-control" />
+        </div>
       </div>
       {person.areas.length > 0 && (
-        <ul aria-label="Bereiche" className="flex flex-col gap-1 px-1">
+        <ul aria-label="Bereiche" className="flex flex-wrap gap-x-3 gap-y-1">
           {person.areas.map((area) => (
-            <li key={area.id} className="flex min-w-0 items-center gap-2 text-caption">
+            <li key={area.id} className="flex min-w-0 items-center gap-1.5 text-caption">
               <AreaDot color={area.color} size="sm" />
               <span className="truncate text-fg">{area.name}</span>
               {area.title && <span className="truncate text-fg-muted">{area.title}</span>}
@@ -84,7 +89,7 @@ export function PersonTile({
           ))}
         </ul>
       )}
-      <Reach person={person} className="mt-auto px-1" />
+      <Reach person={person} className="mt-auto" />
     </li>
   );
 }
