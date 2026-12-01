@@ -2454,7 +2454,7 @@ function fadeSlide(document: OdpDocument) {
       ),
       op(
         'f-ax',
-        'draw:style="axial" draw:angle="900" draw:start="0%" draw:end="100%" draw:border="0%"',
+        'draw:style="axial" draw:angle="90deg" draw:start="0%" draw:end="100%" draw:border="0%"',
       ),
       op(
         'f-rad',
@@ -2511,6 +2511,90 @@ function fadeSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="fades" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+  fadeOverSlide(document);
+}
+
+/**
+ * Transparency gradients over what else fills a shape (`ElementPaint.fade`, a mask apart from
+ * the fill's own geometry): a gradient, a picture, a square and a rectangular one turned, a line
+ * (it stays opaque), shadows (faded with the area, the line's not), a box growing with its text
+ * and the fill behind a see-through picture.
+ */
+function fadeOverSlide(document: OdpDocument) {
+  const href = document.addPicture(testPicture('image/png').bytes, 'image/png');
+  const see = document.addPicture(seeThroughPicture(), 'image/png');
+  // No line and no shadow unless said.
+  const style = (name: string, attrs: string) => {
+    const plain = ['draw:stroke="none"', 'draw:shadow="hidden"'].filter(
+      (fallback) => !attrs.includes(fallback.split('=')[0]!),
+    );
+    return `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties ${[...plain, attrs].join(' ')}/></style:style>`;
+  };
+  const shadow = (x: number, color: string, opacity: number, blur = 0) =>
+    `draw:shadow="visible" draw:shadow-offset-x="${x}cm" draw:shadow-offset-y="${x}cm" draw:shadow-color="${color}" draw:shadow-opacity="${opacity}%" loext:shadow-blur="${blur}cm"`;
+  document.addStyles(
+    [
+      '<draw:opacity draw:name="fo-lin" draw:style="linear" draw:angle="0deg" draw:start="0%" draw:end="100%" draw:border="0%"/>',
+      '<draw:opacity draw:name="fo-lin90" draw:style="linear" draw:angle="90deg" draw:start="100%" draw:end="10%" draw:border="10%"/>',
+      '<draw:opacity draw:name="fo-rad" draw:style="radial" draw:cx="30%" draw:cy="40%" draw:start="100%" draw:end="0%" draw:border="0%"/>',
+      '<draw:opacity draw:name="fo-ax" draw:style="axial" draw:angle="30deg" draw:start="100%" draw:end="0%" draw:border="0%"/>',
+      '<draw:opacity draw:name="fo-sq" draw:style="square" draw:cx="60%" draw:cy="40%" draw:angle="30deg" draw:start="0%" draw:end="100%" draw:border="10%"/>',
+      '<draw:opacity draw:name="fo-rc" draw:style="rectangular" draw:cx="50%" draw:cy="50%" draw:angle="0deg" draw:start="0%" draw:end="100%" draw:border="0%"/>',
+      '<draw:gradient draw:name="fo-g" draw:style="linear" draw:angle="90deg" draw:start-color="#c9211e" draw:end-color="#2a6099" draw:start-intensity="100%" draw:end-intensity="100%" draw:border="0%"/>',
+      `<draw:fill-image draw:name="fo-picture" xlink:href="${href}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`,
+      style(
+        'fo-a',
+        'draw:fill="gradient" draw:fill-gradient-name="fo-g" draw:opacity-name="fo-rad"',
+      ),
+      style(
+        'fo-b',
+        'draw:fill="bitmap" draw:fill-image-name="fo-picture" style:repeat="stretch" draw:opacity-name="fo-lin90"',
+      ),
+      style('fo-c', 'draw:fill="solid" draw:fill-color="#2a6099" draw:opacity-name="fo-sq"'),
+      style('fo-d', 'draw:fill="solid" draw:fill-color="#000000" draw:opacity-name="fo-rc"'),
+      style(
+        'fo-e',
+        'draw:fill="solid" draw:fill-color="#2a6099" draw:opacity-name="fo-lin" draw:stroke="solid" svg:stroke-width="0.3cm" svg:stroke-color="#111111"',
+      ),
+      style(
+        'fo-f',
+        `draw:fill="solid" draw:fill-color="#c9211e" draw:opacity-name="fo-lin" ${shadow(0.4, '#000000', 100)}`,
+      ),
+      style(
+        'fo-g',
+        `draw:fill="solid" draw:fill-color="#ffbf00" draw:opacity-name="fo-rad" draw:stroke="solid" svg:stroke-width="0.15cm" svg:stroke-color="#111111" ${shadow(0.4, '#1d4ed8', 60, 0.2)}`,
+      ),
+      style(
+        'fo-h',
+        `draw:fill="gradient" draw:fill-gradient-name="fo-g" draw:opacity-name="fo-ax" ${shadow(0.3, '#000000', 100)}`,
+      ),
+      style(
+        'fo-i',
+        'draw:fill="solid" draw:fill-color="#ffbf00" draw:opacity-name="fo-lin90" draw:auto-grow-height="true" draw:textarea-vertical-align="top" fo:padding-top="0.2cm" fo:padding-left="0.2cm"',
+      ),
+      style('fo-j', 'draw:fill="solid" draw:fill-color="#c2410c" draw:opacity-name="fo-lin"'),
+    ].join(''),
+  );
+  const rect = (name: string, x: number, y: number, w: number, h: number) =>
+    `<draw:rect draw:style-name="${name}" svg:x="${x}cm" svg:y="${y}cm" svg:width="${w}cm" svg:height="${h}cm"/>`;
+  const shapes = [
+    rect('fo-a', 1, 1, 7, 4),
+    rect('fo-b', 9, 1, 7, 4),
+    rect('fo-c', 17, 1, 7, 4),
+    rect('fo-d', 25, 1, 8, 4),
+    rect('fo-e', 1.3, 6.3, 6.4, 3.4),
+    rect('fo-f', 9, 6, 7, 3.4),
+    `<draw:ellipse draw:style-name="fo-g" svg:x="17cm" svg:y="6cm" svg:width="7cm" svg:height="3.6cm"/>`,
+    `<draw:rect draw:style-name="fo-c" svg:width="5cm" svg:height="3cm" draw:transform="rotate (0.5236) translate (26cm 7.5cm)"/>`,
+    `<draw:custom-shape draw:style-name="fo-h" svg:x="1cm" svg:y="11.5cm" svg:width="7cm" svg:height="3.6cm"><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="round-rectangle"/></draw:custom-shape>`,
+    `<draw:rect draw:style-name="fo-f" svg:width="5cm" svg:height="2.5cm" draw:transform="rotate (0.5236) translate (10cm 11cm)"/>`,
+    `<draw:frame draw:style-name="fo-i" svg:x="17cm" svg:y="11.5cm" svg:width="7cm" svg:height="1cm"><draw:text-box><text:p>Wächst mit dem Text</text:p><text:p>und blendet aus</text:p></draw:text-box></draw:frame>`,
+    `<draw:frame draw:style-name="fo-j" svg:x="25.5cm" svg:y="11cm" svg:width="6cm" svg:height="4.4cm"><draw:image xlink:href="${see}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="fades over" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
   );
 }
 

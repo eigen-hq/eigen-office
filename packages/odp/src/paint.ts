@@ -6,7 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
-import { degrees, fadeLayer, gradientBands } from './fills';
+import { degrees, fadeMask, gradientBands } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
@@ -311,20 +311,7 @@ export function paintOf(
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
-  // One colour see-through along a transparency gradient: drawn as a gradient of that colour
-  // (`fadeLayer`) – linear, radial or ellipsoid, as probed; with `draw:opacity` below 100 % beside
-  // it Impress draws that alone, flat (`--sample` „fades“).
-  const flat = share(props['draw:opacity']) < 1;
-  const see =
-    area === 'solid' && !effects.backdrop && !flat
-      ? styles.opacity(props['draw:opacity-name'])
-      : undefined;
-  const fade = see && live.fill ? fadeLayer(live.fill.toLowerCase(), see) : null;
-  // An axial one Impress lays otherwise (not worked out); casting a shadow: not measured.
-  // Mirrored, Impress lays it as on the shape not mirrored (probed).
-  if (fade && (fade.kind === 'axial' || fade.kind === 'square' || fade.kind === 'rectangular'))
-    return refuse(why, `Transparenzverlauf ${fade.kind}`);
-  if (fade && effects.shadow) return refuse(why, 'Transparenzverlauf mit Schatten');
+  const fade = fadeOf(styles, props, area);
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
@@ -342,13 +329,8 @@ export function paintOf(
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
-  const extra =
-    props['loext:fill-use-slide-background'] === 'true'
-      ? 'Folienhintergrund als Füllung'
-      : props['draw:opacity-name'] && !fade && !(area === 'solid' && flat)
-        ? 'Transparenzverlauf'
-        : null;
-  if (extra) return refuse(why, extra);
+  if (props['loext:fill-use-slide-background'] === 'true')
+    return refuse(why, 'Folienhintergrund als Füllung');
   // Slanted (`drawnFrameOf`): a path's or polygon's area and line in one colour each, nothing
   // laid over its bounds (a gradient, a shadow) or along its line (dashes, ends) – not measured.
   const skew = frame.skew ?? 0;
@@ -376,19 +358,12 @@ export function paintOf(
   if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
     return refuse(why, 'Füllung, die live fehlt');
   if (line !== 'none' && !live.stroke) return refuse(why, 'Linie, die live fehlt');
-  const fillOpacity = frosted ? frosted.opacity : fade ? 1 : share(props['draw:opacity']);
+  const fillOpacity = frosted ? frosted.opacity : share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
   // (`LiveElementView`), its colours see-through or not (`fillOpacity`, `boxCss`) – dashes,
-  // gradients, pictures and effects drawn under its letters as on any box (`ElementView`).
-  const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
-  if (
-    growing &&
-    paint.outline === 'rect' &&
-    paint.radius === 0 &&
-    (strokeOpacity < 1 || hatch || fade)
-  )
-    return refuse(why, 'wachsende Box mit Linien-Transparenz, Schraffur oder Transparenzverlauf');
+  // gradients, pictures, hatches, a transparency gradient, a see-through line and effects drawn
+  // under its letters as on any box (`ElementView`).
   // The picture the server baked into the file, stretched over the box: a printed page shows it.
   const glass = effects.backdrop && !printed ? effects.backdrop : undefined;
   const backdropPicture = glass ? bakedPicture(styles, props) : undefined;
@@ -411,6 +386,18 @@ export function paintOf(
     ...(planted && { markers: planted }),
     ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
   };
+}
+
+/**
+ * The transparency gradient over an area (`draw:opacity-name`) as its mask (`fadeMask`): whatever
+ * fills it – a colour, a gradient, a picture, a hatch – see-through along it, and its shadow with
+ * it; never its line nor its glow (probed, `--sample` „fades“). Beside `draw:opacity` below 100 %
+ * Impress draws that alone, flat; a name the file does not define, nothing.
+ */
+function fadeOf(styles: StyleIndex, props: Properties, area: string) {
+  if (area === 'none' || share(props['draw:opacity']) < 1) return null;
+  const see = styles.opacity(props['draw:opacity-name']);
+  return see ? fadeMask(see) : null;
 }
 
 /** The picture a fill stretches over the shape, when one of the file's the browser shows. */
@@ -637,14 +624,15 @@ const GRADIENT_KINDS = new Set(['linear', 'axial', 'radial', 'ellipsoid', 'squar
 /**
  * Whether the area is one gradient the browser draws as Impress does: shown alone, of a kind
  * it knows, as the editor writes one (`gradientElement`) – no border, full intensity, smooth (no
- * steps), not see-through along it (`draw:opacity-name`).
+ * steps). See-through along it (`draw:opacity-name`), it is drawn opaque under that mask
+ * (`paint.fade`).
  */
 export function plainGradient(
   styles: StyleIndex,
   props: Record<string, string>,
   look: Pick<ElementLook, 'fills'>,
 ) {
-  if (props['draw:fill'] !== 'gradient' || props['draw:opacity-name']) return false;
+  if (props['draw:fill'] !== 'gradient') return false;
   const [layer] = look.fills;
   if (look.fills.length !== 1 || layer?.type !== 'gradient' || !layer.visible) return false;
   if (!GRADIENT_KINDS.has(layer.kind)) return false;
@@ -657,10 +645,6 @@ export function plainGradient(
   if (layer.kind === 'ellipsoid' && colors.length > 2) return false;
   return gradientBands(gradient, props['draw:gradient-step-count']) !== null;
 }
-
-/** Whether any paragraph holds a character. */
-const holdsText = (live: LiveElement) =>
-  live.paragraphs.some((paragraph) => paragraph.runs.some((run) => run.text));
 
 /**
  * Whether a line's dash pattern is one the editor writes (`strokeDash`): rect dashes of 4 × the
@@ -693,7 +677,6 @@ function pictureBehindOf(
   if (area === 'none') return undefined;
   const no = (reason: string) => ((why.reason = reason), null);
   if (area !== 'solid' && area !== 'bitmap') return no(area);
-  if (props['draw:opacity-name']) return no('Transparenzverlauf');
   // Laid over the frame's upright bounds when turned (as a shape's picture fill): not drawn so.
   if (Math.abs((((frame.rotation % 360) + 540) % 360) - 180) > 0.05) return no('gedreht');
   const opacity = share(props['draw:opacity']);
@@ -785,10 +768,13 @@ export function picturePaintOf(
   const behindWhy: PaintRefusal = {};
   const behind = pictureBehindOf(styles, props, frame, behindWhy);
   if (behind === null) return refuse(why, `Bild mit Füllung dahinter – ${behindWhy.reason}`);
+  // See-through along a transparency gradient: only the area behind (`paint.fade`).
+  const fade = behind ? fadeOf(styles, props, props['draw:fill'] ?? 'none') : null;
   return {
     outline: 'picture',
     radius: 0,
     ...(behind && { behind }),
+    ...(fade && { fade }),
     ...(adjust && { adjust }),
     ...(opacity < 1 && { pictureOpacity: Math.round(opacity * 1000) / 1000 }),
   };

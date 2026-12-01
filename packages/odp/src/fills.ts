@@ -445,7 +445,8 @@ function gradientLayer(
     fraction(attr(gradient, 'draw:border'), 0),
     kind,
   );
-  if (see) {
+  // Beside a flat `draw:opacity` below 100 % Impress draws that alone (probed).
+  if (see && opacity >= 1) {
     stops = withOpacity(stops, see);
     opacity = 1;
   }
@@ -453,13 +454,15 @@ function gradientLayer(
 }
 
 /**
- * A colour see-through along a transparency gradient (`draw:opacity-name` over a solid fill), as
- * a gradient layer of that colour: the gradient's form, border and opacity at its ends (or stops)
- * Impress's.
+ * A transparency gradient (`draw:opacity`, named by a shape's `draw:opacity-name`) as the mask it
+ * lays over the shape's area: a gradient layer of black whose stops' opacity is how opaque the
+ * area is there – its own form, angle, centre and border (Impress runs it apart from a colour
+ * gradient's, probed: `--sample` „fades“).
  */
-export function fadeLayer(color: string, see: XmlNode): GradientLayer {
+export function fadeMask(see: XmlNode): GradientLayer {
   const style = attr(see, 'draw:style') ?? 'linear';
   const kind = gradientKindSchema.safeParse(style).data ?? 'linear';
+  const color = '#000000';
   const stops = bordered(
     opacityStops(see).map((stop) =>
       stop.opacity < 0.9995

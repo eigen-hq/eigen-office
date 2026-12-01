@@ -134,6 +134,28 @@ export function gradientBackground(layer: GradientLayer, aspect = 1): string {
       .join(', ');
     return `linear-gradient(${layer.angle}deg, ${stops})`;
   }
+  const image = gradientPicture(layer, aspect);
+  return image.startsWith('url(') ? `center / 100% 100% no-repeat ${image}` : image;
+}
+
+/**
+ * A transparency gradient (`ElementPaint.fade`: black, its stops as opaque as the area is there)
+ * as a CSS mask image over a box of `aspect`, stretched over it: a linear or axial one CSS's own
+ * (of one colour, nothing mixes), one out from a centre a picture of it.
+ */
+export function fadeMaskImage(layer: GradientLayer, aspect = 1): string {
+  if (isCentredGradient(layer.kind)) return gradientPicture(layer, aspect);
+  const stops = lineStops(layer)
+    .map((stop) => `${stopCss(stop)} ${Math.round(stop.at * 1000) / 10}%`)
+    .join(', ');
+  return `linear-gradient(${layer.angle}deg, ${stops})`;
+}
+
+/**
+ * The gradient as a picture (`url(…)`) in a box of `aspect`, painted as Impress lays it (a few
+ * kept); without a canvas (tests) a CSS gradient near enough.
+ */
+function gradientPicture(layer: GradientLayer, aspect: number): string {
   // A box without width or height (a line): its gradient as a square's.
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const width = Math.max(1, Math.round(ratio >= 1 ? PICTURE_SIDE : PICTURE_SIDE * ratio));
@@ -145,7 +167,6 @@ export function gradientBackground(layer: GradientLayer, aspect = 1): string {
     const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
     const context = canvas?.getContext('2d');
     if (!canvas || !context) {
-      // No canvas (tests): near enough.
       const center = centerOf(layer);
       const stops = sortedStops(layer.stops)
         .map((stop) => `${stopCss(stop)} ${Math.round(stop.at * 1000) / 10}%`)
@@ -156,7 +177,7 @@ export function gradientBackground(layer: GradientLayer, aspect = 1): string {
     canvas.width = width;
     canvas.height = height;
     paintGradient(context, layer, width, height);
-    url = `center / 100% 100% no-repeat url("${canvas.toDataURL('image/png')}")`;
+    url = `url("${canvas.toDataURL('image/png')}")`;
   }
   pictures.set(key, url);
   while (pictures.size > MAX_PICTURES) pictures.delete(pictures.keys().next().value!);

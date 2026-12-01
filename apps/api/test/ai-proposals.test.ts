@@ -1074,8 +1074,8 @@ describe('AI proposals', { timeout: 60_000 }, () => {
                   width: 5,
                 },
                 { element: 'b', text: ['B'], text_color: '#ffffff' },
-                // One of Slider's symbols, drawn in a colour; a gradient fill (one to transparent the AI's
-                // tool does not bake into a picture yet, as the editor does: refused, nothing draws it).
+                // One of Slider's symbols, drawn in a colour; a gradient fill fading out (the browser
+                // draws its colours under the transparency gradient's mask).
                 {
                   add: 'icon',
                   icon: 'phosphor/leaf',
@@ -1086,7 +1086,7 @@ describe('AI proposals', { timeout: 60_000 }, () => {
                 {
                   add: 'rectangle',
                   box: { x: 24, y: 15, width: 4, height: 2 },
-                  gradient: { angle: 90, stops: ['#2563EB', '#FFFFFF'] },
+                  gradient: { angle: 90, stops: ['#2563EB', { color: '#FFFFFF', opacity: 0 }] },
                   entrance: { effect: 'fly', from: 'left', with: true },
                 },
                 // The slide's own settings in the same call.
@@ -1169,10 +1169,11 @@ describe('AI proposals', { timeout: 60_000 }, () => {
           angle: 90,
           stops: [
             { color: '#2563eb', at: 0 },
-            { color: '#ffffff', at: 1 },
+            { color: '#ffffff', at: 1, opacity: 0 },
           ],
         },
       ]);
+      expect([fade.paint?.gradient, fade.paint?.fade?.kind]).toEqual([true, 'linear']);
       expect(a.look?.fill).toBe('#2563eb');
       expect(b.look?.fill).toBe('#2563eb');
       expect(b.paragraphs).toEqual(['B']);

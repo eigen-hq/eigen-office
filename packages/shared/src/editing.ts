@@ -663,8 +663,9 @@ export const elementPaintSchema = z.object({
   /** Its area one gradient (`look.fills`), drawn by the browser as Impress does. */
   gradient: z.boolean().optional(),
   /**
-   * Its area one colour see-through along a transparency gradient (`draw:opacity-name`): that
-   * colour as a gradient layer, its stops' opacity Impress's – drawn as a gradient is.
+   * Its area see-through along a transparency gradient (`draw:opacity-name`), whatever fills it:
+   * that gradient as a mask – a black gradient layer, its stops' opacity how opaque the area is
+   * there (Impress's form, angle, centre, border). Its shadow fades with it, its line not.
    */
   fade: fillLayerSchema.options[1].optional(),
   /**

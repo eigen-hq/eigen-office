@@ -523,8 +523,12 @@ export function applyToElement(
                   ? shown.color.toLowerCase()
                   : null,
             };
+      // A transparency gradient the file had (`paint.fade`) is the old fill's: the new one shows
+      // with its own stops until the server says how it draws it.
+      const paint = fills !== undefined && element.paint?.fade ? unfaded(element.paint) : undefined;
       return {
         ...element,
+        ...(paint && { paint }),
         look: element.look && {
           ...element.look,
           ...fill,
@@ -1110,4 +1114,9 @@ export function commonValue<K extends keyof LiveTextStyle>(
   );
   const first = values[0];
   return first !== undefined && values.every((value) => value === first) ? first : null;
+}
+
+/** A paint without its transparency gradient (`ElementPaint.fade`). */
+function unfaded({ fade: _fade, ...paint }: NonNullable<EditableElement['paint']>) {
+  return paint;
 }

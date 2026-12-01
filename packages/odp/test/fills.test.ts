@@ -111,7 +111,8 @@ describe('fill layers', () => {
         .async('string');
       expect(styles).toMatch(/<draw:opacity [^>]*draw:style="radial"/);
       expect(styles).toContain('<loext:opacity-stop svg:offset="0" svg:stop-opacity="0"/>');
-      expect(lookOf(await withoutLayers(document)).fills).toEqual([
+      const plain = await withoutLayers(document);
+      expect(lookOf(plain).fills).toEqual([
         {
           ...layer,
           opacity: 1,
@@ -121,6 +122,13 @@ describe('fill layers', () => {
             { color: '#0000ff', at: 1, opacity: 0 },
           ],
         },
+      ]);
+      // Drawn by the browser: its colours opaque under the transparency gradient's mask.
+      const { paint } = plain.slides()[0]!.elements.find((element) => element.id === 'slbox')!;
+      expect([paint?.gradient, paint?.fade?.kind, paint?.fade?.stops[2]]).toEqual([
+        true,
+        'radial',
+        { color: '#000000', at: 1, opacity: 0 },
       ]);
     }
     // Impress's border, intensities and bands, in the stops: the border held at the start
@@ -235,9 +243,9 @@ describe('fill layers', () => {
       if (hatch) expect(elementPaintSchema.safeParse(box.paint).success).toBe(true);
       else expect(box.paint).toBeUndefined();
     }
-    // A colour see-through along a transparency gradient: drawn as a gradient of it
-    // (`paint.fade`, border and ends Impress's); beside `draw:opacity` below 100 % that alone,
-    // flat; an axial one a stand-in.
+    // See-through along a transparency gradient: its mask (`paint.fade`, black, border and ends
+    // Impress's) over whatever fills the area, an axial one too; beside `draw:opacity` below
+    // 100 % that alone, flat.
     const fades =
       '<draw:opacity draw:name="fade" draw:style="linear" draw:angle="0deg" draw:start="80%" draw:end="0%" draw:border="25%"/>' +
       '<draw:opacity draw:name="both" draw:style="axial" draw:angle="0deg" draw:start="0%" draw:end="100%"/>';
@@ -247,9 +255,9 @@ describe('fill layers', () => {
       kind: 'linear',
       angle: 180,
       stops: [
-        { color: '#123456', at: 0, opacity: 0.8 },
-        { color: '#123456', at: 0.25, opacity: 0.8 },
-        { color: '#123456', at: 1, opacity: 0 },
+        { color: '#000000', at: 0, opacity: 0.8 },
+        { color: '#000000', at: 0.25, opacity: 0.8 },
+        { color: '#000000', at: 1, opacity: 0 },
       ],
       opacity: 1,
       visible: true,
@@ -260,9 +268,8 @@ describe('fill layers', () => {
       'draw:fill="solid" draw:opacity="22%" draw:opacity-name="fade"',
     );
     expect([flat.paint?.fade, flat.paint?.fillOpacity]).toEqual([undefined, 0.22]);
-    expect((await boxFilled(fades, 'draw:fill="solid" draw:opacity-name="both"')).paint).toBe(
-      undefined,
-    );
+    const axial = await boxFilled(fades, 'draw:fill="solid" draw:opacity-name="both"');
+    expect([axial.paint?.fade?.kind, axial.paint?.fillOpacity]).toEqual(['axial', undefined]);
     // Fills nothing without layers shown.
     {
       const document = await withBox();

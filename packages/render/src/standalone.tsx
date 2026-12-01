@@ -45,12 +45,16 @@ export interface DrawnSlide {
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-/** The pictures drawn as CSS backgrounds in `node` (picture fills, the slide's own ground). */
+/**
+ * The pictures drawn as CSS backgrounds or masks in `node` (picture fills, the slide's own
+ * ground, a path's outline, a transparency gradient).
+ */
 function backgroundUrls(node: HTMLElement): string[] {
   const urls = new Set<string>();
   for (const element of [node, ...node.querySelectorAll<HTMLElement>('*')]) {
-    const image = getComputedStyle(element).backgroundImage;
-    for (const [, url] of image.matchAll(/url\("?([^")]+)"?\)/g)) if (url) urls.add(url);
+    const style = getComputedStyle(element);
+    for (const image of [style.backgroundImage, style.maskImage])
+      for (const [, url] of image.matchAll(/url\("?([^")]+)"?\)/g)) if (url) urls.add(url);
   }
   return [...urls];
 }

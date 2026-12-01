@@ -7,6 +7,7 @@ import {
   type EditableElement,
   type ElementPaint,
   type ElementShadow,
+  type GradientLayer,
   type LiveElement,
 } from '@slider/shared';
 import type { CSSProperties, ReactNode, Ref } from 'react';
@@ -14,7 +15,7 @@ import { flattenPath, pointsPath, withMarkers } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
 import { glowLayers, outsideMask, softEdgeMask } from './effects';
-import { gradientBackground } from './gradient';
+import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
@@ -157,18 +158,24 @@ function OutlineView({
 }) {
   const stroke = live.stroke;
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
-  // A colour see-through along a transparency gradient is drawn as a gradient of it.
-  const gradient = paint.fade ?? (layer?.type === 'gradient' ? layer : null);
+  // See-through along a transparency gradient (`paint.fade`): whatever fills the area is drawn
+  // opaque under that mask – a gradient's own see-through stops are the mask's.
+  const fade = paint.fade;
+  const gradient = layer?.type === 'gradient' ? (fade ? opaqueGradient(layer) : layer) : null;
   const { w, h } = element.bbox;
+  const aspect = h > 0 ? (w * pageAspect) / h : 1;
   const hatch = paint.hatch;
-  // Its area a gradient, the file's picture or a hatch, laid over the box and cut to the outline.
+  // Its area a gradient, the file's picture, a hatch or a colour fading out, laid over the box and
+  // cut to the outline.
   const background = gradient
-    ? gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1)
+    ? gradientBackground(gradient, aspect)
     : paint.fillPicture
       ? src && pictureBackground(src, paint.fillPicture, paint.path && pathBounds(paint.path))
       : hatch
         ? (hatch.background ?? 'none')
-        : null;
+        : fade && live.fill
+          ? live.fill
+          : null;
   // Frosted glass: the colour of its one layer (the file's fill is the server's baked picture).
   const frosted =
     paint.backdrop !== undefined
@@ -181,7 +188,7 @@ function OutlineView({
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
     fill:
-      paint.backdrop !== undefined || gradient || paint.fillPicture || hatch
+      paint.backdrop !== undefined || gradient || paint.fillPicture || hatch || fade
         ? 'none'
         : (live.fill ?? 'none'),
     fillOpacity: paint.fillOpacity,
@@ -230,6 +237,55 @@ function OutlineView({
         : paint.radius > 0
           ? `inset(0 round ${u(paint.radius)})`
           : undefined;
+  // The area under its mask: over the box, or turned over the turned outline's upright bounds
+  // (Impress lays a gradient, a picture, a hatch and a transparency gradient so, not turned with
+  // it), cut to the outline – the fill's, or (`fill` a colour) its shadow's.
+  const fadeImage = fade && ((box: number) => fadeMaskImage(fade, box));
+  const areaOf = (place: CSSProperties, fill: string, kind = 'colour', lines = true) =>
+    (gradient || hatch || fade ? element.rotation : turned(element.rotation)) ? (
+      <TurnedGradient
+        element={element}
+        paint={lines ? paint : { ...paint, hatch: undefined }}
+        corners={corners ?? null}
+        box={place}
+        cut={cut}
+        pageWidthPt={pageWidthPt}
+        background={(box) =>
+          lines && gradient
+            ? gradientBackground(gradient, box)
+            : lines && paint.fillPicture && src
+              ? pictureBackground(src, paint.fillPicture)
+              : fill
+        }
+        opacity={lines ? paint.fillOpacity : undefined}
+        pageAspect={pageAspect}
+        mask={fadeImage || undefined}
+      />
+    ) : (
+      // A gradient as CSS draws it over the box (Impress's geometry, `gradientBackground`) or the
+      // file's picture, cut to the outline; the line drawn over it.
+      <div
+        aria-hidden
+        data-compose-gradient={lines ? (gradient?.kind ?? (hatch ? 'hatch' : kind)) : kind}
+        style={{
+          ...place,
+          background: fill,
+          opacity: lines ? paint.fillOpacity : undefined,
+          // A path's own outline cuts it as a mask stretched over the box (no id to share).
+          ...maskLayers([paint.path && pathMask(paint.path), fadeImage && fadeImage(aspect)]),
+          clipPath: paint.path ? undefined : cut,
+        }}
+      >
+        {lines && hatch && pageWidthPt && (
+          <HatchLines
+            hatch={hatch}
+            w={w * pageWidthPt}
+            h={(h * pageWidthPt) / pageAspect}
+            pageWidthPt={pageWidthPt}
+          />
+        )}
+      </div>
+    );
   const drawn = (
     <>
       {paint.backdrop !== undefined && (
@@ -254,62 +310,14 @@ function OutlineView({
                 opacity={undefined}
                 pageAspect={pageAspect}
                 pageWidthPt={pageWidthPt}
+                mask={fadeImage || undefined}
               />
             ) : null
           }
+          fade={fadeImage ? fadeImage(aspect) : undefined}
         />
       )}
-      {background && (gradient || hatch ? element.rotation : turned(element.rotation)) ? (
-        // Turned: Impress lays the gradient or picture over the turned shape's upright bounds,
-        // not turned with it – drawn so, cut to the turned outline.
-        <TurnedGradient
-          element={element}
-          paint={paint}
-          corners={corners ?? null}
-          box={at}
-          cut={cut}
-          pageWidthPt={pageWidthPt}
-          background={(aspect) =>
-            gradient
-              ? gradientBackground(gradient, aspect)
-              : paint.fillPicture && src
-                ? pictureBackground(src, paint.fillPicture)
-                : background
-          }
-          opacity={paint.fillOpacity}
-          pageAspect={pageAspect}
-        />
-      ) : (
-        background && (
-          // A gradient as CSS draws it over the box (Impress's geometry, `gradientBackground`)
-          // or the file's picture, cut to the outline; the line drawn over it.
-          <div
-            aria-hidden
-            data-compose-gradient={gradient?.kind ?? (hatch ? 'hatch' : 'picture')}
-            style={{
-              ...at,
-              background,
-              opacity: paint.fillOpacity,
-              // A path's own outline cuts it as a mask stretched over the box (no id to share).
-              ...(paint.path && {
-                maskImage: pathMask(paint.path),
-                maskSize: '100% 100%',
-                maskRepeat: 'no-repeat',
-              }),
-              clipPath: paint.path ? undefined : cut,
-            }}
-          >
-            {hatch && pageWidthPt && (
-              <HatchLines
-                hatch={hatch}
-                w={w * pageWidthPt}
-                h={(h * pageWidthPt) / pageAspect}
-                pageWidthPt={pageWidthPt}
-              />
-            )}
-          </div>
-        )
-      )}
+      {background && areaOf(at, background, paint.fillPicture && src ? 'picture' : undefined)}
       <Outline
         paint={paint}
         polygon={corners ?? null}
@@ -377,9 +385,11 @@ function OutlineView({
     ) : (
       content
     );
+  // Of an area fading out (`paint.fade`) the shadow fades alike, its line's not (probed).
+  const fadedArea = fade && filled ? areaOf(INSIDE, shadow.color, 'shadow', false) : null;
   const silhouette: CSSProperties = {
     ...shape,
-    fill: filled ? shadow.color : 'none',
+    fill: filled && !fadedArea ? shadow.color : 'none',
     fillOpacity: undefined,
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
@@ -400,6 +410,7 @@ function OutlineView({
           // Cast by what the soft edge leaves of it.
           <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>
             <div style={{ ...INSIDE, ...soft }}>
+              {fadedArea}
               <Outline
                 paint={paint}
                 polygon={corners ?? null}
@@ -408,6 +419,18 @@ function OutlineView({
                 box={INSIDE}
               />
             </div>
+          </div>
+        ) : fadedArea ? (
+          // Area and line see-through as one (the shadow's opacity over both).
+          <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>
+            {fadedArea}
+            <Outline
+              paint={paint}
+              polygon={corners ?? null}
+              shape={silhouette}
+              size={size}
+              box={INSIDE}
+            />
           </div>
         ) : (
           <Outline
@@ -441,6 +464,7 @@ function Frosted({
   paint,
   color,
   baked,
+  fade,
 }: {
   box: CSSProperties;
   cut: string | undefined;
@@ -448,14 +472,13 @@ function Frosted({
   color: string | null;
   /** The baked picture over its upright bounds, cut to its outline (`TurnedGradient`). */
   baked: ReactNode;
+  /** A transparency gradient over it (`paint.fade`), as a mask image over its box. */
+  fade?: string;
 }) {
+  // On the blurring box itself: a masked parent would be the blur's backdrop root (nothing under).
   const shape: CSSProperties = {
     ...box,
-    ...(paint.path && {
-      maskImage: pathMask(paint.path),
-      maskSize: '100% 100%',
-      maskRepeat: 'no-repeat',
-    }),
+    ...maskLayers([paint.path && pathMask(paint.path), fade]),
     clipPath: paint.path ? undefined : cut,
   };
   return (
@@ -547,6 +570,27 @@ const pathMask = (path: NonNullable<ElementPaint['path']>) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${path.viewBox.join(' ')}" preserveAspectRatio="none"><path d="${path.d}" fill-rule="${FILL_RULE}"/></svg>`,
   )}")`;
 
+/**
+ * Mask images over the box, each stretched over it, laid one in another (what all of them leave):
+ * a path's outline, a transparency gradient.
+ */
+function maskLayers(images: readonly (string | false | null | undefined)[]): CSSProperties {
+  const shown = images.filter((image): image is string => !!image);
+  if (shown.length === 0) return {};
+  return {
+    maskImage: shown.join(', '),
+    maskSize: shown.map(() => '100% 100%').join(', '),
+    maskRepeat: 'no-repeat',
+    ...(shown.length > 1 && { maskComposite: 'intersect' }),
+  };
+}
+
+/** A gradient's colours alone, opaque: a transparency gradient over it is its mask (`paint.fade`). */
+const opaqueGradient = (layer: GradientLayer): GradientLayer => ({
+  ...layer,
+  stops: layer.stops.map(({ color, at }) => ({ color, at })),
+});
+
 /** Turned more than a file's rounding (Grey Elegant's dots lie 0.02° turned). */
 const turned = (rotation: number) => Math.abs((((rotation % 360) + 540) % 360) - 180) > 0.05;
 
@@ -611,6 +655,7 @@ function TurnedGradient({
   opacity,
   pageAspect,
   pageWidthPt,
+  mask,
 }: {
   element: EditableElement;
   paint: ElementPaint;
@@ -622,6 +667,8 @@ function TurnedGradient({
   opacity: number | undefined;
   pageAspect: number;
   pageWidthPt: number | undefined;
+  /** A transparency gradient over the same upright bounds (`paint.fade`), as a mask image. */
+  mask?: (aspect: number) => string;
 }) {
   const { w, h } = element.bbox;
   // In the slide's widths: its height then counts as much as its width.
@@ -685,6 +732,7 @@ function TurnedGradient({
           transform: `${skew ? `skewX(${-skew}deg) ` : ''}rotate(${-element.rotation}deg) translate(${share((left + right) / 2, across)}, ${share((top + bottom) / 2, down)})`,
           background: background(down > 0 ? across / down : 1),
           opacity,
+          ...maskLayers([mask?.(down > 0 ? across / down : 1)]),
         }}
       >
         {paint.hatch && pageWidthPt && (
@@ -890,7 +938,12 @@ function PictureView({
   // over the frame, see-through by its own share – never mirrored with the picture. A picture as
   // an `<img>`: what waits for pictures (the server's capture, printing) waits for it too.
   const behind = paint?.behind;
-  const seen = behind?.opacity !== undefined ? { opacity: behind.opacity } : {};
+  // See-through along a transparency gradient too (`paint.fade`): only what lies under it.
+  const { w, h } = element.bbox;
+  const seen: CSSProperties = {
+    ...(behind?.opacity !== undefined && { opacity: behind.opacity }),
+    ...maskLayers([paint?.fade && fadeMaskImage(paint.fade, h > 0 ? (w * pageAspect) / h : 1)]),
+  };
   const under = behind?.color ? (
     <div
       aria-hidden
@@ -1390,6 +1443,9 @@ function ElementDrawn({
         !!live.stroke?.dash ||
         !!paint.gradient ||
         !!paint.fillPicture ||
+        !!paint.hatch ||
+        !!paint.fade ||
+        paint.strokeOpacity !== undefined ||
         paint.backdrop !== undefined ||
         !!(effects && (effects.shadow || effects.glow || effects.blur));
       const { w, h } = element.bbox;
