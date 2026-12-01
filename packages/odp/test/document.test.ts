@@ -1995,8 +1995,8 @@ describe('slides moving', () => {
         ['other', undefined],
       ]);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
-      // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
-      // of more than two colours.
+      // One gradient as the editor writes it: drawn by the browser, turned too (upright over the
+      // turned outline's bounds) – not an ellipsoid of more than two colours.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({
         type: 'gradient' as const,
         kind,
@@ -2029,7 +2029,7 @@ describe('slides moving', () => {
         },
         { type: 'setBox', elementId: 'sl-mine', box, rotation: 10 },
       ]);
-      expect(drawn('sl-mine')?.paint).toBeUndefined();
+      expect(drawn('sl-mine')?.paint?.gradient).toBe(true);
       // A slide's styles take its gradient along (carried into another file with the slide).
       const mine = document
         .slides()
