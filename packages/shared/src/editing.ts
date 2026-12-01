@@ -507,6 +507,23 @@ export const elementPaintSchema = z.object({
    * (0 left/top … 1 right/bottom of the box, LibreOffice's reference point) and moved by `shift`
    * of a tile (`draw:fill-image-ref-point-x`, `-y`).
    */
+  /**
+   * `picture`: its colours as LibreOffice adjusts them (`draw:luminance`, `-contrast`, `-red`,
+   * `-green`, `-blue` as shares −1…1, `draw:gamma` as a factor) – each channel stretched by the
+   * contrast round its middle, moved by the brightness and its own share, then raised to 1/gamma.
+   */
+  adjust: z
+    .object({
+      luminance: z.number().min(-1).max(1),
+      contrast: z.number().min(-1).max(1),
+      red: z.number().min(-1).max(1),
+      green: z.number().min(-1).max(1),
+      blue: z.number().min(-1).max(1),
+      gamma: z.number().min(0.01).max(10),
+    })
+    .optional(),
+  /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
+  pictureOpacity: z.number().min(0).max(1).optional(),
   fillPicture: z
     .object({
       tile: z

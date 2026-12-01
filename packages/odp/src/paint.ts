@@ -583,17 +583,34 @@ export function picturePaintOf(
   const props = graphicPropsOf(styles, node);
   const plain = (key: string, value: string) => (props[key] ?? value) === value;
   const adjusted =
-    !plain('draw:color-mode', 'standard') ||
     !plain('draw:luminance', '0%') ||
     !plain('draw:contrast', '0%') ||
     !plain('draw:gamma', '100%') ||
     !plain('draw:red', '0%') ||
     !plain('draw:green', '0%') ||
     !plain('draw:blue', '0%');
-  const extra = adjusted
-    ? 'Bildanpassung (Farbe, Helligkeit, Kontrast)'
-    : share(props['draw:image-opacity']) < 1
-      ? 'Bild durchsichtig'
+  // Its colours adjusted as LibreOffice does (`ElementPaint.adjust`), see-through too; greyed,
+  // black and white or as a watermark (`draw:color-mode`) it stays LibreOffice's.
+  const percent = (key: string) => {
+    const value = Number.parseFloat(props[key] ?? '');
+    return Number.isFinite(value) ? Math.max(-1, Math.min(1, value / 100)) : 0;
+  };
+  const gamma = Number.parseFloat(props['draw:gamma'] ?? '100') / 100;
+  const adjust = adjusted
+    ? {
+        luminance: percent('draw:luminance'),
+        contrast: percent('draw:contrast'),
+        red: percent('draw:red'),
+        green: percent('draw:green'),
+        blue: percent('draw:blue'),
+        gamma: Number.isFinite(gamma) && gamma > 0 && gamma <= 10 ? gamma : 1,
+      }
+    : undefined;
+  const opacity = share(props['draw:image-opacity']);
+  const extra = !plain('draw:color-mode', 'standard')
+    ? 'Bildanpassung (Graustufen, Schwarzweiß, Wasserzeichen)'
+    : opacity <= 0
+      ? 'Bild unsichtbar'
       : !plain('draw:stroke', 'none')
         ? 'Bild mit Rahmenlinie'
         : !plain('draw:fill', 'none')
@@ -606,5 +623,10 @@ export function picturePaintOf(
                 ? 'Glühen'
                 : null;
   if (extra) return refuse(why, extra);
-  return { outline: 'picture', radius: 0 };
+  return {
+    outline: 'picture',
+    radius: 0,
+    ...(adjust && { adjust }),
+    ...(opacity < 1 && { pictureOpacity: Math.round(opacity * 1000) / 1000 }),
+  };
 }

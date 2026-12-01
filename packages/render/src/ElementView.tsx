@@ -483,12 +483,18 @@ function PictureView({
   element,
   src,
   pageAspect,
+  paint,
 }: {
   element: EditableElement;
   src: string;
   pageAspect: number;
+  paint?: ElementPaint;
 }) {
-  const style = boxStyle(element);
+  const style: CSSProperties = {
+    ...boxStyle(element),
+    ...(paint?.pictureOpacity !== undefined && { opacity: paint.pictureOpacity }),
+  };
+  const adjust = paint?.adjust && adjustFilter(paint.adjust);
   const mirror = element.flip?.x ? 'scaleX(-1)' : '';
   const transform = [style.transform, mirror].filter(Boolean).join(' ');
   const { w, h } = element.bbox;
@@ -504,16 +510,20 @@ function PictureView({
     objectFit: 'fill',
     imageOrientation: 'none',
   };
+  if (adjust) picture.filter = `url(#${adjust.id})`;
   if (whole) {
     return (
-      <img
-        aria-hidden
-        data-compose-outline="picture"
-        src={src}
-        alt=""
-        draggable={false}
-        style={{ ...style, ...(transform ? { transform } : {}), ...picture }}
-      />
+      <>
+        {adjust?.svg}
+        <img
+          aria-hidden
+          data-compose-outline="picture"
+          src={src}
+          alt=""
+          draggable={false}
+          style={{ ...style, ...(transform ? { transform } : {}), ...picture }}
+        />
+      </>
     );
   }
   return (
@@ -522,6 +532,7 @@ function PictureView({
       data-compose-outline="picture"
       style={{ ...style, ...(transform ? { transform } : {}), overflow: 'hidden' }}
     >
+      {adjust?.svg}
       <img
         src={src}
         alt=""
@@ -537,6 +548,40 @@ function PictureView({
       />
     </div>
   );
+}
+
+/**
+ * A picture's colours as LibreOffice adjusts them (`ElementPaint.adjust`, its
+ * `BColorModifier_RGBLuminanceContrast` then `BColorModifier_gamma`): an SVG filter of a table
+ * per channel, named by its values – the same adjustment, the same filter wherever it is drawn.
+ */
+function adjustFilter(adjust: NonNullable<ElementPaint['adjust']>) {
+  const { luminance, contrast, gamma } = adjust;
+  const slope = contrast >= 0 ? 128 / (128 - contrast * 127) : (128 + contrast * 127) / 128;
+  const offset = luminance + (128 - slope * 128) / 255;
+  const table = (own: number) =>
+    Array.from({ length: 256 }, (_, i) => {
+      const linear = Math.min(1, Math.max(0, (i / 255) * slope + own + offset));
+      return Number((gamma === 1 ? linear : linear ** (1 / gamma)).toFixed(4));
+    }).join(' ');
+  const id = `lo-adjust-${[luminance, contrast, adjust.red, adjust.green, adjust.blue, gamma]
+    .map((value) => Math.round(value * 1000))
+    .join('_')
+    .replace(/-/g, 'm')}`;
+  return {
+    id,
+    svg: (
+      <svg aria-hidden width={0} height={0} style={{ position: 'absolute' }}>
+        <filter id={id} colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={table(adjust.red)} />
+            <feFuncG type="table" tableValues={table(adjust.green)} />
+            <feFuncB type="table" tableValues={table(adjust.blue)} />
+          </feComponentTransfer>
+        </filter>
+      </svg>
+    ),
+  };
 }
 
 /** A head's length over its width: LibreOffice's „Arrow“ (`svg:viewBox` 0 0 20 30). */
@@ -681,7 +726,9 @@ export function ElementView({
   textRef?: Ref<HTMLDivElement>;
 }) {
   if (paint.outline === 'picture')
-    return src ? <PictureView element={element} src={src} pageAspect={pageAspect} /> : null;
+    return src ? (
+      <PictureView element={element} src={src} pageAspect={pageAspect} paint={paint} />
+    ) : null;
   if (paint.outline === 'line')
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />

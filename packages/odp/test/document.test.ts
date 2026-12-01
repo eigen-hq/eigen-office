@@ -1634,7 +1634,9 @@ describe('slides moving', () => {
               ([name, extra]) =>
                 `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" ${extra}/></style:style>`,
             )
-            .join(''),
+            .join('') +
+          '<style:style style:name="own-adjusted" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:luminance="4%" draw:gamma="110%" draw:blue="-7%" draw:image-opacity="99%"/></style:style>' +
+          '<style:style style:name="own-greyed" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:color-mode="greyscale"/></style:style>',
       );
       const filled = document.insertSlide(
         document.slides().length,
@@ -1645,9 +1647,29 @@ describe('slides moving', () => {
                 `<draw:custom-shape draw:style-name="${style}" ${ownBox}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="ellipse"/></draw:custom-shape>`,
             )
             .join('') +
+          ['own-adjusted', 'own-greyed']
+            .map(
+              (style) =>
+                `<draw:frame draw:style-name="${style}" ${ownBox}><draw:image xlink:href="${ownPicture}"/></draw:frame>`,
+            )
+            .join('') +
           '</draw:page>',
       );
-      const fillsOf = document.slides().find((item) => item.pageId === filled)!.elements;
+      const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
+      const fillsOf = ownFilled.slice(0, 4);
+      const [adjusted, greyed] = ownFilled.slice(4);
+      // A picture's colours adjusted as LibreOffice does, see-through: drawn by the browser
+      // (`adjust`, `pictureOpacity`); greyed it stays LibreOffice's.
+      expect([adjusted?.paint, greyed?.paint]).toEqual([
+        {
+          outline: 'picture',
+          radius: 0,
+          adjust: { luminance: 0.04, contrast: 0, red: 0, green: 0, blue: -0.07, gamma: 1.1 },
+          pictureOpacity: 0.99,
+        },
+        undefined,
+      ]);
+      expect(elementPaintSchema.safeParse(adjusted?.paint).success).toBe(true);
       expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
