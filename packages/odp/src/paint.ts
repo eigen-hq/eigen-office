@@ -554,7 +554,7 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
   return (length === '400%' && distance === '200%') || (length === '100%' && distance === '100%');
 }
 
-/** Raster pictures the browser draws as LibreOffice does (no vector or metafile formats). */
+/** Raster pictures the browser draws as LibreOffice does (no metafile formats). */
 const RASTER = /\.(jpe?g|png|webp|gif)$/i;
 
 /**
@@ -574,8 +574,11 @@ export function picturePaintOf(
   const images = childrenOf(node).filter((child) => tagOf(child) === 'draw:image');
   const src = framePicture(node);
   if (images.length !== 1 || !src) return refuse(why, 'Bild: mehrere oder eingebettete Fassungen');
-  if (!RASTER.test(src))
+  // An SVG stretched over its frame as LibreOffice draws it (`drawnPicture`), shown whole.
+  const svg = /\.svg$/i.test(src);
+  if (!RASTER.test(src) && !svg)
     return refuse(why, `Bildformat ${(/\.(\w+)$/.exec(src)?.[1] ?? 'ohne Endung').toLowerCase()}`);
+  if (svg && clipOf(styles, node)) return refuse(why, 'SVG zugeschnitten');
   // Cut as Slider fits it (`shownCrop` names the part): drawn so; any other cut is LibreOffice's.
   if (clipOf(styles, node) && !fittedInSlider(node)) return refuse(why, 'fremder Zuschnitt');
   const props = graphicPropsOf(styles, node);

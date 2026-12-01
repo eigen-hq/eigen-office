@@ -8,7 +8,8 @@ import { verifyFileUrl } from '../storage/file-urls';
 import { requireRole } from '../services/workspaces/roles';
 
 /** SVG renders must never run script, even when opened directly. */
-const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+export const SVG_CSP =
+  "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 
 /**
  * How long the browser keeps a deck's file without asking again: as long as a source check

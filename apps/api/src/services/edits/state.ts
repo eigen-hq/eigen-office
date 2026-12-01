@@ -1,5 +1,5 @@
 import type { DeckEditState, DeckNotes, DeckViewState, Viewer } from '@slider/shared';
-import { imageSize, OdpDocument } from '@slider/odp';
+import { drawnPicture, OdpDocument } from '@slider/odp';
 import { requireDeckAccess } from '../../auth/access';
 import type { AppDeps } from '../../deps';
 import { deckFonts } from '../../import/libreoffice';
@@ -256,9 +256,10 @@ async function pictureIn(
 ): Promise<{ bytes: Uint8Array; mediaType: string }> {
   // Only the zip: a picture is asked for per layer, the whole file need not be read for it.
   const bytes = await OdpDocument.pictureOf(await readFile(deps, revision.pptxKey), path);
-  const size = bytes && imageSize(bytes);
-  if (!bytes || !size) throw notFound('Dieses Bild hat die Präsentation nicht.');
-  return { bytes, mediaType: size.mediaType };
+  // An SVG stretched over its frame as LibreOffice draws it (`drawnPicture`).
+  const picture = bytes && drawnPicture(bytes, path);
+  if (!picture) throw notFound('Dieses Bild hat die Präsentation nicht.');
+  return picture;
 }
 
 /**

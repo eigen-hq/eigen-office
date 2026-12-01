@@ -44,7 +44,12 @@ import {
   type NewShape,
   type SlideOperation,
 } from '@slider/shared';
-import { OdpDocument, placedBox, type OdpSlide } from '../../../packages/odp/src/index';
+import {
+  drawnPicture,
+  OdpDocument,
+  placedBox,
+  type OdpSlide,
+} from '../../../packages/odp/src/index';
 import {
   officeFontFaces,
   liveLayerStyle,
@@ -423,15 +428,14 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
     const path = element.paint ? drawnPictureOf(element) : null;
     if (!path || pictures.has(path)) continue;
     // From the whole file: the drawing copy keeps only what LibreOffice draws.
+    // As the server hands it to the browser: an SVG stretched over its frame (`drawnPicture`).
     const bytes = await deck.picture(path);
-    const type = /\.png$/i.test(path)
-      ? 'image/png'
-      : /\.webp$/i.test(path)
-        ? 'image/webp'
-        : /\.gif$/i.test(path)
-          ? 'image/gif'
-          : 'image/jpeg';
-    if (bytes) pictures.set(path, `data:${type};base64,${Buffer.from(bytes).toString('base64')}`);
+    const drawn = bytes && drawnPicture(bytes, path);
+    if (drawn)
+      pictures.set(
+        path,
+        `data:${drawn.mediaType};base64,${Buffer.from(drawn.bytes).toString('base64')}`,
+      );
   }
   // The pictures of shapes' fills, as data addresses, their proportions known.
   const fillPictures = new Map<string, string>();

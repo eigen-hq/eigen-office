@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
+import { drawnPicture, imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
 import {
   composable,
   drawnParts,
@@ -151,8 +151,8 @@ export async function serveRender(
     const at = url.searchParams.get('path') ?? '';
     if (!file || !at.startsWith('Pictures/')) return null;
     const bytes = await OdpDocument.pictureOf(file.bytes, at);
-    const size = bytes && imageSize(bytes);
-    return bytes && size ? answer(bytes, size.mediaType) : null;
+    const drawn = bytes && drawnPicture(bytes, at);
+    return drawn ? answer(drawn.bytes, drawn.mediaType) : null;
   }
   if (pathname.startsWith('/files/')) {
     const key = decodeURIComponent(pathname.slice('/files/'.length));

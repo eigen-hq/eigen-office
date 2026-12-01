@@ -9,7 +9,15 @@ import {
   type EditableElement,
 } from '@slider/shared';
 import { describe, expect, it } from 'vitest';
-import { OdpDocument, OdpError, imageSize, isPackagePath, type OdpImage } from '../src';
+import {
+  OdpDocument,
+  OdpError,
+  drawnPicture,
+  imageSize,
+  isPackagePath,
+  stretchedSvg,
+  type OdpImage,
+} from '../src';
 import { OdpArchive } from '../src/archive';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
@@ -878,6 +886,8 @@ describe('operations', () => {
         resizable: true,
       });
       expect(photo).toMatchObject({ kind: 'image', name: 'Bild 2' });
+      // An SVG shown whole: drawn by the browser, stretched (`drawnPicture`).
+      expect(empty?.paint?.outline).toBe('picture');
       expect(empty!.bbox.x).toBeCloseTo(box.x, 3);
       expect(empty!.bbox.w).toBeCloseTo(box.w, 3);
       // Square image in a wide box: as high as the box, centred.
@@ -2134,6 +2144,22 @@ describe('writing', () => {
     webp.set([99, 0, 0], 27); // height − 1
     expect(imageSize(webp)).toEqual({ mediaType: 'image/webp', width: 200, height: 100 });
     expect(imageSize(new Uint8Array([1, 2, 3]))).toBeNull();
+    // An SVG drawn stretched over its frame as LibreOffice draws it: a view box from its size.
+    const svgOf = (text: string) =>
+      new TextDecoder().decode(stretchedSvg(new TextEncoder().encode(text)) ?? new Uint8Array());
+    expect(
+      svgOf('<!-- <svg> --><svg width="2cm" height="10" preserveAspectRatio="xMinYMin"/>'),
+    ).toBe(
+      `<!-- <svg> --><svg width="2cm" height="10" viewBox="0 0 ${96 / 1.27} 10" preserveAspectRatio="none"/>`,
+    );
+    expect(svgOf('<svg viewBox="0 0 4 3"><rect/></svg>')).toBe(
+      '<svg viewBox="0 0 4 3" preserveAspectRatio="none"><rect/></svg>',
+    );
+    expect(stretchedSvg(png(4, 4))).toBeNull();
+    expect(drawnPicture(png(4, 4), 'Pictures/a.svg')?.mediaType).toBe('image/png');
+    expect(drawnPicture(new TextEncoder().encode('<svg/>'), 'Pictures/a.svg')?.mediaType).toBe(
+      'image/svg+xml',
+    );
   });
 
   it('removes links LibreOffice could follow, keeping web links, and tells package paths from links', async () => {

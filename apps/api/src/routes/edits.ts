@@ -41,6 +41,7 @@ import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/s
 import { slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
 import { predrawLayers } from '../services/layer-predraw';
 import { getDeckLayouts } from '../services/workspace-masters';
+import { SVG_CSP } from './files';
 import {
   MAX_EDIT_IMAGE_BYTES,
   applyEdit,
@@ -202,6 +203,7 @@ export function editsRoutes(deps: AppDeps) {
           'Content-Type': mediaType,
           'Cache-Control': 'private, max-age=3600',
           'X-Content-Type-Options': 'nosniff',
+          ...(mediaType === 'image/svg+xml' && { 'Content-Security-Policy': SVG_CSP }),
         });
       })
       // The speaker notes alone: for everyone who may view the deck (the presenter view).
@@ -404,6 +406,7 @@ export function editsRoutes(deps: AppDeps) {
           'Content-Type': mediaType,
           'Cache-Control': 'private, max-age=3600',
           'X-Content-Type-Options': 'nosniff',
+          ...(mediaType === 'image/svg+xml' && { 'Content-Security-Policy': SVG_CSP }),
         });
       })
       .get('/decks/:deckId/edit/images/:imageId', viewer, backgrounds, async (c) => {
@@ -417,6 +420,7 @@ export function editsRoutes(deps: AppDeps) {
           'Content-Type': mediaType,
           'Cache-Control': 'private, max-age=3600',
           'X-Content-Type-Options': 'nosniff',
+          ...(mediaType === 'image/svg+xml' && { 'Content-Security-Policy': SVG_CSP }),
         });
       })
       .get('/decks/:deckId/edit/file', viewer, async (c) => {
