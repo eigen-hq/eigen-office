@@ -11,6 +11,7 @@ import { connectorSchema } from './connector-route';
 import { shapeOutlineSchema } from './shape-outline';
 import { elementPictureSchema, pictureFitSchema, pictureFocusSchema } from './image-fit';
 import { workspaceFontSchema } from './workspaces';
+import { embeddedObjectSchema } from './embedded-object';
 
 /*
  * Editing decks in Slider (BER-177): the editor and the AI change a deck through the same small set
@@ -482,9 +483,9 @@ export const elementPaintSchema = z.object({
   /**
    * A box (corners `radius` pt), an ellipse, one of LibreOffice's preset polygons, a picture, a
    * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`),
-   * a table (`table`).
+   * a table (`table`), an embedded object (`object`).
    */
-  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path', 'table']),
+  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path', 'table', 'object']),
   radius: z.number().nonnegative(),
   /** `preset`: which, with its modifiers (`presetPolygon`). */
   preset: shapeOutlineSchema.optional(),
@@ -646,6 +647,8 @@ export const elementPaintSchema = z.object({
   markers: z
     .object({ start: paintMarkerSchema.optional(), end: paintMarkerSchema.optional() })
     .optional(),
+  /** `object`: a chart, the file's picture of it, a formula or a placeholder (`embedded.ts`). */
+  object: embeddedObjectSchema.optional(),
 });
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
 export type PaintMarker = z.infer<typeof paintMarkerSchema>;
@@ -1782,6 +1785,7 @@ export const composable = (elements: readonly EditableElement[]): boolean =>
  * picture its area is filled with (`paint.fillPicture`).
  */
 export function drawnPictureOf(element: EditableElement): string | undefined {
+  if (element.paint?.object?.type === 'picture') return element.paint.object.src;
   if (element.picture?.src) return element.picture.src;
   if (element.paint?.backdropPicture) return element.paint.backdropPicture;
   if (element.paint?.fillPicture?.picture) return element.paint.fillPicture.picture;
@@ -1797,8 +1801,9 @@ export const behindPictureOf = (element: EditableElement): string | undefined =>
 const PICTURE_ENDING = /\.(png|jpe?g|gif|webp|bmp|svg|tiff?|wmf|emf|svm)$/i;
 
 /**
- * Whether `src` names a picture of the deck's file by its path in the package – `Pictures/…`, or
- * a picture in another folder a converter wrote (`media/image1.png`) – rather than an upload's id
+ * Whether `src` names a picture of the deck's file by its path in the package – `Pictures/…`, an
+ * embedded object's replacement (`ObjectReplacements/Object 1`, no ending), or a picture in
+ * another folder a converter wrote (`media/image1.png`) – rather than an upload's id
  * (`<uuid>.<ending>`, no folder). Only a path inside the package: no scheme, no `.`/`..` or empty
  * part, not from the root, no backslash or control character, not `META-INF/`. Whether it is in
  * the package and really a picture the reader decides (`OdpDocument.picture`, `drawnPicture`).
@@ -1813,7 +1818,7 @@ export function isFilePicture(src: string): boolean {
     !/^[a-z][a-z0-9+.-]*:/i.test(src) &&
     parts.every((part) => part !== '' && part !== '.' && part !== '..') &&
     parts[0] !== 'META-INF' &&
-    (parts[0] === 'Pictures' || PICTURE_ENDING.test(src))
+    (parts[0] === 'Pictures' || parts[0] === 'ObjectReplacements' || PICTURE_ENDING.test(src))
   );
 }
 

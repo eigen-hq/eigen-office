@@ -17,6 +17,7 @@ export * from './instance-admin';
 export * from './ai-usage';
 export * from './search';
 export * from './editing';
+export * from './embedded-object';
 export * from './gradient-paint';
 export * from './integrations';
 export * from './office-fonts';

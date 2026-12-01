@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import {
   behindPictureOf,
   elementPaintSchema,
+  isFilePicture,
   picturesInFile,
   relaidConnector,
   shapeAreaSteps,
@@ -1999,10 +2000,9 @@ describe('slides moving', () => {
       expect(
         document.census().filter((entry) => entry.why === 'Bild mit Füllung dahinter – Kacheln'),
       ).toHaveLength(1);
-      // An embedded object (a chart) without its picture: LibreOffice without OLE draws nothing,
-      // nor does the browser – an outline without area, line or text.
-      // As probed only: one with its picture is a picture, one with an area of its own stays
-      // LibreOffice's.
+      // An embedded object without its part or a picture the browser shows: a placeholder; with
+      // its picture beside it in the frame that picture – an object either way, moved like a
+      // frame, never a picture to crop or swap.
       document.insertSlide(
         document.slides().length,
         `<draw:page xml:id="charts" draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
@@ -2020,11 +2020,11 @@ describe('slides moving', () => {
         document
           .slides()
           .at(-1)!
-          .elements.map((item) => [item.kind, item.paint?.outline]),
+          .elements.map((item) => [item.kind, item.paint?.object, item.movable]),
       ).toEqual([
-        ['other', 'rect'],
-        ['image', 'picture'],
-        ['other', undefined],
+        ['other', { type: 'placeholder', kind: 'object' }, true],
+        ['other', { type: 'picture', src: ownPicture }, true],
+        ['other', { type: 'placeholder', kind: 'object' }, true],
       ]);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
       // One gradient as the editor writes it: drawn by the browser, turned too (upright over the
@@ -2600,6 +2600,157 @@ describe('writing', () => {
       expect(object).not.toContain('http://intern/');
       expect(object).not.toContain('dde-source');
       expect(object).toContain('xlink:href="Pictures/a.png"');
+    }
+
+    // Embedded objects as the browser draws them (E6): a chart from its own table and styles,
+    // else the file's picture of it by the format its bytes have (a metafile is none the browser
+    // shows), a formula as MathML, else a placeholder – the objects written back untouched.
+    {
+      const zip = await JSZip.loadAsync(DEMO);
+      const ns =
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink"';
+      const cell = (value: string | number) =>
+        typeof value === 'number'
+          ? `<table:table-cell office:value-type="float" office:value="${value}"/>`
+          : `<table:table-cell office:value-type="string"><text:p>${value}</text:p></table:table-cell>`;
+      const row = (...cells: (string | number)[]) =>
+        `<table:table-row>${cells.map(cell).join('')}</table:table-row>`;
+      const chart = (kind: string, plot: string) =>
+        `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns}><office:automatic-styles>` +
+        '<style:style style:name="pa" style:family="chart"><style:chart-properties chart:stacked="true"/></style:style>' +
+        '<style:style style:name="s1" style:family="chart"><style:graphic-properties draw:fill-color="#2499be"/></style:style>' +
+        '<style:style style:name="white" style:family="chart"><style:graphic-properties draw:fill-color="#ffffff"/></style:style>' +
+        '<style:style style:name="grid" style:family="chart"><style:graphic-properties svg:stroke-color="#ffffff" svg:stroke-opacity="30%"/></style:style>' +
+        `</office:automatic-styles><office:body><office:chart><chart:chart svg:width="18cm" svg:height="10cm" chart:class="chart:${kind}"><chart:legend chart:legend-position="bottom"/>` +
+        `<chart:plot-area chart:style-name="pa">${plot}</chart:plot-area>` +
+        `<table:table table:name="local-table"><table:table-header-rows>${row('', 'Plan', '')}</table:table-header-rows>` +
+        `<table:table-rows>${row('2016', 25, 1)}${row('2017', 15, 2.5)}<table:table-row table:number-rows-repeated="2">${cell('2018')}${cell(40)}<table:table-cell/></table:table-row></table:table-rows></table:table>` +
+        '</chart:chart></office:chart></office:body></office:document-content>';
+      zip.file(
+        'Object 2/content.xml',
+        chart(
+          'bar',
+          '<chart:axis chart:dimension="x" chart:name="primary-x"><chart:categories table:cell-range-address="local-table.$A$2:.$A$5"/></chart:axis>' +
+            '<chart:axis chart:dimension="y" chart:name="primary-y"><chart:grid chart:class="major" chart:style-name="grid"/></chart:axis>' +
+            '<chart:series chart:style-name="s1" chart:values-cell-range-address="local-table.$B$2:.$B$5" chart:label-cell-address="local-table.$B$1"><chart:data-point chart:repeated="2" chart:style-name="white"/></chart:series>' +
+            // Lower case, as some writers have it; an empty cell is no value.
+            '<chart:series chart:values-cell-range-address="local-table.$c$2:.$c$5" chart:label-cell-address="local-table.$C$1"/>',
+        ),
+      );
+      // A class Slider draws no chart of, its series in a table of another name.
+      zip.file(
+        'Object 3/content.xml',
+        chart('stock', '<chart:series chart:values-cell-range-address="other.$B$2:.$B$5"/>'),
+      );
+      zip.file(
+        'Object 4/content.xml',
+        '<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal" onclick="x()">e</mi><mn>2</mn></msup><mo>=</mo><mtext>y</mtext><script>bad()</script></mrow><annotation encoding="StarMath 5.0">e^2 = "y"</annotation></semantics></math>',
+      );
+      const emf = new Uint8Array(64);
+      new DataView(emf.buffer).setUint32(0, 1, true);
+      emf.set(new TextEncoder().encode(' EMF'), 40);
+      zip.file('ObjectReplacements/Object 3', emf);
+      zip.file('ObjectReplacements/Object 4', emf);
+      zip.file('ObjectReplacements/Object 5', png(2, 2));
+      zip.file(
+        'ObjectReplacements/Object 6',
+        '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2"/></svg>',
+      );
+      const box = 'svg:x="1cm" svg:y="1cm" svg:width="10cm" svg:height="5cm"';
+      const frames =
+        [
+          'draw:object xlink:href="./Object 2"',
+          'draw:object xlink:href="./Object 3/"',
+          'draw:object xlink:href="Object 4"',
+          'draw:object-ole xlink:href="./Object 5"',
+          'draw:object-ole xlink:href="./Object 6"',
+          'draw:object-ole xlink:href="./Object 7"',
+        ]
+          .map((object) => `<draw:frame ${box}><${object}/></draw:frame>`)
+          .join('') +
+        '<dr3d:scene xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0" svg:x="1cm" svg:y="1cm" svg:width="2cm" svg:height="2cm"/>';
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file('content.xml', content.replace('</draw:page>', `${frames}</draw:page>`));
+      const bytes = await zip.generateAsync({ type: 'uint8array' });
+      const document = await OdpDocument.open(bytes);
+      const objects = document
+        .slides()[0]!
+        .elements.filter((item) => item.paint?.outline === 'object');
+      const [bar, stock, formula, ole, svg, missing, scene] = objects.map(
+        (item) => item.paint?.object,
+      );
+      // Moved and sized as frames – a 3D scene (its own transform) not.
+      expect(objects.map((item) => [item.kind, item.movable])).toEqual([
+        ...Array.from({ length: 6 }, () => ['other', true]),
+        ['other', false],
+      ]);
+      expect(objects.every((item) => elementPaintSchema.safeParse(item.paint).success)).toBe(true);
+      expect(bar).toMatchObject({
+        type: 'chart',
+        chart: {
+          kind: 'bar',
+          grouping: 'stacked',
+          width: 510.236,
+          categories: ['2016', '2017', '2018', '2018'],
+          legend: { position: 'bottom' },
+          y: { grid: { color: '#ffffff', opacity: 0.3 } },
+          series: [
+            {
+              name: 'Plan',
+              values: [25, 15, 40, 40],
+              look: { fill: '#2499be', stroke: null },
+              points: [{ look: { fill: '#ffffff' } }, { look: { fill: '#ffffff' } }],
+            },
+            // No name in its header: LibreOffice's; a colour of its palette.
+            { name: 'Series2', values: [1, 2.5, null, null], look: { fill: '#ff420e' } },
+          ],
+        },
+      });
+      expect([stock, formula, ole, svg, missing, scene]).toEqual([
+        // A chart Slider does not draw, its replacement an EMF (no picture the browser shows).
+        { type: 'placeholder', kind: 'chart' },
+        {
+          type: 'formula',
+          size: 12,
+          math: {
+            tag: 'math',
+            children: [
+              {
+                tag: 'mrow',
+                children: [
+                  {
+                    tag: 'msup',
+                    children: [
+                      { tag: 'mi', attributes: { mathvariant: 'normal' }, children: ['e'] },
+                      { tag: 'mn', children: ['2'] },
+                    ],
+                  },
+                  { tag: 'mo', children: ['='] },
+                  { tag: 'mtext', children: ['y'] },
+                ],
+              },
+            ],
+          },
+        },
+        { type: 'picture', src: 'ObjectReplacements/Object 5' },
+        { type: 'picture', src: 'ObjectReplacements/Object 6' },
+        { type: 'placeholder', kind: 'ole' },
+        { type: 'placeholder', kind: 'scene' },
+      ]);
+      // A replacement is a picture of the file the server serves – by its bytes, no ending.
+      expect(
+        [ole, svg].map((object) => object?.type === 'picture' && isFilePicture(object.src)),
+      ).toEqual([true, true]);
+      expect(picturesInFile(objects)).toBe(true);
+      const served = await OdpDocument.pictureOf(bytes, 'ObjectReplacements/Object 6');
+      expect(drawnPicture(served!, 'ObjectReplacements/Object 6')?.mediaType).toBe('image/svg+xml');
+      expect(drawnPicture(emf, 'ObjectReplacements/Object 3')).toBeNull();
+      // Written back as they were.
+      const written = await JSZip.loadAsync(await document.toBytes());
+      expect(await written.file('Object 4/content.xml')!.async('string')).toContain(
+        '<script>bad()</script>',
+      );
+      expect(written.file('ObjectReplacements/Object 3')).not.toBeNull();
     }
 
     // Tells package paths from links.

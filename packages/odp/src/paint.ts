@@ -668,27 +668,6 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
 }
 
 /**
- * An embedded object (a chart, `draw:object`) without the file's picture of it: LibreOffice as
- * Slider runs it (no OLE – `DisableActiveContent`) draws nothing there, so the browser draws
- * nothing either (an outline without area, line or text). One with a picture is a picture
- * (`picturePaintOf`, the plan's E6).
- */
-export function objectPaintOf(styles: StyleIndex, node: XmlNode): ElementPaint | undefined {
-  if (tagOf(node) !== 'draw:frame') return undefined;
-  // Only as probed: a frame without area or line of its own.
-  const props = graphicPropsOf(styles, node);
-  if ((props['draw:fill'] ?? 'none') !== 'none' || (props['draw:stroke'] ?? 'none') !== 'none')
-    return undefined;
-  const inner = childrenOf(node)
-    .map(tagOf)
-    .filter((tag): tag is string => !!tag && tag !== 'svg:title' && tag !== 'svg:desc');
-  // Only the probed kind: an OLE object (`draw:object-ole`) stays LibreOffice's.
-  return inner.length > 0 && inner.every((tag) => tag === 'draw:object')
-    ? { outline: 'rect', radius: 0 }
-    : undefined;
-}
-
-/**
  * What LibreOffice draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): one
  * colour, or a picture of the file's stretched over the frame, see-through by `draw:opacity` (the
  * picture itself not – probed, `--sample` „behind“); `undefined` without a fill, `null` for one

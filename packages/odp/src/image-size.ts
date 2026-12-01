@@ -120,7 +120,9 @@ export function stretchedSvg(bytes: Uint8Array): Uint8Array | null {
 
 /**
  * A picture of the file as the browser draws it: a raster one as it is (its type read from its
- * bytes), an SVG stretched as LibreOffice draws it (`stretchedSvg`). `null`: neither.
+ * bytes), an SVG stretched as LibreOffice draws it (`stretchedSvg`) – by its ending, or an
+ * object's replacement (`ObjectReplacements/…`, no ending) by its bytes. `null`: neither (a
+ * metafile among them).
  */
 export function drawnPicture(
   bytes: Uint8Array,
@@ -128,6 +130,38 @@ export function drawnPicture(
 ): { bytes: Uint8Array; mediaType: string } | null {
   const size = imageSize(bytes);
   if (size) return { bytes, mediaType: size.mediaType };
-  const svg = /\.svg$/i.test(path) ? stretchedSvg(bytes) : null;
+  const named =
+    /\.svg$/i.test(path) ||
+    (path.startsWith('ObjectReplacements/') && replacementFormat(bytes.subarray(0, 64)) === 'svg');
+  const svg = named ? stretchedSvg(bytes) : null;
   return svg ? { bytes: svg, mediaType: 'image/svg+xml' } : null;
+}
+
+/** A replacement picture's format, told by its first bytes (never by the manifest). */
+export type ReplacementFormat = 'png' | 'jpeg' | 'gif' | 'webp' | 'svg' | 'svm' | 'emf' | 'wmf';
+
+/** A replacement's format from its first bytes, `null` when it is none of them. */
+export function replacementFormat(head: Uint8Array): ReplacementFormat | null {
+  const ascii = (offset: number, length: number) =>
+    String.fromCharCode(...head.subarray(offset, offset + length));
+  const u32 = (offset: number) =>
+    head.length >= offset + 4
+      ? new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(offset, true)
+      : -1;
+  if (ascii(0, 8) === '\x89PNG\r\n\x1a\n') return 'png';
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'jpeg';
+  if (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a') return 'gif';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'webp';
+  if (ascii(0, 6) === 'VCLMTF') return 'svm';
+  if (u32(0) === 1 && ascii(40, 4) === ' EMF') return 'emf';
+  // A placeable WMF (its key), or a plain one (in memory or on disk, a header of 9 words).
+  if (u32(0) === 0x9ac6cdd7) return 'wmf';
+  if ((head[0] === 1 || head[0] === 2) && head[1] === 0 && head[2] === 9 && head[3] === 0)
+    return 'wmf';
+  const text = new TextDecoder()
+    .decode(head)
+    .replace(/^\uFEFF/, '')
+    .trimStart();
+  if (/^<(\?xml|svg|!--|!DOCTYPE svg)/i.test(text)) return 'svg';
+  return null;
 }

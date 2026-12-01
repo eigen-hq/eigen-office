@@ -49,6 +49,15 @@ const copyEntries = (
 /** Sizes of parts written in this process – JSZip only knows them for parts read from a zip. */
 const writtenSizes = new WeakMap<object, number>();
 
+/** JSZip's stream of a part's bytes (`readHead`). */
+interface HeadStream {
+  on(event: 'data', listener: (chunk: Uint8Array) => void): HeadStream;
+  on(event: 'error', listener: (error: Error) => void): HeadStream;
+  on(event: 'end', listener: () => void): HeadStream;
+  pause(): HeadStream;
+  resume(): HeadStream;
+}
+
 export class OdpArchive {
   private xmlLeft: number;
 
@@ -123,6 +132,51 @@ export class OdpArchive {
     const entry = this.zip.file(path);
     if (!entry) throw new OdpError('corrupt', `${path} is missing.`);
     return inflate(path, entry, cap);
+  }
+
+  /**
+   * The first `length` bytes of a part (fewer for a shorter one) – to tell its format without
+   * unpacking it whole: the stream is stopped once they are there.
+   */
+  async readHead(path: string, length: number): Promise<Uint8Array> {
+    const entry = this.zip.file(path);
+    if (!entry) throw new OdpError('corrupt', `${path} is missing.`);
+    // `internalStream` is public JSZip API (3.x) but missing from its type definitions.
+    const stream = (
+      entry as unknown as { internalStream(type: 'uint8array'): HeadStream }
+    ).internalStream('uint8array');
+    return new Promise((resolve, reject) => {
+      const chunks: Uint8Array[] = [];
+      let read = 0;
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        stream.pause();
+        const head = new Uint8Array(Math.min(read, length));
+        let offset = 0;
+        for (const chunk of chunks) {
+          const part = chunk.subarray(0, head.length - offset);
+          head.set(part, offset);
+          offset += part.length;
+        }
+        resolve(head);
+      };
+      stream
+        .on('data', (chunk) => {
+          if (settled) return;
+          chunks.push(chunk);
+          read += chunk.length;
+          if (read >= length) done();
+        })
+        .on('error', (error) => {
+          if (settled) return;
+          settled = true;
+          reject(new OdpError('corrupt', `${path} cannot be unpacked: ${error.message}`));
+        })
+        .on('end', done)
+        .resume();
+    });
   }
 
   async readText(path: string): Promise<string> {

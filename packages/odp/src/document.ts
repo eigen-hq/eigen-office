@@ -61,7 +61,6 @@ import { readCornerRadius, writeCornerRadius } from './corners';
 import {
   mirrorTurned,
   paintOf,
-  objectPaintOf,
   picturePaintOf,
   plainGradient,
   refuse,
@@ -70,6 +69,12 @@ import {
   type PaintRefusal,
 } from './paint';
 import { tablePaintOf } from './table';
+import {
+  embeddedObjectPaint,
+  isEmbeddedObject,
+  readReplacementFormats,
+  type ReplacementFormat,
+} from './objects/embedded';
 import {
   ARROW_MARKER,
   arrowMarker,
@@ -1108,6 +1113,8 @@ export class OdpDocument {
   private pictureSizes = new Map<string, { w: number; h: number }>();
   /** Embedded objects' own parts (`Object 1/content.xml`, …) changed by `removeExternalLinks`. */
   private dirtyEmbedded = new Set<string>();
+  /** The formats of embedded objects' replacement pictures (`ObjectReplacements/…`), by path. */
+  private replacementFormats: ReadonlyMap<string, ReplacementFormat> = new Map();
   /**
    * Every slide and element had its id when {@link ensureIds} last ran, and nothing without one
    * came in since: {@link slideIndexOf}, asked for every operation that names a slide, need not
@@ -1146,6 +1153,7 @@ export class OdpDocument {
     const document = new OdpDocument(archive, content, styles, manifest, embedded);
     if (!document.presentation())
       throw new OdpError('unsupported', 'The file holds no presentation.');
+    document.replacementFormats = await readReplacementFormats(archive);
     return document;
   }
 
@@ -1383,6 +1391,8 @@ export class OdpDocument {
     if (tag === 'draw:g') return 'group';
     if (tag === 'draw:line') return 'line';
     if (tag === 'draw:frame') {
+      // An embedded object, even with its picture beside it: never a picture to crop or swap.
+      if (isEmbeddedObject(node)) return 'other';
       const inner = elementChildren(node).map(tagOf);
       if (inner.includes('draw:text-box')) return 'text';
       if (inner.includes('table:table')) return 'table';
@@ -1390,6 +1400,16 @@ export class OdpDocument {
       return 'other';
     }
     return tag && TEXT_SHAPES.has(tag) ? 'shape' : 'other';
+  }
+
+  /** A frame holding an embedded object (not a 3D scene, which has no frame of its own). */
+  private isObjectFrame(node: XmlNode): boolean {
+    return tagOf(node) === 'draw:frame' && isEmbeddedObject(node);
+  }
+
+  /** What embedded objects are drawn from (`embeddedObjectPaint`). */
+  private embeddedParts() {
+    return { parts: this.embedded, replacements: this.replacementFormats };
   }
 
   /** Whether an element shows any text (a frame's or a shape's) – not a title or description. */
@@ -1413,7 +1433,8 @@ export class OdpDocument {
     master = false,
   ): EditableElement {
     const kind = this.kindOf(node);
-    const frame = kind === 'other' ? null : frameOf(node);
+    // An object's frame is moved and sized like any other (its object untouched).
+    const frame = kind === 'other' && !this.isObjectFrame(node) ? null : frameOf(node);
     // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`); one mirrored once and
     // turned where LibreOffice shows it, if nobody moves it (`mirrorTurned`).
     const drawn = mirrorTurned(
@@ -1434,8 +1455,8 @@ export class OdpDocument {
           ? tablePaintOf(styles, node, frame, tilt)
           : line
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
-            : kind === 'other' && objectPaintOf(styles, node)
-              ? objectPaintOf(styles, node)
+            : isEmbeddedObject(node)
+              ? embeddedObjectPaint(node, this.embeddedParts())
               : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame only when the browser draws it so – turned as it draws it.
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
@@ -1574,7 +1595,7 @@ export class OdpDocument {
       for (const part of parts) this.censusOf(part, page, master, styles, null, entries);
       return;
     }
-    const frame = kind === 'other' ? null : frameOf(node);
+    const frame = kind === 'other' && !this.isObjectFrame(node) ? null : frameOf(node);
     const drawn = mirrorTurned(
       node,
       frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
@@ -1594,8 +1615,8 @@ export class OdpDocument {
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
             : tagOf(node) === 'draw:connector'
               ? this.drawnConnector(node, this.pageSize(), styles, why).paint
-              : kind === 'other' && objectPaintOf(styles, node)
-                ? objectPaintOf(styles, node)
+              : isEmbeddedObject(node)
+                ? embeddedObjectPaint(node, this.embeddedParts())
                 : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
