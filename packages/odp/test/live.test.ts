@@ -199,6 +199,12 @@ describe('live elements', () => {
             'counted',
             `<text:p><text:page-number>9</text:page-number>/<text:page-count>1</text:page-count> ${link} <text:date text:fixed="true">02.01.20</text:date><text:variable-get text:name="v">x</text:variable-get>\uFFFC</text:p>`,
           ),
+          // A field the editor could not carry as it is (an address too long for it) keeps its
+          // frame LibreOffice's: typed, it would be lost.
+          frame(
+            'foreign',
+            `<text:p><text:a xlink:href="https://example.com/${'a'.repeat(2_100)}">Hier</text:a></text:p>`,
+          ),
         ].join('')}</draw:page>`,
       );
       const fields = document.slides().length - 1;
@@ -212,6 +218,7 @@ describe('live elements', () => {
         ['Zu []!'],
         [`[${fields + 1}]/[${fields + 1}] [Link] [02.01.20][x]`],
       ]);
+      expect(byName(document, fields, 'foreign').live).toBeNull();
       const typed = byName(document, fields, 'quiet');
       const author = typed.live!.paragraphs[0]!.runs[1]!;
       const linked = byName(document, fields, 'counted').live!.paragraphs[0]!.runs[4]!;
