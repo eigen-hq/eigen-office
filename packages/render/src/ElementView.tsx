@@ -11,7 +11,15 @@ import {
   type GradientLayer,
   type LiveElement,
 } from '@slider/shared';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { flattenPath, piecesOf, pointsPath, withMarkers, type FlatPart } from './markers';
 import { elementTransform, isTilted, tiltCss } from './tilt-math';
 import { unslanted } from './slant';
@@ -1842,6 +1850,39 @@ function ElementDrawn({
 }
 
 /**
+ * A box laid out by the browser, its content drawn for its width to its height as laid
+ * (`aspect`, untransformed; `null` before it is measured – in static markup never).
+ */
+function MeasuredBox({
+  ref,
+  style,
+  children,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  style: CSSProperties;
+  children: (aspect: number | null) => ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [aspect, setAspect] = useState<number | null>(null);
+  useImperativeHandle(ref, () => box.current!, []);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const measure = () =>
+      setAspect(node.offsetHeight > 0 ? node.offsetWidth / node.offsetHeight : null);
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(node);
+    return () => resize.disconnect();
+  }, []);
+  return (
+    <div ref={box} style={style}>
+      {children(aspect)}
+    </div>
+  );
+}
+
+/**
  * A drawn shape (not a plain box) growing with its text, as Impress grows a custom shape (probed
  * R7: ellipse, diamond, triangle, rounded box, hexagon): as high as its text area – a share of
  * its height (`textArea`) – needs for the text, lower than in the file too (`grownBox`), from
@@ -1874,7 +1915,9 @@ function GrowingShape({
   // Upside down Impress turns the text half round (`boxCss`): the box turned so, the outline
   // mirrored back across.
   const upside = flip.y;
-  const outline = (shown: EditableElement['flip']) => (
+  // Drawn at the size it grew to (`MeasuredBox`) – else its line's ends, dashes, corners and soft
+  // edge laid out for the file's would stretch with it; the file's before it is measured.
+  const outline = (shown: EditableElement['flip'], grown: number | null) => (
     <OutlineView
       element={{
         ...element,
@@ -1885,7 +1928,7 @@ function GrowingShape({
       }}
       live={live}
       paint={{ ...paint, skew: undefined }}
-      pageAspect={h > 0 ? (w * pageAspect) / h : pageAspect}
+      pageAspect={grown ?? (h > 0 ? (w * pageAspect) / h : pageAspect)}
       pageWidthPt={pageWidthPt && w * pageWidthPt}
       src={src}
       turn={element.rotation}
@@ -1899,7 +1942,11 @@ function GrowingShape({
         element={element}
         live={text}
         prompt="room"
-        under={outline(flip)}
+        under={
+          <MeasuredBox style={{ position: 'absolute', inset: 0 }}>
+            {(grown) => outline(flip, grown)}
+          </MeasuredBox>
+        }
       >
         {children}
       </LiveElementView>
@@ -1927,7 +1974,7 @@ function GrowingShape({
         transformOrigin: `${n(((0.5 - area.left) / across) * 100)}% ${n((0.5 - area.top) * k * 100)}%`,
       }}
       under={
-        <div
+        <MeasuredBox
           ref={textRef}
           style={{
             position: 'absolute',
@@ -1937,8 +1984,8 @@ function GrowingShape({
             height: `${n(k * 100)}%`,
           }}
         >
-          {outline(upside ? { x: !flip.x, y: false } : flip)}
-        </div>
+          {(grown) => outline(upside ? { x: !flip.x, y: false } : flip, grown)}
+        </MeasuredBox>
       }
     >
       {children}
