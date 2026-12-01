@@ -248,16 +248,22 @@ export function tablePaintOf(
         return refuse(why, 'Tabelle: gedrehter Text');
       // LibreOffice gives the first column below the first row nothing of the cell's own style's
       // text and paragraphs (Freshes 9, probed: black over a cell style's grey, its own sizes,
-      // fonts and line spacing left out) – its area, lines and padding it keeps.
+      // fonts and line spacing left out) – its area, lines and padding it keeps, and the font-
+      // independent line spacing (a property of the cell's text area, not of its paragraphs: the
+      // demo's first column lies as the others).
+      const bare = c === 0 && r > 0;
       const text = [
         ...baseText,
-        ...(c === 0 && r > 0 ? placed : chain).map((style) => styles.propertiesOf(style, 'text')),
+        ...(bare ? placed : chain).map((style) => styles.propertiesOf(style, 'text')),
       ];
       // The cell's line and padding are its own, not its paragraphs' (LibreOffice keeps them there).
-      const paragraph = (c === 0 && r > 0 ? placed : chain).map((style) =>
+      const paragraph = chain.map((style) =>
         Object.fromEntries(
           Object.entries(styles.propertiesOf(style, 'paragraph')).filter(
-            ([key]) => !/^fo:(border|padding)/.test(key) && key !== 'style:writing-mode',
+            ([key]) =>
+              !/^fo:(border|padding)/.test(key) &&
+              key !== 'style:writing-mode' &&
+              (!bare || placed.includes(style) || key === 'style:font-independent-line-spacing'),
           ),
         ),
       );
