@@ -980,11 +980,15 @@ function paintedParts(children: readonly EditableElement[]): EditableElement[] |
       const inner = paintedParts(child.children);
       if (!inner) return null;
       parts.push(...inner);
-    } else if (child.paint && child.live && !child.tilt) parts.push(child);
+    } else if (child.paint && drawnBare(child) && !child.tilt) parts.push(child);
     else return null;
   }
   return parts;
 }
+
+/** Drawn by the browser from the model alone: with its text, or a line or drawn shape without. */
+const drawnBare = (element: EditableElement) =>
+  !!element.live || element.paint?.outline === 'line' || element.paint?.outline === 'path';
 
 const within = (part: Rect, box: Rect): CSSProperties => ({
   left: `${((part.x - box.x) / box.w) * 100}%`,
@@ -1104,6 +1108,11 @@ const LayerPlane = memo(function LayerPlane({
     !picture?.url && element.paint?.outline === 'picture' && element.picture?.src
       ? pictureUrl(deck.id, element.picture.src)
       : null;
+  // A line or drawn shape without text no picture was drawn of: the browser draws it from its look.
+  const bare =
+    !picture?.url && !element.live && !element.children && element.paint && drawnBare(element)
+      ? element.paint
+      : null;
   const label = elementLabel(element);
   const depth = { transform: `translateZ(${z}px) scale(${scale})`, transition: easing };
   const { bbox } = element;
@@ -1201,6 +1210,24 @@ const LayerPlane = memo(function LayerPlane({
               />
             </div>
           )}
+          {bare && (
+            <div
+              data-live-host=""
+              className="absolute"
+              style={{
+                ...within({ x: 0, y: 0, w: 1, h: 1 }, box),
+                ...liveLayerStyle(pageWidthPt, pageHeightPt),
+              }}
+            >
+              <ElementView
+                element={tilted ? { ...element, tilt: null } : element}
+                live={null}
+                paint={bare}
+                pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
+                pageWidthPt={pageWidthPt}
+              />
+            </div>
+          )}
           {parts && (
             <div
               data-live-host=""
@@ -1210,11 +1237,12 @@ const LayerPlane = memo(function LayerPlane({
                 ...liveLayerStyle(pageWidthPt, pageHeightPt),
               }}
             >
-              {parts.map((part) => (
+              {parts.map((part, i) => (
                 <ElementView
-                  key={part.id}
+                  // Parts of a group may have no id.
+                  key={`${i}:${part.id}`}
                   element={part}
-                  live={part.live!}
+                  live={part.live ?? null}
                   paint={part.paint!}
                   typing={false}
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
@@ -1248,7 +1276,8 @@ const LayerPlane = memo(function LayerPlane({
           ) : (
             // Not drawn (yet), or it draws nothing: its box, to find it by.
             !parts &&
-            !fileSrc && (
+            !fileSrc &&
+            !bare && (
               <span className="absolute inset-0 rounded-thumb border border-dashed border-fg-subtle" />
             )
           )}

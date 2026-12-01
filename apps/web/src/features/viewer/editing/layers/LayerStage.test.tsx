@@ -319,5 +319,23 @@ describe('layer hover and comment target', () => {
     expect(painted.container.querySelector('[data-live-host] svg')).not.toBeNull();
     expect(mocks.liveViews.length).toBeGreaterThan(0);
     expect(mocks.liveViews.every((view) => view.textOnly)).toBe(true);
+    painted.unmount();
+    // A drawn shape without text no picture was drawn of (no LibreOffice): drawn from its look,
+    // not left a dashed box.
+    mocks.elements = [
+      {
+        ...element,
+        rotation: 0,
+        look: { fill: '#dde8ff', stroke: null },
+        paint: {
+          outline: 'path',
+          radius: 0,
+          path: { d: 'M0 0L1 0L0.5 1Z', viewBox: [0, 0, 1, 1], closed: true },
+        },
+      } as unknown as EditableElement,
+    ];
+    const bare = render(<Scene />);
+    expect(bare.container.querySelector('[data-live-host] svg path')).not.toBeNull();
+    expect(bare.container.querySelector('.border-dashed')).toBeNull();
   });
 });

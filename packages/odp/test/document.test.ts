@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import JSZip from 'jszip';
 import {
+  elementPaintSchema,
   shapeAreaSteps,
   shapeOutlinePath,
   zipEntriesAtMost,
@@ -1491,9 +1492,11 @@ describe('slides moving', () => {
           `<draw:path draw:style-name="own-dashed" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100Q50 0 100 100"/>` +
           `<draw:polygon draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" draw:points="0,0 100,0 50,100"><text:p>Hi</text:p></draw:polygon>` +
           `<draw:line draw:style-name="own-shape" svg:x1="1cm" svg:y1="5cm" svg:x2="5cm" svg:y2="6cm"/>` +
+          `<draw:polyline draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 2000 0" draw:points="0,0 2000,0"/>` +
+          `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 0${'L1 1'.repeat(6000)}"/>` +
           '</draw:page>',
       );
-      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped] = document
+      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped, flat, long] = document
         .slides()
         .find((item) => item.pageId === own)!.elements;
       expect(polygon?.paint).toMatchObject({
@@ -1517,6 +1520,10 @@ describe('slides moving', () => {
       expect(dashedCurve?.paint).toBeUndefined();
       expect(worded?.paint).toBeUndefined();
       expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
+      // No view box to scale by, a path past the model's bound: LibreOffice's picture.
+      expect([flat?.paint, long?.paint]).toEqual([undefined, undefined]);
+      for (const drawn of [polygon, curve, arc, zigzag, capped])
+        expect(elementPaintSchema.safeParse(drawn?.paint).success).toBe(true);
       const ownWhy = document
         .census()
         .filter((entry) => entry.page === `Folie ${document.slides().length}`);
