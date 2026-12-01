@@ -197,7 +197,7 @@ export async function followArea(deps: Deps, areaId: string): Promise<void> {
 
 /**
  * The file that stands for `deck` in Cloud: the presentation as it is now – or, while it cannot
- * be edited (still being read, not an ODP, no LibreOffice here), its stored file as it is. A
+ * be edited (still being read, not an ODP), its stored file as it is. A
  * place needs no more than the bytes.
  */
 async function fileToPlace(

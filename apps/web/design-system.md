@@ -93,7 +93,7 @@ Above 0.35 use the foreground tokens: `fg-faint` 0.3, `fg-subtle` 0.5, `fg-muted
 
 ### Status, brand, accents
 
-`success` `warning` `info` `danger` `mention` (`info` and `mention` are white, black in light: no brand colour) · brand `powerpoint` `libreoffice` · reviewer
+`success` `warning` `info` `danger` `mention` (`info` and `mention` are white, black in light: no brand colour) · brand `powerpoint` · reviewer
 accents `accent-{red,yellow,green,cyan,blue,violet}` and their `ring-*` presence colours.
 
 Status tints use Tailwind opacity modifiers on the token, at fixed steps only:

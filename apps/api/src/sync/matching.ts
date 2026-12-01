@@ -95,7 +95,7 @@ const SLDID_CONTRADICTION_MARGIN = 0.25;
  * or copied in from another deck, not a new slide that merely reuses the title and position.
  */
 const NEW_CREATION_MIN_TEXT_SIM = 0.6;
-/** First `sldId` PowerPoint, Google Slides and LibreOffice assign. */
+/** First `sldId` PowerPoint, Google Slides and Impress assign. */
 const FIRST_SLD_ID = 256;
 /** Above this size the O(n³) assignment gives way to a greedy best-first one. */
 const HUNGARIAN_MAX = 300;
@@ -567,7 +567,7 @@ const creationDiffers = (a: SlideFingerprint, b: SlideFingerprint) =>
 
 /**
  * The ids count up from 256 in slide order and no slide has a `creationId`: what Google Slides
- * and LibreOffice write on every export. Such ids follow the position, not the slide.
+ * and Impress write on every export. Such ids follow the position, not the slide.
  */
 const positionalIds = (slides: readonly Prepared[]) =>
   slides.length > 0 &&
@@ -640,7 +640,7 @@ export function matchSlides(
   // clearly better content match elsewhere. For a pair that merely shares some text (a common
   // footer, project name or title pattern is enough for that) an exact counterpart elsewhere is
   // evidence too – the pair itself is not exact. That is what ids renumbered by position look
-  // like (Google Slides, LibreOffice) once neighbouring slides share text; the margin test
+  // like (Google Slides, Impress) once neighbouring slides share text; the margin test
   // catches the shifted pairs whose slides were also edited.
   // A slide rewritten (or translated) beyond recognition keeps its sldId match when nothing
   // better exists.

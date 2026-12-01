@@ -631,8 +631,8 @@ export const workspaceMembers = pgTable(
 
 /**
  * A font a workspace uploaded – one face (family, weight, italic) each. Slides of its decks are
- * drawn in it: LibreOffice gets it embedded in the file or in a font folder of its own, the live
- * editor loads it. The bytes live in the blob store; the metrics are LibreOffice's (hhea).
+ * drawn in it: the browser and the server Chrome load it. The bytes live in the blob store; the
+ * metrics are the font's hhea, as Impress lays out with them.
  */
 export const workspaceFonts = pgTable(
   'workspace_fonts',
@@ -717,7 +717,7 @@ export interface WorkspaceMasterLayoutRow {
 
 /**
  * A company design a workspace uploaded as slide masters, a template (`.otp`, `.potx`): the
- * file as kept, and a picture of each layout – drawn by LibreOffice with placeholders saying
+ * file as kept, and a picture of each layout – drawn by the server Chrome with placeholders saying
  * "Titel" and "Text", or as Slider's own preview without it. All under
  * `workspaces/<id>/masters/<masterId>/`.
  */
@@ -1071,9 +1071,9 @@ export const revisions = pgTable(
      */
     officeFailure: text('office_failure'),
     /**
-     * Who made the PDF this revision's file became (`import/pdf-maker`): LibreOffice (`office`
-     * only on old rows, from OneDrive and Google Drive). Its pages are the slide images under that
-     * renderer instead of `pdf`; `null` for a PowerPoint, a PDF as it came, or a picture.
+     * Who made the PDF this revision's file became (`import/pdf-maker`): the server Chrome
+     * (`office` only on old rows). Its pages are the slide images under that renderer instead of
+     * `pdf`; `null` for a PowerPoint, a PDF as it came, or a picture.
      */
     pdfRenderer: text('pdf_renderer').$type<PdfMaker>(),
     /**
@@ -1185,9 +1185,9 @@ export const slideVersions = pgTable(
      */
     sourceSlideId: text('source_slide_id'),
     /**
-     * What drew `image_key` (BER-94): Office's PDF, LibreOffice's PDF, or the in-house SVG
-     * preview. `svg` means a better renderer was tried and failed; `null` means the SVG preview
-     * and nothing better tried yet (rows from before this column, uploads without LibreOffice) –
+     * What drew `image_key` (BER-94): the server Chrome (`eigen`), a PDF's page, or the in-house
+     * SVG preview. `svg` means a better renderer was tried and failed; `null` means the SVG preview
+     * and nothing better tried yet (rows from before this column, uploads without the server Chrome) –
      * those are re-rendered in the background once a better renderer is available.
      * `render_hash` stays the hash of the SVG preview either way.
      */

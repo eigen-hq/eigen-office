@@ -23,7 +23,7 @@ function createWindows(deps: AppDeps) {
     fileSearches: perMinute(120),
     // Post's search opens every subject and address of the person's mail: as often as Cloud's.
     mailSearches: perMinute(120),
-    // A PDF or slide picture is drawn by LibreOffice, which only draws a few files at once.
+    // A PDF or slide picture is drawn by the server Chrome, which only draws a few at once.
     pdfs: perMinute(5),
     // Everything a KI-App asks over MCP, whatever the tool.
     mcpCalls: perMinute(120),

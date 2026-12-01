@@ -8,7 +8,7 @@ import { runPdfTask } from '../import/pdf-jobs';
  * What a mail's attachments say, for the AI beside the mail (what it is, the bullets, a reply's
  * draft) – only their text, read the safe way: plain text as it is; PDF with pdf.js (in its
  * worker, nothing run); PowerPoint and OpenDocument files as the XML in their zip – the words
- * between the tags, nothing else opened (no macros, no LibreOffice for a stranger's file); an
+ * between the tags, nothing else opened (no macros, no office app for a stranger's file); an
  * OpenDocument sheet row by row, its cells' values as shown (never formulas). Word and Excel files
  * are not read (gone 2026-11-30): only their name. Each file capped going in (size,
  * zip parts, unpacked bytes) and coming out (characters). The text is data for the model, framed

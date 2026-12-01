@@ -27,7 +27,7 @@ export interface QueueOptions<Job> {
 
 /**
  * Runs up to `concurrency` jobs side by side (rendering is CPU-bound: each running job may hold
- * one LibreOffice), plus as many `urgent` ones. The next job is the waiting one with the lowest
+ * a server Chrome page), plus as many `urgent` ones. The next job is the waiting one with the lowest
  * `priority`, in order of arrival among equals, whose `key` is not running yet and that has a
  * free slot. A failing job is logged and never stops the queue.
  */
@@ -123,7 +123,7 @@ export interface ImportJob {
   /**
    * `initial` (default): first import, drives the deck's import overlay.
    * `sync`: a new revision of a deck that stays usable meanwhile (BER-107).
-   * `rerender`: new slide images for a finished revision, e.g. by Office or LibreOffice (BER-94).
+   * `rerender`: new slide images for a finished revision, e.g. by the server Chrome (BER-94).
    */
   kind?: 'initial' | 'sync' | 'rerender';
   /**

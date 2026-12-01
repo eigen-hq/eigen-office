@@ -11,7 +11,7 @@ import {
 /*
  * Chrome prints every page on its own and merges them after: a picture shown on many pages – a
  * master's layer, the same photo on duplicated slides – is embedded once per page, byte for byte
- * the same (a 30-slide deck: 1.99 MB, LibreOffice's 155 KB). {@link shareIdenticalStreams} keeps
+ * the same (a 30-slide deck: 1.99 MB, Impress's 155 KB). {@link shareIdenticalStreams} keeps
  * one of each and points every page at it: not a pixel changes, the file shrinks.
  */
 

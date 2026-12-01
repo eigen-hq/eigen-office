@@ -463,7 +463,7 @@ export function cloudRoutes(deps: AppDeps) {
         const { node } = await loadNode(deps, user(c), c.req.param('nodeId'));
         return sendPicture(c, await thumbnailOf(node), `${node.currentVersionId}-t`);
       })
-      // The file as pages (a PDF, or an office file LibreOffice drew as one): how many …
+      // The file as pages (a PDF, or an office file drawn as one): how many …
       .get('/cloud/nodes/:nodeId/pages', viewer, async (c) => {
         const { node } = await loadNode(deps, user(c), c.req.param('nodeId'));
         const version = await versionToServe(deps, node, c.req.query('v'));

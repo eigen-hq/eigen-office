@@ -25,7 +25,7 @@ import { purgeWorkspace } from './workspaces/workspaces';
  *    operations (taking a step back, the AI, pictures uploaded here) send the whole file as a
  *    new version;
  *  - changes on the server (others', or what it left out) come down as a new version of the
- *    local copy, drawn by the local LibreOffice.
+ *    local copy.
  *
  * What belongs together is kept in `<dataDir>/cloud-sync.json`; the session in `cloud.json`.
  * Signing out is like iCloud: the account's decks leave this machine, but decks made here and

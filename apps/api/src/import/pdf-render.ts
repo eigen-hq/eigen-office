@@ -347,7 +347,7 @@ async function drawRgba(
 }
 
 /**
- * LibreOffice's gradients, drawn as bands, smoothed over in a drawn page (`deband.ts`); its
+ * Gradients drawn as bands (an Impress PDF), smoothed over in a drawn page (`deband.ts`); its
  * pixels after.
  */
 function smoothGradients(

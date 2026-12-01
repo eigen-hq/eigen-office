@@ -4,7 +4,7 @@ import { OPS, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 /*
  * The boxes of a PDF page: what box mode outlines and binds comments to on a deck that
  * came as a PDF – a PDF has no PowerPoint shapes, so they are read from what the page draws.
- * Measured on real decks (PowerPoint, LibreOffice and Chrome PDFs) against PowerPoint's own shapes:
+ * Measured on real decks (PowerPoint, Impress and Chrome PDFs) against PowerPoint's own shapes:
  * text blocks from the text layer, pictures, and filled areas (cards, panels, bars) find about four
  * in five shapes, and almost every box they give is a real one.
  *

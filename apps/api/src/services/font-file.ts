@@ -1,6 +1,6 @@
 /*
  * Reads what Slider needs of an uploaded font file – TrueType or OpenType (CFF), one font each:
- * the family a deck names it by, which face of it it is, and the vertical metrics LibreOffice
+ * the family a deck names it by, which face of it it is, and the vertical metrics Impress
  * lays out with. Only the tables for that are read, each bounds-checked; anything else is not a
  * font Slider takes.
  */
@@ -23,7 +23,7 @@ export interface FontFace {
 export class FontFileError extends Error {}
 
 /**
- * A variable font: every weight in one file. LibreOffice draws only its default instance from
+ * A variable font: every weight in one file. Impress draws only its default instance from
  * it, so Slider takes the single faces (static files) instead.
  */
 export class VariableFontError extends FontFileError {

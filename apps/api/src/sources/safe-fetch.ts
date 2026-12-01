@@ -378,7 +378,7 @@ export function streamBodyCapped(
 
 /**
  * A PDF, by its header `%PDF-` – the one check for every PDF the server takes: downloads, Office
- * and Google exports, LibreOffice's output and stored originals.
+ * and Google exports, the server Chrome's output and stored originals.
  */
 export const isPdfBytes = (bytes: Uint8Array): boolean =>
   bytes.length >= 5 &&

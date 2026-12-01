@@ -1,5 +1,5 @@
 /*
- * LibreOffice draws every gradient as flat bands – at most one per two shades of its largest
+ * Impress draws every gradient as flat bands – at most one per two shades of its largest
  * colour change (and never more than 128, whatever `draw:gradient-step-count` says), even into a
  * PDF. A dark gradient of a few dozen shades turns into a dozen visible stripes. This finds those
  * stripes in a drawn page and smooths them over: along each row and each column, a run of flat
@@ -25,7 +25,7 @@ const MAX_RATIO = 1.6;
 const NONE = 0xffff;
 
 /**
- * Smooths LibreOffice's gradient bands in `rgba` (opaque pixels, `width` × `height`), in place.
+ * Smooths Impress's gradient bands in `rgba` (opaque pixels, `width` × `height`), in place.
  * The dither is the same for the same pixel: two drawings of a page differ only where they did.
  */
 export function deband(rgba: Uint8ClampedArray, width: number, height: number): void {

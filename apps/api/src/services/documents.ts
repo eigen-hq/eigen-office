@@ -857,7 +857,7 @@ export async function documentPicture(
 
 /**
  * The document's pages as a PDF (Writer's „Als PDF herunterladen“): its current version drawn as
- * Cloud shows it (`previewPdfKey` – the server Chrome, else LibreOffice), kept beside the version.
+ * Cloud shows it (`previewPdfKey` – the server Chrome), kept beside the version.
  */
 export async function documentPdfFile(
   deps: DocumentDeps,

@@ -6,8 +6,8 @@ import { clientAddress, fixedWindow } from './rate-limit';
 
 /**
  * Imports per account and hour: uploads, links, Nextcloud picks, new versions and "Neu rendern"
- * together. Each one is up to 512 MB downloaded or uploaded, parsed and rendered by LibreOffice
- * in the one import queue – without a cap one account (open sign-up on the demo) could keep the
+ * together. Each one is up to 512 MB downloaded or uploaded, parsed and rendered by the server
+ * Chrome in the one import queue – without a cap one account (open sign-up on the demo) could keep the
  * queue busy for everyone, or make the server fetch URLs in a loop. Failed attempts count too.
  */
 export const IMPORTS_PER_HOUR = { limited: 20, unlimited: 200 } as const;

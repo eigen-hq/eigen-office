@@ -11,7 +11,7 @@ import { badRequest } from '../http/errors';
 /*
  * A company design uploaded as slide masters: an OpenDocument template (`.otp`). Read here into
  * its layouts – its master pages, one each – and a deck with one slide per layout, for
- * LibreOffice to draw them as pictures. A presentation is refused: it would bring its slides
+ * the server Chrome to draw them as pictures. A presentation is refused: it would bring its slides
  * along, content no design needs.
  */
 
@@ -40,7 +40,7 @@ export interface MasterFile {
 }
 
 /**
- * The theme slots a design's colours come from – PowerPoint's name, LibreOffice's, what Slider
+ * The theme slots a design's colours come from – PowerPoint's name, Impress's, what Slider
  * calls it – in the order of PowerPoint's colour picker, without the two link colours.
  */
 const THEME_SLOTS = [
@@ -51,7 +51,7 @@ const THEME_SLOTS = [
   ...[1, 2, 3, 4, 5, 6].map((n) => [`accent${n}`, `accent${n}`, `Akzent ${n}`]),
 ] as const;
 
-/** A theme's colours (by PowerPoint's or LibreOffice's slot names) as a template's, each once. */
+/** A theme's colours (by PowerPoint's or Impress's slot names) as a template's, each once. */
 export function themeTemplateColors(theme: ReadonlyMap<string, string>): TemplateColor[] {
   const colors: TemplateColor[] = [];
   for (const [office, odp, name] of THEME_SLOTS) {
@@ -90,12 +90,12 @@ const ODP_LABELS = {
 /** A placeholder's frame on a layout's picture: light grey, like an empty slot. */
 const PLACEHOLDER_LINE = '#b4b4b4';
 
-/** LibreOffice's encoded style names: `Title_20_Slide` → "Title Slide". */
+/** ODF's encoded style names: `Title_20_Slide` → "Title Slide". */
 const decodeStyleName = (name: string) =>
   name.replace(/_([0-9a-f]{2})_/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 
 /**
- * What LibreOffice names a PowerPoint layout it takes in – `Master1-Layout3-cust-Title-with-
+ * What Impress names a PowerPoint layout it takes in – `Master1-Layout3-cust-Title-with-
  * Picture-2`, the master alone `Master1-RetroFormFusion` – read back as PowerPoint showed it:
  * "Title with Picture 2", "RetroFormFusion". Other names stay as they are.
  */
@@ -114,16 +114,16 @@ export const odpLayoutPages = (document: OdpDocument) =>
 
 /**
  * A presentation of `document`'s layouts, one slide each with its placeholders labelled, none of
- * its own slides – for LibreOffice to draw them. `document` stays as it is.
+ * its own slides – for the server Chrome to draw them. `document` stays as it is.
  */
 export async function odpLayoutDeck(document: OdpDocument): Promise<Uint8Array> {
-  // LibreOffice draws a presentation; a template would open as a new, unnamed one.
+  // A presentation, not a template: its slides are what is drawn.
   const deck = await OdpDocument.open(await document.toBytes());
   deck.markAsPresentation();
   const own = deck.slides().length;
   // Placeholders drawn as what they are – a frame to fill with its kind written in – not in the
   // area the master gives them (a coloured fill …): one style each on top of it. Its kind in the
-  // master's letters: LibreOffice gives a shape's text nothing of its automatic style (a colour
+  // master's letters: Impress gives a shape's text nothing of its automatic style (a colour
   // there was never drawn – `StyleIndex.isCommon`).
   const placeholderLooks = new Map<string, string>();
   const lookOf = (style: string | null) => {

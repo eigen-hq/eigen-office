@@ -15,7 +15,7 @@ import { readJsonFile, writeJsonFile } from './desktop-json';
  * The desktop's files (BER-201): a presentation opened from an ODP on this computer keeps that
  * file as the truth, like Keynote.
  *
- *  - A change made to the file elsewhere (LibreOffice, a sync folder) comes in as a new version,
+ *  - A change made to the file elsewhere (Impress, a sync folder) comes in as a new version,
  *    its slides matched and comments kept. The system tells (a watch on the file's folder) – no
  *    looking every few seconds; a slow look every half minute only catches what a watch misses
  *    (network drives).

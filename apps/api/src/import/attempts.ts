@@ -24,7 +24,7 @@ export const importsStopping = (): boolean => stopping;
 
 /**
  * At shutdown, before the database closes: takes back the run of every import still in progress,
- * as it is no crash. Without this a shutdown in any phase but LibreOffice (parsing, Office's PDF,
+ * as it is no crash. Without this a shutdown in any phase (parsing, the server Chrome,
  * rasterising, storing) would count like an OOM kill, and three restarts during one import
  * would fail a healthy file as "zu groß oder beschädigt".
  */

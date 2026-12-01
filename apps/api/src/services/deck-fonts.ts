@@ -10,9 +10,9 @@ import { assertStorageFor } from './plans';
 import { redrawDecksNaming } from './workspace-fonts';
 
 /*
- * Fonts an ODP brings along (LibreOffice's "embed fonts in document") become the workspace's
+ * Fonts an ODP brings along (Impress's "embed fonts in document") become the workspace's
  * own – as if someone had uploaded them – so its decks are drawn in them everywhere: by
- * LibreOffice, in the live editor, in the font list. Only what is safe for every other deck:
+ * the server Chrome, in the live editor, in the font list. Only what is safe for every other deck:
  * fonts their licence lets be used like any installed font, whole (not the subset of characters
  * one document used), of a family the workspace has none of yet and Slider does not ship itself,
  * that the deck's Latin text is set in.
@@ -36,7 +36,7 @@ export async function adoptDeckFonts(
 ): Promise<string[]> {
   if (!isOdpBytes(bytes)) return [];
   const document = await OdpDocument.open(bytes);
-  // Only fonts its Latin text is set in: LibreOffice embeds its defaults for other scripts too.
+  // Only fonts its Latin text is set in: Impress embeds its defaults for other scripts too.
   const used = document.latinFontFamilies();
   const files = document.embeddedFontFiles().filter((file) => used.has(file.family.toLowerCase()));
   if (files.length === 0) return [];

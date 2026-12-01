@@ -369,7 +369,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'download_presentation',
     title: 'Download a presentation',
     description:
-      'Hands over a presentation as a file, as it is now: `format` pdf (default; with `slide` only that slide), odp (the presentation file itself – PowerPoint, Keynote and LibreOffice open it) or png (one `slide` as a picture). The file comes attached (up to 10 MB), with a link the person opens in a browser where they are signed in to Eigen Office. Needs the right to edit.',
+      'Hands over a presentation as a file, as it is now: `format` pdf (default; with `slide` only that slide), odp (the presentation file itself – PowerPoint, Keynote and Impress open it) or png (one `slide` as a picture). The file comes attached (up to 10 MB), with a link the person opens in a browser where they are signed in to Eigen Office. Needs the right to edit.',
     inputSchema: {
       type: 'object',
       properties: {

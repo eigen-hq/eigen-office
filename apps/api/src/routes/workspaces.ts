@@ -97,7 +97,7 @@ export const INVITE_MAILS_PER_HOUR = { limited: 20, unlimited: 200 } as const;
 /** Workspaces, members and invitations (BER-129). */
 export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
   const viewer = viewerMiddleware(deps);
-  // A design uploaded or made is read and drawn by LibreOffice like an import: same budget.
+  // A design uploaded or made is read and drawn like an import: same budget.
   const imports = importLimit(deps);
   const uploads = deckUploadSlot(deps);
   const limited = rateLimit({

@@ -16,7 +16,7 @@ import { PAGE_PATH } from './pdf-pages';
  * An ODP (OpenDocument presentation, from Nextcloud or an upload) as a deck that stays an ODP
  * and can be edited in Slider (BER-177). For the import it reads like a PDF review deck: every
  * slide a page without a slide id (matched by what it shows), its elements the boxes.
- * LibreOffice draws its pictures – ODP is LibreOffice's own format, so they are exact.
+ * The server Chrome draws its pictures (`services/eigen-slides.ts`).
  */
 
 const EMU_PER_CM = 360_000;
@@ -38,7 +38,7 @@ const SHAPE_KIND: Record<EditableElementKind, ParsedShapeKind> = {
 };
 
 /**
- * An ODP as Slider keeps it: every element with an id, without links LibreOffice could follow
+ * An ODP as Slider keeps it: every element with an id, without links a drawing could follow
  * out of the file. A file that is no readable presentation is `not_a_powerpoint`.
  */
 export async function prepareOdp(bytes: Uint8Array): Promise<Uint8Array> {
@@ -103,7 +103,7 @@ export function odpParsedSlide(slide: OdpSlide, guides: Guide[] = []): ParsedSli
 const escapeXml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The SVG preview that stands in until (or when) LibreOffice draws the slide: its texts. */
+/** The SVG preview that stands in until (or when) the server Chrome draws the slide: its texts. */
 function previewSvg(slide: ParsedSlide, width: number, height: number): string {
   const texts = slide.shapes
     .filter((shape) => shape.text)
@@ -116,7 +116,7 @@ function previewSvg(slide: ParsedSlide, width: number, height: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><desc>odp ${slide.contentHash}</desc><rect width="100%" height="100%" fill="#ffffff"/>${texts}</svg>`;
 }
 
-/** The SVG that stands in for a slide LibreOffice does not draw (a hidden one): its texts. */
+/** The SVG that stands in for a slide that is not drawn (a hidden one): its texts. */
 export function odpPreviewSvg(slide: OdpSlide, size: { width: number; height: number }): string {
   const width = 960;
   return previewSvg(odpParsedSlide(slide), width, Math.round((width * size.height) / size.width));
