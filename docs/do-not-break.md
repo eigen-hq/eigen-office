@@ -61,10 +61,10 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   `bake-fills.test`, `FillControls.test`.
 - **Hintergrund-Unschärfe is LibreOffice's picture too** – baked by the server into the element's
   fill in the same step that made it stale (move, resize, turn, something under it, layers,
-  strength; also group parts); undo takes both back; without LibreOffice the step still goes in,
-  retried next step. Where: `OdpDocument.backdropWork`/`bakeBackdrop`,
-  `services/edits/backdrops.ts`, `EffectControls`. Check: odp fills + api edits tests; identical in
-  Prüfen.
+  strength; also group parts); undo takes both back; without LibreOffice the server Chrome draws
+  the slide under it (not over a stand-in: then the step still goes in, retried next step).
+  Where: `OdpDocument.backdropWork`/`bakeBackdrop`, `services/edits/backdrops.ts`, `EffectControls`.
+  Check: odp fills + api edits tests; identical in Prüfen.
 - **Lines and arrows are first-class shapes** – „Linie“/„Pfeil“ in „Form“; a `draw:line` whose ends
   are its box corners, direction by `flip` (`lineEnds`), heads LibreOffice's „Arrow“ marker 3× line
   width; browser-drawn (`LineView`); end handles (snap, ⇧ 45°); no fill/effects in its panel.
@@ -202,7 +202,8 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   slide drawn once at start-up, `BlankDecks`); an upload opens on its SVG previews – a file Cloud
   already drew (≤ 8 slides) on those pictures (`openingPages`; Cloud draws presentation files as
   their deck is – `materialPdf` with `fonts`, a single run with the replacement table and the
-  workspace's fonts, never the pool – so the swap keeps the fonts) – and LibreOffice's pictures
+  workspace's fonts, never the pool; without LibreOffice the server Chrome's pictures – so the swap
+  keeps the fonts) – and LibreOffice's pictures
   follow as a `fresh` re-render (viewer reloads on `renderedAt`); no import
   animation, an upload is a small toast (`UploadToast`). Where: `import/ready-blank.ts`,
   `import-deck.ts` (`later`), `DeckPage`. Check: api `odp.test.ts`, `import.test.ts`; e2e `02-upload`.
