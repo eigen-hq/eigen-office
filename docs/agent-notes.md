@@ -184,6 +184,23 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   deck 0.17–0.19 s (LibreOffice 0.88–0.9 s); 30-slide PDF 3.8 s (LibreOffice 1.96 s) and ~13×
   bigger (1.99 MB vs 155 KB – layer pictures embedded as raster, not checked further); importing the demo deck
   3.2 s vs 2.0 s (layers drawn first).
+- **Without LibreOffice** (`services/browser-slides.ts`): a deck is editable when the server
+  Chrome is there and every slide is one the browser draws whole – `browserDrawsWhole` =
+  `composable` + `picturesInFile` + `drawnParts === 0` + not `masterDrawn` (master shapes beyond
+  header/footer fields hidden by the page, or a master background beyond one plain colour) + not
+  `groundDrawn` (own background hatch, tiled/non-file picture, see-through, gradient beyond
+  `plainGradient`). Everything else stays blocked with „… ein Element, das der Browser noch nicht
+  selbst zeichnen kann“; no Chrome either → the old message. Every LibreOffice template stays
+  blocked today: their masters carry frames without a `presentation:class`. Layers come from
+  `plainParts` (1×1 PNGs: transparent `background`, `masterGround` its colour, element urls
+  `null`); taken apart („Ebenen“) the ground is its colour or, for a gradient/picture, the server
+  Chrome's picture of the slide without elements (`eigenGround`); a group there still answers 409.
+  A step leaving a slide not drawn whole is refused before storing (`drawSlides`, 409 – shadow,
+  glow, blur, backdrop). The AI's draft is checked by a Chrome picture; tilting by the AI is
+  refused. Import first pictures, re-renders and font redraws go through `eigenPages`; a slide
+  Chrome fails on is a 503 (no stand-in), exports without Chrome PDF a 503 (`libreOfficeFor`).
+  Checked against real LibreOffice: for the allowed slides its master-shape picture is empty but
+  a 1 px page-edge fringe, its background the same colour/gradient the browser draws.
 
 ## Slide renderer (`packages/render`, `@slider/render`)
 

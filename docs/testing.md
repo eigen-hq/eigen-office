@@ -30,7 +30,9 @@ scripts/live-parity.ts --sample [--compose]` (needs LibreOffice, outside the sui
 
 ## Seeing the editor in a scratch e2e
 
-The default e2e sets `LIBREOFFICE_PATH: '/nonexistent/soffice'`, so the editor never opens.
+The default e2e sets `LIBREOFFICE_PATH: '/nonexistent/soffice'`: the editor opens only for decks
+the browser draws whole (a new blank one, `02-upload.spec.ts`; `services/browser-slides.ts`), any
+uploaded or template deck stays blocked.
 
 - Copy the config with `/Applications/LibreOffice.app/Contents/MacOS/soffice`, own ports and data
   dir, a longer timeout; run a scratch spec; delete both after.
