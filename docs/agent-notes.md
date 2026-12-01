@@ -209,10 +209,25 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `chrome-error://` – `prepare` checks `eigenRender` is still there before reusing a page.
 - Playwright runs Chrome without its sandbox (no user namespaces in a container); the network lock
   and our own bundle are the boundary.
-- Desktop app: can ship it, not done. `scripts/stage.mjs` installs the API's production deps, so
-  `playwright-core` (13 MB) comes along; the shell (mac-arm64 209 MB unpacked) would be fetched on
-  first need like LibreOffice (`desktop/libreoffice.mjs`) into userData and passed as
-  `RENDER_CHROME_PATH`. Until then a desktop API has no server Chrome (`RenderUnavailable`).
+- Desktop app (P7c): the server Chrome is the app's own Electron (`render/electron.ts`). The app
+  passes `RENDER_ELECTRON_PATH` (`process.execPath`, the AppImage on Linux) and from the repo
+  `RENDER_ELECTRON_APP` (`serviceEnv`); the service starts that binary with
+  `--eigen-render-helper` – `desktop/start.mjs` (package `main`) sends it to `render-helper.mjs`:
+  one hidden window, `setActivationPolicy('accessory')` in `will-finish-launching` (earlier
+  Electron resets it, once ready the Dock shows it for a moment), a temp `--user-data-dir`, quits
+  once its parent is gone (Electron, unlike Chrome, outlives a closed pipe). Driven over
+  `--remote-debugging-pipe` – no TCP port. Electron's CDP has no `Target.createBrowserContext`,
+  `Target.createTarget` or `Page.printToPDF`: Playwright's `launchPersistentContext` with
+  `ignoreDefaultArgs: true` (it refuses the app folder otherwise; Chrome's defaults that matter –
+  `--force-color-profile=srgb`, no scrollbars, no background throttling – are `HELPER_ARGS`), the
+  helper's window is the one page, PDFs through the preload's `webContents.printToPDF` (inches;
+  same Skia PDF as Chrome: fonts embedded, vectors, MediaBox). Slides differ from Chrome 158 by
+  < 1 % pixels (antialiasing). The dev clone (`dev-name.mjs`) always runs its
+  `Resources/app`, never the folder given: it must import `start.mjs`, else the helper is a second
+  Slider on the person's real data (`main.mjs` throws on the switch). `scripts/stage.mjs` builds
+  the render bundles (`--production` – from `packages/render` `--define` alone leaves JSX on
+  React's dev runtime: `jsxDEV is not a function`). Smoke: `RENDER_ELECTRON_PATH=…
+  RENDER_ELECTRON_APP=desktop bun ../../scripts/smoke-render.ts …`.
 
 - Parity check (scratch, not kept): upload the corpus, show each deck with `reducedMotion: 'reduce'`
   (else entrances are caught half-way), hide the slide's `<img>`, screenshot at 3× and compare with
@@ -339,13 +354,17 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   (`refuseNewStandIns` in `commitStep` and the AI's draft, 409 `NOT_DRAWN_YET`) – kept by E9.
   Nothing the editor offers is refused (soft edge, glow, effects on a growing box, dashes,
   mirrored text, layered/tiled/fitted picture fills, the AI's tilt with effects are
-  browser-drawn); left: copying a part without `paint` (a table, Fontwork), frosted glass tilted
-  or without its baked picture, a see-through shadow cast twice (`Schatten doppelt`, P3m), and a
-  gradient with see-through stops the paint refuses („Transparenzverlauf“ – the AI may still
-  offer one, P7b found it in `ai-proposals.test`). A deck brought along with such parts keeps its
-  stand-ins and stays editable. Import pictures, re-renders and font redraws go through
-  `eigenPages`; a slide Chrome draws nothing of is marked `svg` and not tried again by the
-  backfill. `composable` has no part cap (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the
+  browser-drawn). The refusal hangs on `paint` alone: what is left is what `paint.ts`,
+  `table.ts`, `lines.ts`, `connectors.ts`, `fontwork.ts` refuse (census P7c: the corpus 100 %
+  browser) – frosted glass tilted (Chrome blurs no tilted backdrop) or without its baked
+  picture, a see-through shadow cast twice (`Schatten doppelt`, P3m), a hatch fading out, odd
+  tables (turned, vertical text) and Fontwork (mirrored, effects, see-through). Tables and
+  Fontwork as such are drawn (Fontwork since 117e2df8), transparency gradients too (7071ee16). A deck brought along with
+  such parts keeps its stand-ins and stays editable. Import pictures, re-renders and font
+  redraws go through `eigenPages`; a slide Chrome draws nothing of by its rule is marked `svg`.
+  Chrome failing on every slide (`eigenImportPages` throws) leaves them `null`: the backfill
+  tries again on the next start, the run counted (`endImportAttempt` `counts`), `svg` after
+  `MAX_IMPORT_ATTEMPTS` (`ImportCrashLoop` → `markTried`). `composable` has no part cap (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the
   server compose every slide whose parts have ids.
 - **Everything else through the server Chrome (P7a, P7b)**:
   - Writer import: `.txt` read natively (UTF-8 `fatal`, `textOdt` in `packages/odt/blank.ts`:

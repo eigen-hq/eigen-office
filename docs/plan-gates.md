@@ -129,6 +129,25 @@ ein Dokument → PDF in 2 s); `bun run test` 415 grün, 4 rot unter Last – cal
 allein 3/3 grün. Commits: 97353637, bd65a3d7, a04b05fa, c21c57dc, 0283d6c3, 838c34f6, 9cf6d54f,
 0b0e5577, 0eea2989, efc4345a, e9672330, ff6b04e8, cdcbbd89, 5aac7871, d1817653, 44c08d0c, 7ce05cbd, 7be79723.
 
+**P7c – Desktop zeichnet mit Electron, Nachzeichnen nach Totalausfall (2026-12-01, ohne eigene
+Gate-Zeilen).** Die Desktop-App gibt ihrem Dienst ihr eigenes Electron-Binary mit
+(`RENDER_ELECTRON_PATH`, aus dem Repo dazu `RENDER_ELECTRON_APP`); `render/electron.ts` startet es
+als Render-Helfer (`desktop/start.mjs` → `render-helper.mjs`: ein verstecktes Fenster, kein
+Dock-Symbol, eigenes Wegwerf-Profil, endet mit dem Dienst) und steuert es über
+`--remote-debugging-pipe`, ohne TCP-Port. PDFs per `webContents.printToPDF` über das Preload –
+gleich gut wie Chrome (Schrift eingebettet, Vektor, gleiche MediaBox), also kein Rückfall auf
+installiertes Chrome oder Chrome for Testing. Geprüft: `smoke-render.ts` mit Electron grün (6 Folien
+→ WebP, Dokument → PDF in 3 s, Chromium 156), Bilder gegen Chrome 158 unter 1 % Pixel über 24
+Abweichung; `render-request-security` mit Electron und Chrome grün; Desktop im Dev-Modus mit
+Scratch-Datenordner: Demo-Deck 5 sichtbare Folien `eigen`, Deck-PDF 5 Seiten, Helfer `UIElement`
+ohne TCP-Socket, nach dem Beenden kein Prozess und kein Profil übrig. Der Stage baut die
+Render-Bündel; `build:standalone` und das Image bauen mit `--production` (aus `packages/render`
+heraus ließ `--define` allein JSX auf Reacts Dev-Laufzeit – `jsxDEV is not a function`, keine
+Folie). Totalausfall des Server-Chrome bei einem ODP: Folien bleiben unversucht (`null`), der
+Nachzeichner versucht es beim nächsten Start wieder, nach `MAX_IMPORT_ATTEMPTS` (3) `svg`.
+Ersatzbild-Zählung: Korpus (105 Dateien, 4386 Elemente, 3362 Master-Teile) 100 % vom Browser; im
+API keine Ablehnung, die nicht an `paint` hängt. Commits: 4671e2bc, 5ecd4463, 9cbcb417, 5d99507b.
+
 ## Kürzung 2026-11-30
 
 Stopp nach P3 (Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“). Gestrichen
@@ -212,5 +231,13 @@ je Element gelten für solche Teile nicht mehr.
   nutzt das Chromium, das Electron mitbringt (kein Download, keine Abhängigkeit von installiertem
   Chrome/Edge, offline ab dem ersten Start). Die lokale API startet das Electron-Binary als
   unsichtbaren Render-Helfer, gesteuert ohne offenen Debugging-Port; PDF notfalls per
-  `printToPDF`. Rückfall nur, wenn die PDF-Prüfung scheitert. In Arbeit: P7c.
+  `printToPDF`. Rückfall nur, wenn die PDF-Prüfung scheitert. Umgesetzt in P7c (5d99507b), die
+  PDF-Prüfung bestand – kein Rückfall gebaut.
+- **Dein Slider-Datenordner (`~/Library/Application Support/Slider`), am 2026-12-01 um 20:04 kurz
+  benutzt:** vor dem Fix in `dev-name.mjs` lud der Dev-Klon für den Render-Helfer `main.mjs` statt
+  `start.mjs`. Dadurch lief etwa eine Minute lang ein zweiter Dienst auf deinen echten Daten:
+  Migrationen dieses Stands, und das Nachzeichnen von 3 Decks über den falsch gestarteten Helfer
+  (`logs/api.log`). Folien, die dabei misslangen, können als `svg` auf der Vorschau stehen (Deck
+  `a7d24662…`); der Nachzeichner nimmt `svg` nicht wieder auf. Nicht angefasst: zurückholen hieße,
+  deren `slide_versions.renderer` auf `null` zu setzen (Desktop beendet) – braucht deine Freigabe.
 - **Deine `.env`:** enthält noch `LIBREOFFICE_LAYERS` – wirkungslos, kann raus.
