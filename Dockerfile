@@ -12,6 +12,10 @@
 
 ARG BUN_VERSION=1.3.13
 ARG NODE_VERSION=22
+# The server Chrome (apps/api/src/render): Chrome for Testing's headless shell at the current stable
+# version, raised with each stable release – the version decides how text breaks, so it follows the
+# users' Chrome (docs/phase0-report.md). Development installs the same one: scripts/render-chrome.sh.
+ARG RENDER_CHROME_VERSION=158.0.8127.88
 
 # Node and the web build run on the build machine's platform: their output is platform-neutral.
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS node
@@ -43,6 +47,24 @@ COPY packages/odt packages/odt
 COPY apps/web apps/web
 RUN cd apps/web && bun run build
 
+# ── The server Chrome, downloaded on the build machine for the target platform ─────────────
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS chrome
+ARG RENDER_CHROME_VERSION
+ARG TARGETARCH
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+RUN case "$TARGETARCH" in \
+      amd64) platform=linux64 ;; \
+      arm64) platform=linux-arm64 ;; \
+      *) echo "no Chrome for Testing build for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL -o /tmp/shell.zip \
+      "https://storage.googleapis.com/chrome-for-testing-public/${RENDER_CHROME_VERSION}/${platform}/chrome-headless-shell-${platform}.zip" \
+ && unzip -q /tmp/shell.zip -d /opt \
+ && mv "/opt/chrome-headless-shell-${platform}" /opt/chrome-headless-shell \
+ && rm /tmp/shell.zip
+
 # ── Production dependencies of the API (target platform: @napi-rs/canvas is native) ──────────
 FROM manifests AS api-deps
 RUN bun install --frozen-lockfile --production --filter @slider/api
@@ -71,6 +93,19 @@ RUN apt-get update \
       fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu \
       fontconfig tini \
  && rm -rf /var/lib/apt/lists/*
+
+# The server Chrome (apps/api/src/render, RENDER_WORKERS) and the libraries its headless shell
+# links (`ldd` in this base; LibreOffice pulls most of them in too, but goes later). Playwright
+# drives it without Chrome's sandbox (no user namespaces in a container): the render pages load only
+# our own bundle, and every request outside our server is refused (render/network.ts).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      libglib2.0-0t64 libnspr4 libnss3 libatk1.0-0t64 libatspi2.0-0t64 libdbus-1-3 libx11-6 \
+      libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libxkbcommon0 libgbm1 \
+      libexpat1 libasound2t64 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=chrome /opt/chrome-headless-shell /opt/chrome-headless-shell
+ENV RENDER_CHROME_PATH=/opt/chrome-headless-shell/chrome-headless-shell
 
 # The most used Google Fonts, drawn as themselves (scripts/google-fonts.py; the browser has the
 # same faces in apps/web/public/fonts/office). 100 families, about 44 MB.
