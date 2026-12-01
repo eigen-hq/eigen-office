@@ -373,6 +373,13 @@ export const isCentredGradient = (kind: GradientKind): boolean =>
  * one out from a centre, how far its form is turned clockwise; `center` is that centre as a
  * fraction of the shape (absent: the middle).
  */
+/**
+ * The most colour stops a gradient layer holds: a file's colours with its border, bands
+ * (`draw:gradient-step-count`, two stops each) and transparency places – finer bands than these
+ * hold are drawn smooth (`gradientBands`).
+ */
+export const MAX_GRADIENT_STOPS = 64;
+
 export const fillLayerSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('solid'),
@@ -385,7 +392,7 @@ export const fillLayerSchema = z.discriminatedUnion('type', [
     kind: gradientKindSchema,
     angle: z.number().min(0).max(360),
     center: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
-    stops: z.array(gradientStopSchema).min(2).max(8),
+    stops: z.array(gradientStopSchema).min(2).max(MAX_GRADIENT_STOPS),
     opacity: opacitySchema,
     visible: z.boolean(),
   }),

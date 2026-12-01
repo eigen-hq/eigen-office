@@ -642,9 +642,8 @@ export function plainGradient(
   if (!GRADIENT_KINDS.has(layer.kind)) return false;
   const gradient = styles.gradient(props['draw:fill-gradient-name']);
   if (!gradient) return false;
-  // An ellipsoid's colours between its ends Impress lays otherwise than the browser (5 % at a
-  // middle stop, R8 probe): drawn the browser's way, that close. Bands beyond the layer's stops
-  // smooth (`gradientBands`).
+  // Any number of colours, an ellipsoid's on ellipses set in alike as Impress's (`gradientPixels`);
+  // bands beyond the layer's stops smooth (`gradientBands`).
   return true;
 }
 

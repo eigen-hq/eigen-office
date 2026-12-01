@@ -6,7 +6,9 @@ import { isCentredGradient, stopOpacity, type FillLayer, type GradientStop } fro
  *  - linear: from corner to corner of its direction (as CSS's);
  *  - axial: the same line, from its middle out to both sides;
  *  - radial: a circle of half the shape's diagonal around its centre;
- *  - ellipsoid: an ellipse of the shape's proportions, √2 as large, turned;
+ *  - ellipsoid: an ellipse of the shape's proportions, √2 as large, turned – its colours on
+ *    ellipses set in from it by the same length on both axes, to a line along its longer one
+ *    (Impress's, measured R8: within a shade along both axes);
  *  - square / rectangular: a square of the longer side / a rectangle of the shape, turned and
  *    grown to still cover the shape – each colour as far from all its sides.
  */
@@ -129,6 +131,24 @@ export function alongLine(
 }
 
 /**
+ * How far the ellipse of half axes `a`, `b` is set in on both (by the same length) to pass
+ * through `x`, `y` of its own axes: 0 on it and outside, the shorter half axis on the line its
+ * insets end in.
+ */
+function ellipseInset(x: number, y: number, a: number, b: number): number {
+  const off = (d: number) => (x / (a - d)) ** 2 + (y / (b - d)) ** 2 - 1;
+  const most = Math.min(a, b);
+  if (!(most > 0) || off(0) >= 0) return 0;
+  let [low, high] = [0, most];
+  for (let i = 0; i < 24; i++) {
+    const mid = (low + high) / 2;
+    if (off(mid) < 0) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
+/**
  * A gradient's pixels in a `width` × `height` box as Impress draws it (RGBA, not
  * premultiplied; its layer's opacity is the caller's): colour and opacity run apart, as there.
  * The editor (`paintGradient`) and the server (baked backdrops) paint gradients with it.
@@ -143,7 +163,7 @@ export function gradientPixels(
   const line = gradientLine(layer.angle, width, height);
   const table = ramp(centred ? layer.stops : lineStops(layer));
   const data = new Uint8ClampedArray(width * height * 4);
-  const round = layer.kind === 'radial' || layer.kind === 'ellipsoid';
+  const inset = Math.min(hx, hy);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       let t: number;
@@ -154,10 +174,14 @@ export function gradientPixels(
         // Into the form's own axes (it is turned clockwise on screen).
         const u = (dx * cos + dy * sin) / hx;
         const v = (-dx * sin + dy * cos) / hy;
-        // A rectangle's colours run the same way from each side (Impress's): from its edges in.
-        t = round
-          ? Math.hypot(u, v)
-          : 1 - Math.min((1 - Math.abs(u)) * hx, (1 - Math.abs(v)) * hy) / Math.min(hx, hy);
+        // A rectangle's colours run the same way from each side (Impress's): from its edges in;
+        // an ellipse's on ellipses set in alike (`ellipseInset`).
+        t =
+          layer.kind === 'radial'
+            ? Math.hypot(u, v)
+            : layer.kind === 'ellipsoid'
+              ? 1 - ellipseInset(u * hx, v * hy, hx, hy) / inset
+              : 1 - Math.min((1 - Math.abs(u)) * hx, (1 - Math.abs(v)) * hy) / inset;
       }
       const index = Math.min(255, Math.max(0, Math.round(t * 255))) * 4;
       const at = (y * width + x) * 4;

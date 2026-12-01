@@ -3,6 +3,7 @@ import {
   fillLayersSchema,
   gradientKindSchema,
   isCentredGradient,
+  MAX_GRADIENT_STOPS,
   stopOpacity,
   type FillLayer,
   type GradientStop,
@@ -293,7 +294,7 @@ const mixColor = (a: string, b: string, t: number) =>
 
 /**
  * Colour stops (file order) with the opacity a `draw:opacity` gives them – at their own places
- * and, while the schema's eight allow, at the opacity's too.
+ * and, while the schema's stops allow (`MAX_GRADIENT_STOPS`), at the opacity's too.
  */
 function withOpacity(stops: GradientStop[], opacity: XmlNode): GradientStop[] {
   const see = opacityStops(opacity);
@@ -301,7 +302,7 @@ function withOpacity(stops: GradientStop[], opacity: XmlNode): GradientStop[] {
   const places = [...new Set([...colors.map((s) => s.at), ...see.map((s) => s.at)])].sort(
     (a, b) => a - b,
   );
-  const at = places.length <= 8 ? places : colors.map((stop) => stop.at);
+  const at = places.length <= MAX_GRADIENT_STOPS ? places : colors.map((stop) => stop.at);
   return at.map((place) => {
     const color = between(colors, place, (a, b, t) => ({
       color: mixColor(a.color, b.color, t),
@@ -371,9 +372,11 @@ const colorAt = (stops: GradientStop[], at: number) =>
 /**
  * In how many bands the layer draws a gradient of `draw:gradient-step-count` `steps` (a shape's):
  * 0 – smooth, as Impress's picture shows it when its bands step by a shade or so (smoothed
- * over, `deband.ts`) or there are none; `null` – bands the layer's eight stops cannot hold.
+ * over, `deband.ts`) or there are none, or more than the layer's stops hold
+ * (`MAX_GRADIENT_STOPS`: over 31 bands, each a shade or two – drawn smooth, within those shades of
+ * Impress's).
  */
-export function gradientBands(gradient: XmlNode, steps: string | undefined): number | null {
+export function gradientBands(gradient: XmlNode, steps: string | undefined): number {
   const count = Math.round(Number(steps ?? 0));
   if (!(count > 1)) return 0;
   const stops = fileColorStops(gradient);
@@ -386,7 +389,7 @@ export function gradientBands(gradient: XmlNode, steps: string | undefined): num
   }
   if (largest <= SMOOTH_STEP) return 0;
   const border = fraction(attr(gradient, 'draw:border'), 0) > 0 ? 1 : 0;
-  return count * 2 + border <= 8 ? count : null;
+  return count * 2 + border <= MAX_GRADIENT_STOPS ? count : 0;
 }
 
 /**
@@ -405,14 +408,14 @@ function banded(stops: GradientStop[], bands: number): GradientStop[] {
 }
 
 /**
- * Stops (file order, at most the schema's eight) with Impress's `draw:border`: the outer
+ * Stops (file order, at most the schema's `MAX_GRADIENT_STOPS`) with Impress's `draw:border`: the outer
  * `border` of the way held at the colour there – a linear gradient's start, the outside of a form
  * out from a centre (its first colour), an axial one's two edges (its last) –, the stops in the
  * rest.
  */
 function bordered(stops: GradientStop[], border: number, kind: string): GradientStop[] {
-  if (border <= 0) return stops.slice(0, 8);
-  const sorted = [...stops].sort((a, b) => a.at - b.at).slice(0, 7);
+  if (border <= 0) return stops.slice(0, MAX_GRADIENT_STOPS);
+  const sorted = [...stops].sort((a, b) => a.at - b.at).slice(0, MAX_GRADIENT_STOPS - 1);
   const round = (place: number) => Number(place.toFixed(4));
   if (kind === 'axial') {
     const last = sorted[sorted.length - 1] as GradientStop;
@@ -441,7 +444,7 @@ function gradientLayer(
   const style = attr(gradient, 'draw:style') ?? 'linear';
   const kind = gradientKindSchema.safeParse(style).data ?? 'linear';
   let stops = bordered(
-    banded(fileColorStops(gradient), gradientBands(gradient, steps) ?? 0),
+    banded(fileColorStops(gradient), gradientBands(gradient, steps)),
     fraction(attr(gradient, 'draw:border'), 0),
     kind,
   );

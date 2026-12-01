@@ -400,13 +400,13 @@ function OutlineView({
     ) : (
       content
     );
+  // Of a hatch over nothing its lines' shadow alone (probed), fading as they do.
   // Of an area fading out (`paint.fade`) the shadow fades alike, its line's not (probed).
-  // Of a hatch over nothing its lines' shadow alone (probed).
   const shadowArea =
-    fade && filled
-      ? areaOf(INSIDE, shadow.color, 'shadow', false)
-      : hatch && !hatch.background
-        ? areaOf(INSIDE, 'transparent', 'shadow', false, shadow.color)
+    hatch && !hatch.background
+      ? areaOf(INSIDE, 'transparent', 'shadow', false, shadow.color)
+      : fade && filled
+        ? areaOf(INSIDE, shadow.color, 'shadow', false)
         : null;
   const silhouette: CSSProperties = {
     ...shape,
