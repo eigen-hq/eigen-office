@@ -186,7 +186,7 @@ export const useSliderTemplates = () =>
     staleTime: Infinity,
   });
 
-/** Members and admins: one design, a template (`.otp`, `.potx`); its layouts are drawn. */
+/** Members and admins: one design, an ODP template (`.otp`); its layouts are drawn. */
 export function useUploadWorkspaceMaster(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({

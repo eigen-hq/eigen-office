@@ -13,7 +13,7 @@ export function makeDeck(overrides: Partial<Deck> = {}): Deck {
     id: 'd1',
     workspaceId: 'w1',
     title: 'Q4 Strategie',
-    fileName: 'Q4 Strategie.pptx',
+    fileName: 'Q4 Strategie.odp',
     source: 'nextcloud',
     owner,
     createdAt: '2026-10-01T08:00:00.000Z',

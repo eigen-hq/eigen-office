@@ -11,7 +11,7 @@ export type UploadState =
   | { status: 'uploading'; file: File; /** 0–1 */ progress: number }
   | { status: 'error'; message: string };
 
-/** PPTX upload into a workspace with progress and cancel (BER-91). Calls `onUploaded` with the created deck. */
+/** A presentation's upload into a workspace with progress and cancel (BER-91). Calls `onUploaded` with the created deck. */
 export function useDeckUpload(workspaceId: string, onUploaded: (deck: Deck) => void) {
   const [state, setState] = useState<UploadState>({ status: 'idle' });
   const controllerRef = useRef<AbortController | null>(null);

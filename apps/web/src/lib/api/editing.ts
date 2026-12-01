@@ -72,7 +72,7 @@ export const useDeckNotes = (deckId: string, enabled = true) =>
 
 /**
  * The deck's model for whoever may open it (`DeckViewState`) – what Prüfen and the slide show draw
- * from. 409 while it has none (still processed, PDF, PPTX): the slide pictures stay, not asked
+ * from. 409 while it has none (still processed, a PDF): the slide pictures stay, not asked
  * again.
  */
 export const useDeckView = (deckId: string, enabled = true) =>

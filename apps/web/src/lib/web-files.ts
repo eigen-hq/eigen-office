@@ -38,7 +38,6 @@ const ANY_DECK: PickerType = {
   description: 'Präsentationen',
   accept: {
     'application/vnd.oasis.opendocument.presentation': ['.odp', '.otp'],
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
     'application/pdf': ['.pdf'],
   },
 };

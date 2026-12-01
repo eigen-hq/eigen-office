@@ -12,7 +12,6 @@ import {
   cn,
   Icon,
   IconTile,
-  PowerPointMark,
   SegmentedControl,
   Select,
   Spinner,
@@ -50,7 +49,7 @@ function sortEntries(entries: NextcloudEntry[], sort: Sort): NextcloudEntry[] {
 type OnPick = (entry: NextcloudEntry, connectionId: string) => Promise<unknown>;
 
 /** A presentation by its name – any other file gets a plain file icon. */
-const DECK_FILE = /\.(pptx?|potx|odp|otp|key|pdf)$/i;
+const DECK_FILE = /\.(odp|otp|key|pdf)$/i;
 
 const connectionLabel = (connection: NextcloudConnection) =>
   `${connection.account} | ${nextcloudHost(connection.server)}`;
@@ -301,8 +300,8 @@ function EntryButton({
           className="size-9 shrink-0 rounded-control-sm bg-surface-1 object-cover"
         />
       ) : DECK_FILE.test(entry.name) ? (
-        <IconTile tone="inherit">
-          <PowerPointMark size={20} />
+        <IconTile tone="inherit" className="bg-logo/15 text-logo">
+          <Icon name="slideshow" size={20} />
         </IconTile>
       ) : (
         <IconTile>

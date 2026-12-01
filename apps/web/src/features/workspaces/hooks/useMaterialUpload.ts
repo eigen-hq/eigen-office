@@ -14,11 +14,11 @@ import { pluralize } from '@/lib/format';
 import type { ToastTone } from '@/ui';
 
 /**
- * A design to upload as slide masters, by its name – everything else is a font. Only templates
- * are taken; a presentation goes there too, to hear why not.
+ * A design to upload as slide masters, by its name – everything else is a font. Only ODP
+ * templates are taken; a presentation goes there too, to hear why not.
  */
-export const MASTER_FILE = /\.(otp|odp|potx|pptx)$/i;
-export const MASTER_ACCEPT = '.otp,.potx';
+export const MASTER_FILE = /\.(otp|odp)$/i;
+export const MASTER_ACCEPT = '.otp';
 export const FONT_ACCEPT = '.ttf,.otf,.zip,font/ttf,font/otf,application/zip';
 
 /** What an upload added to: the library's filter to show it under. */

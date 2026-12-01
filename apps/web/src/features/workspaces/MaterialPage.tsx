@@ -169,7 +169,7 @@ const filterOf = (
  * `/w/:workspaceId/material` – "Bibliothek", next to "Projekte": what the workspace's decks draw
  * on, laid out like the reviews. Its fonts: the ones Slider brings along, and its own – TTF or
  * OTF files, or the zip a font site hands out – which the slides are drawn in and the editor
- * offers. And its slide masters: company designs, as templates (`.otp`, `.potx`), with a
+ * offers. And its slide masters: company designs, as ODP templates (`.otp`), with a
  * picture of each layout, and their colours („Farben“, read from an uploaded one's theme). Members and admins add both (the "Hinzufügen" menu, or files dropped
  * anywhere on the page), only admins remove them; everyone sees them. Templates and fonts are
  * selected like decks (⌘/Shift-click, ⌘A, a selection box; the selection bar in the toolbar's
@@ -845,8 +845,7 @@ export function Component() {
                   canRename={editable}
                   onNotify={showToast}
                   view={view}
-                  // Only an ODP design can be edited in Slider; the server makes nothing of a
-                  // PowerPoint one yet.
+                  // Only an ODP design is made into a presentation.
                   createActionFor={(master) =>
                     editable && master.format === 'odp'
                       ? {

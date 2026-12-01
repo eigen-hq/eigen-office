@@ -14,7 +14,6 @@ export { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 export { MicrosoftMark } from './brand/MicrosoftMark';
 export { NextcloudMark } from './brand/NextcloudMark';
 export { PasskeyMark } from './brand/PasskeyMark';
-export { PowerPointMark } from './brand/PowerPointMark';
 export { Button, type ButtonProps } from './Button';
 export {
   buttonClasses,
