@@ -3310,6 +3310,9 @@ export class OdpDocument {
     if (!properties || !fill || fill === 'none') return [];
     const props: Properties = {};
     for (const at of attributeNames(properties)) props[at] = attr(properties, at) ?? '';
+    // A picture fill naming a picture the file does not define (Blueprint Plans' second master):
+    // LibreOffice draws nothing there (probed) – no fill.
+    if (fill === 'bitmap' && !styles.fillImage(props['draw:fill-image-name'])) return [];
     const fills = readFills(styles, master, props, 'none').fills;
     return this.fillsDrawnHere(props, styles, fills) ? fills : null;
   }

@@ -90,6 +90,15 @@ describe('blankOdp', () => {
         xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
       ),
     ).toMatchObject({ masterDrawn: true, masterColor: null, masterFills: null });
+    // A picture fill naming a picture the file does not define: LibreOffice draws nothing.
+    expect(
+      await withMaster((xml) =>
+        xml.replace(
+          'draw:fill="solid" draw:fill-color="#ffffff"',
+          'draw:fill="bitmap" draw:fill-image-name="nowhere" style:repeat="stretch"',
+        ),
+      ),
+    ).toMatchObject({ masterDrawn: false, masterFills: [] });
     // Its own background: one colour the browser draws, a hatch only LibreOffice.
     const ownGround = async (fill: string) => {
       const zip = await JSZip.loadAsync(bytes);
