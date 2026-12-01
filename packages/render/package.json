@@ -11,7 +11,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build:standalone": "bun build src/standalone.tsx --outdir dist --target browser --minify"
+    "build:standalone": "bun build src/standalone.tsx --outfile dist/standalone.js --target browser --minify --format iife --define process.env.NODE_ENV='\"production\"'"
   },
   "dependencies": {
     "@slider/shared": "workspace:*"

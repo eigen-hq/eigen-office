@@ -48,6 +48,9 @@ COPY packages/odt packages/odt
 COPY packages/render packages/render
 COPY apps/web apps/web
 RUN cd apps/web && bun run build
+# The server Chrome's render bundle (apps/api/src/render/bundle.ts reads it where the renderer's
+# source is not shipped).
+RUN cd packages/render && bun run build:standalone
 
 # ── The server Chrome, downloaded on the build machine for the target platform ─────────────
 FROM --platform=$BUILDPLATFORM debian:trixie-slim AS chrome
@@ -129,6 +132,7 @@ COPY apps/api/tsconfig.json apps/api/
 COPY apps/api/drizzle apps/api/drizzle
 COPY apps/api/src apps/api/src
 COPY --from=web /app/apps/web/dist apps/web/dist
+COPY --from=web /app/packages/render/dist packages/render/dist
 # Slider's symbols, which the AI searches and draws too (services/icons.ts).
 COPY apps/web/src/features/icons/sets apps/web/src/features/icons/sets
 # The templates Slider brings along (services/slider-templates.ts).
