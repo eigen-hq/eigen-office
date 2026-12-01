@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, shot, test } from '../support';
 
+// Without a server Chrome (CI) the document's PDF is refused: its 400 is expected.
+test.use({ allowConsoleErrors: [/status of 400 .*\/api\/documents\/[^/]+\/pdf\)$/] });
+
 test('Writer keeps what is typed, and a comment on it takes replies and offers the AI', async ({
   page,
 }) => {
@@ -27,16 +30,25 @@ test('Writer keeps what is typed, and a comment on it takes replies and offers t
       return read.content.blocks[0]?.runs?.map((run) => run.text).join('');
     })
     .toBe('Hallo Writer');
-  // „Als PDF herunterladen“ in the pill: its pages as the server's Chrome prints them (W1).
-  const [pdf] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Als PDF herunterladen' }).click(),
-  ]);
-  expect(pdf.suggestedFilename()).toBe('Notiz.pdf');
-  const bytes = (await readFile(await pdf.path())).toString('latin1');
-  expect(bytes.startsWith('%PDF')).toBe(true);
-  expect(bytes.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
-  expect(bytes).toMatch(/\/MediaBox\s*\[0 0 59\d\.\d+ 84\d\.\d+\]/);
+  // „Als PDF herunterladen“ in the pill: its pages as the server's Chrome prints them (W1). CI
+  // has no server Chrome (and e2e no LibreOffice): there the PDF is refused, said in a toast.
+  const pdfButton = page.getByRole('button', { name: 'Als PDF herunterladen' });
+  await expect(pdfButton).toBeVisible();
+  const asked = await page.request.get(`/api/documents/${document.id}/pdf`);
+  if (asked.status() === 200) {
+    const [pdf] = await Promise.all([page.waitForEvent('download'), pdfButton.click()]);
+    expect(pdf.suggestedFilename()).toBe('Notiz.pdf');
+    const bytes = (await readFile(await pdf.path())).toString('latin1');
+    expect(bytes.startsWith('%PDF')).toBe(true);
+    expect(bytes.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+    expect(bytes).toMatch(/\/MediaBox\s*\[0 0 59\d\.\d+ 84\d\.\d+\]/);
+  } else {
+    expect(asked.status()).toBe(400);
+    await pdfButton.click();
+    await expect(
+      page.getByText('Aus diesem Dokument lässt sich gerade kein PDF machen.'),
+    ).toBeVisible();
+  }
   await shot(page, 'writer-pdf');
   const opened = (await (await page.request.get(`/api/documents/${document.id}`)).json()) as Opened;
   const commented = await page.request.post(`/api/documents/${document.id}/comments`, {
