@@ -127,7 +127,10 @@ export async function commitStep(
   // `next` is not needed any more: drawn from as it is. (What it stored is gone again when the
   // drawing fails.)
   const quick: QuickDrawing = {};
-  const drawn = await drawSlides(deps, target, bytes, after, pairing.changed, next, quick);
+  const drawn = await drawSlides(deps, target, bytes, after, pairing.changed, next, quick, {
+    key: fileKey,
+    pageSize,
+  });
 
   const seq = step.kind === 'new' ? revision.editSeq + 1 : step.seq;
   let committed: { replacedImages: string[]; droppedFiles: string[] };
@@ -418,7 +421,7 @@ async function writeSlideVersions(
             ? {
                 imageKey: images.imageKey,
                 thumbnailKey: images.thumbnailKey,
-                renderer: 'libreoffice' as const,
+                renderer: images.renderer ?? 'libreoffice',
               }
             : {}),
         })
@@ -449,7 +452,7 @@ async function writeSlideVersions(
       aspectRatio,
       // A hidden slide's picture is the stand-in of its texts, not LibreOffice's (as on import) –
       // but for a variant's.
-      renderer: slide.hidden && slide.variantOf === null ? null : 'libreoffice',
+      renderer: slide.hidden && slide.variantOf === null ? null : (images.renderer ?? 'libreoffice'),
     });
   }
   if (moved.length > 0) {

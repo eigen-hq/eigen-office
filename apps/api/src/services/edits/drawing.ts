@@ -7,28 +7,41 @@ import { ApiError } from '../../http/errors';
 import { ConversionAborted, fontSubstituteFor } from '../../import/libreoffice';
 import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
+import { eigenSlideImages } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { notEditable, openFile, type EditTarget } from './target';
 
 /*
- * Drawing the slides a step changed with LibreOffice – quick (JPEG) while someone waits for
- * them, their WebP after – and deleting the pictures no slide shows any more.
+ * Drawing the slides a step changed – by the server Chrome where it draws them whole (its 1280
+ * picture while someone waits, the 3840 one after), else with LibreOffice (quick JPEG while
+ * someone waits, its WebP after) – and deleting the pictures no slide shows any more.
  */
 
 export interface DrawnSlide {
   imageKey: string;
   thumbnailKey: string;
+  /** Who drew it (`slide_versions.renderer`); LibreOffice when not said. */
+  renderer?: 'eigen' | 'libreoffice';
 }
 
 /** What {@link drawSlides} drew quick: its PDF and the slides of its pages, in order. */
 export interface QuickDrawing {
   pdf?: Uint8Array;
   order?: readonly number[];
+  /** Slides the server Chrome drew, their 3840 picture to come (stored with its 1280 for now). */
+  full?: Map<number, Promise<Uint8Array>>;
+}
+
+/** Where the drawn file will be stored and its page size: the server Chrome may draw it. */
+export interface EigenTarget {
+  key: string;
+  pageSize: { width: number; height: number };
 }
 
 /**
- * Draws some slides of a file (0-based file positions of visible slides) with LibreOffice,
- * stores their images under the revision and returns them by position.
+ * Draws some slides of a file (0-based file positions of visible slides) – by the server Chrome
+ * with `eigen` where it draws them whole, the rest with LibreOffice –, stores their images under
+ * the revision and returns them by position.
  */
 export async function drawSlides(
   deps: AppDeps,
@@ -43,14 +56,21 @@ export async function drawSlides(
    * {@link sharpenLater} needs to replace them by their WebP once the step is committed.
    */
   quick?: QuickDrawing,
+  eigen?: EigenTarget,
 ): Promise<Map<number, DrawnSlide>> {
   const drawn = new Map<number, DrawnSlide>();
   // Hidden slides are not drawn – variants are: they show above their slide.
-  const visible = [...indices].filter((index) => {
+  let visible = [...indices].filter((index) => {
     const slide = slides[index];
     return slide && (!slide.hidden || slide.variantOf !== null);
   });
   if (visible.length === 0) return drawn;
+  if (eigen) {
+    const byChrome = await drawByChrome(deps, target, bytes, slides, visible, eigen, quick);
+    for (const [index, keys] of byChrome) drawn.set(index, keys);
+    visible = visible.filter((index) => !drawn.has(index));
+    if (visible.length === 0) return drawn;
+  }
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
   if (!toPdf?.pages) throw notEditable('Auf diesem Server fehlt LibreOffice.');
   // LibreOffice's page range counts every slide, hidden ones too (it draws only the others).
@@ -105,12 +125,65 @@ export async function drawSlides(
     );
   } catch (error) {
     // The pages drawn before it failed would be named by nothing.
-    await Promise.all(stored.map((key) => deps.storage.delete(key).catch(() => {})));
+    stored.push(...[...drawn.values()].flatMap((keys) => [keys.imageKey, keys.thumbnailKey]));
+    await Promise.all(
+      [...new Set(stored)].map((key) => deps.storage.delete(key).catch(() => {})),
+    );
     throw error;
   }
   if (quick) {
     quick.pdf = pdf;
     quick.order = visible;
+  }
+  return drawn;
+}
+
+/**
+ * The slides of `visible` the server Chrome draws whole, stored: with `quick` its 1280 picture
+ * stands in for the 3840 one ({@link sharpenLater} swaps it), else both are waited for.
+ */
+async function drawByChrome(
+  deps: AppDeps,
+  target: EditTarget,
+  bytes: Uint8Array,
+  slides: readonly OdpSlide[],
+  visible: readonly number[],
+  eigen: EigenTarget,
+  quick?: QuickDrawing,
+): Promise<Map<number, DrawnSlide>> {
+  const drawn = new Map<number, DrawnSlide>();
+  const pictures = await eigenSlideImages(
+    deps,
+    target,
+    { key: eigen.key, bytes, pageSize: eigen.pageSize, slides },
+    visible,
+  );
+  if (pictures.size === 0) return drawn;
+  const stored: string[] = [];
+  try {
+    await Promise.all(
+      [...pictures].map(async ([index, picture]) => {
+        const thumbnailKey = blobKeys.slideRender(target.deck.id, target.revision.id, 'webp');
+        stored.push(thumbnailKey);
+        await deps.storage.put(thumbnailKey, picture.thumbnail);
+        if (quick) {
+          (quick.full ??= new Map()).set(index, picture.image);
+          drawn.set(index, { imageKey: thumbnailKey, thumbnailKey, renderer: 'eigen' });
+          return;
+        }
+        const image = await picture.image.catch(() => null);
+        let imageKey = thumbnailKey;
+        if (image) {
+          imageKey = blobKeys.slideRender(target.deck.id, target.revision.id, 'webp');
+          stored.push(imageKey);
+          await deps.storage.put(imageKey, image);
+        }
+        drawn.set(index, { imageKey, thumbnailKey, renderer: 'eigen' });
+      }),
+    );
+  } catch (error) {
+    await Promise.all(stored.map((key) => deps.storage.delete(key).catch(() => {})));
+    throw error;
   }
   return drawn;
 }
@@ -135,7 +208,13 @@ export function sharpenLater(
   quick: QuickDrawing,
   drawn: ReadonlyMap<number, DrawnSlide>,
 ): void {
-  const { pdf, order } = quick;
+  const { pdf, order, full } = quick;
+  if (full && full.size > 0) {
+    runInBackground(deps, async () => {
+      const swapped = await fullSize(deps, target, full, drawn);
+      if (swapped) deps.live?.slidesChanged(target.deck.id);
+    });
+  }
   if (!pdf || !order || order.length === 0) return;
   runInBackground(deps, async () => {
     try {
@@ -149,6 +228,42 @@ export function sharpenLater(
       }
     }
   });
+}
+
+/**
+ * {@link sharpenLater} for the server Chrome's slides: their 3840 picture stored and named where
+ * the 1280 one stood in (it stays their small picture). Whether any was.
+ */
+async function fullSize(
+  deps: AppDeps,
+  target: EditTarget,
+  full: ReadonlyMap<number, Promise<Uint8Array>>,
+  drawn: ReadonlyMap<number, DrawnSlide>,
+): Promise<boolean> {
+  let swapped = false;
+  await Promise.all(
+    [...full].map(async ([index, image]) => {
+      const small = drawn.get(index)?.thumbnailKey;
+      if (!small) return;
+      try {
+        const bytes = await image;
+        const key = blobKeys.slideRender(target.deck.id, target.revision.id, 'webp');
+        await deps.storage.put(key, bytes);
+        const rows = await deps.db
+          .update(slideVersions)
+          .set({ imageKey: key })
+          .where(eq(slideVersions.imageKey, small))
+          .returning({ id: slideVersions.id });
+        if (rows.length > 0) swapped = true;
+        // Replaced meanwhile by a newer step: this one is not needed.
+        else await deps.storage.delete(key).catch(() => {});
+      } catch (error) {
+        // Its 1280 picture stays the large one too.
+        deps.log.warn(`Server Chrome: no 3840 picture of slide ${index + 1}`, error);
+      }
+    }),
+  );
+  return swapped;
 }
 
 /** {@link sharpenLater}'s pictures: the JPEG keys replaced by a WebP. */
