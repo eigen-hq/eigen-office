@@ -59,6 +59,7 @@ import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
+import { serveRender } from './services/eigen-slides';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
@@ -182,8 +183,10 @@ async function main(): Promise<void> {
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
   // … one of them started ahead, so the first edit finds pdf.js loaded.
   if (officePool) warmPdfWorker();
-  // The server Chrome: pages open on the first job, none before. Reaches only this server's fonts
-  // and pictures (render/network.ts), fetched by this process over loopback.
+  // The server Chrome: pages open on the first job, none before. Its slide pictures and PDFs
+  // (services/eigen-slides.ts) are answered in-process – bundle, the file's pictures, signed blobs,
+  // office fonts – no cookie, no request over the network; this server's fonts and pictures by
+  // URL stay reachable over loopback (render/network.ts).
   const internalHost =
     !config.host || config.host === '0.0.0.0' || config.host === '::'
       ? '127.0.0.1'
@@ -191,12 +194,17 @@ async function main(): Promise<void> {
         ? `[${config.host}]`
         : config.host;
   const ownOrigin = `http://${internalHost}:${config.port}`;
+  let serveDeps: AppDeps | null = null;
   const renderer =
     (config.renderWorkers ?? 0) > 0
       ? createRenderer({
           size: config.renderWorkers!,
           executablePath: findRenderChrome(config.renderChromePath),
-          network: { allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']) },
+          network: {
+            allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']),
+            // Set below once the server's deps exist.
+            serve: (url) => (serveDeps ? serveRender(serveDeps, url) : Promise.resolve(null)),
+          },
           log,
         })
       : null;
@@ -325,6 +333,7 @@ async function main(): Promise<void> {
         env['OFFICE_SUPERVISED'] === '1' ? () => shutdown('Restart', RESTART_EXIT_CODE) : null,
     },
   };
+  serveDeps = deps;
   afterImport = (job) => {
     if (job.kind !== 'rerender') predrawLayers(deps, job.deckId, 'all');
   };
