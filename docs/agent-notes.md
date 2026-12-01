@@ -820,8 +820,20 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     with a `draw:transform`: both ends through the whole matrix (`transformedEnds`, exact against
     Impress for turn, stretch, slant, move), never moved. A growing shape's outline is drawn at
     its measured size (`MeasuredBox`) – only in a live DOM (screen, server Chrome, PDF), so
-    live-parity still shows the file's. Impress insets a custom shape's text area by about half
-    its line width per side (a 0.35 cm line wraps narrower) – not done yet (`shapeTextArea`).
+    live-parity still shows the file's. The text area inset R10 saw is Impress's #i25616# (R11).
+  - R11 (probes `~/.claude/jobs/4e3983d9/tmp/r11/probe.ts`, `probe2.ts`): a **hard** (automatic
+    style) `svg:stroke-width` moves the four text distances by (hard − inherited) / 2 while the
+    line shows (`TextProperties::ItemChange`, `lineMoved` in live.ts) – a side the same automatic
+    style pads (`fo:padding-left`) keeps its padding; a width from a common style moves nothing
+    (why R9's 3 pt boxes showed none). Impress reads no `fo:padding` shorthand for shapes (sdpropls
+    maps the four sides only; fontwork.ts, lines.ts, measure.ts still read it). Autofit
+    (`fitShrunk`) steps through editeng's `constScaleLevels` (font, spacing) as CSS variables;
+    ODF stores no font or spacing scale (`draw:fit-to-size="shrink-to-fit"` only). Slanted text
+    lies in the shape's own box slanted with it, letters too. A `text:numbered-paragraph` takes
+    its list style, else the shape's, else sd's standard numbering (level 1's bullet is drawn at
+    45 % of 45 % by Impress – not copied). A line through of letters: X's or slashes along the
+    run (`strikeLettersCss`). Date fields of the day: only Impress's fixed formats are kept
+    (`impressFormat`), others are the language's short date.
   - The demo deck is drawn wholly by the browser – api tests that need a part only LibreOffice
     draws take `demoWithDrawnPart()` (ruby text in its note „Hinweis“ – a shape's text is
     typed into, so it stays a stand-in).
@@ -1030,7 +1042,7 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     border/background/writing mode, box writing mode: Impress draws none of them (horizontal,
     plain). Display levels: Impress shows its own level's number alone in a shape. A table in
     text is dropped. Fit to size stretches across and down; shrink-to-fit also tightens line
-    spacing (ours keeps it: 15 % on the probe box). A custom shape's text turned 90° wraps at the
+    spacing (done R11, `fitShrunk`). A custom shape's text turned 90° wraps at the
     box's width, turned round the middle (`Turned`).
   - `live-parity` draws static markup: hooks don't run, so self-contained fit functions run in its
     page by their source (`fitAnchored`, `fitStretched`, `fitShrunk`); the cell picture's auto
@@ -1039,8 +1051,6 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     (groove outer dark), inset bright thick outer + dark thin inner (8:7:3), outset the reverse,
     double-thin 3:17:3 (`SHARES` in `table.ts`, `shade`); automatic text over a picture cell is
     white when the picture's average is dark.
-  - Not confirmed: a custom shape's text area less half its line (R10's 0.35 cm observation) –
-    the R9 probe's 3 pt rectangles show no such inset in Impress (tried, +14 % on them, reverted).
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
