@@ -1266,6 +1266,7 @@ export class OdpDocument {
       return this.readSlides();
     } finally {
       this.pageStyles = null;
+      this.fieldPage = undefined;
     }
   }
 
@@ -1287,6 +1288,8 @@ export class OdpDocument {
 
   /** The drawing-page styles by name while `slides()` reads (nothing changes meanwhile). */
   private pageStyles: Map<string, XmlNode> | null = null;
+  /** The slide `slides()` reads right now: what the fields of its texts show (`explainLive`). */
+  private fieldPage: FieldPage | undefined;
 
   private readSlides(): OdpSlide[] {
     const size = this.pageSize();
@@ -1300,7 +1303,19 @@ export class OdpDocument {
     const masterStyles = this.masterStyleIndex();
     const decls = this.fieldDecls();
     const masterCache = new Map<XmlNode, MasterShape>();
-    return this.pages().map((page, index) => {
+    const pages = this.pages();
+    const now = new Date();
+    const lang = documentLanguage(styles);
+    return pages.map((page, index) => {
+      this.fieldPage = {
+        number: index + 1,
+        count: pages.length,
+        name: attr(page, 'draw:name') ?? '',
+        decl: (kind) =>
+          decls.get(`${kind}\u0000${attr(page, `presentation:use-${kind}-name`) ?? ''}`),
+        now,
+        lang,
+      };
       const pictures = this.tiltPicturesOf(page);
       const asked = prompts.get(attr(page, 'draw:master-page-name') ?? '');
       const entrances = readEntrances(page);
@@ -1462,8 +1477,6 @@ export class OdpDocument {
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
-    const link = this.linkOf(node);
-    const alt = elementAltOf(node);
     const element: EditableElement = {
       id: attr(node, 'xml:id') ?? '',
       kind,
@@ -1498,8 +1511,6 @@ export class OdpDocument {
         ),
       }),
       ...(line && { line: { heads: readHeads(styles, node) } }),
-      ...(link && { link }),
-      ...(alt && { alt }),
       ...(kind === 'shape' && outlineOf(node)),
       ...(kind === 'shape' && cornersOf(node)),
       ...(kind === 'image' && { picture: readPicture(styles, node) }),
@@ -2907,9 +2918,9 @@ export class OdpDocument {
       [],
     );
     const siblings = childrenOf(parent);
-    siblings.splice(siblings.indexOf(slots.at(-1)!), 0, group);
-    for (const slot of slots) removeChild(parent, slot);
-    childrenOf(group).push(...slots);
+    siblings.splice(siblings.indexOf(members.at(-1)!), 0, group);
+    for (const member of members) removeChild(parent, member);
+    childrenOf(group).push(...members);
     this.dirty.content = true;
   }
 
@@ -3206,8 +3217,8 @@ export class OdpDocument {
   }
 
   /** The texts of header, footer and date declarations (`presentation:…-decl`), by kind and name. */
-  private fieldDecls(): Map<string, { text: string; current: boolean }> {
-    const decls = new Map<string, { text: string; current: boolean }>();
+  private fieldDecls(): Map<string, FieldDecl> {
+    const decls = new Map<string, FieldDecl>();
     for (const node of childrenOf(this.presentation() ?? {})) {
       const kind = /^presentation:(header|footer|date-time)-decl$/.exec(tagOf(node) ?? '')?.[1];
       const name = attr(node, 'presentation:name');
@@ -3217,6 +3228,7 @@ export class OdpDocument {
           .map((child) => textOf(child) ?? '')
           .join(''),
         current: attr(node, 'presentation:source') === 'current',
+        style: attr(node, 'style:data-style-name'),
       });
     }
     return decls;

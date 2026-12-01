@@ -718,11 +718,33 @@ Gaps found (before R2):
   - Fields: probed through `createLibreOfficePdf` – `text:author-name` with `text:fixed="false"`
     draws **nothing** (whatever its content: the profile has no user name), fixed or without
     the attribute it shows its content; `text:title` shows nothing, `text:file-name` the
-    server's temp path (never let the browser draw that). Only the empty one is admitted
-    (`drawsNothing`): no character of the live text, and every text write (`writeRichText`,
-    `setText`) puts it back at the end of its paragraph (`keepingQuietFields`). „Empty“ holds
-    only while the profile has no user name. Fields that show text stay LibreOffice's – no
-    non-editable inline span exists yet.
+    server's temp path (never let the browser draw that). Replaced by R1 (below).
+- R1 (text fields in live text; `fields.ts`, `readRuns` in `live.ts`, `fillParagraph` in
+  `live-write.ts`, `editor-dom.ts`):
+  - Every ODF text field (and `text:a`, `text:soft-page-break`) is a run of its own: `text` is
+    one `FIELD_CHAR` (U+FFFC) so offsets, `MAX_ELEMENT_TEXT` and Y.Text indexes stay one unit,
+    `field` = `{tag, attributes, content, shown}`. Never joined (`push`, `normalizeRuns`,
+    `paragraphsOf`); a U+FFFC in the file, typed or pasted is dropped.
+  - `shown` as a plain soffice drew it (2026-12-01, slide 2 of 7): page number/count/name from
+    the slide (`OdpDocument.fieldPage`, set per page in `readSlides` only – elsewhere the stored
+    text), date/time not fixed = now in its `number:date-style`/`time-style` (`formatWhen`,
+    document language), header/footer/date-time from the slide's declarations; empty for
+    author not fixed, title, sheet name, user-defined; stored text for the rest (file name too).
+    Writer-only fields (subject, chapter, sender, variables, sequences, references) made that
+    soffice fail on the whole deck – stored text.
+  - Written back by key (`fieldKey`: tag, attributes, content): the text's own element cloned
+    byte for byte (`fieldsIn`), else one built from the run (pasted from another element); a tag
+    outside `FIELD_TAGS` is refused. Plain `setText` keeps fields only in paragraphs whose text
+    stays.
+  - Yjs: the glyph's `field` attribute is `fieldKey` only – `shown` changes with the clock and
+    server/editor read at other times, so the start hash would differ. `readLiveText(…, shown)`
+    puts it back (`fieldsShown`; `SharedText` keeps the map), else the stored text.
+  - Editor: `<span data-field contentEditable=false>` inside the run's span; a zero-width
+    `data-anchor` span where no text is beside it (paragraph start/end, two fields), `domPoint`
+    puts the caret after a `before` anchor's space so → steps over the field at once. Copy/cut
+    with a field puts `LIVE_RUNS_TYPE` beside text/plain; paste splices it (`insertRuns`).
+    Checked in Chrome: arrows, typing either side, Backspace/Delete remove it whole, clicks land
+    before/after by half.
 - P3l (master parts and decoration only LibreOffice drew; `fills.ts`, `hatch.ts`/`HatchLines`,
   `paint.ts`), each probed through `createLibreOfficePdf`:
   - Gradients: border, intensities and `draw:gradient-step-count` all go into the layer's stops

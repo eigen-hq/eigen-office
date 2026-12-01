@@ -78,8 +78,48 @@ export const liveTextStyleSchema = z.object({
 });
 export type LiveTextStyle = z.infer<typeof liveTextStyleSchema>;
 
-/** A stretch of text in one style; `\n` is a line break inside the paragraph. */
-export const liveRunSchema = liveTextStyleSchema.extend({ text: z.string().max(5_000) });
+/** The one character a field is in the text (its run's `text`): the editor's caret steps over it. */
+export const FIELD_CHAR = '\uFFFC';
+
+/** An attribute a field may carry: of a namespace every presentation's content declares. */
+const fieldAttributeName =
+  /^(text|xlink|style|office|presentation|number|fo|svg|draw|loext|xml):[A-Za-z][\w.-]{0,63}$/;
+
+/**
+ * A text field (`text:page-number`, `text:date`, `text:a`, …) in a run of its own: no character of
+ * the typed text – one unit (`FIELD_CHAR`) the caret steps over, typed around, deleted whole. Its
+ * element as the file has it (`tag`, `attributes`, the text it holds: `content`), written back so;
+ * `shown`: what LibreOffice draws for it there (a slide's number, the date of the day, nothing).
+ */
+export const liveFieldSchema = z.object({
+  tag: z.string().regex(/^(text|presentation):[a-z][a-z-]{0,40}$/),
+  attributes: z
+    .record(z.string().regex(fieldAttributeName), z.string().max(2_000))
+    .refine((attributes) => Object.keys(attributes).length <= 20, 'Zu viele Attribute.'),
+  content: z.string().max(2_000),
+  shown: z.string().max(2_000),
+});
+export type LiveField = z.infer<typeof liveFieldSchema>;
+
+/**
+ * A field as one string – its element, attributes (in one order) and text, not what it shows:
+ * the same field the same key wherever and whenever it is read (a time shown differs by the second).
+ */
+export const fieldKey = (field: Pick<LiveField, 'tag' | 'attributes' | 'content'>): string =>
+  JSON.stringify([
+    field.tag,
+    Object.entries(field.attributes).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    field.content,
+  ]);
+
+/** A stretch of text in one style; `\n` is a line break inside the paragraph. A field is a run alone. */
+export const liveRunSchema = liveTextStyleSchema.extend({
+  text: z.string().max(5_000),
+  field: liveFieldSchema.optional(),
+});
+
+/** Runs copied in the editor (one list per paragraph), fields with them: what its clipboard holds. */
+export const copiedRunsSchema = z.array(z.array(liveRunSchema).max(200)).min(1).max(1_000);
 export type LiveRun = z.infer<typeof liveRunSchema>;
 
 export const textAlignSchema = z.enum(['left', 'center', 'right', 'justify']);
@@ -765,17 +805,6 @@ export const entranceSchema = z.object({
 export type Entrance = z.infer<typeof entranceSchema>;
 /** Seconds one entrance takes. */
 export const ENTRANCE_SECONDS = 0.5;
-
-/**
- * Where a click on an element goes when presenting: a web or mail address, a slide of the deck
- * (its index in the file, hidden ones counted), or a step through the show.
- */
-export const elementLinkSchema = z.union([
-  z.object({ url: z.string().max(2_000) }),
-  z.object({ slide: z.number().int().nonnegative() }),
-  z.object({ step: z.enum(['next', 'previous', 'first', 'last']) }),
-]);
-export type ElementLink = z.infer<typeof elementLinkSchema>;
 
 export const editableElementSchema = z.object({
   /** Stable while the deck is edited in Slider. */

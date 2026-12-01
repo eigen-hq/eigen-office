@@ -280,6 +280,8 @@ export interface TextContext {
   shapeList: XmlNode | undefined;
   /** Drawn for a list whose own style is empty (`cellParagraphs`); left out: that empty one. */
   emptyList?: XmlNode;
+  /** The slide the text is read on: what its fields show (`fieldOf`); without, their stored text. */
+  page?: FieldPage;
 }
 
 /** The shape style chain for a list level: outline placeholders have a style per level. */
