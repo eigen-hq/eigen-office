@@ -81,8 +81,6 @@ for (const pkg of ['shared', 'odp', 'odt']) {
 copy('apps/api/tsconfig.json');
 copy('apps/api/drizzle');
 copy('apps/api/src');
-// The Google Fonts LibreOffice draws with (libreoffice.ts finds them next to the sources).
-copy('fonts/google');
 // The templates Slider brings along (services/slider-templates.ts).
 copy('packages/templates/library');
 // The symbol sets the AI searches and draws (services/icons.ts).

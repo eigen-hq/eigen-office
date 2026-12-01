@@ -1,6 +1,6 @@
 // Checks the shared service (service.mjs) with real processes: every „app“ is a Node process of
 // its own that uses the service like the desktop apps do, on a data folder made for the check.
-// The API is the repo's (`bun apps/api/src/supervisor.ts`), without LibreOffice.
+// The API is the repo's (`bun apps/api/src/supervisor.ts`).
 //   bun run --cwd desktop check:service      (~2 min; needs apps/web/dist – `bun run build`)
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -18,7 +18,7 @@ const serviceEnv = (paths, port, [secret, dataKey]) => ({
   HOME: os.homedir(),
   USER: os.userInfo().username,
   TMPDIR: os.tmpdir(),
-  // Bun, and no LibreOffice: the check is about the service's life, not its drawing.
+  // Bun alone: the check is about the service's life, not its drawing.
   PATH: [path.dirname(process.env.BUN ?? ''), '/usr/bin', '/bin'].join(':'),
   NODE_ENV: 'production',
   OFFICE_DESKTOP: 'true',
@@ -35,7 +35,7 @@ const serviceEnv = (paths, port, [secret, dataKey]) => ({
 
 // ── An app: uses the service, says so, uses it again or leaves when told ──────────────────────
 if (process.argv[2] === 'app') {
-  const [root, name, version, libreoffice, ...keys] = process.argv.slice(3);
+  const [root, name, version, ...keys] = process.argv.slice(3);
   const paths = servicePaths(root);
   const use = () =>
     useService({
@@ -45,7 +45,6 @@ if (process.argv[2] === 'app') {
         version,
         built: 0,
         packaged: true,
-        libreoffice: libreoffice || null,
         appRoot: repo,
         bun: process.env.BUN,
       },
@@ -86,8 +85,8 @@ const apps = new Set();
  * Starts an app; resolves once it has the service (or was refused): `{ port, started }` or
  * `{ error }`, with `again()`, `leave()` and `kill()`.
  */
-async function startApp(name, version, { libreoffice = '' } = {}) {
-  const child = spawn(process.execPath, [self, 'app', root, name, version, libreoffice, ...keys], {
+async function startApp(name, version) {
+  const child = spawn(process.execPath, [self, 'app', root, name, version, ...keys], {
     env: { ...process.env, BUN: bun },
     stdio: ['pipe', 'pipe', 'inherit'],
   });
@@ -209,9 +208,9 @@ try {
   );
   expect('the app that was there before is served by the new one', await health(b.port));
 
-  const d = await startApp('Slider', '1.0.0', { libreoffice: '/somewhere/soffice' });
+  const d = await startApp('Slider', '1.0.0');
   expect(
-    'an older app uses the newer service – also when it has LibreOffice and that one has none',
+    'an older app uses the newer service',
     !d.started && state().pid === newerOne.pid && state().version === '1.1.0',
   );
 
@@ -244,18 +243,10 @@ try {
   const back = await c.again();
   expect('the newer one starts it again', back.started && (await health(c.port)));
 
-  // An app with LibreOffice finds the service running without: it starts its own.
-  const withOffice = await startApp('Slider', '1.1.0', { libreoffice: '/somewhere/soffice' });
-  expect(
-    'an app that has LibreOffice replaces a service of its version that runs without',
-    withOffice.started && state().libreoffice === '/somewhere/soffice',
-  );
-
   const last = state();
   await b.leave();
   await d.leave();
   await c.leave();
-  await withOffice.leave();
   expect(
     'the last app to go ends the service and frees the port',
     !alive(last.pid) && !(await health(c.port)) && servers().length === 0,

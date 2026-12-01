@@ -19,8 +19,8 @@ const ORANGE = '#f97316';
 /** How long a change made elsewhere may take to show here (ms). */
 const REMOTE_MS = 3000;
 /**
- * A soft edge, as before LibreOffice went: the browser draws it now (`effects.tsx`) – with
- * LibreOffice off nothing the editor offers is left to a server picture (P3n).
+ * A soft edge: the browser draws it (`effects.tsx`) – nothing the editor offers is left to a
+ * server picture (P3n).
  */
 const SOFT = { shadow: null, blur: 4, glow: null, backdrop: null };
 
@@ -1549,8 +1549,8 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     await settled(page);
     await expect(page.locator('[data-compose-shown]')).toBeVisible({ timeout: 30_000 });
   }
-  // The soft-edged element shows as the editor opens (when LibreOffice drew it, its first picture,
-  // decoded after the slide was composed, once stayed an empty frame; the browser draws it now).
+  // The soft-edged element shows as the editor opens (when a server picture of it was decoded
+  // after the slide was composed, it once stayed an empty frame; the browser draws it now).
   for (const page of [a, b]) {
     await expect
       .poll(

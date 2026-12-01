@@ -277,10 +277,10 @@ nicht läuft. Mit dem gemeinsamen Caddy aus `deploy/proxy/` steht die Site in
 `examples/slider.caddy`; TURN läuft dann nur über UDP. Ein LiveKit anderswo:
 `LIVEKIT_URL=wss://…`, `LIVEKIT_API_KEY` und `LIVEKIT_API_SECRET` statt des Profils.
 
-## Server-Chrome (im Aufbau)
+## Server-Chrome
 
-Folienbilder und PDFs kommen künftig aus einem Chrome auf dem Server statt aus LibreOffice
-(`apps/api/src/render`). Noch nutzt ihn nichts; das Image bringt ihn schon mit: die
+Folienbilder, PDFs und die Vorschauen in Cloud kommen aus einem Chrome auf dem Server
+(`apps/api/src/render`). Das Image bringt ihn mit: die
 Chrome-for-Testing-headless-shell in der aktuellen stabilen Version (`ARG RENDER_CHROME_VERSION`
 im Dockerfile, mit jedem stabilen Release angehoben; macht das Image ~290 MB größer). Er startet erst
 mit dem ersten Auftrag und erreicht nur Schriften und Bilder dieses Servers, sonst nichts im Netz.
@@ -481,10 +481,7 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `CLOUD_MAX_FILE_BYTES`                                            | nein              | Größte Datei in der Cloud (Standard 5 GB). Wird gestreamt, kostet keinen RAM je Upload.                           |
 | `CLOUD_PUBLIC_LINKS`                                              | nein              | `true` erlaubt Links für Personen außerhalb des Workspace. Standard: aus, Cloud bleibt im Workspace.              |
 | `CLOUD_SHARING`                                                   | nein              | `true` erlaubt, Dateien einzeln mit Personen des Workspace zu teilen. Standard: aus, es gelten Rolle und Bereich. |
-| `LIBREOFFICE_PATH`, `LIBREOFFICE_TIMEOUT_MS`                      | nein              | `soffice` für Folienbilder (im Image enthalten); Zeitlimit, Standard 2 Minuten.                                   |
-| `LIBREOFFICE_WORKERS`                                             | nein              | Dauerhaft laufende LibreOffices für den Editor, Standard 2 (je ~300 MB), `0` = aus.                               |
-| `LIBREOFFICE_LAYERS`                                              | nein              | Standard `on`: LibreOffice zeichnet die Folien (Ebenen, Bilder, PDFs). `off`: Server-Chrome und Browser zeichnen sie, ein gestreifter Platzhalter, wo keiner kann (braucht den Server-Chrome); Vorschauen in Cloud, Layouts und Milchglas kommen dann auch vom Server-Chrome, LibreOffice wird gar nicht benutzt. |
-| `RENDER_WORKERS`                                                  | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome-im-aufbau)), `0` = aus. |
+| `RENDER_WORKERS`                                                  | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome)), `0` = aus. |
 | `RENDER_CHROME_PATH`                                              | nein              | Die Chrome-headless-shell; im Image gesetzt. Leer: `scripts/render-chrome.sh`, sonst Playwrights eigene.          |
 | `PDF_TIMEOUT_MS`                                                  | nein              | Zeitlimit für das Lesen eines PDFs, Standard 2 Minuten plus 1 Sekunde pro Seite.                                  |
 | `UNSPLASH_ACCESS_KEY`                                             | nein              | Fotosuche im Editor und Fotos der KI: Access Key einer Unsplash-App.                                              |

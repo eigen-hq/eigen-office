@@ -40,8 +40,7 @@ Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
 Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
 deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
 works offline, keeps presentations on your computer and can sign in to office.bertro.dev or your
-own server („Server ändern“ on the account page). On a Mac it loads LibreOffice on first start if none is
-installed; on Linux install it with your package manager.
+own server („Server ändern“ on the account page).
 
 ## Develop
 
@@ -54,9 +53,9 @@ bun run dev        # API on :8787, web app on http://localhost:5173
 bun run seed       # optional: demo workspace (wipes the local database)
 ```
 
-Logins are optional locally: copy `.env.example` to `.env` and fill in what you need. Slides are
-drawn and edited with LibreOffice (`brew install --cask libreoffice`); without it decks show a
-built-in preview and the editor stays closed.
+Logins are optional locally: copy `.env.example` to `.env` and fill in what you need. Slide
+pictures and PDFs come from a Chrome on the server (`scripts/render-chrome.sh` installs it, else
+Playwright's headless shell is used); without it decks show a built-in preview.
 
 | Command             | What it does                                     |
 | ------------------- | ------------------------------------------------ |

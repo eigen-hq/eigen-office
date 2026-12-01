@@ -12,7 +12,7 @@ interface Deck {
 
 /**
  * slider-demo.odp (written by `packages/odp/scripts/write-slider-demo.ts`): five visible slides
- * (plus one hidden), each drawn whole by the browser – it opens in the editor without LibreOffice.
+ * (plus one hidden), each drawn whole by the browser – it opens in the editor.
  */
 export const SAMPLE_DECK = fileURLToPath(new URL('./fixtures/slider-demo.odp', import.meta.url));
 export const SAMPLE_SLIDES = [

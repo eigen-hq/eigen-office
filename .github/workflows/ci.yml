@@ -49,8 +49,8 @@ jobs:
 
   # The Vitest suite on six runners: the API tests in five groups of about equal length
   # (scripts/api-test-group.ts – each test starts its own database, so they dominate), everything
-  # else together. The API tests run one at a time: on a 2-core runner two of them, each with its
-  # own LibreOffice, ran out of time.
+  # else together. The API tests run one at a time: on a 2-core runner two of them at once ran out
+  # of time.
   test:
     name: Tests (${{ matrix.name }})
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 import { commentSampleDeck, expect, sampleDeckFile, SAMPLE_SLIDES, shot, test } from '../support';
 
-test('uploading a presentation imports it and opens the viewer and lists it on the home page – a new presentation opens in the editor without LibreOffice', async ({
+test('uploading a presentation imports it and opens the viewer and lists it on the home page – a new presentation opens in the editor', async ({
   page,
 }) => {
   await page.goto('/slider');
@@ -45,7 +45,7 @@ test('uploading a presentation imports it and opens the viewer and lists it on t
   await expect(
     page.getByRole('region', { name: 'Kommentare' }).getByRole('article').first(),
   ).toBeVisible();
-  // The slide image actually rendered (drawn by the server Chrome without LibreOffice).
+  // The slide image actually rendered (drawn by the server Chrome).
   const firstSlide = page.getByRole('img', { name: SAMPLE_SLIDES[0] });
   await expect(firstSlide).toBeVisible();
   const box = await firstSlide.boundingBox();
@@ -62,13 +62,12 @@ test('uploading a presentation imports it and opens the viewer and lists it on t
   await page.getByRole('button', { name: 'Folienübersicht einblenden' }).click();
   await expect(overview).toBeVisible();
 
-  // Every slide of it is one the browser draws whole: it opens in the editor without LibreOffice.
+  // Every slide of it is one the browser draws whole: it opens in the editor.
   await slideButtons.nth(3).click();
   await page.getByRole('radio', { name: 'Bearbeiten' }).click();
   await expect(page.locator('[data-compose-shown]').first()).toBeVisible({ timeout: 30_000 });
-  await shot(page, 'demo-editor-without-libreoffice');
-  // Taken apart („Ebenen“) its group is one layer, its parts drawn by the browser – no
-  // LibreOffice to draw it as one picture.
+  await shot(page, 'demo-editor');
+  // Taken apart („Ebenen“) its group is one layer, its parts drawn by the browser.
   await page.keyboard.press('l');
   const group = page.locator('[data-layer="sldemo-meilensteine"]');
   await expect(group.locator('[data-live-host]')).toBeVisible({ timeout: 15_000 });
@@ -91,8 +90,8 @@ test('uploading a presentation imports it and opens the viewer and lists it on t
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem', { name: 'Anpinnen' })).toHaveCount(0);
 
-  // Without LibreOffice (this run has none) a new presentation – an ODP the browser draws whole,
-  // its pictures from the server Chrome – opens in the editor and takes an edit.
+  // A new presentation – an ODP the browser draws whole, its pictures from the server Chrome –
+  // opens in the editor and takes an edit.
   const created = await page.request.post('/api/decks/blank', { data: {} });
   expect(created.status()).toBe(201);
   const blank = (await created.json()) as { id: string };
@@ -144,5 +143,5 @@ test('uploading a presentation imports it and opens the viewer and lists it on t
   await page.keyboard.press('Escape');
   // Its picture drawn anew by the server Chrome, shown in the overview.
   await expect(thumbnail).not.toHaveAttribute('src', drawnBefore ?? '');
-  await shot(page, 'editor-without-libreoffice');
+  await shot(page, 'editor-new-presentation');
 });

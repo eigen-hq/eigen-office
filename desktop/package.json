@@ -48,7 +48,6 @@
     },
     "files": [
       "main.mjs",
-      "libreoffice.mjs",
       "live.mjs",
       "service.mjs",
       "updates.mjs",

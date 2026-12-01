@@ -1,10 +1,10 @@
 """
 Fetches the Google Fonts Slider draws slides in besides the office fonts (BER-183): regular,
 bold, italic and bold italic of each as static TrueType files from the Google Fonts CSS API.
-Writes the TTFs into fonts/google/ (installed for LibreOffice in the Docker image) and the same
+Writes the TTFs into fonts/google/ (installed for the server Chrome in the Docker image) and the same
 faces as WOFF2 into apps/web/public/fonts/office/ (the live editor), and prints each font's
 entry for apps/web/src/features/viewer/editing/live/fonts.ts – hhea ascent and descent, as
-LibreOffice lays out with them.
+Impress lays out with them.
 
 Needs fontTools with brotli (pip install fonttools brotli); run from the repository root:
 
@@ -174,7 +174,7 @@ def main() -> None:
             # break lines elsewhere in decks drawn with it.
             data = local.read_bytes() if local.exists() else fetch(url)
             font = TTFont(io.BytesIO(data))
-            # LibreOffice finds the face by its family name: it must be the one decks name.
+            # Found by its family name: it must be the one decks name.
             name = font['name'].getBestFamilyName()
             if name != family:
                 raise SystemExit(f'{family} {face}: the file names its family {name!r}')

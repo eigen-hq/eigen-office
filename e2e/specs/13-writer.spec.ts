@@ -31,7 +31,7 @@ test('Writer keeps what is typed, and a comment on it takes replies and offers t
     })
     .toBe('Hallo Writer');
   // „Als PDF herunterladen“ in the pill: its pages as the server's Chrome prints them (W1). CI
-  // has no server Chrome (and e2e no LibreOffice): there the PDF is refused, said in a toast.
+  // has no server Chrome: there the PDF is refused, said in a toast.
   const pdfButton = page.getByRole('button', { name: 'Als PDF herunterladen' });
   await expect(pdfButton).toBeVisible();
   const asked = await page.request.get(`/api/documents/${document.id}/pdf`);

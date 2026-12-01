@@ -4,9 +4,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * End-to-end suite: the API (dev login, fresh PGlite data folder) and the Vite dev server on
- * their own ports, so a running `bun run dev` (5173/8787) is never touched. LibreOffice draws
- * nothing here (`LIBREOFFICE_LAYERS=off`, none found): the server Chrome draws every slide, so the
- * editor opens on every deck – its frames after each edit (`18-flicker`), two editors at once.
+ * their own ports, so a running `bun run dev` (5173/8787) is never touched. The server Chrome draws
+ * every slide, so the editor opens on every deck – its frames after each edit (`18-flicker`), two
+ * editors at once.
  *
  *   bun run e2e                 # all specs
  *   bun run e2e:bundle          # the same specs against the production build, served by the API
@@ -87,9 +87,6 @@ export default defineConfig({
         // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
         SMTP_URL: '',
         MAIL_FROM: '',
-        // No LibreOffice, even where it is installed: the slides drawn by the server Chrome.
-        LIBREOFFICE_PATH: '/nonexistent/soffice',
-        LIBREOFFICE_LAYERS: 'off',
         ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
       },
     },

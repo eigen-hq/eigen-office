@@ -6,10 +6,9 @@
 #
 # Starts the image the way docs/self-hosting.md does (production, nothing but OFFICE_URL) and
 # checks what only shows up at runtime: the API answers /api/health, the built web app is served,
-# the first start prints the setup link, tini is PID 1, @napi-rs/canvas and LibreOffice load, the
-# sample deck goes through the default slide renderer (LibreOffice → PDF → WebP, on Bun, as user
-# `bun`; scripts/smoke-convert.ts) and through the server Chrome (slides and a document drawn
-# without LibreOffice; scripts/smoke-render.ts), saving the setup page restarts the server in the container
+# the first start prints the setup link, tini is PID 1, @napi-rs/canvas loads, the sample deck
+# goes through the server Chrome (slides and a document drawn, on Bun, as user `bun`;
+# scripts/smoke-render.ts), saving the setup page restarts the server in the container
 # (exit 75 → supervisor) with the saved login, and `docker stop` shuts down cleanly (exit code 0).
 #
 # SMOKE_PLATFORM=linux/arm64 runs an image of another platform (CI: under QEMU); SMOKE_WAIT
@@ -74,18 +73,11 @@ docker exec -w /app/apps/api "$name" bun -e \
   fail "@napi-rs/canvas does not load"
 echo "ok   @napi-rs/canvas"
 
-docker exec "$name" soffice --version >/dev/null || fail "LibreOffice (soffice) does not run"
-echo "ok   LibreOffice"
-
 # The sample deck is not part of the image (.dockerignore), so it is copied in with the script.
 docker cp "${root}/e2e/fixtures/slider-demo.odp" "${name}:/tmp/smoke-deck.odp"
-docker cp "${root}/scripts/smoke-convert.ts" "${name}:/tmp/smoke-convert.ts"
-converted=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-convert.ts /tmp/smoke-deck.odp) ||
-  fail "the sample deck did not convert to slide images (LibreOffice → PDF → WebP)"
-echo "ok   slide images: ${converted}"
 
-# The server Chrome (what draws slides and documents without LibreOffice): the same deck drawn by
-# the render bundle, a text document printed as Writer prints it (scripts/smoke-render.ts).
+# The server Chrome (what draws slides and documents): the deck drawn by the render bundle, a text
+# document printed as Writer prints it (scripts/smoke-render.ts).
 docker cp "${root}/scripts/smoke-render.ts" "${name}:/tmp/smoke-render.ts"
 rendered=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-render.ts /tmp/smoke-deck.odp) ||
   fail "the server Chrome did not draw the sample deck and a document"

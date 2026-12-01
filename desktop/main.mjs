@@ -18,13 +18,6 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  DOWNLOAD_MB,
-  findLibreOffice,
-  installLibreOffice,
-  LINUX_HINT,
-  ownLibreOffice,
-} from './libreoffice.mjs';
 import { createReachability, flip, moveUrl } from './live.mjs';
 import {
   leaveService,
@@ -47,7 +40,7 @@ const bunBinary = path.join(resources, 'bin', 'bun');
 if (process.env.OFFICE_USER_DATA) app.setPath('userData', process.env.OFFICE_USER_DATA);
 const userData = app.getPath('userData');
 /**
- * What the family's apps share – the service's data, LibreOffice, logs, the port: Slider's own
+ * What the family's apps share – the service's data, logs, the port: Slider's own
  * data folder, so it is where it has always been.
  */
 const service = servicePaths(
@@ -750,20 +743,19 @@ async function loadKeys() {
 // ── The service ───────────────────────────────────────────────────────────────────────────────
 
 /** The service this app carries: started when none runs, or in place of an older one. */
-const ownService = (soffice) => ({
+const ownService = () => ({
   app: 'Slider',
   // From the repo `getVersion` is Electron's own: a start from there is older than any release,
   // and among themselves the later stage is the newer.
   version: app.isPackaged ? app.getVersion() : '0.0.0',
   built: app.isPackaged ? 0 : statSync(appRoot).mtimeMs,
   packaged: app.isPackaged,
-  libreoffice: soffice ?? null,
   appRoot,
   bun: bunBinary,
 });
 
 /** The environment the service starts in. */
-function serviceEnv(port, keys, soffice) {
+function serviceEnv(port, keys) {
   const user = os.userInfo().username;
   // A clean environment: nothing of the shell's .env or variables leaks in.
   return {
@@ -781,7 +773,6 @@ function serviceEnv(port, keys, soffice) {
     OFFICE_URL: `http://127.0.0.1:${port}`,
     DATA_DIR: dataDir,
     WEB_DIST_DIR: path.join(appRoot, 'apps/web/dist'),
-    ...(soffice && { LIBREOFFICE_PATH: soffice }),
     OFFICE_SECRET: keys.secret,
     OFFICE_DATA_KEY: keys.dataKey,
     DEV_OWNER_NAME: fullName(),
@@ -800,11 +791,11 @@ let starting = null;
  * Starts the service or takes the one that runs; resolves to `{ port, started }` once it
  * answers. `hungAfterMs`: see `useService`.
  */
-function startService(keys, soffice, hungAfterMs) {
+function startService(keys, hungAfterMs) {
   const used = useService({
     paths: service,
-    own: ownService(soffice),
-    env: (port) => serviceEnv(port, keys, soffice),
+    own: ownService(),
+    env: (port) => serviceEnv(port, keys),
     hungAfterMs,
   }).then((result) => {
     // Quit meanwhile: the service is being left, nothing goes on with it.
@@ -833,7 +824,7 @@ const MAX_STARTS = 3;
  * it has been silent for two minutes. When it will not start, or breaks again and again, Slider
  * says so and ends, as it did when the service was its own.
  */
-function watchService(keys, soffice) {
+function watchService(keys) {
   let missed = 0;
   let busy = false;
   const starts = [];
@@ -845,7 +836,7 @@ function watchService(keys, soffice) {
       if (missed < GONE_AFTER || quitting) return;
       const hung = missed >= HUNG_AFTER;
       if (serviceRuns(service) && !hung) return;
-      const { started } = await startService(keys, soffice, hung ? 0 : undefined);
+      const { started } = await startService(keys, hung ? 0 : undefined);
       missed = 0;
       if (!started) return;
       const now = Date.now();
@@ -1000,7 +991,6 @@ function setMenu() {
       {
         role: 'help',
         submenu: [
-          { label: 'LibreOffice laden …', click: () => loadLibreOfficeFromMenu() },
           { label: 'Nach Updates suchen …', click: () => checkFromMenu(mainWindow) },
           { type: 'separator' },
           { label: 'Datenordner zeigen', click: () => shell.openPath(service.root) },
@@ -1022,110 +1012,6 @@ async function saveFromMenu() {
   await saveAsFile(deckId, deck?.title ?? '');
 }
 
-// ── LibreOffice ───────────────────────────────────────────────────────────────────────────────
-
-// Tests: OFFICE_NO_INSTALLED_LIBREOFFICE=1 ignores an installed one, OFFICE_LIBREOFFICE_ANSWER
-// (load | later) answers the question without showing it.
-const lookFor = { installed: !process.env.OFFICE_NO_INSTALLED_LIBREOFFICE };
-const testAnswer = process.env.OFFICE_LIBREOFFICE_ANSWER;
-
-/** The line under „Slider“ in the start window. */
-function showStatus(text) {
-  tabsWindow?.home
-    .executeJavaScript(`document.getElementById('status').textContent = ${JSON.stringify(text)}`)
-    .catch(() => {});
-}
-
-/** Loads LibreOffice with its progress in the Dock (and, while starting, in the start window). */
-async function loadLibreOffice() {
-  try {
-    return await installLibreOffice(service.root, (phase, share) => {
-      if (phase === 'download') {
-        mainWindow?.setProgressBar(share);
-        showStatus(`LibreOffice wird geladen … ${Math.floor(share * 100)} %`);
-      } else {
-        mainWindow?.setProgressBar(2);
-        showStatus('LibreOffice wird eingerichtet …');
-      }
-    });
-  } finally {
-    mainWindow?.setProgressBar(-1);
-    showStatus('');
-  }
-}
-
-/** No LibreOffice on this Mac: asks to load it; `null` – later, or it failed (asked again next start). */
-async function offerLibreOffice() {
-  if (process.platform !== 'darwin') {
-    if (!testAnswer) await showLinuxHint();
-    return null;
-  }
-  const { response } = testAnswer
-    ? { response: testAnswer === 'load' ? 0 : 1 }
-    : await dialog.showMessageBox(mainWindow, {
-        type: 'info',
-        message: 'LibreOffice laden?',
-        detail: `Slider zeichnet Folien und bearbeitet sie mit LibreOffice. Es wird einmalig geladen (etwa ${DOWNLOAD_MB} MB von libreoffice.org), danach geht alles offline.\n\nOhne LibreOffice kannst du Präsentationen ansehen, aber nicht bearbeiten.`,
-        buttons: ['Laden', 'Später'],
-        defaultId: 0,
-        cancelId: 1,
-      });
-  if (response !== 0) return null;
-  try {
-    return await loadLibreOffice();
-  } catch (error) {
-    await dialog.showMessageBox(mainWindow, {
-      type: 'warning',
-      message: 'LibreOffice konnte nicht geladen werden',
-      detail: `${error.message}\n\nSlider startet ohne – beim nächsten Start fragt es wieder, oder Hilfe → LibreOffice laden.`,
-    });
-    return null;
-  }
-}
-
-/** Linux: LibreOffice comes from the system's packages, Slider only says how. */
-async function showLinuxHint() {
-  await dialog.showMessageBox(mainWindow, {
-    type: 'info',
-    message: 'LibreOffice fehlt',
-    detail: `Slider zeichnet Folien und bearbeitet sie mit LibreOffice. ${LINUX_HINT}\n\nOhne LibreOffice kannst du Präsentationen ansehen, aber nicht bearbeiten.`,
-  });
-}
-
-/** Hilfe → LibreOffice laden: loads it while Slider runs, then starts again to use it. */
-async function loadLibreOfficeFromMenu() {
-  const found = findLibreOffice(service.root, lookFor);
-  if (found) {
-    await dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      message: 'LibreOffice ist da',
-      detail: found.replace(/\/Contents\/MacOS\/soffice$/, ''),
-    });
-    return;
-  }
-  if (process.platform !== 'darwin') {
-    await showLinuxHint();
-    return;
-  }
-  try {
-    await loadLibreOffice();
-  } catch (error) {
-    await dialog.showMessageBox(mainWindow, {
-      type: 'warning',
-      message: 'LibreOffice konnte nicht geladen werden',
-      detail: error.message,
-    });
-    return;
-  }
-  await dialog.showMessageBox(mainWindow, {
-    type: 'info',
-    message: 'LibreOffice ist bereit',
-    detail: 'Slider startet neu, damit du bearbeiten kannst.',
-  });
-  app.relaunch();
-  app.quit();
-}
-
 // ── Lifecycle ─────────────────────────────────────────────────────────────────────────────────
 
 app.whenReady().then(async () => {
@@ -1138,17 +1024,10 @@ app.whenReady().then(async () => {
   try {
     const keys = await loadKeys();
     apiSecret = keys.secret;
-    const found = findLibreOffice(service.root, lookFor);
-    const soffice = found
-      ? await ownLibreOffice(service.root, found, () =>
-          showStatus('LibreOffice wird eingerichtet …'),
-        )
-      : await offerLibreOffice();
-    showStatus('');
-    origin = `http://127.0.0.1:${(await startService(keys, soffice)).port}`;
+    origin = `http://127.0.0.1:${(await startService(keys)).port}`;
     // Quit while it started: `before-quit` leaves the service and ends the app.
     if (quitting) return;
-    watchService(keys, soffice);
+    watchService(keys);
     await letPagesIn(origin, keys.secret);
     // Before the tabs of last time come back: some may be on the server.
     await syncCloud();
@@ -1160,7 +1039,7 @@ app.whenReady().then(async () => {
       await syncCloud();
       live = cloudOrigin !== null;
     }
-    // Closed while LibreOffice loaded (macOS keeps the app running): a new window.
+    // Closed while the service started (macOS keeps the app running): a new window.
     if (!tabsWindow) openWindow();
     await startTabs();
     ready = true;

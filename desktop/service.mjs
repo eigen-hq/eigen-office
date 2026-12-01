@@ -1,6 +1,6 @@
-// The local service – the API with its LibreOffices – runs once per computer, whichever apps are
-// open: every app carries it and can start it, the first one does, the others use the one that
-// runs. What they share lies in one folder (`sharedFolder`): data, LibreOffice, logs, the port.
+// The local service – the API – runs once per computer, whichever apps are open: every app
+// carries it and can start it, the first one does, the others use the one that runs. What they
+// share lies in one folder (`sharedFolder`): data, logs, the port.
 //
 //   service/apps/<pid>   an app using the service: its process id, and in it when that process
 //                        started – a crashed app counts for nothing, nor does another program
@@ -384,13 +384,6 @@ async function choosePort(paths) {
 // ── Start, use, leave ─────────────────────────────────────────────────────────────────────────
 
 /**
- * Whether the running service is to make way for this app's: it is older, or it runs without
- * LibreOffice and this app has one (loaded meanwhile).
- */
-const replaces = (own, running) =>
-  newer(own, running) || (!newer(running, own) && Boolean(own.libreoffice) && !running.libreoffice);
-
-/**
  * Data a newer release has worked on is not opened by an older one: it would not know what
  * changed there. Starts from the repo are the developer's own business.
  */
@@ -414,10 +407,10 @@ function noteNewest(paths, own) {
  * The service for this app: the one that runs if it is as new as this app's, else this app's own
  * – started in place of an older one. Resolves to `{ port, started }` once it answers.
  *
- * `own`: `app` (its name), `version`, `built` (ms, 0 when packaged), `packaged`, `libreoffice`
- * (its `soffice`, if any), `appRoot` and `bun` – the service this app carries. `env(port)`: the
- * environment its service starts in. `hungAfterMs`: how long a service that runs may stay
- * without an answer before this app's takes its place.
+ * `own`: `app` (its name), `version`, `built` (ms, 0 when packaged), `packaged`, `appRoot` and
+ * `bun` – the service this app carries. `env(port)`: the environment its service starts in.
+ * `hungAfterMs`: how long a service that runs may stay without an answer before this app's takes
+ * its place.
  */
 export async function useService({ paths, own, env, hungAfterMs = HUNG_AFTER_MS }) {
   mkdirSync(paths.root, { recursive: true });
@@ -428,7 +421,7 @@ export async function useService({ paths, own, env, hungAfterMs = HUNG_AFTER_MS 
     if (running) {
       // It may be ending itself right now (no app was left): then it is not waited for.
       const ending = () => !isService(running.pid);
-      if (!replaces(own, running) && (await answers(running.port, hungAfterMs, ending))) {
+      if (!newer(own, running) && (await answers(running.port, hungAfterMs, ending))) {
         return { port: running.port, started: false };
       }
       await stop(running.pid);
@@ -503,7 +496,6 @@ async function start(paths, own, env, port) {
       app: own.app,
       version: own.version,
       built: own.built ?? 0,
-      libreoffice: own.libreoffice ?? null,
     }),
   );
   const until = Date.now() + START_TIMEOUT_MS;

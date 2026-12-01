@@ -86,24 +86,16 @@ ENV NODE_ENV=production \
     PORT=8787 \
     DATA_DIR=/data
 
-# LibreOffice draws the slide images of uploaded decks like PowerPoint (BER-94; linked decks use
-# Office via Microsoft Graph), and turns Word, Excel and text files picked in a cloud into PDF decks.
-# Impress, Writer and Calc only (no Java, no recommends), plus fonts metric-compatible with the
-# Office ones (Carlito ≙ Calibri, Caladea ≙ Cambria, Liberation ≙ Arial/Times/Courier) so text
-# wraps where PowerPoint wraps it. Costs roughly 450–550 MB of image size (Impress; Writer and
-# Calc add some more); without it uploads fall back to the built-in SVG preview and Word, Excel
-# and text files are refused. The `soffice` binary is found on the PATH. Its Python script
-# provider runs the render pool's script inside the LibreOffices kept running for the editor
-# (`office-worker.py`, LIBREOFFICE_WORKERS).
+# Fonts metric-compatible with the Office ones (Carlito ≙ Calibri, Caladea ≙ Cambria, Liberation ≙
+# Arial/Times/Courier) for the server Chrome's fallbacks, fontconfig to find them, tini as PID 1.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libreoffice-impress libreoffice-writer libreoffice-calc libreoffice-script-provider-python \
       fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu \
       fontconfig tini \
  && rm -rf /var/lib/apt/lists/*
 
 # The server Chrome (apps/api/src/render, RENDER_WORKERS) and the libraries its headless shell
-# links (`ldd` in this base; LibreOffice pulls most of them in too, but goes later). Playwright
+# links (`ldd` in this base). Playwright
 # drives it without Chrome's sandbox (no user namespaces in a container): the render pages load only
 # our own bundle, and every request outside our server is refused (render/network.ts).
 RUN apt-get update \
@@ -148,8 +140,8 @@ EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8787) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
-# tini is PID 1: it reaps what LibreOffice leaves behind (soffice.bin is re-parented to PID 1 when
-# its launcher dies, e.g. on the 120 s timeout) and passes signals on to the supervisor.
+# tini is PID 1: it reaps what the server Chrome leaves behind and passes signals on to the
+# supervisor.
 # The supervisor runs server.ts and restarts it after settings were saved on /einrichtung; it
 # passes SIGTERM on (server.ts stops running conversions, closes the server and the database).
 ENTRYPOINT ["/usr/bin/tini", "--"]

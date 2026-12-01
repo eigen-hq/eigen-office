@@ -1,8 +1,7 @@
 /**
- * The server Chrome of the container, end to end – what draws slides and documents without
- * LibreOffice: Chrome starts, the sample deck's slides are drawn by the render bundle (as Prüfen
- * composes them, a stand-in where the browser draws a part not itself) into WebP pictures, and a
- * text document is printed as Writer prints it (Cloud's preview of text files and sheets) – exactly
+ * The server Chrome of the container, end to end – what draws slides and documents: Chrome
+ * starts, the sample deck's slides are drawn by the render bundle (as Prüfen composes them, a
+ * stand-in where the browser draws a part not itself) into WebP pictures, and a text document is printed as Writer prints it (Cloud's preview of text files and sheets) – exactly
  * the code an upload runs (apps/api/src/services/eigen-slides.ts, document-pages.ts). Run by
  * scripts/smoke-image.sh inside the image, from /app/apps/api; works the same from a checkout:
  *
@@ -43,7 +42,7 @@ const { textOdt } = await load<typeof Odt>('../../packages/odt/src/index.ts');
 
 const blobs = await mkdtemp(path.join(tmpdir(), 'smoke-render-'));
 const storage = new FsBlobStorage(blobs);
-const config = { secret: 'smoke-render-secret-smoke-render-secret', libreOfficeLayers: false };
+const config = { secret: 'smoke-render-secret-smoke-render-secret' };
 // The stand-ins' and grounds' pictures are handed to the page as signed links, as by the server.
 configureFileUrls(config.secret);
 const renderer = createRenderer({
