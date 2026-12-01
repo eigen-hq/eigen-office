@@ -1932,7 +1932,10 @@ function behindSlide(document: OdpDocument) {
         'behind-picture',
         'draw:fill="bitmap" draw:fill-image-name="sl-behind-picture" style:repeat="stretch" draw:opacity="60%"',
       ),
-      style('behind-mirrored', 'draw:fill="solid" draw:fill-color="#15803d" style:mirror="horizontal"'),
+      style(
+        'behind-mirrored',
+        'draw:fill="solid" draw:fill-color="#15803d" style:mirror="horizontal"',
+      ),
     ].join(''),
   );
   const frame = (i: number, name: string, href: string, x: number, y: number) =>
