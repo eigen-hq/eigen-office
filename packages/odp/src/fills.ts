@@ -3,6 +3,7 @@ import {
   fillLayersSchema,
   gradientKindSchema,
   isCentredGradient,
+  isFilePicture,
   MAX_GRADIENT_STOPS,
   stopOpacity,
   type FillLayer,
@@ -98,14 +99,14 @@ export function writeFillsMark(node: XmlNode, mark: FillsMark | null, props: Pro
     );
 }
 
-/** The pictures (`Pictures/…`) the layers on a shape show. */
+/** The pictures of the file (`Pictures/…`, `media/…`) the layers on a shape show. */
 export function fillsMarkPictures(node: XmlNode): string[] {
   const raw = attr(node, MARK);
   if (!raw) return [];
   try {
     const fills = fillLayersSchema.safeParse((JSON.parse(raw) as { fills?: unknown }).fills).data;
     return (fills ?? []).flatMap((layer) =>
-      layer.type === 'image' && layer.src.startsWith('Pictures/') ? [layer.src] : [],
+      layer.type === 'image' && isFilePicture(layer.src) ? [layer.src] : [],
     );
   } catch {
     return [];
@@ -561,8 +562,9 @@ function fileFills(index: StyleIndex, props: Properties, fill: string): FillLaye
       return [gradientLayer(gradient, opacity, see, props['draw:gradient-step-count'])];
     }
     case 'bitmap': {
+      // A picture of the file's – `Pictures/…` or where a converter put it (`media/…`).
       const href = attr(index.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
-      if (!href?.startsWith('Pictures/')) return [];
+      if (!href || !isFilePicture(href)) return [];
       const repeat = props['style:repeat'] ?? 'repeat';
       const fit = repeat === 'stretch' ? 'stretch' : repeat === 'no-repeat' ? 'fit' : 'tile';
       return [{ type: 'image', src: href, fit, opacity, visible: true }];

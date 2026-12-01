@@ -1443,6 +1443,23 @@ describe('slides as XML', () => {
       expect(shown.picture?.src).toBe('media/image1.png');
       expect(shown.paint?.outline).toBe('picture');
       expect(picturesInFile([shown])).toBe(true);
+      // Its frame filled with one of them too: drawn under the picture (no stand-in).
+      archive.write(
+        'content.xml',
+        content
+          .replace(
+            '</office:automatic-styles>',
+            '<draw:fill-image draw:name="m" xlink:href="media/image1.png"/><style:style style:name="m-behind" style:family="graphic"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="m" style:repeat="stretch"/></style:style></office:automatic-styles>',
+          )
+          .replace(
+            /(<draw:frame[^>]*?draw:style-name=)"[^"]*"([^>]*><draw:image xlink:href="media\/image1\.png")/,
+            '$1"m-behind"$2',
+          ),
+      );
+      const behindMedia = (await OdpDocument.open(await archive.toBytes())).slides()[3]!.elements;
+      expect(behindMedia.find((element) => element.kind === 'image')?.paint?.behind).toEqual({
+        picture: 'media/image1.png',
+      });
       const versions = (inner: string) =>
         content.replace(/<draw:image xlink:href="media\/image1\.png".*?<\/draw:image>/, (image) =>
           inner.replace('$', image),

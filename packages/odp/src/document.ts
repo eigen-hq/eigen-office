@@ -2680,7 +2680,7 @@ export class OdpDocument {
   ): FillLayer[] {
     return fills.map((layer) => {
       if (layer.type !== 'image') return layer;
-      if (layer.src.startsWith('Pictures/') && this.archive.has(layer.src)) return layer;
+      if (isFilePicture(layer.src) && this.archive.has(layer.src)) return layer;
       const image = images.get(layer.src);
       if (!image)
         throw new OdpError('operation', 'Das Bild ist nicht mehr da – bitte nochmal hochladen.');
