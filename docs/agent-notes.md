@@ -1139,6 +1139,24 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   from its name: `.webm` is `video/webm` though the browser sent `audio/webm`, `.m4a` is
   `audio/x-m4a`, no ending is `''`. A recording put up as an attachment is named for the type it
   should get (`.weba` for WebM sound, `Composer.tsx` `recordingFile`) – Bun 1.3.14.
+- The API's `node:http` server (`@hono/node-server` under Bun) now and then drops a connection
+  natively with a request in flight when connections churn: the handler answers (`-->` in the
+  log), but JS never sees `finish`, `close` or an abort on the response, and the client gets a FIN
+  with no answer – Vite logs „http proxy error … socket hang up“ and the browser a 502; another
+  one in the same burst may be reset before the API sees it (`read ECONNRESET`). It hit whatever
+  was in flight in `18-flicker`'s drags (`…/alone`, `/layouts`, `/slides`), in 4 of 6 full
+  `bun run e2e` runs (2026-12-01, Bun 1.3.14). The churn came from Vite's proxy: with no `agent`
+  http-proxy-3 opens a new connection per request and sends `Connection: close` (~100 a second
+  while an element is dragged, 500–800 sockets in TIME_WAIT on the API port). Fix:
+  `apps/web/vite.config.ts` proxies with `new http.Agent({ keepAlive: true })` (24 kept
+  connections, none in TIME_WAIT, 2 full runs green since). Safe because Bun's server never
+  closes an idle connection (`Bun.serve({ idleTimeout: 0 })`, `keepAliveTimeout` ignored), so
+  nothing races the agent reusing a socket. Not reproduced outside the suite (a toy server held
+  under `Connection: close` bursts, gzip, slow empty POSTs and a blocked loop), so the Bun bug
+  itself is unfiled.
+  Ruled out: keep-alive/idle timeouts, Hono's unread-body drain (`drainIncoming` never called
+  `destroy`), the client aborting (`useElementAlone` passes no signal). A reverse proxy in front
+  of the API that opens a connection per request could meet the same drop – not looked at.
 
 ## AI (`ai-context.ts`, `ai-proposals.ts`)
 

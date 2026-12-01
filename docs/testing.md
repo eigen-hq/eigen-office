@@ -30,6 +30,9 @@ scripts/live-parity.ts --sample [--compose]` (needs a local LibreOffice as the r
   edit that would make a new stand-in (blur, glow, a see-through gradient the browser does not
   draw) is refused (`refuseNewStandIns`) – the specs use a shadow; a picture fill with a part
   chosen is the file's picture, cut to its outline (step 21).
+- A 502 „socket hang up“ in Vite's log on any `/api` call during a run: the API under Bun dropped
+  a connection while connections churned – Vite's proxy must keep its agent alive
+  (`vite.config.ts` `apiProxy`; docs/agent-notes.md, Bun). Not a test to retry or filter.
 
 ## Scratch e2e
 
