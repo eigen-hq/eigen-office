@@ -971,7 +971,8 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   - Layers without their baked picture, frosted glass without one: each layer drawn
     (`paint.layers`, `LayersCut`), the glass blurring live. LibreOffice shows the file's own
     `draw:fill` there (probe 70 % – the layers are what the bake will show). The import does not
-    bake (`bakeBackdrops` runs on steps only; import deps have no renderer).
+    bake yet (`bakeBackdrops` runs on steps only): it would rewrite the stored original before it
+    is parsed (server Chrome reachable through `server.ts`'s `eigenPages` closure) – not done.
   - Fontwork grows with its text (`draw:auto-grow-height`, absent = true for custom shapes):
     the box becomes lines × 1.117 × largest size + padding, shrunk too, from its top (1 line of
     18 pt 0.962 cm, 3 lines 2.384 cm). Its soft edge wears thin letters away almost whole (erode

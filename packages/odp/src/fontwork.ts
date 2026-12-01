@@ -68,12 +68,13 @@ export function fontworkPaintOf(
   // Mirrored: Impress mirrors the letters with their paths, around the box's middle lines – laid
   // on the paths unmirrored, then mirrored whole (the element's `flip`). Mirrored once and turned
   // its turn is the other way (`mirrorTurned`): the frame's already, the letters drawn so (probe
-  // 0.7 %).
+  // 19.9 % – Fontwork laid plainly there is 6–25 % off too, its letters shifted).
   const mirrorX = attr(geometry, 'draw:mirror-horizontal') === 'true';
   const mirrorY = attr(geometry, 'draw:mirror-vertical') === 'true';
   // A shadow, a glow and a soft edge of its letters (`FontworkView`: the soft edge as their
-  // outline worn away by its radius and blurred – Impress's rule for letters not worked out).
-  // Frosted glass: the letters in their own fill, nothing blurred under them.
+  // outline worn away by its radius and blurred – Impress's rule for letters not worked out;
+  // probe 2.1 %). Frosted glass: the letters in their own fill, nothing blurred under them (not
+  // measured).
   // Its letters' fill and line (`StyleIndex.apartLayers`).
   const { family, name } = shapeStyleRef(node);
   const letters = Object.assign({}, ...styles.apartLayers(family, name, 'graphic')) as Record<
@@ -89,7 +90,7 @@ export function fontworkPaintOf(
     const keys = FILL_KEYS[fillKind];
     if (!keys) return refuse(`Fontwork-Füllung ${fillKind}`);
     // A fill's parts from a common style, which Impress's letters do not take: drawn as the
-    // shape's look has them (not probed).
+    // shape's look has them (not measured).
     if (fillKind === 'gradient') {
       if (!plainGradient(styles, props, look)) return refuse('Fontwork-Verlauf (Sonderfall)');
       area.gradient = true;
@@ -115,7 +116,8 @@ export function fontworkPaintOf(
   if (fillOpacity < 1 && fillKind !== 'none') area.fillOpacity = fillOpacity;
   if (fade) area.fade = fade;
   // A turned one's Impress lays over the letters' upright bounds on the slide: laid over their
-  // bounds turned with them (probe, turned by 20°: 0.9–1.4 %, the fade 10 %).
+  // bounds turned with them (probe, turned by 20°: gradient 18.0 %, picture 21.9 %, hatch 3.8 %,
+  // fade 24.8 %; tiled 25.1 %, a hatch fading out 21.0 %).
   const strokeKind = letters['draw:stroke'] ?? 'none';
   if (strokeKind !== 'solid' && strokeKind !== 'none' && strokeKind !== 'dash')
     return refuse(`Fontwork-Linie ${strokeKind}`);
