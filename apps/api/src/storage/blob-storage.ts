@@ -126,9 +126,9 @@ export const blobKeys = {
   slideBackground: (deckId: string, revisionId: string, fingerprint: string) =>
     `decks/${deckId}/${revisionId}/backgrounds/${fingerprint}.jpg`,
   /**
-   * A part of a slide taken apart for the layers view (`OdpDocument.toLayerBytes`): the slide
-   * without its elements, or an element alone and where it goes (`json`) – named by what it shows,
-   * wherever the element lies in the stack.
+   * A part of a slide taken apart (`plainParts`, `elementAlone`): a stand-in, the ground, or an
+   * element alone and where it goes (`json`) – named by what it shows, wherever the element lies
+   * in the stack.
    */
   slideLayer: (
     deckId: string,
