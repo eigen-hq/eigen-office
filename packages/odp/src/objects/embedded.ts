@@ -1,4 +1,4 @@
-import { isFilePicture, type ElementPaint, type EmbeddedObject } from '@slider/shared';
+import { chartSchema, isFilePicture, type ElementPaint, type EmbeddedObject } from '@slider/shared';
 import type { OdpArchive } from '../archive';
 import { attr, childrenOf, firstChild, tagOf, type XmlNode, type XmlPart } from '../xml';
 import { readChart } from './chart';
@@ -67,13 +67,17 @@ export function embeddedObjectPaint(
   if (tagOf(node) === 'dr3d:scene') return drawn({ type: 'placeholder', kind: 'scene' });
   const object = tagOf(node) === 'draw:frame' ? objectIn(node) : undefined;
   if (!object) return undefined;
+  // An empty placeholder (`presentation:placeholder`, no object yet): nothing shown, as in a show.
+  if (!attr(object, 'xlink:href') && attr(node, 'presentation:placeholder') === 'true')
+    return { outline: 'rect', radius: 0 };
   const folder = packagePath(attr(object, 'xlink:href'));
   const content = folder ? parts.get(`${folder}/content.xml`) : undefined;
   const kind =
     tagOf(object) === 'draw:object-ole' ? 'ole' : content ? contentKind(content) : 'object';
   if (kind === 'chart' && content) {
     const chart = readChart(content, parts.get(`${folder}/styles.xml`));
-    if (chart) return drawn({ type: 'chart', chart });
+    // Within the model's bounds (sizes, colours, counts) – else as an object without a renderer.
+    if (chart && chartSchema.safeParse(chart).success) return drawn({ type: 'chart', chart });
   }
   const picture = replacementOf(node, folder, replacements);
   if (picture) return drawn({ type: 'picture', src: picture });

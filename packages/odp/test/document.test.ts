@@ -2668,6 +2668,7 @@ describe('writing', () => {
         ]
           .map((object) => `<draw:frame ${box}><${object}/></draw:frame>`)
           .join('') +
+        `<draw:frame presentation:class="chart" presentation:placeholder="true" ${box}><draw:object/></draw:frame>` +
         '<dr3d:scene xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0" svg:x="1cm" svg:y="1cm" svg:width="2cm" svg:height="2cm"/>';
       const content = await zip.file('content.xml')!.async('string');
       zip.file('content.xml', content.replace('</draw:page>', `${frames}</draw:page>`));
@@ -2679,6 +2680,11 @@ describe('writing', () => {
       const [bar, stock, formula, ole, svg, missing, scene] = objects.map(
         (item) => item.paint?.object,
       );
+      // An empty chart placeholder: nothing drawn, as in a show.
+      expect(document.slides()[0]!.elements.find((item) => item.role === 'chart')?.paint).toEqual({
+        outline: 'rect',
+        radius: 0,
+      });
       // Moved and sized as frames – a 3D scene (its own transform) not.
       expect(objects.map((item) => [item.kind, item.movable])).toEqual([
         ...Array.from({ length: 6 }, () => ['other', true]),
