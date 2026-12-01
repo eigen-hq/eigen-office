@@ -290,14 +290,16 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   3.2 s vs 2.0 s (layers drawn first).
 - **Without LibreOffice** (`services/browser-slides.ts`): a deck is editable when the server
   Chrome is there and every slide is one the browser draws whole – `browserDrawsWhole` =
-  `composable` + `picturesInFile` + `drawnParts === 0` + not `masterDrawn` (master shapes beyond
-  header/footer fields hidden by the page, or a master background beyond one plain colour) + not
-  `groundDrawn` (own background hatch, tiled/non-file picture, see-through, gradient beyond
+  `composable` + `picturesInFile` + `drawnParts === 0` over `slideParts` (the master's parts
+  too) + not `masterDrawn` (a master part only LibreOffice draws, or a master background the
+  browser cannot – `masterFills` null) + not `groundDrawn` (own background hatch, tiled/non-file picture, see-through, gradient beyond
   `plainGradient`). Everything else stays blocked with „… ein Element, das der Browser noch nicht
-  selbst zeichnen kann“; no Chrome either → the old message. Every LibreOffice template stays
-  blocked today: their masters carry frames without a `presentation:class`. Layers come from
-  `plainParts` (1×1 PNGs: transparent `background`, `masterGround` its colour, element urls
-  `null`); taken apart („Ebenen“) the ground is its colour or, for a gradient/picture, the server
+  selbst zeichnen kann“; no Chrome either → the old message. Since P3c (masters per element,
+  below) 61 of 73 Slider templates open so with every layout (62 by their first), 8 of 23
+  LibreOffice templates by every layout (6 by their own slides), 5 of 7 corpus decks (before: 0,
+  0, 3). Layers come from
+  `plainParts` (1×1 PNGs: transparent `background`, `masterGround` its colour, element and
+  `masterLayers` urls `null`); taken apart („Ebenen“) the ground is its colour or, for a gradient/picture, the server
   Chrome's picture of the slide without elements (`eigenGround`); a group there still answers 409.
   A step leaving a slide not drawn whole is refused before storing (`drawSlides`, 409 – shadow,
   glow, blur, backdrop). The AI's draft is checked by a Chrome picture; tilting by the AI is
@@ -305,6 +307,45 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   Chrome fails on is a 503 (no stand-in), exports without Chrome PDF a 503 (`libreOfficeFor`).
   Checked against real LibreOffice: for the allowed slides its master-shape picture is empty but
   a 1 px page-edge fringe, its background the same colour/gradient the browser draws.
+
+## Masters per element (P3c, `OdpDocument.readSlides`, `toLayerBytes`)
+
+- Each slide carries what its master shows on it as `masterElements` (bottom first, under its
+  own) and the master's background as `masterFills` (fill layers; `null` when the browser cannot
+  draw it – same rule as `groundDrawn`, `fillsDrawnHere`; `[]` when the page hides it or there is
+  none). Ids `m<sha256(master name)[0:8]>-<n>` (group parts `.k`), stable across slides of one
+  master, set as `xml:id` only on the clones, never in the file. Read with `masterStyleIndex`
+  (styles.xml's automatic styles first – a master's `Mgr1` is not content.xml's `gr1`).
+- Placeholders as before: the master's title/outline/… prompts never show. Header, footer, date
+  and page number follow the page's `display-*`; their text filled per slide (footer/header
+  declarations, page number = index + 1, a fixed date). A date of the day stays a field and
+  LibreOffice's (no `paint`, no `live`). Frames left empty are skipped; `background-objects-
+  visible=false` shows none. A leaf without `paint` has `live` dropped: LibreOffice's picture
+  carries its text (`untyped`).
+- `slideParts(slide)` = `[...masterElements, ...elements]` – every check that a slide is whole
+  (`composable`, `picturesInFile`, `drawnParts`, `partsIdentified`, `browserDrawsWhole`,
+  `eigenDraws`) runs over it.
+- Layers (`toLayerBytes` compose): the slide page restyled to hide its master's shapes
+  (`background` = the ground alone, fingerprint marker `ground alone 1`), the master's background
+  page, then two pages (white, black) per master part LibreOffice draws – the part alone on a
+  temporary `style:master-page` `<prefix>Part[n]` holding only its placed copy (styles stay
+  styles.xml's), page style `solidOverMaster` – then the elements' pairs. Returns `masterParts`;
+  `SlideLayers.masterLayers` (same items as `layers`) replaces `masterShapes`, which stays only
+  for layers stored before. Fingerprint of a master part: its placed copy + the slide's
+  date-time declaration.
+- Drawn the same in Bearbeiten (`SlideCompositor` `Composed`: master parts first, `ElementView`
+  or the picture as `MasterLayer`), Prüfen and the show (`ReaderSlide`), the server Chrome
+  (`StaticSlide`/`standalone`, `MasterGround`) and Ebenen (`LayerStage` base plane). Morph and
+  entrance animations in the show still take the slide's non-composed LibreOffice picture.
+- A hatch drawn alone by LibreOffice is in another phase than on the full slide (Vivid 1.5–3.1 %
+  per part, not gated per element: LibreOffice's own); the slide stays ≤ 0.15 %.
+- Census: rows with `shown: true` are what slides show of their masters (`masterShapesOn`); the
+  script prints them under „Master auf den Folien“. Date of the day → „Datum des Tages“.
+- Measuring a master's parts per element on the full slide mixes in what lies over them (Growing
+  Liberty 9's master picture 4.8 % under opaque placeholders, alone 0.07 %): empty the slides
+  (keep only `presentation:notes`) and run `live-parity --compose` on that copy.
+- An ellipse arc whose start and end angle meet (`-270`/`90`, `0`/`360`) sweeps nothing in
+  LibreOffice: no arc, a pie's radius, a cut's dot (`outline-path.ts`, checked against 26.8).
 
 ## Slide renderer (`packages/render`, `@slider/render`)
 
@@ -401,8 +442,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     4–5 % heavier, ±0.5 px), slides far under 1.5 %.
   - „Ebenen“: with LibreOffice by their own picture (every element gets one); without it (no
     picture) `LayerStage` draws a line or drawn shape without text from its look, also as a
-    group's part (`drawnBare`). Master shapes stay one picture (`masterShapes`); the census
-    counts them as „could draw“.
+    group's part (`drawnBare`). Its base plane draws the master's parts as `StaticSlide` does
+    (`masterLayers`).
   - Checked through the server Chrome's bundle too (`bun build` of `standalone.tsx` as
     `render/bundle.ts` does, `window.renderSlide`): Growing Liberty 6 and 9, icons and gradient
     leaves as LibreOffice draws them.
