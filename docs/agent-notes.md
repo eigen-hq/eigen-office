@@ -504,6 +504,8 @@ Stays (why):
   drawn box beyond the element's line box (a horizontal measure's box has no height) and a label
   primitive in `ElementPaint`; per-part marker ends (`MarkedPath` plants both ends on every open
   part). Without LibreOffice (P7b) a measure draws nothing.
+- `draw:extrusion` on custom shapes (`draw:enhanced-geometry` 3D attributes): not read anywhere,
+  drawn flat without a word. Planned with three.js after P7 (plan „3D mit three.js“).
 - `draw:page-thumbnail`: notes pages only, not drawn as slides.
 - `draw:control`: census `Objekt draw:control`, left in the file (needs `office:forms`).
 - `draw:g` own transform/clip, `dr3d:scene`: not in the schema / R3's.

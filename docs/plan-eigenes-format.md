@@ -61,7 +61,7 @@ dürfen weg. Keine Umstellung, kein Einfrieren, keine Rücksicht auf alte Ständ
 | E6  | **Nicht darstellbar beim Import** (Diagramme, OLE, Fontwork)                                               | **Ersatzbild aus der Datei** (`ObjectReplacements/`, sonst Platzhalter), Original unverändert mitführen und beim ODF-Export zurückschreiben. Nicht bearbeitbar, „an die KI geben“ geht.                                                                                                                                       |
 | E7  | **Browser**                                                                                                | **Chrome/Edge sind Referenz.** Safari und Firefox: Ziel gleiche Zeilenumbrüche, gemessen in Phase 0.                                                                                                                                                                                                                          |
 | E8  | **Alter Verlauf, bestehende Decks**                                                                        | **Egal.** (Phase 4 gestrichen; gilt weiter für Schemaänderungen.) Beim Wechsel aufs Modell (Phase 4) wird die lokale DB zurückgesetzt bzw. jedes Deck einmal aus seiner neuesten ODP neu importiert; alte Schritte, Vorschläge und `deck_edits` fallen weg.                                                                                                                           |
-| E9  | **Kleine Abweichungen** (bestätigt vom User 2026-12-01)                                                    | **Entscheide ich selbst.** Maßstab: Slider funktioniert aus Nutzersicht wie heute mit LibreOffice – gleiche Darstellung in allen Ansichten und Rollen, Auswahl/Boxen/Ebenen-Modus und Kollaboration wie heute, Performance in Chrome mindestens wie heute (Safari darf etwas ruckeln). Nicht sichtbar oder ändert das Erlebnis nicht: durchwinken, Bild und Messwert in den Bericht, weiter. Gilt auch für alles, was schon auf „Offen für den User“ stand. Echte Produktentscheidungen weiter an den User. Arbeitsweise dazu (User, 2026-12-01): ganzer ODF-Renderer nach Best Practice, Codequalität vor Messaufwand, testen nur riskante Logik (Parser, Geometrie, Speichern, Kollaboration, Netz-Sicherheit), bestehende Tests grün, so viel parallel wie möglich. |
+| E9  | **Kleine Abweichungen** (bestätigt vom User 2026-12-01)                                                    | **Entscheide ich selbst.** Maßstab: Slider funktioniert aus Nutzersicht wie heute mit LibreOffice – gleiche Darstellung in allen Ansichten und Rollen, Auswahl/Boxen/Ebenen-Modus und Kollaboration wie heute, Performance in Chrome mindestens wie heute (Safari darf etwas ruckeln). Nicht sichtbar oder ändert das Erlebnis nicht: durchwinken, Bild und Messwert in den Bericht, weiter. Gilt auch für alles, was schon auf „Offen für den User“ stand. Echte Produktentscheidungen weiter an den User. Arbeitsweise dazu (User, 2026-12-01): ganzer ODF-Renderer nach Best Practice, Codequalität vor Messaufwand, testen nur riskante Logik (Parser, Geometrie, Speichern, Kollaboration, Netz-Sicherheit), bestehende Tests grün, so viel parallel wie möglich. **Vorgeschlagene Ergänzung (wartet auf direkte Bestätigung des Users):** gleich wie LibreOffice bei normalem Inhalt (Text, Formen, Layout, Farben); wo LibreOffice sichtbar schlecht aussieht (3D, alte Effekte, Kanten), darf Slider besser aussehen – dort kein Pixel-für-Pixel-Zwang. |
 
 ## Wo wir heute stehen
 
@@ -485,6 +485,24 @@ Gate:
 - Docker-Image baut und startet ohne LibreOffice, Image-Smoke grün auf amd64/arm64.
 - Ganze Suite (`bun run test`, `bun run e2e`, `e2e:bundle`) grün; Desktop-App startet ohne
   LibreOffice-Download.
+
+### Nach P7: 3D mit three.js (geplant 2026-12-01, nicht vor ganz ODF + P7)
+
+Vom User besprochen (weitergegeben von der Session „plan-größe-prüfen“). Ein gemeinsamer Baustein,
+nur bei Bedarf geladen.
+
+1. **`draw:extrusion`** auf Custom Shapes – heute gar nicht gelesen, still flach gezeichnet (steht in
+   der Lückenliste in `agent-notes.md`).
+2. **`dr3d:scene`** – heute Platzhalter (R3); Kamera, Licht, Material und Körper auf three.js abbilden.
+3. **Neu: 3D-Modelle** (glTF/`.glb`, z. B. aus Blender) einfügen. In ODF als `draw:frame` mit
+   `draw:plugin` (`xlink:href` auf das `.glb` im Paket, `draw:mime-type="model/gltf-binary"`) und
+   `draw:image` als Ersatzbild. Slider zeigt das Modell live und drehbar (Doppelklick = drehen,
+   Blickwinkel im eigenen Namensraum gespeichert, für alle gleich; in der Präsentation frei drehbar
+   oder als Animation). LibreOffice, PDF und Druck nehmen das Ersatzbild, neu erzeugt aus dem
+   gespeicherten Blickwinkel.
+
+Technik: Live-WebGL nur auf der aktiven Folie und beim Bearbeiten, sonst ein einmal gerendertes,
+zwischengespeichertes Bild (WebGL-Kontext-Limit; der Server-Chrome rendert per CPU).
 
 ## Auswirkungen auf die anderen Tools
 
