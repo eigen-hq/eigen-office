@@ -499,8 +499,8 @@ function Frosted({
 }
 
 /**
- * A picture fill as Impress lays it: stretched over the box, or tiled at its size from its
- * reference point (CSS's `background-position` shares are the same points), moved by a share of a
+ * A picture fill as Impress lays it: stretched over the box, or tiled (or laid once) at its size
+ * from its reference point (CSS's `background-position` shares are the same points), moved by a share of a
  * tile.
  */
 function pictureBackground(
@@ -519,7 +519,7 @@ function pictureBackground(
   }
   const at = (share: number, shift: number, size: number) =>
     `calc(${share * 100}% + ${u(shift * size)})`;
-  return `${at(tile.at[0], tile.shift[0], tile.w)} ${at(tile.at[1], tile.shift[1], tile.h)} / ${u(tile.w)} ${u(tile.h)} repeat ${url}`;
+  return `${at(tile.at[0], tile.shift[0], tile.w)} ${at(tile.at[1], tile.shift[1], tile.h)} / ${u(tile.w)} ${u(tile.h)} ${tile.once ? 'no-repeat' : 'repeat'} ${url}`;
 }
 
 /**

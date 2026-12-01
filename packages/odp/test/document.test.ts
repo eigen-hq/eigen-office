@@ -2045,7 +2045,10 @@ describe('slides moving', () => {
               'style:repeat="repeat" draw:fill-image-width="1cm" draw:fill-image-height="0.5cm" draw:fill-image-ref-point="top-left" draw:fill-image-ref-point-x="30%"',
             ],
             ['own-stretched', 'style:repeat="stretch"'],
-            ['own-once', 'style:repeat="no-repeat"'],
+            [
+              'own-once',
+              'style:repeat="no-repeat" draw:fill-image-width="1cm" draw:fill-image-height="0.5cm" draw:fill-image-ref-point="bottom"',
+            ],
           ]
             .map(
               ([name, extra]) =>
@@ -2100,18 +2103,9 @@ describe('slides moving', () => {
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
         {},
-        undefined,
+        { tile: { w: 28.346, h: 14.173, at: [0.5, 1], shift: [0, 0], once: true } },
       ]);
       expect(elementPaintSchema.safeParse(fillsOf[1]?.paint).success).toBe(true);
-      expect(
-        document
-          .census()
-          .some(
-            (entry) =>
-              entry.page === `Folie ${document.slides().length}` &&
-              entry.why === 'Füllung image – einmal',
-          ),
-      ).toBe(true);
       expect(
         document.census().filter((entry) => entry.why === 'Bild mit Füllung dahinter – Kacheln'),
       ).toHaveLength(1);

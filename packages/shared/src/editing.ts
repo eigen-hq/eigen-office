@@ -749,6 +749,8 @@ export const elementPaintSchema = z.object({
           h: z.number().positive(),
           at: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
           shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+          /** Laid once there, not tiled (`style:repeat="no-repeat"`). */
+          once: z.literal(true).optional(),
         })
         .optional(),
     })

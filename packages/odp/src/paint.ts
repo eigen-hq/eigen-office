@@ -464,8 +464,8 @@ const REF_POINTS: Record<string, readonly [number, number]> = {
 /**
  * A picture fill the browser draws as Impress does (`paint.fillPicture`): the file's one
  * picture, stretched over the box or tiled at a size of the file's from its reference point
- * (Impress's default the middle) – not turned or slanted with it, not left alone
- * once (`no-repeat`), its rows not shifted. `null` with the reason why not.
+ * (Impress's default the middle), or once there – not turned or slanted with it, its rows not
+ * shifted. `null` with the reason why not.
  */
 function pictureFillOf(
   props: Properties,
@@ -485,9 +485,11 @@ function pictureFillOf(
   if (frame.skew) return no('schief');
   const repeat = props['style:repeat'] ?? 'repeat';
   if (repeat === 'stretch') return {};
-  if (repeat !== 'repeat') return no('einmal');
+  // Once (`no-repeat`): at its size from the reference point, unmoved (probed).
+  const once = repeat === 'no-repeat';
+  if (!once && repeat !== 'repeat') return no(`Kacheln ${repeat}`);
   const offset = (props['draw:tile-repeat-offset'] ?? '0%').trim();
-  if (Number.parseFloat(offset) !== 0) return no('versetzte Reihen');
+  if (!once && Number.parseFloat(offset) !== 0) return no('versetzte Reihen');
   const [w, h] = [props['draw:fill-image-width'], props['draw:fill-image-height']].map((value) =>
     value?.trim().endsWith('%') ? undefined : lengthToCm(value),
   );
@@ -495,10 +497,14 @@ function pictureFillOf(
   const shift = [props['draw:fill-image-ref-point-x'], props['draw:fill-image-ref-point-y']].map(
     (value) => (value === undefined ? 0 : Number.parseFloat(value) / 100),
   );
+  // Without a size of the file's, once at the picture's own (its pixels at 96 dpi): not read here.
   if (!w || !h || !at || shift.some((part) => !(part >= 0 && part <= 1)))
-    return no('Kachel ohne Größe');
+    return no(once ? 'einmal ohne Größe' : 'Kachel ohne Größe');
+  if (once && shift.some((part) => part !== 0)) return no('einmal, verschoben');
   const pt = (cm: number) => Math.round(cm * PT_PER_CM * 1000) / 1000;
-  return { tile: { w: pt(w), h: pt(h), at: [...at], shift: [shift[0]!, shift[1]!] } };
+  return {
+    tile: { w: pt(w), h: pt(h), at: [...at], shift: [shift[0]!, shift[1]!], ...(once && { once }) },
+  };
 }
 
 /**
