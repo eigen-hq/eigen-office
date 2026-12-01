@@ -347,6 +347,10 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   not saved, what it shows bold/italic/… the message shows the same; a mail's reply stays a
   textarea (plain text goes out). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
   `markup.test.ts`, e2e `15-sender.spec.ts`.
+- **The chat's AI tells nothing private** – ⌘↵ asks the workspace's AI in the conversation; it
+  sees that conversation and only files of areas everyone there sees (reading tools only), never
+  the asker's own files, mail, memory or other conversations; Enter sends alone. Where:
+  `services/chat-ai.ts`, `routes/sender.ts`, `Composer.tsx` `onAsk`. Check: api `sender.test.ts`.
 
 ## Calls
 

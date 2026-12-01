@@ -163,6 +163,7 @@ async function unreadChannelLines(
           createdAt: senderMessages.createdAt,
           name: users.name,
           agentId: senderMessages.agentId,
+          ai: senderMessages.ai,
         })
         .from(senderMessages)
         .leftJoin(
@@ -194,9 +195,11 @@ async function unreadChannelLines(
       result.set(
         channel.id,
         rows.reverse().map((row) => ({
-          who: row.agentId
-            ? `${channel.agents.find((agent) => agent.id === row.agentId)?.title ?? 'Agent'} (Agent)`
-            : (row.name ?? 'Jemand, der nicht mehr da ist'),
+          who: row.ai
+            ? 'KI des Workspace'
+            : row.agentId
+              ? `${channel.agents.find((agent) => agent.id === row.agentId)?.title ?? 'Agent'} (Agent)`
+              : (row.name ?? 'Jemand, der nicht mehr da ist'),
           text: withFileNames(
             row.mail?.subject ? `${row.mail.subject}: ${row.text}` : row.text,
             row.attachments,
@@ -447,7 +450,14 @@ export async function senderSummary(
       if (!of || seen.has(of.item.id) || typeof said !== 'string' || !said.trim()) continue;
       seen.add(of.item.id);
       const { kind, id, channelKind, areaId, name } = of.item;
-      parts.push({ kind, id, channelKind, areaId, name, text: withoutSemicolons(said.trim()).slice(0, PART_CHARS) });
+      parts.push({
+        kind,
+        id,
+        channelKind,
+        areaId,
+        name,
+        text: withoutSemicolons(said.trim()).slice(0, PART_CHARS),
+      });
       if (parts.length >= MAX_PARTS) break;
     }
     if (parts.length === 0) throw new Error('no summary');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
+  aiInSentence,
   CONVERSATION_AGENT_TAG,
   callableHere,
   MAX_SENDER_NAME,
@@ -64,7 +65,7 @@ import { quoteOf } from './lib/quote';
 import { ChatFiles } from './components/ChatFiles';
 import { PersonProfile } from './components/PersonProfile';
 import { ChatTitle, useChatView } from './components/ChatTitle';
-import { ChatAgents, useChatAside } from './components/ChatAside';
+import { useChatAside } from './components/ChatAside';
 import { TypingLine } from './components/TypingLine';
 import { MenuButton } from './components/MenuButton';
 import { useMuteAction } from './hooks/useMuteAction';
@@ -226,9 +227,11 @@ export function Conversation({
   const inCall = useChannelCall(channelId);
   const asideRef = useRef<HTMLDivElement>(null);
   const wide = useMediaQuery('(min-width: 1024px)');
-  // „KI zum Chat“: its agents beside the messages, as the AI beside a mail – where there is room.
+  // „Profil“: a direct chat's person beside the messages – where there is room. The agents stand
+  // in the head; the workspace's AI is asked in the chat itself (⌘↵).
   const [aiOpen, setAiOpen] = useChatAside();
-  const ai = wide && aiOpen;
+  const direct = ui.channel(channelId)?.kind === 'direct';
+  const ai = wide && aiOpen && direct;
   const [pageRef, room] = useAsideRoom();
   const aside = useAgentAside(wide && room && (!!inCall || ai), 360, asideRef);
 
@@ -377,12 +380,13 @@ export function Conversation({
       />
     );
   // Not sent: it stays in the list with why, „Erneut senden“ or „Löschen“ – no toast.
-  const send = (text: string, attachments: Attachment[]) => {
+  const send = (text: string, attachments: Attachment[], askAi = false) => {
     post.mutate({
       text,
       attachments,
       pendingId: newPendingId(),
       replyTo: replying ? quoteOf(replying) : undefined,
+      ...(askAi && { askAi }),
     });
     setReplyingTo(null);
   };
@@ -556,26 +560,21 @@ export function Conversation({
           className="w-64 max-sm:order-last max-sm:w-full"
         />
         <CallButtons channel={channel} />
-        {/* The AI's column open, its agents stand there and are added there. */}
-        {!ai && <AgentsHere channel={channel} />}
-        {!ai && addAgentMenu()}
+        <AgentsHere channel={channel} />
+        {addAgentMenu()}
         {channel.kind !== 'direct' && channel.members.length > 0 && (
           <AvatarStack authors={channel.members} max={4} size={24} interactive />
         )}
         {actions.length > 0 && (
           <Menu label={`Aktionen für ${shownName}`} actions={actions} triggerVariant="subtle" />
         )}
-        {wide && (
+        {wide && direct && channel.person && (
           <AsideToggle
             bare
             shown={ai}
             onToggle={() => setAiOpen(!ai)}
-            label={channel.kind === 'direct' ? 'Profil und KI' : 'KI zum Chat'}
-            title={
-              channel.kind === 'direct'
-                ? `Profil von ${shownName} und die Agenten dieser Unterhaltung`
-                : 'KI zum Chat – die Agenten dieser Unterhaltung'
-            }
+            label="Profil"
+            title={`Profil von ${shownName}`}
           />
         )}
       </header>
@@ -598,6 +597,7 @@ export function Conversation({
                 <MessageList
                   conversationId={channelId}
                   messages={messages}
+                  aiName={ui.workspace.aiName}
                   readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
                   me={ui.me}
                   people={ui.home?.people ?? []}
@@ -675,6 +675,8 @@ export function Conversation({
                     agents={agentsToTag(channel, callable)}
                     onNewAgent={() => bringAgent()}
                     onSend={send}
+                    onAsk={(text, attachments) => send(text, attachments, true)}
+                    askLabel={`Senden und ${aiInSentence(ui.workspace.aiName)} fragen`}
                     onSchedule={sendLater}
                     prefill={refill}
                     everyone
@@ -698,10 +700,7 @@ export function Conversation({
           >
             {inCall && <CallBoxes call={inCall} className="flex flex-col gap-5" />}
             {/* A direct chat: the other person first – picture, areas, how to reach them. */}
-            {ai && channel.kind === 'direct' && channel.person && (
-              <PersonProfile person={channel.person} />
-            )}
-            {ai && <ChatAgents channel={channel} add={addAgentMenu('add')} onRemove={dropAgent} />}
+            {ai && channel.person && <PersonProfile person={channel.person} />}
           </div>
         )}
       </div>

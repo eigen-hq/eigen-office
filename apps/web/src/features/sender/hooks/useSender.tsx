@@ -7,7 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AccountAuthor, SenderChannel, SenderHome, Workspace } from '@slider/shared';
+import {
+  aiAuthor,
+  type AccountAuthor,
+  type Author,
+  type SenderChannel,
+  type SenderHome,
+  type Workspace,
+} from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { useMe, useSenderHome, useSenderLive } from '@/lib/api';
 import { useDraftSync } from '@/lib/drafts';
@@ -20,6 +27,8 @@ import { useToast, type ShowToast, type ToastMessage } from '@/ui';
 
 /** How long „X schreibt …“ stays after the last sign. */
 const TYPING_SHOWN_MS = 4500;
+/** The AI's „schreibt …“ at most so long, should its end never come (a lost stream). */
+const THINKING_SHOWN_MS = 3 * 60_000;
 
 interface SenderUi {
   workspace: Workspace;
@@ -29,7 +38,8 @@ interface SenderUi {
   notify: ShowToast;
   toast: ToastMessage | null;
   /** Who writes in a conversation right now, the caller left out. */
-  typingIn: (channelId: string) => AccountAuthor[];
+  /** Who writes there now – people, and the workspace's AI while it answers (⌘↵). */
+  typingIn: (channelId: string) => Author[];
   /** The conversation on screen tells the live stream so (new messages there are read). */
   setOpenChannel: (channelId: string | null) => void;
   /** A conversation of the side bar by its id. */
@@ -110,9 +120,9 @@ export function SenderProvider({
   useEffect(() => {
     latest.current = { me, home: home.data, navigate, pathOf };
   });
-  const [typing, setTyping] = useState<
-    Map<string, Map<string, { author: AccountAuthor; until: number }>>
-  >(() => new Map());
+  const [typing, setTyping] = useState<Map<string, Map<string, { author: Author; until: number }>>>(
+    () => new Map(),
+  );
   useSenderLive(workspace.id, {
     openChannel: () => open.current,
     me: () => latest.current.me,
@@ -122,7 +132,12 @@ export function SenderProvider({
       // Looked at right now: nothing to tell.
       if (!self || !channel || (shown && document.hasFocus())) return;
       if (!worthTelling(channel, message, self)) return;
-      tell(channel, message, () => void latest.current.navigate(latest.current.pathOf(channel)));
+      tell(
+        channel,
+        message,
+        () => void latest.current.navigate(latest.current.pathOf(channel)),
+        workspace.aiName,
+      );
     },
     onTyping: (channelId, author) =>
       setTyping((now) => {
@@ -132,6 +147,17 @@ export function SenderProvider({
         next.set(channelId, inChannel);
         return next;
       }),
+    onThinking: (channelId, on) =>
+      setTyping((now) => {
+        const next = new Map(now);
+        const inChannel = new Map(next.get(channelId));
+        const ai = aiAuthor(workspace.aiName);
+        if (on) inChannel.set(ai.id, { author: ai, until: Date.now() + THINKING_SHOWN_MS });
+        else inChannel.delete(ai.id);
+        if (inChannel.size > 0) next.set(channelId, inChannel);
+        else next.delete(channelId);
+        return next;
+      }),
   });
   // What is old goes once a second while anyone writes.
   useEffect(() => {
@@ -139,7 +165,7 @@ export function SenderProvider({
     const timer = window.setInterval(() => {
       const at = Date.now();
       setTyping((now) => {
-        const next = new Map<string, Map<string, { author: AccountAuthor; until: number }>>();
+        const next = new Map<string, Map<string, { author: Author; until: number }>>();
         for (const [channelId, people] of now) {
           const left = new Map([...people].filter(([, each]) => each.until > at));
           if (left.size > 0) next.set(channelId, left);

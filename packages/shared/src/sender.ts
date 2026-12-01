@@ -170,6 +170,8 @@ export interface SenderMessage {
   author: AccountAuthor | null;
   /** The agent that wrote it. */
   agent: { id: string; title: string } | null;
+  /** The workspace's AI wrote it, asked in the conversation (⌘↵): shown under its name. */
+  ai?: boolean;
   /** It came as a mail (a colleague's, to a mailbox here): its subject. */
   mail?: SenderMessageMail | null;
   text: string;
@@ -222,6 +224,8 @@ export type SenderEvent =
   | { type: 'message'; channelId: string; message: SenderMessage }
   | { type: 'changed'; channelId: string; message: SenderMessage }
   | { type: 'typing'; channelId: string; author: AccountAuthor }
+  /** The workspace's AI works on an answer here (`on`) or stopped (answered, failed). */
+  | { type: 'thinking'; channelId: string; on: boolean }
   | { type: 'channels' }
   | { type: 'agent'; agentId: string }
   /** Mail conversations changed (a mail came, one was read): the list is fetched anew. */
@@ -364,6 +368,8 @@ export const senderPostSchema = senderEditSchema.extend({
   attachments: attachmentIdsSchema,
   /** „Antworten“: a message of the same conversation. */
   replyTo: z.string().min(1).optional(),
+  /** ⌘↵: the workspace's AI answers it in the conversation (`services/chat-ai.ts`). */
+  askAi: z.boolean().optional(),
 });
 
 /** Longest ahead a message is planned („Später senden“): a year. */

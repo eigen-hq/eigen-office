@@ -6,23 +6,23 @@ import { AgentAvatar, AsidePart } from '@/features/cloud';
 import { IconButton } from '@/ui';
 import { useSender } from '../hooks/useSender';
 
-/** The AI beside a conversation, opened or closed: remembered in this browser, for every chat. */
+/** The column beside a direct chat („Profil“), opened or closed: remembered in this browser. */
 const asideStore = createStoredStore<boolean>({
   key: 'slider.sender.chatAside',
   parse: (value) => value === true,
   fallback: false,
 });
 
-/** Whether the AI stands beside the conversation, and its switch (at the head's end). */
+/** Whether the column stands beside the conversation, and its switch (at the head's end). */
 export function useChatAside() {
   const open = useSyncExternalStore(asideStore.subscribe, asideStore.getSnapshot);
   return [open, asideStore.set] as const;
 }
 
 /**
- * „Agenten“ in the AI's column beside a conversation: the agents in it, each opening its page and
- * taken out again (not the area's own), „Agent hinzufügen“ at the heading's end. Open, the column
- * holds them – the head shows them no more.
+ * „Agenten“ of a conversation on the phone beside the computer (`features/companion`): the agents in
+ * it, each opening its page and taken out again (not the area's own). The computer shows them in
+ * the conversation's head – its column holds no agents any more (the user 2026-12-01).
  */
 export function ChatAgents({
   channel,

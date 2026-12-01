@@ -2508,6 +2508,8 @@ export const senderMessages = pgTable(
     seq: integer('seq').notNull(),
     userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'set null' }),
+    /** The workspace's AI wrote it, asked in the conversation (⌘↵, `services/chat-ai.ts`). */
+    ai: boolean('ai').notNull().default(false),
     text: encryptedText('sender_messages', 'text').notNull(),
     /** Files put on it (`services/attachments.ts`), in their order. */
     attachments: encryptedJsonList<Attachment>('sender_messages', 'attachments')

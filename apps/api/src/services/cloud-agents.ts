@@ -1626,7 +1626,7 @@ async function runSenderTool(
       const text = shown
         .map(
           (each) =>
-            `[${each.id}] ${each.createdAt} ${each.agent ? `${each.agent.id === agent.id ? 'you' : each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`,
+            `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.id === agent.id ? 'you' : each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`,
         )
         .join('\n');
       return { content: text || 'Nothing written there yet.', changed: false };

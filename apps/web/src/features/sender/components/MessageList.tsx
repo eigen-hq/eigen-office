@@ -1,6 +1,9 @@
 import { SentAttachments } from '@/features/attachments';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  aiAuthor,
+  aiNameOf,
+  DEFAULT_AI_NAME,
   DELETED_ACCOUNT_NAME,
   MAX_SENDER_MESSAGE,
   type AccountAuthor,
@@ -34,10 +37,11 @@ const OLDER_PX = 240;
 const PINNED_PX = 48;
 
 const whoOf = (message: SenderMessage) =>
-  message.agent ? `agent:${message.agent.id}` : (message.author?.id ?? 'gone');
+  message.ai ? 'ai' : message.agent ? `agent:${message.agent.id}` : (message.author?.id ?? 'gone');
 
 /** Above a block: who wrote it, as small as in an agent's chat (an agent's mark a little larger). */
-function Who({ message }: { message: SenderMessage }) {
+function Who({ message, aiName }: { message: SenderMessage; aiName?: string | null }) {
+  if (message.ai) return <Avatar author={aiAuthor(aiName)} size={20} nativeTitle={false} />;
   if (message.agent)
     return <AgentAvatar id={message.agent.id} size={22} className="rounded-mark" />;
   return (
@@ -254,6 +258,7 @@ export function MessageList({
   copyOf,
   inline = false,
   after,
+  aiName,
 }: {
   conversationId: string;
   messages: SenderMessage[];
@@ -261,6 +266,8 @@ export function MessageList({
   readSeq: number;
   me: AccountAuthor;
   people: readonly AccountAuthor[];
+  /** The workspace's name for its AI: its answers asked with ⌘↵ stand under it. */
+  aiName?: string | null;
   /** Agents one may open: named with @ in a message, a link to their page. */
   agents?: readonly NamedAgent[];
   editing: string | null;
@@ -399,7 +406,9 @@ export function MessageList({
           onReact?.(message, kind),
         )
       : undefined;
-    const name = message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME;
+    const name = message.ai
+      ? aiNameOf(aiName)
+      : (message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME);
     const time = (
       <time
         dateTime={message.createdAt}
@@ -475,9 +484,10 @@ export function MessageList({
               </div>
             ) : (
               <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
-                <Who message={message} />
+                <Who message={message} aiName={aiName} />
                 <span className="truncate">{name}</span>
                 {message.agent && <Badge tone="info">Agent</Badge>}
+                {message.ai && name !== DEFAULT_AI_NAME && <Badge tone="info">KI</Badge>}
                 {time}
                 {tools(true)}
               </div>

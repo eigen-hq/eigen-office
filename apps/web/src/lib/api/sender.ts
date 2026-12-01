@@ -144,6 +144,8 @@ interface FailedSend {
   text: string;
   attachments: Attachment[];
   replyTo?: SenderReplyQuote;
+  /** Sent with ⌘↵: asked again, the AI is asked again. */
+  askAi?: boolean;
 }
 const failedSends = new Map<string, FailedSend>();
 const failedListeners = new Set<() => void>();
@@ -174,17 +176,21 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
       text,
       attachments = [],
       replyTo,
+      askAi,
     }: {
       text: string;
       attachments?: Attachment[];
       pendingId: string;
       /** „Antworten“: the message answered, quoted above it at once. */
       replyTo?: SenderReplyQuote;
+      /** ⌘↵: the workspace's AI answers it in the conversation. */
+      askAi?: boolean;
     }) =>
       api.post<SenderMessage>(`/sender/channels/${channelId}/messages`, {
         text,
         attachments: attachments.map((one) => one.id),
         ...(replyTo ? { replyTo: replyTo.id } : {}),
+        ...(askAi ? { askAi: true } : {}),
       }),
     onMutate: ({ text, attachments, pendingId, replyTo }) => {
       // Sent again: on its way once more.
@@ -220,8 +226,8 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
       placeMessage(queryClient, workspaceId, channelId, message, pendingId);
       bumpChannel(queryClient, workspaceId, channelId, message.createdAt);
     },
-    onError: (error, { pendingId, text, attachments = [], replyTo }) =>
-      setFailed(pendingId, { reason: error.message, text, attachments, replyTo }),
+    onError: (error, { pendingId, text, attachments = [], replyTo, askAi }) =>
+      setFailed(pendingId, { reason: error.message, text, attachments, replyTo, askAi }),
   });
 }
 
@@ -717,6 +723,7 @@ export function useSenderLive(
     openChannel,
     me,
     onTyping,
+    onThinking,
     onMessage,
   }: {
     /** The conversation on screen: new messages there are read, not counted. */
@@ -724,6 +731,8 @@ export function useSenderLive(
     /** One's own messages (from another tab or device) are not counted. */
     me: () => AccountAuthor | null;
     onTyping: (channelId: string, author: AccountAuthor) => void;
+    /** The workspace's AI works on an answer in a conversation (`on`), or stopped. */
+    onThinking?: (channelId: string, on: boolean) => void;
     /** A new message, once the side bar counts it; `open`: it came into the one on screen. */
     onMessage: (channelId: string, message: SenderMessage, open: boolean) => void;
   },
@@ -761,6 +770,9 @@ export function useSenderLive(
           break;
         case 'typing':
           onTyping(event.channelId, event.author);
+          break;
+        case 'thinking':
+          onThinking?.(event.channelId, event.on);
           break;
         case 'channels':
           void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });

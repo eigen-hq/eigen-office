@@ -1575,7 +1575,7 @@ async function writeFile(
  * message or video with what was said in it (`spokenWords`).
  */
 const messageLine = (each: SenderMessage, spoken: ReadonlyMap<string, string>) =>
-  `[${each.id}] ${each.createdAt} ${each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
+  `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
 
 /**
  * Runs one of the person's own tools: Sender, mail, agents, settings – as the person, within the

@@ -136,6 +136,8 @@ export function Composer({
   signature,
   everyone = false,
   rich = true,
+  onAsk,
+  askLabel,
 }: {
   /** Drafts are kept per conversation. */
   conversationId: string;
@@ -215,6 +217,13 @@ export function Composer({
    * plain text (a mail's reply).
    */
   rich?: boolean;
+  /**
+   * ⌘↵ (and the spark beside „Senden“): sent as `onSend`, and the workspace's AI answers it in the
+   * conversation – for everyone there. Enter sends alone.
+   */
+  onAsk?: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
+  /** The spark's name: „Senden und die KI fragen“ (the AI's own name, where it has one). */
+  askLabel?: string;
 }) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   // The rich field: its editable element (measured, typed into from outside) and its handle.
@@ -534,6 +543,12 @@ export function Composer({
       return;
     }
     if (event.key !== 'Enter' || event.shiftKey) return;
+    // ⌘↵ asks the AI along – from a list too.
+    if (onAsk && sendKey === 'enter' && isModEnter(event)) {
+      event.preventDefault();
+      if (!voice) deliver(onAsk);
+      return;
+    }
     if (sendKey === 'mod-enter' && !isModEnter(event)) return;
     // In a list Enter makes a new point (on an empty one: the list ends) – as on a sticker; ⌘↵
     // sends from there too.
@@ -920,6 +935,20 @@ export function Composer({
         )}
         {working && onStop && (
           <IconButton icon="stop" label="Stoppen" size="compact" onClick={onStop} />
+        )}
+        {onAsk && !voice && (
+          <IconButton
+            icon="autoAwesome"
+            label={askLabel ?? 'Senden und die KI fragen'}
+            title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
+            size="compact"
+            disabled={!canSend}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              deliver(onAsk);
+              focusField();
+            }}
+          />
         )}
         {/* While the memo records, its bar has its own. */}
         {!(voice && memoRunning) && (

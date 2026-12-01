@@ -1,0 +1,1 @@
+ALTER TABLE "sender_messages" ADD COLUMN "ai" boolean DEFAULT false NOT NULL;

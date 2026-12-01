@@ -43,6 +43,7 @@ import {
   senderReactions,
   users,
   workspaceMembers,
+  workspaces,
   type CloudAgentRow,
   type CloudAreaRow,
   type SenderChannelRow,
@@ -55,7 +56,7 @@ import { attachmentsOf } from './purge-attachments';
 import { dropAgentChats } from './agent-chats';
 import { keepSenderFiles } from './sender-files';
 import { ownerAuthor } from '../authors';
-import { cloudAccessAtLeast } from '@slider/shared';
+import { aiNameOf, cloudAccessAtLeast } from '@slider/shared';
 import { areaAccess, cloudContext, requireArea, type CloudCtx } from './cloud/context';
 import { audienceShrank } from './call-audience';
 import { atLeast } from './workspaces/roles';
@@ -876,6 +877,7 @@ function messageDto(
     seq: row.seq,
     author: row.userId ? (people.get(row.userId) ?? null) : null,
     agent: row.agentId ? { id: row.agentId, title: agents.get(row.agentId) ?? 'Agent' } : null,
+    ...(row.ai && { ai: true }),
     mail: row.mail && !row.deletedAt ? row.mail : null,
     text: row.deletedAt ? '' : row.text,
     attachments: row.deletedAt ? [] : row.attachments,
@@ -1038,7 +1040,7 @@ async function mentionsHere(
 async function append(
   deps: Deps,
   row: SenderChannelRow,
-  author: { userId: string | null; agentId: string | null },
+  author: { userId: string | null; agentId: string | null; ai?: boolean },
   text: string,
   mail: SenderMessageMail | null = null,
   callId: string | null = null,
@@ -1070,6 +1072,7 @@ async function append(
         seq: bumped.seq,
         userId: author.userId,
         agentId: author.agentId,
+        ai: author.ai ?? false,
         text,
         attachments: files,
         mail,
@@ -1116,7 +1119,16 @@ async function pushNew(
   if (candidates.length === 0) return;
   const muted = inArea(row) ? new Set<string>() : await mutedBy(deps.db, row.id, candidates);
   const told = candidates.filter((id) => named.has(id) || !muted.has(id));
-  const who = message.agent?.title ?? message.author?.name ?? 'Jemand';
+  const who = message.ai
+    ? aiNameOf(
+        (
+          await deps.db
+            .select({ aiName: workspaces.aiName })
+            .from(workspaces)
+            .where(eq(workspaces.id, row.workspaceId))
+        )[0]?.aiName,
+      )
+    : (message.agent?.title ?? message.author?.name ?? 'Jemand');
   let where = row.name || 'Gruppe';
   if (row.kind === 'channel') where = `#${row.name}`;
   if (row.kind === 'area' && row.areaId) {
@@ -1338,9 +1350,7 @@ async function callAgents(
   // In a group or a direct conversation only an agent in it is called: one named but not in it is
   // only linked – it learns nothing of what is said there.
   const inIt = new Set(here.map((agent) => agent.id));
-  const ids = tagged
-    .filter((agent) => inArea(row) || inIt.has(agent.id))
-    .map((agent) => agent.id);
+  const ids = tagged.filter((agent) => inArea(row) || inIt.has(agent.id)).map((agent) => agent.id);
   if (bare) {
     if (inArea(row) && row.areaId) {
       const own = await areaOwnAgent(deps, viewer, row);
@@ -1435,7 +1445,7 @@ async function callAgent(
     .slice(-AGENT_SEES)
     .map(
       (each) =>
-        `[${each.createdAt}] ${each.agent ? `${each.agent.title} (Agent)` : (each.author?.name ?? 'jemand, der nicht mehr da ist')}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
+        `[${each.createdAt}] ${each.ai ? 'KI des Workspace' : each.agent ? `${each.agent.title} (Agent)` : (each.author?.name ?? 'jemand, der nicht mehr da ist')}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
     );
   // The files on the message that called it: the agent looks at them too – the message's own,
   // no copies: a tag run keeps nothing in the agent's chat (what it says stands here), so a copy
@@ -1507,6 +1517,34 @@ export async function postAsAgent(
     deps.log.warn(`Web Push for ${row.id}: ${String(error)}`),
   );
   return dto;
+}
+
+/**
+ * The workspace's AI answers in a conversation it was asked in (⌘↵, `services/chat-ai.ts`): the
+ * people there read it under the AI's name (`ai`), no person's and no agent's.
+ */
+export async function postAsAi(
+  deps: PushDeps,
+  row: SenderChannelRow,
+  text: string,
+): Promise<SenderMessage> {
+  const { message, people } = await append(
+    deps,
+    row,
+    { userId: null, agentId: null, ai: true },
+    text,
+  );
+  const dto = messageDto(message, people, new Map());
+  await announce(deps, row, { type: 'message', channelId: row.id, message: dto });
+  void pushNew(deps, row, dto, message.mentions ?? []).catch((error: unknown) =>
+    deps.log.warn(`Web Push for ${row.id}: ${String(error)}`),
+  );
+  return dto;
+}
+
+/** The AI works on an answer in a conversation (`on`), or stopped: who sees it, sees so. */
+export async function announceThinking(deps: Deps, row: SenderChannelRow, on: boolean) {
+  await announce(deps, row, { type: 'thinking', channelId: row.id, on });
 }
 
 /**

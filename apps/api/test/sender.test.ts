@@ -233,6 +233,14 @@ const servers: MailServers = {
 };
 /** The workspace's AI, where an agent is set to work: it answers once `answer` is called. */
 let answer = () => {};
+/** What the model is sent, as far as these tests read it. */
+type Asked = {
+  system?: unknown;
+  tools?: { name: string }[];
+  messages: { role: string; content: unknown }[];
+};
+/** Answers given in order instead (the chat's AI, ⌘↵) – each sees what it was sent. */
+let scripted: ((body: Asked) => Record<string, unknown>)[] = [];
 let summaryCalls = 0;
 const replyAsks: string[] = [];
 const heldAnthropic = () =>
@@ -251,6 +259,17 @@ const heldAnthropic = () =>
           messages?: { content: string }[];
         }) => ({
           finalMessage: async () => {
+            const next = scripted.shift();
+            if (next)
+              return {
+                id: `msg_${crypto.randomUUID()}`,
+                type: 'message',
+                role: 'assistant',
+                model: 'claude-sonnet-5-5',
+                stop_sequence: null,
+                usage: { input_tokens: 1, output_tokens: 1 },
+                ...next(params as unknown as Asked),
+              };
             // A reply into the field: its ask kept, a draft back.
             if (params.tool_choice?.name === 'mail_reply') {
               replyAsks.push(params.messages?.[0]?.content ?? '');
@@ -333,6 +352,7 @@ const GOOGLE_TEST = {
   redirectUri: 'http://localhost:5173/api/auth/google/callback',
 };
 beforeEach(async () => {
+  scripted = [];
   ctx = await createTestContext({
     mailServers: servers,
     anthropic: heldAnthropic,
@@ -821,9 +841,112 @@ describe('Sender – the workspace’s messages', () => {
     expect((await home(vera.cookie)).agents.find((each) => each.id === offers)?.running).toBe(
       false,
     );
+    // ⌘↵: the message goes, and the workspace's AI answers it there for everyone – knowing the
+    // conversation and the files every person in it sees, nothing of anyone's own: not the
+    // asker's own files, not an area only some here see (the user 2026-12-01).
+    const cloudFile = async (name: string, text: string, area?: string) => {
+      const body = new TextEncoder().encode(text);
+      const query = new URLSearchParams({ name, ...(area ? { areaId: area } : {}) });
+      return (
+        await ok<{ node: { id: string } }>(
+          ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/files?${query}`, {
+            method: 'POST',
+            body,
+            headers: {
+              'Content-Type': 'application/octet-stream',
+              'Content-Length': String(body.length),
+            },
+          }),
+          201,
+        )
+      ).node.id;
+    };
+    const own = await cloudFile('Haustür.txt', 'Der Schlüssel liegt unter der Matte.');
+    const secret = await cloudFile('Gehälter.txt', 'Geheime Zahlen', secretChannel.areaId ?? '');
+    const prices = await cloudFile('Preise.txt', 'Messestand 4.200 Euro', sales.id);
+    let toolsSaid: string[] = [];
+    let aiAsked: Asked | null = null;
+    scripted = [
+      (body) => {
+        aiAsked = body;
+        return {
+          stop_reason: 'tool_use',
+          content: (
+            [
+              ['search_files', { query: 'Haustür' }],
+              ['read_file', { file: own }],
+              ['read_file', { file: secret }],
+              ['list_folder', { area: secretChannel.areaId }],
+              ['read_file', { file: prices }],
+              ['send_mail', { to: 'x@y.de' }],
+            ] as const
+          ).map(([name, input]) => ({
+            type: 'tool_use',
+            id: `toolu_${crypto.randomUUID()}`,
+            name,
+            input,
+          })),
+        };
+      },
+      (body) => {
+        toolsSaid = (
+          body.messages.at(-1)?.content as { content: string; is_error?: boolean }[]
+        ).map((each) => `${each.is_error ? 'ERROR ' : ''}${each.content}`);
+        return {
+          stop_reason: 'end_turn',
+          content: [{ type: 'text', text: 'Der Stand kostet 4.200 Euro.' }],
+        };
+      },
+    ];
+    const aiQuestion = await ok<SenderMessage>(
+      send('POST', `/sender/channels/${salesChannel.id}/messages`, {
+        text: 'Was kostet der Messestand? Und wo liegt mein Schlüssel?',
+        askAi: true,
+      }),
+      201,
+    );
+    expect(aiQuestion).toMatchObject({ author: { name: 'Robert Hofmann' } });
+    await vi.waitFor(async () =>
+      expect((await page(salesChannel.id, vera.cookie)).messages.at(-1)).toMatchObject({
+        ai: true,
+        author: null,
+        agent: null,
+        text: 'Der Stand kostet 4.200 Euro.',
+      }),
+    );
+    expect(heard.get(vera.user.id)?.filter((e) => e.type === 'thinking')).toEqual([
+      { type: 'thinking', channelId: salesChannel.id, on: true },
+      { type: 'thinking', channelId: salesChannel.id, on: false },
+    ]);
+    const sentTo = aiAsked as Asked | null;
+    expect(sentTo?.tools?.map((tool) => tool.name).sort()).toEqual([
+      'list_folder',
+      'list_tree',
+      'read_file',
+      'search_files',
+    ]);
+    expect(String(sentTo?.system)).toContain('Du bist KI');
+    expect(String(sentTo?.system)).not.toContain('Geheim');
+    expect(JSON.stringify(sentTo?.messages[0]?.content)).toContain('Hallo @anna');
+    expect(toolsSaid[0]).toContain('Nothing found');
+    expect(toolsSaid.slice(1, 4).every((each) => each.startsWith('ERROR'))).toBe(true);
+    expect(toolsSaid[4]).toContain('4.200 Euro');
+    expect(toolsSaid[5]).toMatch(/^ERROR/);
+    expect(toolsSaid.join('\n')).not.toMatch(/Matte|Geheime Zahlen/);
     await ctx.deps.db
       .delete(integrationKeys)
       .where(eq(integrationKeys.workspaceId, ctx.workspaceId));
+    // No AI set up: refused aiBefore it goes – the words stay in the field.
+    const aiBefore = (await page(salesChannel.id)).messages.length;
+    expect(
+      (
+        await send('POST', `/sender/channels/${salesChannel.id}/messages`, {
+          text: 'Noch eine Frage',
+          askAi: true,
+        })
+      ).status,
+    ).toBe(409);
+    expect((await page(salesChannel.id)).messages).toHaveLength(aiBefore);
     await ok(send('DELETE', `/cloud/agents/${offers}`), 204);
     expect(heard.get(vera.user.id)?.at(-1)).toEqual({ type: 'agent', agentId: offers });
 

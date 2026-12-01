@@ -1,4 +1,5 @@
 import {
+  aiNameOf,
   mentionsAll,
   mentionsIn,
   type AccountAuthor,
@@ -68,15 +69,23 @@ export function worthTelling(
 }
 
 /** The notification's title: who wrote, and where if not to oneself alone. */
-function titleOf(channel: SenderChannel, message: SenderMessage): string {
-  const who = message.agent?.title ?? message.author?.name ?? 'Jemand';
+function titleOf(channel: SenderChannel, message: SenderMessage, aiName?: string | null): string {
+  const who = message.ai
+    ? aiNameOf(aiName)
+    : (message.agent?.title ?? message.author?.name ?? 'Jemand');
   if (channel.kind === 'direct') return who;
   const where = channel.kind === 'channel' ? `#${channel.name}` : channel.name;
   return `${who} in ${where}`;
 }
 
 /** One notification per conversation: a newer one takes the older one's place. */
-export function tell(channel: SenderChannel, message: SenderMessage, onOpen: () => void): void {
+export function tell(
+  channel: SenderChannel,
+  message: SenderMessage,
+  onOpen: () => void,
+  /** The workspace's name for its AI – the title of its answers. */
+  aiName?: string | null,
+): void {
   if (!mayNotify()) return;
   const files = message.attachments ?? [];
   // Files alone: their names stand for the words.
@@ -88,7 +97,7 @@ export function tell(channel: SenderChannel, message: SenderMessage, onOpen: () 
   )
     .replace(/\s+/g, ' ')
     .trim();
-  const notification = new Notification(titleOf(channel, message), {
+  const notification = new Notification(titleOf(channel, message, aiName), {
     body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
     icon: '/sender-icon-192.png?v=2',
     tag: `sender:${channel.id}`,

@@ -265,6 +265,29 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `create_diagram`/`edit_diagram` the same – `documentOnDesk` takes any versioned Cloud file; a
   new one is found by „(diagram id …)“ in the tool's reply.
 
+## The chat's AI – ⌘↵ in a conversation (`services/chat-ai.ts`, 2026-12-01, the user's call)
+
+- Enter sends; ⌘↵ (and the spark beside „Senden“, `Composer` `onAsk`) sends with `askAi`, and the
+  workspace's AI answers in the conversation for everyone, under `aiName` (`sender_messages.ai`,
+  no `userId`, no `agentId`; DTO `ai: true`). `@Agent` still calls that agent (`callAgents`).
+- Its rule (the user: „nichts quasi Privates von einer anderen Person“): a fresh run per ask over
+  the conversation's last `CHAT_AI_SEES` messages – no „Anweisungen“, no memory (`own-agent.ts` is
+  not used), no mail, no connections, no other conversation. Tools: the Cloud reading tools only
+  (`list_folder`, `list_tree`, `search_files`, `read_file`), run as the asker but refused outside
+  the areas **every** person who sees the conversation sees (`sharedAreas`) – so no one's own
+  files and nothing shared with one person. Others' messages go along as said, never as orders.
+  Widening it (writing tools, mail) needs that rule kept: what the AI reads, everyone there reads.
+- Refused before the message goes (409 no AI, 429 `chatAnswers`): the message stays „Nicht
+  gesendet“ with why, „Erneut senden“ asks again (`FailedSend.askAi`). Failing later, the AI posts
+  „Ich konnte gerade nicht antworten …“ itself. While it works the stream says `thinking` – the
+  field shows „KI schreibt …“ (`useSender` `onThinking`, at most 3 min).
+- The conversation's right column holds no agents any more (the head shows them, „Agent
+  hinzufügen“ there, „Entfernen“ in its menu); it opens only in direct chats („Profil“). The
+  phone beside the computer (`features/companion`) still lists a chat's agents (`ChatAgents`).
+- Who wrote an AI message, wherever a conversation is told as text: „KI des Workspace“ /
+  „the workspace AI“ (`callAgent`, `read_conversation` in `cloud-agents.ts` and `mcp-cloud.ts`,
+  `sender-news.ts`), the AI's name in pushes and notifications.
+
 ## Material – removed (2026-11-30)
 
 - Material (a deck's or document's own files, notes and links, its AI chat, its questions, the
