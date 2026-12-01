@@ -1113,9 +1113,10 @@ export function ElementView({
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />
     ) : null;
-  // A drawn shape without text (a path, polygon, ellipse): its look's area and line alone.
+  // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's
+  // area and line alone.
   if (!live)
-    return element.look && paint.outline !== 'rect' && paint.outline !== 'preset' ? (
+    return element.look ? (
       <OutlineView
         element={element}
         live={element.look}

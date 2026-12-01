@@ -59,6 +59,7 @@ import { renameStyleReferences, sameNode, styleReferencesOf } from './merge';
 import { readFlip, writeFlip } from './flip';
 import { readCornerRadius, writeCornerRadius } from './corners';
 import {
+  mirrorTurned,
   paintOf,
   objectPaintOf,
   picturePaintOf,
@@ -1409,11 +1410,17 @@ export class OdpDocument {
     styles: StyleIndex,
     tilt: ElementTilt | null = null,
     ground: string | null = null,
+    master = false,
   ): EditableElement {
     const kind = this.kindOf(node);
     const frame = kind === 'other' ? null : frameOf(node);
-    // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`).
-    const drawn = frame ?? (kind === 'shape' ? drawnFrameOf(node) : null);
+    // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`); one mirrored once and
+    // turned where LibreOffice shows it, if nobody moves it (`mirrorTurned`).
+    const drawn = mirrorTurned(
+      node,
+      frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
+      master || frame === null,
+    );
     const movable = frame !== null;
     const container = this.textContainer(node);
     const line = kind === 'line';
@@ -1430,8 +1437,8 @@ export class OdpDocument {
             : kind === 'other' && objectPaintOf(styles, node)
               ? objectPaintOf(styles, node)
               : paintOf(styles, node, live, look, drawn, tilt);
-    // Placed by that frame only when the browser draws it so.
-    const placed = frame ?? (paint ? drawn : null);
+    // Placed by that frame only when the browser draws it so – turned as it draws it.
+    const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
     const element: EditableElement = {
@@ -1464,7 +1471,7 @@ export class OdpDocument {
       ...(flow && { flow }),
       ...(kind === 'group' && {
         children: groupShapes(node).map((child) =>
-          this.describe(child, size, styles, null, ground),
+          this.describe(child, size, styles, null, ground, master),
         ),
       }),
       ...(line && { line: { heads: readHeads(styles, node) } }),
@@ -1568,7 +1575,11 @@ export class OdpDocument {
       return;
     }
     const frame = kind === 'other' ? null : frameOf(node);
-    const drawn = frame ?? (kind === 'shape' ? drawnFrameOf(node) : null);
+    const drawn = mirrorTurned(
+      node,
+      frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
+      master || frame === null,
+    );
     const line = kind === 'line';
     const explained = frame && !line ? explainLive(styles, node) : null;
     const live = explained?.live ?? null;
@@ -3276,7 +3287,7 @@ export class OdpDocument {
         if (kind !== undefined) markFieldFrame(node);
         removeAttr(node, 'presentation:class');
         removeAttr(node, 'presentation:placeholder');
-        let element = untyped(this.describe(node, size, styles, null, ground));
+        let element = untyped(this.describe(node, size, styles, null, ground, true));
         // A date of the day: LibreOffice's, as it draws it today.
         if (filled?.current) {
           const { paint: _paint, ...rest } = element;

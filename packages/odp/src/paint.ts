@@ -129,6 +129,33 @@ export function shapeName(node: XmlNode): string {
     : type;
 }
 
+/** A custom shape mirrored one way only (left to right or upside down, not both). */
+function mirroredOnce(node: XmlNode): boolean {
+  const geometry = firstChild(node, 'draw:enhanced-geometry');
+  return (
+    !!geometry &&
+    (attr(geometry, 'draw:mirror-horizontal') === 'true') !==
+      (attr(geometry, 'draw:mirror-vertical') === 'true')
+  );
+}
+
+/**
+ * Where LibreOffice shows a shape: it mirrors **after** turning (probed in all four states,
+ * parallelogram and an uneven triangle), so one mirrored once stands at the negated turn round
+ * the same centre (its upright box the same) – mirrored both ways it stands as turned. `frame`
+ * turned back and marked `mirrorTurned` for {@link paintOf} only where nobody moves, turns or
+ * selects it by its frame (`unmoved`: a master's part, a shape without a frame of its own); else
+ * as it is (a slide's frame, selection and writes take the file's turn – LibreOffice's picture).
+ */
+export function mirrorTurned<F extends { rotation: number; skew?: number }>(
+  node: XmlNode,
+  frame: F | null,
+  unmoved: boolean,
+): (F & { mirrorTurned?: boolean }) | null {
+  if (!frame || !unmoved || !frame.rotation || frame.skew || !mirroredOnce(node)) return frame;
+  return { ...frame, rotation: 360 - frame.rotation, mirrorTurned: true };
+}
+
 /** Percent as a share (1 when not said). */
 const share = (value: string | undefined) => {
   const percent = value === undefined ? NaN : Number.parseFloat(value);
@@ -146,7 +173,7 @@ export function paintOf(
   node: XmlNode,
   typed: LiveElement | null,
   look: ElementLook | null,
-  frame: { rotation: number; skew?: number } | null,
+  frame: { rotation: number; skew?: number; mirrorTurned?: boolean } | null,
   tilt: ElementTilt | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
@@ -179,10 +206,10 @@ export function paintOf(
     (attr(geometry, 'draw:mirror-horizontal') === 'true' ||
       attr(geometry, 'draw:mirror-vertical') === 'true');
   if (mirrored && holdsText(live)) return refuse(why, 'gespiegelt mit Text');
-  // Mirrored and turned: LibreOffice mirrors after turning (probed in all four states): mirrored
-  // once, the shape stands turned the other way around its centre, its box too – so the frame's
-  // turn, selection and writes would all flip. LibreOffice's.
-  if (mirrored && paint.outline === 'path' && frame.rotation)
+  // Mirrored once and turned: LibreOffice's turn is the other way (`mirrorTurned`) – drawn so
+  // where the caller placed it there, else LibreOffice's (the frame's turn, selection and writes
+  // would all flip). Mirrored both ways it stands as turned.
+  if (mirroredOnce(node) && paint.outline === 'path' && frame.rotation && !frame.mirrorTurned)
     return refuse(why, 'gespiegelt und gedreht');
   // A mirrored shape's gradient LibreOffice lays as on the shape not mirrored (probed, `--sample`
   // „fades“): drawn so.
@@ -466,7 +493,14 @@ function shadowRefused(paint: ElementPaint, live: LiveElement, look: ElementLook
  */
 function lookOnly(node: XmlNode, look: ElementLook): LiveElement | null {
   const tag = tagOf(node);
-  if (!tag || !DRAWN_TAGS.has(tag) || readParagraphs(node).some((line) => line.trim())) return null;
+  // A custom shape too (an empty pill of Candy's, Growth's own path without a frame): nothing of
+  // its text to draw, whatever keeps it from being typed.
+  if (
+    !tag ||
+    !(DRAWN_TAGS.has(tag) || tag === 'draw:custom-shape') ||
+    readParagraphs(node).some((line) => line.trim())
+  )
+    return null;
   return {
     fill: look.fill,
     stroke: look.stroke,

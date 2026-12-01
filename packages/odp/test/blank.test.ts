@@ -80,6 +80,28 @@ describe('blankOdp', () => {
       'right',
       'left',
     ]);
+    // A master's shape mirrored once and turned stands at the negated turn (LibreOffice mirrors
+    // after turning); one mirrored both ways as turned; an empty pill growing without wrap as in
+    // the file (LibreOffice grows none without text) – all drawn by the browser.
+    const triangle = (mirror: string, at: number) =>
+      `<draw:custom-shape svg:width="3cm" svg:height="2cm" draw:transform="rotate (0.5235987756) translate (${at}cm 4cm)"><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" ${mirror} draw:type="non-primitive" draw:enhanced-path="M 0 0 L 21600 10800 0 21600 L 5400 10800 Z N"/></draw:custom-shape>`;
+    const mirrored = await withMaster((xml) =>
+      shapes(
+        triangle('draw:mirror-vertical="true"', 2) +
+          triangle('draw:mirror-horizontal="true" draw:mirror-vertical="true"', 8) +
+          `<draw:custom-shape draw:style-name="pill" ${box}><text:p/><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="round-rectangle" draw:modifiers="10800"/></draw:custom-shape>`,
+      )(xml).replace(
+        '</office:automatic-styles>',
+        '<style:style style:name="pill" style:family="graphic"><style:graphic-properties fo:wrap-option="no-wrap" draw:auto-grow-height="true"/></style:style>$&',
+      ),
+    );
+    expect(
+      mirrored!.masterElements.map((element) => [element.rotation, !!element.paint]),
+    ).toEqual([
+      [30, true],
+      [330, true],
+      [0, true],
+    ]);
     // Made-up ids of their own, never the slide's elements'.
     expect(decorated!.masterElements.map((element) => element.id)).toEqual([
       expect.stringMatching(/^m[0-9a-f]{8}-0$/),

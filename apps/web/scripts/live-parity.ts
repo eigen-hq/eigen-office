@@ -1497,6 +1497,8 @@ function customSlide(document: OdpDocument) {
     turn?: number;
     style?: string;
     text?: string;
+    /** Its cell's corner (cm) when not its own. */
+    at?: { x: number; y: number };
   }[] = [
     // B then W: a half ring.
     {
@@ -1575,10 +1577,20 @@ function customSlide(document: OdpDocument) {
       style: 'custom-auto-none',
       text: 'Auto <text:author-name>A</text:author-name>',
     },
+    // Mirrored both ways and turned: as turned (LibreOffice mirrors after turning), under the
+    // last row.
+    {
+      path: 'M 0 0 L 21600 10800 0 21600 L 5400 10800 Z N',
+      extra: 'draw:mirror-horizontal="true" draw:mirror-vertical="true"',
+      turn: 30,
+      w: 2.4,
+      h: 1.4,
+      at: { x: 20.5, y: 14.5 },
+    },
   ];
   const nodes = shapes.map((shape, i) => {
     const [w, h] = [shape.w ?? 5.5, shape.h ?? 4.5];
-    const { x, y } = cell(i);
+    const { x, y } = shape.at ?? cell(i);
     const place = shape.turn
       ? `draw:transform="rotate (${(shape.turn * Math.PI) / 180}) translate (${x + 0.5}cm ${y + 3}cm)"`
       : `svg:x="${x}cm" svg:y="${y}cm"`;
