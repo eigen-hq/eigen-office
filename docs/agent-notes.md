@@ -813,6 +813,14 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     shape around it in proportion, shrinking too, anchored side kept. Laid out in CSS alone
     (live-parity uses `renderToStaticMarkup`, no effects) – outline stretched, so its line
     thickens a little when grown (probe page 1.6 % vs 14.4 % before).
+  - R10 (probe `~/.claude/jobs/4e3983d9/tmp/r10/probe.ts`): Impress casts a line's/connector's
+    shadow as a shape's (line, markers, arrow heads and its text's letters moved, blurred when
+    soft) and draws **no glow and no soft edge** on either – the browser neither. A `draw:line`
+    with a `draw:transform`: both ends through the whole matrix (`transformedEnds`, exact against
+    Impress for turn, stretch, slant, move), never moved. A growing shape's outline is drawn at
+    its measured size (`MeasuredBox`) – only in a live DOM (screen, server Chrome, PDF), so
+    live-parity still shows the file's. Impress insets a custom shape's text area by about half
+    its line width per side (a 0.35 cm line wraps narrower) – not done yet (`shapeTextArea`).
   - The demo deck is drawn wholly by the browser – api tests that need a part only LibreOffice
     draws take `demoWithDrawnPart()` (ruby text in its note „Hinweis“ – a shape's text is
     typed into, so it stays a stand-in).
