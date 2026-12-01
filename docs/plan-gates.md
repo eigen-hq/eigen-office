@@ -121,7 +121,7 @@ do-not-break, testing, self-hosting, `.env.example` und agent-notes (LibreOffice
 Geschichte) nachgezogen. Messskripte (`apps/web/scripts/*`) und die Vorlagen-Vorschauen beim Bauen
 (`packages/templates`) dürfen ein lokales `soffice` nehmen. Geprüft: grep über apps/, packages/,
 desktop/, Dockerfile, deploy/, `.env.example`, docs/self-hosting.md trifft nur diese Skripte, die
-Migration und die Logs; Start ohne `soffice` im PATH (Scratch-Port 8799, eigener Datenordner) →
+Migration, die Logs und die Lizenzangabe der Schriften (`fonts/office/README.md`); Start ohne `soffice` im PATH (Scratch-Port 8799, eigener Datenordner) →
 `/api/health` 200, Server-Chrome in 138 ms; `smoke-render.ts` ohne `soffice` grün (6 Folien → WebP,
 ein Dokument → PDF in 2 s); `bun run test` 415 grün, 4 rot unter Last – calls, cloud, sender allein
 7/7, odp `live.test` „layers of a slide“ war fremde Arbeit in `live.ts`, nach 31fc0090 9/9;
