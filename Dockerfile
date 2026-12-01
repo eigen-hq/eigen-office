@@ -47,12 +47,13 @@ COPY packages/render packages/render
 COPY apps/web apps/web
 RUN cd apps/web && bun run build
 # The server Chrome's render bundle (apps/api/src/render/bundle.ts reads it where the renderer's
-# source is not shipped).
+# source is not shipped). `--production`, not only NODE_ENV defined: from packages/render Bun
+# compiles JSX for React's development runtime otherwise, which the production React lacks.
 RUN cd packages/render && bun run build:standalone
 # Writer's print page, its bundle and CSS beside it (services/document-pages.ts reads them the same
 # way): the pages Cloud shows of a text document and its PDF.
 RUN bun build apps/web/src/features/writer/print/standalone.ts --outfile packages/render/dist/writer-print.js \
-      --target browser --minify --format iife --define process.env.NODE_ENV='"production"' \
+      --target browser --production --format iife \
   && cp apps/web/src/features/writer/editor/writer.css packages/render/dist/writer-print.css
 
 # ── The server Chrome, downloaded on the build machine for the target platform ─────────────
