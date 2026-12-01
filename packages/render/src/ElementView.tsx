@@ -264,27 +264,28 @@ function OutlineView({
     ) : (
       // A gradient as CSS draws it over the box (Impress's geometry, `gradientBackground`) or the
       // file's picture, cut to the outline; the line drawn over it.
-      <div
-        aria-hidden
-        data-compose-gradient={lines ? (gradient?.kind ?? (hatch ? 'hatch' : kind)) : kind}
-        style={{
-          ...place,
-          background: fill,
-          opacity: lines ? paint.fillOpacity : undefined,
-          // A path's own outline cuts it as a mask stretched over the box (no id to share).
-          ...maskLayers([paint.path && pathMask(paint.path), fadeImage && fadeImage(aspect)]),
-          clipPath: paint.path ? undefined : cut,
-        }}
-      >
-        {lines && hatch && pageWidthPt && (
-          <HatchLines
-            hatch={hatch}
-            w={w * pageWidthPt}
-            h={(h * pageWidthPt) / pageAspect}
-            pageWidthPt={pageWidthPt}
-          />
-        )}
-      </div>
+      <PathCut path={paint.path} box={place}>
+        <div
+          aria-hidden
+          data-compose-gradient={lines ? (gradient?.kind ?? (hatch ? 'hatch' : kind)) : kind}
+          style={{
+            ...(paint.path ? INSIDE : place),
+            background: fill,
+            opacity: lines ? paint.fillOpacity : undefined,
+            ...maskLayers([fadeImage && fadeImage(aspect)]),
+            clipPath: paint.path ? undefined : cut,
+          }}
+        >
+          {lines && hatch && pageWidthPt && (
+            <HatchLines
+              hatch={hatch}
+              w={w * pageWidthPt}
+              h={(h * pageWidthPt) / pageAspect}
+              pageWidthPt={pageWidthPt}
+            />
+          )}
+        </div>
+      </PathCut>
     );
   const drawn = (
     <>
@@ -571,8 +572,30 @@ const pathMask = (path: NonNullable<ElementPaint['path']>) =>
   )}")`;
 
 /**
+ * What it holds cut to a path's own outline – a mask stretched over the box (no id to share), on
+ * a box of its own: a printed page keeps one mask per box (`mask-composite` it drops).
+ */
+function PathCut({
+  path,
+  box,
+  children,
+}: {
+  path: ElementPaint['path'];
+  box: CSSProperties;
+  children: ReactNode;
+}) {
+  if (!path) return children;
+  return (
+    <div aria-hidden style={{ ...box, ...maskLayers([pathMask(path)]) }}>
+      {children}
+    </div>
+  );
+}
+
+/**
  * Mask images over the box, each stretched over it, laid one in another (what all of them leave):
- * a path's outline, a transparency gradient.
+ * a path's outline, a transparency gradient – on screen only where one box must hold both
+ * (frosted glass, `PathCut`).
  */
 function maskLayers(images: readonly (string | false | null | undefined)[]): CSSProperties {
   const shown = images.filter((image): image is string => !!image);

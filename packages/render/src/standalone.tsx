@@ -53,8 +53,10 @@ function backgroundUrls(node: HTMLElement): string[] {
   const urls = new Set<string>();
   for (const element of [node, ...node.querySelectorAll<HTMLElement>('*')]) {
     const style = getComputedStyle(element);
+    // Chrome quotes each (`url("…")`, `"` and `\` escaped): a mask's SVG holds `url(#…)` itself.
     for (const image of [style.backgroundImage, style.maskImage])
-      for (const [, url] of image.matchAll(/url\("?([^")]+)"?\)/g)) if (url) urls.add(url);
+      for (const [, url] of image.matchAll(/url\("((?:[^"\\]|\\.)*)"\)/g))
+        if (url) urls.add(url.replace(/\\(.)/g, '$1'));
   }
   return [...urls];
 }
