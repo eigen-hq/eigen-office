@@ -796,6 +796,23 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     letters 0.5 em) – off by up to 5 % against Impress (`minh`, `noheights`). Turned tables
     are drawn whole, cells and text turned (Impress leaves the text upright – better here);
     slanted ones via `paint.skew`; tilted ones by `elementTransform` like any paint.
+  - R7 (probe deck `~/.claude/jobs/4e3983d9/tmp/r7/build.py`, Impress 25.8), lines and geometry
+    drawn by the browser: an unknown dash name resolves by its raw name in `standard.sod`, else
+    Impress's default dash; an unknown marker by raw name in `standard.soe`, else none; join
+    none strokes each segment alone; slanted shapes are laid over their upright bounds
+    (`render/src/slant.ts`). **Connectors** (measured against LO's SVG, within 1–2/100 mm): on
+    a turned shape the glue points lie on the bound rect (half the line out) turned round the
+    box centre, escape smart; snap = upright bounds of the turned snap rect (an ellipse: its
+    tight bounds `hypot(rx·cos, ry·sin)`); bound grown by the shadow's reach
+    `max(0, blur ± offset)` (`castOf`); unknown `draw:type` = standard, unreadable skew = 0, a
+    shape without a plain frame glued by its box. **Text on a line**: a box as long as the line,
+    turned start→end, centred on the midpoint, hanging below it, lifted toward the line by its
+    padding top + bottom (~2 pt off), unwrapped, upside down for right-to-left lines; a
+    connector's text lies in its box from the top. **Growing custom shapes** (`GrowingShape`):
+    Impress makes the text area (its share of the height, `textArea`) as high as the text, the
+    shape around it in proportion, shrinking too, anchored side kept. Laid out in CSS alone
+    (live-parity uses `renderToStaticMarkup`, no effects) – outline stretched, so its line
+    thickens a little when grown (probe page 1.6 % vs 14.4 % before).
   - The demo deck is drawn wholly by the browser – api tests that need a part only LibreOffice
     draws take `demoWithDrawnPart()` (ruby text in its note „Hinweis“ – a shape's text is
     typed into, so it stays a stand-in).
