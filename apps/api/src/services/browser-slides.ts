@@ -156,7 +156,8 @@ function groundColor(slide: OdpSlide): string | undefined {
  * Composed: no master shapes, the master's background its one colour (white without one), and
  * nothing of LibreOffice's over the browser's ground (see-through). Taken apart („Ebenen“): the
  * slide without its elements – its one colour, else as `ground` draws it (the server Chrome) –,
- * `null` when that fails or a group is on it.
+ * each element one layer (a group too, its parts drawn by the browser on its plane); `null` when
+ * the ground fails.
  */
 export async function plainParts(
   deps: Pick<AppDeps, 'storage'>,
@@ -165,14 +166,13 @@ export async function plainParts(
   compose: boolean,
   ground: () => Promise<Uint8Array | null> = async () => null,
 ): Promise<SlideLayers | null> {
-  const layers = leaves(slide.elements).map((element) => ({
+  // Composed a group by its parts; taken apart one layer – no picture: the browser draws its parts.
+  const layers = (compose ? leaves(slide.elements) : slide.elements).map((element) => ({
     elementId: element.id,
     url: null,
     box: null,
   }));
   if (!compose) {
-    // Taken apart a group is one picture – which only LibreOffice draws.
-    if (slide.elements.some((element) => element.children)) return null;
     const color = groundColor(slide);
     const background =
       color === undefined

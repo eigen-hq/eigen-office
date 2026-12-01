@@ -630,12 +630,32 @@ describe('editing an ODP deck', () => {
       ],
     });
     expect(gradient.status).toBe(200);
+    // Grouped: taken apart the group is one layer without a picture – the browser draws its parts.
+    for (const [at, operations] of [
+      [
+        {
+          type: 'addElement',
+          pageId: page,
+          elementId: 'sl-box2',
+          kind: 'rect',
+          box: { x: 0.6, y: 0.6, w: 0.2, h: 0.2 },
+          fill: '#00aa00',
+          stroke: null,
+          paragraphs: [],
+        },
+      ],
+      [{ type: 'groupElements', elementIds: ['sl-box', 'sl-box2'], newElementId: 'sl-group' }],
+    ].entries()) {
+      expect((await edit(bare, blank.id, { baseSeq: 7 + at, operations })).status).toBe(200);
+    }
     const apart = await bare.request(
       `/api/decks/${blank.id}/edit/slides/${edited.slides[0]!.slideId}/layers`,
       { method: 'POST', json: { compose: false } },
     );
     expect(apart.status).toBe(200);
-    const ground = slideLayersSchema.parse(await apart.json()).background;
+    const takenApart = slideLayersSchema.parse(await apart.json());
+    expect(takenApart.layers).toEqual([{ elementId: 'sl-group', url: null, box: null }]);
+    const ground = takenApart.background;
     expect(ground).toMatch(/ground-[0-9a-f]+-background\.jpg/);
     expect((await bare.request(ground.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
     const demo = deckSchema.parse(

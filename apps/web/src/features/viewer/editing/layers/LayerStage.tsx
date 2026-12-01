@@ -34,6 +34,7 @@ import type { Thread } from '../../comments/lib/comment-selectors';
 import { followConnectors } from '../../connectors/hooks/useConnectorLayout';
 import { projectUnitSquare, unprojectUnitSquare } from '../../connectors/lib/plane-projection';
 import { useEditing } from '../editing-context';
+import { pictureUrl } from '../fills/bake-fills';
 import { usePreviewAmong } from '../preview-store';
 import { elementLabel } from '../lib/element-label';
 import { InlineTextEditor } from '../live/InlineTextEditor';
@@ -49,6 +50,7 @@ import {
   isTilted,
 } from '@slider/render';
 import { useTiltElement } from '../tilt/useTilt';
+import { useViewerData } from '../../state/viewer-data';
 import { useViewerToast } from '../../state/viewer-toast';
 import { useStageRegistry } from '../../state/stage-registry';
 import { ShapeOutline } from '../../stage/ShapeOutline';
@@ -970,6 +972,20 @@ export function LayerStage({
 }
 
 /** A part of the slide as placed in `box` (both 0–1 of the slide). */
+/** A group's parts, all the way down, when the browser draws every one whole – else `null`. */
+function paintedParts(children: readonly EditableElement[]): EditableElement[] | null {
+  const parts: EditableElement[] = [];
+  for (const child of children) {
+    if (child.children) {
+      const inner = paintedParts(child.children);
+      if (!inner) return null;
+      parts.push(...inner);
+    } else if (child.paint && child.live && !child.tilt) parts.push(child);
+    else return null;
+  }
+  return parts;
+}
+
 const within = (part: Rect, box: Rect): CSSProperties => ({
   left: `${((part.x - box.x) / box.w) * 100}%`,
   top: `${((part.y - box.y) / box.h) * 100}%`,
@@ -1060,6 +1076,7 @@ const LayerPlane = memo(function LayerPlane({
   /** Turned away from the front: ⇧ on its turning handle says it tilts only from there. */
   tiltFrontOnly: boolean;
 }) {
+  const { deck } = useViewerData();
   if (!element) return null;
   // Its picture's box (an outline may reach beyond the element) – moved, stretched and turned
   // with the element since it was drawn –, else its own.
@@ -1079,6 +1096,14 @@ const LayerPlane = memo(function LayerPlane({
       : null;
   if (box.w <= 0 || box.h <= 0) return null;
   const liveLook = live && element.live ? element.live : null;
+  // A group without a picture whose parts the browser draws whole (no LibreOffice to draw it as
+  // one): its parts, drawn by the browser on its plane.
+  const parts = !picture?.url && element.children ? paintedParts(element.children) : null;
+  // A picture from the file no picture was drawn of: the browser shows it, as on the slide.
+  const fileSrc =
+    !picture?.url && element.paint?.outline === 'picture' && element.picture?.src
+      ? pictureUrl(deck.id, element.picture.src)
+      : null;
   const label = elementLabel(element);
   const depth = { transform: `translateZ(${z}px) scale(${scale})`, transition: easing };
   const { bbox } = element;
@@ -1157,6 +1182,47 @@ const LayerPlane = memo(function LayerPlane({
               </LiveElementView>
             </div>
           )}
+          {fileSrc && (
+            <div
+              data-live-host=""
+              className="absolute"
+              style={{
+                ...within({ x: 0, y: 0, w: 1, h: 1 }, box),
+                ...liveLayerStyle(pageWidthPt, pageHeightPt),
+              }}
+            >
+              <ElementView
+                element={tilted ? { ...element, tilt: null } : element}
+                live={null}
+                paint={element.paint!}
+                src={fileSrc}
+                pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
+                pageWidthPt={pageWidthPt}
+              />
+            </div>
+          )}
+          {parts && (
+            <div
+              data-live-host=""
+              className="absolute"
+              style={{
+                ...within({ x: 0, y: 0, w: 1, h: 1 }, box),
+                ...liveLayerStyle(pageWidthPt, pageHeightPt),
+              }}
+            >
+              {parts.map((part) => (
+                <ElementView
+                  key={part.id}
+                  element={part}
+                  live={part.live!}
+                  paint={part.paint!}
+                  typing={false}
+                  pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
+                  pageWidthPt={pageWidthPt}
+                />
+              ))}
+            </div>
+          )}
           {picture?.url && picture.box ? (
             <img
               src={picture.url}
@@ -1181,7 +1247,10 @@ const LayerPlane = memo(function LayerPlane({
             />
           ) : (
             // Not drawn (yet), or it draws nothing: its box, to find it by.
-            <span className="absolute inset-0 rounded-thumb border border-dashed border-fg-subtle" />
+            !parts &&
+            !fileSrc && (
+              <span className="absolute inset-0 rounded-thumb border border-dashed border-fg-subtle" />
+            )
           )}
           {/* Tilted with it: its box from the file, as the slide shows it. */}
           {/* Outlined as on the flat slide (`EditLayer`): picked where it cannot move or is
