@@ -155,16 +155,20 @@ export function createRenderer(options: RendererOptions): Renderer {
   };
 }
 
-/** Starts a job on `page`: its request log emptied, the bundle loaded unless it is already. */
+/** Does the page still show a bundle (it may have navigated away, or a job failed in it)? */
+const hasBundle = (page: Page) =>
+  page
+    .evaluate(() => typeof (globalThis as unknown as InPage).eigenRender === 'function')
+    .catch(() => false);
+
+/** Starts a job on `page`: its request log emptied, the bundle loaded unless it still is. */
 async function prepare(page: ChromePage, bundle: string): Promise<void> {
   page.requests = [];
-  if (page.bundle === bundle) return;
+  if (page.bundle === bundle && (await hasBundle(page.page))) return;
   page.bundle = null;
   await page.page.goto(bundle, { waitUntil: 'load' });
-  const ready = await page.page.evaluate(
-    () => typeof (globalThis as unknown as InPage).eigenRender === 'function',
-  );
-  if (!ready) throw new Error(`The render bundle ${bundle} has no window.eigenRender`);
+  if (!(await hasBundle(page.page)))
+    throw new Error(`The render bundle ${bundle} has no window.eigenRender`);
   page.bundle = bundle;
 }
 

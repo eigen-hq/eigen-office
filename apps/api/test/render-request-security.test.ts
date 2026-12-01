@@ -211,7 +211,16 @@ it.skipIf(!renderChrome)(
       expect((await renderer.renderSlide({ ...job, model: {} })).image.byteLength).toBeGreaterThan(
         0,
       );
-      expect(renderer.stats().opened).toBe(2);
+      // A hung capture on a loaded machine may add a page (index.ts `CaptureHung`).
+      expect(renderer.stats().opened).toBeGreaterThanOrEqual(2);
+
+      // A page that navigates itself away gets nowhere, and the next job on it draws again.
+      await renderer
+        .renderSlide({ ...job, model: { tries: `location.href = '${outside.origin}/leave';` } })
+        .catch(() => null);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = await renderer.renderSlide({ ...job, model: {} });
+      expect(after.broken).toEqual([]);
       expect(outside.log).toEqual([]);
     } finally {
       await renderer.close();
