@@ -314,7 +314,9 @@ for (const [i, slide] of visible.entries()) {
       // LibreOffice's picture of the rest). Turned text is measured per slide only (see above).
       const text = Boolean(element.live && holdsText(element.live));
       const gated = text ? !element.rotation : composedAs(element) === 'browser';
-      const name = ofMaster.has(element.id) ? `${element.name || element.id} [Master]` : element.name;
+      const name = ofMaster.has(element.id)
+        ? `${element.name || element.id} [Master]`
+        : element.name;
       const what = `${name} (${n}, ${composedAs(element)}${text ? ', text' : ''})`;
       if (gated && share > worstElement.share) worstElement = { share, what };
       if (ofMaster.has(element.id) && share > worstMaster.share) worstMaster = { share, what };
@@ -1252,6 +1254,10 @@ async function sampleDeck(): Promise<OdpDocument> {
   behindSlide(document);
   tableSlide(document);
   connectorsSlide(document);
+  gradientsSlide(document);
+  turnedSlide(document);
+  hatchSlide(document);
+  fadeSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -2166,5 +2172,334 @@ function connectorsSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="connectors" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * Gradients as LibreOffice's files hold them (the editor writes none of these): a border, axial,
+ * radial, ellipsoid, square and rectangular ones out of their centre, intensities, bands
+ * (`draw:gradient-step-count`) and stops of their own – drawn by the browser (`gradientLayer`).
+ */
+function gradientsSlide(document: OdpDocument) {
+  const gradient = (name: string, style: string, extra = '', stops = '') =>
+    `<draw:gradient draw:name="${name}" draw:style="${style}" draw:start-color="#dc2626" draw:end-color="#1d4ed8"${extra.includes('start-intensity') ? '' : ' draw:start-intensity="100%"'}${extra.includes('end-intensity') ? '' : ' draw:end-intensity="100%"'} ${extra}>${stops}</draw:gradient>`;
+  const graphic = (name: string, fillGradient: string, extra = '') =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="gradient" draw:fill-gradient-name="${fillGradient}" draw:shadow="hidden"${extra}/></style:style>`;
+  const kinds: [string, string, string, string?][] = [
+    ['gl-border', 'linear', 'draw:angle="30deg" draw:border="30%"'],
+    ['gl-axial', 'axial', 'draw:angle="30deg" draw:border="30%"'],
+    ['gl-radial', 'radial', 'draw:cx="30%" draw:cy="40%" draw:border="30%"'],
+    [
+      'gl-ellipsoid',
+      'ellipsoid',
+      'draw:cx="50%" draw:cy="50%" draw:angle="20deg" draw:border="25%"',
+    ],
+    ['gl-square', 'square', 'draw:cx="40%" draw:cy="50%" draw:angle="15deg" draw:border="20%"'],
+    ['gl-rect', 'rectangular', 'draw:cx="50%" draw:cy="60%" draw:angle="0deg" draw:border="20%"'],
+    [
+      'gl-intensity',
+      'linear',
+      'draw:angle="0deg" draw:border="0%" draw:start-intensity="50%" draw:end-intensity="80%"',
+    ],
+    [
+      'gl-radial-intensity',
+      'radial',
+      'draw:cx="50%" draw:cy="50%" draw:border="10%" draw:start-intensity="70%"',
+    ],
+    ['gl-steps3', 'linear', 'draw:angle="90deg" draw:border="0%"'],
+    ['gl-steps8', 'axial', 'draw:angle="0deg" draw:border="0%"'],
+    ['gl-piano', 'linear', 'draw:angle="270deg" draw:border="50%"'],
+    [
+      'gl-stops',
+      'linear',
+      'draw:angle="45deg" draw:border="20%"',
+      '<loext:gradient-stop svg:offset="0" loext:color-type="rgb" loext:color-value="#dc2626"/><loext:gradient-stop svg:offset="0.5" loext:color-type="rgb" loext:color-value="#facc15"/><loext:gradient-stop svg:offset="1" loext:color-type="rgb" loext:color-value="#1d4ed8"/>',
+    ],
+  ];
+  document.addStyles(
+    [
+      ...kinds.map(([name, style, extra, stops]) => gradient(name, style, extra, stops)),
+      ...kinds.map(([name]) =>
+        graphic(
+          `${name}-g`,
+          name,
+          name === 'gl-steps3'
+            ? ' draw:gradient-step-count="3"'
+            : name === 'gl-steps8'
+              ? ' draw:gradient-step-count="8"'
+              : '',
+        ),
+      ),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 0.8 + (i % 4) * 8.2, y: 1 + Math.floor(i / 4) * 6 });
+  const shapes = kinds.map(([name], i) => {
+    const { x, y } = cell(i);
+    const place = `svg:x="${x}cm" svg:y="${y}cm" svg:width="7.4cm" svg:height="${i % 2 ? 5.2 : 4.4}cm"`;
+    return i % 3 === 2
+      ? `<draw:custom-shape draw:style-name="${name}-g" ${place}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>`
+      : `<draw:rect draw:style-name="${name}-g" ${place}/>`;
+  });
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="gradients" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/** `draw:transform` and size of a box (cm) turned clockwise by `degrees` around its centre. */
+
+/** `draw:transform` and size of a box (cm) turned clockwise by `degrees` around its centre. */
+function turnedBox(x: number, y: number, w: number, h: number, degrees: number) {
+  const phi = (degrees * Math.PI) / 180;
+  const [c, s] = [Math.cos(phi), Math.sin(phi)];
+  const tx = x + w / 2 - (c * w) / 2 + (s * h) / 2;
+  const ty = y + h / 2 - (s * w) / 2 - (c * h) / 2;
+  return `svg:width="${w}cm" svg:height="${h}cm" draw:transform="rotate (${(-phi).toFixed(6)}) translate (${tx.toFixed(4)}cm ${ty.toFixed(4)}cm)"`;
+}
+
+/**
+ * Turned shapes with a gradient or a picture fill, some casting a shadow: LibreOffice lays the
+ * fill over the turned outline's upright bounds (`TurnedGradient`).
+ */
+function turnedSlide(document: OdpDocument) {
+  const picture = testPicture('image/png');
+  const href = document.addPicture(picture.bytes, picture.mediaType);
+  const shadow = (x = '0.2cm', y = '0.2cm', opacity = '50%') =>
+    ` draw:shadow="visible" draw:shadow-offset-x="${x}" draw:shadow-offset-y="${y}" draw:shadow-color="#000000" draw:shadow-opacity="${opacity}"`;
+  const style = (name: string, props: string) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none"${props.includes('draw:shadow=') ? '' : ' draw:shadow="hidden"'} ${props}/></style:style>`;
+  const grad = (gradient: string, extra = '') =>
+    `draw:fill="gradient" draw:fill-gradient-name="${gradient}"${extra}`;
+  document.addStyles(
+    [
+      '<draw:gradient draw:name="tg-linear" draw:style="linear" draw:start-color="#dc2626" draw:end-color="#1d4ed8" draw:start-intensity="100%" draw:end-intensity="100%" draw:angle="0deg" draw:border="0%"/>',
+      '<draw:gradient draw:name="tg-angled" draw:style="linear" draw:start-color="#f59e0b" draw:end-color="#4f3626" draw:start-intensity="100%" draw:end-intensity="100%" draw:angle="40deg" draw:border="0%"/>',
+      '<draw:gradient draw:name="tg-radial" draw:style="radial" draw:cx="30%" draw:cy="30%" draw:start-color="#1d4ed8" draw:end-color="#facc15" draw:start-intensity="100%" draw:end-intensity="100%" draw:border="0%"/>',
+      `<draw:fill-image draw:name="tg-picture" xlink:href="${href}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`,
+      style('tg-ellipse', grad('tg-linear')),
+      style('tg-ellipse-radial', grad('tg-radial')),
+      style('tg-round', grad('tg-angled', shadow('0.1cm', '0.15cm', '45%'))),
+      style('tg-box-shadow', grad('tg-linear', shadow())),
+      style('tg-path', grad('tg-angled')),
+      style('tg-ellipse-shadow', grad('tg-linear', shadow('0.15cm', '0.3cm'))),
+      style(
+        'tg-picture',
+        `draw:fill="bitmap" draw:fill-image-name="tg-picture" draw:fill-image-width="0.6cm" draw:fill-image-height="0.6cm" style:repeat="repeat"${shadow('0.203cm', '0.203cm', '65%')}`,
+      ),
+      style(
+        'tg-picture-stretch',
+        `draw:fill="bitmap" draw:fill-image-name="tg-picture" style:repeat="stretch"${shadow('0.203cm', '0.203cm', '35%')}`,
+      ),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 1.2 + (i % 4) * 8.2, y: 1.5 + Math.floor(i / 4) * 6 });
+  const custom = (
+    i: number,
+    styleName: string,
+    type: string,
+    deg: number,
+    w = 6,
+    h = 3.6,
+    extra = '',
+  ) => {
+    const { x, y } = cell(i);
+    return `<draw:custom-shape draw:style-name="${styleName}" ${turnedBox(x, y, w, h, deg)}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="${type}"${extra}/></draw:custom-shape>`;
+  };
+  const shapes = [
+    (() => {
+      const { x, y } = cell(0);
+      return `<draw:ellipse draw:style-name="tg-ellipse" ${turnedBox(x, y, 6, 3.4, 346)}/>`;
+    })(),
+    (() => {
+      const { x, y } = cell(1);
+      return `<draw:ellipse draw:style-name="tg-ellipse-radial" ${turnedBox(x, y, 6, 3.4, 30)}/>`;
+    })(),
+    (() => {
+      const { x, y } = cell(2);
+      return `<draw:rect draw:style-name="tg-round" draw:corner-radius="0.6cm" ${turnedBox(x, y, 6, 3.6, 332)}/>`;
+    })(),
+    (() => {
+      const { x, y } = cell(3);
+      return `<draw:rect draw:style-name="tg-box-shadow" ${turnedBox(x, y, 6, 3.6, 357)}/>`;
+    })(),
+    custom(4, 'tg-path', 'right-arrow', 40),
+    custom(5, 'tg-ellipse-shadow', 'ellipse', 20),
+    custom(6, 'tg-picture', 'ellipse', 270.07, 4, 2.4, ' draw:mirror-vertical="true"'),
+    custom(7, 'tg-picture', 'puzzle', 90, 4, 3),
+    custom(8, 'tg-picture-stretch', 'ellipse', 25, 5, 3),
+    custom(9, 'tg-path', 'round-rectangle', 15, 6, 3.4),
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="turned fills" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * Hatches (`draw:hatch`): single, double, triple, fine, over the fill colour, on a turned shape,
+ * moved by parts of a millimetre – drawn by the browser as LibreOffice's PDF export lays them
+ * (`hatchPath`); one casting a shadow stays LibreOffice's.
+ */
+function hatchSlide(document: OdpDocument) {
+  const hatches: [string, string, string, number, number][] = [
+    ['hz-0', 'single', '#111111', 0.2, 0],
+    ['hz-45', 'single', '#1e3a8a', 0.15, 450],
+    ['hz-60', 'single', '#5e5e5e', 0.09, 600],
+    ['hz-double', 'double', '#6e6e6e', 0.15, 450],
+    ['hz-triple', 'triple', '#b91c1c', 0.25, 300],
+    ['hz-fine', 'single', '#3465a4', 0.02, 0],
+    ['hz-solid', 'single', '#5f564b', 0.053, 0],
+    ['hz-370', 'single', '#000000', 0.102, 370],
+  ];
+  const style = (name: string, hatch: string, attrs: Record<string, string> = {}) => {
+    const all: Record<string, string> = {
+      'draw:stroke': 'none',
+      'draw:fill': 'hatch',
+      'draw:fill-hatch-name': hatch,
+      'draw:fill-color': '#f6d365',
+      'draw:fill-hatch-solid': 'false',
+      'draw:shadow': 'hidden',
+      ...attrs,
+    };
+    const list = Object.entries(all)
+      .map(([k, v]) => `${k}="${v}"`)
+      .join(' ');
+    return `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties ${list}/></style:style>`;
+  };
+  document.addStyles(
+    [
+      ...hatches.map(
+        ([n, s, c, d, r]) =>
+          `<draw:hatch draw:name="${n}" draw:style="${s}" draw:color="${c}" draw:distance="${d}cm" draw:rotation="${r}"/>`,
+      ),
+      style('hs-0', 'hz-0'),
+      style('hs-45', 'hz-45'),
+      style('hs-60', 'hz-60'),
+      style('hs-double', 'hz-double'),
+      style('hs-triple', 'hz-triple'),
+      style('hs-fine', 'hz-fine'),
+      style('hs-solid', 'hz-solid', { 'draw:fill-hatch-solid': 'true' }),
+      style('hs-370', 'hz-370', {
+        'draw:stroke': 'solid',
+        'svg:stroke-width': '0.03cm',
+        'svg:stroke-color': '#1b1a18',
+      }),
+      style('hs-shadow', 'hz-45', {
+        'draw:fill-hatch-solid': 'true',
+        'draw:shadow': 'visible',
+        'draw:shadow-offset-x': '0.1cm',
+        'draw:shadow-offset-y': '0.1cm',
+        'draw:shadow-color': '#000000',
+        'draw:shadow-opacity': '50%',
+      }),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 1.1 + (i % 4) * 8.2, y: 1.3 + Math.floor(i / 4) * 5.9 });
+  const at = (i: number, dx = 0, dy = 0, w = 6.3, h = 4.1) =>
+    `svg:x="${(cell(i).x + dx).toFixed(3)}cm" svg:y="${(cell(i).y + dy).toFixed(3)}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+  const shapes = [
+    `<draw:rect draw:style-name="hs-0" ${at(0)}/>`,
+    `<draw:rect draw:style-name="hs-0" ${at(1, 0.037, 0.071)}/>`,
+    `<draw:rect draw:style-name="hs-45" ${at(2)}/>`,
+    `<draw:ellipse draw:style-name="hs-60" ${at(3)}/>`,
+    `<draw:rect draw:style-name="hs-double" ${at(4, 0.013, 0.029)}/>`,
+    `<draw:rect draw:style-name="hs-triple" ${at(5)}/>`,
+    `<draw:rect draw:style-name="hs-fine" ${at(6, 0, 0, 6.3, 2)}/>`,
+    `<draw:polygon draw:style-name="hs-solid" ${at(7)} svg:viewBox="0 0 1000 1000" draw:points="0,1000 400,0 1000,300 800,1000"/>`,
+    `<draw:custom-shape draw:style-name="hs-shadow" ${at(8)}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:mirror-vertical="true" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>`,
+    `<draw:rect draw:style-name="hs-370" ${at(9)}/>`,
+    `<draw:rect draw:style-name="hs-45" ${turnedBox(cell(10).x, cell(10).y, 6, 3.6, 30)}/>`,
+    `<draw:rect draw:style-name="hs-double" ${at(11, 0.5, -0.4, 7, 5)}/>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="hatches" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * Colours see-through along a transparency gradient (`draw:opacity-name`): linear, radial,
+ * ellipsoid, turned, mirrored – drawn by the browser as a gradient of the colour (`fadeLayer`);
+ * beside `draw:opacity` below 100 % LibreOffice draws that alone, flat; an axial one stays
+ * LibreOffice's.
+ */
+function fadeSlide(document: OdpDocument) {
+  const op = (name: string, attrs: string, stops = '') =>
+    `<draw:opacity draw:name="${name}" ${attrs}>${stops}</draw:opacity>`;
+  const st = (name: string, attrs: string) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:shadow="hidden" draw:fill="solid" ${attrs}/></style:style>`;
+  document.addStyles(
+    [
+      op(
+        'f-lin',
+        'draw:style="linear" draw:angle="0deg" draw:start="0%" draw:end="100%" draw:border="0%"',
+      ),
+      op(
+        'f-lin2',
+        'draw:style="linear" draw:angle="0deg" draw:start="80%" draw:end="5%" draw:border="0%"',
+      ),
+      op(
+        'f-45',
+        'draw:style="linear" draw:angle="45deg" draw:start="100%" draw:end="0%" draw:border="20%"',
+      ),
+      op(
+        'f-ax',
+        'draw:style="axial" draw:angle="900" draw:start="0%" draw:end="100%" draw:border="0%"',
+      ),
+      op(
+        'f-rad',
+        'draw:style="radial" draw:cx="50%" draw:cy="90%" draw:start="0%" draw:end="60%" draw:border="30%"',
+        '<loext:opacity-stop svg:offset="0" svg:stop-opacity="0"/><loext:opacity-stop svg:offset="1" svg:stop-opacity="0.6"/>',
+      ),
+      op(
+        'f-ell',
+        'draw:style="ellipsoid" draw:cx="50%" draw:cy="85%" draw:start="20%" draw:end="90%" draw:angle="0" draw:border="25%"',
+      ),
+      st('fd-a', 'draw:fill-color="#000000" draw:opacity="22%" draw:opacity-name="f-lin"'),
+      st('fd-b', 'draw:fill-color="#c9211e" draw:opacity-name="f-lin2"'),
+      st('fd-c', 'draw:fill-color="#2a6099" draw:opacity-name="f-45"'),
+      st('fd-d', 'draw:fill-color="#000000" draw:opacity-name="f-ax"'),
+      st('fd-e', 'draw:fill-color="#ffbf00" draw:opacity-name="f-rad"'),
+      st('fd-f', 'draw:fill-color="#2a6099" draw:opacity-name="f-ell"'),
+      '<draw:gradient draw:name="g-45" draw:style="linear" draw:angle="45deg" draw:start-color="#c9211e" draw:end-color="#2a6099" draw:start-intensity="100%" draw:end-intensity="100%" draw:border="0%"/>',
+      '<draw:gradient draw:name="g-el" draw:style="ellipsoid" draw:cx="30%" draw:cy="20%" draw:angle="0" draw:start-color="#c9211e" draw:end-color="#ffffff" draw:start-intensity="100%" draw:end-intensity="100%" draw:border="0%"/>',
+      `<style:style style:name="fd-g" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:shadow="hidden" draw:fill="gradient" draw:fill-gradient-name="g-45"/></style:style>`,
+      `<style:style style:name="fd-h" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:shadow="hidden" draw:fill="gradient" draw:fill-gradient-name="g-el"/></style:style>`,
+    ].join(''),
+  );
+  const cs = (
+    style: string,
+    type: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    extra = '',
+  ) =>
+    `<draw:custom-shape draw:style-name="${style}" svg:x="${x}cm" svg:y="${y}cm" svg:width="${w}cm" svg:height="${h}cm" ${extra}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="${type}"/></draw:custom-shape>`;
+  const shapes = [
+    `<draw:rect draw:style-name="fd-a" svg:x="1cm" svg:y="1cm" svg:width="14cm" svg:height="1.5cm"/>`,
+    `<draw:ellipse draw:style-name="fd-b" svg:x="17cm" svg:y="1cm" svg:width="8cm" svg:height="4cm"/>`,
+    cs('fd-c', 'rectangle', 1, 4, 7, 5),
+    cs('fd-d', 'round-rectangle', 9.5, 4, 6, 4),
+    cs('fd-e', 'ellipse', 17, 6, 8, 5),
+    cs('fd-f', 'rectangle', 1, 10.5, 9, 4),
+    `<draw:rect draw:style-name="fd-c" svg:width="6cm" svg:height="3cm" draw:transform="rotate (0.5236) translate (11cm 12cm)"/>`,
+    // Mirrored: LibreOffice lays a gradient or a transparency gradient as on the shape not
+    // mirrored – each beside its copy not mirrored.
+    ...['fd-c', 'fd-f', 'fd-g', 'fd-h'].flatMap((style, i) => {
+      const mirror = i % 2 ? 'draw:mirror-vertical="true"' : 'draw:mirror-horizontal="true"';
+      return [
+        cs(style, 'rectangle', 27, 1 + i * 2.6, 2.8, 2.1).replace(
+          'draw:type',
+          `${mirror} draw:type`,
+        ),
+        cs(style, 'rectangle', 30.5, 1 + i * 2.6, 2.8, 2.1),
+      ];
+    }),
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="fades" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
   );
 }
