@@ -2093,15 +2093,17 @@ describe('slides moving', () => {
       expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(false);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
       // Slanted and turned (`drawnFrameOf`, Impress's mirrored angles): drawn where it lies,
-      // never moved; dashed it gets a stand-in.
+      // never moved; dashed it gets a stand-in. A line so transformed: its ends moved through it
+      // (`drawnLineOf`), the turn mirrored – (2, 0) turned up.
       const slanted = document.insertSlide(
         document.slides().length,
         `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
           `<draw:polygon draw:style-name="own-shape" svg:width="4cm" svg:height="2cm" draw:transform="skewX (-0.2) rotate (0.1) translate (3cm 4cm)" svg:viewBox="0 0 100 100" draw:points="0,0 100,0 50,100"/>` +
           `<draw:path draw:style-name="own-dashed" svg:width="4cm" svg:height="2cm" draw:transform="skewX (-0.2) translate (3cm 4cm)" svg:viewBox="0 0 100 100" svg:d="M0 0L100 100"/>` +
+          `<draw:line draw:style-name="own-shape" svg:x1="0cm" svg:y1="0cm" svg:x2="2cm" svg:y2="0cm" draw:transform="rotate (${Math.PI / 2}) translate (3cm 4cm)"/>` +
           '</draw:page>',
       );
-      const [leaning, leaningDashed] = document
+      const [leaning, leaningDashed, laidLine] = document
         .slides()
         .find((item) => item.pageId === slanted)!.elements;
       expect(leaning).toMatchObject({ movable: false, paint: { outline: 'path' } });
@@ -2109,6 +2111,18 @@ describe('slides moving', () => {
       expect(leaning?.rotation).toBeCloseTo(360 - (0.1 * 180) / Math.PI, 3);
       expect(elementPaintSchema.safeParse(leaning?.paint).success).toBe(true);
       expect(leaningDashed?.paint).toBeUndefined();
+      const pageSize = document.pageSize();
+      const { x, y, w, h } = laidLine!.bbox;
+      expect(
+        [x * pageSize.width, y * pageSize.height, w * pageSize.width, h * pageSize.height].map(
+          (n) => Math.round(n * 1000) / 1000,
+        ),
+      ).toEqual([3, 2, 0, 2]);
+      expect(laidLine).toMatchObject({
+        movable: false,
+        flip: { x: false, y: true },
+        paint: { outline: 'line' },
+      });
       document.removeSlide(document.slides().findIndex((item) => item.pageId === slanted));
       // A picture fill of the file's: tiled at its size from its reference point (the middle when
       // not said), moved by a share of a tile, or stretched; laid once there; without a size at the

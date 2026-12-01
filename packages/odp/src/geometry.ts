@@ -247,26 +247,17 @@ export function frameOf(node: XmlNode): Frame | null {
   };
 }
 
+/** An affine matrix `[a b c d e f]`: x' = a·x + c·y + e, y' = b·x + d·y + f. */
+type Matrix = [number, number, number, number, number, number];
+
 /**
- * Where a shape `frameOf` cannot place is drawn: its box before the turn, the turn, and a slant
- * (`skew`, degrees, CSS's `skewX` inside the turned box) – for any `draw:transform` of turns,
- * slants, stretches and moves (Impress reads it left to right, its turn and slant mirrored:
- * `rotate(r)` turns by −r, `skewX(s)` slants by −tan s, `skewY` alike), a stretch taken into the
- * box. `null` when it mirrors or is none of these. Only to
- * draw it: `setFrame` would drop the slant, so such a shape stays where it is.
+ * A `draw:transform` as one matrix – Impress reads it left to right, its turn and slant mirrored:
+ * `rotate(r)` turns by −r, `skewX(s)` slants by −tan s, `skewY` alike; stretches and moves.
+ * `null` when it holds anything else or a value it cannot read.
  */
-export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
-  const frame = frameOf(node);
-  if (frame) return { ...frame, skew: 0 };
-  const tag = tagOf(node);
-  const transform = attr(node, 'draw:transform');
-  const w = lengthToCm(attr(node, 'svg:width'));
-  const h = lengthToCm(attr(node, 'svg:height'));
-  if (!transform || tag === 'draw:g' || (tag && LINE_TAGS.has(tag)) || w == null || h == null)
-    return null;
-  // The matrix [a c e; b d f] applied to the shape's box at the origin.
-  let [a, b, c, d, e, f] = [1, 0, 0, 1, 0, 0];
-  const then = (m: [number, number, number, number, number, number]) => {
+function transformMatrix(transform: string): Matrix | null {
+  let [a, b, c, d, e, f]: Matrix = [1, 0, 0, 1, 0, 0];
+  const then = (m: Matrix) => {
     [a, b, c, d, e, f] = [
       m[0] * a + m[2] * b,
       m[1] * a + m[3] * b,
@@ -299,6 +290,50 @@ export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
       then([1, 0, 0, 1, x, y]);
     } else return null;
   }
+  return [a, b, c, d, e, f];
+}
+
+/**
+ * Where a line with a `draw:transform` (`frameOf` reads none) has its ends, in cm: the file's
+ * moved through the transform, as Impress puts them (probed R10: turned, stretched, slanted,
+ * moved – any affine map of a line is a line). `null` without a transform or one it cannot read.
+ */
+export function transformedEnds(
+  node: XmlNode,
+): { from: { x: number; y: number }; to: { x: number; y: number } } | null {
+  const transform = attr(node, 'draw:transform');
+  const [x1, y1, x2, y2] = ['svg:x1', 'svg:y1', 'svg:x2', 'svg:y2'].map((name) =>
+    lengthToCm(attr(node, name)),
+  );
+  const m = transform ? transformMatrix(transform) : null;
+  if (!m || x1 == null || y1 == null || x2 == null || y2 == null) return null;
+  const at = (x: number, y: number) => ({
+    x: m[0] * x + m[2] * y + m[4],
+    y: m[1] * x + m[3] * y + m[5],
+  });
+  return { from: at(x1, y1), to: at(x2, y2) };
+}
+
+/**
+ * Where a shape `frameOf` cannot place is drawn: its box before the turn, the turn, and a slant
+ * (`skew`, degrees, CSS's `skewX` inside the turned box) – for any `draw:transform` of turns,
+ * slants, stretches and moves (`transformMatrix`), a stretch taken into the box. `null` when it
+ * mirrors or is none of these. Only to draw it: `setFrame` would drop the slant, so such a shape
+ * stays where it is.
+ */
+export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
+  const frame = frameOf(node);
+  if (frame) return { ...frame, skew: 0 };
+  const tag = tagOf(node);
+  const transform = attr(node, 'draw:transform');
+  const w = lengthToCm(attr(node, 'svg:width'));
+  const h = lengthToCm(attr(node, 'svg:height'));
+  if (!transform || tag === 'draw:g' || (tag && LINE_TAGS.has(tag)) || w == null || h == null)
+    return null;
+  // The transform applied to the shape's box at the origin.
+  const matrix = transformMatrix(transform);
+  if (!matrix) return null;
+  const [a, b, c, d, e, f] = matrix;
   // As a turn after a slant along x after a stretch: [a c; b d] = R(θ)·[1 k; 0 1]·[sx 0; 0 sy]
   // – a slant along y too (`skewY`), its stretch taken into the box. Not mirrored.
   const sx = Math.hypot(a, b);

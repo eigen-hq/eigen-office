@@ -321,8 +321,9 @@ export function layConnectorNode(
 
 /**
  * How the browser draws a connector (`EditableElement.paint`), else `undefined`: its way as an
- * open path, solid or dashed, its ends' shapes the file's (`markers`), without shadow, glow, soft
- * edge – never an area; its text in its box (`lineTextOf`).
+ * open path, solid or dashed, its ends' shapes the file's (`markers`) – never an area; its text in
+ * its box (`lineTextOf`). Its shadow as Impress casts it; glow and soft edge Impress draws on no
+ * connector (probed R10), nor does the browser (`ElementView`).
  */
 export function connectorPaintOf(
   styles: StyleIndex,
@@ -344,15 +345,6 @@ export function connectorPaintOf(
     line === 'dash' && stroke
       ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
       : undefined;
-  const extra =
-    (p['draw:shadow'] ?? 'hidden') !== 'hidden'
-      ? 'Schatten'
-      : (lengthToCm(p['loext:softedge-radius']) ?? 0) > 0
-        ? 'weiche Kante'
-        : (lengthToCm(p['loext:glow-radius']) ?? 0) > 0
-          ? 'Glühen'
-          : null;
-  if (extra) return refuse(why, extra);
   const ends = lineEndsOf(p);
   const opacity = p['svg:stroke-opacity'];
   // See-through it cannot read: opaque.

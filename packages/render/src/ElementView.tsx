@@ -13,7 +13,7 @@ import {
 } from '@slider/shared';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { flattenPath, piecesOf, pointsPath, withMarkers, type FlatPart } from './markers';
-import { elementTransform } from './tilt-math';
+import { elementTransform, isTilted, tiltCss } from './tilt-math';
 import { unslanted } from './slant';
 import { u } from './css';
 import { glowLayers, outsideMask, softEdgeMask } from './effects';
@@ -1237,7 +1237,6 @@ function LineView({
   const cut = (atStart ? reach : 0) + (atEnd ? reach : 0);
   const start = atStart ? { x: from.x + dx * reach, y: from.y + dy * reach } : from;
   const end = atEnd ? { x: to.x - dx * reach, y: to.y - dy * reach } : to;
-  const color = stroke.color;
   // The file's own ends instead (`markers`): the line cut back as Impress cuts it.
   const marked = paint.markers ? withMarkers([from, to], paint.markers) : null;
   const [part, gap] = stroke.dash === 'dash' ? [4, 2] : stroke.dash === 'dot' ? [1, 1] : [0, 0];
@@ -1252,6 +1251,14 @@ function LineView({
     : part && !hair
       ? `${part * stroke.width} ${gap * stroke.width}`
       : undefined;
+  // Its shadow along the slide's axes, turned back into the text's turned box (`letterShadow`).
+  const angle = Math.atan2(dy, dx);
+  const shadow = element.look?.effects.shadow ?? null;
+  const textShadow = shadow && {
+    ...shadow,
+    x: shadow.x * Math.cos(angle) + shadow.y * Math.sin(angle),
+    y: -shadow.x * Math.sin(angle) + shadow.y * Math.cos(angle),
+  };
   // Its text in a box as long as it, turned with it round the middle of the box's top edge –
   // on the line's middle, lifted off it by its paddings across (`lineText`; Impress's letters
   // within 2 pt of these, measured on a 14 pt text across and upright).
@@ -1268,77 +1275,102 @@ function LineView({
           w: length / pageWidthPt,
           h: 0,
         },
-        rotation: (Math.atan2(dy, dx) * 180) / Math.PI,
+        rotation: (angle * 180) / Math.PI,
         flip: null,
         tilt: null,
+        look: element.look && {
+          ...element.look,
+          effects: { ...element.look.effects, shadow: textShadow },
+        },
       }}
       live={text}
       textOnly
       style={{ transformOrigin: '50% 0' }}
     />
   );
-  const drawn = (
+  // The line and its ends in one colour: drawn, and its shadow's silhouette.
+  const figure = (color: string) =>
+    marked ? (
+      <>
+        {marked.line && (
+          <path
+            d={pointsPath(marked.line)}
+            fill="none"
+            stroke={color}
+            strokeWidth={hair ? 1 : stroke.width}
+            vectorEffect={hair ? 'non-scaling-stroke' : undefined}
+            style={{ strokeDasharray: dashArray }}
+            strokeLinecap={paint.cap}
+          />
+        )}
+        {marked.heads.map((head, i) => (
+          <path
+            key={i}
+            d={head.marker.d}
+            transform={head.transform}
+            fill={color}
+            fillRule="evenodd"
+          />
+        ))}
+      </>
+    ) : (
+      <>
+        {length > cut && (
+          <line
+            x1={start.x}
+            y1={start.y}
+            x2={end.x}
+            y2={end.y}
+            stroke={color}
+            strokeWidth={hair ? 1 : stroke.width}
+            vectorEffect={hair ? 'non-scaling-stroke' : undefined}
+            style={{ strokeDasharray: dashArray }}
+            // Under a head at its start Impress's dashes begin a little earlier (about a
+            // fifth of the line's width, measured by `live-parity --compose`).
+            strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
+            strokeLinecap={paint.cap}
+          />
+        )}
+        {atStart && <polygon points={triangle(from, -dx, -dy)} fill={color} />}
+        {atEnd && <polygon points={triangle(to, dx, dy)} fill={color} />}
+      </>
+    );
+  const svg = (shown: ReactNode, compose?: string) => (
     <svg
       aria-hidden
-      data-compose-outline="line"
+      data-compose-outline={compose}
       viewBox={`0 0 ${pageWidthPt} ${height}`}
       preserveAspectRatio="none"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}
     >
-      <g opacity={paint.strokeOpacity}>
-        {marked ? (
-          <>
-            {marked.line && (
-              <path
-                d={pointsPath(marked.line)}
-                fill="none"
-                stroke={color}
-                strokeWidth={hair ? 1 : stroke.width}
-                vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-                style={{ strokeDasharray: dashArray }}
-                strokeLinecap={paint.cap}
-              />
-            )}
-            {marked.heads.map((head, i) => (
-              <path
-                key={i}
-                d={head.marker.d}
-                transform={head.transform}
-                fill={color}
-                fillRule="evenodd"
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            {length > cut && (
-              <line
-                x1={start.x}
-                y1={start.y}
-                x2={end.x}
-                y2={end.y}
-                stroke={color}
-                strokeWidth={hair ? 1 : stroke.width}
-                vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-                style={{ strokeDasharray: dashArray }}
-                // Under a head at its start Impress's dashes begin a little earlier (about a
-                // fifth of the line's width, measured by `live-parity --compose`).
-                strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
-                strokeLinecap={paint.cap}
-              />
-            )}
-            {atStart && <polygon points={triangle(from, -dx, -dy)} fill={color} />}
-            {atEnd && <polygon points={triangle(to, dx, dy)} fill={color} />}
-          </>
-        )}
-      </g>
+      {shown}
     </svg>
   );
-  return textBox ? (
+  // Impress casts a line's shadow as a shape's (`shadowPlace`): line and ends, opaque however
+  // see-through the line is, moved along the slide and blurred.
+  const drawn = (
     <>
-      {drawn}
+      {shadow && (
+        <div aria-hidden data-compose-shadow style={{ ...INSIDE, ...shadowPlace(shadow) }}>
+          {svg(figure(shadow.color))}
+        </div>
+      )}
+      {svg(<g opacity={paint.strokeOpacity}>{figure(stroke.color)}</g>, 'line')}
       {textBox}
     </>
+  );
+  // Tilted in depth: the line and its text tilted about its box's centre, as its picture is
+  // (`bakeTilt`) – drawn across the slide, so tilted as a box over it (`tiltCss`).
+  const { x, y, w, h } = element.bbox;
+  return isTilted(element.tilt) ? (
+    <div
+      style={{
+        ...INSIDE,
+        ...tiltCss({ x: 0, y: 0, w: 1, h: 1 }, { x: x + w / 2, y: y + h / 2 }, element.tilt),
+      }}
+    >
+      {drawn}
+    </div>
   ) : (
     drawn
   );
@@ -1706,7 +1738,13 @@ function ElementDrawn({
       />
     ) : null;
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's
-  // area and line alone – a connector's text over it in its box (`lineText`).
+  // area and line alone – a connector's text over it in its box (`lineText`). A connector as
+  // Impress draws it: with its shadow, no glow nor soft edge (probed R10, as on a line).
+  if (element.connector && element.look)
+    element = {
+      ...element,
+      look: { ...element.look, effects: { ...element.look.effects, glow: null, blur: null } },
+    };
   if (!live)
     return element.look ? (
       <>

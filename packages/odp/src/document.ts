@@ -84,6 +84,7 @@ import {
 import {
   ARROW_MARKER,
   arrowMarker,
+  drawnLineOf,
   linePaintOf,
   placeLine,
   readHeads,
@@ -1502,6 +1503,8 @@ export class OdpDocument {
     const movable = frame !== null;
     const container = this.textContainer(node);
     const line = kind === 'line';
+    // A line with a `draw:transform`: drawn where Impress puts its ends, never moved.
+    const laidLine = line && !frame ? drawnLineOf(node) : null;
     // Its text of automatic colour over no fill of its own against `ground` (`textGround`).
     const live = movable && !line ? explainLive(styles, node, ground, this.fieldPage).live : null;
     const look = lookOf(kind, styles, node);
@@ -1511,7 +1514,7 @@ export class OdpDocument {
         : kind === 'table'
           ? tablePaintOf(styles, node, drawn)
           : line
-            ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
+            ? linePaintOf(styles, node, look, frame ?? laidLine, (name) => sliderDash(styles, name))
             : isEmbeddedObject(node)
               ? embeddedObjectPaint(node, this.embeddedParts())
               : tagOf(node) === 'draw:measure'
@@ -1521,7 +1524,7 @@ export class OdpDocument {
                   : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame – turned as Impress shows it (`mirrorTurned`).
     const placed = drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
-    const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
+    const box = placed?.box ?? laidLine?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
     const link = this.linkOf(node);
     const alt = elementAltOf(node);
@@ -1548,7 +1551,11 @@ export class OdpDocument {
       look,
       tilt,
       // A line's way across its box.
-      flip: line ? readLineFlip(node) : movable ? readFlip(styles, node, kind) : null,
+      flip: line
+        ? (laidLine?.flip ?? readLineFlip(node))
+        : movable
+          ? readFlip(styles, node, kind)
+          : null,
       ...(readLocked(styles, node) && { locked: true }),
       ...(attr(node, MORPH_KEY) && { morphKey: attr(node, MORPH_KEY) }),
       ...(kind === 'group' && groupMembers(node)),
@@ -1689,7 +1696,14 @@ export class OdpDocument {
         : kind === 'table'
           ? tablePaintOf(styles, node, drawn, why)
           : line
-            ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
+            ? linePaintOf(
+                styles,
+                node,
+                look,
+                frame ?? (line ? drawnLineOf(node) : null),
+                (name) => sliderDash(styles, name),
+                why,
+              )
             : tagOf(node) === 'draw:connector'
               ? this.drawnConnector(node, this.pageSize(), styles, why).paint
               : isEmbeddedObject(node)

@@ -7,11 +7,10 @@ import {
   type ElementFlip,
   type ElementLook,
   type ElementPaint,
-  type ElementTilt,
   type LineHeads,
   type LiveElement,
 } from '@slider/shared';
-import type { CmBox } from './geometry';
+import { transformedEnds, type CmBox } from './geometry';
 import { graphicPropsOf, shapeParagraphs } from './live';
 import { lineEndsOf, paintMarkersOf, refuse, strokeDashes, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
@@ -60,6 +59,26 @@ export function readLineFlip(node: XmlNode): ElementFlip {
 }
 
 /**
+ * Where a line with a `draw:transform` is drawn (`frameOf` places none): its box and way from its
+ * ends as Impress moves them (`transformedEnds`) – never moved itself, as a slanted shape.
+ */
+export function drawnLineOf(node: XmlNode): { box: CmBox; rotation: 0; flip: ElementFlip } | null {
+  const ends = transformedEnds(node);
+  if (!ends) return null;
+  const { from, to } = ends;
+  return {
+    box: {
+      x: Math.min(from.x, to.x),
+      y: Math.min(from.y, to.y),
+      w: Math.abs(to.x - from.x),
+      h: Math.abs(to.y - from.y),
+    },
+    rotation: 0,
+    flip: { x: from.x > to.x, y: from.y > to.y },
+  };
+}
+
+/**
  * Lays a line into `box` (cm) running as `flip` says (as it ran when left out), turned by
  * `rotation` degrees round the box's centre.
  */
@@ -105,22 +124,24 @@ export const HEAD_PROPERTIES = ['start', 'end'].flatMap((side) => [
 
 /**
  * How the browser draws a line whole (`EditableElement.paint`), else `undefined`: a plain line,
- * solid or dashed (the editor's dashes or the file's own), its ends butt, round or square,
- * without shadow, glow or soft edge, no text on it – its heads none, Slider's (Impress's „Arrow“
- * as wide as `arrowHeadWidth`, its tip at the end) or the file's own (`markers`).
+ * solid or dashed (the editor's dashes or the file's own), its ends butt, round or square, its
+ * heads none, Slider's (Impress's „Arrow“ as wide as `arrowHeadWidth`, its tip at the end) or the
+ * file's own (`markers`), its text along it. Its shadow (`look.effects`) as Impress casts it;
+ * glow and soft edge Impress draws on no line (probed R10), nor does the browser. Tilted in depth
+ * (`tilt`) the browser tilts it as its picture is (`LineView`). `frame`: where it lies –
+ * `drawnLineOf`'s for one with a `draw:transform`.
  */
 export function linePaintOf(
   styles: StyleIndex,
   node: XmlNode,
   look: ElementLook | null,
   frame: { rotation: number } | null,
-  tilt: ElementTilt | null,
   sliderDash: (name: string | undefined) => boolean,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
   const stroke = look?.stroke;
-  if (!frame || tilt || !stroke || tagOf(node) !== 'draw:line')
-    return refuse(why, tilt ? 'gekippt (3D)' : !stroke ? 'Linie ohne Strich' : 'Linie ohne Rahmen');
+  if (!frame || !stroke || tagOf(node) !== 'draw:line')
+    return refuse(why, !stroke ? 'Linie ohne Strich' : 'Linie ohne Rahmen');
   const p = props(styles, node);
   const text = readParagraphs(node).some((paragraph) => paragraph.trim())
     ? lineTextOf(styles, node, p)
@@ -133,16 +154,6 @@ export function linePaintOf(
     line === 'dash' && !(stroke.dash && sliderDash(p['draw:stroke-dash']))
       ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
       : undefined;
-  // On a hairline (one pixel however the slide is scaled) by Impress's 0.2695 mm (`LineView`).
-  const extra =
-    (p['draw:shadow'] ?? 'hidden') !== 'hidden'
-      ? 'Schatten'
-      : (lengthToCm(p['loext:softedge-radius']) ?? 0) > 0
-        ? 'weiche Kante'
-        : (lengthToCm(p['loext:glow-radius']) ?? 0) > 0
-          ? 'Glühen'
-          : null;
-  if (extra) return refuse(why, extra);
   const cap = lineEndsOf(p).cap;
   const opacity = p['svg:stroke-opacity'];
   // See-through it cannot read: opaque.
