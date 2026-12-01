@@ -236,7 +236,12 @@ describe('fill layers', () => {
           background: '#123456',
         },
       ],
-      ['draw:fill-hatch-name="lines"', 'visible', undefined],
+      // Over nothing, casting a shadow: its lines' shadow alone (`ElementView`).
+      [
+        'draw:fill-hatch-name="lines"',
+        'visible',
+        { color: '#3465a4', distance: 4.252, angle: 45, style: 'double' },
+      ],
       ['draw:fill-hatch-name="none"', 'hidden', undefined],
     ] as const) {
       const box = await boxFilled(lines, `draw:fill="hatch" ${extra}`, shadow);

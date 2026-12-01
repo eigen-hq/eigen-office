@@ -322,9 +322,8 @@ export function paintOf(
     !hatch
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
-  // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); of its lines
-  // alone Impress's.
-  if (hatch && effects.shadow && !hatch.background) return refuse(why, 'Schraffur mit Schatten');
+  // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); over nothing
+  // its lines' alone (`ElementView`).
   // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
   const shadowTwice =
     !!effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node);

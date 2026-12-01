@@ -241,11 +241,19 @@ function OutlineView({
   // (Impress lays a gradient, a picture, a hatch and a transparency gradient so, not turned with
   // it), cut to the outline – the fill's, or (`fill` a colour) its shadow's.
   const fadeImage = fade && ((box: number) => fadeMaskImage(fade, box));
-  const areaOf = (place: CSSProperties, fill: string, kind = 'colour', lines = true) =>
-    (gradient || hatch || fade ? element.rotation : turned(element.rotation)) ? (
+  // `hatchIn`: its hatch's lines alone in that colour (a shadow's), over nothing.
+  const areaOf = (
+    place: CSSProperties,
+    fill: string,
+    kind = 'colour',
+    lines = true,
+    hatchIn?: string,
+  ) => {
+    const lined = lines ? hatch : hatch && hatchIn ? { ...hatch, color: hatchIn } : undefined;
+    return (gradient || hatch || fade ? element.rotation : turned(element.rotation)) ? (
       <TurnedGradient
         element={element}
-        paint={lines ? paint : { ...paint, hatch: undefined }}
+        paint={lines ? paint : { ...paint, hatch: lined }}
         corners={corners ?? null}
         box={place}
         cut={cut}
@@ -276,9 +284,9 @@ function OutlineView({
             clipPath: paint.path ? undefined : cut,
           }}
         >
-          {lines && hatch && pageWidthPt && (
+          {lined && pageWidthPt && (
             <HatchLines
-              hatch={hatch}
+              hatch={lined}
               w={w * pageWidthPt}
               h={(h * pageWidthPt) / pageAspect}
               pageWidthPt={pageWidthPt}
@@ -287,6 +295,7 @@ function OutlineView({
         </div>
       </PathCut>
     );
+  };
   const drawn = (
     <>
       {paint.backdrop !== undefined && (
@@ -387,10 +396,16 @@ function OutlineView({
       content
     );
   // Of an area fading out (`paint.fade`) the shadow fades alike, its line's not (probed).
-  const fadedArea = fade && filled ? areaOf(INSIDE, shadow.color, 'shadow', false) : null;
+  // Of a hatch over nothing its lines' shadow alone (probed).
+  const shadowArea =
+    fade && filled
+      ? areaOf(INSIDE, shadow.color, 'shadow', false)
+      : hatch && !hatch.background
+        ? areaOf(INSIDE, 'transparent', 'shadow', false, shadow.color)
+        : null;
   const silhouette: CSSProperties = {
     ...shape,
-    fill: filled && !fadedArea ? shadow.color : 'none',
+    fill: filled && !shadowArea ? shadow.color : 'none',
     fillOpacity: undefined,
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
@@ -410,7 +425,7 @@ function OutlineView({
   // The silhouette, cut by what the soft edge leaves of it; area and line see-through as one.
   const figure = (
     <div style={{ ...INSIDE, ...soft }}>
-      {fadedArea}
+      {shadowArea}
       <Outline
         paint={paint}
         polygon={corners ?? null}
