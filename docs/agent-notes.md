@@ -536,7 +536,32 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Left with a reason: pictures under `media/` (a converter's package, not `Pictures/` – every
     picture route and `picturesInFile` allow `Pictures/` only), tables, `draw:object` without a
     replacement picture (charts), `text:author-name` (a field would become typable), live
-    backdrop blur.
+    backdrop blur. (`media/` pictures and tables: drawn since P3g.)
+- P3g (`table.ts`, `TableView` in `ElementView.tsx`, `pictureIn` in `document.ts`):
+  - Pictures outside `Pictures/` (a converter's `media/`) are the file's own like any other
+    (`isFilePicture`: a package path, no `..`, no control character or backslash). Of several
+    versions in one frame LibreOffice shows SVG over PNG over JPEG, whatever their order
+    (probed); an embedded one (`office:binary-data`) gives no paint.
+  - Tables (`paint.table`): columns and rows as shares of the frame (`style:column-width`,
+    `style:row-height`), cells by the template's place (first/last row, first/last column,
+    banding – `table:table-template`) under the cell's own style chain, `fo:border`/`fo:padding`
+    expanded per layer. The browser lays them out as a CSS grid: rows `${share·100}fr` in the
+    frame's height (as hundreds – flex factors summing under 1 leave space over), so a row its
+    text makes higher takes from the others by their shares and the frame keeps its height, as
+    LibreOffice does; cell lines are SVG lines centred on the cell edges (CSS borders snap to
+    whole pixels, 3.7 % off).
+  - LibreOffice's table quirks, probed: a cell's line is drawn **2540/1440 times** as wide as the
+    file says (read in 1/100 mm, drawn as twips: 0.48 pt shows 0.85 pt in its PDF); a cell's text
+    lies on the frame's graphic style (else „standard“, else Liberation Sans 18 pt – not the
+    family default) and is kerned in pairs; the **first column below the first row** takes
+    nothing of the cell's own style's text and paragraph properties (black over Freshes' grey,
+    its sizes, fonts and line spacing left out – area, lines, padding and
+    `style:font-independent-line-spacing`, a property of the text area, kept); a list whose
+    style names no levels gets LibreOffice's own bullets (● 45 %, 0.6 cm). A row without a height is
+    refused: LibreOffice spreads those by a rule of its own (probed: the rows above as high as a
+    default, the last taking the rest).
+  - The demo deck is now drawn wholly by the browser – api tests that need a part only
+    LibreOffice draws take `demoWithDrawnPart()` (its table's rows without heights).
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
