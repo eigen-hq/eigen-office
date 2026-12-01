@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  BUSY_TRIES,
   createTabLock,
   OUTBOX_VERSION,
   pickLeftBehind,
@@ -30,8 +31,12 @@ describe('the editor’s outbox', () => {
       expect(sendOutcome({ status }, 100)).toBe('unreachable');
     }
     expect(sendOutcome(new TypeError('Failed to fetch'))).toBe('unreachable');
-    // Too many at once, LibreOffice busy: the server is there – tried again quietly, as often.
-    for (const status of [429, 503]) expect(sendOutcome({ status }, 100)).toBe('retry');
+    // Too many at once: the server is there – tried again quietly, as often.
+    expect(sendOutcome({ status: 429 }, 100)).toBe('retry');
+    // LibreOffice busy, a slide not drawn: tried again quietly – a slide the server keeps failing
+    // on not forever, its answer taken in the end.
+    expect(sendOutcome({ status: 503 }, BUSY_TRIES - 1)).toBe('retry');
+    expect(sendOutcome({ status: 503 }, BUSY_TRIES)).toBe('refused');
     // An internal error may pass: tried a few times, then taken for the answer.
     expect(sendOutcome({ status: 500 }, SERVER_ERROR_TRIES - 1)).toBe('retry');
     expect(sendOutcome({ status: 500 }, SERVER_ERROR_TRIES)).toBe('refused');

@@ -8,6 +8,7 @@ import {
 } from '@/lib/outbox';
 
 export {
+  BUSY_TRIES,
   OUTBOX_TAB,
   retryDelay,
   SERVER_ERROR_TRIES,

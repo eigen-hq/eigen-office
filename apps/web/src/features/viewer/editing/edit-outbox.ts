@@ -83,7 +83,7 @@ interface Item {
   onOwnStep: boolean;
   /** Tries that found the server out of reach, for the wait before the next. */
   attempts: number;
-  /** Tries the server failed with an internal error (500): given up on after a few. */
+  /** Tries the server failed (500) or could not take just now (503): given up on after a few. */
   serverErrors: number;
   /**
    * Sent once already (or left from before): it may have been applied, so it goes again as it
@@ -341,7 +341,7 @@ export function createEditOutbox(store: OutboxStore, transport: OutboxTransport)
         failure = error;
       }
       deck.inFlight = null;
-      if (!answer && statusOf(failure) === 500) item.serverErrors += 1;
+      if (!answer && [500, 503].includes(statusOf(failure))) item.serverErrors += 1;
       const outcome = answer ? 'done' : sendOutcome(failure, item.serverErrors);
       if (outcome !== 'signedOut') {
         // Any answer of the server's, a refusal or a busy one too: it is there again – for the

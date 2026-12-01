@@ -296,7 +296,7 @@ export function createCommentOutbox(
       // An error without an answer's status (a file that cannot be read, a bug) is no lost
       // connection: tried a few times like a server error, then given up on – never a loop.
       const answered = typeof failure === 'object' && failure !== null && 'status' in failure;
-      if (!ok && (!answered || statusOf(failure) === 500)) item.serverErrors += 1;
+      if (!ok && (!answered || [500, 503].includes(statusOf(failure)))) item.serverErrors += 1;
       // Deleted already (by someone else, or a try whose answer was lost): done all the same.
       const gone = !ok && item.entry.action.type === 'delete' && statusOf(failure) === 404;
       const outcome =

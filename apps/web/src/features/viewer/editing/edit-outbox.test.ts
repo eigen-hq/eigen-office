@@ -1,7 +1,13 @@
 import type { ApplyEditInput, ApplyEditResult, SlideOperation } from '@slider/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEditOutbox, type OutboxListener, type OutboxTransport } from './edit-outbox';
-import { OUTBOX_VERSION, type OutboxEntry, type OutboxStore, type TakenOver } from './outbox';
+import {
+  BUSY_TRIES,
+  OUTBOX_VERSION,
+  type OutboxEntry,
+  type OutboxStore,
+  type TakenOver,
+} from './outbox';
 
 /** The browser's outbox, in memory. */
 function memoryStore(leftBehind: OutboxEntry[] = []) {
@@ -274,6 +280,26 @@ describe('the editor’s outbox', () => {
       await settle();
       expect(calls).toHaveLength(5);
       expect(heard.log).toContain(`refused ${edit.id}`);
+      expect(kept.size).toBe(0);
+    }
+    {
+      // a slide the server cannot draw (503 every time): given up on too, said why – not tried on
+      // forever
+      const { store, kept } = memoryStore();
+      const { transport, calls } = fakeTransport();
+      const outbox = createEditOutbox(store, transport);
+      const heard = listener();
+      outbox.attach('deck', heard);
+      const edit = outbox.enqueue('deck', 'ana', [move('a')]);
+      for (let tries = 1; tries <= BUSY_TRIES; tries += 1) {
+        await vi.advanceTimersByTimeAsync(30_000);
+        calls.at(-1)!.reject({ status: 503 });
+      }
+      await settle();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(calls).toHaveLength(BUSY_TRIES);
+      expect(heard.log).toContain(`refused ${edit.id}`);
+      expect(outbox.status('deck')).toMatchObject({ pending: 0, unreachable: false });
       expect(kept.size).toBe(0);
     }
     {
