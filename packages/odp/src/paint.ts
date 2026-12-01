@@ -312,6 +312,8 @@ export function paintOf(
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
   const fade = fadeOf(styles, props, area);
+  // A hatch fading out Impress lays denser, by no rule of its distance (probed 0.1, 0.2, 0.4 cm).
+  if (hatch && fade) return refuse(why, 'Schraffur mit Transparenzverlauf');
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
@@ -390,9 +392,9 @@ export function paintOf(
 
 /**
  * The transparency gradient over an area (`draw:opacity-name`) as its mask (`fadeMask`): whatever
- * fills it – a colour, a gradient, a picture, a hatch – see-through along it, and its shadow with
- * it; never its line nor its glow (probed, `--sample` „fades“). Beside `draw:opacity` below 100 %
- * Impress draws that alone, flat; a name the file does not define, nothing.
+ * fills it – a colour, a gradient, a picture – see-through along it, and its shadow with it; never
+ * its line nor its glow (probed, `--sample` „fades“). Beside `draw:opacity` below 100 % Impress
+ * draws that alone, flat; a name the file does not define, nothing.
  */
 function fadeOf(styles: StyleIndex, props: Properties, area: string) {
   if (area === 'none' || share(props['draw:opacity']) < 1) return null;
@@ -474,7 +476,8 @@ function pictureFillOf(
   if (props['draw:fill'] !== 'bitmap' || look.fills.length !== 1 || layer?.type !== 'image')
     return null;
   const no = (reason: string) => ((why.reason = reason), null);
-  if (!layer.visible || layer.opacity < 1) return no('unsichtbar');
+  // See-through (`draw:opacity`): as the area is (`fillOpacity`).
+  if (!layer.visible) return no('unsichtbar');
   if (!layer.src.startsWith('Pictures/') || /\.svg$/i.test(layer.src))
     return no('kein Bild der Datei');
   // Turned, Impress lays it upright over the turned shape's bounds (`TurnedGradient`).
