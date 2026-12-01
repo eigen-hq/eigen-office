@@ -957,6 +957,27 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   without a size it lies at its pixels at 96 dpi – both stand-ins, as are shifted rows
   (`draw:tile-repeat-offset`, CSS has no row offset). Tilted frosted glass draws the server's
   baked picture.
+- R8 (probed with LibreOffice 26.8, job tmp `r8/probe.ts`; rule E9 – the nearest drawing, its
+  distance said, never a stand-in for want of a rule):
+  - Ellipsoid gradients lie inset in the box as Impress lays them; more than 2 colours and more
+    than 8 stops (up to 64) drawn too. A picture fill's size is a share of the shape when given in
+    %; `once` ignores the reference point's shift; row offsets tiled by a pattern (`PictureTiles`).
+  - `fo:clip` is lengths of the picture's own size (96 dpi, a PNG's `pHYs`; an SVG's CSS px at
+    96 dpi), cut as `paint.crop`; a metafile shows its sibling raster/SVG (`paint.pictureSrc`),
+    else a „Bild“ placeholder.
+  - Slide background as fill: Impress 26.8 reads only `loext:fill-use-slide-background`
+    (`draw:` ignored). The slide's ground lies where the shape is, never turned with it
+    (`GroundCut`, `SlideGroundContext` from `StaticSlide`/compositor/`LayerStage`).
+  - Layers without their baked picture, frosted glass without one: each layer drawn
+    (`paint.layers`, `LayersCut`), the glass blurring live. LibreOffice shows the file's own
+    `draw:fill` there (probe 70 % – the layers are what the bake will show). The import does not
+    bake (`bakeBackdrops` runs on steps only; import deps have no renderer).
+  - Fontwork grows with its text (`draw:auto-grow-height`, absent = true for custom shapes):
+    the box becomes lines × 1.117 × largest size + padding, shrunk too, from its top (1 line of
+    18 pt 0.962 cm, 3 lines 2.384 cm). Its soft edge wears thin letters away almost whole (erode
+    R, blur). Turned with a gradient/picture/hatch/fade: laid over its letters' bounds turned
+    with them – Impress uses the upright bounds (probe 18–25 %, but untouched Fontwork there is
+    6–25 % too: a systematic offset of the letters, not chased).
 - P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
   measured on `live-parity --sample` slide 28 „editor effects“):
   - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
