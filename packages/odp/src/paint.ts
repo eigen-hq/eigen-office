@@ -237,10 +237,12 @@ export function paintOf(
           ? 'Glühen'
           : props['draw:opacity-name']
             ? 'Transparenzverlauf'
-            : props['draw:marker-start'] || props['draw:marker-end']
-              ? 'Linienenden'
-              : null;
+            : null;
   if (extra) return refuse(why, extra);
+  // Line ends on an open path as LibreOffice plants them (`withMarkers`); a closed outline takes
+  // none.
+  const markers = paint.outline === 'path' ? paintMarkersOf(styles, props) : undefined;
+  if (markers === null || (markers && paint.path?.parts)) return refuse(why, 'Linienenden');
   // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
   // would go unseen.
   if ((props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
@@ -268,6 +270,7 @@ export function paintOf(
     ...(fillOpacity < 1 && { fillOpacity }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
+    ...(markers && { markers }),
   };
 }
 
@@ -327,6 +330,37 @@ export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'
 
 /** The width LibreOffice dashes a hairline by, and its shortest dash (0.2695 mm, in pt). */
 const SMALLEST_DASH = (0.2695 / 25.4) * 72;
+
+/**
+ * Line ends LibreOffice knows by name though a file may not define them (its `palette/
+ * standard.soe`): a style naming one draws it.
+ */
+const STANDARD_MARKERS: Record<string, string> = {
+  Circle:
+    'M462 1118l-102-29-102-51-93-72-72-93-51-102-29-102-13-105 13-102 29-106 51-102 72-89 93-72 102-50 102-34 106-9 101 9 106 34 98 50 93 72 72 89 51 102 29 106 13 102-13 105-29 102-51 102-72 93-93 72-98 51-106 29-101 13z',
+};
+
+/**
+ * A style's line ends as the browser plants them (`ElementPaint.markers`): `undefined` when it
+ * has none, `null` when one is unknown or unreadable (an arc, no width).
+ */
+export function paintMarkersOf(
+  styles: StyleIndex,
+  props: Properties,
+): ElementPaint['markers'] | null | undefined {
+  const out: NonNullable<ElementPaint['markers']> = {};
+  for (const side of ['start', 'end'] as const) {
+    const name = props[`draw:marker-${side}`];
+    if (!name) continue;
+    const node = styles.marker(name);
+    const d = (node && attr(node, 'svg:d')) ?? STANDARD_MARKERS[name];
+    // LibreOffice's default width: 0.2 cm.
+    const width = (lengthToCm(props[`draw:marker-${side}-width`]) ?? 0.2) * PT_PER_CM;
+    if (!d || /[aA]/.test(d) || d.length > 4_000 || !(width > 0)) return null;
+    out[side] = { d, width, center: props[`draw:marker-${side}-center`] === 'true' };
+  }
+  return out.start || out.end ? out : undefined;
+}
 
 /**
  * A dash pattern (`draw:stroke-dash`) as LibreOffice lays it on a line `width` pt wide

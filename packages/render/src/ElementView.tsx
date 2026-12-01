@@ -10,6 +10,7 @@ import {
   type LiveElement,
 } from '@slider/shared';
 import type { CSSProperties, Ref } from 'react';
+import { flattenPath, pointsPath, withMarkers } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
 import { gradientBackground } from './gradient';
@@ -96,11 +97,13 @@ function OutlineView({
   live,
   paint,
   pageAspect,
+  pageWidthPt,
 }: {
   element: EditableElement;
   live: Pick<LiveElement, 'fill' | 'stroke'>;
   paint: ElementPaint;
   pageAspect: number;
+  pageWidthPt?: number;
 }) {
   const stroke = live.stroke;
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
@@ -128,6 +131,7 @@ function OutlineView({
     ([px, py]) => [flip?.x ? 1 - px : px, flip?.y ? 1 - py : py] as const,
   );
   const { w, h } = element.bbox;
+  const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
   // A shadow: its silhouette under what is drawn, both inside one box.
   const shadow = element.look?.effects.shadow;
   const box = shadow ? INSIDE : boxStyle(element);
@@ -173,7 +177,7 @@ function OutlineView({
           />
         )
       )}
-      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={box} />
+      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={box} size={size} />
     </>
   );
   if (!shadow) return drawn;
@@ -190,6 +194,7 @@ function OutlineView({
         paint={paint}
         polygon={corners ?? null}
         shape={silhouette}
+        size={size}
         box={{ ...INSIDE, ...shadowPlace(shadow, element.rotation) }}
       />
       {drawn}
@@ -277,16 +282,85 @@ function TurnedGradient({
   );
 }
 
+/**
+ * A path with the file's own line ends (`markers`), laid out in points over its box: each open
+ * part cut back and its ends planted as LibreOffice does (`withMarkers`), a closed one whole.
+ */
+function MarkedPath({
+  path,
+  markers,
+  size,
+  shape,
+}: {
+  path: NonNullable<ElementPaint['path']>;
+  markers: NonNullable<ElementPaint['markers']>;
+  size: { w: number; h: number };
+  shape: CSSProperties;
+}) {
+  const [vx, vy, vw, vh] = path.viewBox;
+  const parts = flattenPath(path.d) ?? [];
+  const line = { ...shape, fill: 'none' };
+  return (
+    <svg
+      viewBox={`0 0 ${size.w} ${size.h}`}
+      preserveAspectRatio="none"
+      width="100%"
+      height="100%"
+      overflow="visible"
+    >
+      {parts.map((part, i) => {
+        const points = part.points.map((point) => ({
+          x: vw > 0 ? ((point.x - vx) * size.w) / vw : 0,
+          y: vh > 0 ? ((point.y - vy) * size.h) / vh : 0,
+        }));
+        if (part.closed)
+          return (
+            <path
+              key={i}
+              d={`${pointsPath(points)}Z`}
+              vectorEffect="non-scaling-stroke"
+              style={{ ...shape, ...(!path.closed && { fill: 'none' }), fillRule: FILL_RULE }}
+            />
+          );
+        const marked = withMarkers(points, markers);
+        return (
+          <g key={i}>
+            {marked.line && (
+              <path d={pointsPath(marked.line)} vectorEffect="non-scaling-stroke" style={line} />
+            )}
+            {marked.heads.map((head, j) => (
+              <path
+                key={j}
+                d={head.marker.d}
+                transform={head.transform}
+                style={{
+                  fill: shape.stroke,
+                  fillOpacity: shape.strokeOpacity,
+                  fillRule: 'evenodd',
+                  stroke: 'none',
+                }}
+              />
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** The outline as SVG: its area (unless a gradient lies under it) and its line. */
 function Outline({
   paint,
   polygon,
   shape,
   box,
+  size,
 }: {
   paint: ElementPaint;
   polygon: readonly (readonly [number, number])[] | null;
   shape: CSSProperties;
+  /** Its box in points, when known: a path's own ends (`markers`) are planted in them. */
+  size: { w: number; h: number } | null;
   /** Where it lies: the element's box, or the whole of a box drawn in. */
   box: CSSProperties;
 }) {
@@ -294,6 +368,8 @@ function Outline({
     <svg aria-hidden data-compose-outline={paint.outline} style={box}>
       {paint.outline === 'ellipse' ? (
         <ellipse cx="50%" cy="50%" rx="50%" ry="50%" style={shape} />
+      ) : paint.path && paint.markers && size && !paint.path.parts ? (
+        <MarkedPath path={paint.path} markers={paint.markers} size={size} shape={shape} />
       ) : paint.path ? (
         // Its own outline over its view box, stretched to the box – the line keeps its width.
         <svg
@@ -464,6 +540,8 @@ function LineView({
   const start = atStart ? { x: from.x + dx * reach, y: from.y + dy * reach } : from;
   const end = atEnd ? { x: to.x - dx * reach, y: to.y - dy * reach } : to;
   const color = stroke.color;
+  // The file's own ends instead (`markers`): the line cut back as LibreOffice cuts it.
+  const marked = paint.markers ? withMarkers([from, to], paint.markers) : null;
   const [part, gap] = stroke.dash === 'dash' ? [4, 2] : stroke.dash === 'dot' ? [1, 1] : [0, 0];
   // A hairline (0) is one pixel, however the slide is scaled.
   const hair = stroke.width <= 0;
@@ -482,24 +560,51 @@ function LineView({
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}
     >
       <g opacity={paint.strokeOpacity}>
-        {length > cut && (
-          <line
-            x1={start.x}
-            y1={start.y}
-            x2={end.x}
-            y2={end.y}
-            stroke={color}
-            strokeWidth={hair ? 1 : stroke.width}
-            vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-            strokeDasharray={dashArray}
-            // Under a head at its start LibreOffice's dashes begin a little earlier (about a
-            // fifth of the line's width, measured by `live-parity --compose`).
-            strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
-            strokeLinecap={paint.cap}
-          />
+        {marked ? (
+          <>
+            {marked.line && (
+              <path
+                d={pointsPath(marked.line)}
+                fill="none"
+                stroke={color}
+                strokeWidth={hair ? 1 : stroke.width}
+                vectorEffect={hair ? 'non-scaling-stroke' : undefined}
+                strokeDasharray={dashArray}
+                strokeLinecap={paint.cap}
+              />
+            )}
+            {marked.heads.map((head, i) => (
+              <path
+                key={i}
+                d={head.marker.d}
+                transform={head.transform}
+                fill={color}
+                fillRule="evenodd"
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            {length > cut && (
+              <line
+                x1={start.x}
+                y1={start.y}
+                x2={end.x}
+                y2={end.y}
+                stroke={color}
+                strokeWidth={hair ? 1 : stroke.width}
+                vectorEffect={hair ? 'non-scaling-stroke' : undefined}
+                strokeDasharray={dashArray}
+                // Under a head at its start LibreOffice's dashes begin a little earlier (about a
+                // fifth of the line's width, measured by `live-parity --compose`).
+                strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
+                strokeLinecap={paint.cap}
+              />
+            )}
+            {atStart && <polygon points={triangle(from, -dx, -dy)} fill={color} />}
+            {atEnd && <polygon points={triangle(to, dx, dy)} fill={color} />}
+          </>
         )}
-        {atStart && <polygon points={triangle(from, -dx, -dy)} fill={color} />}
-        {atEnd && <polygon points={triangle(to, dx, dy)} fill={color} />}
       </g>
     </svg>
   );
@@ -541,7 +646,13 @@ export function ElementView({
   // A drawn shape without text (a path, polygon, ellipse): its look's area and line alone.
   if (!live)
     return element.look && paint.outline !== 'rect' && paint.outline !== 'preset' ? (
-      <OutlineView element={element} live={element.look} paint={paint} pageAspect={pageAspect} />
+      <OutlineView
+        element={element}
+        live={element.look}
+        paint={paint}
+        pageAspect={pageAspect}
+        pageWidthPt={pageWidthPt}
+      />
     ) : null;
   const unseen = typing ? <UnseenText live={live} /> : undefined;
   // A box growing with its text is as high as the text lays out (`LiveElementView`), an empty
@@ -558,7 +669,13 @@ export function ElementView({
   }
   return (
     <>
-      <OutlineView element={element} live={live} paint={paint} pageAspect={pageAspect} />
+      <OutlineView
+        element={element}
+        live={live}
+        paint={paint}
+        pageAspect={pageAspect}
+        pageWidthPt={pageWidthPt}
+      />
       {/* Its outline drawn above: the text alone (a placeholder's box line not again). */}
       <LiveElementView
         ref={textRef}

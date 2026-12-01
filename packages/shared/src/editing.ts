@@ -432,6 +432,13 @@ export const STOCK_HOMES: Record<PhotoProvider, string> = {
 };
 
 /** One element of a slide as the editor and the AI see it. */
+/** A file's own line end (`ElementPaint.markers`). */
+const paintMarkerSchema = z.object({
+  d: z.string().max(4_000),
+  width: z.number().positive().max(500),
+  center: z.boolean(),
+});
+
 /**
  * How the browser draws an element it may draw whole (a strict whitelist, `paintOf` in the odp
  * package): a box – its corners rounded by `radius` (pt) – or an ellipse; one colour or none for
@@ -481,8 +488,17 @@ export const elementPaintSchema = z.object({
   strokeOpacity: z.number().min(0).max(1).optional(),
   /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
   gradient: z.boolean().optional(),
+  /**
+   * The file's own line ends (`draw:marker-start`, `-end`) – not Slider's „Arrow“ (a line's
+   * `line.heads`): each a shape of SVG path data, the middle of its bounds' top its tip, `width`
+   * points wide, `center`ed on the end or its tip at it.
+   */
+  markers: z
+    .object({ start: paintMarkerSchema.optional(), end: paintMarkerSchema.optional() })
+    .optional(),
 });
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
+export type PaintMarker = z.infer<typeof paintMarkerSchema>;
 
 /** Which ends of a line carry an arrow head (LibreOffice's „Arrow“ marker). */
 export const lineHeadsSchema = z.enum(['none', 'start', 'end', 'both']);

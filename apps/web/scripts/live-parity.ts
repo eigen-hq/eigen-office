@@ -127,6 +127,8 @@ let worst = 0;
 /** The gated worst (browser-drawn, no text) and, apart, the worst of everything else measured. */
 let worstElement = { share: 0, what: '' };
 let worstUngated = { share: 0, what: '' };
+/** The worst of its masters' parts (`masterElements`), gated or not. */
+let worstMaster = { share: 0, what: '' };
 const rows: string[] = [];
 const elementRows: string[] = [];
 for (const [i, slide] of visible.entries()) {
@@ -291,14 +293,17 @@ for (const [i, slide] of visible.entries()) {
   if (compose) {
     // Its master's parts too (`masterElements`), gated as the slide's own.
     const measured = partsOf(slideParts(slide)).filter(measurable);
+    const ofMaster = new Set(partsOf(slide.masterElements).map((element) => element.id));
     for (const [j, element] of measured.entries()) {
       const share = result.shares[j] ?? 0;
       // Gated: what the browser draws whole, and every upright text (drawn by the browser over
       // LibreOffice's picture of the rest). Turned text is measured per slide only (see above).
       const text = Boolean(element.live && holdsText(element.live));
       const gated = text ? !element.rotation : composedAs(element) === 'browser';
-      const what = `${element.name} (${n}, ${composedAs(element)}${text ? ', text' : ''})`;
+      const name = ofMaster.has(element.id) ? `${element.name || element.id} [Master]` : element.name;
+      const what = `${name} (${n}, ${composedAs(element)}${text ? ', text' : ''})`;
       if (gated && share > worstElement.share) worstElement = { share, what };
+      if (ofMaster.has(element.id) && share > worstMaster.share) worstMaster = { share, what };
       // Over the gate: LibreOffice's, the browser's and the difference cut out, one under another.
       if (gated && share > maxElementDiff) {
         await writeFile(
@@ -308,7 +313,7 @@ for (const [i, slide] of visible.entries()) {
       }
       if (!gated && share > worstUngated.share) worstUngated = { share, what };
       elementRows.push(
-        `${n} ${(share * 100).toFixed(3).padStart(7)} %  ${(gated ? 'gated' : 'slide').padEnd(6)} ${composedAs(element).padEnd(10)} ${kindOf(element).padEnd(28)} ${element.name}`,
+        `${n} ${(share * 100).toFixed(3).padStart(7)} %  ${(gated ? 'gated' : 'slide').padEnd(6)} ${composedAs(element).padEnd(10)} ${kindOf(element).padEnd(28)} ${name}`,
       );
     }
   }
@@ -325,6 +330,9 @@ if (compose) {
   );
   console.info(
     `worst other element ${(worstUngated.share * 100).toFixed(3)} % (not gated per element: its slide's ${(maxDiff * 100).toFixed(1)} % is) ${worstUngated.what}`,
+  );
+  console.info(
+    `worst master part ${(worstMaster.share * 100).toFixed(3)} % (gated as above) ${worstMaster.what}`,
   );
 }
 if (worst > maxDiff || (compose && worstElement.share > maxElementDiff)) process.exit(1);
@@ -1219,6 +1227,8 @@ async function sampleDeck(): Promise<OdpDocument> {
   ]);
   noWrapSlide(document);
   drawnSlide(document);
+  effectsSlide(document);
+  markersSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -1460,7 +1470,13 @@ function effectsSlide(document: OdpDocument) {
       '<draw:gradient draw:name="shadow-gradient" draw:style="linear" draw:start-color="#1d4ed8" draw:end-color="#f472b6" draw:start-intensity="100%" draw:end-intensity="100%" draw:angle="30deg" draw:border="0%"/>',
       graphic('shadow-sharp', { color: '#808080' }),
       graphic('shadow-lined', { stroke: 'solid', blur: '0.3cm', opacity: '50%' }),
-      graphic('shadow-soft', { blur: '0.42cm', opacity: '38%', color: '#0d2226', x: '0.04cm', y: '0.14cm' }),
+      graphic('shadow-soft', {
+        blur: '0.42cm',
+        opacity: '38%',
+        color: '#0d2226',
+        x: '0.04cm',
+        y: '0.14cm',
+      }),
       graphic('shadow-gradient', {
         fill: 'gradient',
         gradient: 'shadow-gradient',
@@ -1473,7 +1489,13 @@ function effectsSlide(document: OdpDocument) {
       graphic('shadow-turned', { x: '0.3cm', y: '0.3cm', opacity: '60%' }),
       graphic('shadow-polygon', { blur: '0.14cm', opacity: '50%' }),
       graphic('shadow-text', { opacity: '20%', x: '0.203cm', y: '0.203cm' }),
-      graphic('shadow-letters', { fill: 'none', blur: '0.05cm', opacity: '50%', x: '0.1cm', y: '0.1cm' }),
+      graphic('shadow-letters', {
+        fill: 'none',
+        blur: '0.05cm',
+        opacity: '50%',
+        x: '0.1cm',
+        y: '0.1cm',
+      }),
       graphic('shadow-see-through', { fillOpacity: '50%', opacity: '50%' }),
       graphic('shadow-material', { x: '0cm', y: '0.1cm', blur: '1cm', opacity: '30%' }),
       graphic('shadow-brutal', { stroke: 'solid', x: '0.3cm', y: '0.3cm', color: '#111111' }),
@@ -1519,6 +1541,74 @@ function withCanvas<T>(fn: () => T): T {
   } finally {
     global.document = before;
   }
+}
+
+/** A slide of lines with the file's own ends (`ElementPaint.markers`), on lines, polylines and curves. */
+function markersSlide(document: OdpDocument) {
+  const circle =
+    'M462 1118l-102-29-102-51-93-72-72-93-51-102-29-102-13-105 13-102 29-106 51-102 72-89 93-72 102-50 102-34 106-9 101 9 106 34 98 50 93 72 72 89 51 102 29 106 13 102-13 105-29 102-51 102-72 93-93 72-98 51-106 29-101 13z';
+  const line = (
+    name: string,
+    {
+      start,
+      end,
+      width = '0.06cm',
+      size = '0.4cm',
+      center = false,
+      dash = false,
+    }: {
+      start?: string;
+      end?: string;
+      width?: string;
+      size?: string;
+      center?: boolean;
+      dash?: boolean;
+    },
+  ) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="${dash ? 'dash' : 'solid'}"${dash ? ' draw:stroke-dash="marker-dash"' : ''} svg:stroke-width="${width}" svg:stroke-color="#1f2937" draw:fill="none"${start ? ` draw:marker-start="${start}" draw:marker-start-width="${size}" draw:marker-start-center="${center}"` : ''}${end ? ` draw:marker-end="${end}" draw:marker-end-width="${size}" draw:marker-end-center="${center}"` : ''}/></style:style>`;
+  document.addStyles(
+    [
+      '<draw:marker draw:name="Arrowheads_20_2" draw:display-name="Arrowheads 2" svg:viewBox="0 0 20 20" svg:d="M0 20l10-20 10 20z"/>',
+      `<draw:marker draw:name="Own_20_Circle" draw:display-name="Own Circle" svg:viewBox="0 0 1131 1131" svg:d="${circle}"/>`,
+      '<draw:marker draw:name="Square_20_45" draw:display-name="Square 45" svg:viewBox="0 0 1131 1131" svg:d="M0 564l564 567 567-567-567-564z"/>',
+      '<draw:stroke-dash draw:name="marker-dash" draw:style="rect" draw:dots1="1" draw:dots1-length="0.3cm" draw:distance="0.15cm"/>',
+      line('mark-arrow', { end: 'Arrowheads_20_2' }),
+      line('mark-circle', { start: 'Circle', end: 'Arrowheads_20_2', size: '0.35cm' }),
+      line('mark-center', {
+        start: 'Own_20_Circle',
+        end: 'Square_20_45',
+        center: true,
+        size: '0.5cm',
+      }),
+      line('mark-wide', {
+        start: 'Arrowheads_20_2',
+        end: 'Arrowheads_20_2',
+        width: '0.15cm',
+        size: '0.6cm',
+      }),
+      line('mark-dash', { end: 'Arrowheads_20_2', dash: true }),
+      line('mark-hair', { start: 'Circle', end: 'Arrowheads_20_2', width: '0cm', size: '0.3cm' }),
+    ].join(''),
+  );
+  const named = (i: number, style: string) =>
+    `draw:name="marker ${i + 1}" draw:style-name="${style}" xml:id="slmarker-${i + 1}" draw:id="slmarker-${i + 1}"`;
+  const shapes = [
+    `<draw:line ${named(0, 'mark-arrow')} svg:x1="1cm" svg:y1="1.5cm" svg:x2="8cm" svg:y2="1.5cm"/>`,
+    `<draw:line ${named(1, 'mark-circle')} svg:x1="9cm" svg:y1="4cm" svg:x2="15cm" svg:y2="1.2cm"/>`,
+    `<draw:line ${named(2, 'mark-center')} svg:x1="17cm" svg:y1="1.5cm" svg:x2="24cm" svg:y2="3.5cm"/>`,
+    `<draw:line ${named(3, 'mark-wide')} svg:x1="26cm" svg:y1="4cm" svg:x2="32cm" svg:y2="1.2cm"/>`,
+    `<draw:polyline ${named(4, 'mark-circle')} svg:x="1cm" svg:y="6cm" svg:width="7cm" svg:height="4cm" svg:viewBox="0 0 7000 4000" draw:points="0,4000 2500,0 4500,4000 7000,500"/>`,
+    `<draw:polyline ${named(5, 'mark-center')} svg:x="9cm" svg:y="6cm" svg:width="7cm" svg:height="4cm" svg:viewBox="0 0 7000 4000" draw:points="0,0 0,4000 7000,4000"/>`,
+    `<draw:path ${named(6, 'mark-arrow')} svg:x="17cm" svg:y="6cm" svg:width="7cm" svg:height="4cm" svg:viewBox="0 0 7000 4000" svg:d="M0 4000C2000 1500 5000 1500 7000 3000"/>`,
+    `<draw:path ${named(7, 'mark-wide')} svg:x="26cm" svg:y="6cm" svg:width="6cm" svg:height="4cm" svg:viewBox="0 0 6000 4000" svg:d="M0 3000Q3000 1000 6000 3000"/>`,
+    `<draw:line ${named(8, 'mark-dash')} svg:x1="1cm" svg:y1="13cm" svg:x2="12cm" svg:y2="13cm"/>`,
+    `<draw:line ${named(9, 'mark-hair')} svg:x1="14cm" svg:y1="12cm" svg:x2="22cm" svg:y2="14cm"/>`,
+    `<draw:polyline ${named(10, 'mark-arrow')} svg:x="24cm" svg:y="11.5cm" svg:width="8cm" svg:height="4cm" svg:viewBox="0 0 8000 4000" draw:points="0,0 4000,4000 8000,0"/>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="markers" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
 }
 
 /**

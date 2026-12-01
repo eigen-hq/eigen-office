@@ -12,7 +12,7 @@ import {
 } from '@slider/shared';
 import type { CmBox } from './geometry';
 import { graphicPropsOf } from './live';
-import { lineEndsOf, refuse, strokeDashes, type PaintRefusal } from './paint';
+import { lineEndsOf, paintMarkersOf, refuse, strokeDashes, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
 import { cm, lengthToCm } from './units';
 import { readParagraphs } from './text';
@@ -105,8 +105,8 @@ export const HEAD_PROPERTIES = ['start', 'end'].flatMap((side) => [
 /**
  * How the browser draws a line whole (`EditableElement.paint`), else `undefined`: a plain line,
  * solid or dashed (the editor's dashes or the file's own), its ends butt, round or square,
- * without shadow, glow or soft edge, no text on it – its heads none or Slider's (LibreOffice's „Arrow“ as wide as
- * `arrowHeadWidth`, its tip at the end).
+ * without shadow, glow or soft edge, no text on it – its heads none, Slider's (LibreOffice's „Arrow“
+ * as wide as `arrowHeadWidth`, its tip at the end) or the file's own (`markers`).
  */
 export function linePaintOf(
   styles: StyleIndex,
@@ -148,23 +148,26 @@ export function linePaintOf(
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
   if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
   const width = arrowHeadWidth(stroke.width) / PT_PER_CM;
-  for (const side of ['start', 'end']) {
+  // Slider's heads (`line.heads`) – else the file's own ends, planted as LibreOffice does.
+  const sliders = ['start', 'end'].every((side) => {
     const name = p[`draw:marker-${side}`];
-    if (!name) continue;
+    if (!name) return true;
     const size = lengthToCm(p[`draw:marker-${side}-width`]);
-    if (
-      !isArrow(styles.marker(name)) ||
-      p[`draw:marker-${side}-center`] === 'true' ||
-      size === null ||
-      Math.abs(size - width) > 0.002
-    )
-      return refuse(why, 'Pfeilspitze fremd');
-  }
+    return (
+      isArrow(styles.marker(name)) &&
+      p[`draw:marker-${side}-center`] !== 'true' &&
+      size !== null &&
+      Math.abs(size - width) <= 0.002
+    );
+  });
+  const markers = sliders ? undefined : paintMarkersOf(styles, p);
+  if (markers === null) return refuse(why, 'Pfeilspitze fremd');
   return {
     outline: 'line',
     radius: 0,
     ...(cap && { cap }),
     ...(dashes && { dashes }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
+    ...(markers && { markers }),
   };
 }
