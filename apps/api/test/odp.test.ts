@@ -259,8 +259,9 @@ describe('an ODP deck', () => {
           ? ['webp', 'webp', 'webp', 'webp', 'svg', 'webp'] // the hidden one has no page
           : ['svg', 'svg', 'svg', 'svg', 'svg', 'svg'],
       );
-      // The `fresh` re-render ran (and found no better renderer).
-      expect(rows.map(({ slide_versions: row }) => row.renderer)).toEqual(Array(6).fill('svg'));
+      // The `fresh` re-render ran; the server Chrome failed on every slide, so they stay untried
+      // (`null`) for the backfill to try again on a later start (P7c, MAX_IMPORT_ATTEMPTS).
+      expect(rows.map(({ slide_versions: row }) => row.renderer)).toEqual(Array(6).fill(null));
     }
   });
 });
