@@ -10,11 +10,11 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   });
   expect(area.status()).toBe(201);
   const areaId = ((await area.json()) as { id: string }).id;
-  const pptx = await page.request.post(
-    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Quartalszahlen.pptx')}`,
+  const presentation = await page.request.post(
+    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Quartalszahlen.odp')}`,
     { headers: { 'content-type': 'application/octet-stream' }, data: sampleDeckFile().buffer },
   );
-  expect(pptx.status()).toBe(201);
+  expect(presentation.status()).toBe(201);
   await page.goto('/slider');
   await expect(page.getByRole('heading', { level: 1, name: /Präsentationen/ })).toBeVisible();
 
