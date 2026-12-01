@@ -1,6 +1,7 @@
 import type { EditableElement, ElementPaint, FontworkPaint, LiveRun } from '@slider/shared';
 import type { CSSProperties, SVGProps } from 'react';
 import { canvasFont, measuring, useFontsLoaded } from './canvas-text';
+import { u } from './css';
 import { stackBlurDeviation } from './effects';
 import { fontCss } from './fonts';
 import { fadeMaskImage, gradientBackground } from './gradient';
@@ -326,6 +327,7 @@ export function FontworkView({
     <>
       {laid.placed.map(({ glyph, matrix }, i) => {
         const scale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
+        const painted = look(scale);
         return (
           <text
             key={i}
@@ -335,8 +337,8 @@ export function FontworkView({
             fontWeight={laid.font.bold ? 700 : 400}
             fontStyle={laid.font.italic ? 'italic' : 'normal'}
             strokeLinejoin="round"
-            style={{ whiteSpace: 'pre' }}
-            {...look(scale)}
+            {...painted}
+            style={{ whiteSpace: 'pre', ...painted.style }}
           >
             {glyph.char}
           </text>
@@ -344,16 +346,25 @@ export function FontworkView({
       })}
     </>
   );
+  // A hairline (0) is one pixel however the letter is stretched or the slide scaled, its dashes
+  // on the slide's scale (as `OutlineView` draws one).
   const lined = (color: string | undefined, scale: number): SVGProps<SVGTextElement> =>
-    stroke && color
-      ? {
-          stroke: color,
-          strokeWidth: stroke.width / scale,
-          ...(paint.dashes && {
-            strokeDasharray: paint.dashes.map((dash) => n(dash / scale)).join(' '),
-          }),
-        }
-      : { stroke: 'none' };
+    !stroke || !color
+      ? { stroke: 'none' }
+      : stroke.width > 0
+        ? {
+            stroke: color,
+            strokeWidth: stroke.width / scale,
+            ...(paint.dashes && {
+              strokeDasharray: paint.dashes.map((dash) => n(dash / scale)).join(' '),
+            }),
+          }
+        : {
+            stroke: color,
+            vectorEffect: 'non-scaling-stroke',
+            strokeWidth: '1px',
+            ...(paint.dashes && { style: { strokeDasharray: paint.dashes.map(u).join(' ') } }),
+          };
   // Its area over the letters' bounds, cut to them: a gradient, the file's picture, a hatch, a
   // colour fading out (`paint.fade`) – `color` the shadow's, in its colour alone.
   const layer = paint.gradient ? element.look?.fills[0] : undefined;

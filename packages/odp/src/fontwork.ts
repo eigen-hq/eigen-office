@@ -1,4 +1,10 @@
-import type { ElementLook, ElementPaint, FontworkPaint, LiveRun } from '@slider/shared';
+import {
+  type ElementLook,
+  type ElementPaint,
+  type FontworkPaint,
+  type LiveRun,
+  MAX_FONTWORK_LINES,
+} from '@slider/shared';
 import { customShapeOutline } from './enhanced-geometry';
 import { graphicPropsOf, shapeParagraphs, shapeStyleRef } from './live';
 import {
@@ -111,13 +117,9 @@ export function fontworkPaintOf(
         }
       : null;
   // Dashed: the file's dashes along each letter's outline (`strokeDashes`); a hairline is one
-  // pixel however the slide is scaled.
-  if (strokeKind === 'dash') {
-    if (!stroke || stroke.width <= 0) return refuse('Fontwork gestrichelt auf Haarlinie');
-    const dashes = strokeDashes(styles, letters['draw:stroke-dash'], stroke.width);
-    if (!dashes) return refuse('Fontwork-Strichmuster unlesbar');
-    area.dashes = dashes;
-  }
+  // pixel however the slide is scaled, dashed by Impress's 0.2695 mm (`FontworkView`).
+  if (strokeKind === 'dash')
+    area.dashes = strokeDashes(styles, letters['draw:stroke-dash'], stroke?.width ?? 0);
   // The paths the letters follow, in order, as lines (never drawn themselves).
   const upright =
     mirrorX || mirrorY
@@ -147,8 +149,13 @@ export function fontworkPaintOf(
     }
     return split;
   });
-  if (lines.length > 50 || lines.some((line) => line.length > 50))
-    return refuse('Fontwork mit viel Text');
+  // All its lines, however many (Impress lays each on its share of the paths); bounded only as
+  // any paint is.
+  if (
+    lines.length > MAX_FONTWORK_LINES ||
+    lines.some((line) => line.length > MAX_FONTWORK_LINES)
+  )
+    return refuse('Fontwork mit mehr als 1000 Zeilen');
   const grow = grownHeight(props, node, lines);
   return {
     outline: 'fontwork',

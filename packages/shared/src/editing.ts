@@ -616,8 +616,11 @@ export type MeasurePaint = z.infer<typeof measurePaintSchema>;
  * as its line (`draw:text-path-same-letter-heights`); how a line shorter than its path lies on
  * it (`draw:textarea-horizontal-align`, `block`: left).
  */
+/** The most lines Fontwork's paint holds, and runs on a line: a bound for safety, not Impress's. */
+export const MAX_FONTWORK_LINES = 1000;
+
 export const fontworkPaintSchema = z.object({
-  lines: z.array(z.array(liveRunSchema).max(50)).max(50),
+  lines: z.array(z.array(liveRunSchema).max(MAX_FONTWORK_LINES)).max(MAX_FONTWORK_LINES),
   scaleX: z.boolean(),
   sameHeights: z.boolean(),
   align: z.enum(['left', 'center', 'right', 'block']),
