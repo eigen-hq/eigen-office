@@ -153,6 +153,33 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   first need like LibreOffice (`desktop/libreoffice.mjs`) into userData and passed as
   `RENDER_CHROME_PATH`. Until then a desktop API has no server Chrome (`RenderUnavailable`).
 
+## Slide renderer (`packages/render`, `@slider/render`)
+
+- What draws a slide from the model and LibreOffice's layer pictures, React only: `css.ts`,
+  `fonts.ts`, `workspace-fonts.ts` (`workspaceCssFamily`, `loadWorkspaceFonts` – the React hook
+  `useWorkspaceFontFaces` stays in `apps/web/src/lib/workspace-fonts.ts`), `grow.ts`,
+  `gradient.ts`, `picture-aspect.ts`, `text.ts`, `tilt-math.ts`, `render.tsx` (live text),
+  `ElementView.tsx` (+ `LineView`, `PictureView`), `RasterItem.tsx`, `SlideGround.tsx`,
+  `office-fonts.css` (`@slider/render/office-fonts.css`). Shape paths stay in
+  `@slider/shared` (`shape-path.ts`), used from there.
+- Rule: nothing of the app inside – no `@/…`, no viewer barrel, no React Query, no editing
+  context; data comes in as props. Writer and the viewer import fonts/CSS helpers from
+  `@slider/render` (never `@/features/viewer` for them).
+- `StaticSlide` draws one settled slide like `SlideCompositor` with nothing edited (ground,
+  master shapes, elements bottom first: `paint` by the browser, the rest picture + live text).
+  `standalone.tsx` (`@slider/render/standalone`, `bun run build:standalone` in the package):
+  `renderSlide(node, {elements, layers, pageSize, backgroundFills?, pictureUrl, officeFonts?,
+  workspaceFonts?})` resolves `{failed, unmount}` once fonts are in and every `<img>` decoded and
+  painted; also set as `window.renderSlide` for `page.evaluate`. `failed` non-empty: the slide is
+  not whole – take the slide picture instead. The bundle holds React, `@slider/shared` (with zod
+  and dagre through its barrel, ~1 MB minified) and the package, no `apps/web` module (checked
+  with `--metafile`).
+- `SlideCompositor`, `useComposed`, layer queries, `SwapImage`, the editing layers stay in the
+  app: they hold state, queries and the editing context.
+- Tests: `packages/render/test` (vitest project `render`). `LayerStage.test.tsx` mocks
+  `LiveElementView` in both `@slider/render` and the package's `src/render` (ElementView calls it
+  inside the package).
+
 ## Template library (`packages/templates`)
 
 - Specs in `src/templates/<slug>.ts` → `bun src/build.ts [slug …]` (script `library`, on purpose not
@@ -693,6 +720,14 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   took the connections the first picture came over (first slide later than with pictures only).
   The show composes each slide too (`SlideCompositor still`: no peers, no text editing); the
   Folienleiste, cards and minimap stay pictures; `PresenterView` too, for now.
+- A layer picture that fails (404, offline, not decodable) never shows broken: before the slide
+  was first shown it falls back whole to the last composition of that slide that was fully
+  decoded (in memory, `lastWhole`) or stays the slide picture; once shown, parts keep their
+  previous picture (`useSettledLayer`, `SwapImage keepOnError`). Tried again after 15 s and on
+  `online`. A reload offline without that memory shows the slide picture. `sw.js` keeps the
+  composed and the plain `…/layers` answers under their own keys (`?compose=1`; the plain one
+  drawn ahead after an edit used to replace the composed one) and stores an answer only once all
+  its pictures are in `slider-files-v1` – else the older answer stays.
 - No link guests for decks: every viewer is an account (`/files/decks/…` needs `deckAccess` view;
   Cloud's public link to a presentation shows an icon and its download, never the show; call
   guests are workspace members). Deck share links, once built, need a viewer path into these
