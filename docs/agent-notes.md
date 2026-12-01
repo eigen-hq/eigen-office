@@ -110,6 +110,47 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `apps/web`:
 `bun --tsconfig-override=tsconfig.app.json scripts/live-parity.ts <deck.odp> <out>`.
 
+## Server Chrome (`apps/api/src/render/`, Phase 2 of `plan-eigenes-format.md`)
+
+- Chrome for Testing **headless shell** at the current stable version (phase0: the version decides
+  how text breaks, not the build). Pinned once: `ARG RENDER_CHROME_VERSION` in the Dockerfile
+  (own download stage, linux64/linux-arm64 by `TARGETARCH`; libraries from `ldd` in
+  `oven/bun:slim` = trixie, `t64` names). Dev: `scripts/render-chrome.sh` reads that ARG and
+  installs into `~/.cache/eigen-office/chrome-headless-shell/current` – found without
+  `RENDER_CHROME_PATH`. Without either, Playwright's own headless shell runs (Chromium of
+  Playwright's release, 156 for 1.64.1; logged). Playwright 1.64.1 (`playwright-core`, same as
+  `@playwright/test`) drives 158 fine, on Bun too. Raise the ARG with each stable release.
+- **One browser per pool page** (`RENDER_WORKERS`): captures of pages in one browser run one
+  after another (4 pages 4× as long), separate browsers side by side. A page replaced (after
+  `MAX_JOBS_PER_PAGE`, a timeout, a crash) takes its browser with it; a new one starts in ~0.1 s.
+  Lazy: nothing starts before the first job. Every close is bounded and falls back to SIGKILL by a
+  marker switch in the command line (`--eigen-render=<uuid>`; Playwright gives no pid; Linux reads
+  `/proc`, the slim image has no `ps`). A killed API (SIGKILL) takes its browsers along (pipe).
+- Capture is raw CDP `Page.captureScreenshot` `webp` q90 with `Emulation.setDeviceMetricsOverride`
+  (scale 3840/width) – Playwright's context `deviceScaleFactor` does **not** reach a raw CDP capture
+  (gave 1280 wide). 1280 copy: `clip.scale` 1/3 (~0.05 s). The 3840 WebP encode is ~0.3 s of the
+  ~0.37 s; a PNG capture + `@napi-rs/canvas` WebP is not faster. `page.pdf` with `width/height` in
+  px gives pages of exactly the slide (1280 px = 960 pt).
+- On this Mac under load (5–9) a page sometimes stops drawing after many jobs: the capture never
+  answers, a new `requestAnimationFrame` neither. Capture has its own 5 s limit (`CaptureHung`):
+  the page is replaced and the slide drawn once more. Not seen on Linux (several hundred jobs).
+- Network: `context.route('**/*')` answers everything – `serve` in-process, `allow`ed URLs fetched
+  by Node (redirects followed there, each hop checked; Chrome does **not** follow a fulfilled
+  302), the rest refused. `routeWebSocket` closes sockets, `serviceWorkers: 'block'`. Underneath
+  Chrome's own stack is dead: `--proxy-server` to an unresolvable host with
+  `--proxy-bypass-list=<-loopback>` (else loopback skips the proxy) and `--host-resolver-rules=MAP
+  * ~NOTFOUND` – measured alone, without routes: no request reaches a loopback server or the
+  internet. `render-request-security.test.ts` tries img, fetch, beacon, WebSocket, preconnect,
+  dns-prefetch, iframe, popup, CSS background, worker, WebRTC/STUN and an allowed URL redirecting
+  out: the outside server logs nothing; it is skipped where no server Chrome is installed (CI's
+  vitest jobs).
+- Playwright runs Chrome without its sandbox (no user namespaces in a container); the network lock
+  and our own bundle are the boundary.
+- Desktop app: can ship it, not done. `scripts/stage.mjs` installs the API's production deps, so
+  `playwright-core` (13 MB) comes along; the shell (mac-arm64 209 MB unpacked) would be fetched on
+  first need like LibreOffice (`desktop/libreoffice.mjs`) into userData and passed as
+  `RENDER_CHROME_PATH`. Until then a desktop API has no server Chrome (`RenderUnavailable`).
+
 ## Template library (`packages/templates`)
 
 - Specs in `src/templates/<slug>.ts` → `bun src/build.ts [slug …]` (script `library`, on purpose not

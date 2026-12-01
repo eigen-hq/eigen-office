@@ -277,6 +277,29 @@ nicht läuft. Mit dem gemeinsamen Caddy aus `deploy/proxy/` steht die Site in
 `examples/slider.caddy`; TURN läuft dann nur über UDP. Ein LiveKit anderswo:
 `LIVEKIT_URL=wss://…`, `LIVEKIT_API_KEY` und `LIVEKIT_API_SECRET` statt des Profils.
 
+## Server-Chrome (im Aufbau)
+
+Folienbilder und PDFs kommen künftig aus einem Chrome auf dem Server statt aus LibreOffice
+(`apps/api/src/render`). Noch nutzt ihn nichts; das Image bringt ihn schon mit: die
+Chrome-for-Testing-headless-shell in der aktuellen stabilen Version (`ARG RENDER_CHROME_VERSION`
+im Dockerfile, mit jedem stabilen Release angehoben; macht das Image ~290 MB größer). Er startet erst
+mit dem ersten Auftrag und erreicht nur Schriften und Bilder dieses Servers, sonst nichts im Netz.
+
+Gemessen mit Chrome 158.0.8127.88, Linux arm64 (2 vCPU, 2 GB) und Mac (M-Serie), eine Folie
+1280 × 720 mit Foto, Schrift, Verlauf und Schatten:
+
+| | Linux arm64 | Mac |
+| - | - | - |
+| Folienbild (WebP 3840 + 1280), warm | 0,37–0,39 s | 0,36–0,52 s |
+| je Folie bei 12 gleichzeitig, 2 / 4 Chromes | 0,21 / 0,19 s (2 Kerne) | 0,19 / 0,11 s |
+| PDF mit 30 Folien | 0,22 s | 0,37–0,45 s |
+| Speicher (PSS) bei 1 / 2 / 4 Chromes | 225 / 326 / 515 MB | – |
+| Speicher (RSS-Summe) bei 1 / 2 / 4 Chromes | 409 / 680 / 1027 MB | 273 / 544 / 1086 MB |
+
+Fast die ganze Zeit eines Folienbilds kostet das Kodieren des WebP in 3840 Breite (~0,3 s). Jeder
+Chrome zeichnet eine Folie nach der anderen; `RENDER_WORKERS` = so viele Folien gleichzeitig, je
+Chrome ~100 MB mehr. Auf 2 vCPU / 4 GB reicht der Standard 2.
+
 ## Schlüssel sichern
 
 Eigen Office verschlüsselt Inhalte (Dateien, Kommentare, Folientexte) mit `OFFICE_DATA_KEY`. Ohne ihn
@@ -460,6 +483,8 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `CLOUD_SHARING`                                                   | nein              | `true` erlaubt, Dateien einzeln mit Personen des Workspace zu teilen. Standard: aus, es gelten Rolle und Bereich. |
 | `LIBREOFFICE_PATH`, `LIBREOFFICE_TIMEOUT_MS`                      | nein              | `soffice` für Folienbilder (im Image enthalten); Zeitlimit, Standard 2 Minuten.                                   |
 | `LIBREOFFICE_WORKERS`                                             | nein              | Dauerhaft laufende LibreOffices für den Editor, Standard 2 (je ~300 MB), `0` = aus.                               |
+| `RENDER_WORKERS`                                                  | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome-im-aufbau)), `0` = aus. |
+| `RENDER_CHROME_PATH`                                              | nein              | Die Chrome-headless-shell; im Image gesetzt. Leer: `scripts/render-chrome.sh`, sonst Playwrights eigene.          |
 | `PDF_TIMEOUT_MS`                                                  | nein              | Zeitlimit für das Lesen eines PDFs, Standard 2 Minuten plus 1 Sekunde pro Seite.                                  |
 | `UNSPLASH_ACCESS_KEY`                                             | nein              | Fotosuche im Editor und Fotos der KI: Access Key einer Unsplash-App.                                              |
 | `ANTHROPIC_API_KEY`                                               | nein (Seite)      | KI-Key der Instanz, beim Start einmal übernommen; danach unter „Integrationen“.                                   |
