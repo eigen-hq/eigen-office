@@ -33,7 +33,16 @@ import { closeOpenPages } from '../src/routes/documents';
 import { DocumentLive } from '../src/services/documents';
 import { PageLive } from '../src/services/page-live';
 import { documentAiIdle, keepInkWithItsText, planChanges } from '../src/services/document-ai';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import type { WriterPage } from '@slider/shared';
+import type { Renderer, RenderJob } from '../src/render';
+import { serveDocumentRender } from '../src/services/document-pages';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { makeSlidesPdf } from './pdf';
+
+/** A text document LibreOffice wrote: head, foot, page numbers, lists, a table, a picture. */
+const REPORT = fileURLToPath(new URL('../../../e2e/fixtures/projektbericht.odt', import.meta.url));
 
 /** The AI as far as a document uses it: scripted answers, the requests recorded. */
 const ai = {
@@ -509,6 +518,90 @@ describe('Writer – text documents', () => {
     expect((await list('?scope=trash')).sort()).toEqual(['Brief', 'Neues Dokument']);
     const lost = await ctx.request(`/api/documents/${letter.id}`);
     expect(lost.status).toBe(404);
+
+    // Its pages (W1): without a server Chrome and without LibreOffice no PDF and no pages – a
+    // refusal, nothing breaks – but its words are found all the same, read from the file.
+    const noPdf = await ctx.request(`/api/documents/${document.id}/pdf`);
+    expect(noPdf.status).toBe(400);
+    expect(await noPdf.text()).toContain('kein PDF');
+    expect((await ctx.request(`/api/cloud/nodes/${document.id}/pages`)).status).toBe(404);
+    const saidWithout = (await (
+      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?in=text&q=Welt`)
+    ).json()) as { nodes: { id: string }[] };
+    expect(saidWithout.nodes.map((node) => node.id)).toContain(document.id);
+
+    // With the server Chrome: a real file LibreOffice wrote (head, foot, numbers, a list, a table,
+    // a picture) drawn by Writer's print page at its page size, its picture lent while the job
+    // runs; the PDF is Cloud's pages and Writer's „Als PDF herunterladen“, made once.
+    const jobs: RenderJob[] = [];
+    const served: (string | null)[] = [];
+    const pdf = makeSlidesPdf([{ texts: [] }, { texts: [] }, { texts: [] }]);
+    const renderer: Renderer = {
+      renderSlide: () => Promise.reject(new Error('no slides here')),
+      renderSlideStaged: () => Promise.reject(new Error('no slides here')),
+      renderPdf: async (job) => {
+        jobs.push(job);
+        const model = job.model as { pictures: Record<string, string> };
+        for (const url of [job.bundle, ...Object.values(model.pictures)]) {
+          const response = await serveDocumentRender(new URL(url));
+          served.push(response && `${response.headers.get('content-type')}`);
+        }
+        return { pdf, refused: [], broken: [] };
+      },
+      version: () => 'fake',
+      stats: () => ({}) as ReturnType<Renderer['stats']>,
+      close: async () => {},
+    };
+    const chrome = await createTestContext({ renderer });
+    try {
+      const report = new Uint8Array(await readFile(REPORT));
+      const brought = await chrome.request(
+        `/api/workspaces/${chrome.workspaceId}/documents/import?name=Projektbericht.odt`,
+        { method: 'POST', body: report, headers: { 'Content-Length': String(report.length) } },
+      );
+      const reportDocument = writerDocumentSchema.parse(await brought.json());
+      const pages = await chrome.request(`/api/cloud/nodes/${reportDocument.id}/pages`);
+      expect(await pages.json()).toEqual({ pages: 3 });
+      expect(jobs).toHaveLength(1);
+      const job = jobs[0] as RenderJob;
+      expect(job.bundle).toMatch(
+        /^http:\/\/eigen-render\.localhost\/__writer\/page-[0-9a-f]+\.html$/,
+      );
+      expect(job.size.width).toBeCloseTo(793.7, 1);
+      expect(job.size.height).toBeCloseTo(1122.5, 1);
+      const model = job.model as { blocks: unknown[]; page: WriterPage; pictures: object };
+      expect(model.page).toMatchObject({
+        header: 'Stadtwerke | Projektbericht Leitungsbau',
+        footer: 'Vertraulich – nur für den internen Gebrauch',
+        numbers: true,
+      });
+      expect(model.blocks.length).toBeGreaterThan(40);
+      expect(Object.keys(model.pictures)).toEqual([expect.stringMatching(/^Pictures\/.+\.png$/)]);
+      // The page, then the picture – while the job runs; lent no longer after it.
+      expect(served).toEqual(['text/html; charset=utf-8', 'image/png']);
+      const pictureUrl = Object.values(model.pictures)[0] as string;
+      expect(await serveDocumentRender(new URL(pictureUrl))).toBeNull();
+      const html = await (await serveDocumentRender(new URL(job.bundle)))!.text();
+      const script = /src="([^"]+)"/.exec(html)?.[1] ?? '';
+      const bundle = await serveDocumentRender(new URL(script, job.bundle));
+      expect(await bundle!.text()).toContain('eigenRender');
+
+      const download = await chrome.request(`/api/documents/${reportDocument.id}/pdf`);
+      expect(download.status).toBe(200);
+      expect(download.headers.get('content-type')).toBe('application/pdf');
+      expect(download.headers.get('content-disposition')).toContain('Projektbericht.pdf');
+      expect(new Uint8Array(await download.arrayBuffer())).toEqual(pdf);
+      // Its words straight from the file – head and foot too – without drawing anything.
+      const said = (await (
+        await chrome.request(
+          `/api/workspaces/${chrome.workspaceId}/cloud/search?in=text&q=${encodeURIComponent('Brückenstraße Vertraulich')}`,
+        )
+      ).json()) as { nodes: { id: string }[] };
+      expect(said.nodes.map((node) => node.id)).toEqual([reportDocument.id]);
+      expect(jobs).toHaveLength(1);
+    } finally {
+      await chrome.cleanup();
+    }
   });
 
   it('opens a Markdown file as it is: its lines are paragraphs, a step writes them back byte for byte around them, ids stay with the version, the AI writes lines of Markdown', async () => {

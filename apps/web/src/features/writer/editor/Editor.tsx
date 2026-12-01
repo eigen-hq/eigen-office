@@ -34,6 +34,8 @@ import { accentAlpha, selectionStyle } from '@/lib/accent';
 import { DOCUMENT_ACCEPT, isImportable } from '../lib/documents';
 import {
   documentFilePath,
+  documentPdfPath,
+  isPrintableDocument,
   documentLiveUrl,
   documentPictureUrl,
   cloudKeys,
@@ -775,6 +777,20 @@ export function Editor({
     void apiDownload(documentFilePath(id), file.fileName).catch((error: unknown) =>
       notify(error instanceof Error ? error.message : 'Download fehlgeschlagen', 'danger'),
     );
+  // Its pages as Cloud shows them, what was typed last sent first – a text document only.
+  const printable = isPrintableDocument(file.fileName);
+  const [makingPdf, setMakingPdf] = useState(false);
+  const downloadPdf = () => {
+    if (makingPdf) return;
+    setMakingPdf(true);
+    void engine
+      .sent()
+      .then(() => apiDownload(documentPdfPath(id), `${file.fileName.replace(/\.[^.]+$/, '')}.pdf`))
+      .catch((error: unknown) =>
+        notify(error instanceof Error ? error.message : 'Download fehlgeschlagen', 'danger'),
+      )
+      .finally(() => setMakingPdf(false));
+  };
   const close = () => {
     engine.flush();
     void navigate(routes.documents(workspaceId));
@@ -865,6 +881,9 @@ export function Editor({
     actions: [
       { label: 'Drucken', icon: 'print', onSelect: () => window.print() },
       { label: 'Exportieren', icon: 'iosShare', onSelect: download },
+      ...(printable
+        ? [{ label: 'Als PDF herunterladen', icon: 'pictureAsPdf', onSelect: downloadPdf }]
+        : []),
       { label: 'Dokument schließen', icon: 'close', onSelect: close },
     ],
   });
@@ -1155,6 +1174,15 @@ export function Editor({
                   size="sm"
                   onClick={download}
                 />
+                {printable && (
+                  <IconButton
+                    icon="pictureAsPdf"
+                    label="Als PDF herunterladen"
+                    size="sm"
+                    disabled={makingPdf}
+                    onClick={downloadPdf}
+                  />
+                )}
                 <ToolbarDivider />
                 <IconButton icon="close" label="Dokument schließen" size="sm" onClick={close} />
               </Toolbar>

@@ -1941,6 +1941,18 @@ export class WriterEngine {
     void this.pump();
   }
 
+  /**
+   * Everything typed so far sent and taken (or `wait` over): what is read from the server next –
+   * the PDF – shows it.
+   */
+  async sent(wait = 10_000): Promise<void> {
+    this.flush();
+    const until = Date.now() + wait;
+    while ((this.queue.length > 0 || this.sending) && Date.now() < until) {
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+  }
+
   private kick = () => {
     if (this.queue.length === 0 || this.sending) return;
     window.clearTimeout(this.retryTimer);

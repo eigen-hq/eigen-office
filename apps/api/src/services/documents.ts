@@ -58,6 +58,7 @@ import type { TextDocumentKind } from '../import/libreoffice';
 import { blobKeys } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { isDeckKey } from './cloud/blobs';
+import { previewPdfKey } from './cloud/pictures';
 import {
   authorIn,
   authorsOf,
@@ -853,6 +854,24 @@ export async function documentPicture(
   const picture = file instanceof OdtDocument ? await file.picture(path) : null;
   if (!picture) throw notFound('Dieses Bild gibt es nicht.');
   return { ...picture, versionId: version.id };
+}
+
+/**
+ * The document's pages as a PDF (Writer's „Als PDF herunterladen“): its current version drawn as
+ * Cloud shows it (`previewPdfKey` – the server Chrome, else LibreOffice), kept beside the version.
+ */
+export async function documentPdfFile(
+  deps: DocumentDeps,
+  userId: string,
+  documentId: string,
+): Promise<{ bytes: Uint8Array; name: string }> {
+  const { node } = await loadDocument(deps, userId, documentId);
+  const version = await currentVersion(deps, node);
+  const key = await previewPdfKey(deps, node, version);
+  const bytes = key ? await deps.storage.get(key) : null;
+  // As „Als PDF ablegen“ says it (`services/edits/export.ts`).
+  if (!bytes) throw badRequest('Aus diesem Dokument lässt sich gerade kein PDF machen.');
+  return { bytes, name: `${node.name.replace(/\.[^.]+$/, '')}.pdf` };
 }
 
 /**

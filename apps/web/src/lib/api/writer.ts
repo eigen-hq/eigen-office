@@ -233,6 +233,10 @@ export const documentPictureUrl = (documentId: string, path: string) =>
 /** The file itself, as any office program opens it. */
 export const documentFilePath = (documentId: string) =>
   `/cloud/nodes/${documentId}/content?download=1`;
+/** Its pages as a PDF, as Cloud shows them (`GET /documents/:id/pdf`). */
+export const documentPdfPath = (documentId: string) => `/documents/${documentId}/pdf`;
+/** A text document Writer's pages are printed from (not a Markdown page). */
+export const isPrintableDocument = (fileName: string) => /\.odt$/i.test(fileName);
 /** Its small picture in a list; a new version is a new address. */
 export const documentThumbnailUrl = (document: Pick<WriterDocument, 'id' | 'versionId'>) =>
   `${API_PREFIX}/cloud/nodes/${document.id}/thumbnail?v=${document.versionId ?? ''}`;

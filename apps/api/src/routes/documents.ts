@@ -44,6 +44,7 @@ import {
   stopDocumentAi,
 } from '../services/document-ai';
 import { PageLive } from '../services/page-live';
+import { dispositionName } from './cloud';
 import {
   addDocumentPicture,
   generateDocumentPicture,
@@ -54,6 +55,7 @@ import {
   createDocumentComment,
   deleteDocumentComment,
   documentOf,
+  documentPdfFile,
   documentPicture,
   DocumentLive,
   editDocument,
@@ -207,6 +209,15 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
         // A picture's part never changes: a new picture is a new part.
         c.header('Cache-Control', 'private, max-age=31536000, immutable');
         return c.body(picture.bytes as Uint8Array<ArrayBuffer>);
+      })
+      // Its pages as a PDF, saved (Writer's „Als PDF herunterladen“).
+      .get('/documents/:documentId/pdf', viewer, async (c) => {
+        const pdf = await documentPdfFile(deps, user(c), c.req.param('documentId'));
+        c.header('Content-Type', 'application/pdf');
+        c.header('Content-Disposition', `attachment; ${dispositionName(pdf.name)}`);
+        c.header('X-Content-Type-Options', 'nosniff');
+        c.header('Cache-Control', 'private, no-store');
+        return c.body(pdf.bytes as Uint8Array<ArrayBuffer>);
       })
       .post('/documents/:documentId/pictures', viewer, edits, async (c) => {
         const userId = user(c);

@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { CLOUD_TRASH_DAYS, type WriterDocument } from '@slider/shared';
 import {
   documentFilePath,
+  documentPdfPath,
+  isPrintableDocument,
   documentThumbnailUrl,
   usePurgeDocuments,
   useRenameDocument,
@@ -229,6 +231,25 @@ function useDocumentActions(
           onNotify(error instanceof Error ? error.message : 'Download fehlgeschlagen', 'danger'),
         ),
     },
+    // Its pages as Cloud shows them (the open document's pill has it too).
+    ...(isPrintableDocument(document.fileName)
+      ? [
+          {
+            label: 'Als PDF herunterladen',
+            icon: 'pictureAsPdf',
+            onSelect: () =>
+              void apiDownload(
+                documentPdfPath(document.id),
+                `${document.fileName.replace(/\.[^.]+$/, '')}.pdf`,
+              ).catch((error: unknown) =>
+                onNotify(
+                  error instanceof Error ? error.message : 'Download fehlgeschlagen',
+                  'danger',
+                ),
+              ),
+          } satisfies MenuAction,
+        ]
+      : []),
     ...(mayManage
       ? [
           {
