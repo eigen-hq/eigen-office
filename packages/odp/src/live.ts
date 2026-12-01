@@ -431,12 +431,14 @@ const INLINE_IGNORED = new Set([
 
 /**
  * A field LibreOffice as Slider runs it draws nothing for: the author's name not fixed – it
- * would be the user's, and Slider's profile has none (probed). Kept in the file when the text is
- * typed (`live-write.ts`), it is no character of the typed text. Fields that show text (fixed,
- * the title, the file's name – the server's own path) stay LibreOffice's.
+ * would be the user's, and Slider's profile has none – and the title (the server's copy has
+ * none; both probed). Kept in the file when the text is typed (`live-write.ts`), it is no
+ * character of the typed text. Fields that show text (the author's name fixed, the file's name –
+ * the server's own path) stay LibreOffice's.
  */
 export const drawsNothing = (node: XmlNode): boolean =>
-  tagOf(node) === 'text:author-name' && attr(node, 'text:fixed') === 'false';
+  (tagOf(node) === 'text:author-name' && attr(node, 'text:fixed') === 'false') ||
+  tagOf(node) === 'text:title';
 
 const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   a.font === b.font &&

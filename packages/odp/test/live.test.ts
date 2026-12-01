@@ -177,7 +177,8 @@ describe('live elements', () => {
         { type: 'setBox', elementId: byName(document, 3, 'Title 1').id, box: roadmap.bbox },
       ]);
       expect(byName(document, 3, 'Title 1').live).not.toBeNull();
-      // The author's name not fixed draws nothing (Slider's LibreOffice knows no user): no
+      // The author's name not fixed draws nothing (Slider's LibreOffice knows no user), nor the
+      // title (its copy has none): no
       // character of the typed text, kept in the file around what is typed – in plain text
       // (`setText`) and formatted, a paragraph more or fewer. Fixed, it shows text: not typed.
       const frame = (name: string, inner: string) =>
@@ -191,6 +192,7 @@ describe('live elements', () => {
             'fixed',
             '<text:p><text:author-name text:fixed="true">Anna</text:author-name></text:p>',
           ),
+          frame('titled', '<text:p>Zu <text:title>Deck</text:title>!</text:p>'),
         ].join('')}</draw:page>`,
       );
       const fields = document.slides().length - 1;
@@ -198,7 +200,10 @@ describe('live elements', () => {
       expect([
         typed.live?.paragraphs.map((p) => p.runs.map((r) => r.text).join('')),
         byName(document, fields, 'fixed').live,
-      ]).toEqual([['vor ', 'B'], null]);
+        byName(document, fields, 'titled')
+          .live?.paragraphs[0]?.runs.map((r) => r.text)
+          .join(''),
+      ]).toEqual([['vor ', 'B'], null, 'Zu !']);
       const authors = async (doc: OdpDocument) =>
         (await (await OdpArchive.open(await doc.toBytes())).readText('content.xml')).match(
           /<text:author-name[^>]*>[^<]*<\/text:author-name>|<text:author-name[^>]*\/>/g,
