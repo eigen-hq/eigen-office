@@ -149,14 +149,18 @@ async function main(): Promise<void> {
       'LibreOffice is not installed – uploaded decks get the built-in SVG preview (see docs/self-hosting.md).',
     );
   }
+  // `LIBREOFFICE_LAYERS=off`: LibreOffice draws nothing of a slide – no pool, no slide PDFs; the
+  // server Chrome and the browser draw them all (stand-ins where neither can).
+  const slideOffice = soffice && config.libreOfficeLayers !== false ? soffice : null;
+  if (soffice && !slideOffice) log.info('LIBREOFFICE_LAYERS=off: LibreOffice draws no slides.');
   // Edited slides are drawn by LibreOffices kept running – about 0.1 s a slide instead of 2.
   const officePool =
-    soffice && (config.libreOfficeWorkers ?? 0) > 0
-      ? await createOfficePool({ binary: soffice, size: config.libreOfficeWorkers!, log })
+    slideOffice && (config.libreOfficeWorkers ?? 0) > 0
+      ? await createOfficePool({ binary: slideOffice, size: config.libreOfficeWorkers!, log })
       : null;
-  const libreOfficePdf = soffice
+  const libreOfficePdf = slideOffice
     ? createLibreOfficePdf({
-        binary: soffice,
+        binary: slideOffice,
         log,
         timeoutMs: config.libreOfficeTimeoutMs,
         pool: officePool,

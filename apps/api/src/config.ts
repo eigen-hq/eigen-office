@@ -139,6 +139,14 @@ export interface Config {
    */
   libreOfficeWorkers?: number;
   /**
+   * `LIBREOFFICE_LAYERS` (`on`/`off`): whether LibreOffice draws anything of a slide that is shown
+   * – its layers (elements, master parts, grounds), slide pictures, PDFs, layout previews. Off:
+   * the server Chrome and the browser draw every slide, what neither can draw shows a stand-in
+   * (`services/browser-slides.ts`), and no LibreOffice pool is started; LibreOffice (when found)
+   * still converts what is not a slide – Writer's RTF/text imports, Cloud's document previews.
+   */
+  libreOfficeLayers?: boolean;
+  /**
    * `RENDER_WORKERS`: server Chromes kept running for slide images and PDFs (`render/`), each
    * drawing one slide at a time – started on the first job, ~225 MB for the first and ~100 MB
    * for each further one (Linux, PSS). `0`: no server Chrome.
@@ -425,6 +433,7 @@ const envSchema = z.object({
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   LIBREOFFICE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(LIBREOFFICE_TIMEOUT_MS),
   LIBREOFFICE_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
+  LIBREOFFICE_LAYERS: z.enum(['on', 'off']).optional(),
   RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
   RENDER_CHROME_PATH: z.string().min(1).optional(),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
@@ -718,6 +727,7 @@ export function loadConfig(
     }),
     libreOfficeTimeoutMs: parsed.LIBREOFFICE_TIMEOUT_MS,
     libreOfficeWorkers: parsed.LIBREOFFICE_WORKERS,
+    libreOfficeLayers: (parsed.LIBREOFFICE_LAYERS ?? 'on') === 'on',
     renderWorkers: parsed.RENDER_WORKERS,
     renderChromePath: parsed.RENDER_CHROME_PATH
       ? path.resolve(REPO_ROOT, expandHome(parsed.RENDER_CHROME_PATH))
