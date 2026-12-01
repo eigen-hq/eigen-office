@@ -4,6 +4,7 @@ import {
   elementFlowSchema,
   isPresetPolygon,
   layoutGridSchema,
+  drawnWhole,
   nativeFill,
   notesText,
   NEW_LINES,
@@ -5195,16 +5196,19 @@ export class OdpDocument {
     placements: LayerPlacement[];
   }> {
     const page = this.page(pageIndex);
+    const index = compose ? this.styleIndex() : null;
     // Composed, a group is drawn from its parts (each alone, as any element): edited in it (a
     // double click enters it), a part shows so at once – drawn by the browser or as its own
     // picture. Their stack is the group's, a group adds nothing of its own to how they look.
+    // Unless a part LibreOffice draws has no id (`drawnWhole`): then the group is one picture.
     const leaves = (node: XmlNode): XmlNode[] =>
-      tagOf(node) === 'draw:g' ? groupShapes(node).flatMap(leaves) : [node];
+      tagOf(node) === 'draw:g' && !drawnWhole(this.describe(node, this.pageSize(), index!))
+        ? groupShapes(node).flatMap(leaves)
+        : [node];
     const shapes = compose ? this.shapesOf(page).flatMap(leaves) : this.shapesOf(page);
     const elementIds = shapes.map((node) => attr(node, 'xml:id') ?? '');
     // Composed: which the browser draws whole, which hold a text it types (described first:
     // the document changes below).
-    const index = compose ? this.styleIndex() : null;
     const tilted = compose ? this.tiltPicturesOf(page) : null;
     const composed = shapes.map((node) => {
       if (!index) return { painted: false, typed: false };

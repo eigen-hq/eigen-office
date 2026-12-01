@@ -1493,6 +1493,66 @@ export type SlideLayers = z.infer<typeof slideLayersSchema>;
  */
 export const MAX_COMPOSED_PARTS = 40;
 
+/** Every part LibreOffice draws below these (a group's parts, all the way down) has an id, none twice. */
+function partIdsOwn(elements: readonly EditableElement[], seen: Set<string>): boolean {
+  return elements.every((element) => {
+    if (element.children) return partIdsOwn(element.children, seen);
+    if (element.paint) return true;
+    if (!element.id || seen.has(element.id)) return false;
+    seen.add(element.id);
+    return true;
+  });
+}
+
+/**
+ * A group composed as one picture of LibreOffice's under its own id, not from its parts: some part
+ * LibreOffice draws has no id of its own (a file LibreOffice saved and nobody edited in Slider –
+ * its templates; groups made in Slider keep their parts' ids). Parts' pictures are found by id;
+ * one picture stood in for all of them, the others missing. The server's layers
+ * (`toLayerBytes`), Bearbeiten, Prüfen and the server Chrome all go by this.
+ */
+export const drawnWhole = (element: EditableElement): boolean =>
+  !!element.children && !partIdsOwn(element.children, new Set());
+
+/** The slide's elements as composed, bottom first: a group by its parts, unless {@link drawnWhole}. */
+export function composedParts(elements: readonly EditableElement[]): EditableElement[] {
+  return elements.flatMap((element) =>
+    element.children && !drawnWhole(element) ? composedParts(element.children) : [element],
+  );
+}
+
+/** The pictures LibreOffice draws for these elements composed ({@link composedParts}). */
+export const drawnParts = (elements: readonly EditableElement[]): number =>
+  composedParts(elements).filter((element) => !element.paint).length;
+
+/** Every picture LibreOffice draws for the slide composed is found by an id of its own. */
+export function partsIdentified(elements: readonly EditableElement[]): boolean {
+  const seen = new Set<string>();
+  return composedParts(elements).every((element) => {
+    if (element.paint) return true;
+    if (!element.id || seen.has(element.id)) return false;
+    seen.add(element.id);
+    return true;
+  });
+}
+
+/**
+ * Whether a slide is composed from its parts where nobody edits it – Prüfen, the slide show, a
+ * reader – and drawn so by the server Chrome; else the slide's LibreOffice picture is shown. One
+ * rule for all of them, so they never draw a slide differently.
+ */
+export const composable = (elements: readonly EditableElement[]): boolean =>
+  drawnParts(elements) <= MAX_COMPOSED_PARTS && partsIdentified(elements);
+
+/** Every picture the browser draws is the file's (`Pictures/…`; one uploaded a moment ago is not yet). */
+export function picturesInFile(elements: readonly EditableElement[]): boolean {
+  return elements.every(
+    (element) =>
+      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
+      (!element.children || picturesInFile(element.children)),
+  );
+}
+
 export const viewSlideLayersSchema = slideLayersSchema.extend({
   background: z.string().nullable(),
   missing: z.object({

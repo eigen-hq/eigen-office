@@ -30,7 +30,13 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from '@playwright/test';
-import { coverCrop, type LiveTextStyle, type NewShape, type SlideOperation } from '@slider/shared';
+import {
+  composedParts,
+  coverCrop,
+  type LiveTextStyle,
+  type NewShape,
+  type SlideOperation,
+} from '@slider/shared';
 import { OdpDocument, placedBox, type OdpSlide } from '../../../packages/odp/src/index';
 import {
   officeFontFaces,
@@ -283,9 +289,12 @@ function measurable(element: OdpSlide['elements'][number]): boolean {
   return element.kind === 'line' ? w > 0 || h > 0 : w > 0 && h > 0;
 }
 
-/** A slide's elements as the composed editor draws them: a group by its parts (`SlideCompositor`). */
+/**
+ * A slide's elements as the composed editor draws them: a group by its parts, unless LibreOffice
+ * draws it whole (`composedParts`, as `SlideCompositor`).
+ */
 function partsOf(elements: OdpSlide['elements']): OdpSlide['elements'] {
-  return elements.flatMap((element) => (element.children ? partsOf(element.children) : [element]));
+  return composedParts(elements);
 }
 
 /**

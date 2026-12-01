@@ -703,6 +703,43 @@ describe('operations', () => {
         expect.arrayContaining(['sl-part-copy', title.id, hint.id]),
       );
       expect(drawing.elementIds).not.toContain('sl-group1');
+      // Saved by LibreOffice, its parts' ids gone: the browser draws them all, still from its
+      // parts; with a part LibreOffice draws (the table), one picture of the group under its own
+      // id – theirs could not be told apart (`drawnWhole`).
+      const withoutPartIds = async (document: OdpDocument, ids: string[]) => {
+        const zip = await JSZip.loadAsync(await document.toBytes());
+        const content = await zip.file('content.xml')!.async('string');
+        zip.file(
+          'content.xml',
+          content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), ''),
+        );
+        return OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      };
+      const partIds = ['sl-part-copy', title.id, hint.id];
+      const painted = await withoutPartIds(again, partIds);
+      const withTable = await roundtrip(again);
+      const table = withTable.slides()[2]!.elements.find((item) => item.kind === 'table')!;
+      expect((await painted.toLayerBytes(2, () => null, { compose: true })).elementIds).toEqual([
+        table.id,
+        '',
+        '',
+        '',
+      ]);
+      withTable.apply([
+        {
+          type: 'copyElement',
+          elementId: table.id,
+          pageId: withTable.slides()[2]!.pageId!,
+          newElementId: 'sl-part-table',
+          box: table.bbox,
+          groupId: 'sl-group1',
+        },
+      ]);
+      const drawnWhole = await withoutPartIds(withTable, [...partIds, 'sl-part-table']);
+      expect((await drawnWhole.toLayerBytes(2, () => null, { compose: true })).elementIds).toEqual([
+        table.id,
+        'sl-group1',
+      ]);
       // Copied (⌘C ⌘V): its parts under the ids the editor gave them – one not named, the file's.
       const source = await roundtrip(again);
       const copyGroup = (newElementId: string, partIds: Record<string, string>) =>

@@ -1,4 +1,9 @@
-import type { EditableElement, FillLayer, SlideLayers } from '@slider/shared';
+import {
+  composedParts,
+  type EditableElement,
+  type FillLayer,
+  type SlideLayers,
+} from '@slider/shared';
 import { Fragment, type CSSProperties } from 'react';
 import { liveLayerStyle, PT_PER_CM, type Frame } from './css';
 import { ElementView } from './ElementView';
@@ -27,9 +32,6 @@ export interface StaticSlideProps {
 
 const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
-/** Each element as drawn: a group by its parts. */
-const partsOf = (elements: readonly EditableElement[]): EditableElement[] =>
-  elements.flatMap((element) => (element.children ? partsOf(element.children) : [element]));
 
 /**
  * One slide drawn as Bearbeiten and Prüfen draw it settled (`SlideCompositor` in apps/web, with
@@ -95,7 +97,7 @@ export function StaticSlide({
           <img src={layers.background} alt="" style={FILL} />
         )}
       </div>
-      {partsOf(elements).map((element) => {
+      {composedParts(elements).map((element) => {
         if (element.paint) {
           return (
             <ElementView

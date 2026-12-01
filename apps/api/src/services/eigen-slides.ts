@@ -4,7 +4,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
-import { MAX_COMPOSED_PARTS, type EditableElement, type SlideLayers } from '@slider/shared';
+import {
+  composable,
+  picturesInFile,
+  type EditableElement,
+  type SlideLayers,
+} from '@slider/shared';
 import type { AppDeps } from '../deps';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import type { StoredPage } from '../import/office-pages';
@@ -157,45 +162,12 @@ export async function serveRender(
 export const eigenAvailable = (deps: AppDeps): boolean =>
   !!deps.renderer && !!deps.rendering?.renderers.libreOfficePdf?.pages;
 
-/** The parts LibreOffice draws of these elements (a group's parts each), as Prüfen counts them. */
-function drawnParts(elements: readonly EditableElement[]): number {
-  let count = 0;
-  for (const element of elements) {
-    if (element.children) count += drawnParts(element.children);
-    else if (!element.paint) count += 1;
-  }
-  return count;
-}
-
-/** Every picture the browser draws is one of the file's (`Pictures/…`). */
-function readable(elements: readonly EditableElement[]): boolean {
-  return elements.every(
-    (element) =>
-      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
-      (!element.children || readable(element.children)),
-  );
-}
-
 /**
- * Every element and part LibreOffice draws has an id of its own: its layer is found by it. A file
- * whose group members have none (a LibreOffice template never edited) had one layer for all of
- * them – the others missing from the picture. What the browser draws (`paint`) needs none.
+ * Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. The rule
+ * Prüfen composes by (`composable`), and every picture the browser draws is the file's.
  */
-function identified(elements: readonly EditableElement[], seen = new Set<string>()): boolean {
-  return elements.every((element) => {
-    if (!element.paint) {
-      if (!element.id || seen.has(element.id)) return false;
-      seen.add(element.id);
-    }
-    return !element.children || identified(element.children, seen);
-  });
-}
-
-/** Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. */
 export const eigenDraws = (slide: OdpSlide): boolean =>
-  drawnParts(slide.elements) <= MAX_COMPOSED_PARTS &&
-  readable(slide.elements) &&
-  identified(slide.elements);
+  composable(slide.elements) && picturesInFile(slide.elements);
 
 /** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {

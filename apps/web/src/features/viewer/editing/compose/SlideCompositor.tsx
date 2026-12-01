@@ -1,5 +1,7 @@
 import {
-  MAX_COMPOSED_PARTS,
+  composable,
+  drawnWhole,
+  picturesInFile,
   withChildren,
   type EditableElement,
   type DeckEditState,
@@ -95,9 +97,10 @@ function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const editing = useEditing();
   const { deck } = useViewerData();
   const elements = editing.elementsOf(slideId);
-  // Prüfen: once the picture shows, and not a slide of very many LibreOffice parts (the picture
-  // is it). Bearbeiten: at once – its pictures drawn in the line of what someone waits for.
-  const enabled = editing.available && (editing.active || (after && !tooManyParts(elements)));
+  // Prüfen: once the picture shows, and only a slide the server Chrome composes too (`composable`:
+  // not very many LibreOffice parts, each found by its id – else the picture is it). Bearbeiten:
+  // at once – its pictures drawn in the line of what someone waits for.
+  const enabled = editing.available && (editing.active || (after && composable(elements)));
   const parts = useComposedLayers(
     deck.id,
     slideId,
@@ -136,7 +139,7 @@ function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const { deck } = useViewerData();
   const view = useDeckView(deck.id, after).data;
   const slide = view?.slides.find((item) => item.slideId === slideId);
-  const drawable = !!slide && !tooManyParts(slide.elements) && readable(slide.elements);
+  const drawable = !!slide && composable(slide.elements) && picturesInFile(slide.elements);
   const layers = useViewLayers(deck.id, slideId, view?.seq, { enabled: after && drawable }).data;
   const [pair, setPair] = useState<{ view: DeckViewState; layers: ViewSlideLayers } | null>(null);
   const whole = !!view && drawable && isWhole(layers) && layers!.seq === view.seq;
@@ -163,28 +166,6 @@ function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
       source={source}
       mark={!still}
     />
-  );
-}
-
-/** The parts LibreOffice draws of these elements (a group's parts each). */
-function drawnParts(elements: readonly EditableElement[]): number {
-  let count = 0;
-  for (const element of elements) {
-    if (element.children) count += drawnParts(element.children);
-    else if (!element.paint) count += 1;
-  }
-  return count;
-}
-
-const tooManyParts = (elements: readonly EditableElement[]) =>
-  drawnParts(elements) > MAX_COMPOSED_PARTS;
-
-/** Every picture the browser draws is in the file (one uploaded a moment ago is not yet). */
-function readable(elements: readonly EditableElement[]): boolean {
-  return elements.every(
-    (element) =>
-      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
-      (!element.children || readable(element.children)),
   );
 }
 
@@ -250,10 +231,12 @@ function Composed({
   const others = usePeersOn(source.peers === 'none' ? NO_IDS : everyId);
   const peers = source.peers === 'all' ? others : { drags: others.drags, picks: NO_PICKS };
   // A group drawn from its parts (the server's pictures are of them, `toLayerBytes` composed): a
-  // part changed – the group entered – shows so in the same frame; dragged, they go with it.
+  // part changed – the group entered – shows so in the same frame; dragged, they go with it. One
+  // whose parts have no ids of their own is one picture (`drawnWhole`).
   const partsOf = (list: readonly EditableElement[], dx = 0, dy = 0): EditableElement[] =>
     list.flatMap((element) => {
-      if (!element.children) return [dx || dy ? moved(element, dx, dy) : element];
+      if (!element.children || drawnWhole(element))
+        return [dx || dy ? moved(element, dx, dy) : element];
       const frame = shownFrame(element, preview, peers.drags.get(element.id));
       return partsOf(
         element.children,
