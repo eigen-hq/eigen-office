@@ -183,9 +183,8 @@ export function paintOf(
   // „custom“ 10, 31 %) – not worked out, LibreOffice's.
   if (mirrored && paint.outline === 'path' && frame.rotation)
     return refuse(why, 'gespiegelt und gedreht');
-  // A mirrored gradient: not measured against LibreOffice yet.
-  if (mirrored && look.fills.some((layer) => layer.type === 'gradient'))
-    return refuse(why, 'gespiegelt mit Verlauf');
+  // A mirrored shape's gradient LibreOffice lays as on the shape not mirrored (probed, `--sample`
+  // „fades“): drawn so.
   // Only a box grows with its text: the browser's box follows it, an outline drawn apart would not.
   if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
     return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
@@ -257,12 +256,11 @@ export function paintOf(
       ? styles.opacity(props['draw:opacity-name'])
       : undefined;
   const fade = see && live.fill ? fadeLayer(live.fill.toLowerCase(), see) : null;
-  // An axial one LibreOffice lays otherwise (not worked out); mirrored or casting a shadow: not
-  // measured.
+  // An axial one LibreOffice lays otherwise (not worked out); casting a shadow: not measured.
+  // Mirrored, LibreOffice lays it as on the shape not mirrored (probed).
   if (fade && (fade.kind === 'axial' || fade.kind === 'square' || fade.kind === 'rectangular'))
     return refuse(why, `Transparenzverlauf ${fade.kind}`);
-  if (fade && (mirrored || effects.shadow))
-    return refuse(why, 'Transparenzverlauf gespiegelt oder mit Schatten');
+  if (fade && effects.shadow) return refuse(why, 'Transparenzverlauf mit Schatten');
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
