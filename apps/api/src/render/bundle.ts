@@ -15,13 +15,39 @@ import { fileURLToPath } from 'node:url';
  */
 
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
-const ENTRY = path.join(REPO_ROOT, 'packages/render/src/standalone.tsx');
-/** What the image's web stage builds (`bun run build:standalone` in packages/render). */
-const PREBUILT = path.join(REPO_ROOT, 'packages/render/dist/standalone.js');
-/** Sources whose change means a new bundle. */
-const SOURCES = ['packages/render/src', 'packages/shared/src'].map((dir) =>
-  path.join(REPO_ROOT, dir),
-);
+
+/** One bundle: its entry, the file the image's build left of it, the sources it is built from. */
+interface BundleSpec {
+  entry: string;
+  prebuilt: string;
+  /** Sources whose change means a new bundle. */
+  sources: string[];
+}
+
+const fromRepo = (...dirs: string[]) => dirs.map((dir) => path.join(REPO_ROOT, dir));
+
+const SLIDES: BundleSpec = {
+  entry: path.join(REPO_ROOT, 'packages/render/src/standalone.tsx'),
+  /** What the image's web stage builds (`bun run build:standalone` in packages/render). */
+  prebuilt: path.join(REPO_ROOT, 'packages/render/dist/standalone.js'),
+  sources: fromRepo('packages/render/src', 'packages/shared/src'),
+};
+
+/**
+ * Writer's pages without the app (`features/writer/print/standalone.ts`, W1 of the plan): the
+ * flow, the page breaks and the sheets as the editor draws them. The image's web stage builds it
+ * beside the slides' bundle (Dockerfile).
+ */
+const WRITER_PRINT: BundleSpec = {
+  entry: path.join(REPO_ROOT, 'apps/web/src/features/writer/print/standalone.ts'),
+  prebuilt: path.join(REPO_ROOT, 'packages/render/dist/writer-print.js'),
+  sources: fromRepo(
+    'packages/render/src',
+    'packages/shared/src',
+    'apps/web/src/features/writer/lib',
+    'apps/web/src/features/writer/print',
+  ),
+};
 /** How often the sources are looked at for a change (development). */
 const CHECK_EVERY_MS = 2_000;
 
@@ -32,10 +58,14 @@ export interface RenderBundle {
   hash: string;
 }
 
-let current: { bundle: Promise<RenderBundle>; stamp: string; checked: number } | null = null;
+interface Built {
+  bundle: Promise<RenderBundle>;
+  stamp: string;
+  checked: number;
+}
 
 /** The newest change below the sources (development). */
-async function sourceStamp(): Promise<string> {
+async function sourceStamp(sources: readonly string[]): Promise<string> {
   let newest = 0;
   let count = 0;
   const visit = async (dir: string): Promise<void> => {
@@ -48,12 +78,12 @@ async function sourceStamp(): Promise<string> {
       }
     }
   };
-  for (const dir of SOURCES) await visit(dir);
+  for (const dir of sources) await visit(dir);
   return `${newest}:${count}`;
 }
 
 /** `bun build` of the entry, minified, to stdout. */
-function build(): Promise<Uint8Array> {
+function build(entry: string): Promise<Uint8Array> {
   // Under Bun the running binary, under Node (the tests) the one on the PATH.
   const bun = process.versions.bun ? process.execPath : 'bun';
   return new Promise((resolve, reject) =>
@@ -61,7 +91,7 @@ function build(): Promise<Uint8Array> {
       bun,
       [
         'build',
-        ENTRY,
+        entry,
         '--target',
         'browser',
         '--minify',
@@ -84,29 +114,38 @@ const hashed = (js: Uint8Array): RenderBundle => ({
   hash: createHash('sha256').update(js).digest('hex').slice(0, 16),
 });
 
-/** The render bundle as it is now. */
-export async function renderBundle(): Promise<RenderBundle> {
-  const fromSource = existsSync(ENTRY);
-  if (!fromSource) {
-    current ??= {
-      bundle: readFile(PREBUILT).then((js) => hashed(new Uint8Array(js))),
-      stamp: '',
-      checked: Infinity,
-    };
-    return current.bundle;
-  }
-  const now = Date.now();
-  if (current && now - current.checked < CHECK_EVERY_MS) return current.bundle;
-  const stamp = await sourceStamp();
-  if (current && current.stamp === stamp) {
-    current.checked = now;
-    return current.bundle;
-  }
-  const bundle = build().then(hashed);
-  current = { bundle, stamp, checked: now };
-  // A failed build is tried again with the next job.
-  bundle.catch(() => {
-    if (current?.bundle === bundle) current = null;
-  });
-  return bundle;
+/** A bundle as it is now: built from its source where that is shipped, else its prebuilt file. */
+function bundleOf(spec: BundleSpec): () => Promise<RenderBundle> {
+  let current: Built | null = null;
+  return async () => {
+    const fromSource = existsSync(spec.entry);
+    if (!fromSource) {
+      current ??= {
+        bundle: readFile(spec.prebuilt).then((js) => hashed(new Uint8Array(js))),
+        stamp: '',
+        checked: Infinity,
+      };
+      return current.bundle;
+    }
+    const now = Date.now();
+    if (current && now - current.checked < CHECK_EVERY_MS) return current.bundle;
+    const stamp = await sourceStamp(spec.sources);
+    if (current && current.stamp === stamp) {
+      current.checked = now;
+      return current.bundle;
+    }
+    const bundle = build(spec.entry).then(hashed);
+    current = { bundle, stamp, checked: now };
+    // A failed build is tried again with the next job.
+    bundle.catch(() => {
+      if (current?.bundle === bundle) current = null;
+    });
+    return bundle;
+  };
 }
+
+/** The render bundle (slides) as it is now. */
+export const renderBundle = bundleOf(SLIDES);
+
+/** Writer's print bundle as it is now. */
+export const writerPrintBundle = bundleOf(WRITER_PRINT);
