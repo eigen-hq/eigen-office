@@ -681,6 +681,7 @@ describe('editing an ODP deck', () => {
     // Frosted glass baked without LibreOffice (P7): the slide under it – it and what lies over it
     // left out – drawn by the server Chrome, blurred, its layer over that, in the same step; the
     // copy's stand-ins under a scratch deck, gone after.
+    const drawnBefore = models.length;
     const frostedBox = await edit(bare, blank.id, {
       baseSeq: 9,
       operations: [
@@ -693,8 +694,57 @@ describe('editing an ODP deck', () => {
       ],
     });
     expect(frostedBox.status, await frostedBox.clone().text()).toBe(200);
-    const under = models.at(-1)!.slides[0]!.elements.map((item) => item.id);
-    expect(under).not.toContain('sl-box2');
+    // The copy drawn for it: the box under it there, the frosted one (top of its group) not.
+    const drawnNow = models.slice(drawnBefore).map((model) => JSON.stringify(model.slides[0]));
+    expect(drawnNow.some((json) => json.includes('"sl-box"') && !json.includes('sl-box2'))).toBe(
+      true,
+    );
+    // Tilted without LibreOffice (the AI's tilt_element): the box drawn alone by the server Chrome
+    // – twice, on white and black, the ground told apart –, stored as the deck's picture.
+    const { elementAlone } = await import('../src/services/edit-backgrounds');
+    const [aloneDeck] = await bare.deps.db.select().from(decks).where(eq(decks.id, blank.id));
+    const beforeAlone = models.length;
+    // A box of its own (the others are grouped – a group is not tilted).
+    const aloneDoc = await OdpDocument.open(
+      new Uint8Array(await (await bare.request(`/api/decks/${blank.id}/edit/file`)).arrayBuffer()),
+    );
+    aloneDoc.apply([
+      {
+        type: 'addElement',
+        pageId: page,
+        elementId: 'sl-alone',
+        kind: 'rect',
+        box: { x: 0.2, y: 0.2, w: 0.2, h: 0.2 },
+        fill: '#0055ff',
+        stroke: null,
+        paragraphs: [],
+      },
+    ]);
+    const aloneFile = await aloneDoc.toBytes();
+    const alone = await elementAlone(
+      bare.deps,
+      {
+        deckId: blank.id,
+        revisionId: aloneDeck!.currentRevisionId!,
+        workspaceId: aloneDeck!.workspaceId,
+      },
+      aloneFile,
+      0,
+      'sl-alone',
+    );
+    expect(alone).toMatchObject({
+      box: { x: 0, y: 0, w: 1, h: 1 },
+      source: expect.stringMatching(/alone-/),
+    });
+    const aloneModels = models.slice(beforeAlone).map((model) => JSON.stringify(model.slides[0]));
+    expect(aloneModels).toHaveLength(2);
+    expect(aloneModels.every((json) => json.includes('sl-alone') && !json.includes('sl-box'))).toBe(
+      true,
+    );
+    expect([aloneModels[0]!.includes('#ffffff'), aloneModels[1]!.includes('#000000')]).toEqual([
+      true,
+      true,
+    ]);
     const frostedFile = await OdpDocument.open(
       new Uint8Array(await (await bare.request(`/api/decks/${blank.id}/edit/file`)).arrayBuffer()),
     );

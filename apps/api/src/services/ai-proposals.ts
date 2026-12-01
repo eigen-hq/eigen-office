@@ -3075,7 +3075,8 @@ export class DeckCopy {
   }
 
   /**
-   * Tilts an element of a slide in depth – drawn alone by LibreOffice, tilted here, put over it as
+   * Tilts an element of a slide in depth – drawn alone by LibreOffice (without it the server
+   * Chrome, an element the browser draws), tilted here, put over it as
    * the editor does (`setTilt`) – or lays it flat, and draws the slide.
    */
   async tilt(
@@ -3099,8 +3100,10 @@ export class DeckCopy {
       return this.drawnResult(slide, picture, 'now, the element flat');
     }
     const { deck, revision } = this.target;
-    if (!hasLibreOffice(this.deps)) {
-      throw new ToolProblem('Tilting needs LibreOffice, which this server lacks.');
+    if (!hasLibreOffice(this.deps) && !element.paint) {
+      throw new ToolProblem(
+        `Element ${elementId} cannot be tilted on this server: only one the browser draws itself (no LibreOffice here).`,
+      );
     }
     const alone = await elementAlone(
       this.deps,

@@ -12,6 +12,7 @@ import {
   picturesInFile,
   slideParts,
   type EditableElement,
+  type Rect,
   type SlideLayers,
 } from '@slider/shared';
 import type { AppDeps } from '../deps';
@@ -582,24 +583,36 @@ export async function withScratchTarget<T>(
   }
 }
 
+/** A slide's composed model has a stand-in: a part the browser does not draw (its layer a picture). */
+const hasStandIn = (layers: SlideLayers) =>
+  [...(layers.masterLayers ?? []), ...layers.layers].some((layer) => layer.url !== null);
+
 /**
- * One slide of an ODP that is no deck's revision (a copy changed for a picture: the slide under a
- * frosted element) as the server Chrome draws it, a JPEG the slide's full width – `null` when it
- * cannot draw it whole. Keyed by the copy's bytes, so its slides are never another file's.
+ * One slide of an ODP that is no deck's revision (a copy changed for a picture) composed for the
+ * server Chrome: its model handed to `draw` with the renderer and the size to draw it at. The
+ * copy's slides keyed by its bytes, so never another file's; its stand-ins under a scratch deck,
+ * deleted after. `null`: no server Chrome, or no such slide.
  */
-export async function eigenSlidePicture(
+async function withScratchSlide<T>(
   deps: AppDeps,
   workspaceId: string,
   odp: Uint8Array,
   index: number,
-): Promise<Uint8Array | null> {
+  draw: (
+    model: Awaited<ReturnType<typeof modelOf>>,
+    renderer: NonNullable<AppDeps['renderer']>,
+    size: { width: number; height: number },
+    slide: OdpSlide,
+  ) => Promise<T | null>,
+): Promise<T | null> {
   const renderer = deps.renderer;
   if (!renderer) return null;
   return withScratchTarget(deps, workspaceId, async (target) => {
     const key = `${target.deck.id}:${createHash('sha256').update(odp).digest('hex').slice(0, 32)}`;
     const described = await describeFile(await openFile(odp), key);
     const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
-    if (!file.slides[index]) return null;
+    const slide = file.slides[index];
+    if (!slide) return null;
     const { width, height } = file.pageSize;
     const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
     return withFile(key, odp, async (token) => {
@@ -611,24 +624,133 @@ export async function eigenSlidePicture(
         [index],
         'interactive',
       );
-      const result = await renderer.renderSlide({
-        bundle: await bundleUrl(),
-        model,
-        layerUrls: {},
-        size,
-      });
-      if (!whole(result)) {
-        deps.log.warn(`Server Chrome: slide ${index + 1} of a changed copy not whole`, {
-          refused: result.refused,
-          broken: result.broken,
-        });
-        return null;
-      }
-      const image = await loadImage(Buffer.from(result.image));
-      const canvas = createCanvas(image.width, image.height);
-      canvas.getContext('2d').drawImage(image, 0, 0);
-      return new Uint8Array(await canvas.encode('jpeg', 90));
+      return draw(model, renderer, size, slide);
     });
+  });
+}
+
+/** Draws a model, `null` (logged) unless whole. */
+async function drawnWhole(
+  deps: AppDeps,
+  renderer: NonNullable<AppDeps['renderer']>,
+  job: { model: unknown; size: { width: number; height: number } },
+  what: string,
+): Promise<Uint8Array | null> {
+  const result = await renderer.renderSlide({ bundle: await bundleUrl(), layerUrls: {}, ...job });
+  if (whole(result)) return result.image;
+  deps.log.warn(`Server Chrome: ${what} not whole`, {
+    refused: result.refused,
+    broken: result.broken,
+  });
+  return null;
+}
+
+/**
+ * One slide of a copy changed for a picture (the slide under a frosted element) as the server
+ * Chrome draws it, a JPEG the slide's full width – `null` when it cannot draw it whole, or a part
+ * of it only stands in (its stripes would be blurred into the picture).
+ */
+export function eigenSlidePicture(
+  deps: AppDeps,
+  workspaceId: string,
+  odp: Uint8Array,
+  index: number,
+): Promise<Uint8Array | null> {
+  return withScratchSlide(deps, workspaceId, odp, index, async (model, renderer, size) => {
+    if (model.slides.some((slide) => slide.layers && hasStandIn(slide.layers))) {
+      deps.log.info(`Server Chrome: slide ${index + 1} of a changed copy has a stand-in`);
+      return null;
+    }
+    const drawn = await drawnWhole(deps, renderer, { model, size }, `slide ${index + 1} of a copy`);
+    if (!drawn) return null;
+    const image = await loadImage(Buffer.from(drawn));
+    const canvas = createCanvas(image.width, image.height);
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return new Uint8Array(await canvas.encode('jpeg', 90));
+  });
+}
+
+/** Alpha this close to 0 or 1 (of 255) is taken as none or whole: the WebP's noise. */
+const MATTE_SNAP = 6;
+
+/**
+ * An element of a slide alone as the server Chrome draws it – nothing of the slide, its master or
+ * its background with it – a PNG cut to what it covers, and that box (fractions of the slide).
+ * Chrome draws no see-through picture, so it is drawn twice, on white and on black: where the two
+ * differ the element lets the ground through (alpha = 1 − (white − black)), its colour the one on
+ * black unblended. Only an element the browser draws itself (`paint`) and without LibreOffice
+ * (its composed layers see through). `null`: none such, or it draws nothing.
+ */
+export function eigenElementAlone(
+  deps: AppDeps,
+  workspaceId: string,
+  odp: Uint8Array,
+  index: number,
+  elementId: string,
+): Promise<{ image: Uint8Array; box: Rect } | null> {
+  if (hasLibreOffice(deps)) return Promise.resolve(null);
+  return withScratchSlide(deps, workspaceId, odp, index, async (model, renderer, size, slide) => {
+    const element = slide.elements.find((candidate) => candidate.id === elementId);
+    const drawnSlide = model.slides[0];
+    if (!element?.paint || !drawnSlide?.layers?.masterLayers) return null;
+    const on = (color: string) => ({
+      ...model,
+      slides: [
+        {
+          ...drawnSlide,
+          elements: [{ ...element, tilt: null }],
+          masterElements: [],
+          masterFills: null,
+          backgroundFills: [{ type: 'solid' as const, color, opacity: 1, visible: true }],
+          layers: { ...drawnSlide.layers, masterLayers: [], masterShapes: undefined, layers: [] },
+        },
+      ],
+    });
+    const what = `element ${elementId} alone`;
+    const white = await drawnWhole(deps, renderer, { model: on('#ffffff'), size }, what);
+    const black = white && (await drawnWhole(deps, renderer, { model: on('#000000'), size }, what));
+    if (!white || !black) return null;
+    const pixels = async (bytes: Uint8Array) => {
+      const image = await loadImage(Buffer.from(bytes));
+      const canvas = createCanvas(image.width, image.height);
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height);
+    };
+    const [onWhite, onBlack] = await Promise.all([pixels(white), pixels(black)]);
+    const { width, height } = onBlack;
+    if (onWhite.width !== width || onWhite.height !== height) return null;
+    const out = new Uint8ClampedArray(width * height * 4);
+    let [left, top, right, bottom] = [width, height, -1, -1];
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const at = (y * width + x) * 4;
+        let through = 0;
+        for (let c = 0; c < 3; c += 1) through += onWhite.data[at + c]! - onBlack.data[at + c]!;
+        let alpha = 255 - through / 3;
+        if (alpha < MATTE_SNAP) continue;
+        if (alpha > 255 - MATTE_SNAP) alpha = 255;
+        for (let c = 0; c < 3; c += 1) out[at + c] = (onBlack.data[at + c]! * 255) / alpha;
+        out[at + 3] = alpha;
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+    }
+    if (right < left) return null;
+    const full = createCanvas(width, height);
+    const fullContext = full.getContext('2d');
+    const matte = fullContext.createImageData(width, height);
+    matte.data.set(out);
+    fullContext.putImageData(matte, 0, 0);
+    const [w, h] = [right - left + 1, bottom - top + 1];
+    const cut = createCanvas(w, h);
+    cut.getContext('2d').drawImage(full, left, top, w, h, 0, 0, w, h);
+    return {
+      image: new Uint8Array(await cut.encode('png')),
+      box: { x: left / width, y: top / height, w: w / width, h: h / height },
+    };
   });
 }
 

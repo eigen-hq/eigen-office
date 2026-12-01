@@ -421,7 +421,20 @@ export async function elementAlone(
 ): Promise<{ image: Uint8Array; box: Rect; source: string } | null> {
   const fonts = await drawingFonts(deps, target.workspaceId);
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
+  if (!toPdf?.pages) {
+    // Without LibreOffice: the server Chrome draws it alone (an element the browser draws).
+    if (!deps.renderer) {
+      throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
+    }
+    const { eigenElementAlone } = await import('./eigen-slides');
+    const alone = await eigenElementAlone(deps, target.workspaceId, bytes, pageIndex, elementId);
+    if (!alone) return null;
+    const id = createHash('sha256').update(alone.image).digest('hex').slice(0, 32);
+    const key = blobKeys.slideLayer(target.deckId, target.revisionId, `alone-${id}`, 'image');
+    await deps.storage.put(key, alone.image);
+    const url = fileUrl(key);
+    return { image: alone.image, box: alone.box, source: url.split('?')[0] ?? url };
+  }
   const file = await openFile(bytes);
   file.embedFonts(await fonts.faces(file.fontFamilies()));
   const document = await openFile(
