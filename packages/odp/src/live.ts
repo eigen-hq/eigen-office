@@ -762,13 +762,13 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   if (noWrap && shape === 'shape' && autoGrow) notLive('no wrap, grows');
   if (noWrap && shrink) notLive('no wrap, shrinks');
   // Wrapped in a box not „Blocksatz“: one block as wide as its longest line, by the anchor
-  // (LibreOffice's text decomposition: no least paper width then). Shrunk so: not measured.
+  // (LibreOffice's text decomposition: no least paper width then). Shrunk text keeps the whole
+  // width (autofit scales it apart, `useShrinkToFit`).
   const across = props['draw:textarea-horizontal-align'];
   const anchored: LiveElement['anchored'] =
-    !noWrap && (across === 'left' || across === 'center' || across === 'right')
+    !noWrap && !shrink && (across === 'left' || across === 'center' || across === 'right')
       ? across
       : undefined;
-  if (anchored && shrink) notLive('anchored, shrinks');
   return {
     fill,
     stroke,
