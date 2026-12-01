@@ -319,11 +319,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   (its unpainted parts show nothing there), the ground its colour or the server Chrome's picture
   of the slide without elements (`eigenGround`). A step is refused where it gives a slide a part
   without `paint` and without such a fill whose id had none before (`refuseNewStandIns` in
-  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`) – of what the editor offers (the
-  `refuse` reasons in `packages/odp/src/paint.ts`): blur, glow, a shadow on a box growing with its
-  text, dashes on a star/rounded corners or dotted, mirrored text, a tiled picture fill, several
-  fills, a picture fill on another outline or with effects; the AI's tilt of a part the browser
-  does not draw. A deck brought along with such parts
+  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`). Since P3n nothing the editor offers
+  is refused (soft edge, glow, effects on a growing box, dashes, mirrored text, layered/tiled/
+  fitted picture fills, the AI's tilt with effects are browser-drawn); left: copying a part without
+  `paint` (a table, Fontwork), frosted glass tilted or without its baked picture, a see-through
+  shadow cast twice (`Schatten doppelt`, P3m). A deck brought along with such parts
   keeps its stand-ins and stays editable. Import
   pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
   (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
@@ -741,6 +741,42 @@ Gaps found (before R2):
     masters do). Opaque and sharp that is one shadow twice as far: `readLook` reads it doubled,
     `writeShapeStyle` writes half of it (a round trip keeps the file's offset); see-through or
     soft ones are two bands the browser does not draw (`Schatten doppelt`, `shadowCastTwice`).
+- P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
+  measured on `live-parity --sample` slide 28 „editor effects“):
+  - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
+    blur of radius `R` (≈ Gaussian σ = R/√6), as a mask over what the shape draws, not its text. A
+    `draw:custom-shape` gets it **twice** (mask squared) – rect, text frame and ellipse once.
+    `paint.custom` marks custom shapes. A shadow is cast by what the soft edge leaves.
+  - Glow `R`: silhouette grown by `R/2`, blurred σ = (R/2)/√6, in its colour at its opacity,
+    under the shape. A custom shape's **plain box** (square, no soft edge) glows a second time
+    from the bounds: box grown by line/2 + 1.5R, blurred alike (`glowLayers`). Rounded box, star,
+    hexagon, ellipse, text frame: one layer.
+  - Dash phase (LibreOffice rounds the line width to 1/100 mm first, starts with a dash): a
+    square box (custom-shape rect or text frame) starts at the bottom middle, clockwise; a custom
+    round-rectangle at (r, 0) **against** the clock; star5 at its top, then left
+    (`shape-outline.ts` point order). Drawn as a path from that start (`startPath`) – an SVG
+    `<rect>` with a dash offset jumps by the perimeter's remainder where LibreOffice's line starts
+    (07 „Rechteck 5“ 2.7 %).
+  - A path's picture fill (stretched) lies over the **path's own bounds** (a quarter in its
+    circle's box), turned: over those bounds' corners turned – not the turned outline's bounds,
+    which gradients use (10 „Viertel“, „Herz“).
+  - Mirrored upside down: LibreOffice turns the text 180° in its mirrored text area (`boxCss`).
+  - Layered, tiled or fitted picture fills: the client's `composite` (stored stretched in
+    `Pictures/`) is drawn as `fillPicture.picture`, stretched over the box (`bakedPicture`); not
+    on a skewed frame, not as SVG. With that, `standInFills` stand-ins no longer come from the
+    editor – only from files.
+  - Effects under a box growing with its text: `LiveElementView`'s `under` layer (z −1, isolated).
+    Frosted glass with a shadow: the shadow cut to what lies outside the glass (`outsideMask`) –
+    LibreOffice's glass is an opaque baked picture. Not measurable in live-parity (no bake there).
+  - Tilted in depth (`tilt`, the AI's `tilt_element`): every layer (shadow, glow, soft edge,
+    gradient, picture, text) sits in the box `boxStyle` tilts, its offsets inside it – the same
+    projection `bakeTilt` gives the flat picture. Measured against the tilted pictures: 0.00–0.27 %
+    per element. A tilted picture frame too (`picturePaintOf`). Frosted glass tilted stays refused.
+  - Frosted glass over a gradient, a picture or several fills, or on a path: drawn as the server's
+    baked picture (`fillPicture`, no live blur, no `paint.backdrop`) – what LibreOffice shows.
+  - `18-flicker` step 10 / „two editors“ use the soft edge again (browser-drawn now; no op adds
+    a part only LibreOffice draws with it off) – so they no longer cover a server picture arriving
+    after the slide was composed; only a deck brought along with a stand-in still has one.
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
