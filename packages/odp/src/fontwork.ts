@@ -6,7 +6,7 @@ import {
   MAX_FONTWORK_LINES,
 } from '@slider/shared';
 import { customShapeOutline } from './enhanced-geometry';
-import { graphicPropsOf, shapeParagraphs, shapeStyleRef } from './live';
+import { graphicPropsOf, lineMoved, shapeParagraphs, shapeStyleRef } from './live';
 import {
   fadeOf,
   hatchOf,
@@ -15,7 +15,7 @@ import {
   plainGradient,
   strokeDashes,
 } from './paint';
-import type { StyleIndex } from './styles';
+import type { Properties, StyleIndex } from './styles';
 import { lengthToCm } from './units';
 import { attr, firstChild, tagOf, type XmlNode } from './xml';
 
@@ -57,7 +57,7 @@ export function fontworkPaintOf(
   // Mirrored: Impress mirrors the letters with their paths, around the box's middle lines – laid
   // on the paths unmirrored, then mirrored whole (the element's `flip`). Mirrored once and turned
   // its turn is the other way (`mirrorTurned`): the frame's already, the letters drawn so (probe
-  // 19.9 % – Fontwork laid plainly there is 6–25 % off too, its letters shifted).
+  // 19.9 %, measured while live-parity laid Fontwork in a fallback font – R12).
   const mirrorX = attr(geometry, 'draw:mirror-horizontal') === 'true';
   const mirrorY = attr(geometry, 'draw:mirror-vertical') === 'true';
   // A shadow, a glow and a soft edge of its letters (`FontworkView`: the soft edge as their
@@ -151,12 +151,9 @@ export function fontworkPaintOf(
   });
   // All its lines, however many (Impress lays each on its share of the paths); bounded only as
   // any paint is.
-  if (
-    lines.length > MAX_FONTWORK_LINES ||
-    lines.some((line) => line.length > MAX_FONTWORK_LINES)
-  )
+  if (lines.length > MAX_FONTWORK_LINES || lines.some((line) => line.length > MAX_FONTWORK_LINES))
     return refuse('Fontwork mit mehr als 1000 Zeilen');
-  const grow = grownHeight(props, node, lines);
+  const grow = grownHeight(styles, props, node, lines);
   return {
     outline: 'fontwork',
     radius: 0,
@@ -184,9 +181,11 @@ const LINE_HEIGHT = 1.117;
  * Growing with its text (`draw:auto-grow-height`, a custom shape's by default): Impress makes the
  * box as high as its text laid out as a text frame's – each line at its largest letters
  * (`LINE_HEIGHT`) and the padding above and below –, shrunk too, from its top (probed: 1 line of
- * 18 pt 0.962 cm, 3 lines 2.384 cm). Its new height as a share of the file's; `null`: as it is.
+ * 18 pt 0.962 cm, 3 lines 2.384 cm). The padding a shape's: each side's own (Impress reads no
+ * `fo:padding` for shapes), moved in by a line width its own style sets (`lineMoved`, as a text
+ * frame's). Its new height as a share of the file's; `null`: as it is.
  */
-function grownHeight(props: Record<string, string | undefined>, node: XmlNode, lines: LiveRun[][]) {
+function grownHeight(styles: StyleIndex, props: Properties, node: XmlNode, lines: LiveRun[][]) {
   if (props['draw:auto-grow-height'] === 'false') return null;
   const height = lengthToCm(attr(node, 'svg:height'));
   if (!height || height <= 0 || lines.length === 0) return null;
@@ -196,7 +195,13 @@ function grownHeight(props: Record<string, string | undefined>, node: XmlNode, l
     if (line.length) size = Math.max(...line.map((run) => run.size));
     text += (size * LINE_HEIGHT * 2.54) / 72;
   }
-  const pad = (side: string) => lengthToCm(props[`fo:padding-${side}`] ?? props['fo:padding']) ?? 0;
+  const moved = lineMoved(styles, node, props);
+  const pad = (side: string) =>
+    Math.max(
+      0,
+      (lengthToCm(props[`fo:padding-${side}`]) ?? 0) +
+        (moved?.sides.has(side) ? (moved.by * 2.54) / 72 : 0),
+    );
   const grown = (text + pad('top') + pad('bottom')) / height;
   return Math.abs(grown - 1) > 1e-3 ? Math.round(grown * 1e4) / 1e4 : null;
 }

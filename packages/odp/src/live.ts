@@ -986,7 +986,7 @@ function shapeTextArea(node: XmlNode, w: number, h: number): TextAreaInset | und
  * „standard“'s 0.106 cm, in 0.12 and 0.25 cm). A width from a style sheet moves nothing (R9's
  * 3 pt rectangles). `null`: none.
  */
-function lineMoved(
+export function lineMoved(
   index: StyleIndex,
   node: XmlNode,
   props: Properties,

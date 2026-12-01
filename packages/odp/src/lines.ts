@@ -197,7 +197,8 @@ export function lineTextOf(styles: StyleIndex, node: XmlNode, p: Properties): Li
   if (!paragraphs) return null;
   const padding = { top: 0, right: 0, bottom: 0, left: 0 };
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const value = p[`fo:padding-${side}`] ?? p['fo:padding'];
+    // Each side's own: Impress reads no `fo:padding` for shapes.
+    const value = p[`fo:padding-${side}`];
     padding[side] = (lengthToCm(value) ?? 0) * PT_PER_CM;
   }
   return {
