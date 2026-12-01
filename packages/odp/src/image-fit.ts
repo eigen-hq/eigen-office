@@ -6,7 +6,7 @@ import {
   type PictureFocus,
 } from '@slider/shared';
 import type { CmBox } from './geometry';
-import { imageSize } from './image-size';
+import { bitmapSize, imageSize, svgSize } from './image-size';
 import { graphicPropsOf, shapeStyleRef } from './live';
 import type { StyleSink } from './live-write';
 import type { StyleIndex } from './styles';
@@ -43,9 +43,20 @@ interface PictureMark {
 
 const DEFAULT_DPI = 96;
 
+/**
+ * A picture's own size (cm) as Impress takes it – a raster one's (`pictureCmSize`), an SVG's
+ * (by its ending: CSS pixels at 96 dpi, `svgSize`) – `null` for one it cannot tell.
+ */
+export function pictureOwnSize(bytes: Uint8Array, path: string): { w: number; h: number } | null {
+  const raster = pictureCmSize(bytes);
+  if (raster || !/\.svg$/i.test(path)) return raster;
+  const svg = svgSize(bytes);
+  return svg && { w: (svg.width / DEFAULT_DPI) * 2.54, h: (svg.height / DEFAULT_DPI) * 2.54 };
+}
+
 /** A picture's own size (cm) as Impress takes it, `null` for one it cannot tell. */
 export function pictureCmSize(bytes: Uint8Array): { w: number; h: number } | null {
-  const size = imageSize(bytes);
+  const size = imageSize(bytes) ?? bitmapSize(bytes);
   if (!size || size.width <= 0 || size.height <= 0) return null;
   const { x, y } = (size.mediaType === 'image/png' && pngDpi(bytes)) || {
     x: DEFAULT_DPI,

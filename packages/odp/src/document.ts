@@ -92,6 +92,7 @@ import {
 import {
   needsPictureSize,
   pictureCmSize,
+  pictureOwnSize,
   framePicture,
   readPicture,
   refitPicture,
@@ -1193,6 +1194,7 @@ export class OdpDocument {
     if (!tenthAngles(version, /<meta:generator>([^<]*)</.exec(meta)?.[1]))
       unitAngles(document.elements());
     document.replacementFormats = await readReplacementFormats(archive);
+    await document.readFillPictureSizes();
     return document;
   }
 
@@ -1735,10 +1737,12 @@ export class OdpDocument {
     const fonts = [content, styles]
       .map((root) => root && firstChild(root, 'office:font-face-decls'))
       .filter((node): node is XmlNode => node !== undefined);
-    return new StyleIndex(containers, fonts, styles && firstChild(styles, 'office:styles'), {
+    const index = new StyleIndex(containers, fonts, styles && firstChild(styles, 'office:styles'), {
       styles: content && firstChild(content, 'office:automatic-styles'),
       fonts: content && firstChild(content, 'office:font-face-decls'),
     });
+    index.pictureSize = this.pictureSizeOf;
+    return index;
   }
 
   /** styles.xml's automatic styles (its masters' shapes'), created when the file has none. */
@@ -2164,6 +2168,25 @@ export class OdpDocument {
     }
     return null;
   }
+
+  /**
+   * Reads ahead the own sizes of the pictures fills show (`draw:fill-image`): one without a size
+   * of the file's is laid at its own (`pictureFillOf`), which drawing cannot read itself.
+   */
+  private async readFillPictureSizes(): Promise<void> {
+    const styles = this.root(this.styles, 'office:document-styles');
+    const common = styles && firstChild(styles, 'office:styles');
+    for (const node of common ? childrenOf(common) : []) {
+      const path = tagOf(node) === 'draw:fill-image' ? attr(node, 'xlink:href') : undefined;
+      if (!path || this.pictureSizes.has(path)) continue;
+      const bytes = await this.picture(path);
+      const size = bytes && pictureOwnSize(bytes, path);
+      if (size) this.pictureSizes.set(path, size);
+    }
+  }
+
+  /** A picture's own size read ahead (cm), `null` when not. */
+  private readonly pictureSizeOf = (path: string) => this.pictureSizes.get(path) ?? null;
 
   /**
    * Reads ahead the own sizes of the pictures `setImageFit` is to fit and that note none yet (an
@@ -3050,6 +3073,9 @@ export class OdpDocument {
    */
   addPicture(bytes: Uint8Array, mediaType: string): string {
     const path = picturePath(bytes, mediaType);
+    // Its own size known at once: a fill of it without a size is laid at that.
+    const size = this.pictureSizes.has(path) ? null : pictureOwnSize(bytes, path);
+    if (size) this.pictureSizes.set(path, size);
     if (!this.archive.has(path)) {
       this.archive.write(path, bytes, false);
       this.addToManifest(path, mediaType);
@@ -3279,10 +3305,12 @@ export class OdpDocument {
     const fonts = [styles, content]
       .map((root) => root && firstChild(root, 'office:font-face-decls'))
       .filter((node): node is XmlNode => node !== undefined);
-    return new StyleIndex(containers, fonts, styles && firstChild(styles, 'office:styles'), {
+    const index = new StyleIndex(containers, fonts, styles && firstChild(styles, 'office:styles'), {
       styles: automatic,
       fonts: styles && firstChild(styles, 'office:font-face-decls'),
     });
+    index.pictureSize = this.pictureSizeOf;
+    return index;
   }
 
   /** The texts of header, footer and date declarations (`presentation:…-decl`), by kind and name. */

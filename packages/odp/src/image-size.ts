@@ -119,8 +119,50 @@ export function stretchedSvg(bytes: Uint8Array): Uint8Array | null {
 }
 
 /**
+ * A Windows bitmap's size in pixels (`BM`, an info header of 40 bytes or more; rows bottom up or
+ * top down) – browsers draw one, `imageSize` leaves it out for those that take only the web's
+ * four formats. `null`: no bitmap.
+ */
+export function bitmapSize(
+  bytes: Uint8Array,
+): { mediaType: 'image/bmp'; width: number; height: number } | null {
+  if (bytes.length < 26 || bytes[0] !== 0x42 || bytes[1] !== 0x4d) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint32(14, true) < 40) return null;
+  const [width, height] = [view.getInt32(18, true), view.getInt32(22, true)].map(Math.abs);
+  return width! > 0 && height! > 0
+    ? { mediaType: 'image/bmp', width: width!, height: height! }
+    : null;
+}
+
+/**
+ * An SVG's own size in CSS pixels: its width and height, else its view box's – `null` without
+ * either (or not an SVG).
+ */
+export function svgSize(bytes: Uint8Array): { width: number; height: number } | null {
+  const text = new TextDecoder().decode(bytes.subarray(0, 4096));
+  const root = /<svg\b([^>]*)>/.exec(text.replace(/<!--[\s\S]*?-->/g, ''));
+  if (!root) return null;
+  const value = (name: string) =>
+    new RegExp(`\\s${name}\\s*=\\s*(["'])([^"']*)\\1`).exec(root[1] ?? '')?.[2];
+  const [width, height] = ['width', 'height'].map((name) => {
+    const length = /^\s*([\d.]+)\s*(px|pt|pc|mm|cm|in)?\s*$/.exec(value(name) ?? '');
+    const scale = length ? SVG_UNITS[length[2] ?? ''] : undefined;
+    return length && scale ? Number(length[1]) * scale : NaN;
+  });
+  if (width! > 0 && height! > 0) return { width: width!, height: height! };
+  const box = (value('viewBox') ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  return box.length === 4 && box[2]! > 0 && box[3]! > 0
+    ? { width: box[2]!, height: box[3]! }
+    : null;
+}
+
+/**
  * A picture of the file as the browser draws it: a raster one as it is (its type read from its
- * bytes), an SVG stretched as Impress draws it (`stretchedSvg`) – by its ending, or an
+ * bytes, a Windows bitmap too), an SVG stretched as Impress draws it (`stretchedSvg`) – by its ending, or an
  * object's replacement (`ObjectReplacements/…`, no ending) by its bytes. `null`: neither (a
  * metafile among them).
  */
@@ -128,7 +170,7 @@ export function drawnPicture(
   bytes: Uint8Array,
   path: string,
 ): { bytes: Uint8Array; mediaType: string } | null {
-  const size = imageSize(bytes);
+  const size = imageSize(bytes) ?? bitmapSize(bytes);
   if (size) return { bytes, mediaType: size.mediaType };
   const named =
     /\.svg$/i.test(path) ||

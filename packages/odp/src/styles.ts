@@ -100,6 +100,11 @@ export class StyleIndex {
   private readonly tableTemplates = new Map<string, XmlNode>();
   private readonly dataStyles = new Map<string, XmlNode>();
   private readonly fonts = new Map<string, string>();
+  /**
+   * A picture's own size (cm) as Impress takes it (`pictureCmSize`), read ahead when the file
+   * opened: what a picture fill without a size of its own is laid at. `null`: not known.
+   */
+  pictureSize: (path: string) => { w: number; h: number } | null = () => null;
 
   /**
    * `containers` in lookup order: the first that has a name wins (content.xml's automatic

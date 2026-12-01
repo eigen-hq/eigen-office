@@ -606,6 +606,11 @@ const paintPictureSchema = z.object({
       shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
       /** Laid once there, not tiled (`style:repeat="no-repeat"`). */
       once: z.literal(true).optional(),
+      /**
+       * Every other row moved right by a share of a tile, or every other column down
+       * (`draw:tile-repeat-offset` „50% horizontal“): one of the two, the other 0.
+       */
+      offset: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
     })
     .optional(),
 });

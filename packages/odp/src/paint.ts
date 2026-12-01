@@ -223,7 +223,12 @@ export function paintOf(
   node: XmlNode,
   typed: LiveElement | null,
   look: ElementLook | null,
-  frame: { rotation: number; skew?: number; mirrorTurned?: boolean } | null,
+  frame: {
+    rotation: number;
+    skew?: number;
+    mirrorTurned?: boolean;
+    box?: { w: number; h: number };
+  } | null,
   tilt: ElementTilt | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
@@ -285,7 +290,7 @@ export function paintOf(
       ? frame.skew
         ? null
         : { picture: composite }
-      : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
+      : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy, styles);
   const odd =
     !effects.backdrop &&
     !composite &&
@@ -462,8 +467,9 @@ const REF_POINTS: Record<string, readonly [number, number]> = {
 export function pictureFillOf(
   props: Properties,
   look: Pick<ElementLook, 'fills'>,
-  frame: { rotation: number; skew?: number },
+  frame: { rotation: number; skew?: number; box?: { w: number; h: number } },
   why: PaintRefusal,
+  styles?: Pick<StyleIndex, 'pictureSize'>,
 ): ElementPaint['fillPicture'] | null {
   const layer = look.fills[0];
   if (props['draw:fill'] !== 'bitmap' || look.fills.length !== 1 || layer?.type !== 'image')
@@ -471,8 +477,8 @@ export function pictureFillOf(
   const no = (reason: string) => ((why.reason = reason), null);
   // See-through (`draw:opacity`): as the area is (`fillOpacity`).
   if (!layer.visible) return no('unsichtbar');
-  if (!layer.src.startsWith('Pictures/') || /\.svg$/i.test(layer.src))
-    return no('kein Bild der Datei');
+  // A picture of the file's (an SVG too: served stretched as Impress draws it, `drawnPicture`).
+  if (!isFilePicture(layer.src)) return no('kein Bild der Datei');
   // Turned, Impress lays it upright over the turned shape's bounds (`TurnedGradient`).
   if (frame.skew) return no('schief');
   const repeat = props['style:repeat'] ?? 'repeat';
@@ -480,22 +486,45 @@ export function pictureFillOf(
   // Once (`no-repeat`): at its size from the reference point, unmoved (probed).
   const once = repeat === 'no-repeat';
   if (!once && repeat !== 'repeat') return no(`Kacheln ${repeat}`);
-  const offset = (props['draw:tile-repeat-offset'] ?? '0%').trim();
-  if (!once && Number.parseFloat(offset) !== 0) return no('versetzte Reihen');
-  const [w, h] = [props['draw:fill-image-width'], props['draw:fill-image-height']].map((value) =>
-    value?.trim().endsWith('%') ? undefined : lengthToCm(value),
-  );
-  const at = REF_POINTS[props['draw:fill-image-ref-point'] ?? 'center'];
+  // Every other row moved along (`50% horizontal`) or column down (`… vertical`), by a share of
+  // a tile (`PictureTiles` in render); laid once, nothing to move.
+  const [by, along] = (props['draw:tile-repeat-offset'] ?? '').trim().split(/\s+/);
+  const moved = Math.min(1, Math.max(0, (Number.parseFloat(by ?? '') || 0) / 100)) % 1;
+  const offset: [number, number] | undefined =
+    once || !moved ? undefined : along === 'vertical' ? [0, moved] : [moved, 0];
+  // Its size: the file's; a share (`200%`) of the shape's (probed R8); none, the picture's own
+  // (`pictureSize`: its pixels at their resolution, 96 dpi without one – Impress's).
+  const own = styles?.pictureSize(layer.src) ?? null;
+  const [w, h] = (['draw:fill-image-width', 'draw:fill-image-height'] as const).map((key, i) => {
+    const value = props[key]?.trim();
+    const side = i === 0 ? 'w' : 'h';
+    if (value?.endsWith('%')) {
+      const box = frame.box?.[side];
+      return box ? (box * Number.parseFloat(value)) / 100 : undefined;
+    }
+    const length = lengthToCm(value);
+    return length && length > 0 ? length : own?.[side];
+  });
+  const at = REF_POINTS[props['draw:fill-image-ref-point'] ?? 'center'] ?? REF_POINTS.center!;
+  // Moved from the reference point by a share of a tile; laid once, not moved (probed R8).
   const shift = [props['draw:fill-image-ref-point-x'], props['draw:fill-image-ref-point-y']].map(
-    (value) => (value === undefined ? 0 : Number.parseFloat(value) / 100),
+    (value) =>
+      once || value === undefined
+        ? 0
+        : Math.min(1, Math.max(0, (Number.parseFloat(value) || 0) / 100)),
   );
-  // Without a size of the file's, once at the picture's own (its pixels at 96 dpi): not read here.
-  if (!w || !h || !at || shift.some((part) => !(part >= 0 && part <= 1)))
-    return no(once ? 'einmal ohne Größe' : 'Kachel ohne Größe');
-  if (once && shift.some((part) => part !== 0)) return no('einmal, verschoben');
+  // A picture of a size no one can tell (one the browser cannot read either): stretched.
+  if (!w || !h) return {};
   const pt = (cm: number) => Math.round(cm * PT_PER_CM * 1000) / 1000;
   return {
-    tile: { w: pt(w), h: pt(h), at: [...at], shift: [shift[0]!, shift[1]!], ...(once && { once }) },
+    tile: {
+      w: pt(w),
+      h: pt(h),
+      at: [...at],
+      shift: [shift[0]!, shift[1]!],
+      ...(once && { once }),
+      ...(offset && { offset }),
+    },
   };
 }
 

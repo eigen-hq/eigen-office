@@ -19,6 +19,7 @@ import { u } from './css';
 import { glowLayers, outsideMask, softEdgeMask } from './effects';
 import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
+import { PictureTiles } from './PictureTiles';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 import { growsUpwards } from './grow';
@@ -263,6 +264,7 @@ function OutlineView({
         box={place}
         cut={cut}
         pageWidthPt={pageWidthPt}
+        src={lines ? src : undefined}
         background={(box) =>
           lines && gradient
             ? gradientBackground(gradient, box)
@@ -295,6 +297,14 @@ function OutlineView({
               w={w * pageWidthPt}
               h={(h * pageWidthPt) / pageAspect}
               pageWidthPt={pageWidthPt}
+            />
+          )}
+          {lines && src && paint.fillPicture?.tile?.offset && pageWidthPt && (
+            <PictureTiles
+              src={src}
+              tile={paint.fillPicture.tile}
+              w={w * pageWidthPt}
+              h={(h * pageWidthPt) / pageAspect}
             />
           )}
         </div>
@@ -530,6 +540,8 @@ function pictureBackground(
 ): string {
   const url = `url("${src}")`;
   const tile = fill.tile;
+  // Rows or columns moved along: tiled by a pattern drawn over the area (`PictureTiles`).
+  if (tile?.offset) return 'transparent';
   if (!tile) {
     if (!bounds) return `0 0 / 100% 100% no-repeat ${url}`;
     // Over a path's own bounds (a quarter of a circle's box), as Impress stretches it.
@@ -691,6 +703,7 @@ function TurnedGradient({
   pageAspect,
   pageWidthPt,
   mask,
+  src,
 }: {
   element: EditableElement;
   paint: ElementPaint;
@@ -704,6 +717,8 @@ function TurnedGradient({
   pageWidthPt: number | undefined;
   /** A transparency gradient over the same upright bounds (`paint.fade`), as a mask image. */
   mask?: (aspect: number) => string;
+  /** The picture tiled over them with rows moved along (`PictureTiles`). */
+  src?: string;
 }) {
   const { w, h } = element.bbox;
   // In the slide's widths: its height then counts as much as its width.
@@ -776,6 +791,14 @@ function TurnedGradient({
             w={across * pageWidthPt}
             h={down * pageWidthPt}
             pageWidthPt={pageWidthPt}
+          />
+        )}
+        {src && paint.fillPicture?.tile?.offset && pageWidthPt && (
+          <PictureTiles
+            src={src}
+            tile={paint.fillPicture.tile}
+            w={across * pageWidthPt}
+            h={down * pageWidthPt}
           />
         )}
       </div>
@@ -1444,6 +1467,9 @@ function CellArea({
     >
       {area?.hatch && pageWidthPt && (
         <HatchLines hatch={area.hatch} w={w} h={h} pageWidthPt={pageWidthPt} />
+      )}
+      {picture && area?.picture?.tile?.offset && (
+        <PictureTiles src={picture} tile={area.picture.tile} w={w} h={h} />
       )}
     </div>
   );

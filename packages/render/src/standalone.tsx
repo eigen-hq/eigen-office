@@ -47,10 +47,15 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 
 /**
  * The pictures drawn as CSS backgrounds or masks in `node` (picture fills, the slide's own
- * ground, a path's outline, a transparency gradient).
+ * ground, a path's outline, a transparency gradient) and by SVG (a pattern of tiles moved along,
+ * `PictureTiles`).
  */
 function backgroundUrls(node: HTMLElement): string[] {
   const urls = new Set<string>();
+  for (const image of node.querySelectorAll('image')) {
+    const href = image.getAttribute('href');
+    if (href) urls.add(href);
+  }
   for (const element of [node, ...node.querySelectorAll<HTMLElement>('*')]) {
     const style = getComputedStyle(element);
     // Chrome quotes each (`url("…")`, `"` and `\` escaped): a mask's SVG holds `url(#…)` itself.

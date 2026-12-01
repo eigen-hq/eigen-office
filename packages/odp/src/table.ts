@@ -334,9 +334,9 @@ export function tablePaintOf(
         if (darkColor(hatch.color)) auto = '#ffffff';
       }
     } else if (type === 'bitmap' && layer?.type === 'image') {
-      // Tiled as the file says, else stretched over the cell (a size Impress takes from the
-      // picture itself not read here).
-      const tiled = pictureFillOf(props, { fills: [layer] }, { rotation: 0 }, {});
+      // Tiled as the file says – at the picture's own size without one –, else stretched over
+      // the cell.
+      const tiled = pictureFillOf(props, { fills: [layer] }, { rotation: 0 }, {}, styles);
       area.picture = { picture: layer.src, ...(tiled?.tile && { tile: tiled.tile }) };
     }
     if (type !== 'none' && type !== 'gradient') {

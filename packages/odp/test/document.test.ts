@@ -2110,7 +2110,8 @@ describe('slides moving', () => {
       expect(leaningDashed?.paint).toBeUndefined();
       document.removeSlide(document.slides().findIndex((item) => item.pageId === slanted));
       // A picture fill of the file's: tiled at its size from its reference point (the middle when
-      // not said), moved by a share of a tile, or stretched; laid once a stand-in.
+      // not said), moved by a share of a tile, or stretched; laid once there; without a size at the
+      // picture's own, every other row moved along.
       const ownPicture = document.addPicture(png(4, 4), 'image/png');
       document.addStyles(
         `<draw:fill-image draw:name="own-picture" xlink:href="${ownPicture}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>` +
@@ -2128,6 +2129,7 @@ describe('slides moving', () => {
               'own-once',
               'style:repeat="no-repeat" draw:fill-image-width="1cm" draw:fill-image-height="0.5cm" draw:fill-image-ref-point="bottom"',
             ],
+            ['own-rows', 'style:repeat="repeat" draw:tile-repeat-offset="50% horizontal"'],
           ]
             .map(
               ([name, extra]) =>
@@ -2142,7 +2144,7 @@ describe('slides moving', () => {
       const filled = document.insertSlide(
         document.slides().length,
         `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
-          ['own-tiled', 'own-moved', 'own-stretched', 'own-once']
+          ['own-tiled', 'own-moved', 'own-stretched', 'own-once', 'own-rows']
             .map(
               (style) =>
                 `<draw:custom-shape draw:style-name="${style}" ${ownBox}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="ellipse"/></draw:custom-shape>`,
@@ -2157,8 +2159,8 @@ describe('slides moving', () => {
           '</draw:page>',
       );
       const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
-      const fillsOf = ownFilled.slice(0, 4);
-      const [adjusted, greyed, behind, behindTiled] = ownFilled.slice(4);
+      const fillsOf = ownFilled.slice(0, 5);
+      const [adjusted, greyed, behind, behindTiled] = ownFilled.slice(5);
       // A picture's colours adjusted as Impress does, see-through: drawn by the browser
       // (`adjust`, `pictureOpacity`); greyed it gets a stand-in.
       expect([adjusted?.paint, greyed?.paint]).toEqual([
@@ -2183,6 +2185,7 @@ describe('slides moving', () => {
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
         {},
         { tile: { w: 28.346, h: 14.173, at: [0.5, 1], shift: [0, 0], once: true } },
+        { tile: { w: 3, h: 3, at: [0.5, 0.5], shift: [0, 0], offset: [0.5, 0] } },
       ]);
       expect(elementPaintSchema.safeParse(fillsOf[1]?.paint).success).toBe(true);
       expect(
@@ -2216,7 +2219,7 @@ describe('slides moving', () => {
       ]);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
       // One gradient as the editor writes it: drawn by the browser, turned too (upright over the
-      // turned outline's bounds) – not an ellipsoid of more than two colours.
+      // turned outline's bounds) – an ellipsoid of more than two colours too.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({
         type: 'gradient' as const,
         kind,
@@ -2240,7 +2243,7 @@ describe('slides moving', () => {
           fills: [gradient('ellipsoid', ['#112233', '#445566', '#ffeedd'])],
         },
       ]);
-      expect(drawn('sl-mine')?.paint).toBeUndefined();
+      expect(drawn('sl-mine')?.paint?.gradient).toBe(true);
       document.apply([
         {
           type: 'setShapeStyle',
