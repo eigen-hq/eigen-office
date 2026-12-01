@@ -177,14 +177,16 @@ function readable(elements: readonly EditableElement[]): boolean {
 }
 
 /**
- * Every element and part has an id of its own: layers are found by it. A file whose group members
- * have none (a LibreOffice template never edited) had one layer for all of them – the others
- * missing from the picture.
+ * Every element and part LibreOffice draws has an id of its own: its layer is found by it. A file
+ * whose group members have none (a LibreOffice template never edited) had one layer for all of
+ * them – the others missing from the picture. What the browser draws (`paint`) needs none.
  */
 function identified(elements: readonly EditableElement[], seen = new Set<string>()): boolean {
   return elements.every((element) => {
-    if (!element.id || seen.has(element.id)) return false;
-    seen.add(element.id);
+    if (!element.paint) {
+      if (!element.id || seen.has(element.id)) return false;
+      seen.add(element.id);
+    }
     return !element.children || identified(element.children, seen);
   });
 }
