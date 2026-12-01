@@ -121,7 +121,9 @@ export function ViewToolbar({
         >
           {search}
         </div>
-        <div data-view-part="sort">{sort}</div>
+        <div className="flex" data-view-part="sort">
+          {sort}
+        </div>
         <SegmentedControl<CollectionView>
           label="Ansicht"
           iconOnly
