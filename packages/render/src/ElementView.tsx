@@ -81,36 +81,53 @@ const HMM_PER_PT = 2540 / 72;
 
 /**
  * The dashes the editor writes (`strokeDash`): 4 × the line's width 2 × apart, or dots 1 × 1,
- * from the outline's first corner on – a box's (`boxed`, its size `box` in points) as LibreOffice
- * lays them (measured, `live-parity --sample` „editor effects“): a square one's from the middle of
- * its bottom on, round with the clock; a rounded custom shape's from its top left round to the
- * left (its preset's path) – both as the SVG box's (from its top left on, with the clock) moved
- * along.
+ * from the outline's first corner on – a box drawn from where LibreOffice starts it (`fromStart`,
+ * `startPath`) from that point on, a dash first.
  */
 function dashes(
   dash: string | undefined,
   width: number,
   boxed: boolean,
-  box?: { w: number; h: number; r: number; custom: boolean },
+  fromStart = false,
 ): Pick<CSSProperties, 'strokeDasharray' | 'strokeDashoffset'> {
   const [part, gap] = dash === 'dash' ? [4, 2] : dash === 'dot' ? [1, 1] : [0, 0];
   if (!part) return {};
   // Of the line's width as LibreOffice holds it: in hundredths of a millimetre.
   const held = Math.round(width * HMM_PER_PT) / HMM_PER_PT;
-  const period = held * (part + gap);
-  const along = !box
-    ? held * (part + gap - 1)
-    : box.r <= 0
-      ? box.w / 2 + box.h
-      : box.custom
-        ? // The other way from the same point: moved by its dash less its whole length.
-          held * part - (2 * (box.w + box.h) - (8 - 2 * Math.PI) * box.r)
-        : held * (part + gap - 1);
   return {
     strokeDasharray: `${u(held * part)} ${u(held * gap)}`,
-    ...(boxed && { strokeDashoffset: u(((along % period) + period) % period) }),
+    ...(boxed && !fromStart && { strokeDashoffset: u(held * (part + gap - 1)) }),
   };
 }
+
+/**
+ * A dashed box as a path from where LibreOffice starts its line (measured, `live-parity
+ * --sample` „editor effects“, 07 „Rechteck 5“), as shares of the box: a square one from the
+ * middle of its bottom, round with the clock; a rounded custom shape from its top left round to
+ * the left (its preset's path). SVG's box starts at its top left: the dashes, not a whole number
+ * along it, would jump where LibreOffice's start. `null`: drawn as a box.
+ */
+function startPath(paint: ElementPaint, size: { w: number; h: number } | null): string | null {
+  if (paint.outline !== 'rect' || !size || !(size.w > 0 && size.h > 0)) return null;
+  const r = Math.min(paint.radius, size.w / 2, size.h / 2);
+  if (r <= 0) return 'M0.5 1L0 1L0 0L1 0L1 1Z';
+  if (!paint.custom) return null;
+  const [x, y] = [n6(r / size.w), n6(r / size.h)];
+  const arc = (to: string) => `A${x} ${y} 0 0 0 ${to}`;
+  return [
+    `M${x} 0`,
+    arc(`0 ${y}`),
+    `L0 ${n6(1 - y)}`,
+    arc(`${x} 1`),
+    `L${n6(1 - x)} 1`,
+    arc(`1 ${n6(1 - y)}`),
+    `L1 ${y}`,
+    arc(`${n6(1 - x)} 0`),
+    'Z',
+  ].join('');
+}
+
+const n6 = (value: number) => Number(value.toFixed(6));
 
 /**
  * A rounded box's, an ellipse's or a preset's area and line – the line centred on its edge, as
@@ -145,7 +162,7 @@ function OutlineView({
   const background = gradient
     ? gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1)
     : paint.fillPicture
-      ? src && pictureBackground(src, paint.fillPicture)
+      ? src && pictureBackground(src, paint.fillPicture, paint.path && pathBounds(paint.path))
       : hatch
         ? (hatch.background ?? 'none')
         : null;
@@ -155,11 +172,8 @@ function OutlineView({
       ? element.look?.fills.find((item) => item.visible && item.opacity > 0)
       : undefined;
   const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
-  const measured = size && {
-    ...size,
-    r: Math.min(paint.radius, size.w / 2, size.h / 2),
-    custom: !!paint.custom,
-  };
+  // Dashed as the editor writes them: a box from where LibreOffice starts its line.
+  const start = stroke?.dash && stroke.width > 0 && !paint.dashes ? startPath(paint, size) : null;
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
@@ -174,7 +188,7 @@ function OutlineView({
     ...(stroke && stroke.width > 0
       ? paint.dashes
         ? { strokeDasharray: paint.dashes.map(u).join(' ') }
-        : dashes(stroke.dash, stroke.width, paint.outline === 'rect', measured ?? undefined)
+        : dashes(stroke.dash, stroke.width, paint.outline === 'rect', !!start)
       : {}),
     strokeLinejoin: paint.join ?? 'round',
     ...(paint.join === 'miter' && { strokeMiterlimit: MITER_LIMIT }),
@@ -252,7 +266,13 @@ function OutlineView({
           box={at}
           cut={cut}
           pageWidthPt={pageWidthPt}
-          background={(aspect) => (gradient ? gradientBackground(gradient, aspect) : background)}
+          background={(aspect) =>
+            gradient
+              ? gradientBackground(gradient, aspect)
+              : paint.fillPicture && src
+                ? pictureBackground(src, paint.fillPicture)
+                : background
+          }
           opacity={paint.fillOpacity}
           pageAspect={pageAspect}
         />
@@ -287,7 +307,14 @@ function OutlineView({
           </div>
         )
       )}
-      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={at} size={size} />
+      <Outline
+        paint={paint}
+        polygon={corners ?? null}
+        shape={shape}
+        box={at}
+        size={size}
+        start={start}
+      />
     </>
   );
   const content = soft ? (
@@ -457,13 +484,39 @@ function Frosted({
  * reference point (CSS's `background-position` shares are the same points), moved by a share of a
  * tile.
  */
-function pictureBackground(src: string, fill: NonNullable<ElementPaint['fillPicture']>): string {
+function pictureBackground(
+  src: string,
+  fill: NonNullable<ElementPaint['fillPicture']>,
+  bounds?: { x: number; y: number; w: number; h: number } | null,
+): string {
   const url = `url("${src}")`;
   const tile = fill.tile;
-  if (!tile) return `0 0 / 100% 100% no-repeat ${url}`;
+  if (!tile) {
+    if (!bounds) return `0 0 / 100% 100% no-repeat ${url}`;
+    // Over a path's own bounds (a quarter of a circle's box), as LibreOffice stretches it.
+    const at = (start: number, size: number) =>
+      size < 1 ? `${Number(((start / (1 - size)) * 100).toFixed(4))}%` : '0';
+    return `${at(bounds.x, bounds.w)} ${at(bounds.y, bounds.h)} / ${Number((bounds.w * 100).toFixed(4))}% ${Number((bounds.h * 100).toFixed(4))}% no-repeat ${url}`;
+  }
   const at = (share: number, shift: number, size: number) =>
     `calc(${share * 100}% + ${u(shift * size)})`;
   return `${at(tile.at[0], tile.shift[0], tile.w)} ${at(tile.at[1], tile.shift[1], tile.h)} / ${u(tile.w)} ${u(tile.h)} repeat ${url}`;
+}
+
+/**
+ * A path's drawn bounds as shares of its box (`viewBox`), `null` when it spans the box: what
+ * LibreOffice stretches a picture fill over.
+ */
+function pathBounds(path: NonNullable<ElementPaint['path']>) {
+  const [vx, vy, vw, vh] = path.viewBox;
+  const points = (flattenPath(path.d) ?? []).flatMap((part) => part.points);
+  if (!points.length) return null;
+  const xs = points.map((point) => (point.x - vx) / vw);
+  const ys = points.map((point) => (point.y - vy) / vh);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  if (!(x1 > x0 && y1 > y0)) return null;
+  const spans = x0 < 0.005 && x1 > 0.995 && y0 < 0.005 && y1 > 0.995;
+  return spans ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
 /** Filling the box it is drawn in (an `<svg>` too, which `inset` alone does not stretch). */
@@ -575,13 +628,24 @@ function TurnedGradient({
   const skew = element.paint?.skew ?? 0;
   const slant = Math.tan((skew * Math.PI) / 180);
   // On the slide (around the box's centre): slanted, then turned – as `boxStyle` places it.
-  const placed = outlinePoints(
-    paint,
-    corners,
-    w,
-    height,
-    pageWidthPt ? paint.radius / pageWidthPt : 0,
-  ).map(([x, y]) => [(x + slant * y) * c - y * s, (x + slant * y) * s + y * c] as const);
+  // A path's picture over its own bounds turned (`pathBounds`, measured on `--compose` 10
+  // „Herz“), a gradient over the turned outline's.
+  const bounds = paint.fillPicture && paint.path ? pathBounds(paint.path) : null;
+  const points: [number, number][] =
+    paint.fillPicture && paint.path
+      ? (() => {
+          const { x, y, w: bw, h: bh } = bounds ?? { x: 0, y: 0, w: 1, h: 1 };
+          return [
+            [x, y],
+            [x + bw, y],
+            [x + bw, y + bh],
+            [x, y + bh],
+          ].map(([px, py]) => [(px! - 0.5) * w, (py! - 0.5) * height] as [number, number]);
+        })()
+      : outlinePoints(paint, corners, w, height, pageWidthPt ? paint.radius / pageWidthPt : 0);
+  const placed = points.map(
+    ([x, y]) => [(x + slant * y) * c - y * s, (x + slant * y) * s + y * c] as const,
+  );
   const xs = placed.map(([x]) => x);
   const ys = placed.map(([, y]) => y);
   const [left, right, top, bottom] = [
@@ -706,10 +770,13 @@ function Outline({
   shape,
   box,
   size,
+  start,
 }: {
   paint: ElementPaint;
   polygon: readonly (readonly [number, number])[] | null;
   shape: CSSProperties;
+  /** A box drawn as this path over shares of it (`startPath`): its dashes from there. */
+  start?: string | null;
   /** Its box in points, when known: a path's own ends (`markers`) are planted in them. */
   size: { w: number; h: number } | null;
   /** Where it lies: the element's box, or the whole of a box drawn in. */
@@ -762,6 +829,16 @@ function Outline({
               }}
             />
           )}
+        </svg>
+      ) : start ? (
+        <svg
+          viewBox="0 0 1 1"
+          preserveAspectRatio="none"
+          width="100%"
+          height="100%"
+          overflow="visible"
+        >
+          <path d={start} vectorEffect="non-scaling-stroke" style={shape} />
         </svg>
       ) : polygon ? (
         // Its corners as shares of the box, the box's own size by the viewBox – the line kept
