@@ -105,6 +105,7 @@ export function textAttributes(index: StyleIndex, style: LiveTextStyle): Record<
     ? `${round(style.letterSpacing)}pt`
     : 'normal';
   attributes['style:letter-kerning'] = style.kerning === false ? 'false' : 'true';
+  attributes['fo:text-shadow'] = style.shadow ? '1pt 1pt' : 'none';
   // Needs the `loext:` prefix declared (the document does for rich text).
   attributes['loext:opacity'] = `${round(Math.max(0.01, style.opacity ?? 1) * 100, 1)}%`;
   for (const name of SCRIPT_VARIANTS) {

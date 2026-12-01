@@ -204,6 +204,7 @@ const STYLE_KEYS = [
   'letterSpacing',
   'kerning',
   'opacity',
+  'shadow',
 ] as const satisfies readonly (keyof LiveTextStyle)[];
 /** Style properties a style may lack (`null` as attributes). */
 const OPTIONAL_STYLE_KEYS: ReadonlySet<string> = new Set([
@@ -212,6 +213,7 @@ const OPTIONAL_STYLE_KEYS: ReadonlySet<string> = new Set([
   'letterSpacing',
   'kerning',
   'opacity',
+  'shadow',
 ]);
 const LOOK_KEYS = [
   'align',

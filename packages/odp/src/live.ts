@@ -126,7 +126,6 @@ function checkText(props: Properties): void {
     if (width && !['auto', 'normal'].includes(width)) notLive('strike-through');
   }
   if ((props['style:text-outline'] ?? 'false') !== 'false') notLive('outline');
-  if ((props['fo:text-shadow'] ?? 'none') !== 'none') notLive('shadow');
   const scale = props['style:text-scale'];
   if (scale && scale !== '100%') notLive('text scale');
   const relief = props['style:font-relief'];
@@ -171,6 +170,9 @@ export function applyText(
   const spacing = props['fo:letter-spacing'];
   const letterSpacing = spacing && spacing !== 'normal' ? (pt(spacing) ?? 0) : spacing ? 0 : null;
   if (letterSpacing) next.letterSpacing = letterSpacing;
+  const shadow = props['fo:text-shadow'];
+  if (shadow && shadow !== 'none') next.shadow = true;
+  else if (shadow) delete next.shadow;
   const kerning = props['style:letter-kerning'];
   if (kerning === 'true') delete next.kerning;
   else if (kerning === 'false') next.kerning = false;
@@ -398,7 +400,8 @@ const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   (a.caps ?? 'none') === (b.caps ?? 'none') &&
   (a.letterSpacing ?? 0) === (b.letterSpacing ?? 0) &&
   a.kerning === b.kerning &&
-  (a.opacity ?? 1) === (b.opacity ?? 1);
+  (a.opacity ?? 1) === (b.opacity ?? 1) &&
+  !!a.shadow === !!b.shadow;
 
 function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): LiveRun[] {
   const runs: LiveRun[] = [];
@@ -603,6 +606,7 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
       ...(mark.caps ? { caps: mark.caps } : {}),
       ...(mark.letterSpacing ? { letterSpacing: mark.letterSpacing } : {}),
       ...(mark.kerning === false ? { kerning: false as const } : {}),
+      ...(mark.shadow ? { shadow: true as const } : {}),
     },
     align: look.align,
     fontIndependent,

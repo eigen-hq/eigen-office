@@ -114,6 +114,14 @@ export function textColor(style: Pick<LiveTextStyle, 'color' | 'opacity'>): stri
   return `${style.color}${alpha}`;
 }
 
+function letterShadowOf(style: LiveTextStyle): string {
+  const metrics = metricsFor(style.font);
+  const off = u((layoutSize(style.size) * (metrics.ascent + metrics.descent)) / 24);
+  const n = Number.parseInt(style.color.slice(1, 7), 16);
+  const luminance = (((n >> 16) & 255) * 76 + ((n >> 8) & 255) * 151 + (n & 255) * 29) >> 8;
+  return `${off} ${off} 0 ${luminance < 8 ? '#c0c0c0' : '#000000'}`;
+}
+
 export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProperties {
   return {
     fontFamily: fontCss(style.font),
@@ -139,8 +147,11 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
     letterSpacing: style.letterSpacing ? u(style.letterSpacing) : 'normal',
     // LibreOffice kerns where the file says so (`kerning`).
     fontKerning: style.kerning === false ? 'none' : 'normal',
+    // LibreOffice's letter shadow (`fo:text-shadow`): light grey under black letters, else black,
+    // down and right by a 24th of the font's line (its ascent and descent).
+    ...(style.shadow ? { textShadow: letterShadowOf(style) } : {}),
     // The box's letter shadow (if any), as faint as the letters.
-    ...(style.opacity !== undefined && style.opacity < 1
+    ...(style.opacity !== undefined && style.opacity < 1 && !style.shadow
       ? {
           textShadow: `var(--letter-shadow-at, 0 0) rgb(var(--letter-shadow-rgb, 0 0 0) / calc(var(--letter-shadow-alpha, 0) * ${Number(style.opacity.toFixed(3))}))`,
         }

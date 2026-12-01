@@ -71,6 +71,8 @@ export const liveTextStyleSchema = z.object({
   kerning: z.literal(false).optional(),
   /** How opaque the letters are (0–1, LibreOffice's text transparency); left out: fully. */
   opacity: z.number().min(0).max(1).optional(),
+  /** With LibreOffice's letter shadow (`fo:text-shadow`): a grey copy below right; left out: none. */
+  shadow: z.literal(true).optional(),
 });
 export type LiveTextStyle = z.infer<typeof liveTextStyleSchema>;
 

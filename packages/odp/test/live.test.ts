@@ -289,7 +289,7 @@ describe('writing live elements', () => {
       expect(live.paragraphs.every((paragraph) => paragraph.bullet?.char === '•')).toBe(true);
     }
     // Puts paragraphs in lists – the shape's own bullets, else lists of its own – and out again,
-    // numbers counting per level, with strike and line spacing.
+    // numbers counting per level, with strike, LibreOffice's letter shadow and line spacing.
     {
       const document = await open();
       const content = byName(document, 1, 'Content 2');
@@ -308,7 +308,7 @@ describe('writing live elements', () => {
             line('ohne', null),
             line('eins', { kind: 'number', level: 1 }),
             line('zwei', { kind: 'number', level: 1 }, { strike: true }),
-            line('zwei a', { kind: 'number', level: 2 }),
+            line('zwei a', { kind: 'number', level: 2 }, { shadow: true }),
             line('drei', { kind: 'number', level: 1 }),
           ],
         },
@@ -318,6 +318,10 @@ describe('writing live elements', () => {
       expect(live.paragraphs[0]?.bullet).toMatchObject({ font: 'Arial', width: 18 });
       expect(live.paragraphs[4]?.bullet).toMatchObject({ at: 27, width: 27, size: 20 });
       expect(live.paragraphs[3]?.runs[0]).toMatchObject({ text: 'zwei', strike: true });
+      expect([live.paragraphs[3]?.runs[0]?.shadow, live.paragraphs[4]?.runs[0]?.shadow]).toEqual([
+        undefined,
+        true,
+      ]);
       expect(live.paragraphs.every((p) => p.lineSpacing.value === 1.5)).toBe(true);
 
       // A bullet or numbering picked: that level drawn with it where the list sits – a shape in
