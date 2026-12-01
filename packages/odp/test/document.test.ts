@@ -1560,6 +1560,24 @@ describe('slides moving', () => {
       expect(ownWhy.some((entry) => entry.why?.endsWith('– Pfad schattiert'))).toBe(true);
       expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(true);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
+      // Slanted and turned (`drawnFrameOf`, LibreOffice's mirrored angles): drawn where it lies,
+      // never moved; dashed it stays LibreOffice's.
+      const slanted = document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
+          `<draw:polygon draw:style-name="own-shape" svg:width="4cm" svg:height="2cm" draw:transform="skewX (-0.2) rotate (0.1) translate (3cm 4cm)" svg:viewBox="0 0 100 100" draw:points="0,0 100,0 50,100"/>` +
+          `<draw:path draw:style-name="own-dashed" svg:width="4cm" svg:height="2cm" draw:transform="skewX (-0.2) translate (3cm 4cm)" svg:viewBox="0 0 100 100" svg:d="M0 0L100 100"/>` +
+          '</draw:page>',
+      );
+      const [leaning, leaningDashed] = document
+        .slides()
+        .find((item) => item.pageId === slanted)!.elements;
+      expect(leaning).toMatchObject({ movable: false, paint: { outline: 'path' } });
+      expect(leaning?.paint?.skew).toBeCloseTo((Math.atan(Math.tan(0.2)) * 180) / Math.PI, 4);
+      expect(leaning?.rotation).toBeCloseTo(360 - (0.1 * 180) / Math.PI, 3);
+      expect(elementPaintSchema.safeParse(leaning?.paint).success).toBe(true);
+      expect(leaningDashed?.paint).toBeUndefined();
+      document.removeSlide(document.slides().findIndex((item) => item.pageId === slanted));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({

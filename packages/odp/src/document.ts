@@ -32,7 +32,7 @@ import { ODP_MIME, OTP_MIME, OdpArchive } from './archive';
 import { framesShowing, readCredit, readSymbol, writeCredit } from './credit';
 import { OdpError } from './errors';
 import { imageSize } from './image-size';
-import { boxOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
+import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
 import { explainLive, graphicPropsOf, liveShapeOf, readLook } from './live';
 import {
   blankText,
@@ -1393,7 +1393,8 @@ export class OdpDocument {
   ): EditableElement {
     const kind = this.kindOf(node);
     const frame = kind === 'other' ? null : frameOf(node);
-    const box = frame?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
+    // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`).
+    const drawn = frame ?? (kind === 'shape' ? drawnFrameOf(node) : null);
     const movable = frame !== null;
     const container = this.textContainer(node);
     const line = kind === 'line';
@@ -1404,7 +1405,10 @@ export class OdpDocument {
         ? picturePaintOf(styles, node, frame, tilt)
         : line
           ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
-          : paintOf(styles, node, live, look, frame, tilt);
+          : paintOf(styles, node, live, look, drawn, tilt);
+    // Placed by that frame only when the browser draws it so.
+    const placed = frame ?? (paint ? drawn : null);
+    const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
     return {
       id: attr(node, 'xml:id') ?? '',
@@ -1418,7 +1422,7 @@ export class OdpDocument {
         w: box.w / size.width,
         h: box.h / size.height,
       },
-      rotation: frame?.rotation ?? 0,
+      rotation: placed?.rotation ?? 0,
       paragraphs: container ? readParagraphs(container) : null,
       movable,
       resizable: movable && kind !== 'group',
@@ -1513,6 +1517,7 @@ export class OdpDocument {
       return;
     }
     const frame = kind === 'other' ? null : frameOf(node);
+    const drawn = frame ?? (kind === 'shape' ? drawnFrameOf(node) : null);
     const line = kind === 'line';
     const explained = frame && !line ? explainLive(styles, node) : null;
     const live = explained?.live ?? null;
@@ -1523,14 +1528,16 @@ export class OdpDocument {
         ? picturePaintOf(styles, node, frame, tilt, why)
         : line
           ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
-          : paintOf(styles, node, live, look, frame, tilt, why);
+          : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(
         why,
-        explained?.why === 'not a text frame or rectangle'
-          ? `Form nicht live: ${shapeName(node)}`
-          : `Text nicht live: ${explained?.why ?? '?'}`,
+        !explained
+          ? `ohne Rahmen: ${shapeName(node)}`
+          : explained.why === 'not a text frame or rectangle'
+            ? `Form nicht live: ${shapeName(node)}`
+            : `Text nicht live: ${explained?.why ?? '?'}`,
       );
     if (!paint && kind === 'table') refuse(why, 'Tabelle');
     if (!paint && kind === 'other') {

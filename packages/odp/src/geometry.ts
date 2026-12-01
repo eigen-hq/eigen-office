@@ -231,6 +231,69 @@ export function frameOf(node: XmlNode): Frame | null {
   };
 }
 
+/**
+ * Where a shape `frameOf` cannot place is drawn: its box before the turn, the turn, and a slant
+ * (`skew`, degrees, CSS's `skewX` inside the turned box) – for any `draw:transform` of turns,
+ * slants and moves (LibreOffice reads it left to right, its turn and slant mirrored: `rotate(r)`
+ * turns by −r, `skewX(s)` slants by −tan s). `null` when it scales or is none of these. Only to
+ * draw it: `setFrame` would drop the slant, so such a shape stays where it is.
+ */
+export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
+  const frame = frameOf(node);
+  if (frame) return { ...frame, skew: 0 };
+  const tag = tagOf(node);
+  const transform = attr(node, 'draw:transform');
+  const w = lengthToCm(attr(node, 'svg:width'));
+  const h = lengthToCm(attr(node, 'svg:height'));
+  if (!transform || tag === 'draw:g' || (tag && LINE_TAGS.has(tag)) || w == null || h == null)
+    return null;
+  // The matrix [a c e; b d f] applied to the shape's box at the origin.
+  let [a, b, c, d, e, f] = [1, 0, 0, 1, 0, 0];
+  const then = (m: [number, number, number, number, number, number]) => {
+    [a, b, c, d, e, f] = [
+      m[0] * a + m[2] * b,
+      m[1] * a + m[3] * b,
+      m[0] * c + m[2] * d,
+      m[1] * c + m[3] * d,
+      m[0] * e + m[2] * f + m[4],
+      m[1] * e + m[3] * f + m[5],
+    ];
+  };
+  const steps = [...transform.matchAll(/(\w+)\s*\(([^)]*)\)/g)];
+  if (transform.replace(/(\w+)\s*\(([^)]*)\)/g, '').trim()) return null;
+  for (const [, kind, args] of steps) {
+    const values = (args ?? '').trim().split(/[\s,]+/);
+    const value = Number(values[0]);
+    if (kind === 'rotate' && Number.isFinite(value)) {
+      const [cos, sin] = [Math.cos(-value), Math.sin(-value)];
+      then([cos, sin, -sin, cos, 0, 0]);
+    } else if (kind === 'skewX' && Number.isFinite(value)) {
+      then([1, 0, -Math.tan(value), 1, 0, 0]);
+    } else if (kind === 'translate') {
+      const x = lengthToCm(values[0]);
+      const y = lengthToCm(values[1] ?? '0');
+      if (x == null || y == null) return null;
+      then([1, 0, 0, 1, x, y]);
+    } else return null;
+  }
+  // As a turn after a slant along x: [a c; b d] = R(θ)·[1 k; 0 1], no scale.
+  const sx = Math.hypot(a, b);
+  const det = a * d - b * c;
+  if (Math.abs(sx - 1) > 1e-6 || Math.abs(det - 1) > 1e-6) return null;
+  const theta = Math.atan2(b, a);
+  const k = Math.cos(theta) * c + Math.sin(theta) * d;
+  if (Math.abs(k) > 2) return null;
+  // The box's centre where the matrix puts it; the box laid round it.
+  const cx = a * (w / 2) + c * (h / 2) + e;
+  const cy = b * (w / 2) + d * (h / 2) + f;
+  const skew = (Math.atan(k) * 180) / Math.PI;
+  return {
+    box: { x: cx - w / 2, y: cy - h / 2, w, h },
+    rotation: normalized((theta * 180) / Math.PI),
+    skew: Math.abs(skew) < 1e-6 ? 0 : Number(skew.toFixed(6)),
+  };
+}
+
 /** Whether every part of a group has a place `frameOf` reads (groups in it too). */
 function groupPlaced(node: XmlNode): boolean {
   const children = childrenOf(node).filter((child) => tagOf(child));

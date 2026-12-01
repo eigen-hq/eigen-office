@@ -58,7 +58,11 @@ export function shadowPlace(
 /** Where the element lies, turned as it is (around its centre). */
 function boxStyle(element: EditableElement): CSSProperties {
   const { x, y, w, h } = element.bbox;
-  const transform = elementTransform(element.rotation, element.tilt);
+  // A slant of the file's own (`paint.skew`) inside the turned box, as LibreOffice applies it.
+  const skew = element.paint?.skew;
+  const transform = [elementTransform(element.rotation, element.tilt), skew && `skewX(${skew}deg)`]
+    .filter(Boolean)
+    .join(' ');
   return {
     position: 'absolute',
     left: `${x * 100}%`,

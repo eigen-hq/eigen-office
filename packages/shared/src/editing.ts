@@ -481,6 +481,11 @@ export const elementPaintSchema = z.object({
         .optional(),
     })
     .optional(),
+  /**
+   * Slanted along its width by this many degrees inside its turned box (CSS `skewX`, a
+   * `draw:transform` with `skewX`): drawn so, never moved – the file's slant has no frame.
+   */
+  skew: z.number().min(-89).max(89).optional(),
   /** Its line's ends and corners where not LibreOffice's own (butt ends, round corners). */
   cap: z.enum(['round', 'square']).optional(),
   join: z.enum(['miter', 'bevel']).optional(),

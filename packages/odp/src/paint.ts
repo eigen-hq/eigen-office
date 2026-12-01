@@ -144,7 +144,7 @@ export function paintOf(
   node: XmlNode,
   typed: LiveElement | null,
   look: ElementLook | null,
-  frame: { rotation: number } | null,
+  frame: { rotation: number; skew?: number } | null,
   tilt: ElementTilt | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
@@ -243,6 +243,18 @@ export function paintOf(
             ? 'Transparenzverlauf'
             : null;
   if (extra) return refuse(why, extra);
+  // Slanted (`drawnFrameOf`): a path's or polygon's area and line in one colour each, nothing
+  // laid over its bounds (a gradient, a shadow) or along its line (dashes, ends) – not measured.
+  const skew = frame.skew ?? 0;
+  if (
+    skew &&
+    (paint.outline !== 'path' ||
+      gradient ||
+      effects.shadow ||
+      live.stroke?.dash ||
+      paintMarkersOf(styles, props) !== undefined)
+  )
+    return refuse(why, 'schief mit Verlauf, Schatten, Strichen oder Enden');
   // Line ends on an open path as LibreOffice plants them (`withMarkers`); a closed outline takes
   // none.
   const markers = paint.outline === 'path' ? paintMarkersOf(styles, props) : undefined;
@@ -269,6 +281,7 @@ export function paintOf(
     radius: Math.round(paint.radius * 100) / 100,
     ...(paint.preset && { preset: paint.preset }),
     ...(paint.path && { path: paint.path }),
+    ...(skew && { skew }),
     ...ends,
     ...(dashes && { dashes }),
     ...(fillOpacity < 1 && { fillOpacity }),
