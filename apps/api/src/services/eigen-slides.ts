@@ -176,9 +176,24 @@ function readable(elements: readonly EditableElement[]): boolean {
   );
 }
 
+/**
+ * Every element and part has an id of its own: layers are found by it. A file whose group members
+ * have none (a LibreOffice template never edited) had one layer for all of them – the others
+ * missing from the picture.
+ */
+function identified(elements: readonly EditableElement[], seen = new Set<string>()): boolean {
+  return elements.every((element) => {
+    if (!element.id || seen.has(element.id)) return false;
+    seen.add(element.id);
+    return !element.children || identified(element.children, seen);
+  });
+}
+
 /** Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. */
 export const eigenDraws = (slide: OdpSlide): boolean =>
-  drawnParts(slide.elements) <= MAX_COMPOSED_PARTS && readable(slide.elements);
+  drawnParts(slide.elements) <= MAX_COMPOSED_PARTS &&
+  readable(slide.elements) &&
+  identified(slide.elements);
 
 /** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {
