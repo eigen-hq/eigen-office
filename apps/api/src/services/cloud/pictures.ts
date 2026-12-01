@@ -10,6 +10,7 @@ import { runInBackground } from '../../background-work';
 import {
   cloudNodes,
   cloudVersions,
+  revisions,
   workspaceFonts,
   type CloudNodeRow,
   type CloudVersionRow,
@@ -25,7 +26,12 @@ import {
 import type { PoolPriority } from '../../import/office-pool';
 import { runPdfTask } from '../../import/pdf-jobs';
 import { blobKeys } from '../../storage/blob-storage';
+import type { AppDeps } from '../../deps';
+import { isOdpKey } from '../../import/odp-deck';
+import { deckOfNode } from '../deck-places';
+import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
+import { isDeckKey } from './blobs';
 import type { CloudDeps } from './context';
 
 /**
@@ -114,6 +120,8 @@ export async function toPdf(
   node: Pick<CloudNodeRow, 'name' | 'workspaceId'>,
   bytes: Uint8Array,
   priority?: PoolPriority,
+  /** The Cloud file and version drawn: a presentation's own file is drawn by the server Chrome. */
+  version?: { nodeId: string; storageKey: string },
 ): Promise<{ pdf: Uint8Array; drawnWith?: DrawnWith } | null> {
   const extension = cloudExtension(node.name);
   if (deps.materialPdf && extension in MATERIAL_PDF_FILTERS) {
@@ -122,6 +130,8 @@ export async function toPdf(
     }
     const names = (await deckFonts(bytes)).map((name) => name.toLowerCase());
     const drawnWith = { names, faces: facesNamed(await fontRowsOf(deps, node.workspaceId), names) };
+    const byChrome = version && (await presentationPdf(deps, version, priority));
+    if (byChrome) return { pdf: byChrome, drawnWith };
     const fonts = await (await drawingFonts(deps, node.workspaceId)).faces(names);
     return {
       pdf: await deps.materialPdf(bytes, extension as MaterialPdfKind, { fonts, priority }),
@@ -132,6 +142,37 @@ export async function toPdf(
     return { pdf: await deps.documentPdf(bytes, extension as OfficeDocumentKind, priority) };
   }
   return null;
+}
+
+/**
+ * A presentation's own file (the version is its revision's file) as the server Chrome draws it –
+ * the PDF Slider exports of it, hidden slides left out; `null` for any other file, without a
+ * server Chrome, or when it cannot draw a slide whole (LibreOffice draws it then).
+ */
+async function presentationPdf(
+  deps: CloudDeps,
+  { nodeId, storageKey }: { nodeId: string; storageKey: string },
+  priority: PoolPriority = 'interactive',
+): Promise<Uint8Array | null> {
+  // Cloud's deps are the server's (`AppDeps`) wherever a server Chrome runs.
+  if (!isDeckKey(storageKey) || !('renderer' in deps)) return null;
+  const app = deps as AppDeps;
+  if (!eigenAvailable(app)) return null;
+  const deck = await deckOfNode(deps.db, nodeId);
+  if (!deck) return null;
+  const [revision] = await deps.db
+    .select()
+    .from(revisions)
+    .where(and(eq(revisions.deckId, deck.id), eq(revisions.pptxKey, storageKey)));
+  if (!revision || !isOdpKey(storageKey)) return null;
+  try {
+    const file = await eigenFileOf(app, revision);
+    const shown = file.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
+    return await eigenPdf(app, { deck, revision }, file, shown, { priority });
+  } catch (error) {
+    deps.log.warn(`Server Chrome could not draw the Cloud file of deck ${deck.id}`, error);
+    return null;
+  }
 }
 
 /**
@@ -170,7 +211,12 @@ export async function previewPdfKey(
     let state: 'ready' | 'failed' = 'failed';
     try {
       const bytes = await deps.storage.get(version.storageKey);
-      const drawn = bytes ? await toPdf(deps, node, bytes, priority) : null;
+      const drawn = bytes
+        ? await toPdf(deps, node, bytes, priority, {
+            nodeId: node.id,
+            storageKey: version.storageKey,
+          })
+        : null;
       if (drawn && !(await stillKept(deps, version.id))) return null;
       if (drawn) {
         await deps.storage.put(key, drawn.pdf);
@@ -467,7 +513,12 @@ async function redrawOld(
   redrawing++;
   try {
     const bytes = await deps.storage.get(version.storageKey);
-    const drawn = bytes ? await toPdf(deps, node, bytes, 'background') : null;
+    const drawn = bytes
+      ? await toPdf(deps, node, bytes, 'background', {
+          nodeId: node.id,
+          storageKey: version.storageKey,
+        })
+      : null;
     if (!drawn?.drawnWith) return;
     // Its small picture first: a PDF whose first page cannot be drawn changes nothing.
     const picture = await runPdfTask(
