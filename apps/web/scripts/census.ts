@@ -51,7 +51,9 @@ const split = (entries: OdpCensusEntry[]) => ({
 });
 
 const onSlides = (deck: Deck) => deck.entries.filter((e) => !e.master);
-const onMasters = (deck: Deck) => deck.entries.filter((e) => e.master);
+const onMasters = (deck: Deck) => deck.entries.filter((e) => e.master && !e.shown);
+/** What the slides show of their masters, composed (`masterElements`). */
+const shownOfMasters = (deck: Deck) => deck.entries.filter((e) => e.shown);
 
 say('## Folien: wer zeichnet');
 say();
@@ -185,6 +187,45 @@ table(
     decoration.filter(({ entry }) => entry.drawnBy !== 'browser' && entry.shapeType),
     ({ entry }) => entry.shapeType!,
   ),
+);
+
+const shown = decks.flatMap((deck) => shownOfMasters(deck).map((entry) => ({ deck, entry })));
+const s = split(shown.map(({ entry }) => entry));
+say('## Master auf den Folien (zusammengesetzt, `masterElements`)');
+say();
+say(
+  `${s.all} Teile von Mastern auf ${new Set(shown.map(({ deck, entry }) => `${deck.file.name}/${entry.page}`)).size} Folien: ` +
+    `Browser ${s.browser} (${pct(s.browser, s.all)}), LibreOffice-Bild je Teil ${s.lo} (${pct(s.lo, s.all)}).`,
+);
+say();
+table(
+  ['Grund (LibreOffice-Teil)', 'Teile', 'Decks'],
+  tally(
+    shown.filter(({ entry }) => entry.drawnBy !== 'browser'),
+    ({ entry }) => entry.why ?? '?',
+  ).map(([why, n]) => [
+    why,
+    n,
+    new Set(
+      shown
+        .filter(({ entry }) => entry.drawnBy !== 'browser' && entry.why === why)
+        .map(({ deck }) => deck.file.name),
+    ).size,
+  ]),
+);
+table(
+  ['Deck', 'Folien', 'Folien mit LibreOffice-Teil vom Master'],
+  decks
+    .filter((deck) => shownOfMasters(deck).some((entry) => entry.drawnBy !== 'browser'))
+    .map((deck) => [
+      deck.file.name,
+      deck.slides,
+      new Set(
+        shownOfMasters(deck)
+          .filter((entry) => entry.drawnBy !== 'browser')
+          .map((entry) => entry.page),
+      ).size,
+    ]),
 );
 
 console.info(lines.join('\n'));

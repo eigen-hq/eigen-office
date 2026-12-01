@@ -37,6 +37,7 @@ import { chromium } from '@playwright/test';
 import {
   composedParts,
   coverCrop,
+  slideParts,
   type LiveTextStyle,
   type NewShape,
   type SlideOperation,
@@ -47,7 +48,6 @@ import {
   liveLayerStyle,
   LiveElementView,
   ElementView,
-  SlideGround,
   rememberPictureAspect,
   holdsText,
 } from '@slider/render';
@@ -199,7 +199,7 @@ for (const [i, slide] of visible.entries()) {
   // around its lines where they run out of it.
   const margin = Math.round(width * 0.006);
   const boxes = compose
-    ? partsOf(slide.elements)
+    ? partsOf(slideParts(slide))
         .filter(measurable)
         .map((element) => {
           const lines = outside[element.id];
@@ -288,7 +288,8 @@ for (const [i, slide] of visible.entries()) {
   worst = Math.max(worst, result.share);
   rows.push(`${n} ${(result.share * 100).toFixed(3)} %  ${live.length} live  ${slide.title}`);
   if (compose) {
-    const measured = partsOf(slide.elements).filter(measurable);
+    // Its master's parts too (`masterElements`), gated as the slide's own.
+    const measured = partsOf(slideParts(slide)).filter(measurable);
     for (const [j, element] of measured.entries()) {
       const share = result.shares[j] ?? 0;
       // Gated: what the browser draws whole, and every upright text (drawn by the browser over
@@ -386,60 +387,22 @@ function composedAs(element: OdpSlide['elements'][number]): 'browser' | 'text' |
 async function composedSlide(slide: OdpSlide): Promise<string> {
   const document = await OdpDocument.open(full);
   const drawing = await document.toLayerBytes(slide.index, () => null, { compose: true });
-  // The master's background alone (the page after the slide's) drawn on its own, as the server
-  // does: the slide's page, the master's shapes and the elements in one go.
-  const [slidePage = 1, groundPage, ...rest] = drawing.pages;
+  // The slide's page and its parts' two each in one go (the master's background alone, the page
+  // after the slide's, is not shown settled).
+  const [slidePage = 1, , ...rest] = drawing.pages;
   const main = drawing.masterGround === null ? drawing.pages : [slidePage, ...rest];
   const pdf = await toPdf.pages!(drawing.bytes, main, { prepared: true });
   const drawn = await drawLayerPages(pdf, true, width);
-  const groundDrawn =
-    drawing.masterGround === null || groundPage === undefined
-      ? null
-      : await drawLayerPages(
-          await toPdf.pages!(drawing.bytes, [groundPage], { prepared: true }),
-          true,
-          width,
-        );
   const css = (box: { x: number; y: number; w: number; h: number }) =>
     `position:absolute;left:${box.x * 100}%;top:${box.y * 100}%;width:${box.w * 100}%;height:${box.h * 100}%`;
-  const combined = Buffer.from(drawn.background!).toString('base64');
-  // Its own background drawn by the browser (`SlideGround`) – else the master's as LibreOffice
-  // drew it alone –, the master's shapes over it as LibreOffice drew them alone (the first layer).
-  const master = drawing.masterShapes === null ? null : drawn.layers[0];
-  const own = slide.ownBackground ? slide.backgroundFills : [];
-  const ownGround = own.some((layer) => layer.visible);
-  // Its pictures as data addresses, their proportions known (read in the browser from them).
-  const groundPictures = new Map<string, string>();
-  for (const layer of own) {
-    if (layer.type !== 'image' || groundPictures.has(layer.src)) continue;
-    const bytes = await deck.picture(layer.src);
-    if (!bytes) continue;
-    const url = `data:${/\.png$/i.test(layer.src) ? 'image/png' : 'image/jpeg'};base64,${Buffer.from(bytes).toString('base64')}`;
-    const image = await loadImage(Buffer.from(bytes));
-    rememberPictureAspect(url, image.width / Math.max(1, image.height));
-    groundPictures.set(layer.src, url);
-  }
-  const masterGround = !ownGround ? groundDrawn?.background : null;
-  const drawsGround = !!drawing.masterShapes && (ownGround || !!masterGround);
-  const ground = drawsGround
-    ? (masterGround
-        ? `<img style="position:absolute;inset:0;width:100%;height:100%" src="data:image/jpeg;base64,${Buffer.from(masterGround).toString('base64')}">`
-        : withCanvas(() =>
-            renderToStaticMarkup(
-              createElement(SlideGround, {
-                fills: own,
-                aspect: size.width / size.height,
-                pictureUrl: (src) => groundPictures.get(src) ?? '',
-              }),
-            ),
-          )) +
-      (master?.image && master.box
-        ? `<img style="${css(master.box)}" src="data:image/png;base64,${Buffer.from(master.image).toString('base64')}">`
-        : '')
-    : `<img style="position:absolute;inset:0;width:100%;height:100%" src="data:image/jpeg;base64,${combined}">`;
+  // Its ground as the editor shows it settled: LibreOffice's slide without its elements and
+  // without its master's shapes (`background`, composed) – those are parts below.
+  const ground = `<img style="position:absolute;inset:0;width:100%;height:100%" src="data:image/jpeg;base64,${Buffer.from(drawn.background!).toString('base64')}">`;
+  // Its master's parts, then its elements, as `drawing.layers` lists them.
+  const composed = partsOf(slideParts(slide));
   // The pictures the browser draws, as data addresses.
   const pictures = new Map<string, string>();
-  for (const element of partsOf(slide.elements)) {
+  for (const element of composed) {
     const path = element.paint?.outline === 'picture' ? element.picture?.src : null;
     if (!path || pictures.has(path)) continue;
     // From the whole file: the drawing copy keeps only what LibreOffice draws.
@@ -455,7 +418,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   }
   // The pictures of shapes' fills, as data addresses, their proportions known.
   const fillPictures = new Map<string, string>();
-  for (const element of partsOf(slide.elements)) {
+  for (const element of composed) {
     for (const layer of element.look?.fills ?? []) {
       if (layer.type !== 'image' || fillPictures.has(layer.src)) continue;
       const bytes = await deck.picture(layer.src);
@@ -466,8 +429,8 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
       fillPictures.set(layer.src, url);
     }
   }
-  let next = drawing.masterShapes === null ? 0 : 1;
-  const parts = partsOf(slide.elements).map((element, at) => {
+  let next = 0;
+  const parts = composed.map((element, at) => {
     if (drawing.layers[at] === null && element.paint) {
       const src = element.picture?.src ? pictures.get(element.picture.src) : undefined;
       return withCanvas(() =>
