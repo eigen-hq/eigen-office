@@ -346,6 +346,7 @@ export async function createTestContext(
           log: silentLogger,
           renderProgress,
           queue,
+          background: deps.background,
           // With a server Chrome, an ODP's pictures by it, as the server has them.
           eigenPages: options.renderer
             ? (deck, revision, odp, pages) => eigenImportPages(deps, deck, revision, odp, pages)

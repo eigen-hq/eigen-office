@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { decks, revisions, slideVersions, type SlideRenderer } from '../db/schema';
 import type { Logger } from '../logger';
+import { dropUnusedImagesLater } from '../services/edits/drawing';
 import { blobKeys } from '../storage/blob-storage';
 import {
   beginImportAttempt,
@@ -38,6 +39,16 @@ const skipped = (reason: string): RerenderOutcome => ({
   reason,
 });
 
+/**
+ * How long the pictures a re-render replaced stay readable. A page learns of the new ones from
+ * the deck status (`renderedAt`, the viewer) or not at all – the phone beside the computer and the
+ * lists reload their slides only when their signed URLs are due (`SIGNED_URL_STALE_MS` in
+ * apps/web, an hour): deleted at once, every SVG preview they still named was a broken picture
+ * (a 404 at once, for one already loading). Kept in memory: a restart in between leaves them in
+ * the revision's folder, which goes with the revision or deck.
+ */
+const RERENDER_REPLACED_GRACE_MS = 65 * 60_000;
+
 /** Another import touched the slides while we rendered: our images are thrown away. */
 class SlidesChangedError extends Error {}
 
@@ -56,7 +67,7 @@ export async function rerenderRevision(
   deckId: string,
   revisionId?: string,
 ): Promise<RerenderOutcome> {
-  const { db, storage, log } = deps;
+  const { db, storage } = deps;
   const [deck] = await db.select().from(decks).where(eq(decks.id, deckId));
   if (!deck) return skipped('deck gone');
   const id = revisionId ?? deck.currentRevisionId;
@@ -143,24 +154,10 @@ export async function rerenderRevision(
     throw error;
   }
 
-  // The old files, unless some other row still points at them.
+  // The old files, unless some other row still points at them – later, as an edit's replaced
+  // pictures: pages handed their URLs a moment ago still load them.
   const oldKeys = [...new Set(swaps.flatMap(({ from }) => [from.imageKey, from.thumbnailKey]))];
-  const stillUsed = new Set<string>();
-  if (oldKeys.length > 0) {
-    const users = await db
-      .select({ imageKey: slideVersions.imageKey, thumbnailKey: slideVersions.thumbnailKey })
-      .from(slideVersions)
-      .where(
-        or(inArray(slideVersions.imageKey, oldKeys), inArray(slideVersions.thumbnailKey, oldKeys)),
-      );
-    for (const user of users) stillUsed.add(user.imageKey).add(user.thumbnailKey);
-  }
-  for (const key of oldKeys) {
-    if (stillUsed.has(key)) continue;
-    await storage.delete(key).catch((error: unknown) => {
-      log.warn(`Could not delete old slide image ${key}`, error);
-    });
-  }
+  dropUnusedImagesLater(deps, oldKeys, RERENDER_REPLACED_GRACE_MS);
   return { status: 'rendered', renderer, replaced: swaps.length };
 }
 

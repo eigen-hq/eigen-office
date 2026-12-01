@@ -43,6 +43,7 @@ import {
 } from '../src/db/schema';
 import { fromAddress, RecordingMailer, type Mailer } from '../src/mail/mailer';
 import { LiveHub } from '../src/realtime/live-hub';
+import { blobKeys } from '../src/storage/blob-storage';
 import { sweepOldEditImages } from '../src/services/old-edit-images';
 import { UNLIMITED_PLAN } from '../src/services/plans';
 import { DAY_MS } from '../src/services/retention-rules';
@@ -760,6 +761,21 @@ describe('editing an ODP deck', () => {
     // `fresh` re-render – viewers reload on its `renderedAt`.
     expect(bare.deps.rendering?.progress.renderedAt(whole.id)).not.toBeNull();
     expect(await renderers(whole.id)).toEqual(['eigen', 'eigen', 'eigen', 'eigen', 'svg', 'eigen']);
+    // The SVG previews it replaced stay readable a while (a page handed their URLs before still
+    // loads them – deleted at once, a broken picture), and go after.
+    const previews = async () => {
+      const [row] = await bare.deps.db.select().from(decks).where(eq(decks.id, whole.id));
+      const keys = await bare.deps.storage.list(
+        blobKeys.slideRenderPrefix(whole.id, row!.currentRevisionId!),
+      );
+      return keys.filter((key) => key.endsWith('.svg'));
+    };
+    const replaced = await previews();
+    expect(replaced.length).toBeGreaterThan(1);
+    for (const key of replaced) expect(await bare.deps.storage.get(key)).not.toBeNull();
+    await bare.deps.background?.idle();
+    // Only the hidden slide's own preview is left.
+    expect(await previews()).toHaveLength(1);
     const demo = await upload(await demoWithDrawnPart());
     await bare.deps.queue.idle();
     const withPart = await stateOf(bare, demo.id);

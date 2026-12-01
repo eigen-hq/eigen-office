@@ -162,6 +162,8 @@ async function main(): Promise<void> {
         })
       : null;
   const renderProgress = new RenderProgress();
+  // Before the imports: a re-render deletes the pictures it replaced a while later.
+  const background = new BackgroundWork();
   // Live before the imports: a synced revision is written into the texts typed in together.
   const live = new LiveHub();
   const liveTexts = new LiveTexts(live);
@@ -177,6 +179,7 @@ async function main(): Promise<void> {
           liveTexts,
           // A first import opens on SVG previews; the server Chrome's pictures follow as a job.
           queue,
+          background,
           // An ODP's pictures by the server Chrome, once the server's deps exist.
           eigenPages: (deck, revision, odp, options) =>
             serveDeps
@@ -243,7 +246,6 @@ async function main(): Promise<void> {
     config,
     documentPdf,
   });
-  const background = new BackgroundWork();
   // Drawn once ahead: „Neue Präsentation“ opens at once.
   const blankDecks = new BlankDecks({
     clock,

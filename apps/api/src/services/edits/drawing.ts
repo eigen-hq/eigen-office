@@ -180,10 +180,14 @@ async function fullSize(
   return swapped;
 }
 
-/** {@link dropUnusedImages} once {@link REPLACED_PICTURE_GRACE_MS} is over. */
-export function dropUnusedImagesLater(deps: AppDeps, keys: readonly string[]): void {
+/** {@link dropUnusedImages} once `graceMs` ({@link REPLACED_PICTURE_GRACE_MS}) is over. */
+export function dropUnusedImagesLater(
+  deps: Pick<AppDeps, 'db' | 'storage' | 'log' | 'background'>,
+  keys: readonly string[],
+  graceMs = REPLACED_PICTURE_GRACE_MS,
+): void {
   if (keys.length === 0) return;
-  runLater(deps, REPLACED_PICTURE_GRACE_MS, () =>
+  runLater(deps, graceMs, () =>
     dropUnusedImages(deps, keys).catch((error: unknown) =>
       deps.log.warn('Could not delete replaced slide pictures', error),
     ),
@@ -191,7 +195,10 @@ export function dropUnusedImagesLater(deps: AppDeps, keys: readonly string[]): v
 }
 
 /** Deletes blobs no row refers to any more; best effort. */
-export async function dropUnusedImages(deps: AppDeps, keys: readonly string[]): Promise<void> {
+export async function dropUnusedImages(
+  deps: Pick<AppDeps, 'db' | 'storage'>,
+  keys: readonly string[],
+): Promise<void> {
   if (keys.length === 0) return;
   const used = await deps.db
     .select({ imageKey: slideVersions.imageKey, thumbnailKey: slideVersions.thumbnailKey })

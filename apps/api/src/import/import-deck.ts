@@ -1,4 +1,5 @@
 import type { LiveTexts } from '../realtime/live-texts';
+import type { BackgroundWork } from '../background-work';
 import { and, eq, inArray } from 'drizzle-orm';
 import { isOdpBytes } from '@slider/odp';
 import type { ImportState } from '@slider/shared';
@@ -56,6 +57,8 @@ export interface ImportDeps {
    * pictures as a `fresh` re-render; without it, they are drawn before the deck is ready.
    */
   queue?: JobQueue<ImportJob>;
+  /** Work after a job: a re-render's replaced pictures deleted once nobody names them (`rerender`). */
+  background?: BackgroundWork;
 }
 
 const DECK_FILE_ERROR_MESSAGES: Record<DeckFileError['code'], string> = {
