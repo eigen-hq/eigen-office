@@ -58,6 +58,16 @@ export interface ChromePage {
  */
 export const FONT_ARGS = ['--font-render-hinting=none'];
 
+/**
+ * Chrome's full image caches also on a small server: with 2 GB of memory or less (measured: a 2 GB
+ * Linux VM) Chrome counts itself a low-end device and keeps far fewer decoded pictures – a slide
+ * with two full-size pictures (a photo behind, a layer LibreOffice drew) then decoded them again
+ * tile by tile, and its 3840 capture took 12–15 s instead of 0.3 s (past the capture limit: the
+ * full-size picture was lost after the small one, LibreOffice's stood in). On a bigger machine it
+ * changes nothing.
+ */
+export const MEMORY_ARGS = ['--disable-low-end-device-mode'];
+
 export interface ChromeOptions {
   /** The headless shell; `null` → Playwright's own. */
   executablePath: string | null;
@@ -83,7 +93,7 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
       const browser = await chromium.launch({
         headless: true,
         ...(options.executablePath && { executablePath: options.executablePath }),
-        args: [...NO_NETWORK_ARGS, ...FONT_ARGS, marker],
+        args: [...NO_NETWORK_ARGS, ...FONT_ARGS, ...MEMORY_ARGS, marker],
         // The server's own shutdown closes the pool; a killed server takes the browser along (its
         // pipe closes).
         handleSIGINT: false,
