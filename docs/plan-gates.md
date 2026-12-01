@@ -183,7 +183,7 @@ je Element gelten für solche Teile nicht mehr.
   `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id` und `deleted_pptx_comments` weg,
   Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7). Sync ordnet Folien dann nur nach
   Inhalt zu. Die Sicherheitsprüfung hat dem Agenten das Anwenden verweigert, darum nicht von mir
-  angewandt: braucht deine Freigabe (Dev-Server stoppen, dann `git apply`).
+  angewandt: braucht deine Freigabe. Seit P7b (Migration `0205_libreoffice_out`, 0283d6c3) geht der Patch nicht mehr glatt auf (Journal, Snapshot, `rerender.ts`, `edit-backgrounds.ts`, `ready-blank.ts`): nach Freigabe auf dem aktuellen Stand als `0206_powerpoint_out` neu bauen (Snapshot-`prevId` auf `0205`), Dev-Server dafür stoppen.
 - **`CLAUDE.md` (deine Datei):** die Zeile „e2e runs with LibreOffice disabled, so the editor never opens
   there …“ ist veraltet. Vorschlag nach P7b: „e2e runs as the app does – the server Chrome draws every
   slide, the editor opens on every deck.“
