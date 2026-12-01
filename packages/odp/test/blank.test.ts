@@ -73,7 +73,10 @@ describe('blankOdp', () => {
         ),
       );
       const content = await zip.file('content.xml')!.async('string');
-      zip.file('content.xml', content.replace('display-page-number="false"', 'display-page-number="true"'));
+      zip.file(
+        'content.xml',
+        content.replace('display-page-number="false"', 'display-page-number="true"'),
+      );
       return (await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }))).slides()[0];
     })();
     expect(numbered!.masterElements.map((element) => element.live?.paragraphs[0]?.align)).toEqual([
@@ -104,9 +107,7 @@ describe('blankOdp', () => {
             '<style:style style:name="quiet" style:family="graphic"><style:graphic-properties draw:shadow="hidden" draw:shadow-offset-x="0.1cm" draw:shadow-offset-y="-0.1cm"/></style:style>$&',
         ),
     );
-    expect(
-      mirrored!.masterElements.map((element) => [element.rotation, !!element.paint]),
-    ).toEqual([
+    expect(mirrored!.masterElements.map((element) => [element.rotation, !!element.paint])).toEqual([
       [30, true],
       [330, true],
       [0, true],
