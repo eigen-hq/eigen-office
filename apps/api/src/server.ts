@@ -59,7 +59,7 @@ import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
-import { eigenImportPages, serveRender } from './services/eigen-slides';
+import { eigenBlankPicture, eigenImportPages, serveRender } from './services/eigen-slides';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
@@ -302,8 +302,13 @@ async function main(): Promise<void> {
   });
   const background = new BackgroundWork();
   // Drawn once ahead: „Neue Präsentation“ opens at once.
-  const blankDecks = new BlankDecks({ openPptx, clock, log, libreOfficePdf });
-  blankDecks.warm();
+  const blankDecks = new BlankDecks({
+    openPptx,
+    clock,
+    log,
+    libreOfficePdf,
+    eigenBlank: (odp) => (serveDeps ? eigenBlankPicture(serveDeps, odp) : Promise.resolve(null)),
+  });
   const deps: AppDeps = {
     config,
     db,
@@ -339,6 +344,7 @@ async function main(): Promise<void> {
     },
   };
   serveDeps = deps;
+  blankDecks.warm();
   afterImport = (job) => {
     if (job.kind !== 'rerender') predrawLayers(deps, job.deckId, 'all');
   };

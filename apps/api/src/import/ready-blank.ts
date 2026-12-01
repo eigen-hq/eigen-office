@@ -34,6 +34,8 @@ export interface BlankDecksDeps {
   clock: Clock;
   log: Logger;
   libreOfficePdf?: PptxToPdf | null;
+  /** The blank slide as the server Chrome draws it – `null` where it cannot (LibreOffice then). */
+  eigenBlank?: (odp: Uint8Array) => Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null>;
 }
 
 /**
@@ -85,10 +87,20 @@ export class BlankDecks {
     return this.picture;
   }
 
-  /** As the import draws it: LibreOffice's page, else (or if that fails) the SVG preview. */
+  /**
+   * As the import draws it: the server Chrome's picture, else LibreOffice's page, else (or if that
+   * fails) the SVG preview.
+   */
   private async draw(): Promise<SlidePicture> {
     const bytes = await blankOdp(this.deps.clock.now());
-    const { libreOfficePdf } = this.deps;
+    const { libreOfficePdf, eigenBlank } = this.deps;
+    if (eigenBlank) {
+      const drawn = await eigenBlank(bytes).catch((error: unknown) => {
+        this.deps.log.warn('The server Chrome could not draw the blank slide', error);
+        return null;
+      });
+      if (drawn) return { ...drawn, extension: 'webp', renderer: 'eigen' };
+    }
     if (libreOfficePdf) {
       const page = await this.drawnByLibreOffice(libreOfficePdf, bytes).catch((error: unknown) => {
         this.deps.log.warn('LibreOffice could not draw the blank slide; using the preview', error);

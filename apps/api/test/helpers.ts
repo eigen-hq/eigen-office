@@ -48,7 +48,7 @@ import {
   type ImportJob,
 } from '../src/import/queue';
 import { RenderProgress } from '../src/import/render-progress';
-import { eigenImportPages } from '../src/services/eigen-slides';
+import { eigenBlankPicture, eigenImportPages } from '../src/services/eigen-slides';
 import { silentLogger } from '../src/logger';
 import { NullMailer, type Mailer } from '../src/mail/mailer';
 import type { MailServers } from '../src/mail/servers';
@@ -390,7 +390,13 @@ export async function createTestContext(
     log: silentLogger,
     sync,
     rendering: { renderers, progress: renderProgress },
-    blankDecks: new BlankDecks({ openPptx, clock, log: silentLogger, ...renderers }),
+    blankDecks: new BlankDecks({
+      openPptx,
+      clock,
+      log: silentLogger,
+      ...renderers,
+      eigenBlank: options.renderer ? (odp) => eigenBlankPicture(deps, odp) : undefined,
+    }),
     documentPdf: options.documentPdf,
     materialPdf: options.materialPdf,
     renderer: options.renderer,

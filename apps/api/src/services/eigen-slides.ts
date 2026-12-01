@@ -407,3 +407,30 @@ export async function eigenImportPages(
   }
   return pages;
 }
+
+/** Where the blank slide's layers are stored: it has no deck – one place for all, drawn once. */
+const BLANK_TARGET = {
+  deck: { id: 'ready-blank', workspaceId: '' },
+  revision: { id: 'blank' },
+} as unknown as Pick<EditTarget, 'deck' | 'revision'>;
+
+/**
+ * „Neue Präsentation“'s blank slide (`BlankDecksDeps.eigenBlank`) as the server Chrome draws it –
+ * `null` when it cannot draw it whole (LibreOffice's picture then). No workspace's fonts: the
+ * blank file names none.
+ */
+export async function eigenBlankPicture(
+  deps: AppDeps,
+  odp: Uint8Array,
+): Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null> {
+  if (!eigenAvailable(deps)) return null;
+  const key = `ready-blank:${createHash('sha256').update(odp).digest('hex').slice(0, 16)}`;
+  const described = await describeFile(await openFile(odp), key);
+  const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
+  const pictures = await eigenSlideImages(deps, BLANK_TARGET, file, [0], {
+    priority: 'background',
+  });
+  const picture = pictures.get(0);
+  const image = picture && (await picture.image.catch(() => null));
+  return picture && image ? { image, thumbnail: picture.thumbnail } : null;
+}
