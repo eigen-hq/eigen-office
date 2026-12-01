@@ -170,7 +170,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `printPdf`) keeps one stream per identical content+dictionary and points every page at it,
   rounds until nothing more merges; any error → the PDF as printed. Measured through the real
   path: demo deck ×30 1,986,859 → 197,947 bytes (LibreOffice 155 KB; time unchanged, ~4.9 s at
-  load 4–6 either way), 13 distinct slides 2,015,947 → 598,009, 5 fidelity slides 583,398 →
+  load 4–6 either way, 3.89 s median at load < 4), 13 distinct slides 2,015,947 → 598,009, 5 fidelity slides 583,398 →
   312,037; 5–18 ms; pdf.js rasters byte-identical before/after. What is left is distinct pictures
   (each 3840 layer at full size) – downscaling or JPEG would change what one sees, not done.
 - Network: `context.route('**/*')` answers everything – `serve` in-process, `allow`ed URLs fetched
@@ -282,7 +282,10 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   once, reads its `/MediaBox`, and the slides are laid out at that size (`render-request-security`
   checks one page per slide and a red corner).
 - Costs (Mac, load 4–5): 1280 picture ~0.10–0.13 s, 3840 ~0.27–0.29 s; step commit on a 30-slide
-  deck 0.17–0.19 s (LibreOffice 0.88–0.9 s); 30-slide PDF 3.8 s (LibreOffice 1.96 s) and ~13×
+  deck 0.17–0.19 s (LibreOffice 0.88–0.9 s); 30-slide PDF 3.8 s (LibreOffice 1.96 s; re-measured
+  2026-12-01 at load < 4: median 3.89 s, P2.2's code the same way 3.94 s – of it ~0.77 s server side
+  before printing (`slidePartsAt` per slide), ~0.1 s drawing, ~2.95 s Chrome's own `page.pdf`,
+  ~25 ms pdf-shrink; at load 4–6 ~4.9 s) and ~13×
   bigger (1.99 MB vs 155 KB – layer pictures embedded as raster, not checked further); importing the demo deck
   3.2 s vs 2.0 s (layers drawn first).
 - **Without LibreOffice** (`services/browser-slides.ts`): a deck is editable when the server
