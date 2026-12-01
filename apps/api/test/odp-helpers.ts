@@ -14,7 +14,7 @@ export const DEMO_ODP = new Uint8Array(
 
 /**
  * The demo deck with an element the browser does not draw: its note („Hinweis“, slide 3) filled
- * with a picture the file lacks, so a slide holds a part with a stand-in.
+ * with a picture outside the file (not read), so a slide holds a part with a stand-in.
  */
 export async function demoWithDrawnPart(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
@@ -24,7 +24,7 @@ export async function demoWithDrawnPart(): Promise<Uint8Array> {
     content
       .replace(
         '</office:automatic-styles>',
-        '<style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
+        '<draw:fill-image draw:name="lost" xlink:href="https://example.invalid/lost.png"/><style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
       )
       .replace(/(draw:name="Hinweis"[^>]*?draw:style-name=)"[^"]*"/, '$1"gr-lost"'),
   );
