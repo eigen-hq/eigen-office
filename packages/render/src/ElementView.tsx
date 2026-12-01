@@ -28,6 +28,7 @@ import { glowLayers, outsideMask, softEdgeMask } from './effects';
 import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { PictureTiles } from './PictureTiles';
+import { GroundCut } from './SlideGround';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 import { growsUpwards } from './grow';
@@ -229,7 +230,14 @@ function OutlineView({
   const shadow = effects?.shadow;
   const box = boxStyle(element);
   // Soft edge: what it draws masked as Impress fades it (`softEdgeMask`), in a box of its own.
-  const filled = !!(gradient || paint.fillPicture || hatch || live.fill || frosted);
+  const filled = !!(
+    gradient ||
+    paint.fillPicture ||
+    hatch ||
+    live.fill ||
+    frosted ||
+    paint.slideGround
+  );
   const lineWidth = stroke && stroke.width > 0 ? stroke.width : 0;
   const twice = !!paint.custom;
   const soft =
@@ -348,6 +356,22 @@ function OutlineView({
             ) : null
           }
           fade={fadeImage ? fadeImage(aspect) : undefined}
+        />
+      )}
+      {paint.slideGround && (
+        <GroundCut
+          element={element}
+          clip={{
+            ...at,
+            ...(paint.path && {
+              maskImage: pathMask(paint.path),
+              maskSize: '100% 100%',
+              maskRepeat: 'no-repeat',
+            }),
+            clipPath: paint.path ? undefined : (cut ?? 'inset(0)'),
+            opacity: paint.fillOpacity,
+            ...maskLayers([fadeImage && fadeImage(aspect)]),
+          }}
         />
       )}
       {background && areaOf(at, background, paint.fillPicture && src ? 'picture' : undefined)}

@@ -1,4 +1,5 @@
-import type { FillLayer } from '@slider/shared';
+import type { EditableElement, FillLayer } from '@slider/shared';
+import { createContext, useContext, type CSSProperties } from 'react';
 import { gradientBackground } from './gradient';
 import { filledBackground, usePictureAspect } from './picture-aspect';
 
@@ -78,6 +79,67 @@ export function SlideGround({
           <GroundLayer key={index} layer={layer} aspect={aspect} pictureUrl={pictureUrl} />
         ) : null,
       )}
+    </div>
+  );
+}
+
+/**
+ * The slide's ground where its elements are drawn – its own background, else its master's, as
+ * the browser draws them (`fills`), else the picture of the master's (`picture`): what a shape
+ * filled with the slide's background shows (`ElementPaint.slideGround`).
+ */
+export interface SlideGroundValue {
+  fills: readonly FillLayer[] | null;
+  picture?: string;
+  aspect: number;
+  pictureUrl: (src: string) => string;
+}
+
+export const SlideGroundContext = createContext<SlideGroundValue | null>(null);
+
+/**
+ * A shape's area filled with the slide's ground (Impress's „Folienhintergrund“ fill): the whole
+ * slide's ground laid where it is on the slide – never turned or slanted with the shape –, cut to
+ * the shape (`clip`: its turned box and outline). Without a ground known: white, as Impress's
+ * page.
+ */
+export function GroundCut({ element, clip }: { element: EditableElement; clip: CSSProperties }) {
+  const ground = useContext(SlideGroundContext);
+  const { x, y, w, h } = element.bbox;
+  if (!(w > 0) || !(h > 0)) return null;
+  const share = (value: number) => `${value * 100}%`;
+  const skew = element.paint?.skew;
+  // Back from the box's turn and slant, round the box's middle.
+  const back = [skew && `skewX(${-skew}deg)`, element.rotation && `rotate(${-element.rotation}deg)`]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <div aria-hidden data-compose-gradient="ground" style={clip}>
+      <div
+        style={{
+          position: 'absolute',
+          left: share(-x / w),
+          top: share(-y / h),
+          width: share(1 / w),
+          height: share(1 / h),
+          transformOrigin: `${share(x + w / 2)} ${share(y + h / 2)}`,
+          ...(back && { transform: back }),
+        }}
+      >
+        {ground?.fills ? (
+          <SlideGround fills={ground.fills} aspect={ground.aspect} pictureUrl={ground.pictureUrl} />
+        ) : (
+          <div style={{ position: 'absolute', inset: 0, background: '#ffffff' }}>
+            {ground?.picture && (
+              <img
+                src={ground.picture}
+                alt=""
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

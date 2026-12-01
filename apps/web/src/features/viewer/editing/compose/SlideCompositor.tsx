@@ -41,6 +41,8 @@ import {
   LiveElementView,
   ElementView,
   SlideGround,
+  SlideGroundContext,
+  type SlideGroundValue,
 } from '@slider/render';
 import { layerFrames } from '../live/layer-frames';
 import '@slider/render/office-fonts.css';
@@ -318,6 +320,13 @@ function Composed({
   const masterGround = !ownGround ? shownParts.masterGround : undefined;
   // Its master's shapes apart, the browser's ground lies under the server's always.
   const drawsGround = apartMaster || (!!masterShapes && (ownGround || !!masterGround));
+  // What a shape filled with the slide's ground shows (`GroundCut`), as `StaticSlide` has it.
+  const groundValue: SlideGroundValue = {
+    fills: ownGround ? ground : (slide?.masterFills ?? (shownParts.masterGround ? null : [])),
+    ...(shownParts.masterGround && { picture: shownParts.masterGround }),
+    aspect: source.pageSize.height > 0 ? source.pageSize.width / source.pageSize.height : 16 / 9,
+    pictureUrl: source.pictureUrl,
+  };
   const draftKey = draft?.key;
   const draftDone =
     !!draft?.settled && (sameFills(own, draft.fills) || !sameFills(own, draft.before));
@@ -596,28 +605,32 @@ function Composed({
             )}
           </div>
         )}
-        {masterParts.map((element) =>
-          element.paint ? (
-            <ElementView
-              key={element.id}
-              pageAspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
-              pageWidthPt={pageSize.width * PT_PER_CM}
-              element={element}
-              live={element.live}
-              paint={element.paint}
-              src={
-                drawnPictureOf(element) ? source.pictureUrl(drawnPictureOf(element)!) : undefined
-              }
-              behindSrc={
-                behindPictureOf(element) ? source.pictureUrl(behindPictureOf(element)!) : undefined
-              }
-              pictureOf={source.pictureUrl}
-            />
-          ) : (
-            <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
-          ),
-        )}
-        {elements.map((element) => comingIn(element, drawElement(element)))}
+        <SlideGroundContext value={groundValue}>
+          {masterParts.map((element) =>
+            element.paint ? (
+              <ElementView
+                key={element.id}
+                pageAspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+                pageWidthPt={pageSize.width * PT_PER_CM}
+                element={element}
+                live={element.live}
+                paint={element.paint}
+                src={
+                  drawnPictureOf(element) ? source.pictureUrl(drawnPictureOf(element)!) : undefined
+                }
+                behindSrc={
+                  behindPictureOf(element)
+                    ? source.pictureUrl(behindPictureOf(element)!)
+                    : undefined
+                }
+                pictureOf={source.pictureUrl}
+              />
+            ) : (
+              <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
+            ),
+          )}
+          {elements.map((element) => comingIn(element, drawElement(element)))}
+        </SlideGroundContext>
         {open && rounded && CORNERS.map((corner) => <CornerCover key={corner} corner={corner} />)}
         {peers.picks.map((pick) => {
           // A group picked: framed round its parts.

@@ -11,7 +11,7 @@ import { liveLayerStyle, PT_PER_CM, type Frame } from './css';
 import { ElementView } from './ElementView';
 import { RasterItem } from './RasterItem';
 import { LiveElementView } from './render';
-import { SlideGround } from './SlideGround';
+import { SlideGround, SlideGroundContext, type SlideGroundValue } from './SlideGround';
 
 /** What a slide is drawn from: the model of one slide and the pictures of its parts. */
 export interface StaticSlideProps {
@@ -76,6 +76,13 @@ export function StaticSlide({
   const { masterShapes } = layers;
   const masterGround = !ownGround ? layers.masterGround : undefined;
   const drawsGround = !!masterShapes && (ownGround || !!masterGround);
+  // What a shape filled with the slide's ground shows (`GroundCut`).
+  const groundValue: SlideGroundValue = {
+    fills: ownGround ? ground : (masterFills ?? (layers.masterGround ? null : [])),
+    ...(layers.masterGround && { picture: layers.masterGround }),
+    aspect,
+    pictureUrl,
+  };
   return (
     <div
       aria-hidden
@@ -125,42 +132,44 @@ export function StaticSlide({
           <img src={layers.background} alt="" style={FILL} />
         )}
       </div>
-      {parts.map((element) => {
-        if (element.paint) {
-          return (
-            <ElementView
-              key={element.id}
-              pageAspect={aspect}
-              pageWidthPt={pageWidthPt}
-              element={element}
-              live={element.live}
-              paint={element.paint}
-              src={drawnPictureOf(element) ? pictureUrl(drawnPictureOf(element)!) : undefined}
-              behindSrc={
-                behindPictureOf(element) ? pictureUrl(behindPictureOf(element)!) : undefined
-              }
-              pictureOf={pictureUrl}
-            />
-          );
-        }
-        const layer = byId.get(element.id);
-        return (
-          <Fragment key={element.id}>
-            {layer && (
-              <RasterItem
-                layer={layer}
+      <SlideGroundContext value={groundValue}>
+        {parts.map((element) => {
+          if (element.paint) {
+            return (
+              <ElementView
+                key={element.id}
+                pageAspect={aspect}
+                pageWidthPt={pageWidthPt}
                 element={element}
-                from={drawnAt?.get(element.id) ?? element}
-                to={element}
-                tilt={element.tilt}
+                live={element.live}
+                paint={element.paint}
+                src={drawnPictureOf(element) ? pictureUrl(drawnPictureOf(element)!) : undefined}
+                behindSrc={
+                  behindPictureOf(element) ? pictureUrl(behindPictureOf(element)!) : undefined
+                }
+                pictureOf={pictureUrl}
               />
-            )}
-            {element.live && (
-              <LiveElementView element={element} live={element.live} textOnly prompt="room" />
-            )}
-          </Fragment>
-        );
-      })}
+            );
+          }
+          const layer = byId.get(element.id);
+          return (
+            <Fragment key={element.id}>
+              {layer && (
+                <RasterItem
+                  layer={layer}
+                  element={element}
+                  from={drawnAt?.get(element.id) ?? element}
+                  to={element}
+                  tilt={element.tilt}
+                />
+              )}
+              {element.live && (
+                <LiveElementView element={element} live={element.live} textOnly prompt="room" />
+              )}
+            </Fragment>
+          );
+        })}
+      </SlideGroundContext>
     </div>
   );
 }

@@ -2155,7 +2155,8 @@ describe('slides moving', () => {
           '<style:style style:name="own-greyed" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:color-mode="greyscale"/></style:style>' +
           '<style:style style:name="own-behind" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="stretch" draw:opacity="60%"/></style:style>' +
           '<style:style style:name="own-behind-tiled" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="repeat"/></style:style>' +
-          '<style:style style:name="own-cut" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" fo:clip="rect(0.01cm, 0.02cm, 0.03cm, auto)"/></style:style>',
+          '<style:style style:name="own-cut" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" fo:clip="rect(0.01cm, 0.02cm, 0.03cm, auto)"/></style:style>' +
+          '<style:style style:name="own-ground" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" loext:fill-use-slide-background="true"/></style:style>',
       );
       const filled = document.insertSlide(
         document.slides().length,
@@ -2173,11 +2174,14 @@ describe('slides moving', () => {
             )
             .join('') +
           `<draw:frame draw:style-name="own-cut" ${ownBox}><draw:image xlink:href="${ownPicture}"/></draw:frame>` +
+          `<draw:rect draw:style-name="own-ground" ${ownBox}/>` +
           '</draw:page>',
       );
       const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
       const fillsOf = ownFilled.slice(0, 5);
-      const [adjusted, greyed, behind, behindTiled, cut] = ownFilled.slice(5);
+      const [adjusted, greyed, behind, behindTiled, cut, grounded] = ownFilled.slice(5);
+      // Filled with the slide's background: the browser lays the slide's ground there.
+      expect(grounded?.paint?.slideGround).toBe(true);
       // Cut by another program (`fo:clip`, lengths of the picture's own 4 px at 96 dpi): the part
       // left stretched over the frame; a metafile the browser cannot draw: the version beside it
       // it can, alone a placeholder.

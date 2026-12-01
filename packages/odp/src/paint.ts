@@ -336,8 +336,9 @@ export function paintOf(
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
-  if (props['loext:fill-use-slide-background'] === 'true')
-    return refuse(why, 'Folienhintergrund als Füllung');
+  // Filled with the slide's background (`loext:`; Impress 26.8 reads no `draw:` one, probed):
+  // the slide's ground where it lies, cut to the outline (`GroundCut`).
+  const slideGround = props['loext:fill-use-slide-background'] === 'true';
   // Slanted (`drawnFrameOf`): laid out as Impress draws it, over its upright bounds
   // (`unslanted` in render) – a gradient, picture or hatch over those, a shadow along the slide,
   // dashes and ends along its slanted line (probed R7).
@@ -379,6 +380,7 @@ export function paintOf(
     ...(glass && { backdrop: glass }),
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
+    ...(slideGround && { slideGround: true as const }),
     ...(planted && { markers: planted }),
     ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
     ...(shadowTwice && { shadowTwice: true as const }),

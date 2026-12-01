@@ -795,6 +795,11 @@ export const elementPaintSchema = z.object({
       gamma: z.number().min(0.01).max(10),
     })
     .optional(),
+  /**
+   * Its area the slide's ground where it lies (`loext:fill-use-slide-background`): the slide's
+   * own background, else its master's, never turned with it (`GroundCut`).
+   */
+  slideGround: z.literal(true).optional(),
   /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
   pictureOpacity: z.number().min(0).max(1).optional(),
   /**
