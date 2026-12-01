@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import type { EditableElement, Slide } from '@slider/shared';
+import { slideParts, type EditableElement, type Slide } from '@slider/shared';
 import { useDeckView } from '@/lib/api';
 import { cn, IconButton } from '@/ui';
 import { SlideCompositor, type EntrancePlaying } from '../editing/compose/SlideCompositor';
@@ -16,6 +16,7 @@ import { atIndex, atMessage, FULLSCREEN_MESSAGE } from './lib/show-sync';
 import { MorphStage } from './MorphStage';
 import { useBoxColor, useShowBoxes } from './show-boxes';
 import { ShowBoxLayer } from './ShowBoxLayer';
+import { ShowLinkLayer, type ShowJump } from './ShowLinkLayer';
 import { RecordControls } from './RecordControls';
 import { useShowRecording } from './show-recording';
 import { useSaveShowRun, showRunOf } from './lib/show-runs';
@@ -154,6 +155,18 @@ export function PresentationMode({
     // Only a new step plays it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, leaving]);
+  // A linked element clicked (`ShowLinkLayer`): a slide of the deck (by its place in the file,
+  // shown only when the show has it) or a step.
+  const jump = (to: ShowJump) => {
+    if ('step' in to) {
+      const steps = { next: index + 1, previous: index - 1, first: 0, last: slides.length - 1 };
+      go(steps[to.step]);
+      return;
+    }
+    const target = [...viewerSlides].sort((a, b) => a.position - b.position)[to.slide];
+    const at = target ? slides.indexOf(target) : -1;
+    if (at >= 0) go(at);
+  };
   const step = (by: 1 | -1) => {
     // A black screen goes back to the slide first, like in PowerPoint.
     if (black) setBlack(false);
@@ -400,6 +413,7 @@ export function PresentationMode({
             onDraw={boxes.add}
             className={controlsShown ? 'cursor-crosshair' : 'cursor-none'}
           />
+          <ShowLinkLayer elements={morph.partsOf(current.id)} onJump={jump} />
         </div>
       )}
 
@@ -492,7 +506,15 @@ function useMorph(
   const entrances = (slideId: string): EntrancePlan | null =>
     seq === undefined || reducedMotion() ? null : entrancePlan(elementsOf(slideId));
   const { width, height } = canEdit ? editing.pageSize : (view?.pageSize ?? editing.pageSize);
-  return { prepared, entrances, aspect: height > 0 ? width / height : 16 / 9 };
+  /** The slide's elements and its master's (`slideParts`): what a click on it may hit. */
+  const partsOf = (slideId: string): readonly EditableElement[] =>
+    slideParts({
+      elements: elementsOf(slideId),
+      masterElements: (canEdit ? editing.state?.slides : view?.slides)?.find(
+        (slide) => slide.slideId === slideId,
+      )?.masterElements,
+    });
+  return { prepared, entrances, partsOf, aspect: height > 0 ? width / height : 16 / 9 };
 }
 
 const NO_ELEMENTS: readonly EditableElement[] = [];

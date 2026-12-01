@@ -1793,6 +1793,11 @@ describe('slides moving', () => {
           `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 0${'L1 1'.repeat(6000)}"/>` +
           `<draw:ellipse draw:style-name="own-dashed" ${ownBox}/>` +
           `<draw:rect draw:style-name="own-dashed" ${ownBox} draw:corner-radius="0.5cm"/>` +
+          `<draw:regular-polygon draw:style-name="own-shape" ${ownBox} draw:corners="6"/>` +
+          `<draw:regular-polygon draw:style-name="own-shape" ${ownBox} draw:corners="5" draw:concave="true" draw:sharpness="50%"/>` +
+          `<draw:caption draw:style-name="own-shape" ${ownBox} draw:caption-point-x="-2cm" draw:caption-point-y="4cm"><text:p>Hi</text:p></draw:caption>` +
+          `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100A50 50 0 0 1 100 100"/>` +
+          `<draw:a xlink:type="simple" xlink:href="https://example.com/"><draw:rect draw:style-name="own-shape" draw:name="linked" ${ownBox}><svg:title>Example</svg:title></draw:rect></draw:a>` +
           [
             'M 0 0 L 21600 0 21600 21600 Z N',
             'M 0 0 L 21600 0 21600 21600 0 21600 Z N M 0 0 L 21600 21600 F N',
@@ -1819,8 +1824,71 @@ describe('slides moving', () => {
         long,
         dashedRing,
         dashedBox,
+        hexagon,
+        star,
+        caption,
+        halfRing,
+        linked,
         ...custom
       ] = document.slides().find((item) => item.pageId === own)!.elements;
+      // A regular polygon (ODF's own, LibreOffice reads none), a star by its sharpness; a callout's
+      // box and tail as LibreOffice lays it (angled, leaving the side nearest its point, half way
+      // down), through the path of line ends so its tail is never filled; an arc (`A`) bounded.
+      expect(hexagon?.paint?.path?.d.startsWith('M0.5 0L0.933013 0.25L0.933013 0.75L0.5 1')).toBe(
+        true,
+      );
+      expect(star?.paint?.path?.d.match(/L/g)?.length).toBe(9);
+      expect(star?.paint?.path?.d).toContain('L0.646946 0.297746L0.975528 0.345492');
+      expect([
+        caption?.paint?.path,
+        caption?.paint?.markers,
+        caption?.live?.paragraphs.length,
+      ]).toEqual([
+        {
+          d: 'M0 0L4000 0L4000 2000L0 2000L0 0ZM-2000 4000L-1000 1000L0 1000',
+          viewBox: [0, 0, 4000, 2000],
+          closed: true,
+        },
+        {},
+        1,
+      ]);
+      expect(halfRing?.paint?.path?.viewBox).toEqual([0, 50, 100, 100]);
+      // A shape in a hyperlink (`draw:a`) is an element: its link, its alt text; restacked,
+      // grouped, ungrouped and deleted with the link around it.
+      expect([linked?.name, linked?.link, linked?.alt]).toEqual([
+        'linked',
+        { url: 'https://example.com/' },
+        'Example',
+      ]);
+      {
+        const ids = () =>
+          document
+            .slides()
+            .find((item) => item.pageId === own)!
+            .elements.map((e) => e.id);
+        const linkedId = linked!.id;
+        const xml = () => document.slideXml(document.pageIds().indexOf(own));
+        document.apply([{ type: 'moveElement', elementId: linkedId, to: 0 }]);
+        expect(ids()[0]).toBe(linkedId);
+        expect(xml()).toMatch(/^<draw:page[^>]*><draw:a [^>]*><draw:rect/);
+        document.apply([
+          {
+            type: 'groupElements',
+            elementIds: [linkedId, polygon!.id],
+            newElementId: 'sl-linkgroup',
+          },
+        ]);
+        expect(xml()).toMatch(/<draw:g [^>]*><draw:a [^>]*><draw:rect/);
+        document.apply([{ type: 'ungroupElements', elementId: 'sl-linkgroup' }]);
+        expect(ids().slice(0, 2)).toEqual([linkedId, polygon!.id]);
+        const count = ids().length;
+        document.apply([{ type: 'deleteElement', elementId: linkedId }]);
+        expect([ids().length, ids().includes(linkedId), xml().includes('<draw:a ')]).toEqual([
+          count - 1,
+          false,
+          false,
+        ]);
+      }
       // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
       // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
       // one LibreOffice's.
@@ -1887,8 +1955,9 @@ describe('slides moving', () => {
         'Hi',
       ]);
       expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
-      // No view box to scale by, a path past the model's bound: LibreOffice's picture.
-      expect([flat?.paint, long?.paint]).toEqual([undefined, undefined]);
+      // A view box of no height (a rule) drawn as LibreOffice does; a path past the model's bound
+      // is not.
+      expect([flat?.paint?.path?.viewBox, long?.paint]).toEqual([[0, 0, 2000, 1], undefined]);
       for (const drawn of [polygon, curve, arc, zigzag, dashedCurve, capped])
         expect(elementPaintSchema.safeParse(drawn?.paint).success).toBe(true);
       const ownWhy = document

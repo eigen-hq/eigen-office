@@ -1269,12 +1269,36 @@ function TableView({
   );
 }
 
+/** Read out, never seen: an element's alternative text over its drawing. */
+const ALT_TEXT: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+};
+
 /**
  * One element drawn by the browser: `element` where it shows now (dragged, its box as dragged).
  * `typing`: its text is typed on the edit layer – laid out here unseen, its shape still drawn.
- * `src`: a picture's address (`paint.outline` 'picture').
+ * `src`: a picture's address (`paint.outline` 'picture'). Its alternative text (`element.alt`,
+ * the file's `svg:title` and `svg:desc`) is read out with it.
  */
-export function ElementView({
+export function ElementView(props: Parameters<typeof ElementDrawn>[0]) {
+  const drawn = <ElementDrawn {...props} />;
+  const { alt } = props.element;
+  return alt ? (
+    <>
+      {drawn}
+      <span style={ALT_TEXT}>{alt}</span>
+    </>
+  ) : (
+    drawn
+  );
+}
+
+function ElementDrawn({
   element,
   live,
   paint,

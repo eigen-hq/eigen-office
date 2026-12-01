@@ -38,6 +38,7 @@ import {
   connectorMove,
   drawConnector,
   markCopy,
+  originalOf,
   pageHolding,
   relayConnectors,
 } from './connectors';
@@ -69,6 +70,7 @@ import {
   type PaintRefusal,
 } from './paint';
 import { tablePaintOf } from './table';
+import { elementAltOf, elementLinkOf } from './links';
 import {
   embeddedObjectPaint,
   isEmbeddedObject,
@@ -225,6 +227,35 @@ const SHAPE_TAGS = new Set([
   'draw:control',
   'dr3d:scene',
 ]);
+
+/**
+ * The shapes among a page's or group's children, bottom first – a shape inside a hyperlink
+ * (`draw:a`, ODF's `shape` is a shape or a link around one) as one of them.
+ */
+const shapeChildren = (parent: XmlNode): XmlNode[] =>
+  childrenOf(parent).flatMap((child) => {
+    const tag = tagOf(child) ?? '';
+    if (SHAPE_TAGS.has(tag)) return [child];
+    if (tag !== 'draw:a') return [];
+    const inner = childrenOf(child).filter((shape) => SHAPE_TAGS.has(tagOf(shape) ?? ''));
+    for (const shape of inner) LINKS.set(shape, child);
+    return inner;
+  });
+
+/** The hyperlink each shape found in one lies in (`shapeChildren`), for reading its target. */
+const LINKS = new WeakMap<XmlNode, XmlNode>();
+
+/** The hyperlink (`draw:a`) among `parent`'s children around `shape`, if it lies in one. */
+const linkAround = (parent: XmlNode, shape: XmlNode): XmlNode | undefined =>
+  childrenOf(parent).find(
+    (child) => tagOf(child) === 'draw:a' && childrenOf(child).includes(shape),
+  );
+
+/**
+ * A shape as it lies among its page's or group's children: itself, or the hyperlink around it –
+ * what moves, groups and goes with it, the link kept.
+ */
+const slotIn = (parent: XmlNode, shape: XmlNode): XmlNode => linkAround(parent, shape) ?? shape;
 
 /** A master's frames slides show as fields, each unless the slide switches it off (`display-…`). */
 const MASTER_FIELDS = new Set(['header', 'footer', 'date-time', 'page-number']);
@@ -794,16 +825,17 @@ const withoutElementIn = (children: XmlNode[], node: XmlNode): XmlNode[] | null 
   for (let at = 0; at < children.length; at += 1) {
     const child = children[at] as XmlNode;
     let kept: XmlNode[];
-    if (child === node) kept = [];
+    // The node, or the hyperlink around it (`draw:a`).
+    if (child === node || (tagOf(child) === 'draw:a' && childrenOf(child).includes(node)))
+      kept = [];
     else {
       const tag = tagOf(child);
       if (tag !== 'draw:g') continue;
       const inner = withoutElementIn(childrenOf(child), node);
       if (!inner) continue;
       // A group with nothing left under it draws nothing: left out (grouping changes nothing).
-      kept = inner.some((part) => SHAPE_TAGS.has(tagOf(part) ?? ''))
-        ? [{ ...child, [tag]: inner }]
-        : [];
+      kept =
+        shapeChildren({ ...child, [tag]: inner }).length > 0 ? [{ ...child, [tag]: inner }] : [];
     }
     return [
       ...children.slice(0, at),
@@ -1026,8 +1058,7 @@ interface Located {
 }
 
 /** A group's elements (`draw:g`), bottom first. */
-const groupShapes = (group: XmlNode): XmlNode[] =>
-  childrenOf(group).filter((child) => SHAPE_TAGS.has(tagOf(child) ?? ''));
+const groupShapes = (group: XmlNode): XmlNode[] => shapeChildren(group);
 
 /** Element `elementId` among `shapes` or in one of their groups, at any depth, with what holds it. */
 function findShape(
@@ -1186,7 +1217,7 @@ export class OdpDocument {
 
   /** Every shape on the slide, tilted elements' pictures too. */
   private allShapesOf(page: XmlNode): XmlNode[] {
-    return childrenOf(page).filter((node) => SHAPE_TAGS.has(tagOf(node) ?? ''));
+    return shapeChildren(page);
   }
 
   /**
@@ -1477,6 +1508,8 @@ export class OdpDocument {
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
+    const link = this.linkOf(node);
+    const alt = elementAltOf(node);
     const element: EditableElement = {
       id: attr(node, 'xml:id') ?? '',
       kind,
@@ -1511,6 +1544,8 @@ export class OdpDocument {
         ),
       }),
       ...(line && { line: { heads: readHeads(styles, node) } }),
+      ...(link && { link }),
+      ...(alt && { alt }),
       ...(kind === 'shape' && outlineOf(node)),
       ...(kind === 'shape' && cornersOf(node)),
       ...(kind === 'image' && { picture: readPicture(styles, node) }),
@@ -1519,6 +1554,20 @@ export class OdpDocument {
     return tagOf(node) === 'draw:connector'
       ? this.connectorOf(element, node, size, styles)
       : element;
+  }
+
+  /** Where a click on `node` goes when presenting (`links.ts`), its hyperlink still around it. */
+  private linkOf(node: XmlNode) {
+    // A master shape's copy (`masterShapesOn`): the hyperlink around the master's own.
+    const original = originalOf(node);
+    const link = LINKS.get(original);
+    const around = link && childrenOf(link).includes(original) ? link : undefined;
+    if (!around && !firstChild(node, 'office:event-listeners')) return undefined;
+    return elementLinkOf(
+      node,
+      around,
+      this.pages().map((page) => attr(page, 'draw:name') ?? ''),
+    );
   }
 
   /** A connector laid on its page – a master's copy on its master (`connectors.ts`). */
@@ -1589,9 +1638,8 @@ export class OdpDocument {
     for (const master of masters ? childrenOf(masters) : []) {
       if (tagOf(master) !== 'style:master-page') continue;
       const page = `Master ${attr(master, 'style:name') ?? '?'}`;
-      for (const node of childrenOf(master))
-        if (SHAPE_TAGS.has(tagOf(node) ?? ''))
-          this.censusOf(node, page, true, masterStyles, null, entries);
+      for (const node of shapeChildren(master))
+        this.censusOf(node, page, true, masterStyles, null, entries);
     }
     return entries;
   }
@@ -2698,7 +2746,7 @@ export class OdpDocument {
   private putOnTop(page: XmlNode, shapes: readonly XmlNode[], node: XmlNode): void {
     const last = shapes.at(-1);
     const siblings = childrenOf(page);
-    siblings.splice(last ? siblings.indexOf(last) + 1 : 0, 0, node);
+    siblings.splice(last ? siblings.indexOf(slotIn(page, last)) + 1 : 0, 0, node);
     this.dirty.content = true;
   }
 
@@ -2809,7 +2857,7 @@ export class OdpDocument {
     writeTiltMark(picture, { of: id, tilt: operation.tilt });
     if (old) removeChild(page, old);
     const siblings = childrenOf(page);
-    siblings.splice(siblings.indexOf(node) + 1, 0, picture);
+    siblings.splice(siblings.indexOf(slotIn(page, node)) + 1, 0, picture);
     setAttr(node, 'draw:display', 'none');
   }
 
@@ -2859,9 +2907,10 @@ export class OdpDocument {
       if (to > others.length)
         throw new OdpError('operation', 'So viele Ebenen hat die Gruppe nicht.');
       const siblings = childrenOf(parent);
-      siblings.splice(siblings.indexOf(node), 1);
+      const slot = slotIn(parent, node);
+      siblings.splice(siblings.indexOf(slot), 1);
       const under = others[to];
-      siblings.splice(under ? siblings.indexOf(under) : siblings.length, 0, node);
+      siblings.splice(under ? siblings.indexOf(slotIn(parent, under)) : siblings.length, 0, slot);
       return;
     }
     const picture = this.tiltPicturesOf(page).get(attr(node, 'xml:id') ?? '');
@@ -2870,19 +2919,23 @@ export class OdpDocument {
     if (to > others.length) throw new OdpError('operation', 'So viele Ebenen hat die Folie nicht.');
     if (picture) removeChild(page, picture);
     const siblings = childrenOf(page);
-    siblings.splice(siblings.indexOf(node), 1);
+    const slot = slotIn(page, node);
+    siblings.splice(siblings.indexOf(slot), 1);
     // Before the element it goes under; on top: right after the topmost, before notes and
     // animations.
     const under = others[to];
     const last = others.at(-1);
     const at = under
-      ? siblings.indexOf(under)
+      ? siblings.indexOf(slotIn(page, under))
       : last
-        ? siblings.indexOf(last) + 1
-        : siblings.findIndex((child) => !SHAPE_TAGS.has(tagOf(child) ?? '') && tagOf(child));
-    siblings.splice(at === -1 ? siblings.length : at, 0, node);
+        ? siblings.indexOf(slotIn(page, last)) + 1
+        : siblings.findIndex(
+            (child) =>
+              !SHAPE_TAGS.has(tagOf(child) ?? '') && tagOf(child) !== 'draw:a' && tagOf(child),
+          );
+    siblings.splice(at === -1 ? siblings.length : at, 0, slot);
     // Its tilted picture right over it again.
-    if (picture) siblings.splice(siblings.indexOf(node) + 1, 0, picture);
+    if (picture) siblings.splice(siblings.indexOf(slot) + 1, 0, picture);
   }
 
   /**
@@ -2917,10 +2970,12 @@ export class OdpDocument {
       { 'draw:name': `Gruppe ${n}`, 'xml:id': operation.newElementId },
       [],
     );
+    // Each with the hyperlink around it, if any.
+    const slots = members.map((member) => slotIn(parent, member));
     const siblings = childrenOf(parent);
-    siblings.splice(siblings.indexOf(members.at(-1)!), 0, group);
-    for (const member of members) removeChild(parent, member);
-    childrenOf(group).push(...members);
+    siblings.splice(siblings.indexOf(slots.at(-1)!), 0, group);
+    for (const slot of slots) removeChild(parent, slot);
+    childrenOf(group).push(...slots);
     this.dirty.content = true;
   }
 
@@ -2929,11 +2984,12 @@ export class OdpDocument {
     if (tagOf(node) !== 'draw:g') throw new OdpError('operation', 'Das ist keine Gruppe.');
     const members = childrenOf(node).filter((child) => tagOf(child));
     const siblings = childrenOf(parent);
-    siblings.splice(siblings.indexOf(node), 1, ...members);
+    // A hyperlink around the group (`draw:a`) holds one shape: it goes with the group.
+    siblings.splice(siblings.indexOf(slotIn(parent, node)), 1, ...members);
     // Each stands on its own: an element without an id (made elsewhere) gets one.
     const taken = this.takenIds();
-    for (const member of members) {
-      if (!SHAPE_TAGS.has(tagOf(member) ?? '') || attr(member, 'xml:id')) continue;
+    for (const member of shapeChildren(node)) {
+      if (attr(member, 'xml:id')) continue;
       const id = this.freshId(taken);
       setAttr(member, 'xml:id', id);
       taken.add(id);
@@ -2943,12 +2999,12 @@ export class OdpDocument {
   private deleteElement({ node, page, parent }: Located): void {
     const picture = this.tiltPicturesOf(page).get(attr(node, 'xml:id') ?? '');
     if (picture) removeChild(page, picture);
-    removeChild(parent, node);
+    removeChild(parent, slotIn(parent, node));
     // The last part of a group gone: the group too (and a group that held only it, and so on).
     for (let group = parent; group !== page && groupShapes(group).length === 0;) {
       const holder = findShape(this.shapesOf(page), page, attr(group, 'xml:id') ?? '\u0000');
       if (!holder) break;
-      removeChild(holder.parent, group);
+      removeChild(holder.parent, slotIn(holder.parent, group));
       group = holder.parent;
     }
     // Animations of the element would point at nothing.
@@ -3166,8 +3222,7 @@ export class OdpDocument {
     const shown = (name: string) => !own || attr(own, name) !== 'false';
     const shapes =
       !this.hidesMasterShapes(page) &&
-      childrenOf(master).some((child) => {
-        if (!SHAPE_TAGS.has(tagOf(child) ?? '')) return false;
+      shapeChildren(master).some((child) => {
         const kind = attr(child, 'presentation:class');
         if (kind === undefined) return true;
         return MASTER_FIELDS.has(kind) && shown(`presentation:display-${kind}`);
@@ -3303,38 +3358,36 @@ export class OdpDocument {
     // Its texts of automatic colour against the master's background, not the slide's (probed).
     const ground = this.masterTextGround(page);
     const out: MasterShape[] = [];
-    childrenOf(master)
-      .filter((child) => SHAPE_TAGS.has(tagOf(child) ?? ''))
-      .forEach((shape, n) => {
-        const kind = attr(shape, 'presentation:class');
-        if (kind !== undefined && !(MASTER_FIELDS.has(kind) && shown(kind))) return;
-        const known = cache.get(shape);
-        if (known) {
-          out.push(known);
-          return;
-        }
-        const node = structuredClone(shape);
-        markCopy(node, shape);
-        nameMasterShape(node, `${base}-${n}`);
-        const fields = [...descendants(shape)].some((at) => FIELD_TAGS.has(tagOf(at) ?? ''));
-        const filled = fields ? this.fillFields(node, page, pageIndex, decls) : null;
-        // A field frame left without text shows nothing (its frame has no look of its own).
-        if (kind !== undefined && filled && !filled.text) return;
-        // Filled, a field frame is a text frame like any: no placeholder to fill on the slide –
-        // its text still in its automatic text style, as LibreOffice draws it.
-        if (kind !== undefined) markFieldFrame(node);
-        removeAttr(node, 'presentation:class');
-        removeAttr(node, 'presentation:placeholder');
-        let element = untyped(this.describe(node, size, styles, null, ground, true));
-        // A date of the day: LibreOffice's, as it draws it today.
-        if (filled?.current) {
-          const { paint: _paint, ...rest } = element;
-          element = { ...rest, live: null };
-        }
-        const made = { node, element };
-        if (!fields) cache.set(shape, made);
-        out.push(made);
-      });
+    shapeChildren(master).forEach((shape, n) => {
+      const kind = attr(shape, 'presentation:class');
+      if (kind !== undefined && !(MASTER_FIELDS.has(kind) && shown(kind))) return;
+      const known = cache.get(shape);
+      if (known) {
+        out.push(known);
+        return;
+      }
+      const node = structuredClone(shape);
+      markCopy(node, shape);
+      nameMasterShape(node, `${base}-${n}`);
+      const fields = [...descendants(shape)].some((at) => FIELD_TAGS.has(tagOf(at) ?? ''));
+      const filled = fields ? this.fillFields(node, page, pageIndex, decls) : null;
+      // A field frame left without text shows nothing (its frame has no look of its own).
+      if (kind !== undefined && filled && !filled.text) return;
+      // Filled, a field frame is a text frame like any: no placeholder to fill on the slide –
+      // its text still in its automatic text style, as LibreOffice draws it.
+      if (kind !== undefined) markFieldFrame(node);
+      removeAttr(node, 'presentation:class');
+      removeAttr(node, 'presentation:placeholder');
+      let element = untyped(this.describe(node, size, styles, null, ground, true));
+      // A date of the day: LibreOffice's, as it draws it today.
+      if (filled?.current) {
+        const { paint: _paint, ...rest } = element;
+        element = { ...rest, live: null };
+      }
+      const made = { node, element };
+      if (!fields) cache.set(shape, made);
+      out.push(made);
+    });
     return out;
   }
 
@@ -5759,7 +5812,11 @@ export class OdpDocument {
     const all = this.allShapesOf(page);
     const children = childrenOf(page);
     for (let i = children.length - 1; i >= 0; i -= 1) {
-      if (all.includes(children[i] as XmlNode)) children.splice(i, 1);
+      const child = children[i] as XmlNode;
+      // A shape, or the hyperlink around one (`draw:a`).
+      const shape =
+        tagOf(child) === 'draw:a' ? childrenOf(child).find((c) => all.includes(c)) : child;
+      if (shape && all.includes(shape)) children.splice(i, 1);
     }
     const sink = this.styleSink();
     const styles = { white: solidPage(sink, '#ffffff'), black: solidPage(sink, '#000000') };
@@ -6123,8 +6180,6 @@ function cornersOf(node: XmlNode): { cornerRadius: number } | undefined {
 
 /** A group's elements' ids, bottom first – left out when one of them has none. */
 function groupMembers(node: XmlNode): { members?: string[] } {
-  const ids = childrenOf(node)
-    .filter((child) => SHAPE_TAGS.has(tagOf(child) ?? ''))
-    .map((child) => attr(child, 'xml:id'));
+  const ids = shapeChildren(node).map((child) => attr(child, 'xml:id'));
   return ids.length > 0 && ids.every(Boolean) ? { members: ids as string[] } : {};
 }

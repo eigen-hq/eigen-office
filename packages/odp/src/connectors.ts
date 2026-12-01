@@ -433,6 +433,9 @@ export function markCopy(copy: XmlNode, original: XmlNode): void {
   });
 }
 
+/** What `node` is a copy of (`markCopy`), else itself. */
+export const originalOf = (node: XmlNode): XmlNode => COPIES.get(node) ?? node;
+
 /** The page among `pages` holding `node` (or what it is a copy of), in a group too, else `null`. */
 export function pageHolding(node: XmlNode, pages: Iterable<XmlNode>): XmlNode | null {
   const original = COPIES.get(node) ?? node;

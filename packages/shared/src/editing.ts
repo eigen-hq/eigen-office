@@ -806,6 +806,17 @@ export type Entrance = z.infer<typeof entranceSchema>;
 /** Seconds one entrance takes. */
 export const ENTRANCE_SECONDS = 0.5;
 
+/**
+ * Where a click on an element goes when presenting: a web or mail address, a slide of the deck
+ * (its index in the file, hidden ones counted), or a step through the show.
+ */
+export const elementLinkSchema = z.union([
+  z.object({ url: z.string().max(2_000) }),
+  z.object({ slide: z.number().int().nonnegative() }),
+  z.object({ step: z.enum(['next', 'previous', 'first', 'last']) }),
+]);
+export type ElementLink = z.infer<typeof elementLinkSchema>;
+
 export const editableElementSchema = z.object({
   /** Stable while the deck is edited in Slider. */
   id: z.string(),
@@ -858,6 +869,10 @@ export const editableElementSchema = z.object({
   members: z.array(z.string()).optional(),
   /** A group laid out as a row or a column (`setFlow`). Left out: placed freely. */
   flow: elementFlowSchema.optional(),
+  /** Where a click on it goes when presenting (`draw:a`, a click action). Left out: nowhere. */
+  link: elementLinkSchema.optional(),
+  /** Its text for assistive technology (`svg:title`, `svg:desc`). Left out: none. */
+  alt: z.string().optional(),
   /** A preset shape's outline (an ellipse, a star): the editor's frame follows it. Else the box. */
   outline: shapeOutlineSchema.optional(),
   /**
