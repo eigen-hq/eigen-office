@@ -71,12 +71,10 @@ export async function drawSlides(
 ): Promise<Map<number, DrawnSlide>> {
   const drawn = new Map<number, DrawnSlide>();
   const changed = [...indices];
-  // Without LibreOffice a slide the browser cannot draw whole – hidden too – refuses the step:
-  // nothing would draw it, and the deck could not be opened again here.
-  if (
-    !hasLibreOffice(deps) &&
-    !changed.every((index) => !slides[index] || browserDrawsWhole(slides[index]))
-  ) {
+  // Without LibreOffice a slide the browser cannot draw whole – any of the file, hidden too, one
+  // a master changed under it – refuses the step: nothing would draw it, and the deck could not be
+  // opened again here.
+  if (!hasLibreOffice(deps) && !slides.every(browserDrawsWhole)) {
     throw notEditable(NEEDS_LIBREOFFICE);
   }
   // Hidden slides are not drawn – variants are: they show above their slide.
