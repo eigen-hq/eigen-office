@@ -468,12 +468,13 @@ async function decksNaming(
  * „Neu rendern“): their slide pictures still show the font LibreOffice drew in instead.
  */
 export async function redrawDecksNaming(
-  deps: Pick<AppDeps, 'db' | 'storage' | 'rendering' | 'queue'>,
+  deps: Pick<AppDeps, 'db' | 'storage' | 'rendering' | 'renderer' | 'queue'>,
   workspaceId: string,
   families: readonly string[],
 ): Promise<void> {
   const rendering = deps.rendering;
-  if (!rendering?.renderers.libreOfficePdf) return;
+  // Without LibreOffice the server Chrome draws what it draws whole (`rerenderRevision`).
+  if (!rendering || (!rendering.renderers.libreOfficePdf && !deps.renderer)) return;
   const rows = await decksNaming(deps, workspaceId, families, { ready: true, limit: MAX_REDRAWN });
   for (const row of rows) {
     if (row.status.status !== 'ready' || rendering.progress.get(row.deckId)) continue;

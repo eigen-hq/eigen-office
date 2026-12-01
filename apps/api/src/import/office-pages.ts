@@ -160,6 +160,26 @@ export async function renderSlidePages(
       });
       return { renderer: pages ? renderer : 'svg', pages: merged };
     }
+  } else if (deps.eigenPages && isOdpBytes(pptx)) {
+    // No LibreOffice: the server Chrome draws what the browser draws whole (an ODP), the other
+    // slides keep their SVG preview.
+    if (deps.adoptFonts) {
+      await deps
+        .adoptFonts(deck, pptx)
+        .catch((error: unknown) =>
+          deps.log.warn(`Taking the fonts deck ${deck.id} brings along failed`, error),
+        );
+    }
+    const byChrome = await deps
+      .eigenPages(deck, revision, pptx, { priority, onPage })
+      .catch((error: unknown) => {
+        deps.log.warn(`Server Chrome could not draw deck ${deck.id}`, error);
+        return new Map<number, StoredPage>();
+      });
+    return {
+      renderer: byChrome.size > 0 ? 'eigen' : null,
+      pages: slides.map((slide, index) => (slide.hidden ? null : (byChrome.get(index) ?? null))),
+    };
   } else return preview;
   if (!pdf) return preview;
   const pages = await pagesOfPdf(deps, deck, revision, pdf, slides, renderer, { priority, onPage });

@@ -6,6 +6,7 @@ import { blobKeys } from '../storage/blob-storage';
 import { beginImportAttempt, endImportAttempt, ImportCrashLoop, importsStopping } from './attempts';
 import type { ImportDeps } from './import-deck';
 import { ConversionAborted } from './libreoffice';
+import { isOdpKey } from './odp-deck';
 import { hasPdfRenderer, renderSlidePages, type SlidePagesDeps } from './office-pages';
 
 /** The PDF renderers a server has – see {@link SlidePagesDeps}. */
@@ -61,8 +62,11 @@ export async function rerenderRevision(
     .from(revisions)
     .where(and(eq(revisions.id, id), eq(revisions.deckId, deckId)));
   if (!revision || revision.status !== 'ready') return skipped('revision not ready');
-  if (!hasPdfRenderer(deps)) return skipped('no renderer available');
   if (!revision.pptxKey) return skipped('no original file');
+  // Without LibreOffice the server Chrome draws an ODP's slides it draws whole.
+  if (!hasPdfRenderer(deps) && !(deps.eigenPages && isOdpKey(revision.pptxKey))) {
+    return skipped('no renderer available');
+  }
   const rows = await db
     .select()
     .from(slideVersions)
