@@ -304,7 +304,7 @@ merging), so pick a size/variant prop instead of overriding classes with `classN
 | `ErrorText`      | `size` **body** · xs; `p` props                                                                                                                                                                                                                                                                                    |
 | `Divider`        | `label` (e.g. "oder"; without it a `role="separator"` hairline), `labelPosition` **center** · start                                                                                                                                                                                                                |
 | `Badge`          | `tone` **neutral** · success · warning · info · danger · powerpoint · overlay (`glass-dark text-fg`); `iconOnly` (24px square); span props                                                                                                                                                                         |
-| `Avatar`         | `author`, `size` 16 · 18 · 20 · 24 · 28 · 32 · 64, `showPowerPointBadge`, `nativeTitle`                                                                                                                                                                                                                            |
+| `Avatar`         | `author`, `size` 16 · 18 · 20 · 24 · 28 · 32 · 64, `source` (Google Slides badge), `nativeTitle`                                                                                                                                                                                                                   |
 | `AvatarStack`    | `authors`, `max`, `size`, `interactive`                                                                                                                                                                                                                                                                            |
 | `AvatarOverflow` | `count`, `size`, `title` – the "+n" chip                                                                                                                                                                                                                                                                           |
 
@@ -371,7 +371,7 @@ app/            router, App, RouteError, NotFoundPage — only wiring; nothing i
 shell/          AppHeader, CenteredMessage, layouts/ (SettingsLayout, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
 ui/             design-system primitives; never imports features or shell/
-  brand/        provider and app marks (Google, Microsoft, Passkey, PowerPoint)
+  brand/        provider and app marks (Google, Microsoft, Passkey, Google Slides)
   hooks/        generic UI hooks (useDismiss, useToast, useCopyToClipboard, useMediaQuery,
                 useFullscreen, useDebounced)
 lib/            pure, app-wide code: api-client, api/ (query hooks per domain, one barrel
@@ -406,7 +406,7 @@ numeric z-indices, `cubic-bezier(`) are kept to this list, each with its reason:
 
 | File                                                | Values                        | Why                                               |
 | --------------------------------------------------- | ----------------------------- | ------------------------------------------------- |
-| `ui/brand/*`                                        | brand hex, `text-white`       | Google / Microsoft / PowerPoint marks             |
+| `ui/brand/*`                                        | brand hex, `text-white`       | Google / Microsoft / Google Slides marks          |
 | `ui/CountBubble.tsx`                                | `text-white`                  | Count on an accent fill, white on every accent    |
 | `lib/accent.ts`                                     | `text-black` · `text-white`   | `onAccentClass` – the one on-accent decision      |
 | `lib/palette.ts`                                    | hex, `rgb(`                   | TS mirror of `@theme`                             |
