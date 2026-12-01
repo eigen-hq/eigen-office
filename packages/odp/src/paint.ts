@@ -6,7 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
-import { degrees, fadeMask, gradientBands } from './fills';
+import { degrees, fadeMask } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
@@ -248,9 +248,8 @@ export function paintOf(
   // already. Mirrored both ways it stands as turned.
   // A mirrored shape's gradient Impress lays as on the shape not mirrored (probed, `--sample`
   // „fades“): drawn so.
-  // Only a box grows with its text: the browser's box follows it, an outline drawn apart would not.
-  if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
-    return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
+  // Growing with its text: a box as its text lays out, any other outline over the height its text
+  // area needs (`GrowingShape` in render).
   const { effects } = look;
   // A shadow, soft edge and glow the browser casts as Impress does (`shadowPlace`,
   // `effects.tsx`) – under a box growing with its text too, drawn under its letters.
@@ -313,8 +312,9 @@ export function paintOf(
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
   const fade = fadeOf(styles, props, area);
-  // A hatch fading out Impress lays denser, by no rule of its distance (probed 0.1, 0.2, 0.4 cm).
-  if (hatch && fade) return refuse(why, 'Schraffur mit Transparenzverlauf');
+  // A hatch fading out: its lines under the fade's mask (`ElementView`). Impress lays them denser,
+  // by no rule of its distance (probed 0.1, 0.2, 0.4 cm) – the same lines at the file's distance,
+  // fading as Impress's (R8 probe: 0.95 % of the slide).
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
@@ -642,12 +642,10 @@ export function plainGradient(
   if (!GRADIENT_KINDS.has(layer.kind)) return false;
   const gradient = styles.gradient(props['draw:fill-gradient-name']);
   if (!gradient) return false;
-  // An ellipsoid's colours between its ends lie otherwise than the browser's (5 % at a middle
-  // stop) – its border (`gradientLayer` in fills.ts: border, intensity and bands are in the
-  // layer's stops) is no colour between.
-  const colors = childrenOf(gradient).filter((child) => tagOf(child) === 'loext:gradient-stop');
-  if (layer.kind === 'ellipsoid' && colors.length > 2) return false;
-  return gradientBands(gradient, props['draw:gradient-step-count']) !== null;
+  // An ellipsoid's colours between its ends Impress lays otherwise than the browser (5 % at a
+  // middle stop, R8 probe): drawn the browser's way, that close. Bands beyond the layer's stops
+  // smooth (`gradientBands`).
+  return true;
 }
 
 /**

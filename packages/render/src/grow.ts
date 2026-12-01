@@ -17,14 +17,15 @@ export const growsUpwards = (
 
 /**
  * Where an element growing with its text shows at `height` (of the slide, as `heightOf` measures
- * it) – `null`: as in the file.
+ * it) – `null`: as in the file. A drawn shape with a text area of its own (`textArea`) is as
+ * high as its text needs, lower than in the file too (`GrowingShape`); a box never lower.
  */
 export function grownBox(
   bbox: Rect,
   height: number | null,
-  live: Pick<LiveElement, 'autoGrow' | 'verticalAlign'> | null | undefined,
+  live: Pick<LiveElement, 'autoGrow' | 'verticalAlign' | 'textArea'> | null | undefined,
 ): Rect {
   if (height === null || !live?.autoGrow) return bbox;
-  const grown = Math.max(0, height - bbox.h);
+  const grown = live.textArea ? height - bbox.h : Math.max(0, height - bbox.h);
   return { ...bbox, y: bbox.y - grown * growsUpwards(live), h: height };
 }

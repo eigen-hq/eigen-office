@@ -2,6 +2,7 @@ import {
   arrowHeadWidth,
   hasHead,
   lineEnds,
+  mirroredInset,
   presetPolygon,
   shownCrop,
   type EditableElement,
@@ -20,6 +21,7 @@ import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
+import { growsUpwards } from './grow';
 import { ObjectView } from './objects/ObjectView';
 import { MeasureView } from './MeasureView';
 import { FontworkView } from './FontworkView';
@@ -1735,6 +1737,21 @@ function ElementDrawn({
       );
     }
   }
+  // Any other outline growing with its text: as Impress grows a custom shape (`GrowingShape`).
+  if (live.autoGrow && holdsText(live) && !live.placeholder)
+    return (
+      <GrowingShape
+        element={element}
+        live={live}
+        paint={paint}
+        pageAspect={pageAspect}
+        pageWidthPt={pageWidthPt}
+        src={src}
+        textRef={textRef}
+      >
+        {unseen}
+      </GrowingShape>
+    );
   return (
     <>
       <OutlineView
@@ -1756,5 +1773,110 @@ function ElementDrawn({
         {unseen}
       </LiveElementView>
     </>
+  );
+}
+
+/**
+ * A drawn shape (not a plain box) growing with its text, as Impress grows a custom shape (probed
+ * R7: ellipse, diamond, triangle, rounded box, hexagon): as high as its text area – a share of
+ * its height (`textArea`) – needs for the text, lower than in the file too (`grownBox`), from
+ * where its text is anchored. Laid out by the browser alone: the box laid is the text area, as
+ * high as its text; the shape round it reaches its shares of the whole beyond it (its outline
+ * stretched to that, its line with it). Without a text area of its own (a rounded box, a path) it
+ * grows as a box does, never lower, its outline under its letters.
+ */
+function GrowingShape({
+  element,
+  live,
+  paint,
+  pageAspect,
+  pageWidthPt,
+  src,
+  textRef,
+  children,
+}: {
+  element: EditableElement;
+  live: LiveElement;
+  paint: ElementPaint;
+  pageAspect: number;
+  pageWidthPt?: number;
+  src?: string;
+  textRef?: Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) {
+  const { x, y, w, h } = element.bbox;
+  const flip = element.flip ?? { x: false, y: false };
+  // Upside down Impress turns the text half round (`boxCss`): the box turned so, the outline
+  // mirrored back across.
+  const upside = flip.y;
+  const outline = (shown: EditableElement['flip']) => (
+    <OutlineView
+      element={{
+        ...element,
+        bbox: { x: 0, y: 0, w: 1, h: 1 },
+        rotation: 0,
+        tilt: null,
+        flip: shown,
+      }}
+      live={live}
+      paint={{ ...paint, skew: undefined }}
+      pageAspect={h > 0 ? (w * pageAspect) / h : pageAspect}
+      pageWidthPt={pageWidthPt && w * pageWidthPt}
+      src={src}
+      turn={element.rotation}
+    />
+  );
+  const text = { ...live, fill: null, stroke: null };
+  if (!live.textArea)
+    return (
+      <LiveElementView
+        ref={textRef}
+        element={element}
+        live={text}
+        prompt="room"
+        under={outline(flip)}
+      >
+        {children}
+      </LiveElementView>
+    );
+  const area = mirroredInset(live.textArea, upside ? { x: !flip.x, y: false } : flip);
+  const across = 1 - area.left - area.right;
+  const down = 1 - area.top - area.bottom;
+  if (across <= 0 || down <= 0) return null;
+  // The whole as high as its text area's share of it needs: k times the text's height.
+  const k = 1 / down;
+  const up = growsUpwards(live);
+  const n = (value: number) => Number(value.toFixed(5));
+  const box: EditableElement = {
+    ...element,
+    bbox: { x: x + area.left * w, y: y + h * up, w: across * w, h: 0 },
+  };
+  return (
+    <LiveElementView
+      element={box}
+      live={{ ...text, textArea: undefined, autoGrow: true, verticalAlign: 'top' }}
+      prompt="room"
+      style={{
+        // Moved by shares of its own height, the text's: its anchor's side where it stays.
+        translate: `0 ${n((area.top - up) * k * 100)}%`,
+        transformOrigin: `${n(((0.5 - area.left) / across) * 100)}% ${n((0.5 - area.top) * k * 100)}%`,
+      }}
+      under={
+        <div
+          ref={textRef}
+          style={{
+            position: 'absolute',
+            left: `${n((-area.left / across) * 100)}%`,
+            width: `${n(100 / across)}%`,
+            top: `${n(-area.top * k * 100)}%`,
+            height: `${n(k * 100)}%`,
+          }}
+        >
+          {outline(upside ? { x: !flip.x, y: false } : flip)}
+        </div>
+      }
+    >
+      {children}
+    </LiveElementView>
   );
 }
