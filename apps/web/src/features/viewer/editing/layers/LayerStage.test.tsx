@@ -1,10 +1,11 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EditableElement, Shape } from '@slider/shared';
+import { NO_EFFECTS, type EditableElement, type Shape } from '@slider/shared';
 import { LayerStage } from './LayerStage';
 import type * as LayersModule from './layers-context';
 import { useStartComment } from '../../hooks/useStartComment';
 import type * as Render from '@slider/render';
+import type * as Api from '@/lib/api';
 
 const mocks = vi.hoisted(() => ({
   elements: [] as EditableElement[],
@@ -53,9 +54,14 @@ vi.mock('./useLayerPictures', () => ({
     background: '/background.png',
   }),
 }));
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof Api>()),
+  useComposedLayers: () => ({ data: undefined }),
+}));
 vi.mock('../../state/stage-registry', () => ({ useStageRegistry: () => registry }));
 vi.mock('../../state/viewer-data', () => ({
   useViewerData: () => ({
+    deck: { id: 'd1' },
     slides: [{ id: 's1' }],
     canComment: true,
   }),
@@ -326,7 +332,7 @@ describe('layer hover and comment target', () => {
       {
         ...element,
         rotation: 0,
-        look: { fill: '#dde8ff', stroke: null },
+        look: { fill: '#dde8ff', stroke: null, effects: NO_EFFECTS },
         paint: {
           outline: 'path',
           radius: 0,
