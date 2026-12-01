@@ -1533,9 +1533,9 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - „Kontakte“ (`usePeopleDirectory`, `features/sender/components/PeopleDirectory.tsx`; Sender
   `/nachrichten/kontakte` on at first, Cloud `/dateien/kontakte` off at first): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
-  same function, so list and profile never differ). Tiles as business cards (85:55, the user
-  2026-12-01: name + role top left, a small picture right, areas, how to reach them at the
-  bottom) or list (`ViewToolbar`, `slider.contacts.view`), filter Alle | Neu dabei (≤ 90 days) | Geburtstag bald (≤ 30 days),
+  same function, so list and profile never differ). Tiles as business cards, all of one size (2:1,
+  the user 2026-12-02: the picture over the card's height, name, role, since when – nothing
+  more; mail, phone, birthday, areas only in the list) or list (`ViewToolbar`, `slider.contacts.view`), filter Alle | Neu dabei (≤ 90 days) | Geburtstag bald (≤ 30 days),
   one area (Select), sort by name, newest, next birthday. The search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.

@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
 import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { cn, Icon, TextLink } from '@/ui';
+import { cn, TextLink } from '@/ui';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
@@ -57,92 +56,27 @@ export function PersonTile({
   opens: boolean;
   onOpen: () => void;
 }) {
-  // A business card: landscape like one (85 × 55 mm, taller only when more must fit), name and
-  // role top left, the picture top right, the areas below, how to reach them at the bottom.
+  // A business card, all of one size (2 : 1, whatever is known of them): the picture first, over
+  // the card's height, beside it name, role and since when – the rest is in the list.
   return (
-    <li className="group glass relative flex aspect-[85/55] flex-col gap-3 rounded-panel p-5 transition-colors hover:bg-glass-hover">
-      <div className="flex items-start gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <OpenName
-            person={person}
-            me={me}
-            opens={opens}
-            onOpen={onOpen}
-            className="text-base font-semibold text-fg"
-          />
-          <p className="truncate text-xs text-fg-muted">
-            {ROLE_LABELS[person.role]} | Seit {longDay.format(new Date(person.joinedAt))}
-          </p>
-        </div>
-        <div className="w-14 shrink-0">
-          <Portrait person={authorOf(person)} className="rounded-control" />
-        </div>
+    <li className="group glass relative flex aspect-[2/1] gap-4 overflow-hidden rounded-panel p-4 transition-colors hover:bg-glass-hover">
+      <div className="aspect-square h-full shrink-0">
+        <Portrait person={authorOf(person)} className="h-full rounded-control" />
       </div>
-      {person.areas.length > 0 && (
-        <ul aria-label="Bereiche" className="flex flex-wrap gap-x-3 gap-y-1">
-          {person.areas.map((area) => (
-            <li key={area.id} className="flex min-w-0 items-center gap-1.5 text-caption">
-              <AreaDot color={area.color} size="sm" />
-              <span className="truncate text-fg">{area.name}</span>
-              {area.title && <span className="truncate text-fg-muted">{area.title}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <Reach person={person} className="mt-auto" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
+        <OpenName
+          person={person}
+          me={me}
+          opens={opens}
+          onOpen={onOpen}
+          className="text-base font-semibold text-fg"
+        />
+        <p className="truncate text-xs text-fg-muted">{ROLE_LABELS[person.role]}</p>
+        <p className="mt-auto truncate text-xs text-fg-muted">
+          Seit {longDay.format(new Date(person.joinedAt))}
+        </p>
+      </div>
     </li>
-  );
-}
-
-/** Mail, phone, birthday – the links above the tile's or row's button. */
-function Reach({ person, className }: { person: WorkspacePerson; className?: string }) {
-  const lines: { icon: 'mail' | 'call' | 'calendar'; label: string; value: ReactNode }[] = [
-    {
-      icon: 'mail',
-      label: 'E-Mail',
-      value: person.email.includes('…') ? (
-        <span className="text-fg">{person.email}</span>
-      ) : (
-        <TextLink variant="inline" href={`mailto:${person.email}`}>
-          {person.email}
-        </TextLink>
-      ),
-    },
-    ...(person.phone
-      ? [
-          {
-            icon: 'call' as const,
-            label: 'Telefon',
-            value: (
-              <TextLink variant="inline" href={telHref(person.phone)}>
-                {person.phone}
-              </TextLink>
-            ),
-          },
-        ]
-      : []),
-    ...(person.birthday
-      ? [
-          {
-            icon: 'calendar' as const,
-            label: 'Geburtstag',
-            value: <BirthdayText birthday={person.birthday} />,
-          },
-        ]
-      : []),
-  ];
-  return (
-    <dl className={cn('relative z-10 flex flex-col gap-1.5 text-caption', className)}>
-      {lines.map((line) => (
-        <div key={line.icon} className="flex min-w-0 items-center gap-2">
-          <dt title={line.label} className="shrink-0 text-fg-subtle">
-            <Icon name={line.icon} size={16} />
-            <span className="sr-only">{line.label}</span>
-          </dt>
-          <dd className="min-w-0 truncate">{line.value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
