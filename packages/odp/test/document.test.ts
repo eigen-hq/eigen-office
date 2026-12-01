@@ -1801,7 +1801,7 @@ describe('slides moving', () => {
           `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100A50 50 0 0 1 100 100"/>` +
           `<draw:a xlink:type="simple" xlink:href="https://example.com/"><draw:rect draw:style-name="own-shape" draw:name="linked" ${ownBox}><svg:title>Example</svg:title></draw:rect></draw:a>` +
           `<draw:measure draw:style-name="own-measure" svg:x1="2cm" svg:y1="3cm" svg:x2="12.04cm" svg:y2="3cm"><text:p><text:measure text:kind="value">7,0</text:measure> <text:measure text:kind="unit">mm</text:measure></text:p></draw:measure>` +
-          `<draw:measure svg:x1="12cm" svg:y1="3cm" svg:x2="2cm" svg:y2="3cm"/>` +
+          `<draw:measure svg:x1="12cm" svg:y1="3cm" svg:x2="2cm" svg:y2="3cm" draw:transform="rotate(0.3) translate(1cm 1cm)"/>` +
           `<draw:custom-shape draw:style-name="objectwithoutfill" ${ownBox}><text:p>Fontwork</text:p><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:text-path="true" draw:text-path-scale="shape" draw:enhanced-path="M 0 0 L 21600 0 N M 0 21600 L 21600 21600 N"/></draw:custom-shape>` +
           [
             'M 0 0 L 21600 0 21600 21600 Z N',
@@ -1901,7 +1901,7 @@ describe('slides moving', () => {
       // style's unit and decimals (the file's stale field replaced), the main line 0.8 cm off the
       // points, the help lines 0.1 cm short of them and 0.2 cm past it, the label above, padded.
       // Drawn backwards it is turned: its line below, its label turned the right way up – in the
-      // UI's unit (inches) without one.
+      // UI's unit (inches) without one; its `draw:transform` left out, as Impress leaves it.
       const cents = (n: number) => Math.round(n * 100) / 100;
       const ink = { left: 0, right: 20, ascent: 10, descent: 0 };
       const lay = (paint: EditableElement['paint']) => {

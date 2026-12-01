@@ -83,14 +83,9 @@ export function MeasureView({
     strokeLinecap: paint.cap,
   };
   const { label } = laid;
-  return (
-    <svg
-      aria-hidden
-      data-compose-outline="measure"
-      viewBox={`0 0 ${pageWidthPt} ${height}`}
-      preserveAspectRatio="none"
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}
-    >
+  // Lines, ends and label – in `color` for its shadow.
+  const drawn = (color?: string) => (
+    <>
       {line && (
         <g opacity={paint.strokeOpacity}>
           {laid.parts.map((part, i) => {
@@ -100,13 +95,15 @@ export function MeasureView({
             });
             return (
               <g key={i}>
-                {marked.line && <path d={pointsPath(marked.line)} {...line} />}
+                {marked.line && (
+                  <path d={pointsPath(marked.line)} {...line} stroke={color ?? line.stroke} />
+                )}
                 {marked.heads.map((head, j) => (
                   <path
                     key={j}
                     d={head.marker.d}
                     transform={head.transform}
-                    fill={stroke.color}
+                    fill={color ?? stroke.color}
                     fillRule="evenodd"
                   />
                 ))}
@@ -126,7 +123,7 @@ export function MeasureView({
             fontSize={layoutSize(run.size)}
             fontWeight={run.bold ? 700 : 400}
             fontStyle={run.italic ? 'italic' : 'normal'}
-            fill={textColor(run)}
+            fill={color ?? textColor(run)}
             textDecoration={run.underline ? 'underline' : undefined}
             style={{ fontKerning: run.kerning === false ? 'none' : 'normal' }}
           >
@@ -134,6 +131,28 @@ export function MeasureView({
           </tspan>
         ))}
       </text>
+    </>
+  );
+  // Its shadow: the whole of it moved in the shadow's colour, as see-through as said (probed).
+  const shadow = element.look?.effects.shadow;
+  return (
+    <svg
+      aria-hidden
+      data-compose-outline="measure"
+      viewBox={`0 0 ${pageWidthPt} ${height}`}
+      preserveAspectRatio="none"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}
+    >
+      {shadow && (
+        <g
+          data-compose-shadow
+          transform={`translate(${shadow.x} ${shadow.y})`}
+          opacity={Number(Math.min(1, Math.max(0, shadow.opacity)).toFixed(3))}
+        >
+          {drawn(shadow.color)}
+        </g>
+      )}
+      {drawn()}
     </svg>
   );
 }

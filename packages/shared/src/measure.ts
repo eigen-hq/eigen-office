@@ -49,8 +49,10 @@ export function layMeasure(
   const angle = Math.atan2(dy, dx);
   const textW = ink.left + ink.right;
   const textH = ink.ascent + ink.descent;
-  // Text turned upside down by more than a quarter turn: Impress turns it the right way up.
-  const upsideDown = angle > Math.PI / 4 || angle < -Math.PI * 0.75;
+  // Text turned upside down by more than a quarter turn: Impress turns it the right way up – by
+  // the line's angle in its whole hundredths of a degree (a line at 45° stays, probed).
+  const degrees = Math.round((angle * 18_000) / Math.PI) / 100;
+  const upsideDown = degrees > 45 || degrees < -135;
 
   const sW = heads.start?.width ?? 0;
   const eW = heads.end?.width ?? 0;

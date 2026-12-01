@@ -102,10 +102,11 @@ export function measurePaintOf(
   const from = point('svg:x1', 'svg:y1');
   const to = point('svg:x2', 'svg:y2');
   if (!from || !to) return refuse('Maßlinie ohne Enden');
-  if (attr(node, 'draw:transform')) return refuse('Maßlinie verschoben');
-  // Text across the line (not parallel) and shadows: not worked out.
-  if (props['draw:parallel'] === 'false') return refuse('Maßtext quer');
-  if ((props['draw:shadow'] ?? 'hidden') !== 'hidden') return refuse('Schatten');
+  // A `draw:transform` Impress leaves out: it lays the line by its points alone (probed – turned
+  // and moved alike). `draw:parallel="false"` it lays as parallel (probed, every direction).
+  // A shadow it casts of lines, ends and label in the shadow's colour, moved (`MeasureView`); a
+  // soft one it blurs into a box behind the label – not drawn.
+  if (look?.effects.shadow && look.effects.shadow.blur > 0) return refuse('Schatten weich');
   const markers = paintMarkersOf(styles, props);
   if (markers === null) return refuse('Linienenden');
   const stroke = look?.stroke ?? null;
