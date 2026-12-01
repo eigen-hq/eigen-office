@@ -984,14 +984,25 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   - Layers without their baked picture, frosted glass without one: each layer drawn
     (`paint.layers`, `LayersCut`), the glass blurring live. LibreOffice shows the file's own
     `draw:fill` there (probe 70 % – the layers are what the bake will show). The import does not
-    bake yet (`bakeBackdrops` runs on steps only): it would rewrite the stored original before it
-    is parsed (server Chrome reachable through `server.ts`'s `eigenPages` closure) – not done.
+    bake (`bakeBackdrops` runs on steps only): a PDF bakes stale glass into its own copy (R12).
   - Fontwork grows with its text (`draw:auto-grow-height`, absent = true for custom shapes):
     the box becomes lines × 1.117 × largest size + padding, shrunk too, from its top (1 line of
     18 pt 0.962 cm, 3 lines 2.384 cm). Its soft edge wears thin letters away almost whole (erode
     R, blur). Turned with a gradient/picture/hatch/fade: laid over its letters' bounds turned
-    with them – Impress uses the upright bounds (probe 18–25 %, but untouched Fontwork there is
-    6–25 % too: a systematic offset of the letters, not chased).
+    with them – Impress uses the upright bounds (probe 18–25 %; the 6–25 % of untouched Fontwork
+    was live-parity's, see R12).
+- R12 (job tmp `r12/probe.ts`): an unknown `draw:fill`/`draw:stroke`/`style:repeat` value is
+  ignored as Impress ignores it (the inherited one shows); a gradient or hatch the file does not
+  define is Impress's own (`IMPRESS_GRADIENT`/`IMPRESS_HATCH`, xpool.cxx); a picture fill naming
+  no `draw:fill-image` draws nothing; a converter's `media/…` fill picture is the file's. A
+  picture frame's own fill (any kind) lies under its picture (`behind`). Fontwork: hairline
+  dashes, any number of lines (cap `MAX_FONTWORK_LINES`). Imported frosted glass: the stored file
+  stays unbaked until its first step (no step at import – it would block source sync, make a
+  Cloud version and race the fresh re-render); `eigenPdf` bakes stale glass of the printed
+  slides into a copy for the PDF alone (`printedFile`, at most 64). live-parity measures
+  Fontwork on its own Skia canvas: it needs the office fonts registered (`GlobalFonts`), else a
+  fallback's ink boxes put the letters 6–25 % off – the browser and the server Chrome measure in
+  Chrome, where canvas ink and SVG glyphs agree to the pixel.
 - P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
   measured on `live-parity --sample` slide 28 „editor effects“):
   - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
