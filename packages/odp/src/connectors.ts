@@ -19,6 +19,7 @@ import {
 } from '@slider/shared';
 import { frameOf } from './geometry';
 import { graphicPropsOf, readLook } from './live';
+import { lineTextOf } from './lines';
 import {
   lineEndsOf,
   paintMarkersOf,
@@ -324,7 +325,7 @@ export function layConnectorNode(
 /**
  * How the browser draws a connector (`EditableElement.paint`), else `undefined`: its way as an
  * open path, solid or dashed, its ends' shapes the file's (`markers`), without shadow, glow, soft
- * edge or text – never an area.
+ * edge – never an area; its text in its box (`lineTextOf`).
  */
 export function connectorPaintOf(
   styles: StyleIndex,
@@ -334,9 +335,11 @@ export function connectorPaintOf(
   why?: PaintRefusal,
 ): ElementPaint | undefined {
   const stroke = look?.stroke;
-  if (readParagraphs(node).some((paragraph) => paragraph.trim()))
-    return refuse(why, 'Text am Verbinder');
   const p = graphicPropsOf(styles, node);
+  const text = readParagraphs(node).some((paragraph) => paragraph.trim())
+    ? lineTextOf(styles, node, p)
+    : undefined;
+  if (text === null) return refuse(why, 'Text am Verbinder unlesbar');
   const line = p['draw:stroke'] ?? 'solid';
   if (line !== 'solid' && line !== 'dash' && line !== 'none')
     return refuse(why, `Linienart ${line}`);
@@ -366,6 +369,7 @@ export function connectorPaintOf(
     ...(dashes && { dashes }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(markers && { markers }),
+    ...(text && { lineText: text }),
   };
 }
 

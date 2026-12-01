@@ -1226,7 +1226,32 @@ function LineView({
     : part && !hair
       ? `${part * stroke.width} ${gap * stroke.width}`
       : undefined;
-  return (
+  // Its text in a box as long as it, turned with it round the middle of the box's top edge –
+  // on the line's middle, lifted off it by its paddings across (`lineText`; Impress's letters
+  // within 2 pt of these, measured on a 14 pt text across and upright).
+  const text = paint.lineText;
+  const lift = text ? text.padding.top + text.padding.bottom : 0;
+  const middle = { x: (from.x + to.x) / 2 + lift * dy, y: (from.y + to.y) / 2 - lift * dx };
+  const textBox = text && (
+    <LiveElementView
+      element={{
+        ...element,
+        bbox: {
+          x: (middle.x - length / 2) / pageWidthPt,
+          y: middle.y / height,
+          w: length / pageWidthPt,
+          h: 0,
+        },
+        rotation: (Math.atan2(dy, dx) * 180) / Math.PI,
+        flip: null,
+        tilt: null,
+      }}
+      live={text}
+      textOnly
+      style={{ transformOrigin: '50% 0' }}
+    />
+  );
+  const drawn = (
     <svg
       aria-hidden
       data-compose-outline="line"
@@ -1282,6 +1307,14 @@ function LineView({
         )}
       </g>
     </svg>
+  );
+  return textBox ? (
+    <>
+      {drawn}
+      {textBox}
+    </>
+  ) : (
+    drawn
   );
 }
 
@@ -1644,17 +1677,20 @@ function ElementDrawn({
       />
     ) : null;
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's
-  // area and line alone.
+  // area and line alone – a connector's text over it in its box (`lineText`).
   if (!live)
     return element.look ? (
-      <OutlineView
-        element={element}
-        live={element.look}
-        paint={paint}
-        pageAspect={pageAspect}
-        pageWidthPt={pageWidthPt}
-        src={src}
-      />
+      <>
+        <OutlineView
+          element={element}
+          live={element.look}
+          paint={paint}
+          pageAspect={pageAspect}
+          pageWidthPt={pageWidthPt}
+          src={src}
+        />
+        {paint.lineText && <LiveElementView element={element} live={paint.lineText} textOnly />}
+      </>
     ) : null;
   const unseen = typing ? <UnseenText live={live} /> : undefined;
   // A box growing with its text is as high as the text lays out (`LiveElementView`), an empty

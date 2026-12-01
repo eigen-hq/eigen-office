@@ -834,6 +834,12 @@ export const elementPaintSchema = z.object({
   object: embeddedObjectSchema.optional(),
   /** `measure`: the dimension line, its line the `look`'s stroke, its ends `markers`. */
   measure: measurePaintSchema.optional(),
+  /**
+   * A line's or connector's text, unbroken: a `line`'s in a box as long as the line turned with
+   * it, its top edge's middle on the line's middle (`LineView`); a connector's (`path`) in its
+   * box from the top – as Impress lays them.
+   */
+  lineText: liveElementSchema.optional(),
   /** `fontwork`: its letters along `path`'s parts, with their own fill and line. */
   fontwork: fontworkPaintSchema.optional(),
 });

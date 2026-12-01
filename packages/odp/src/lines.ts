@@ -9,9 +9,10 @@ import {
   type ElementPaint,
   type ElementTilt,
   type LineHeads,
+  type LiveElement,
 } from '@slider/shared';
 import type { CmBox } from './geometry';
-import { graphicPropsOf } from './live';
+import { graphicPropsOf, shapeParagraphs } from './live';
 import { lineEndsOf, paintMarkersOf, refuse, strokeDashes, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
 import { cm, lengthToCm } from './units';
@@ -120,9 +121,11 @@ export function linePaintOf(
   const stroke = look?.stroke;
   if (!frame || tilt || !stroke || tagOf(node) !== 'draw:line')
     return refuse(why, tilt ? 'gekippt (3D)' : !stroke ? 'Linie ohne Strich' : 'Linie ohne Rahmen');
-  if (readParagraphs(node).some((paragraph) => paragraph.trim()))
-    return refuse(why, 'Text auf der Linie');
   const p = props(styles, node);
+  const text = readParagraphs(node).some((paragraph) => paragraph.trim())
+    ? lineTextOf(styles, node, p)
+    : undefined;
+  if (text === null) return refuse(why, 'Text auf der Linie unlesbar');
   const line = p['draw:stroke'] ?? 'solid';
   if (line !== 'solid' && line !== 'dash') return refuse(why, `Linienart ${line}`);
   // Dashes the editor writes as it draws them; any other pattern as Impress lays it.
@@ -166,5 +169,33 @@ export function linePaintOf(
     ...(dashes && { dashes }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(markers && { markers }),
+    ...(text && { lineText: text }),
+  };
+}
+
+/**
+ * A line's or connector's text as Impress lays it (probed R7: across, slanted, right to left,
+ * upright, longer than the line; a connector's): a line's in a box as long as the line turned
+ * with it (from its start to its end, so upside down running right to left), its top edge's
+ * middle on the line's – hanging below it; a connector's in its box from the top. Its lines
+ * unbroken, one longer than the box running out at its end. `null`: not readable.
+ */
+export function lineTextOf(styles: StyleIndex, node: XmlNode, p: Properties): LiveElement | null {
+  const paragraphs = shapeParagraphs(styles, node, node);
+  if (!paragraphs) return null;
+  const padding = { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const value = p[`fo:padding-${side}`] ?? p['fo:padding'];
+    padding[side] = (lengthToCm(value) ?? 0) * PT_PER_CM;
+  }
+  return {
+    fill: null,
+    stroke: null,
+    padding,
+    verticalAlign: 'top',
+    autoGrow: true,
+    noWrap: { fill: true, align: 'left' },
+    placeholder: false,
+    paragraphs,
   };
 }
