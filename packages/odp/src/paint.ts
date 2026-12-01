@@ -185,18 +185,25 @@ function mirroredOnce(node: XmlNode): boolean {
 /**
  * Where Impress shows a shape: it mirrors **after** turning (probed in all four states,
  * parallelogram and an uneven triangle), so one mirrored once stands at the negated turn round
- * the same centre (its upright box the same) – mirrored both ways it stands as turned. `frame`
- * turned back and marked `mirrorTurned` for {@link paintOf} only where nobody moves, turns or
- * selects it by its frame (`unmoved`: a master's part, a shape without a frame of its own); else
- * as it is (a slide's frame, selection and writes take the file's turn – a stand-in).
+ * the same centre (its upright box the same) – mirrored both ways it stands as turned. The
+ * editor holds the shown turn: read so here (`frame` turned back, marked `mirrorTurned`),
+ * written back so by `shownTurn` (`setBoxOf`) – a turn read and written stays the file's.
  */
 export function mirrorTurned<F extends { rotation: number; skew?: number }>(
   node: XmlNode,
   frame: F | null,
-  unmoved: boolean,
 ): (F & { mirrorTurned?: boolean }) | null {
-  if (!frame || !unmoved || !frame.rotation || frame.skew || !mirroredOnce(node)) return frame;
+  if (!frame || !frame.rotation || frame.skew || !mirroredOnce(node)) return frame;
   return { ...frame, rotation: 360 - frame.rotation, mirrorTurned: true };
+}
+
+/**
+ * The turn Impress shows a shape at for the file's (`mirrorTurned`) – and the file's for the
+ * shown, the same way back.
+ */
+export function shownTurn(node: XmlNode, rotation: number): number {
+  const turn = ((rotation % 360) + 360) % 360;
+  return turn && mirroredOnce(node) ? 360 - turn : turn;
 }
 
 /** Percent as a share (1 when not said). */
@@ -237,11 +244,8 @@ export function paintOf(
     );
   // Mirrored with text: Impress keeps the text as it reads, turned half round when upside
   // down (`boxCss`, probed).
-  // Mirrored once and turned: Impress's turn is the other way (`mirrorTurned`) – drawn so
-  // where the caller placed it there, else a stand-in (the frame's turn, selection and writes
-  // would all flip). Mirrored both ways it stands as turned.
-  if (mirroredOnce(node) && paint.outline === 'path' && frame.rotation && !frame.mirrorTurned)
-    return refuse(why, 'gespiegelt und gedreht');
+  // Mirrored once and turned: Impress's turn is the other way (`mirrorTurned`), the frame's
+  // already. Mirrored both ways it stands as turned.
   // A mirrored shape's gradient Impress lays as on the shape not mirrored (probed, `--sample`
   // „fades“): drawn so.
   // Only a box grows with its text: the browser's box follows it, an outline drawn apart would not.

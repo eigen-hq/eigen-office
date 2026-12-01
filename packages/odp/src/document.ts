@@ -62,6 +62,7 @@ import { readFlip, writeFlip } from './flip';
 import { readCornerRadius, writeCornerRadius } from './corners';
 import {
   mirrorTurned,
+  shownTurn,
   paintOf,
   picturePaintOf,
   plainGradient,
@@ -1488,12 +1489,11 @@ export class OdpDocument {
     const kind = this.kindOf(node);
     // An object's frame is moved and sized like any other (its object untouched).
     const frame = kind === 'other' && !this.isObjectFrame(node) ? null : frameOf(node);
-    // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`); one mirrored once and
-    // turned where Impress shows it, if nobody moves it (`mirrorTurned`).
+    // A slanted shape or table: drawn where it lies, never moved (`drawnFrameOf`); one mirrored once and
+    // turned where Impress shows it, the editor's turn that (`mirrorTurned`, `shownTurn`).
     const drawn = mirrorTurned(
       node,
-      frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
-      master || frame === null,
+      frame ?? (kind === 'shape' || kind === 'table' ? drawnFrameOf(node) : null),
     );
     const movable = frame !== null;
     const container = this.textContainer(node);
@@ -1515,8 +1515,8 @@ export class OdpDocument {
                 : isFontwork(node)
                   ? fontworkPaintOf(styles, node, look)
                   : paintOf(styles, node, live, look, drawn, tilt);
-    // Placed by that frame only when the browser draws it so – turned as it draws it.
-    const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
+    // Placed by that frame – turned as Impress shows it (`mirrorTurned`).
+    const placed = drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
     const link = this.linkOf(node);
@@ -1672,8 +1672,7 @@ export class OdpDocument {
     const frame = kind === 'other' && !this.isObjectFrame(node) ? null : frameOf(node);
     const drawn = mirrorTurned(
       node,
-      frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
-      master || frame === null,
+      frame ?? (kind === 'shape' || kind === 'table' ? drawnFrameOf(node) : null),
     );
     const line = kind === 'line';
     const explained = frame && !line ? explainLive(styles, node) : null;
@@ -2808,7 +2807,8 @@ export class OdpDocument {
       moveBy(node, box.x - current.box.x, box.y - current.box.y);
       return;
     }
-    let turn = rotation ?? current.rotation;
+    // The turn as shown (`mirrorTurned`): written as the file holds it for the mirror it ends with.
+    let turn = rotation ?? shownTurn(node, current.rotation);
     if (flip) {
       const kind = this.kindOf(node);
       if (!readFlip(this.styleIndex(), node, kind)) {
@@ -2816,7 +2816,7 @@ export class OdpDocument {
           throw new OdpError('operation', 'Dieses Element lässt sich nicht spiegeln.');
       } else turn += writeFlip(this.styleSink(), node, kind, flip);
     }
-    setFrame(node, { box, rotation: turn });
+    setFrame(node, { box, rotation: shownTurn(node, turn) });
     // A filled picture is cropped to its new proportions, not stretched.
     if (this.kindOf(node) === 'image') refitPicture(this.styleSink(), node, box);
     // Its tilted picture goes along, stretched with it (the editor draws it anew).

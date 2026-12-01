@@ -1713,6 +1713,11 @@ describe('slides moving', () => {
         },
       ]);
       expect(drawn('sl-peak')?.paint?.outline).toBe('preset');
+      // Mirrored once and turned: the editor's turn the shown one (Impress mirrors after turning),
+      // the file's the other way – read and written back, moved, it stays.
+      expect(drawn('sl-peak')?.rotation).toBeCloseTo(30, 3);
+      document.apply([{ type: 'setBox', elementId: 'sl-peak', box: { ...box, x: box.x + 0.01 } }]);
+      expect(drawn('sl-peak')?.rotation).toBeCloseTo(30, 3);
       expect(drawn('sl-mine')?.paint?.fillOpacity).toBeCloseTo(0.5, 2);
       document.apply([
         {
