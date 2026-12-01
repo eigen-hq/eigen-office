@@ -319,11 +319,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   (its unpainted parts show nothing there), the ground its colour or the server Chrome's picture
   of the slide without elements (`eigenGround`). A step is refused where it gives a slide a part
   without `paint` and without such a fill whose id had none before (`refuseNewStandIns` in
-  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`) – of what the editor offers (the
-  `refuse` reasons in `packages/odp/src/paint.ts`): blur, glow, a shadow on a box growing with its
-  text, dashes on a star/rounded corners or dotted, mirrored text, a tiled picture fill, several
-  fills, a picture fill on another outline or with effects; the AI's tilt of a part the browser
-  does not draw. A deck brought along with such parts
+  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`). Since P3n nothing the editor offers
+  is refused (soft edge, glow, effects on a growing box, dashes, mirrored text, layered/tiled/
+  fitted picture fills are browser-drawn); left: copying a part without `paint` (a table, Fontwork),
+  the AI's tilt with effects, frosted glass on a path or over a gradient/picture, a see-through
+  shadow cast twice (`Schatten doppelt`, P3m). A deck brought along with such parts
   keeps its stand-ins and stays editable. Import
   pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
   (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
@@ -667,8 +667,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Hatches (`draw:hatch`, `hatchPath`): VCL's `DrawHatch` at 720 dpi – distance rounded to
     whole 720-dpi pixels, every set of lines started from the outline's grown corner, lines
     upright over a turned outline (not turned with it), hairlines; over the fill colour when
-    `draw:fill-hatch-solid`. A hatch casting a shadow stays LibreOffice's (Vivid: LibreOffice's
-    shadow band twice as wide as the browser's, unexplained). On extrablatt the lines lie at the
+    `draw:fill-hatch-solid`. Over the fill colour a hatch casts the outline's shadow; of its
+    lines alone the shadow stays LibreOffice's (Vivid's doubled band: see P3m). On extrablatt the lines lie at the
     same distance as LibreOffice's, all shifted by a constant 0.5–0.8 px (2400 px wide) – no drift,
     yet thin hatches measure 3–7 % per element.
   - Transparency gradient over a solid fill (`draw:opacity-name`, `fadeLayer`): drawn as a
@@ -684,14 +684,57 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     hatch's `draw:rotation` is always tenths.
   - Mirrored and turned (probed in all four states, parallelogram and an uneven triangle):
     LibreOffice mirrors **after** turning – mirrored once (horizontally or vertically) the shape
-    stands at the negated turn around the same centre, mirrored both ways as turned. Not built:
-    the shape's box then stands at −θ while the frame, selection and writes use +θ; stays
-    LibreOffice's (`gespiegelt und gedreht`).
+    stands at the negated turn around the same centre, mirrored both ways as turned. Built in
+    P3m for parts nobody moves (`mirrorTurned`: a master's, a shape without a frame); one with a
+    frame of its own on a slide stays LibreOffice's (`gespiegelt und gedreht`) – its box would
+    stand at −θ while frame, selection and writes use +θ.
   - `text:title` draws nothing (as the author's name not fixed): its frame live, field kept.
-  - File dashes on an ellipse outline stay LibreOffice's: tried, the browser's dash phase on the
-    curve differed (blaupause, schreibmaschine master rings 2–7 %).
+  - File dashes on an ellipse outline: the phase differed because LibreOffice starts elsewhere –
+    built in P3m (see there).
   - Tests here are vitest (`npx vitest run packages/odp packages/render packages/shared`);
     `bun test` on them fails on its own (mocks, timers), not a real failure.
+- P3m (the last master parts only LibreOffice drew; `paint.ts`, `live.ts`, `document.ts`):
+  - Where LibreOffice starts a dashed outline (measured, dash phase along the curve): a
+    `draw:ellipse`/`draw:circle` at the bottom, clockwise on screen; a `draw:rect` with
+    `draw:corner-radius` at the bottom middle, **against** the clock; a plain rect at the bottom
+    middle, clockwise; a custom shape's ellipse (its own path) at 3 o'clock, clockwise.
+    `laidFromStart` gives file-dashed ellipses and rounded rects a path from that start, so
+    their dashes fall as LibreOffice's (blaupause, schreibmaschine, skeuomorph).
+  - `draw:polygon` with text is a text shape like `draw:rect` (`isTextShape`); a custom shape's
+    `fo:wrap-option="no-wrap"` with auto-grow (`noWrapOf`) – LibreOffice grows none without
+    text, so an empty one is drawn from its look (`lookOnly` takes custom shapes; ElementView
+    draws every look-only outline, also rect and preset: Candy's pill).
+  - Shadows cast twice: a **custom shape** whose common graphic styles (styles.xml
+    `office:styles`, its own or a parent) already cast a shadow gets it from LibreOffice twice,
+    at its offset and at twice that (probed: rect, ellipse, polygon, text frame cast once; cast
+    in the automatic style alone, once; demo.odp has none such, Vivid's and Blue Curve's
+    masters do). Opaque and sharp that is one shadow twice as far: `readLook` reads it doubled,
+    `writeShapeStyle` writes half of it (a round trip keeps the file's offset); see-through or
+    soft ones are two bands the browser does not draw (`Schatten doppelt`, `shadowCastTwice`).
+- P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
+  measured on `live-parity --sample` slide 28 „editor effects“):
+  - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
+    blur of radius `R` (≈ Gaussian σ = R/√6), as a mask over what the shape draws, not its text. A
+    `draw:custom-shape` gets it **twice** (mask squared) – rect, text frame and ellipse once.
+    `paint.custom` marks custom shapes. A shadow is cast by what the soft edge leaves.
+  - Glow `R`: silhouette grown by `R/2`, blurred σ = (R/2)/√6, in its colour at its opacity,
+    under the shape. A custom shape's **plain box** (square, no soft edge) glows a second time
+    from the bounds: box grown by line/2 + 1.5R, blurred alike (`glowLayers`). Rounded box, star,
+    hexagon, ellipse, text frame: one layer.
+  - Dash phase (LibreOffice rounds the line width to 1/100 mm first): a square box (custom-shape
+    rect or text frame) starts at the bottom middle, clockwise – SVG offset (w/2 + h) mod period;
+    a custom round-rectangle from (r, 0) **against** the clock – offset dash − perimeter
+    (2(w+h) − (8−2π)r); star5 from its top, then left (`shape-outline.ts` point order).
+  - Mirrored upside down: LibreOffice turns the text 180° in its mirrored text area (`boxCss`).
+  - Layered, tiled or fitted picture fills: the client's `composite` (stored stretched in
+    `Pictures/`) is drawn as `fillPicture.picture`, stretched over the box (`bakedPicture`); not
+    on a skewed frame, not as SVG. With that, `standInFills` stand-ins no longer come from the
+    editor – only from files.
+  - Effects under a box growing with its text: `LiveElementView`'s `under` layer (z −1, isolated).
+    Frosted glass with a shadow: the shadow cut to what lies outside the glass (`outsideMask`) –
+    LibreOffice's glass is an opaque baked picture. Not measurable in live-parity (no bake there).
+  - `18-flicker` step 10 / „two editors“ use the soft edge again (browser-drawn now; no op adds
+    a part only LibreOffice draws with it off).
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
