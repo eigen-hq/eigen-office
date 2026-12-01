@@ -43,9 +43,9 @@ import {
 } from './connectors';
 import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
 import { explainLive, graphicPropsOf, liveShapeOf, markFieldFrame, readLook } from './live';
+import { documentLanguage, type FieldDecl, type FieldPage } from './fields';
 import {
   blankText,
-  keepingQuietFields,
   settleAutoColor,
   newElement,
   newImageFrame,
@@ -1446,7 +1446,7 @@ export class OdpDocument {
     const container = this.textContainer(node);
     const line = kind === 'line';
     // Its text of automatic colour over no fill of its own against `ground` (`textGround`).
-    const live = movable && !line ? explainLive(styles, node, ground).live : null;
+    const live = movable && !line ? explainLive(styles, node, ground, this.fieldPage).live : null;
     const look = lookOf(kind, styles, node);
     const paint =
       kind === 'image'
@@ -1462,6 +1462,8 @@ export class OdpDocument {
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
+    const link = this.linkOf(node);
+    const alt = elementAltOf(node);
     const element: EditableElement = {
       id: attr(node, 'xml:id') ?? '',
       kind,
@@ -1496,6 +1498,8 @@ export class OdpDocument {
         ),
       }),
       ...(line && { line: { heads: readHeads(styles, node) } }),
+      ...(link && { link }),
+      ...(alt && { alt }),
       ...(kind === 'shape' && outlineOf(node)),
       ...(kind === 'shape' && cornersOf(node)),
       ...(kind === 'image' && { picture: readPicture(styles, node) }),
@@ -2690,7 +2694,8 @@ export class OdpDocument {
   private setText({ node }: Located, paragraphs: readonly string[]): void {
     const container = this.textContainer(node);
     if (!container) throw new OdpError('operation', 'Dieses Element hat keinen Text.');
-    keepingQuietFields(container, () => writeParagraphs(container, paragraphs));
+    // A paragraph whose text stays keeps its fields; one changed is the plain text given.
+    writeParagraphs(container, paragraphs);
     // A filled placeholder is no longer one (LibreOffice would otherwise show its prompt).
     if (
       attr(node, 'presentation:placeholder') === 'true' &&
@@ -2902,9 +2907,9 @@ export class OdpDocument {
       [],
     );
     const siblings = childrenOf(parent);
-    siblings.splice(siblings.indexOf(members.at(-1)!), 0, group);
-    for (const member of members) removeChild(parent, member);
-    childrenOf(group).push(...members);
+    siblings.splice(siblings.indexOf(slots.at(-1)!), 0, group);
+    for (const slot of slots) removeChild(parent, slot);
+    childrenOf(group).push(...slots);
     this.dirty.content = true;
   }
 

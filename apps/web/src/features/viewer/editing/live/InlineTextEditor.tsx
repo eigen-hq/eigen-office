@@ -1,4 +1,5 @@
 import {
+  FIELD_CHAR,
   MAX_ELEMENT_TEXT,
   type LiveElement,
   type LiveParagraph,
@@ -16,7 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { listLabels, typedParagraphs } from '@slider/shared/live-text';
+import { listLabels, shownText, typedParagraphs } from '@slider/shared/live-text';
 import { useViewerData } from '../../state/viewer-data';
 import { useViewerToast } from '../../state/viewer-toast';
 import { useEditing } from '../editing-context';
@@ -26,10 +27,15 @@ import {
   commonSign,
   commonOf,
   formatRange,
+  insertRuns,
+  isCollapsed,
+  LIVE_RUNS_TYPE,
   listOf,
   paragraphRange,
   paragraphsIn,
   richFromLive,
+  runsFromClipboard,
+  runsIn,
   styleAt,
   styleOf,
   TEXT_TOOLBAR_ATTR,
@@ -119,7 +125,18 @@ function EditableParagraph({
             } as CSSProperties
           }
         >
-          {run.text}
+          {run.field ? (
+            <>
+              {/* No text beside it: the caret has a place before or after it. */}
+              {(i === 0 || runs[i - 1]!.field) && <span data-anchor="before">{'\u200b'}</span>}
+              <span data-field={JSON.stringify(run.field)} contentEditable={false}>
+                {run.field.shown}
+              </span>
+              {i === runs.length - 1 && <span data-anchor="after">{'\u200b'}</span>}
+            </>
+          ) : (
+            run.text
+          )}
         </span>
       ))}
       {runs.length === 0 ? (
@@ -579,10 +596,48 @@ export function InlineTextEditor({
     }
   };
 
+  /**
+   * Copied with a field: the runs go along (`LIVE_RUNS_TYPE`), so pasted here the fields stay
+   * fields; elsewhere the text as it shows.
+   */
+  const onCopy = (event: ClipboardEvent<HTMLDivElement>) => {
+    const at = root.current && rangeOf(root.current);
+    if (!at || isCollapsed(at)) return;
+    const pieces = runsIn(model.current, ordered(at));
+    if (!pieces.some((runs) => runs.some((run) => run.field))) return;
+    event.preventDefault();
+    event.clipboardData.setData(
+      'text/plain',
+      pieces.map((runs) => runs.map(shownText).join('')).join('\n'),
+    );
+    event.clipboardData.setData(LIVE_RUNS_TYPE, JSON.stringify(pieces));
+  };
+
+  const onCut = (event: ClipboardEvent<HTMLDivElement>) => {
+    onCopy(event);
+    if (event.defaultPrevented) document.execCommand('delete');
+  };
+
   const onPaste = (event: ClipboardEvent<HTMLDivElement>) => {
     event.preventDefault();
-    // Line and paragraph separators are line breaks here, as the slide has them.
-    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?|[\u2028\u2029]/g, '\n');
+    const copied = runsFromClipboard(event.clipboardData.getData(LIVE_RUNS_TYPE) || 'null');
+    const at = root.current && rangeOf(root.current);
+    if (copied && at) {
+      const { paragraphs, caret } = insertRuns(model.current, ordered(at), copied);
+      if (textLength(paragraphs) > MAX_ELEMENT_TEXT) {
+        toast(TOO_LONG, 'neutral');
+        return;
+      }
+      range.current = { start: caret, end: caret };
+      redraw(paragraphs);
+      return;
+    }
+    // Line and paragraph separators are line breaks here, as the slide has them; a field's
+    // character is none.
+    const pasted = event.clipboardData
+      .getData('text/plain')
+      .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+      .replaceAll(FIELD_CHAR, '');
     // As much as still fits into the element (what the selection replaces is room too).
     const selected = window.getSelection()?.toString().length ?? 0;
     const room = Math.max(0, MAX_ELEMENT_TEXT - textLength(model.current) + selected);
@@ -640,6 +695,8 @@ export function InlineTextEditor({
         style={prompt ? { gridArea: '1 / 1' } : undefined}
         onInput={onInput}
         onKeyDown={onKeyDown}
+        onCopy={onCopy}
+        onCut={onCut}
         onPaste={onPaste}
         onDrop={(event) => event.preventDefault()}
         // Composing a character: what the others type waits, so the composition is not drawn over.

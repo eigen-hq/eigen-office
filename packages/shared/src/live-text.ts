@@ -1,10 +1,14 @@
 import * as Y from 'yjs';
 import type { z } from 'zod';
 import {
+  FIELD_CHAR,
+  fieldKey,
   LIST_BULLETS,
+  liveFieldSchema,
   liveParagraphSchema,
   liveTextStyleSchema,
   type LiveElement,
+  type LiveField,
   type LiveParagraph,
   type LiveRun,
   type ListNumber,
@@ -23,9 +27,10 @@ import {
  * In the Y.Text a paragraph is its mark (`PARAGRAPH_MARK`) and the characters after it up to the
  * next mark. Every property is an attribute of its own, as rich text editors keep them: a
  * character carries its style (`bold`, `font`, …), a mark its paragraph's look (`p.align`, …) and
- * the style of the paragraph's end (`mark.font`, …). So formatting is `format` on the characters
- * that stay – one person making a word bold while another makes it italic gives both, and typing
- * in it meanwhile stays where it was typed.
+ * the style of the paragraph's end (`mark.font`, …). A field is one character (`FIELD_CHAR`) whose
+ * `field` attribute names it (`fieldKey`): typed around, deleted as one, never split. So
+ * formatting is `format` on the characters that stay – one person making a word bold while
+ * another makes it italic gives both, and typing in it meanwhile stays where it was typed.
  *
  * The text starts as the same document everywhere (`liveTextDoc`): made from the same paragraphs
  * it is the same, down to its Y ids. An editor starts typing on its own copy at once and joins the
@@ -40,6 +45,9 @@ export const LOCAL = 'local';
 
 /** The Y.Text of an element in its document. */
 export const liveTextOf = (doc: Y.Doc): Y.Text => doc.getText('text');
+
+/** What a run shows: a field's text (`LiveField.shown`), else its characters. */
+export const shownText = (run: LiveRun): string => (run.field ? run.field.shown : run.text);
 
 /** The style of text that has none of its own (a new text box): Inter, as blank decks name it. */
 export const DEFAULT_STYLE: LiveTextStyle = {
@@ -229,12 +237,47 @@ const LOOK_KEYS = [
 
 const lookAttribute = (key: string) => `p.${key}`;
 const markAttribute = (key: string) => `mark.${key}`;
+/** A field's character names its field (`fieldKey`). */
+const FIELD_ATTRIBUTE = 'field';
 /** Every attribute a character of the text may carry – each glyph names them all (`null`: none). */
 const ATTRIBUTES = [
   ...STYLE_KEYS,
   ...LOOK_KEYS.map(lookAttribute),
   ...STYLE_KEYS.map(markAttribute),
+  FIELD_ATTRIBUTE,
 ];
+
+/**
+ * The field an attribute says (`fieldKey`), `undefined` for none or nonsense (the others wrote
+ * it). What it shows is no part of the shared text – the server and an editor read the file at
+ * other times, a time field shows other seconds – `readLiveText` puts it back: its stored text
+ * here.
+ */
+function fieldFrom(value: unknown): LiveField | undefined {
+  if (typeof value !== 'string') return undefined;
+  try {
+    const [tag, attributes, content] = JSON.parse(value) as unknown[];
+    return valid(liveFieldSchema, {
+      tag,
+      attributes: Array.isArray(attributes) ? Object.fromEntries(attributes) : attributes,
+      content,
+      shown: content,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** What each field of `paragraphs` shows, by `fieldKey` – for `readLiveText` to put back. */
+export function fieldsShown(
+  paragraphs: readonly LiveParagraph[],
+  into = new Map<string, string>(),
+): Map<string, string> {
+  for (const paragraph of paragraphs) {
+    for (const run of paragraph.runs) if (run.field) into.set(fieldKey(run.field), run.field.shown);
+  }
+  return into;
+}
 
 /** A style as attributes (`prefix`: a mark's `mark.`); absent optional ones are `null`. */
 function styleAttributes(style: LiveTextStyle, name: (key: string) => string): Attributes {
@@ -361,8 +404,18 @@ function glyphsOf(paragraphs: readonly LiveParagraph[]): Glyph[] {
       }),
     );
     for (const run of paragraph.runs) {
-      // A paragraph separator in a run (pasted) would be taken for a paragraph: a line break.
-      const text = run.text.replace(/[\u2028\u2029]/g, '\n');
+      if (run.field) {
+        glyphs.push(
+          ...glyphsWith(FIELD_CHAR, {
+            ...styleAttributes(run, (key) => key),
+            [FIELD_ATTRIBUTE]: fieldKey(run.field),
+          }),
+        );
+        continue;
+      }
+      // A paragraph separator in a run (pasted) would be taken for a paragraph: a line break; a
+      // field's character without its field is nothing.
+      const text = run.text.replace(/[\u2028\u2029]/g, '\n').replaceAll(FIELD_CHAR, '');
       glyphs.push(
         ...glyphsWith(
           text,
@@ -386,6 +439,9 @@ function paragraphsOf(glyphs: readonly Glyph[], fallback: LiveParagraph): LivePa
       styles = new Map();
       continue;
     }
+    // A field's character holds its field; without one (or one elsewhere) it is nothing.
+    const field = char === FIELD_CHAR ? fieldFrom(attributes[FIELD_ATTRIBUTE]) : undefined;
+    if (char === FIELD_CHAR && !field) continue;
     if (paragraphs.length === 0) paragraphs.push(fallbackLook());
     const paragraph = paragraphs.at(-1) as LiveParagraph;
     let style = styles.get(key);
@@ -394,7 +450,8 @@ function paragraphsOf(glyphs: readonly Glyph[], fallback: LiveParagraph): LivePa
       styles.set(key, style);
     }
     const last = paragraph.runs.at(-1);
-    if (last && sameStyle(last, style)) last.text += char;
+    if (field) paragraph.runs.push({ ...style, text: char, field } satisfies LiveRun);
+    else if (last && !last.field && sameStyle(last, style)) last.text += char;
     else paragraph.runs.push({ ...style, text: char } satisfies LiveRun);
   }
   if (paragraphs.length === 0) paragraphs.push(fallbackLook());
@@ -502,8 +559,21 @@ export function liveTextDoc(paragraphs: readonly LiveParagraph[]): { doc: Y.Doc;
  * paragraphs) or text before the first mark take `fallback`'s look; a property missing (or not
  * readable – the others wrote it) the paragraph's or `fallback`'s.
  */
-export function readLiveText(text: Y.Text, fallback: LiveParagraph): LiveParagraph[] {
-  return paragraphsOf(glyphsIn(text), fallback);
+export function readLiveText(
+  text: Y.Text,
+  fallback: LiveParagraph,
+  /** What fields show (`fieldsShown`); one not there shows its stored text. */
+  shown?: ReadonlyMap<string, string>,
+): LiveParagraph[] {
+  const paragraphs = paragraphsOf(glyphsIn(text), fallback);
+  if (!shown?.size) return paragraphs;
+  for (const paragraph of paragraphs) {
+    for (const run of paragraph.runs) {
+      const known = run.field && shown.get(fieldKey(run.field));
+      if (run.field && known !== undefined) run.field = { ...run.field, shown: known };
+    }
+  }
+  return paragraphs;
 }
 
 /**

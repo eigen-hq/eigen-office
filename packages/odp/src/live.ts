@@ -1,4 +1,5 @@
 import {
+  FIELD_CHAR,
   listNumberSchema,
   SYMBOL_FONTS,
   type ElementEffects,
@@ -13,6 +14,7 @@ import {
   type VerticalAlign,
   textAreaInset,
 } from '@slider/shared';
+import { fieldOf, type FieldPage } from './fields';
 import { readFills } from './fills';
 import { frameOf } from './geometry';
 import { propertiesOf as propsOf, type Properties, type StyleIndex, unquote } from './styles';
@@ -427,8 +429,8 @@ const DEFAULT_PARAGRAPH: ParagraphLook = {
   indent: 0,
 };
 
+/** Marks in the text that draw nothing and are no field: not kept where a paragraph is typed. */
 const INLINE_IGNORED = new Set([
-  'text:soft-page-break',
   'text:bookmark',
   'text:bookmark-start',
   'text:bookmark-end',
@@ -438,17 +440,6 @@ const INLINE_IGNORED = new Set([
   'text:reference-mark-start',
   'text:reference-mark-end',
 ]);
-
-/**
- * A field LibreOffice as Slider runs it draws nothing for: the author's name not fixed – it
- * would be the user's, and Slider's profile has none – and the title (the server's copy has
- * none; both probed). Kept in the file when the text is typed (`live-write.ts`), it is no
- * character of the typed text. Fields that show text (the author's name fixed, the file's name –
- * the server's own path) stay LibreOffice's.
- */
-export const drawsNothing = (node: XmlNode): boolean =>
-  (tagOf(node) === 'text:author-name' && attr(node, 'text:fixed') === 'false') ||
-  tagOf(node) === 'text:title';
 
 const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   a.font === b.font &&
@@ -467,10 +458,20 @@ const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
 function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): LiveRun[] {
   const runs: LiveRun[] = [];
   const push = (text: string, style: LiveTextStyle) => {
+    // The character a field is in the typed text (`FIELD_CHAR`) is none of the file's.
+    text = text.replaceAll(FIELD_CHAR, '');
     if (!text) return;
     const last = runs.at(-1);
-    if (last && sameStyle(last, style)) last.text += text;
+    if (last && !last.field && sameStyle(last, style)) last.text += text;
     else runs.push({ ...style, text });
+  };
+  const styled = (node: XmlNode, style: LiveTextStyle) => {
+    const name = attr(node, 'text:style-name');
+    const props = ctx.index.chain('text', name).map((s) => ctx.index.propertiesOf(s, 'text'));
+    return props.reduce(
+      (current, p) => applyText(ctx.index, current, p, { auto: ctx.auto }),
+      style,
+    );
   };
   const walk = (node: XmlNode, style: LiveTextStyle) => {
     for (const child of childrenOf(node)) {
@@ -481,15 +482,13 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
         continue;
       }
       const tag = tagOf(child) ?? '';
-      if (INLINE_IGNORED.has(tag) || drawsNothing(child)) continue;
-      if (tag === 'text:span') {
-        const name = attr(child, 'text:style-name');
-        const props = ctx.index.chain('text', name).map((s) => ctx.index.propertiesOf(s, 'text'));
-        walk(
-          child,
-          props.reduce((current, p) => applyText(ctx.index, current, p, { auto: ctx.auto }), style),
-        );
-      } else if (tag === 'text:a') walk(child, style);
+      if (INLINE_IGNORED.has(tag)) continue;
+      const field = fieldOf(ctx.index, child, ctx.page);
+      if (field) {
+        // In the look where it stands – a link's in its first span's, as its text is drawn.
+        const inner = firstChild(child, 'text:span');
+        runs.push({ ...(inner ? styled(inner, style) : style), text: FIELD_CHAR, field });
+      } else if (tag === 'text:span') walk(child, styled(child, style));
       else if (tag === 'text:s') push(spaceRun(attr(child, 'text:c')), style);
       else if (tag === 'text:tab') push('\t', style);
       else if (tag === 'text:line-break') push('\n', style);
@@ -1012,6 +1011,8 @@ export function explainLive(
   index: StyleIndex,
   node: XmlNode,
   ground: string | null = null,
+  /** The slide it is read on: what its fields show. */
+  page?: FieldPage,
 ): { live: LiveElement | null; why: string | null } {
   try {
     const shape = liveShapeOf(node);
@@ -1025,12 +1026,12 @@ export function explainLive(
     const box = readBox(index, node, shape);
     const textArea = shapeTextArea(node, frame.box.w, frame.box.h);
     const container = shape === 'text' ? (firstChild(node, 'draw:text-box') as XmlNode) : node;
-    let ctx = textContext(index, node, false, ground);
+    let ctx: TextContext = { ...textContext(index, node, false, ground), page };
     const places = paragraphPlaces(ctx, container);
     // An empty placeholder: one empty paragraph in its layout's look, which typing starts from.
     if (places.length === 0 && role) {
       places.push({ paragraph: element('text:p'), level: 0, list: undefined, header: false });
-      ctx = textContext(index, node, true, ground);
+      ctx = { ...textContext(index, node, true, ground), page };
     }
     const paragraphs = places.map((place) => readParagraph(ctx, place));
     const empty = paragraphs.every((paragraph) => paragraph.runs.every((run) => !run.text.trim()));

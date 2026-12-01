@@ -766,6 +766,17 @@ export type Entrance = z.infer<typeof entranceSchema>;
 /** Seconds one entrance takes. */
 export const ENTRANCE_SECONDS = 0.5;
 
+/**
+ * Where a click on an element goes when presenting: a web or mail address, a slide of the deck
+ * (its index in the file, hidden ones counted), or a step through the show.
+ */
+export const elementLinkSchema = z.union([
+  z.object({ url: z.string().max(2_000) }),
+  z.object({ slide: z.number().int().nonnegative() }),
+  z.object({ step: z.enum(['next', 'previous', 'first', 'last']) }),
+]);
+export type ElementLink = z.infer<typeof elementLinkSchema>;
+
 export const editableElementSchema = z.object({
   /** Stable while the deck is edited in Slider. */
   id: z.string(),

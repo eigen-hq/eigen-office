@@ -52,6 +52,7 @@ export class StyleIndex {
   private readonly opacities = new Map<string, XmlNode>();
   private readonly hatches = new Map<string, XmlNode>();
   private readonly tableTemplates = new Map<string, XmlNode>();
+  private readonly dataStyles = new Map<string, XmlNode>();
   private readonly fonts = new Map<string, string>();
 
   /**
@@ -99,6 +100,12 @@ export class StyleIndex {
           const template = attr(node, 'table:name') ?? attr(node, 'text:style-name');
           if (template && !this.tableTemplates.has(template))
             this.tableTemplates.set(template, node);
+        } else if (
+          (tag === 'number:date-style' || tag === 'number:time-style') &&
+          name &&
+          !this.dataStyles.has(name)
+        ) {
+          this.dataStyles.set(name, node);
         } else if (tag === 'text:list-style' && name && !this.lists.has(name)) {
           this.lists.set(name, node);
         } else if (tag === 'draw:stroke-dash') {
@@ -190,6 +197,11 @@ export class StyleIndex {
 
   list(name: string | undefined): XmlNode | undefined {
     return name ? this.lists.get(name) : undefined;
+  }
+
+  /** How a date or time is written (`number:date-style`, `number:time-style`) by its name. */
+  dataStyle(name: string | undefined): XmlNode | undefined {
+    return name ? this.dataStyles.get(name) : undefined;
   }
 
   /** A dash pattern (`draw:stroke-dash`) by its `draw:name`. */

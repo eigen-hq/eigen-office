@@ -1,6 +1,6 @@
 import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slider/shared';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { DEFAULT_STYLE, listLabels, plainParagraph } from '@slider/shared/live-text';
+import { DEFAULT_STYLE, listLabels, plainParagraph, shownText } from '@slider/shared/live-text';
 import {
   asWideAsText,
   boxCss,
@@ -70,8 +70,9 @@ export function RunView({
   /** The paragraph's last run. */
   last?: boolean;
 }) {
-  // A tab keeps its stop only where spaces are kept as they are.
-  const lined = (run.underline || run.strike) && !run.text.includes('\t');
+  // A field shows what it stands for. A tab keeps its stop only where spaces are kept as they are.
+  const text = shownText(run);
+  const lined = (run.underline || run.strike) && !text.includes('\t');
   return (
     <span
       data-live-run=""
@@ -81,7 +82,7 @@ export function RunView({
         ...(lined ? { whiteSpaceCollapse: 'preserve-breaks' } : {}),
       }}
     >
-      {lined ? linedText(run.text, first) : run.text}
+      {lined ? linedText(text, first) : text}
     </span>
   );
 }
@@ -114,7 +115,7 @@ export function ParagraphView({
           key={i}
           run={run}
           paragraph={paragraph}
-          first={i === 0 || runs[i - 1]!.text.endsWith(' ')}
+          first={i === 0 || shownText(runs[i - 1]!).endsWith(' ')}
           last={run === last}
         />
       ))}

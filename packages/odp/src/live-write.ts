@@ -17,10 +17,10 @@ import {
   listOf,
 } from '@slider/shared/live-text';
 import { OdpError } from './errors';
+import { fieldNode, fieldsIn } from './fields';
 import type { CmBox } from './geometry';
 import {
   darkColor,
-  drawsNothing,
   explainLive,
   levelStyle,
   liveShapeOf,
@@ -185,11 +185,15 @@ function textStyleName(sink: StyleSink, style: LiveTextStyle): string {
   return sink.add(node);
 }
 
-/** `lineSpacing`: set anew, else as it is. */
+/**
+ * `lineSpacing`: set anew, else as it is. A field is written as the text had it (`known`, by
+ * `fieldsIn`), in a span of its run's look.
+ */
 function fillParagraph(
   sink: StyleSink,
   paragraph: XmlNode,
   rich: RichParagraph,
+  known: ReadonlyMap<string, XmlNode>,
   lineSpacing?: LiveParagraph['lineSpacing'],
 ): void {
   const tag = tagOf(paragraph) as string;
@@ -235,9 +239,16 @@ function fillParagraph(
   setAttr(paragraph, 'text:style-name', sink.add(style));
   const children: XmlNode[] = [];
   for (const run of rich.runs) {
-    if (!run.text) continue;
+    const field = run.field && fieldNode(run.field, known);
+    if (run.field && !field)
+      throw new OdpError('operation', 'Dieses Feld kann Slider nicht schreiben.');
+    if (!field && !run.text) continue;
     children.push(
-      element('text:span', { 'text:style-name': textStyleName(sink, run) }, inlineNodes(run.text)),
+      element(
+        'text:span',
+        { 'text:style-name': textStyleName(sink, run) },
+        field ? [field] : inlineNodes(run.text),
+      ),
     );
   }
   paragraph[tag] = children;
@@ -427,45 +438,6 @@ const sameList = (wanted: TextList | null, was: TextList | null) =>
     (!wanted.number || wanted.number === was.number));
 
 /** A container's paragraphs in their order, those in lists too. */
-function paragraphsIn(node: XmlNode, found: XmlNode[] = []): XmlNode[] {
-  for (const child of childrenOf(node)) {
-    const tag = tagOf(child);
-    if (tag === 'text:p' || tag === 'text:h') found.push(child);
-    else if (tag === 'text:list' || tag === 'text:list-item' || tag === 'text:list-header')
-      paragraphsIn(child, found);
-  }
-  return found;
-}
-
-/** The fields that draw nothing in a paragraph (`drawsNothing`), those in its spans too. */
-function quietFieldsIn(node: XmlNode, found: XmlNode[] = []): XmlNode[] {
-  for (const child of childrenOf(node)) {
-    if (drawsNothing(child)) found.push(child);
-    else if (tagOf(child)) quietFieldsIn(child, found);
-  }
-  return found;
-}
-
-/**
- * Runs `write` over a container's text, keeping the fields that draw nothing (`drawsNothing` –
- * no character of the typed text, so the writer would lose them): each one the write took out
- * goes back at the end of the paragraph it was in (the last one where fewer are left). Where in
- * the paragraph does not matter: it draws nothing.
- */
-export function keepingQuietFields(container: XmlNode, write: () => void): void {
-  const kept = paragraphsIn(container).flatMap((paragraph, at) =>
-    quietFieldsIn(paragraph).map((field) => ({ field, at })),
-  );
-  write();
-  if (kept.length === 0) return;
-  const paragraphs = paragraphsIn(container);
-  const still = new Set(paragraphs.flatMap((paragraph) => quietFieldsIn(paragraph)));
-  for (const { field, at } of kept) {
-    const paragraph = paragraphs[Math.min(at, paragraphs.length - 1)];
-    if (paragraph && !still.has(field)) childrenOf(paragraph).push(field);
-  }
-}
-
 /** Replaces a live element's text by formatted paragraphs. */
 export function writeRichText(
   sink: StyleSink,
@@ -489,23 +461,23 @@ export function writeRichText(
       ? wanted
       : undefined;
   });
+  const known = fieldsIn(container);
   const fill = (paragraph: XmlNode, index: number) =>
     fillParagraph(
       sink,
       paragraph,
       paragraphs[index] ?? { align: 'left', runs: [] },
+      known,
       spacing[index],
     );
   const lists = paragraphs.map((rich, index) =>
     rich.list === undefined ? listWas(index) : rich.list,
   );
-  keepingQuietFields(container, () => {
-    if (lists.some((list, index) => !sameList(list, listWas(index)))) {
-      writeLists(sink, node, container, paragraphs.length, lists, fill);
-    } else {
-      rewriteParagraphs(container, paragraphs.length, fill);
-    }
-  });
+  if (lists.some((list, index) => !sameList(list, listWas(index)))) {
+    writeLists(sink, node, container, paragraphs.length, lists, fill);
+  } else {
+    rewriteParagraphs(container, paragraphs.length, fill);
+  }
   if (
     attr(node, 'presentation:placeholder') === 'true' &&
     paragraphs.some((paragraph) => paragraph.runs.some((run) => run.text.trim()))

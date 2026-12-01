@@ -1,5 +1,6 @@
 import {
   coverCrop,
+  FIELD_CHAR,
   findElement,
   focusOf,
   NO_EFFECTS,
@@ -20,6 +21,11 @@ import {
   commonValue,
   formatRange,
   groupedElement,
+  insertRuns,
+  LIVE_RUNS_TYPE,
+  normalizeRuns,
+  runsFromClipboard,
+  runsIn,
   liveFromRich,
   maxCornerRadius,
   newPartIds,
@@ -87,6 +93,49 @@ describe('formatting a stretch of text', () => {
     const empty = formatRange(words, caret(1, 0), { size: 40 });
     expect(empty[1]?.mark.size).toBe(40);
     expect(wordAt('a-b c', 1)).toEqual([0, 3]);
+
+    // A field is a run of its own, one character: never joined, formatted whole, copied and
+    // pasted whole – its character from the clipboard without its field is none.
+    const field = { tag: 'text:date', attributes: {}, content: '1.1.', shown: '2.1.' };
+    const dated = [
+      {
+        ...paragraph(['am ']),
+        runs: [
+          { ...style(), text: 'am ' },
+          { ...style(), text: FIELD_CHAR, field },
+        ],
+      },
+    ];
+    expect(normalizeRuns([...dated[0]!.runs, { ...style(), text: ' x' }])).toHaveLength(3);
+    const boldField = formatRange(
+      dated,
+      { start: { paragraph: 0, offset: 2 }, end: { paragraph: 0, offset: 4 } },
+      { bold: true },
+    )[0]!.runs;
+    expect(boldField.map((run) => [run.text, run.bold, run.field?.shown])).toEqual([
+      ['am', false, undefined],
+      [' ', true, undefined],
+      [FIELD_CHAR, true, '2.1.'],
+    ]);
+    const copied = runsIn(dated, {
+      start: { paragraph: 0, offset: 1 },
+      end: { paragraph: 0, offset: 4 },
+    });
+    const pasted = runsFromClipboard(
+      JSON.stringify([...copied, [{ ...style(), text: `z${FIELD_CHAR}` }]]),
+    );
+    expect(LIVE_RUNS_TYPE).toMatch(/^application\//);
+    expect(runsFromClipboard('[[{"text": 1}]]')).toBeNull();
+    const { paragraphs: spliced, caret: after } = insertRuns(
+      [paragraph(['Hallo Welt'])],
+      { start: { paragraph: 0, offset: 5 }, end: { paragraph: 0, offset: 6 } },
+      pasted!,
+    );
+    expect(spliced.map((p) => p.runs.map((run) => run.field?.content ?? run.text))).toEqual([
+      ['Hallom ', '1.1.'],
+      ['zWelt'],
+    ]);
+    expect(after).toEqual({ paragraph: 1, offset: 1 });
   });
 
   it('formats across paragraphs, everything without a range, and reads the style before a point', () => {

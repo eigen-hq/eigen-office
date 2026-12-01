@@ -753,7 +753,7 @@ Gaps found (before R2):
     P3m for parts nobody moves (`mirrorTurned`: a master's, a shape without a frame); one with a
     frame of its own on a slide stays LibreOffice's (`gespiegelt und gedreht`) – its box would
     stand at −θ while frame, selection and writes use +θ.
-  - `text:title` draws nothing (as the author's name not fixed): its frame live, field kept.
+  - `text:title` draws nothing (as the author's name not fixed): its frame live, field kept (R1).
   - File dashes on an ellipse outline: the phase differed because LibreOffice starts elsewhere –
     built in P3m (see there).
   - Tests here are vitest (`npx vitest run packages/odp packages/render packages/shared`);

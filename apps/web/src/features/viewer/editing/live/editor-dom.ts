@@ -1,12 +1,46 @@
-import type { LiveParagraph, LiveRun, LiveTextStyle } from '@slider/shared';
+import {
+  FIELD_CHAR,
+  liveFieldSchema,
+  type LiveField,
+  type LiveParagraph,
+  type LiveRun,
+  type LiveTextStyle,
+} from '@slider/shared';
 import { normalizeRuns, type TextPoint, type TextRange } from './model';
 
 /*
  * The live editor's text in the DOM: read back into paragraphs after the browser changed it, and
- * places in it (the selection, a click) to and from points in those paragraphs.
+ * places in it (the selection, a click) to and from points in those paragraphs. A field is a span
+ * not typed in (`data-field`): one character, the caret before or after it. Where no text is
+ * beside it (a paragraph's start or end, another field) a zero-width space in a run of its own
+ * (`data-anchor`) holds the caret there.
  */
 
 export const ZWSP = new RegExp(String.fromCharCode(0x200b), 'g');
+const ZWSP_CHAR = String.fromCharCode(0x200b);
+const FIELD_CHARS = new RegExp(FIELD_CHAR, 'g');
+
+/** The field a span not typed in stands for (`data-field`), `null` for none or nonsense. */
+export function readField(node: HTMLElement): LiveField | null {
+  const raw = node.dataset.field;
+  if (raw === undefined) return null;
+  try {
+    const parsed = liveFieldSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+const isField = (node: Node): boolean =>
+  node instanceof HTMLElement && node.dataset.field !== undefined;
+
+/** The style a paragraph types on in after a run: the run's, no field (`LiveParagraph.mark`). */
+const markOf = (run: LiveRun | undefined): LiveTextStyle | undefined => {
+  if (!run) return undefined;
+  const { field: _field, ...style } = run;
+  return style;
+};
 
 export const readStyle = (node: HTMLElement): LiveTextStyle | null => {
   const raw = node.dataset.style;
@@ -58,7 +92,8 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
     let breaks = 0;
     const walk = (node: Node, current: LiveTextStyle, inRun: boolean) => {
       if (node.nodeType === Node.TEXT_NODE) {
-        const text = (node.textContent ?? '').replace(ZWSP, '');
+        // A field's character typed or dropped in is none.
+        const text = (node.textContent ?? '').replace(ZWSP, '').replace(FIELD_CHARS, '');
         if (!text) return;
         if (!inRun) dirty = true;
         runs.push({ ...current, text });
@@ -67,6 +102,12 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
       if (!(node instanceof HTMLElement)) return;
       if (node.dataset.liveBullet !== undefined) {
         bullets += 1;
+        return;
+      }
+      if (isField(node)) {
+        const field = readField(node as HTMLElement);
+        if (field) runs.push({ ...(readStyle(node) ?? current), text: FIELD_CHAR, field });
+        else dirty = true;
         return;
       }
       if (node.tagName === 'BR') {
@@ -95,7 +136,7 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
       ...template,
       align: (block?.dataset.align as LiveParagraph['align'] | undefined) ?? template.align,
       runs: normalized,
-      mark: normalized.at(-1) ?? style,
+      mark: markOf(normalized.at(-1)) ?? style,
     });
   }
   if (paragraphs.length === 0) {
@@ -113,7 +154,9 @@ function charsBefore(paragraph: Node, target: Node, offset: number): number {
   const visit = (node: Node) => {
     if (found) return;
     if (node === target) {
-      if (node.nodeType === Node.TEXT_NODE) {
+      if (isField(node)) {
+        if (offset > 0) count += 1;
+      } else if (node.nodeType === Node.TEXT_NODE) {
         count += (node.textContent ?? '').slice(0, offset).replace(ZWSP, '').length;
       } else {
         for (const child of [...node.childNodes].slice(0, offset)) visit(child);
@@ -126,6 +169,14 @@ function charsBefore(paragraph: Node, target: Node, offset: number): number {
       return;
     }
     if (!(node instanceof HTMLElement) || node.dataset.liveBullet !== undefined) return;
+    if (isField(node)) {
+      // One character; a place inside it (a selection's end dragged into it) is after it.
+      if (node.contains(target)) {
+        found = true;
+        if (offset > 0) count += 1;
+      } else count += 1;
+      return;
+    }
     if (node.tagName === 'BR') {
       if (node.dataset.sentinel === undefined) count += 1;
       return;
@@ -188,12 +239,19 @@ export function domPoint(root: HTMLElement, point: TextPoint): [Node, number] {
   const visit = (node: Node) => {
     if (result) return;
     if (node.nodeType === Node.TEXT_NODE) {
-      const length = (node.textContent ?? '').length;
-      if (left <= length) result = [node, left];
+      const text = node.textContent ?? '';
+      const length = text.replace(ZWSP, '').length;
+      // A field's anchor before it: the caret after the space, a step right goes over the field.
+      const late = node.parentElement?.dataset.anchor === 'before';
+      if (left <= length) result = [node, rawOffset(text, left, late)];
       else left -= length;
       return;
     }
     if (!(node instanceof HTMLElement) || node.dataset.liveBullet !== undefined) return;
+    if (isField(node)) {
+      left -= 1;
+      return;
+    }
     if (node.tagName === 'BR') {
       if (node.dataset.sentinel !== undefined) return;
       if (left === 0) {
@@ -207,8 +265,8 @@ export function domPoint(root: HTMLElement, point: TextPoint): [Node, number] {
   };
   for (const child of block.childNodes) visit(child);
   if (result) return result;
-  // Past the end or an empty line: into its last run.
-  const runs = block.querySelectorAll('[data-style]');
+  // Past the end or an empty line: into its last run (not a field: no caret in it).
+  const runs = block.querySelectorAll('[data-style]:not([data-field])');
   const last = runs[runs.length - 1];
   return last
     ? [
@@ -218,6 +276,20 @@ export function domPoint(root: HTMLElement, point: TextPoint): [Node, number] {
           : last.childNodes.length,
       ]
     : [block, block.childNodes.length];
+}
+
+/** Where in a text node with zero-width spaces the `left`-th character ends: after them if `late`. */
+function rawOffset(text: string, left: number, late: boolean): number {
+  let count = 0;
+  for (let i = 0; i <= text.length; i += 1) {
+    if (count === left) {
+      let at = i;
+      if (late) while (text[at] === ZWSP_CHAR) at += 1;
+      return at;
+    }
+    if (i < text.length && text[i] !== ZWSP_CHAR) count += 1;
+  }
+  return text.length;
 }
 
 export function select(root: HTMLElement, range: TextRange): void {
@@ -323,8 +395,17 @@ export function caretAtPoint(root: HTMLElement, point: { x: number; y: number })
     offset = range?.startOffset ?? 0;
   }
   const selection = doc.getSelection();
+  if (!node || !selection || !root.contains(node)) return false;
+  // On a field: before or after it, by the half it was hit on – never in it.
+  const field = doc.elementFromPoint(point.x, point.y)?.closest<HTMLElement>('[data-field]');
+  if (field && root.contains(field) && field.parentNode) {
+    const box = field.getBoundingClientRect();
+    const at = [...field.parentNode.childNodes].indexOf(field);
+    selection.collapse(field.parentNode, point.x > box.left + box.width / 2 ? at + 1 : at);
+    return true;
+  }
   // In a text only: a hit on the box or a paragraph's padding is beside the text.
-  if (!node || node.nodeType !== Node.TEXT_NODE || !selection || !root.contains(node)) return false;
+  if (node.nodeType !== Node.TEXT_NODE) return false;
   selection.collapse(node, offset);
   return true;
 }

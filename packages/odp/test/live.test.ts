@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import {
+  FIELD_CHAR,
   textAreaInset,
   type LiveRun,
   type LiveTextStyle,
@@ -60,7 +61,7 @@ const run = (text: string, over: Partial<LiveTextStyle> = {}): LiveRun => ({
 });
 
 describe('live elements', () => {
-  it('draws text frames and boxes live, resolving placeholder looks, and types in any shape with text but not over fields', async () => {
+  it('draws text frames and boxes live, resolving placeholder looks, and types in any shape with text, its fields too', async () => {
     const document = await open();
     const live = document
       .slides()
@@ -168,7 +169,7 @@ describe('live elements', () => {
         right: expect.closeTo(7.09, 2),
       });
     }
-    // Types in any shape with text, but not over fields.
+    // Types in any shape with text, its fields too.
     {
       const document = await open();
       // Under the picture or not: only the typed text is drawn over it, the slide stays as it is.
@@ -177,13 +178,14 @@ describe('live elements', () => {
         { type: 'setBox', elementId: byName(document, 3, 'Title 1').id, box: roadmap.bbox },
       ]);
       expect(byName(document, 3, 'Title 1').live).not.toBeNull();
-      // The author's name not fixed draws nothing (Slider's LibreOffice knows no user), nor the
-      // title (its copy has none): no
-      // character of the typed text, kept in the file around what is typed – in plain text
-      // (`setText`) and formatted, a paragraph more or fewer. Fixed, it shows text: not typed.
+      // A field is a run of its own, one character (`FIELD_CHAR`) typed around, showing what
+      // LibreOffice draws: the slide's number and count, nothing for the author's name not fixed
+      // (Slider's LibreOffice knows no user) nor the title, the file's text for the rest.
       const frame = (name: string, inner: string) =>
         `<draw:frame draw:name="${name}" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="3cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
       const quiet = '<text:author-name text:fixed="false">Anna</text:author-name>';
+      const link =
+        '<text:a xlink:type="simple" xlink:href="https://example.com/?a=1&amp;b=2"><text:span>Link</text:span></text:a>';
       document.insertSlide(
         document.slides().length,
         `<draw:page draw:name="fields" draw:master-page-name="Title_20_and_20_Content">${[
@@ -193,38 +195,92 @@ describe('live elements', () => {
             '<text:p><text:author-name text:fixed="true">Anna</text:author-name></text:p>',
           ),
           frame('titled', '<text:p>Zu <text:title>Deck</text:title>!</text:p>'),
+          frame(
+            'counted',
+            `<text:p><text:page-number>9</text:page-number>/<text:page-count>1</text:page-count> ${link} <text:date text:fixed="true">02.01.20</text:date><text:variable-get text:name="v">x</text:variable-get>\uFFFC</text:p>`,
+          ),
         ].join('')}</draw:page>`,
       );
       const fields = document.slides().length - 1;
-      const typed = byName(document, fields, 'quiet');
-      expect([
-        typed.live?.paragraphs.map((p) => p.runs.map((r) => r.text).join('')),
-        byName(document, fields, 'fixed').live,
-        byName(document, fields, 'titled')
-          .live?.paragraphs[0]?.runs.map((r) => r.text)
-          .join(''),
-      ]).toEqual([['vor ', 'B'], null, 'Zu !']);
-      const authors = async (doc: OdpDocument) =>
-        (await (await OdpArchive.open(await doc.toBytes())).readText('content.xml')).match(
-          /<text:author-name[^>]*>[^<]*<\/text:author-name>|<text:author-name[^>]*\/>/g,
+      const shown = (name: string) =>
+        byName(document, fields, name).live?.paragraphs.map((p) =>
+          p.runs.map((r) => (r.field ? `[${r.field.shown}]` : r.text)).join(''),
         );
+      expect([shown('quiet'), shown('fixed'), shown('titled'), shown('counted')]).toEqual([
+        ['vor []', 'B'],
+        ['[Anna]'],
+        ['Zu []!'],
+        [`[${fields + 1}]/[${fields + 1}] [Link] [02.01.20][x]`],
+      ]);
+      const typed = byName(document, fields, 'quiet');
+      const author = typed.live!.paragraphs[0]!.runs[1]!;
+      const linked = byName(document, fields, 'counted').live!.paragraphs[0]!.runs[4]!;
+      expect([author.text, author.field?.tag, linked.field?.content]).toEqual([
+        FIELD_CHAR,
+        'text:author-name',
+        'Link',
+      ]);
+      const content = async (doc: OdpDocument) =>
+        (await OdpArchive.open(await doc.toBytes())).readText('content.xml');
+      const authors = async (doc: OdpDocument) =>
+        (await content(doc)).match(/<text:author-name[^>]*>[^<]*<\/text:author-name>/g);
+      // Typed around, the field stays as the file had it; one of another text pasted in is
+      // written from what the editor holds of it, a link with its address.
       document.apply([
         {
           type: 'setRichText',
           elementId: typed.id,
-          paragraphs: [{ align: 'left', runs: [run('Davor getippt, ')] }],
+          paragraphs: [
+            { align: 'left', runs: [run('Davor '), author, run(' danach '), linked] },
+            { align: 'left', runs: [run('B')] },
+          ],
         },
       ]);
       const once = await roundtrip(document);
-      expect(byName(once, fields, 'quiet').live?.paragraphs[0]?.runs[0]?.text).toBe(
-        'Davor getippt, ',
-      );
+      const again = byName(once, fields, 'quiet').live!.paragraphs[0]!.runs;
+      expect(again.map((r) => r.field?.tag ?? r.text)).toEqual([
+        'Davor ',
+        'text:author-name',
+        ' danach ',
+        'text:a',
+      ]);
       expect(await authors(once)).toEqual([
         quiet,
         '<text:author-name text:fixed="true">Anna</text:author-name>',
       ]);
-      once.apply([{ type: 'setText', elementId: typed.id, paragraphs: ['eins', 'zwei', 'drei'] }]);
-      expect(await authors(once)).toHaveLength(2);
+      expect(
+        (await content(once)).split('xlink:href="https://example.com/?a=1&amp;b=2"'),
+      ).toHaveLength(3);
+      // Deleted, it is gone; a field Slider does not write is refused.
+      once.apply([
+        {
+          type: 'setRichText',
+          elementId: typed.id,
+          paragraphs: [{ align: 'left', runs: [run('Davor danach')] }],
+        },
+      ]);
+      expect(await authors(once)).toHaveLength(1);
+      expect(() =>
+        once.apply([
+          {
+            type: 'setRichText',
+            elementId: typed.id,
+            paragraphs: [
+              {
+                align: 'left',
+                runs: [{ ...author, field: { ...author.field!, tag: 'text:script' } }],
+              },
+            ],
+          },
+        ]),
+      ).toThrow(OdpError);
+      // Plain text (`setText`): a paragraph whose text stays keeps its fields, one changed is
+      // the text given.
+      const plain = byName(once, fields, 'fixed');
+      once.apply([{ type: 'setText', elementId: plain.id, paragraphs: ['Anna', 'neu'] }]);
+      expect(await authors(once)).toHaveLength(1);
+      once.apply([{ type: 'setText', elementId: plain.id, paragraphs: ['Bert'] }]);
+      expect(await authors(once)).toBeNull();
       expect(byName(once, fields, 'quiet').paint).toBeDefined();
     }
     // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“

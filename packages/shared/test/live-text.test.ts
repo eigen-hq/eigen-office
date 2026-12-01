@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import type { LiveParagraph, LiveTextStyle } from '../src/editing';
+import { FIELD_CHAR, type LiveParagraph, type LiveTextStyle } from '../src/editing';
 import {
   applyLiveChange,
   DEFAULT_STYLE,
+  fieldsShown,
   fromBase64,
   PARAGRAPH_MARK,
   indexOfPoint,
@@ -100,6 +101,39 @@ describe('typing together in one text', () => {
       { ...style({ bold: true }), text: '2026!' },
     ]);
     expect(merged[1]!.bullet?.char).toBe('•');
+    // A field is one character typed around on both sides at once and deleted whole; what it
+    // shows is no part of the text (read at another time it shows another): the start is the
+    // same, the reader puts it back.
+    const field = {
+      tag: 'text:page-number',
+      attributes: { 'text:select-page': 'current' },
+      content: '9',
+      shown: '3',
+    };
+    const counted = (before: string, after: string, shown = '3') =>
+      paragraph([[before], [after]], {
+        runs: [
+          { ...style(), text: before },
+          { ...style(), text: FIELD_CHAR, field: { ...field, shown } },
+          ...(after ? [{ ...style(), text: after }] : []),
+        ],
+      });
+    expect(liveTextDoc([counted('Seite ', '')]).start).toBe(
+      liveTextDoc([counted('Seite ', '', '4')]).start,
+    );
+    const together = pair([counted('Seite ', '')]);
+    applyLiveChange(liveTextOf(together.a), [counted('Die Seite ', '')]);
+    applyLiveChange(liveTextOf(together.b), [counted('Seite ', ' von 7')]);
+    sync(together.a, together.b);
+    sync(together.b, together.a);
+    const shown = fieldsShown([counted('Seite ', '')]);
+    expect(readLiveText(liveTextOf(together.a), fallback, shown)).toEqual([
+      counted('Die Seite ', ' von 7'),
+    ]);
+    expect(readLiveText(liveTextOf(together.b), fallback)[0]!.runs[1]!.field?.shown).toBe('9');
+    // Its character typed without it is none; deleted, it goes whole.
+    applyLiveChange(liveTextOf(together.a), [paragraph([[`Die Seite ${FIELD_CHAR} von 7`]])]);
+    expect(texts(readLiveText(liveTextOf(together.a), fallback))).toEqual(['Die Seite  von 7']);
   });
 
   it('merges a new paragraph of one with typing of the other', () => {

@@ -1,6 +1,9 @@
 import {
+  copiedRunsSchema,
+  FIELD_CHAR,
   findElement,
   hasShapeOutline,
+  MAX_ELEMENT_TEXT,
   nativeFill,
   NO_EFFECTS,
   NEW_LINES,
@@ -79,16 +82,99 @@ export const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   a.kerning === b.kerning &&
   (a.opacity ?? 1) === (b.opacity ?? 1);
 
-/** Runs without empty ones, neighbours of one style joined. */
+/** Runs without empty ones, neighbours of one style joined – a field stays a run of its own. */
 export function normalizeRuns(runs: readonly LiveRun[]): LiveRun[] {
   const out: LiveRun[] = [];
   for (const run of runs) {
     if (!run.text) continue;
     const last = out.at(-1);
-    if (last && sameStyle(last, run)) last.text += run.text;
+    if (last && !last.field && !run.field && sameStyle(last, run)) last.text += run.text;
     else out.push({ ...run });
   }
   return out;
+}
+
+/** The runs between two offsets of a paragraph's (a field whole or not at all: it is one long). */
+function runsBetween(runs: readonly LiveRun[], from: number, to: number): LiveRun[] {
+  const out: LiveRun[] = [];
+  let at = 0;
+  for (const run of runs) {
+    const a = Math.max(from, at) - at;
+    const b = Math.min(to, at + run.text.length) - at;
+    at += run.text.length;
+    if (b > a) out.push({ ...run, text: run.text.slice(a, b) });
+  }
+  return out;
+}
+
+/** The runs of a stretch of the paragraphs (`range` ordered): one list per paragraph it touches. */
+export function runsIn(paragraphs: readonly LiveParagraph[], range: TextRange): LiveRun[][] {
+  const out: LiveRun[][] = [];
+  for (let i = range.start.paragraph; i <= range.end.paragraph; i += 1) {
+    const paragraph = paragraphs[i];
+    if (!paragraph) break;
+    const from = i === range.start.paragraph ? range.start.offset : 0;
+    const to = i === range.end.paragraph ? range.end.offset : Infinity;
+    out.push(runsBetween(paragraph.runs, from, to));
+  }
+  return out;
+}
+
+/**
+ * `pieces` (one list of runs per paragraph, `runsIn`) in place of a stretch (`range` ordered):
+ * the first joins the paragraph it starts in, the last the one it ends in, those between are
+ * paragraphs in the first one's look. The point after them is where the caret goes.
+ */
+export function insertRuns(
+  paragraphs: readonly LiveParagraph[],
+  range: TextRange,
+  pieces: readonly (readonly LiveRun[])[],
+): { paragraphs: LiveParagraph[]; caret: TextPoint } {
+  const first = paragraphs[range.start.paragraph];
+  const last = paragraphs[range.end.paragraph];
+  if (!first || !last || pieces.length === 0) {
+    return { paragraphs: [...paragraphs], caret: range.start };
+  }
+  const before = runsBetween(first.runs, 0, range.start.offset);
+  const after = runsBetween(last.runs, range.end.offset, Infinity);
+  const made = pieces.map((runs, i) => ({
+    ...first,
+    runs: [...(i === 0 ? before : []), ...runs],
+    ...(i === pieces.length - 1 ? { mark: last.mark } : {}),
+  }));
+  const end = made.at(-1) as LiveParagraph;
+  const offset = paragraphText(end).length;
+  end.runs = [...end.runs, ...after];
+  return {
+    paragraphs: [
+      ...paragraphs.slice(0, range.start.paragraph),
+      ...made.map((paragraph) => ({ ...paragraph, runs: normalizeRuns(paragraph.runs) })),
+      ...paragraphs.slice(range.end.paragraph + 1),
+    ],
+    caret: { paragraph: range.start.paragraph + made.length - 1, offset },
+  };
+}
+
+/** What the editor puts on the clipboard beside the plain text where fields are copied. */
+export const LIVE_RUNS_TYPE = 'application/x-slider-live-runs';
+
+/** Runs from the clipboard (`LIVE_RUNS_TYPE`), `null` for nonsense: a field one character long. */
+export function runsFromClipboard(raw: string): LiveRun[][] | null {
+  try {
+    const parsed = copiedRunsSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    const pieces = parsed.data.map((runs) =>
+      runs.map((run) =>
+        run.field
+          ? { ...run, text: FIELD_CHAR }
+          : { ...run, text: run.text.replaceAll(FIELD_CHAR, '') },
+      ),
+    );
+    const length = pieces.flat().reduce((n, run) => n + run.text.length, 0);
+    return length <= MAX_ELEMENT_TEXT ? pieces : null;
+  } catch {
+    return null;
+  }
 }
 
 export const paragraphText = (paragraph: { runs: readonly LiveRun[] }) =>

@@ -15,6 +15,7 @@ import {
   liveTextDoc,
   liveTextOf,
   pointOfIndex,
+  fieldsShown,
   readLiveText,
   rebaseLive,
   toBase64,
@@ -120,6 +121,8 @@ export class SharedText {
   private shadow: Y.Doc;
   /** The look of a paragraph that lost its own (a mark deleted twice at once). */
   private readonly fallback: LiveParagraph;
+  /** What the fields this editor has seen show (`fieldsShown`): not in the shared text. */
+  private readonly shownFields: Map<string, string>;
   /** A member of the server's shared text right now: what is typed goes out at once. */
   private online = false;
   /** Typed here while not a member: once joined, the editor writes the merged text. */
@@ -179,6 +182,7 @@ export class SharedText {
     // The server makes the same start, so it has at least that.
     this.shadow = liveTextDoc(paragraphs).doc;
     this.fallback = paragraphs[0] as LiveParagraph;
+    this.shownFields = fieldsShown(paragraphs);
     this.undo = this.bind();
     this.stop.push(
       onLiveText(elementId, (update) => this.receive(fromBase64(update))),
@@ -378,7 +382,7 @@ export class SharedText {
       this.quiet = false;
     }
     this.held = [];
-    const agreed = readLiveText(liveTextOf(this.shadow), this.fallback);
+    const agreed = readLiveText(liveTextOf(this.shadow), this.fallback, this.shownFields);
     const mine = this.read();
     this.undo.destroy();
     this.doc.destroy();
@@ -408,11 +412,12 @@ export class SharedText {
 
   /** The text as paragraphs. */
   read(): LiveParagraph[] {
-    return readLiveText(this.text, this.fallback);
+    return readLiveText(this.text, this.fallback, this.shownFields);
   }
 
   /** The editor's text became `after` (typed, formatted): only what differs is written. */
   change(after: readonly LiveParagraph[]): void {
+    fieldsShown(after, this.shownFields);
     applyLiveChange(this.text, after);
     if (!this.online) this.typedAway = true;
   }
