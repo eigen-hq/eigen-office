@@ -24,7 +24,6 @@ import {
 } from '../src';
 import { OdpArchive } from '../src/archive';
 import { pathOutlineOf } from '../src/outline-path';
-import { objectPaintOf } from '../src/paint';
 import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
@@ -1949,14 +1948,6 @@ describe('slides moving', () => {
         undefined,
       ]);
       expect(behindPictureOf(behind!)).toBe(ownPicture);
-      // An embedded object (a chart) without its picture: LibreOffice without OLE draws nothing,
-      // nor does the browser – an outline without area, line or text.
-      expect(
-        [
-          [element('draw:object', { 'xlink:href': './Object_9' })],
-          [element('draw:object'), element('draw:image', { 'xlink:href': ownPicture })],
-        ].map((inner) => objectPaintOf(element('draw:frame', {}, inner))),
-      ).toEqual([{ outline: 'rect', radius: 0 }, undefined]);
       expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
@@ -1976,6 +1967,33 @@ describe('slides moving', () => {
       expect(
         document.census().filter((entry) => entry.why === 'Bild mit Füllung dahinter – Kacheln'),
       ).toHaveLength(1);
+      // An embedded object (a chart) without its picture: LibreOffice without OLE draws nothing,
+      // nor does the browser – an outline without area, line or text.
+      // As probed only: one with its picture is a picture, one with an area of its own stays
+      // LibreOffice's.
+      document.insertSlide(
+        document.slides().length,
+        `<draw:page xml:id="charts" draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
+          [
+            '<draw:object xlink:href="./Object_9"/>',
+            `<draw:object xlink:href="./Object_9"/><draw:image xlink:href="${ownPicture}"/>`,
+          ]
+            .map((inner) => `<draw:frame ${ownBox}>${inner}</draw:frame>`)
+            .join('') +
+          `<draw:frame draw:style-name="own-behind" ${ownBox}><draw:object xlink:href="./Object_9"/></draw:frame>` +
+          '</draw:page>',
+        { trusted: true },
+      );
+      expect(
+        document
+          .slides()
+          .at(-1)!
+          .elements.map((item) => [item.kind, item.paint?.outline]),
+      ).toEqual([
+        ['other', 'rect'],
+        ['image', 'picture'],
+        ['other', undefined],
+      ]);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.

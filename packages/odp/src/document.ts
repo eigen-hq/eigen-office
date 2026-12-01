@@ -1427,8 +1427,8 @@ export class OdpDocument {
           ? tablePaintOf(styles, node, frame, tilt)
           : line
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
-            : kind === 'other' && objectPaintOf(node)
-              ? objectPaintOf(node)
+            : kind === 'other' && objectPaintOf(styles, node)
+              ? objectPaintOf(styles, node)
               : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame only when the browser draws it so.
     const placed = frame ?? (paint ? drawn : null);
@@ -1583,8 +1583,8 @@ export class OdpDocument {
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
             : tagOf(node) === 'draw:connector'
               ? this.drawnConnector(node, this.pageSize(), styles, why).paint
-              : kind === 'other' && objectPaintOf(node)
-                ? objectPaintOf(node)
+              : kind === 'other' && objectPaintOf(styles, node)
+                ? objectPaintOf(styles, node)
                 : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')

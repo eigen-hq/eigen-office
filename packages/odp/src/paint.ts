@@ -607,8 +607,12 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
  * nothing either (an outline without area, line or text). One with a picture is a picture
  * (`picturePaintOf`, the plan's E6).
  */
-export function objectPaintOf(node: XmlNode): ElementPaint | undefined {
+export function objectPaintOf(styles: StyleIndex, node: XmlNode): ElementPaint | undefined {
   if (tagOf(node) !== 'draw:frame') return undefined;
+  // Only as probed: a frame without area or line of its own.
+  const props = graphicPropsOf(styles, node);
+  if ((props['draw:fill'] ?? 'none') !== 'none' || (props['draw:stroke'] ?? 'none') !== 'none')
+    return undefined;
   const inner = childrenOf(node)
     .map(tagOf)
     .filter((tag): tag is string => !!tag && tag !== 'svg:title' && tag !== 'svg:desc');
