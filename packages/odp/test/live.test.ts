@@ -998,7 +998,7 @@ describe('layers of a slide', () => {
       const hint = byName(document, 2, 'Hinweis');
       const title = byName(document, 2, 'Title 1');
       expect(title.paint).toBeDefined();
-      // A shadow the browser casts (`shadowPlace`), a soft edge it leaves to LibreOffice.
+      // A shadow the browser casts (`shadowPlace`), a soft edge too (`effects.tsx`).
       const shadow = { x: 2, y: 2, blur: 4, color: '#000000', opacity: 0.4 };
       document.apply([
         {
@@ -1020,7 +1020,7 @@ describe('layers of a slide', () => {
           },
         },
       ]);
-      expect(byName(document, 2, 'Hinweis').paint).toBeUndefined();
+      expect(byName(document, 2, 'Hinweis').paint).toBeDefined();
       const drawing = await document.toLayerBytes(2, () => null, { compose: true });
       const drawn = drawing.layers.filter((layer) => layer !== null);
       expect(drawing.layers[drawing.elementIds.indexOf(title.id)]).toBeNull();

@@ -614,22 +614,12 @@ describe('editing an ODP deck', () => {
     const pdf = await bare.request(`/api/decks/${blank.id}/edit/pdf`);
     expect(pdf.status).toBe(200);
     expect(pdf.headers.get('content-type')).toBe('application/pdf');
-    // A soft edge only LibreOffice draws is refused – nothing would draw it here (a shadow the
-    // browser casts itself).
-    const shadow = await edit(bare, blank.id, {
-      baseSeq: 6,
-      operations: [{ type: 'setShapeStyle', elementId: 'sl-box', effects: { blur: 4 } }],
-    });
-    expect(shadow.status).toBe(409);
-    expect(await shadow.json()).toMatchObject({
-      error: { message: expect.stringContaining('der Browser noch nicht selbst zeichnen') },
-    });
-    expect((await stateOf(bare, blank.id)).seq).toBe(6);
-    // A gradient background the browser draws; taken apart („Ebenen“) the server Chrome draws
-    // the slide without its elements.
+    // A gradient background and a soft edge the browser draws (`effects.tsx`); taken apart
+    // („Ebenen“) the server Chrome draws the slide without its elements.
     const gradient = await edit(bare, blank.id, {
       baseSeq: 6,
       operations: [
+        { type: 'setShapeStyle', elementId: 'sl-box', effects: { blur: 4 } },
         {
           type: 'setSlideBackground',
           pageId: page,
@@ -795,8 +785,24 @@ describe('editing an ODP deck', () => {
       ],
     });
     expect(kept.status).toBe(200);
-    // A picture fill with a part chosen (`fillAspect`, the browser leaves it to LibreOffice) goes
-    // in: its stand-in is that picture, cut to its ellipse.
+    // A copy of it – a new part only LibreOffice draws – is refused: nothing would draw it here.
+    const copied = await edit(bare, demo.id, {
+      baseSeq: 1,
+      operations: [
+        {
+          type: 'copyElement',
+          elementId: table.id,
+          pageId: partSlide.pageId!,
+          newElementId: 'sl-table-copy',
+          box: { ...table.bbox, y: table.bbox.y + 0.05 },
+        },
+      ],
+    });
+    expect(copied.status).toBe(409);
+    expect(await copied.json()).toMatchObject({
+      error: { message: expect.stringContaining('der Browser noch nicht selbst zeichnen') },
+    });
+    // A picture fill with a part chosen (`fillAspect`) goes in, drawn by the browser.
     const body = new FormData();
     body.append(
       'file',
@@ -855,22 +861,14 @@ describe('editing an ODP deck', () => {
         )
       ).json(),
     );
+    // The browser draws it: the picture the editor baked of its layers (`composite`), stretched
+    // over the ellipse – no layer, no stand-in.
     const ovalPart = withFill.layers.find((layer) => layer.elementId === 'sl-filled-oval')!;
-    expect(ovalPart.url).toMatch(/stand-[0-9a-f]+-image\.png/);
-    const { createCanvas, loadImage } = await import('@napi-rs/canvas');
-    const shown = await loadImage(
-      Buffer.from(
-        await (await bare.request(ovalPart.url!.replace(/^.*\/api\//, '/api/'))).arrayBuffer(),
-      ),
-    );
-    const canvas = createCanvas(shown.width, shown.height);
-    canvas.getContext('2d').drawImage(shown, 0, 0);
-    const pixel = (x: number, y: number) =>
-      Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data);
-    // The red picture in the middle, no stripes; the corner outside the ellipse see-through.
-    expect(pixel(shown.width >> 1, shown.height >> 1)).toEqual([255, 0, 0, 255]);
-    expect(pixel(shown.width >> 2, shown.height >> 1)).toEqual([255, 0, 0, 255]);
-    expect(pixel(1, 1)[3]).toBe(0);
+    expect(ovalPart.url).toBeNull();
+    const drawnOval = (await stateOf(bare, demo.id)).slides
+      .flatMap((slide) => slide.elements)
+      .find((part) => part.id === 'sl-filled-oval')!;
+    expect(drawnOval.paint?.fillPicture?.picture).toMatch(/^Pictures\//);
   });
 
   it('applies an edit made on an older step to the deck as it is now, leaving no trace of what is left out', async () => {

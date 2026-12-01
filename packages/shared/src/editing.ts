@@ -523,6 +523,12 @@ export const elementPaintSchema = z.object({
    * … in points, as LibreOffice lays it for the line's width.
    */
   dashes: z.array(z.number().nonnegative()).max(32).optional(),
+  /**
+   * A custom shape (`draw:custom-shape`): LibreOffice lays its soft edge twice (squared) and a
+   * plain box's glow twice (`effects.tsx`), and a rounded box's dashes from its top left round to
+   * the left (its preset's path) – probed, `live-parity --sample` „editor effects“.
+   */
+  custom: z.literal(true).optional(),
   /** Its area and line see-through (`draw:opacity`, `svg:stroke-opacity`): 1 when left out. */
   fillOpacity: z.number().min(0).max(1).optional(),
   strokeOpacity: z.number().min(0).max(1).optional(),
@@ -597,6 +603,12 @@ export const elementPaintSchema = z.object({
     .optional(),
   fillPicture: z
     .object({
+      /**
+       * The file's picture when not its layer's own: the client's picture of its layers baked
+       * into one (`composite`, `look.fillAspect` set – several layers, a picture tiled or fitted),
+       * stretched over the box.
+       */
+      picture: z.string().max(300).optional(),
       tile: z
         .object({
           w: z.number().positive(),
@@ -1772,6 +1784,7 @@ export const composable = (elements: readonly EditableElement[]): boolean =>
 export function drawnPictureOf(element: EditableElement): string | undefined {
   if (element.picture?.src) return element.picture.src;
   if (element.paint?.backdropPicture) return element.paint.backdropPicture;
+  if (element.paint?.fillPicture?.picture) return element.paint.fillPicture.picture;
   const layer = element.paint?.fillPicture ? element.look?.fills[0] : undefined;
   return layer?.type === 'image' ? layer.src : undefined;
 }

@@ -235,13 +235,8 @@ export function paintOf(
       why,
       `Umriss: ${shapeName(node)}${outlineWhy.reason ? ` – ${outlineWhy.reason}` : ''}`,
     );
-  // Mirrored with text: LibreOffice turns the text with it – only an empty one the browser draws.
-  const geometry = firstChild(node, 'draw:enhanced-geometry');
-  const mirrored =
-    !!geometry &&
-    (attr(geometry, 'draw:mirror-horizontal') === 'true' ||
-      attr(geometry, 'draw:mirror-vertical') === 'true');
-  if (mirrored && holdsText(live)) return refuse(why, 'gespiegelt mit Text');
+  // Mirrored with text: LibreOffice keeps the text as it reads, turned half round when upside
+  // down (`boxCss`, probed).
   // Mirrored once and turned: LibreOffice's turn is the other way (`mirrorTurned`) – drawn so
   // where the caller placed it there, else LibreOffice's (the frame's turn, selection and writes
   // would all flip). Mirrored both ways it stands as turned.
@@ -253,30 +248,37 @@ export function paintOf(
   if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
     return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
   const { effects } = look;
-  // A shadow the browser casts as LibreOffice does (`shadowPlace`): not under a box growing with
-  // its text (its letters would cast it too).
-  if (effects.shadow && shadowRefused(paint, live, look)) return refuse(why, 'Schatten');
-  if (effects.blur) return refuse(why, 'Unschärfe');
-  if (effects.glow) return refuse(why, 'Glühen');
+  // A shadow, soft edge and glow the browser casts as LibreOffice does (`shadowPlace`,
+  // `effects.tsx`) – under a box growing with its text too, drawn under its letters.
   // Frosted glass: the browser blurs what lies under it (`backdrop-filter`) and lays the mark's
-  // colour over that – the file's fill (the server's baked picture, for LibreOffice) not drawn.
+  // colour over that – the file's fill (the server's baked picture, for LibreOffice) not drawn;
+  // its shadow cut to what lies outside it, on a growing box under its letters (`ElementView`).
   const frosted = effects.backdrop ? frostedLayer(look) : undefined;
   if (effects.backdrop && frosted === undefined)
     return refuse(why, 'Hintergrund-Unschärfe mit Verlauf, Bild oder mehreren Füllungen');
-  if (effects.backdrop && effects.shadow) return refuse(why, 'Hintergrund-Unschärfe mit Schatten');
   // Its printed picture is cut to a box, an ellipse or a preset's corners (`TurnedGradient`).
   if (effects.backdrop && paint.outline === 'path')
     return refuse(why, 'Hintergrund-Unschärfe auf eigenem Pfad');
-  if (look.fillAspect !== null && !effects.backdrop) return refuse(why, 'Bildfüllung');
   const props = graphicPropsOf(styles, node);
+  // Layers the client baked into one picture (`composite`): that picture, stretched.
+  const composite =
+    look.fillAspect !== null && !effects.backdrop ? bakedPicture(styles, props) : undefined;
+  if (look.fillAspect !== null && !effects.backdrop && !composite)
+    return refuse(why, 'Bildfüllung');
   // A turned shape's gradient or picture lies over its upright bounds, cut to the turned shape
   // (`TurnedGradient`).
   const gradient = !effects.backdrop && plainGradient(styles, props, look);
-  if (look.fills.length > 1 && !effects.backdrop) return refuse(why, 'mehrere Füllungen');
+  if (look.fills.length > 1 && !effects.backdrop && !composite)
+    return refuse(why, 'mehrere Füllungen');
   const pictureWhy: PaintRefusal = {};
-  const picture = !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
+  const picture = composite
+    ? frame.skew
+      ? null
+      : { picture: composite }
+    : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
   const odd =
     !effects.backdrop &&
+    !composite &&
     look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
   if (odd)
     return refuse(
@@ -300,14 +302,6 @@ export function paintOf(
     return refuse(why, 'Strichmuster fremd');
   const ends = paint.outline === 'path' ? lineEndsOf(props) : {};
   if (!ends) return refuse(why, 'Linienecken ohne Verbindung');
-  // Dashes the browser lays as LibreOffice does (`live-parity --compose`): not a star's many short
-  // sides, a box's dots or a rounded box's – LibreOffice spaces those per side.
-  if (
-    live.stroke?.dash &&
-    ((paint.outline === 'preset' && paint.preset?.type === 'star5') ||
-      (paint.outline === 'rect' && (live.stroke.dash === 'dot' || paint.radius > 0)))
-  )
-    return refuse(why, 'Strichmuster auf Stern, Punkte oder runden Ecken');
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
@@ -345,13 +339,9 @@ export function paintOf(
   const extra =
     props['loext:fill-use-slide-background'] === 'true'
       ? 'Folienhintergrund als Füllung'
-      : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
-        ? 'weiche Kante'
-        : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
-          ? 'Glühen'
-          : props['draw:opacity-name'] && !fade && !(area === 'solid' && flat)
-            ? 'Transparenzverlauf'
-            : null;
+      : props['draw:opacity-name'] && !fade && !(area === 'solid' && flat)
+        ? 'Transparenzverlauf'
+        : null;
   if (extra) return refuse(why, extra);
   // Slanted (`drawnFrameOf`): a path's or polygon's area and line in one colour each, nothing
   // laid over its bounds (a gradient, a shadow) or along its line (dashes, ends) – not measured.
@@ -380,29 +370,18 @@ export function paintOf(
   const fillOpacity = frosted ? frosted.opacity : fade ? 1 : share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
-  // (`LiveElementView`): solid lines, colours see-through or not (`fillOpacity`, `boxCss`).
+  // (`LiveElementView`), its colours see-through or not (`fillOpacity`, `boxCss`) – dashes,
+  // gradients, pictures and effects drawn under its letters as on any box (`ElementView`).
   const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
   if (
     growing &&
     paint.outline === 'rect' &&
     paint.radius === 0 &&
-    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture || hatch || fade)
+    (strokeOpacity < 1 || hatch || fade)
   )
-    return refuse(
-      why,
-      'wachsende Box mit Strichmuster, Linien-Transparenz, Verlauf oder Schraffur',
-    );
-  // A growing box is drawn by the live editor's view, which blurs nothing.
-  if (effects.backdrop && growing) return refuse(why, 'Hintergrund-Unschärfe, wachsende Box');
+    return refuse(why, 'wachsende Box mit Linien-Transparenz, Schraffur oder Transparenzverlauf');
   // The picture the server baked for LibreOffice, stretched over the box: a printed page shows it.
-  const baked =
-    effects.backdrop && area === 'bitmap' && props['style:repeat'] === 'stretch'
-      ? attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href')
-      : undefined;
-  const backdropPicture =
-    baked && baked.startsWith('Pictures/') && isFilePicture(baked) && !/\.svg$/i.test(baked)
-      ? baked
-      : undefined;
+  const backdropPicture = effects.backdrop ? bakedPicture(styles, props) : undefined;
   return {
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,
@@ -420,7 +399,17 @@ export function paintOf(
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
     ...(markers && { markers }),
+    ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
   };
+}
+
+/** The picture a fill stretches over the shape, when one of the file's the browser shows. */
+function bakedPicture(styles: StyleIndex, props: Properties): string | undefined {
+  if (props['draw:fill'] !== 'bitmap' || props['style:repeat'] !== 'stretch') return undefined;
+  const href = attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
+  return href && href.startsWith('Pictures/') && isFilePicture(href) && !/\.svg$/i.test(href)
+    ? href
+    : undefined;
 }
 
 /**
@@ -509,21 +498,6 @@ function pictureFillOf(
     return no('Kachel ohne Größe');
   const pt = (cm: number) => Math.round(cm * PT_PER_CM * 1000) / 1000;
   return { tile: { w: pt(w), h: pt(h), at: [...at], shift: [shift[0]!, shift[1]!] } };
-}
-
-/**
- * Whether the browser leaves a shape's shadow to LibreOffice: under a filled or lined box that
- * grows with its text or an empty placeholder (drawn as the live editor draws one, its letters in
- * the same box).
- */
-function shadowRefused(paint: ElementPaint, live: LiveElement, look: ElementLook): boolean {
-  const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
-  // Neither filled nor lined, its letters alone cast it – as the live editor draws them.
-  const bare =
-    !look.stroke &&
-    look.fill === null &&
-    !look.fills.some((layer) => layer.visible && layer.opacity > 0);
-  return growing && paint.outline === 'rect' && paint.radius === 0 && !bare;
 }
 
 /**

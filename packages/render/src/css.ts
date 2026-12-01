@@ -274,7 +274,12 @@ export function boxCss(
 ): CSSProperties {
   const { x, y, w, h } = element.bbox;
   // A drawn shape lays its text out in its text area (a hexagon's middle), the padding inside.
-  const area = live.textArea && mirroredInset(live.textArea, element.flip);
+  // Upside down (mirrored vertically), LibreOffice turns its text half round (probed, `--sample`
+  // „editor effects“): laid out so, in its text area mirrored back.
+  const upside = !!element.flip?.y;
+  const area =
+    live.textArea &&
+    mirroredInset(live.textArea, upside ? { x: !element.flip?.x, y: false } : element.flip);
   const inset = (pt: number, share: number | undefined, of: string) =>
     share ? `calc(${u(pt)} + ${Number(share.toFixed(5))} * ${of})` : u(pt);
   const across = `${w * 100}cqw`;
@@ -299,8 +304,12 @@ export function boxCss(
     background: textOnly ? 'transparent' : seeThrough(live.fill, element.paint?.fillOpacity),
     ...(shadow ? letterShadowCss(shadow) : {}),
     // Turned around its centre, as LibreOffice turns it – and tilted in depth as its picture is.
-    ...(elementTransform(element.rotation, element.tilt)
-      ? { transform: elementTransform(element.rotation, element.tilt) }
+    ...(elementTransform(element.rotation, element.tilt) || upside
+      ? {
+          transform: [elementTransform(element.rotation, element.tilt), upside && 'rotate(180deg)']
+            .filter(Boolean)
+            .join(' '),
+        }
       : {}),
   };
 }

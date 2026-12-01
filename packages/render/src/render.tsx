@@ -300,6 +300,7 @@ export function LiveElementView({
   textOnly = false,
   children,
   style,
+  under,
   ref,
 }: {
   element: EditableElement;
@@ -308,6 +309,8 @@ export function LiveElementView({
   textOnly?: boolean;
   children?: ReactNode;
   style?: CSSProperties;
+  /** Drawn over the whole box under its text (a growing box's dashes, gradient, effects). */
+  under?: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }) {
   const empty = live.placeholder && !children;
@@ -337,8 +340,20 @@ export function LiveElementView({
     <div
       ref={ref}
       data-live-element={element.id}
-      style={{ ...boxCss(element, live, !shapeShown), ...style }}
+      style={{
+        ...boxCss(element, live, !shapeShown),
+        ...(under ? { isolation: 'isolate' } : {}),
+        ...style,
+      }}
     >
+      {under && (
+        <div
+          aria-hidden
+          style={{ position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none' }}
+        >
+          {under}
+        </div>
+      )}
       {shapeShown && <StrokeView live={live} />}
       {shrink ? (
         <div ref={fitRef} data-live-fit="" style={{ transformOrigin: '0 0', flexShrink: 0 }}>

@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode, Ref } from 'react';
 import { flattenPath, pointsPath, withMarkers } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
+import { glowLayers, outsideMask, softEdgeMask } from './effects';
 import { gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
@@ -75,21 +76,39 @@ function boxStyle(element: EditableElement): CSSProperties {
   };
 }
 
+/** Hundredths of a millimetre per point. */
+const HMM_PER_PT = 2540 / 72;
+
 /**
  * The dashes the editor writes (`strokeDash`): 4 × the line's width 2 × apart, or dots 1 × 1,
- * from the outline's first corner on – a box's (`boxed`) one line's width in, as LibreOffice lays
- * them (measured by `live-parity --compose`).
+ * from the outline's first corner on – a box's (`boxed`, its size `box` in points) as LibreOffice
+ * lays them (measured, `live-parity --sample` „editor effects“): a square one's from the middle of
+ * its bottom on, round with the clock; a rounded custom shape's from its top left round to the
+ * left (its preset's path) – both as the SVG box's (from its top left on, with the clock) moved
+ * along.
  */
 function dashes(
   dash: string | undefined,
   width: number,
   boxed: boolean,
+  box?: { w: number; h: number; r: number; custom: boolean },
 ): Pick<CSSProperties, 'strokeDasharray' | 'strokeDashoffset'> {
   const [part, gap] = dash === 'dash' ? [4, 2] : dash === 'dot' ? [1, 1] : [0, 0];
   if (!part) return {};
+  // Of the line's width as LibreOffice holds it: in hundredths of a millimetre.
+  const held = Math.round(width * HMM_PER_PT) / HMM_PER_PT;
+  const period = held * (part + gap);
+  const along = !box
+    ? held * (part + gap - 1)
+    : box.r <= 0
+      ? box.w / 2 + box.h
+      : box.custom
+        ? // The other way from the same point: moved by its dash less its whole length.
+          held * part - (2 * (box.w + box.h) - (8 - 2 * Math.PI) * box.r)
+        : held * (part + gap - 1);
   return {
-    strokeDasharray: `${u(width * part)} ${u(width * gap)}`,
-    ...(boxed && { strokeDashoffset: u(width * (part + gap - 1)) }),
+    strokeDasharray: `${u(held * part)} ${u(held * gap)}`,
+    ...(boxed && { strokeDashoffset: u(((along % period) + period) % period) }),
   };
 }
 
@@ -104,6 +123,7 @@ function OutlineView({
   pageAspect,
   pageWidthPt,
   src,
+  turn = element.rotation,
 }: {
   element: EditableElement;
   live: Pick<LiveElement, 'fill' | 'stroke'>;
@@ -112,6 +132,8 @@ function OutlineView({
   pageWidthPt?: number;
   /** The picture its area is filled with (`paint.fillPicture`). */
   src?: string;
+  /** How the slide turns it (a growing box's under its letters lies in their turned box). */
+  turn?: number;
 }) {
   const stroke = live.stroke;
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
@@ -132,6 +154,12 @@ function OutlineView({
     paint.backdrop !== undefined
       ? element.look?.fills.find((item) => item.visible && item.opacity > 0)
       : undefined;
+  const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
+  const measured = size && {
+    ...size,
+    r: Math.min(paint.radius, size.w / 2, size.h / 2),
+    custom: !!paint.custom,
+  };
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
@@ -146,7 +174,7 @@ function OutlineView({
     ...(stroke && stroke.width > 0
       ? paint.dashes
         ? { strokeDasharray: paint.dashes.map(u).join(' ') }
-        : dashes(stroke.dash, stroke.width, paint.outline === 'rect')
+        : dashes(stroke.dash, stroke.width, paint.outline === 'rect', measured ?? undefined)
       : {}),
     strokeLinejoin: paint.join ?? 'round',
     ...(paint.join === 'miter' && { strokeMiterlimit: MITER_LIMIT }),
@@ -157,11 +185,26 @@ function OutlineView({
   const corners = polygon?.map(
     ([px, py]) => [flip?.x ? 1 - px : px, flip?.y ? 1 - py : py] as const,
   );
-  const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
   // A shadow: its silhouette under what is drawn, in a box of its own (a turned gradient lies
   // over the slide's upright bounds of the shape, `TurnedGradient`).
-  const shadow = element.look?.effects.shadow;
+  const effects = element.look?.effects;
+  const shadow = effects?.shadow;
   const box = boxStyle(element);
+  // Soft edge: what it draws masked as LibreOffice fades it (`softEdgeMask`), in a box of its own.
+  const filled = !!(gradient || paint.fillPicture || hatch || live.fill || frosted);
+  const lineWidth = stroke && stroke.width > 0 ? stroke.width : 0;
+  const twice = !!paint.custom;
+  const soft =
+    effects?.blur && size
+      ? softEdgeMask(
+          { paint, corners: corners ?? null, w: size.w, h: size.h },
+          effects.blur,
+          filled,
+          lineWidth,
+          twice,
+        )
+      : null;
+  const at = soft ? INSIDE : box;
   const cut =
     paint.outline === 'ellipse'
       ? 'ellipse(50% 50% at 50% 50%)'
@@ -174,7 +217,7 @@ function OutlineView({
     <>
       {paint.backdrop !== undefined && (
         <Frosted
-          box={box}
+          box={at}
           cut={cut}
           paint={paint}
           color={
@@ -188,7 +231,7 @@ function OutlineView({
                 element={element}
                 paint={paint}
                 corners={corners ?? null}
-                box={box}
+                box={at}
                 cut={cut}
                 background={() => pictureBackground(src, {})}
                 opacity={undefined}
@@ -206,7 +249,7 @@ function OutlineView({
           element={element}
           paint={paint}
           corners={corners ?? null}
-          box={box}
+          box={at}
           cut={cut}
           pageWidthPt={pageWidthPt}
           background={(aspect) => (gradient ? gradientBackground(gradient, aspect) : background)}
@@ -221,7 +264,7 @@ function OutlineView({
             aria-hidden
             data-compose-gradient={gradient?.kind ?? (hatch ? 'hatch' : 'picture')}
             style={{
-              ...box,
+              ...at,
               background,
               opacity: paint.fillOpacity,
               // A path's own outline cuts it as a mask stretched over the box (no id to share).
@@ -244,29 +287,110 @@ function OutlineView({
           </div>
         )
       )}
-      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={box} size={size} />
+      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={at} size={size} />
     </>
   );
-  if (!shadow) return drawn;
+  const content = soft ? (
+    <div aria-hidden data-compose-soft style={{ ...box, ...soft }}>
+      {drawn}
+    </div>
+  ) : (
+    drawn
+  );
+  // A glow: its silhouette grown (a wider line) and blurred, under what is drawn – on a plain box
+  // of a custom shape a second one, from the first one's bounds (`glowLayers`).
+  const glow = effects?.glow;
+  const glows = glow
+    ? glowLayers(
+        glow,
+        twice && paint.outline === 'rect' && paint.radius === 0 && !soft,
+        lineWidth,
+      ).map((layer) => (
+        <div
+          key={layer.kind}
+          aria-hidden
+          data-compose-glow={layer.kind}
+          style={{ ...box, opacity: Number(Math.min(1, Math.max(0, glow.opacity)).toFixed(3)) }}
+        >
+          {layer.kind === 'grown' ? (
+            <Outline
+              paint={paint}
+              polygon={corners ?? null}
+              size={size}
+              shape={{
+                fill: filled ? glow.color : 'none',
+                stroke: glow.color,
+                strokeWidth: u(lineWidth + 2 * layer.spread),
+                strokeLinejoin: 'round',
+              }}
+              box={{ ...INSIDE, filter: layer.filter }}
+            />
+          ) : (
+            <div
+              style={{
+                position: 'absolute',
+                inset: u(-layer.spread),
+                background: glow.color,
+                filter: layer.filter,
+              }}
+            />
+          )}
+        </div>
+      ))
+    : null;
+  if (!shadow)
+    return glows ? (
+      <>
+        {glows}
+        {content}
+      </>
+    ) : (
+      content
+    );
   const silhouette: CSSProperties = {
     ...shape,
-    fill: gradient || paint.fillPicture || hatch || live.fill ? shadow.color : 'none',
+    fill: filled ? shadow.color : 'none',
     fillOpacity: undefined,
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
   };
+  // Under frosted glass only what lies outside it (`outsideMask`).
+  const glassed =
+    paint.backdrop !== undefined && size
+      ? outsideMask(
+          { paint, corners: corners ?? null, w: size.w, h: size.h },
+          lineWidth,
+          2 * (Math.abs(shadow.x) + Math.abs(shadow.y)) + 3 * shadow.blur + lineWidth,
+        )
+      : null;
   return (
     <>
-      <div aria-hidden data-compose-shadow style={box}>
-        <Outline
-          paint={paint}
-          polygon={corners ?? null}
-          shape={silhouette}
-          size={size}
-          box={{ ...INSIDE, ...shadowPlace(shadow, element.rotation) }}
-        />
+      <div aria-hidden data-compose-shadow style={glassed ? { ...box, ...glassed } : box}>
+        {soft ? (
+          // Cast by what the soft edge leaves of it.
+          <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>
+            <div style={{ ...INSIDE, ...soft }}>
+              <Outline
+                paint={paint}
+                polygon={corners ?? null}
+                shape={silhouette}
+                size={size}
+                box={INSIDE}
+              />
+            </div>
+          </div>
+        ) : (
+          <Outline
+            paint={paint}
+            polygon={corners ?? null}
+            shape={silhouette}
+            size={size}
+            box={{ ...INSIDE, ...shadowPlace(shadow, turn) }}
+          />
+        )}
       </div>
-      {drawn}
+      {glows}
+      {content}
     </>
   );
 }
@@ -1132,8 +1256,35 @@ export function ElementView({
   // padding never makes it higher (a thin bar), an empty line grows it not.
   if ((live.autoGrow && holdsText(live)) || live.placeholder) {
     if (paint.outline === 'rect' && paint.radius === 0) {
+      // Dashes, a gradient, a picture, effects or frosted glass: drawn as on any box, under its
+      // letters in the box they lay out (its share of the slide and of a point as the element's).
+      const effects = element.look?.effects;
+      const decorated =
+        !!live.stroke?.dash ||
+        !!paint.gradient ||
+        !!paint.fillPicture ||
+        paint.backdrop !== undefined ||
+        !!(effects && (effects.shadow || effects.glow || effects.blur));
+      const { w, h } = element.bbox;
+      const under = decorated && w > 0 && h > 0 && (
+        <OutlineView
+          element={{ ...element, bbox: { x: 0, y: 0, w: 1, h: 1 }, rotation: 0, tilt: null }}
+          live={live}
+          paint={{ ...paint, skew: undefined }}
+          pageAspect={(w * pageAspect) / h}
+          pageWidthPt={pageWidthPt && w * pageWidthPt}
+          src={src}
+          turn={element.rotation}
+        />
+      );
       return (
-        <LiveElementView ref={textRef} element={element} live={live} prompt="room">
+        <LiveElementView
+          ref={textRef}
+          element={element}
+          live={under ? { ...live, fill: null, stroke: null } : live}
+          prompt="room"
+          under={under || undefined}
+        >
           {unseen}
         </LiveElementView>
       );

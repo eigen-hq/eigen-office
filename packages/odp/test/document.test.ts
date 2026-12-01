@@ -1688,17 +1688,19 @@ describe('slides moving', () => {
       ).toBeGreaterThan(0);
       expect(shapeOutlinePath(cloud.outline!, 100, 50)).toBeNull();
       // Drawn by the browser in Bearbeiten (`paint`): the ellipse and the triangle (a preset with
-      // its apex), turned and mirrored too; a Slider dash on a box, not on a star or as dots.
+      // its apex), turned and mirrored too; a Slider dash or dots on a box (`custom`: a custom
+      // shape, LibreOffice's soft edge laid twice).
       const drawn = (id: string) =>
         document
           .slides()
           .find((item) => item.pageId === ids[3])!
           .elements.find((element) => element.id === id);
-      expect(drawn('sl-mine')?.paint).toEqual({ outline: 'ellipse', radius: 0 });
+      expect(drawn('sl-mine')?.paint).toEqual({ outline: 'ellipse', radius: 0, custom: true });
       expect(peak?.paint).toEqual({
         outline: 'preset',
         radius: 0,
         preset: { type: 'isosceles-triangle' },
+        custom: true,
       });
       document.apply([
         { type: 'setBox', elementId: 'sl-peak', box, rotation: 30, flip: { x: false, y: true } },
@@ -1731,7 +1733,7 @@ describe('slides moving', () => {
           stroke: { color: '#112233', width: 2, dash: 'dot' },
         },
       ]);
-      expect(drawn('sl-dashed')?.paint).toBeUndefined();
+      expect(drawn('sl-dashed')?.paint?.outline).toBe('rect');
       // A text box growing with its text, see-through: drawn as the editor draws it (`boxCss`).
       document.apply([
         {
@@ -1762,9 +1764,10 @@ describe('slides moving', () => {
       expect(counted.every((entry) => (entry.drawnBy === 'browser') === (entry.why === null))).toBe(
         true,
       );
+      // Nothing the editor made here is left to LibreOffice.
       expect(
-        counted.some((entry) => entry.why === 'Strichmuster auf Stern, Punkte oder runden Ecken'),
-      ).toBe(true);
+        ['sl-mine', 'sl-peak', 'sl-dashed', 'sl-grows'].map((id) => drawn(id)?.paint !== undefined),
+      ).toEqual([true, true, true, true]);
       // Shapes of their own geometry are drawn by the browser as paths (`paint.path`): over their
       // view box's size from their curves' corner (LibreOffice's), an arc against the clock, an
       // open path unfilled, with the file's ends, corners and dashes (on curves too) – a polygon
