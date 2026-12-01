@@ -32,7 +32,20 @@ export interface SlidePages {
 export interface StoredPage {
   imageKey: string;
   thumbnailKey: string;
+  /** Who drew this one when not the result's renderer: the server Chrome. */
+  renderer?: 'eigen';
 }
+
+/**
+ * The server Chrome's pictures of an ODP's visible slides it draws whole (`eigenImportPages` in
+ * services/eigen-slides.ts), stored, by file position; the others are left out.
+ */
+export type EigenPages = (
+  deck: DeckRow,
+  revision: RevisionRow,
+  odp: Uint8Array,
+  options: { priority?: PoolPriority; onPage?: (done: number) => Promise<void> },
+) => Promise<Map<number, StoredPage>>;
 
 export interface SlidePagesDeps {
   /** Where page images go the moment they are drawn. */
@@ -47,6 +60,8 @@ export interface SlidePagesDeps {
    * LibreOffice draws it – so it is drawn in them already the first time.
    */
   adoptFonts?: (deck: DeckRow, file: Uint8Array) => Promise<unknown>;
+  /** With it, an ODP's slides are drawn by the server Chrome; LibreOffice draws what it does not. */
+  eigenPages?: EigenPages;
 }
 
 /**
@@ -57,11 +72,12 @@ export const hasPdfRenderer = (deps: Pick<SlidePagesDeps, 'libreOfficePdf'>): bo
   Boolean(deps.libreOfficePdf);
 
 /**
- * The slides' pictures as PowerPoint draws them (BER-94): LibreOffice's PDF of the revision's own
- * file, rasterised per page. The PDF has no pages for hidden slides, so pages map onto the
- * visible slides in order. A PDF whose page count differs from the visible slides cannot be
- * mapped and is skipped. Whatever fails falls back to the SVG preview; it only throws
- * {@link ConversionAborted} (shutdown).
+ * The slides' pictures as PowerPoint draws them (BER-94): an ODP's by the server Chrome where it
+ * draws them whole (`eigenPages`), else LibreOffice's PDF of the revision's own file, rasterised
+ * per page. The PDF has no pages for hidden slides, so pages map onto the visible slides in
+ * order. A PDF whose page count differs from the visible slides cannot be mapped and is skipped.
+ * Whatever fails falls back to the SVG preview; it only throws {@link ConversionAborted}
+ * (shutdown).
  */
 export async function renderSlidePages(
   deps: SlidePagesDeps,
@@ -92,14 +108,33 @@ export async function renderSlidePages(
     pdf = pptx;
   } else if (libreOfficePdf) {
     renderer = 'libreoffice';
-    try {
-      if (deps.adoptFonts && isOdpBytes(pptx)) {
-        await deps
-          .adoptFonts(deck, pptx)
-          .catch((error: unknown) =>
-            deps.log.warn(`Taking the fonts deck ${deck.id} brings along failed`, error),
-          );
+    const odp = isOdpBytes(pptx);
+    if (deps.adoptFonts && odp) {
+      await deps
+        .adoptFonts(deck, pptx)
+        .catch((error: unknown) =>
+          deps.log.warn(`Taking the fonts deck ${deck.id} brings along failed`, error),
+        );
+    }
+    const byChrome =
+      deps.eigenPages && odp
+        ? await deps
+            .eigenPages(deck, revision, pptx, { priority, onPage })
+            .catch((error: unknown) => {
+              deps.log.warn(`Server Chrome could not draw deck ${deck.id}`, error);
+              return new Map<number, StoredPage>();
+            })
+        : new Map<number, StoredPage>();
+    if (byChrome.size > 0) {
+      const whole = slides.every((slide, index) => slide.hidden || byChrome.has(index));
+      if (whole) {
+        return {
+          renderer: 'eigen',
+          pages: slides.map((slide, index) => (slide.hidden ? null : byChrome.get(index)!)),
+        };
       }
+    }
+    try {
       // Only the faces the deck names are read.
       const fonts = deps.db
         ? await (
@@ -111,6 +146,19 @@ export async function renderSlidePages(
       // Shutdown: no SVG fallback – the import or re-render resumes on the next start.
       if (error instanceof ConversionAborted) throw error;
       deps.log.warn(`LibreOffice could not convert deck ${deck.id}; using the preview`, error);
+    }
+    if (byChrome.size > 0) {
+      // LibreOffice's pages for the slides the server Chrome did not draw, else its pictures alone.
+      const pages = pdf
+        ? await pagesOfPdf(deps, deck, revision, pdf, slides, renderer, { priority })
+        : null;
+      const merged = slides.map((slide, index) => {
+        const mine = byChrome.get(index);
+        const theirs = pages?.[index] ?? null;
+        if (mine && theirs) void deleteStoredPages(deps.storage, [theirs]);
+        return slide.hidden ? null : (mine ?? theirs);
+      });
+      return { renderer: pages ? renderer : 'svg', pages: merged };
     }
   } else return preview;
   if (!pdf) return preview;
@@ -226,7 +274,7 @@ async function deleteStoredPages(storage: BlobStorage, pages: StoredPage[]): Pro
 
 /** `slide_versions.renderer` of one slide of a {@link renderSlidePages} result. */
 export const slideRenderer = (result: SlidePages, page: StoredPage | null): SlideRenderer | null =>
-  page ? result.renderer : result.renderer === null ? null : 'svg';
+  page ? (page.renderer ?? result.renderer) : result.renderer === null ? null : 'svg';
 
 /**
  * A slide's picture: the PDF page when there is one (already stored), else the SVG preview –

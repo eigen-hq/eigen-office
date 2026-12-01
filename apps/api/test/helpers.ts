@@ -48,6 +48,7 @@ import {
   type ImportJob,
 } from '../src/import/queue';
 import { RenderProgress } from '../src/import/render-progress';
+import { eigenImportPages } from '../src/services/eigen-slides';
 import { silentLogger } from '../src/logger';
 import { NullMailer, type Mailer } from '../src/mail/mailer';
 import type { MailServers } from '../src/mail/servers';
@@ -328,6 +329,10 @@ export async function createTestContext(
           ...renderers,
           renderProgress,
           queue,
+          // With a server Chrome, an ODP's pictures by it, as the server has them.
+          eigenPages: options.renderer
+            ? (deck, revision, odp, pages) => eigenImportPages(deps, deck, revision, odp, pages)
+            : undefined,
         },
         job,
       ),

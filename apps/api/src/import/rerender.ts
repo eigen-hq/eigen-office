@@ -101,6 +101,7 @@ export async function rerenderRevision(
     from: { imageKey: string; thumbnailKey: string };
     imageKey: string;
     thumbnailKey: string;
+    renderer?: 'eigen';
   }[] = [];
   // The page images are already stored under new keys (renderSlidePages).
   const written = rendered.pages.flatMap((page) =>
@@ -116,7 +117,11 @@ export async function rerenderRevision(
       for (const swap of swaps) {
         const updated = await tx
           .update(slideVersions)
-          .set({ imageKey: swap.imageKey, thumbnailKey: swap.thumbnailKey, renderer })
+          .set({
+            imageKey: swap.imageKey,
+            thumbnailKey: swap.thumbnailKey,
+            renderer: swap.renderer ?? renderer,
+          })
           .where(and(eq(slideVersions.id, swap.id), eq(slideVersions.imageKey, swap.from.imageKey)))
           .returning({ id: slideVersions.id });
         if (updated.length === 0) throw new SlidesChangedError();

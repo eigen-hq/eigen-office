@@ -59,7 +59,7 @@ import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
-import { serveRender } from './services/eigen-slides';
+import { eigenImportPages, serveRender } from './services/eigen-slides';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
@@ -229,6 +229,11 @@ async function main(): Promise<void> {
           liveTexts,
           // A first import opens on SVG previews; LibreOffice's pictures follow as a job.
           queue,
+          // An ODP's pictures by the server Chrome, once the server's deps exist.
+          eigenPages: (deck, revision, odp, options) =>
+            serveDeps
+              ? eigenImportPages(serveDeps, deck, revision, odp, options)
+              : Promise.resolve(new Map()),
           // Fonts an ODP brings along become its workspace's, before it is drawn.
           adoptFonts: deckFontAdopter({
             db,

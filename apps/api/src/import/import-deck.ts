@@ -43,6 +43,8 @@ export interface ImportDeps {
   renderProgress?: RenderProgress;
   /** Fonts an ODP brings along become its workspace's (see {@link SlidePagesDeps}). */
   adoptFonts?: SlidePagesDeps['adoptFonts'];
+  /** An ODP's pictures by the server Chrome (see {@link SlidePagesDeps}). */
+  eigenPages?: SlidePagesDeps['eigenPages'];
   /** Texts typed in together: a synced revision is written into them. */
   liveTexts?: LiveTexts;
   /**

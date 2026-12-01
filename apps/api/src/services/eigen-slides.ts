@@ -6,13 +6,16 @@ import { fileURLToPath } from 'node:url';
 import { imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
 import { MAX_COMPOSED_PARTS, type EditableElement, type SlideLayers } from '@slider/shared';
 import type { AppDeps } from '../deps';
+import type { DeckRow, RevisionRow } from '../db/schema';
+import type { StoredPage } from '../import/office-pages';
 import type { PoolPriority } from '../import/office-pool';
+import { blobKeys } from '../storage/blob-storage';
 import { renderBundle } from '../render/bundle';
 import type { StagedSlide } from '../render';
 import { verifyFileUrl } from '../storage/file-urls';
 import { slidePartsAt } from './edit-backgrounds';
-import { fileSlides } from './edits/file-slides';
-import { readFile as readDeckFile, type EditTarget } from './edits/target';
+import { describeFile, fileSlides } from './edits/file-slides';
+import { openFile, readFile as readDeckFile, type EditTarget } from './edits/target';
 import { workspaceFontsOf } from './workspace-fonts';
 
 /*
@@ -357,4 +360,50 @@ export async function eigenPdf(
     deps.log.warn(`Server Chrome could not draw the PDF of deck ${target.deck.id}`, error);
     return null;
   }
+}
+
+/**
+ * An imported ODP's pictures (`SlidePagesDeps.eigenPages`): its visible slides the server Chrome
+ * draws whole, stored under the revision, by file position – LibreOffice draws the others.
+ */
+export async function eigenImportPages(
+  deps: AppDeps,
+  deck: DeckRow,
+  revision: RevisionRow,
+  odp: Uint8Array,
+  {
+    priority = 'interactive',
+    onPage,
+  }: { priority?: PoolPriority; onPage?: (done: number) => Promise<void> } = {},
+): Promise<Map<number, StoredPage>> {
+  const pages = new Map<number, StoredPage>();
+  const key = revision.pptxKey;
+  if (!eigenAvailable(deps) || key === null) return pages;
+  const described = await describeFile(await openFile(odp), key);
+  const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
+  const visible = described.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
+  const pictures = await eigenSlideImages(deps, { deck, revision }, file, visible, { priority });
+  const stored: string[] = [];
+  try {
+    for (const index of visible) {
+      const picture = pictures.get(index);
+      if (!picture) continue;
+      const image = await picture.image.catch(() => null);
+      if (!image) continue;
+      const page: StoredPage = {
+        imageKey: blobKeys.slideRender(deck.id, revision.id, 'webp'),
+        thumbnailKey: blobKeys.slideRender(deck.id, revision.id, 'webp'),
+        renderer: 'eigen',
+      };
+      stored.push(page.imageKey, page.thumbnailKey);
+      await deps.storage.put(page.imageKey, image);
+      await deps.storage.put(page.thumbnailKey, picture.thumbnail);
+      pages.set(index, page);
+      await onPage?.(pages.size);
+    }
+  } catch (error) {
+    await Promise.all(stored.map((at) => deps.storage.delete(at).catch(() => {})));
+    throw error;
+  }
+  return pages;
 }
