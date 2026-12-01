@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import {
   elementPaintSchema,
   picturesInFile,
+  relaidConnector,
   shapeAreaSteps,
   shapeOutlinePath,
   zipEntriesAtMost,
@@ -97,6 +98,55 @@ describe('reading', () => {
     expect(slides.map((slide) => slide.hidden)).toEqual([false, false, false, false, true, false]);
 
     expect(byName(document, 2, 'Tabelle Umsatz').kind).toBe('table');
+    // A table drawn by the browser: its columns and rows as shares, each cell's line as LibreOffice
+    // draws it (0.48 pt read as 0.85), its text kerned in pairs.
+    const sheet = byName(document, 2, 'Tabelle Umsatz').paint?.table;
+    expect(sheet?.columns).toEqual([0.25, 0.25, 0.25, 0.25]);
+    expect(sheet?.rows.map((row) => row.height)).toEqual([0.2, 0.2, 0.2, 0.2, 0.2]);
+    expect(sheet?.rows[0]!.cells[3]).toMatchObject({
+      col: 3,
+      cols: 1,
+      rows: 1,
+      border: { top: { width: expect.closeTo(0.8467, 3), color: '#000000' } },
+      live: { padding: { top: 3.6, left: 7.2 }, paragraphs: [{ runs: [{ text: 'Veränderung' }] }] },
+    });
+    expect(sheet?.rows[0]!.cells[3]!.live.paragraphs[0]!.runs[0]!.kerning).toBeUndefined();
+    {
+      // Merged cells skip what they cover; the first column below the first row takes nothing of
+      // its own style's text (LibreOffice's); a row without a height stays LibreOffice's.
+      const merged = await open();
+      merged.addStyles(
+        '<style:style style:name="tt-red" style:family="table-cell"><style:text-properties fo:color="#ff0000"/></style:style>' +
+          '<style:style style:name="tt-row" style:family="table-row"><style:table-row-properties style:row-height="2cm"/></style:style>',
+      );
+      const cell = (text: string, span = '') =>
+        `<table:table-cell table:style-name="tt-red"${span}><text:p>${text}</text:p></table:table-cell>`;
+      const frame = (row: string) =>
+        `<draw:frame draw:name="T" svg:x="1cm" svg:y="1cm" svg:width="9cm" svg:height="4cm"><table:table><table:table-column/><table:table-column/><table:table-column/><table:table-row ${row}>${cell('a')}${cell('b', ' table:number-columns-spanned="2"')}<table:covered-table-cell/></table:table-row><table:table-row ${row}>${cell('c')}${cell('d')}${cell('e')}</table:table-row></table:table></draw:frame>`;
+      merged.insertSlide(
+        0,
+        `<draw:page draw:name="t">${frame('table:style-name="tt-row"')}</draw:page>`,
+      );
+      merged.insertSlide(1, `<draw:page draw:name="u">${frame('')}</draw:page>`);
+      const rows = merged.slides()[0]!.elements[0]!.paint!.table!.rows;
+      expect(rows.map((row) => row.cells.map((one) => [one.col, one.cols]))).toEqual([
+        [
+          [0, 1],
+          [1, 2],
+        ],
+        [
+          [0, 1],
+          [1, 1],
+          [2, 1],
+        ],
+      ]);
+      const color = (r: number, c: number) => rows[r]!.cells[c]!.live.paragraphs[0]!.runs[0]!.color;
+      expect([color(0, 0), color(1, 0), color(1, 1)]).toEqual(['#ff0000', '#000000', '#ff0000']);
+      expect(merged.slides()[1]!.elements[0]!.paint).toBeUndefined();
+      expect(merged.census().find((entry) => entry.page === 'Folie 2')?.why).toBe(
+        'Tabelle: Zeile ohne Höhe',
+      );
+    }
     expect(byName(document, 2, 'Hinweis')).toMatchObject({
       kind: 'shape',
       paragraphs: ['Planwerte vorbehaltlich der Budgetfreigabe im Oktober.'],
@@ -371,6 +421,164 @@ describe('operations', () => {
       const after = await protectOf(await file.toBytes());
       expect(after.protect).toBe('size');
       expect(after.content).not.toContain('slider:protect-before');
+    }
+    // Connectors as LibreOffice lays them (its SVG export measured): glued, their way laid anew
+    // from the shapes – the file's ends and path stale –; one glued to nothing keeps its path. A
+    // shape moved, those glued to it follow, written back; one glued to nothing moves whole.
+    {
+      const document = await open();
+      const style = (name: string, props: string) =>
+        `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties ${props}/></style:style>`;
+      document.addStyles(
+        style('cb', 'svg:stroke-width="0.03cm" draw:fill="solid"') +
+          style('ct', 'svg:stroke-width="0.1cm"') +
+          style('cn', 'draw:stroke="none"') +
+          style('cl', 'svg:stroke-width="0.05cm" draw:fill="none"') +
+          style(
+            'cw',
+            'svg:stroke-width="0.04cm" draw:start-line-spacing-horizontal="0.8cm" draw:start-line-spacing-vertical="0.8cm" draw:end-line-spacing-horizontal="0.2cm" draw:end-line-spacing-vertical="0.2cm"',
+          ),
+      );
+      const at = (name: string, x: number, y: number, w = 3, h = 2) =>
+        `xml:id="c-${name}" draw:id="c-${name}" svg:x="${x}cm" svg:y="${y}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+      const custom = (name: string, x: number, y: number, look = 'cb', more = '', inner = '') =>
+        `<draw:custom-shape draw:style-name="${look}" ${at(name, x, y)}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" ${more || 'draw:type="rectangle"'}/>${inner}</draw:custom-shape>`;
+      const ellipse = (name: string, x: number, y: number, look = 'cb') =>
+        custom(
+          name,
+          x,
+          y,
+          look,
+          'draw:type="ellipse" draw:glue-points="10800 0 3163 3163 0 10800 3163 18437 10800 21600 18437 18437 21600 10800 18437 3163"',
+        );
+      const glued = (side: string, [shape, point]: [string, number?]) =>
+        ` draw:${side}-shape="c-${shape}"${point === undefined ? '' : ` draw:${side}-glue-point="${point}"`}`;
+      const connector = (
+        name: string,
+        type: string,
+        start?: [string, number?],
+        end?: [string, number?],
+        more = '',
+      ) =>
+        `<draw:connector xml:id="c-${name}" draw:style-name="cl" draw:type="${type}" svg:x1="0cm" svg:y1="0cm" svg:x2="1cm" svg:y2="1cm" svg:d="M0 0L1000 1000"${start ? glued('start', start) : ''}${end ? glued('end', end) : ''}${more}/>`;
+      document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:master-page-name="Title_20_and_20_Content">${[
+          custom('a', 1, 1.2),
+          `<draw:rect draw:style-name="cb" ${at('b', 6.5, 3.8)}/>`,
+          connector('ab', 'standard', ['a', 2], ['b', 3]),
+          ellipse('c', 12, 1, 'ct'),
+          `<draw:ellipse draw:style-name="ct" ${at('d', 18, 3.8)}/>`,
+          connector('cd', 'curve', ['c'], ['d']).replace(' svg:d="M0 0L1000 1000"', ''),
+          `<draw:frame draw:style-name="cb" ${at('e', 23, 1.2, 3.5, 1.6)}><draw:text-box/></draw:frame>`,
+          custom('f', 29.5, 3.8, 'cn').replace(
+            'svg:width="3cm" svg:height="2cm"',
+            'svg:width="3.5cm" svg:height="1.6cm"',
+          ),
+          connector('ef', 'lines', ['e', 1], ['f', 3]),
+          custom(
+            'i',
+            12,
+            8,
+            'cb',
+            '',
+            '<draw:glue-point draw:id="4" svg:x="0.75cm" svg:y="-1cm" draw:escape-direction="up"/>',
+          ),
+          ellipse('j', 18, 9.8),
+          connector('ij', 'standard', ['i', 4], ['j', 3]),
+          custom('k', 23, 7, 'ct'),
+          custom('l', 29.5, 10.5),
+          connector('kl', 'standard', ['k', 2], ['l', 0], ' draw:line-skew="0.6cm"').replace(
+            '"cl"',
+            '"cw"',
+          ),
+          custom('m', 1, 13.5),
+          connector('mfree', 'standard', ['m', 1]).replace(
+            'svg:x2="1cm" svg:y2="1cm"',
+            'svg:x2="9cm" svg:y2="17.8cm"',
+          ),
+          `<draw:connector xml:id="c-free" draw:style-name="cl" draw:type="curve" svg:x1="12cm" svg:y1="14cm" svg:x2="20cm" svg:y2="17.5cm" svg:d="M12000 14000c4000 0 0 3500 8000 3500"/>`,
+          custom('n', 29.5, 13.2),
+          ellipse('o', 23.5, 16),
+          connector('no', 'standard', ['n'], ['o']),
+        ].join('')}</draw:page>`,
+      );
+      const last = () => document.slides().at(-1)!.elements;
+      const ways = () =>
+        Object.fromEntries(
+          last()
+            .filter((element) => element.connector)
+            .map((element) => [element.id.slice(2), element.paint?.path?.d]),
+        );
+      // LibreOffice's export's points, joined as `routePath` writes them.
+      expect(ways()).toEqual({
+        ab: 'M2500 3200L2500 4800L6500 4800',
+        cd: 'M15000 2000C15751 2000 16501 2700 16501 3400C16501 4100 17251 4800 18000 4800',
+        ef: 'M26500 2000L27015 2000L29000 4600L29500 4600',
+        ij: 'M13725 8800L13725 7485L16500 7485L16500 10800L18000 10800',
+        kl: 'M24500 9000L24500 10668L31000 10668L31000 10500',
+        mfree: 'M4000 14500L6758 14500L6758 17800L9000 17800',
+        free: 'M12000 14000C16000 14000 12000 17500 20000 17500',
+        no: 'M29500 14200L28001 14200L28001 17000L26500 17000',
+      });
+      const ab = last().find((element) => element.id === 'c-ab')!;
+      expect([ab.kind, ab.movable, ab.resizable, ab.look?.fill, ab.paint?.outline]).toEqual([
+        'other',
+        false,
+        false,
+        null,
+        'path',
+      ]);
+      expect(ab.paint?.path?.viewBox).toEqual([2500, 3200, 4000, 1600]);
+      expect(ab.bbox.x * document.pageSize().width).toBeCloseTo(2.5, 3);
+      // The census counts them drawn by the browser.
+      expect(
+        document
+          .census()
+          .filter(
+            (entry) =>
+              entry.tag === 'draw:connector' && entry.page === `Folie ${document.slides().length}`,
+          )
+          .map((entry) => entry.drawnBy),
+      ).toEqual(Array(8).fill('browser'));
+      // Its shape moved 1 cm to the right: it follows (also its shares in the editor,
+      // `relaidConnector`), its ends and path written as LibreOffice would.
+      const a = last().find((element) => element.id === 'c-a')!;
+      const page = document.pageSize();
+      const box = { ...a.bbox, x: a.bbox.x + 1 / page.width };
+      document.apply([{ type: 'setBox', elementId: 'c-a', box }]);
+      expect(ways().ab).toBe('M3500 3200L3500 4800L6500 4800');
+      expect(
+        relaidConnector(
+          ab,
+          (id) => (id === 'c-a' ? box : last().find((e) => e.id === id)?.bbox),
+          page,
+        ).paint?.path?.d,
+      ).toBe('M3500 3200L3500 4800L6500 4800');
+      const saved = new TextDecoder().decode(
+        await (
+          await JSZip.loadAsync(await document.toBytes())
+        )
+          .file('content.xml')!
+          .async('uint8array'),
+      );
+      expect(/<draw:connector xml:id="c-ab"[^>]*>/.exec(saved)![0]).toMatch(
+        /svg:x1="3.5cm" svg:y1="3.2cm" svg:x2="6.5cm" svg:y2="4.8cm" svg:d="M3500 3200L3500 4800L6500 4800" .*svg:viewBox="0 0 3001 1601"/,
+      );
+      // Glued, it moves with its shapes only; glued to nothing, whole – its path too.
+      expect(() => document.apply([{ type: 'setBox', elementId: 'c-ab', box: ab.bbox }])).toThrow(
+        'Ein angeklebter Verbinder folgt seinen Formen.',
+      );
+      const free = last().find((element) => element.id === 'c-free')!;
+      expect(free.movable).toBe(true);
+      document.apply([
+        {
+          type: 'setBox',
+          elementId: 'c-free',
+          box: { ...free.bbox, y: free.bbox.y - 1 / page.height },
+        },
+      ]);
+      expect(ways().free).toBe('M12000 13000C16000 13000 12000 16500 20000 16500');
     }
   });
 
@@ -718,14 +926,15 @@ describe('operations', () => {
       );
       expect(drawing.elementIds).not.toContain('sl-group1');
       // Saved by LibreOffice, its parts' ids gone: the browser draws them all, still from its
-      // parts; with a part LibreOffice draws (the table), one picture of the group under its own
-      // id – theirs could not be told apart (`drawnWhole`).
-      const withoutPartIds = async (document: OdpDocument, ids: string[]) => {
+      // parts; with a part LibreOffice draws (a table whose rows name no height), one picture of
+      // the group under its own id – theirs could not be told apart (`drawnWhole`).
+      const withoutPartIds = async (document: OdpDocument, ids: string[], rowless = false) => {
         const zip = await JSZip.loadAsync(await document.toBytes());
         const content = await zip.file('content.xml')!.async('string');
+        const unnamed = content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), '');
         zip.file(
           'content.xml',
-          content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), ''),
+          rowless ? unnamed.replace(/(<table:table-row) table:style-name="[^"]*"/g, '$1') : unnamed,
         );
         return OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
       };
@@ -749,7 +958,7 @@ describe('operations', () => {
           groupId: 'sl-group1',
         },
       ]);
-      const drawnWhole = await withoutPartIds(withTable, [...partIds, 'sl-part-table']);
+      const drawnWhole = await withoutPartIds(withTable, [...partIds, 'sl-part-table'], true);
       expect((await drawnWhole.toLayerBytes(2, () => null, { compose: true })).elementIds).toEqual([
         table.id,
         'sl-group1',

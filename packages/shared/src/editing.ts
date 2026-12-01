@@ -447,6 +447,31 @@ const paintMarkerSchema = z.object({
   center: z.boolean(),
 });
 
+/** A cell's line on one side (`ElementPaint.table`): its width in pt and colour. */
+const tableBorderSchema = z.object({
+  width: z.number().nonnegative().max(100),
+  color: colorSchema,
+});
+
+/**
+ * One cell of a table (`ElementPaint.table`): in column `col` (0 first), over `cols` columns and
+ * `rows` rows (merged). Its text as a live text – its area `fill`, `padding`, `verticalAlign`,
+ * `paragraphs`; its line per side, `null` none (between two cells the wider one shows).
+ */
+const tableCellSchema = z.object({
+  col: z.number().int().nonnegative().max(63),
+  cols: z.number().int().positive().max(64),
+  rows: z.number().int().positive().max(256),
+  live: liveElementSchema,
+  border: z.object({
+    top: tableBorderSchema.nullable(),
+    right: tableBorderSchema.nullable(),
+    bottom: tableBorderSchema.nullable(),
+    left: tableBorderSchema.nullable(),
+  }),
+});
+export type TableCell = z.infer<typeof tableCellSchema>;
+
 /**
  * How the browser draws an element it may draw whole (a strict whitelist, `paintOf` in the odp
  * package): a box – its corners rounded by `radius` (pt) – or an ellipse; one colour or none for
@@ -455,9 +480,10 @@ const paintMarkerSchema = z.object({
 export const elementPaintSchema = z.object({
   /**
    * A box (corners `radius` pt), an ellipse, one of LibreOffice's preset polygons, a picture, a
-   * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`).
+   * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`),
+   * a table (`table`).
    */
-  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path']),
+  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path', 'table']),
   radius: z.number().nonnegative(),
   /** `preset`: which, with its modifiers (`presetPolygon`). */
   preset: shapeOutlineSchema.optional(),
@@ -534,6 +560,25 @@ export const elementPaintSchema = z.object({
           shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
         })
         .optional(),
+    })
+    .optional(),
+  /**
+   * `table`: its cells as LibreOffice lays them out (`table:table` in its frame) – columns and
+   * rows as shares of the box's width and height (a row as high at least: it grows with its
+   * text), each row's cells left to right without those a merged cell covers.
+   */
+  table: z
+    .object({
+      columns: z.array(z.number().nonnegative()).min(1).max(64),
+      rows: z
+        .array(
+          z.object({
+            height: z.number().nonnegative(),
+            cells: z.array(tableCellSchema).max(64),
+          }),
+        )
+        .min(1)
+        .max(256),
     })
     .optional(),
   /**

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import JSZip from 'jszip';
 import type { DeckToPdf } from '../src/import/libreoffice';
 import { makeSlidesPdf, type PdfPage } from './pdf';
 
@@ -7,6 +8,17 @@ import { makeSlidesPdf, type PdfPage } from './pdf';
 export const DEMO_ODP = new Uint8Array(
   readFileSync(new URL('../../../packages/odp/test/fixtures/demo.odp', import.meta.url)),
 );
+
+/**
+ * The demo deck with an element only LibreOffice draws: its table's rows name no height (how
+ * LibreOffice spreads them is its own), so a slide holds a part the browser cannot draw.
+ */
+export async function demoWithDrawnPart(): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(DEMO_ODP);
+  const content = await zip.file('content.xml')!.async('string');
+  zip.file('content.xml', content.replace(/(<table:table-row) table:style-name="[^"]*"/g, '$1'));
+  return zip.generateAsync({ type: 'uint8array' });
+}
 
 const page = (text: string): PdfPage => ({ texts: [{ text, x: 80, y: 60, size: 40 }] });
 

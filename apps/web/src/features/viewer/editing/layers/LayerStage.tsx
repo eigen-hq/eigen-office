@@ -1016,9 +1016,12 @@ function paintedParts(children: readonly EditableElement[]): EditableElement[] |
   return parts;
 }
 
-/** Drawn by the browser from the model alone: with its text, or a line or drawn shape without. */
+/** Drawn by the browser from the model alone: with its text, a line, drawn shape or table without. */
 const drawnBare = (element: EditableElement) =>
-  !!element.live || element.paint?.outline === 'line' || element.paint?.outline === 'path';
+  !!element.live ||
+  element.paint?.outline === 'line' ||
+  element.paint?.outline === 'path' ||
+  element.paint?.outline === 'table';
 
 const within = (part: Rect, box: Rect): CSSProperties => ({
   left: `${((part.x - box.x) / box.w) * 100}%`,

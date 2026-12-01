@@ -56,7 +56,7 @@ import type { NextcloudAdapter } from '../src/sources/nextcloud';
 import type { RemoteFile } from '../src/sources/source-adapter';
 import type { CutOutSource } from '../src/services/cut-outs';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, demoWithDrawnPart, fakeOdpPdf, odpForm } from './odp-helpers';
 import { makeSlidesPdf } from './pdf';
 import { TEST_DATA_KEY } from './setup-data-key';
 
@@ -80,6 +80,7 @@ async function odpDeck(
     live?: LiveHub;
     cutOuts?: CutOutSource;
     mailer?: Mailer;
+    bytes?: Uint8Array;
   } = {},
 ) {
   ctx = await createTestContext({
@@ -93,7 +94,10 @@ async function odpDeck(
       ? { sources: { nextcloud: options.nextcloud as unknown as NextcloudAdapter } }
       : {}),
   });
-  const res = await ctx.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) });
+  const res = await ctx.request('/api/decks/upload', {
+    method: 'POST',
+    body: odpForm(options.bytes ?? DEMO_ODP),
+  });
   const deck = deckSchema.parse(await res.json());
   await ctx.deps.queue.idle();
   return { ctx, deckId: deck.id };
@@ -672,11 +676,18 @@ describe('editing an ODP deck', () => {
     const ground = takenApart.background;
     expect(ground).toMatch(/ground-[0-9a-f]+-background\.jpg/);
     expect((await bare.request(ground.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
-    const demo = deckSchema.parse(
-      await (
-        await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) })
-      ).json(),
-    );
+    const upload = async (bytes: Uint8Array) =>
+      deckSchema.parse(
+        await (
+          await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(bytes) })
+        ).json(),
+      );
+    // The demo deck, its table drawn by the browser too, is edited without LibreOffice; with a
+    // part only LibreOffice draws it is not.
+    const whole = await upload(DEMO_ODP);
+    await bare.deps.queue.idle();
+    expect(await stateOf(bare, whole.id)).toMatchObject({ editable: true, reason: null });
+    const demo = await upload(await demoWithDrawnPart());
     await bare.deps.queue.idle();
     expect(await stateOf(bare, demo.id)).toMatchObject({
       editable: false,
@@ -1844,7 +1855,7 @@ describe('the layers view', () => {
   it('takes a slide apart once per look, and restacks its elements', async () => {
     const calls: Calls = [];
     const hub = new LiveHub();
-    const { ctx, deckId } = await odpDeck({ calls, live: hub });
+    const { ctx, deckId } = await odpDeck({ calls, live: hub, bytes: await demoWithDrawnPart() });
     calls.length = 0;
     const state = await stateOf(ctx, deckId);
     const slide = state.slides[2]!;

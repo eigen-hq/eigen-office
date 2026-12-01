@@ -698,6 +698,139 @@ function LineView({
   );
 }
 
+const JUSTIFY_CELL = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const;
+
+/** Where each side of a cell runs, in shares of its box. */
+const CELL_SIDES = {
+  top: ['0', '0', '100%', '0'],
+  right: ['100%', '0', '100%', '100%'],
+  bottom: ['0', '100%', '100%', '100%'],
+  left: ['0', '0', '0', '100%'],
+} as const;
+
+/**
+ * A cell's lines, centred on its edges as LibreOffice draws them – over every cell's area, at
+ * their own width (a CSS border would snap to whole pixels). Where two cells meet both draw: the
+ * wider shows.
+ */
+function CellLines({
+  border,
+  area,
+}: {
+  border: NonNullable<ElementPaint['table']>['rows'][number]['cells'][number]['border'];
+  area: CSSProperties;
+}) {
+  const sides = (Object.keys(CELL_SIDES) as (keyof typeof CELL_SIDES)[]).filter(
+    (side) => border[side],
+  );
+  if (sides.length === 0) return null;
+  return (
+    <svg
+      aria-hidden
+      width="100%"
+      height="100%"
+      // Placed on its cell's grid area, out of the flow: the rows' heights stay the text's.
+      style={{
+        ...area,
+        position: 'absolute',
+        inset: 0,
+        overflow: 'visible',
+        pointerEvents: 'none',
+      }}
+    >
+      {sides.map((side) => {
+        const [x1, y1, x2, y2] = CELL_SIDES[side];
+        const line = border[side]!;
+        return (
+          <line
+            key={side}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            stroke={line.color}
+            strokeLinecap="square"
+            style={{ strokeWidth: u(line.width) }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/**
+ * A table as LibreOffice lays it out (`paint.table`): its columns over the box's width, each row
+ * at least its share of the box's height – higher when its text needs it – each cell's area, line
+ * per side (between two cells the wider shows, as both collapse into one) and text.
+ */
+function TableView({
+  element,
+  table,
+}: {
+  element: EditableElement;
+  table: NonNullable<ElementPaint['table']>;
+}) {
+  const { x, y, w, h } = element.bbox;
+  const transform = elementTransform(element.rotation, element.tilt);
+  const cells = table.rows.flatMap((one, row) => one.cells.map((cell) => ({ cell, row })));
+  return (
+    <div
+      data-live-element={element.id}
+      data-live-table=""
+      style={{
+        position: 'absolute',
+        left: `${x * 100}%`,
+        top: `${y * 100}%`,
+        width: `${w * 100}%`,
+        ...(transform ? { transform } : {}),
+      }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: table.columns.map((share) => `${share * 100}%`).join(' '),
+          // The frame's height by the rows' shares; a row its text makes higher takes it from the
+          // others by theirs (LibreOffice keeps the frame), the table higher only once none can give.
+          height: `calc(${h} * var(--page-h))`,
+          // (As hundreds: flex factors summing under 1 leave space over.)
+          gridTemplateRows: table.rows.map((row) => `${row.height * 100}fr`).join(' '),
+        }}
+      >
+        {cells.map(({ cell, row }) => (
+          <div
+            key={`${row}:${cell.col}`}
+            style={{
+              gridColumn: `${cell.col + 1} / span ${cell.cols}`,
+              gridRow: `${row + 1} / span ${cell.rows}`,
+              minWidth: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: JUSTIFY_CELL[cell.live.verticalAlign],
+              boxSizing: 'border-box',
+              padding: `${u(cell.live.padding.top)} ${u(cell.live.padding.right)} ${u(cell.live.padding.bottom)} ${u(cell.live.padding.left)}`,
+              background: cell.live.fill ?? 'transparent',
+            }}
+          >
+            <TextView live={cell.live} />
+          </div>
+        ))}
+        {/* Over every cell's area: the lines, each centred on its cell's edge. */}
+        {cells.map(({ cell, row }) => (
+          <CellLines
+            key={`${row}:${cell.col}:lines`}
+            border={cell.border}
+            area={{
+              gridColumn: `${cell.col + 1} / span ${cell.cols}`,
+              gridRow: `${row + 1} / span ${cell.rows}`,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * One element drawn by the browser: `element` where it shows now (dragged, its box as dragged).
  * `typing`: its text is typed on the edit layer – laid out here unseen, its shape still drawn.
@@ -729,6 +862,8 @@ export function ElementView({
     return src ? (
       <PictureView element={element} src={src} pageAspect={pageAspect} paint={paint} />
     ) : null;
+  if (paint.outline === 'table')
+    return paint.table ? <TableView element={element} table={paint.table} /> : null;
   if (paint.outline === 'line')
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />

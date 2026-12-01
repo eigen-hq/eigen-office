@@ -48,6 +48,7 @@ export class StyleIndex {
   private readonly gradients = new Map<string, XmlNode>();
   private readonly fillImages = new Map<string, XmlNode>();
   private readonly opacities = new Map<string, XmlNode>();
+  private readonly tableTemplates = new Map<string, XmlNode>();
   private readonly fonts = new Map<string, string>();
 
   /**
@@ -90,6 +91,10 @@ export class StyleIndex {
         } else if (tag === 'style:style' && name) {
           const key = `${attr(node, 'style:family')}:${name}`;
           if (!this.byKey.has(key)) this.byKey.set(key, node);
+        } else if (tag === 'table:table-template') {
+          const template = attr(node, 'table:name') ?? attr(node, 'text:style-name');
+          if (template && !this.tableTemplates.has(template))
+            this.tableTemplates.set(template, node);
         } else if (tag === 'text:list-style' && name && !this.lists.has(name)) {
           this.lists.set(name, node);
         } else if (tag === 'draw:stroke-dash') {
@@ -139,6 +144,11 @@ export class StyleIndex {
       current = parent ? this.commonByKey.get(`${family}:${parent}`) : undefined;
     }
     return chain;
+  }
+
+  /** A table's look by position (`table:table-template`) by the name a table gives. */
+  tableTemplate(name: string | undefined): XmlNode | undefined {
+    return name ? this.tableTemplates.get(name) : undefined;
   }
 
   defaultStyle(family: string): XmlNode | undefined {

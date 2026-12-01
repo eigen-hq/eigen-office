@@ -1245,6 +1245,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   effectsSlide(document);
   markersSlide(document);
   pictureFillSlide(document);
+  tableSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -1921,4 +1922,71 @@ function testPicture(type: 'image/png' | 'image/jpeg') {
     type === 'image/png' ? canvas.toBuffer('image/png') : canvas.toBuffer('image/jpeg', 90),
   );
   return { bytes, mediaType: type, width, height };
+}
+
+/**
+ * A table drawn by the browser (`ElementPaint.table`): cells merged across columns and rows,
+ * filled, with lines of their own per side, padding, every vertical alignment, and a row grown by
+ * its text past its share of the frame.
+ */
+function tableSlide(document: OdpDocument) {
+  const cell = (
+    name: string,
+    { fill, border, align = 'top' }: { fill?: string; border: string; align?: string },
+  ) =>
+    `<style:style style:name="${name}" style:family="table-cell"><style:graphic-properties draw:fill="${fill ? 'solid' : 'none'}"${fill ? ` draw:fill-color="${fill}"` : ''} draw:textarea-vertical-align="${align}" fo:padding-top="0.15cm" fo:padding-bottom="0.15cm" fo:padding-left="0.3cm" fo:padding-right="0.3cm"/><style:paragraph-properties ${border}/><style:text-properties fo:font-size="16pt" fo:color="#1f2937" style:font-name="Calibri"/></style:style>`;
+  document.addStyles(
+    [
+      cell('sltab-head', {
+        fill: '#1e3a8a',
+        border: 'fo:border="0.5pt solid #1e3a8a"',
+        align: 'middle',
+      }).replace('#1f2937', '#ffffff'),
+      // Every row the frame's quarter high – the last grows with its text.
+      '<style:style style:name="sltab-row" style:family="table-row"><style:table-row-properties style:row-height="2cm"/></style:style>',
+      cell('sltab-body', { border: 'fo:border-bottom="0.75pt solid #94a3b8"' }),
+      cell('sltab-band', {
+        fill: '#e0e7ff',
+        border: 'fo:border-bottom="0.75pt solid #94a3b8"',
+        align: 'bottom',
+      }),
+      cell('sltab-merged', {
+        fill: '#fef3c7',
+        border: 'fo:border="1.5pt solid #b45309"',
+        align: 'middle',
+      }),
+    ].join(''),
+  );
+  const p = (text: string) => `<text:p>${text}</text:p>`;
+  const td = (style: string, text: string, span = '') =>
+    `<table:table-cell table:style-name="${style}"${span}>${p(text)}</table:table-cell>`;
+  const covered = '<table:covered-table-cell/>';
+  const rows = [
+    [
+      td('sltab-head', 'Region'),
+      td('sltab-head', 'Q3'),
+      td('sltab-head', 'Q4'),
+      td('sltab-head', 'Notiz'),
+    ],
+    [
+      td('sltab-body', 'Nord'),
+      td('sltab-body', '12,4'),
+      td('sltab-body', '13,8'),
+      td('sltab-merged', 'Zusammengelegt über zwei Zeilen', ' table:number-rows-spanned="2"'),
+    ],
+    [td('sltab-band', 'Süd'), td('sltab-band', '4,7'), td('sltab-band', '4,9'), covered],
+    [
+      td('sltab-body', 'Eine Zeile, die mit ihrem Text höher wird als ihr Anteil am Rahmen'),
+      td('sltab-merged', 'Über zwei Spalten', ' table:number-columns-spanned="2"'),
+      covered,
+      td('sltab-body', '+10 %'),
+    ],
+  ];
+  const table = `<table:table><table:table-column/><table:table-column/><table:table-column/><table:table-column/>${rows
+    .map((row) => `<table:table-row table:style-name="sltab-row">${row.join('')}</table:table-row>`)
+    .join('')}</table:table>`;
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="table" draw:master-page-name="Title_20_and_20_Content"><draw:frame draw:name="Tabelle Probe" xml:id="sltable-1" draw:id="sltable-1" svg:x="2cm" svg:y="2cm" svg:width="26cm" svg:height="8cm">${table}</draw:frame></draw:page>`,
+  );
 }

@@ -58,6 +58,7 @@ import {
   sliderDash,
   type PaintRefusal,
 } from './paint';
+import { tablePaintOf } from './table';
 import {
   ARROW_MARKER,
   arrowMarker,
@@ -1408,9 +1409,11 @@ export class OdpDocument {
     const paint =
       kind === 'image'
         ? picturePaintOf(styles, node, frame, tilt)
-        : line
-          ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
-          : paintOf(styles, node, live, look, drawn, tilt);
+        : kind === 'table'
+          ? tablePaintOf(styles, node, frame, tilt)
+          : line
+            ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
+            : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame only when the browser draws it so.
     const placed = frame ?? (paint ? drawn : null);
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
@@ -1531,9 +1534,11 @@ export class OdpDocument {
     const paint =
       kind === 'image'
         ? picturePaintOf(styles, node, frame, tilt, why)
-        : line
-          ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
-          : paintOf(styles, node, live, look, drawn, tilt, why);
+        : kind === 'table'
+          ? tablePaintOf(styles, node, frame, tilt, why)
+          : line
+            ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
+            : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(
@@ -1544,7 +1549,6 @@ export class OdpDocument {
             ? `Form nicht live: ${shapeName(node)}`
             : `Text nicht live: ${explained?.why ?? '?'}`,
       );
-    if (!paint && kind === 'table') refuse(why, 'Tabelle');
     if (!paint && kind === 'other') {
       const inner = elementChildren(node).map(tagOf).filter(Boolean).join('+');
       refuse(why, `Objekt ${tagOf(node)}${inner ? ` (${inner})` : ''}`);

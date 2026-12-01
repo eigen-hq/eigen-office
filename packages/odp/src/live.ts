@@ -253,6 +253,8 @@ export interface TextContext {
   auto: string;
   /** The list style of the shape (presentation outline styles carry one). */
   shapeList: XmlNode | undefined;
+  /** Drawn for a list whose own style is empty (`cellParagraphs`); left out: that empty one. */
+  emptyList?: XmlNode;
 }
 
 /** The shape style chain for a list level: outline placeholders have a style per level. */
@@ -456,7 +458,9 @@ export function paragraphPlaces(ctx: TextContext, container: XmlNode): Paragraph
       if (tag === 'text:p' || tag === 'text:h')
         places.push({ paragraph: child, level, list, header });
       else if (tag === 'text:list') {
-        const named = ctx.index.list(attr(child, 'text:style-name'));
+        const own = ctx.index.list(attr(child, 'text:style-name'));
+        const named =
+          own && ctx.emptyList && elementChildren(own).length === 0 ? ctx.emptyList : own;
         const style = named ?? list ?? ctx.shapeList;
         for (const item of childrenOf(child)) {
           const itemTag = tagOf(item);
@@ -863,6 +867,58 @@ function noWrapOf(
     fill: true,
     align: own === 'center' ? 'center' : own === 'right' || own === 'end' ? 'right' : 'left',
   };
+}
+
+/**
+ * LibreOffice's own bullets, drawn for a list in a table cell whose style names no levels (a
+ * converter's `<text:list-style style:name="…"/>`): `●` at 45 % of the text, the text 0.6 cm in.
+ */
+const LIBREOFFICE_BULLETS = element(
+  'text:list-style',
+  {},
+  Array.from({ length: 9 }, (_, i) =>
+    element(
+      'text:list-level-style-bullet',
+      { 'text:level': String(i + 1), 'text:bullet-char': '●', 'text:bullet-relative-size': '45%' },
+      [
+        element('style:list-level-properties', {
+          'text:space-before': `${(i * 1.2).toFixed(1)}cm`,
+          'text:min-label-width': '0.6cm',
+        }),
+      ],
+    ),
+  ),
+);
+
+/**
+ * A table cell's paragraphs (`ElementPaint.table`), read as a text frame's: their text and
+ * paragraph looks over `text` and `paragraph` (the cell's styles' properties, root first), the
+ * automatic colour `auto`. `why`: what keeps it from being drawn live.
+ */
+export function cellParagraphs(
+  index: StyleIndex,
+  cell: XmlNode,
+  text: readonly Properties[],
+  paragraph: readonly Properties[],
+  auto: string,
+): { paragraphs: LiveParagraph[] | null; why: string | null } {
+  const ctx: TextContext = {
+    index,
+    auto,
+    shapeText: () => [...text],
+    shapeParagraph: () => [...paragraph],
+    shapeList: undefined,
+    emptyList: LIBREOFFICE_BULLETS,
+  };
+  try {
+    return {
+      paragraphs: paragraphPlaces(ctx, cell).map((place) => readParagraph(ctx, place)),
+      why: null,
+    };
+  } catch (error) {
+    if (error instanceof NotLive) return { paragraphs: null, why: error.message };
+    throw error;
+  }
 }
 
 /**
