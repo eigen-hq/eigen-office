@@ -726,6 +726,21 @@ export function readLook(index: StyleIndex, node: XmlNode, shape: boolean): Elem
   const { fill, stroke } = lookOf(index, props, shape);
   const { fills, aspect, backdrop } = readFills(index, node, props, shape ? 'solid' : 'none');
   const effects = effectsOf(props);
+  // A shadow its common graphic styles already cast: LibreOffice casts it twice, at its offset
+  // and at twice that (probed: half see-through, the band nearest darker; casting it in the
+  // automatic style alone, once – Vivid's masters cast it in their common styles). Opaque and
+  // sharp, that is one shadow twice as far.
+  const ref = shapeStyleRef(node);
+  const common =
+    ref.family === 'graphic'
+      ? index.chain('graphic', ref.name).filter((style) => index.isCommon(style))
+      : [];
+  const twice = Object.assign({}, ...common.map((style) => propsOf(style, 'graphic')))[
+    'draw:shadow'
+  ];
+  const shadow = effects.shadow;
+  if (shadow && twice === 'visible' && shadow.opacity === 1 && shadow.blur === 0)
+    effects.shadow = { ...shadow, x: shadow.x * 2, y: shadow.y * 2 };
   if (backdrop && backdrop.radius > 0) effects.backdrop = backdrop.radius;
   return { fill, fills, fillAspect: aspect, stroke, effects };
 }

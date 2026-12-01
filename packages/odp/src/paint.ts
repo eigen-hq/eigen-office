@@ -333,9 +333,9 @@ export function paintOf(
     !hatch
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
-  // Its shadow: Vivid's masters show it at twice its offset in LibreOffice (a slide's at once, as
-  // probed) – not understood, so LibreOffice's.
-  if (hatch && effects.shadow) return refuse(why, 'Schraffur mit Schatten');
+  // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); of its lines
+  // alone LibreOffice's.
+  if (hatch && effects.shadow && !hatch.background) return refuse(why, 'Schraffur mit Schatten');
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
