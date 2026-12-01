@@ -2022,6 +2022,22 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the theme's tokens (the formats' inline inks `#37352f`/`#787774` are overruled with
   `!important`), the forced choice resets those tokens on `.writer-stack`. Print undoes both.
 
+- Pages without LibreOffice (W1, 2026-12-01): an .odt's PDF comes from the server Chrome –
+  `services/document-pages.ts` `documentPdf` prints `features/writer/print/standalone.ts` (same
+  `FlowView` + `paginate`, head/foot/number as `Editor.tsx`) at the page size from `page()`; its
+  page, bundle and the file's pictures are answered in-process under `RENDER_ORIGIN/__writer/…`
+  (`serveDocumentRender`, chained before `serveRender`, which answers `/fonts/office`). Used by
+  `cloud/pictures.ts` `toPdf` (preview, page view, thumbnail, „Als PDF ablegen“) and Writer's
+  `GET /documents/:id/pdf` („Als PDF herunterladen“); no server Chrome (desktop) → LibreOffice
+  if present, else no preview. Search and `read_file` read `OdtDocument.text()` + head/foot in
+  parts (`documentTexts`), never a PDF. Gotchas: Chrome breaks the printed flow every **whole**
+  CSS px (A4 prints 1122.56 px, pages fall every 1123) – the pitch is `Math.ceil(size.height)`,
+  else 46 pages drift 15 pt; `RenderBusy` is not remembered as `preview: 'failed'`. Versions
+  already `ready` keep their LibreOffice PDF. The image needs `packages/render/dist/writer-print.{js,css}`
+  (Dockerfile). `OdtDocument.page()` reads the `Standard` master page only: LibreOffice's HTML
+  import puts the text on `HTML` (other margins, no head) – such a file is shown with Standard's.
+  Fixture: `e2e/fixtures/projektbericht.odt`. Check: api `documents.test.ts`, e2e `13-writer`.
+
 ## Pages – Markdown files as Notion pages (`features/pages/`, `features/cloud/{PagePage,AreaHomePage,PagesPage}.tsx`, `components/PlaceHome.tsx`)
 
 - A `.md` opens in Cloud at `/dateien/seite/:id` (`appFor` → `'page'`); `/t/:id` of a `.md`
