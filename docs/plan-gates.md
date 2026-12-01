@@ -64,6 +64,15 @@ Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Te
 Verfehlte Gates (mit Messwert) und Produktfragen, die nur der User entscheiden kann. Die Arbeit geht
 an Unabhängigem weiter.
 
+- **Aufräumen B, Schema-Teil (wartet auf dich):** Patch `~/.claude/jobs/4e3983d9/tmp/b/gated-powerpoint-schema.patch`
+  (50 Dateien) plus `apps/api/drizzle/0205_powerpoint_out.sql` (liegt ungetrackt im Baum, wirkungslos
+  ohne Journal-Eintrag): `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id` und
+  `deleted_pptx_comments` weg, Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7),
+  `pptx`-Kommentare und -Designs. Verhaltensänderung: Sync ordnet Folien nur noch nach Inhalt zu (ODP hat
+  keine stabile Folien-Id) – eine bis zur Unkenntlichkeit umgeschriebene Folie wird neu + gelöscht, ihre
+  Kommentare gehen mit der gelöschten. In einer Kopie geprüft (Typecheck, api 212 grün, drizzle „No
+  schema changes“). Braucht `schema.ts`-Änderung → Dev-Server vorher stoppen (CLAUDE.md), dann
+  `git apply` des Patches. Bis dahin findet das Grep-Gate noch `pptxKey`.
 - **Gate „Server-Bild = echter Chrome ≤ 0,5 % je Folie“ streng verfehlt** (P2.2): 11 von 268 Folien
   darüber, höchstens 1,115 %, 10 davon „Neue Präsentation 4“ (kleine Monospace-Schrift). Angesehen
   (`p2/parity/decks--Neue-Prasentation-4-02-diff.png`): nur Glyphenkanten, der headless shell zeichnet
