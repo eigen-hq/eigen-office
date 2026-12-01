@@ -11,6 +11,7 @@ import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
 import { customShapeOutline } from './enhanced-geometry';
+import { captionPathOf } from './caption';
 import { DRAWN_TAGS, pathOutlineOf } from './outline-path';
 import type { Properties, StyleIndex } from './styles';
 import { readParagraphs } from './text';
@@ -31,8 +32,13 @@ const PRESET_PATHS: Record<string, readonly string[]> = {
 };
 
 /** Its outline when the browser can draw it: a box (corners rounded) or an ellipse. */
-function outlineOf(node: XmlNode, why?: PaintRefusal): ElementPaint | null {
+function outlineOf(styles: StyleIndex, node: XmlNode, why?: PaintRefusal): ElementPaint | null {
   const tag = tagOf(node);
+  // A callout: its box and tail as LibreOffice lays them (`caption.ts`).
+  if (tag === 'draw:caption') {
+    const path = captionPathOf(styles, node);
+    return path && { outline: 'path', radius: 0, path };
+  }
   if (tag === 'draw:frame')
     return firstChild(node, 'draw:text-box') ? { outline: 'rect', radius: 0 } : null;
   if (tag === 'draw:rect') {
@@ -222,7 +228,7 @@ export function paintOf(
   // drawn flat is tilted (`bakeTilt`). Frosted glass not: Chrome blurs no tilted backdrop.
   if (tilt && look.effects.backdrop) return refuse(why, 'gekippt (3D) mit Hintergrund-Unschärfe');
   const outlineWhy: PaintRefusal = {};
-  const paint = laidFromStart(styles, node, look, outlineOf(node, outlineWhy));
+  const paint = laidFromStart(styles, node, look, outlineOf(styles, node, outlineWhy));
   if (!paint)
     return refuse(
       why,
@@ -361,6 +367,9 @@ export function paintOf(
   // none.
   const markers = paint.outline === 'path' ? paintMarkersOf(styles, props) : undefined;
   if (markers === null || (markers && paint.path?.parts)) return refuse(why, 'Linienenden');
+  // A caption's always through the path of line ends (`MarkedPath`), with none too: its open tail
+  // beside its filled box is never filled.
+  const planted = tagOf(node) === 'draw:caption' ? (markers ?? {}) : markers;
   // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
   // would go unseen.
   if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
@@ -398,7 +407,7 @@ export function paintOf(
     ...(glass && { backdrop: glass }),
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
-    ...(markers && { markers }),
+    ...(planted && { markers: planted }),
     ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
   };
 }

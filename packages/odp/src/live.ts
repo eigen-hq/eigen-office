@@ -82,13 +82,22 @@ const NOT_LIVE_CLASSES = new Set([
 ]);
 
 /**
- * A shape whose text can be typed: a rectangle, a polygon (its text in its box, like a
- * rectangle's) or a custom shape of any outline (its text laid out in its geometry's text area,
+ * A shape whose text can be typed: a rectangle, a polygon, a regular polygon or a caption (its
+ * text in its box, like a rectangle's – LibreOffice's caption is a rectangle with a tail) or a
+ * custom shape of any outline (its text laid out in its geometry's text area,
+/** Shapes whose text lies in their box as a rectangle's does (no wrap, the box's padding). */
+const BOX_TEXT_SHAPES = new Set([
+  'draw:rect',
+  'draw:polygon',
+  'draw:regular-polygon',
+  'draw:caption',
+]);
+
  * {@link shapeTextArea}), unless its text is turned.
  */
 function isTextShape(node: XmlNode): boolean {
   const tag = tagOf(node);
-  if (tag === 'draw:rect' || tag === 'draw:polygon') return true;
+  if (tag && BOX_TEXT_SHAPES.has(tag)) return true;
   if (tag !== 'draw:custom-shape') return false;
   const geometry = firstChild(node, 'draw:enhanced-geometry');
   return (geometry ? (attr(geometry, 'draw:text-rotate-angle') ?? '0') : '0') === '0';
