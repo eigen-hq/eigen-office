@@ -17,7 +17,7 @@ import { toDeckBytes } from '../import/any-file';
 import { deckFileExtension } from '../import/odp-deck';
 import { pdfMakerOf } from '../import/pdf-maker';
 import { sha256Hex } from '../import/common';
-import type { DocumentToPdf } from '../import/libreoffice';
+import type { DocumentToPdf } from '../import/conversion';
 import type { ImportJob, JobQueue } from '../import/queue';
 import type { Logger } from '../logger';
 import { isSyncEnabled } from '../services/deck-sync';
@@ -52,7 +52,7 @@ export interface SyncServiceDeps {
   clock: Clock;
   log: Logger;
   config: Pick<Config, 'plans'>;
-  /** LibreOffice for text files (see `toDeckBytes`); absent → none of those. */
+  /** Text files as PDFs (see `toDeckBytes`); absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /** How long a pull waits for its import; {@link SYNC_MANUAL_WAIT_MS} unless a test says. */
   waitMs?: number;

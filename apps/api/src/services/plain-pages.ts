@@ -7,7 +7,7 @@ import {
   ConversionTimedOut,
   type DocumentToPdf,
   type OfficeDocumentKind,
-} from '../import/libreoffice';
+} from '../import/conversion';
 import { markPdfMaker } from '../import/pdf-maker';
 import type { Logger } from '../logger';
 import { documentPdf, DocumentPagesLater } from './document-pages';
@@ -15,7 +15,7 @@ import { xmlWords } from './mail-attachment-text';
 import { csvRows } from './ods';
 
 /*
- * Text, CSV and sheets without LibreOffice: made a text document (`textOdt`, `tableOdt`) and
+ * Text, CSV and sheets: made a text document (`textOdt`, `tableOdt`) and
  * printed by the server Chrome as Writer prints (`documentPdf`). Only what a file says is read –
  * no formula is evaluated, no macro or link opened – and capped going in (bytes, zip parts,
  * unpacked bytes) and coming out (rows, columns, characters).
@@ -105,7 +105,7 @@ export async function sheetOdt(bytes: Uint8Array): Promise<Uint8Array | null> {
   return tableOdt(sheetTables(new TextDecoder().decode(content)));
 }
 
-/** A text, Markdown or CSV file as a text document, as LibreOffice's import made it. */
+/** A text, Markdown or CSV file as a text document. */
 export function plainOdt(bytes: Uint8Array, kind: OfficeDocumentKind): Promise<Uint8Array> {
   const text = plainText(bytes);
   return kind === 'csv' ? tableOdt([{ rows: cappedCsv(text) }]) : textOdt(text);
@@ -114,7 +114,7 @@ export function plainOdt(bytes: Uint8Array, kind: OfficeDocumentKind): Promise<U
 /**
  * {@link DocumentToPdf} by the server Chrome: the file made a text document and printed. A file
  * it cannot draw is {@link ConversionFailed}; the Chrome busy, slow or down
- * {@link ConversionTimedOut} – worth another try, as with LibreOffice.
+ * {@link ConversionTimedOut} – worth another try.
  */
 export function chromeDocumentPdf(
   deps: Pick<AppDeps, 'renderer'> & { log: Logger },
@@ -130,10 +130,7 @@ export function chromeDocumentPdf(
   };
 }
 
-/**
- * Text files as PDF: LibreOffice's (where it runs, `LIBREOFFICE_LAYERS` on), else the server
- * Chrome's; `null` with neither.
- */
+/** Text files as PDF: the server's (`AppDeps.documentPdf`), else the server Chrome's; `null` without. */
 export const documentPdfOf = (
   deps: Partial<Pick<AppDeps, 'documentPdf' | 'renderer'>> & { log: Logger },
 ): DocumentToPdf | null =>

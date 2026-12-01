@@ -1,6 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BackgroundWork } from './background-work';
-import type { LayerPredraw } from './services/layer-predraw';
 import type { MicrosoftLogin } from './auth/microsoft';
 import type { NextcloudAccounts } from './auth/nextcloud';
 import type { OidcClient } from './auth/oidc';
@@ -12,8 +11,7 @@ import type { Config } from './config';
 import type { Database } from './db/client';
 import type { ImportJob, JobQueue } from './import/queue';
 import type { RenderProgress } from './import/render-progress';
-import type { SlideRenderers } from './import/rerender';
-import type { DocumentToPdf, MaterialToPdf } from './import/libreoffice';
+import type { DocumentToPdf } from './import/conversion';
 import type { Logger } from './logger';
 import type { Mailer } from './mail/mailer';
 import type { LiveHub } from './realtime/live-hub';
@@ -66,35 +64,21 @@ export interface AppDeps {
    */
   background?: BackgroundWork;
   /**
-   * Slides' parts drawn ahead for those who only look (`predrawLayers`): after edits, imports and
-   * a reader's miss. Absent → none (tests count LibreOffice's drawings).
-   */
-  predraw?: LayerPredraw;
-  /**
-   * The server Chrome (`render/`, RENDER_WORKERS): slide images and PDFs from the render bundle.
-   * Nothing uses it yet (Phase 2 of docs/plan-eigenes-format.md); absent → none.
+   * The server Chrome (`render/`, RENDER_WORKERS): slide images and PDFs from the render bundle,
+   * text files as PDFs; absent → none (SVG previews only).
    */
   renderer?: Renderer | null;
   /** Automatic updates of link-imported decks (BER-107). */
   sync: SyncService;
-  /**
-   * Slide images by Office / LibreOffice (BER-94): which renderers this server has, and the
-   * progress of background re-renders. Absent → SVG previews only.
-   */
-  rendering?: { renderers: SlideRenderers; progress: RenderProgress };
+  /** The progress of background re-renders of slide images (`GET /decks/:id/status`). */
+  rendering?: { progress: RenderProgress };
   /** The blank slide drawn ahead: „Neue Präsentation“ is ready at once. Absent → imported. */
   blankDecks?: BlankDecks;
   /**
-   * LibreOffice for text files picked in a cloud (only with `LIBREOFFICE_LAYERS` on); absent →
-   * the server Chrome prints them (`documentPdfOf`), without it none of those.
+   * Text files as PDFs (`documentPdfOf`); absent → the server Chrome prints them, without it none
+   * of those. Tests inject a fake.
    */
   documentPdf?: DocumentToPdf | null;
-  /**
-   * LibreOffice (its pool when running, only with `LIBREOFFICE_LAYERS` on) for text documents and
-   * presentations in Cloud, page by page from the PDF; absent → the server Chrome draws them
-   * (`cloud/pictures.ts`), without it they are not shown so.
-   */
-  materialPdf?: MaterialToPdf | null;
   /** Generic OpenID Connect login (BER-129); `null` when OIDC_ISSUER is not set. */
   oidc: OidcClient | null;
   /** "Weiter mit Google" – the OIDC client against accounts.google.com; `null` without GOOGLE_*. */

@@ -138,12 +138,7 @@ export type LiveEvent =
   /** A deck being built from the prompt on Folie 1 moved on (outline, a slide, done) – refetch it. */
   | { type: 'creation' }
   /** Someone typed in a text others type in too: a Y update of its shared text. */
-  | { type: 'text'; elementId: string; update: string }
-  /**
-   * The parts of a slide (`GET …/view/slides/:slideId/layers`) were drawn ahead on the server: whoever
-   * shows its picture for want of them asks again.
-   */
-  | { type: 'layers'; slideId: string };
+  | { type: 'text'; elementId: string; update: string };
 
 /** A new step as the editors see it at once: its number, its operations, whose edit it was. */
 export interface LiveStep {

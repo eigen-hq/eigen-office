@@ -27,7 +27,7 @@ import { ApiError } from '../src/http/errors';
 import { LiveHub } from '../src/realtime/live-hub';
 import { blobKeys } from '../src/storage/blob-storage';
 import { createTestContext, pinComment, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
 /* The AI proposes changes to a slide (BER-183). */
 
@@ -187,7 +187,7 @@ async function setup(
   // A test may set up several times: the one before goes first.
   await ctx?.cleanup();
   ctx = await createTestContext({
-    libreOfficePdf: fakeOdpPdf(),
+    renderer: await fakeRenderer(),
     anthropic: anthropic.client,
     ...options,
   });
@@ -1074,7 +1074,8 @@ describe('AI proposals', { timeout: 60_000 }, () => {
                   width: 5,
                 },
                 { element: 'b', text: ['B'], text_color: '#ffffff' },
-                // One of Slider's symbols, drawn in a colour; a gradient fill to transparent.
+                // One of Slider's symbols, drawn in a colour; a gradient fill (one to transparent the AI's
+                // tool does not bake into a picture yet, as the editor does: refused, nothing draws it).
                 {
                   add: 'icon',
                   icon: 'phosphor/leaf',
@@ -1085,7 +1086,7 @@ describe('AI proposals', { timeout: 60_000 }, () => {
                 {
                   add: 'rectangle',
                   box: { x: 24, y: 15, width: 4, height: 2 },
-                  gradient: { angle: 90, stops: ['#2563EB', { color: '#2563EB', opacity: 0 }] },
+                  gradient: { angle: 90, stops: ['#2563EB', '#FFFFFF'] },
                   entrance: { effect: 'fly', from: 'left', with: true },
                 },
                 // The slide's own settings in the same call.
@@ -1168,7 +1169,7 @@ describe('AI proposals', { timeout: 60_000 }, () => {
           angle: 90,
           stops: [
             { color: '#2563eb', at: 0 },
-            { color: '#2563eb', at: 1, opacity: 0 },
+            { color: '#ffffff', at: 1 },
           ],
         },
       ]);
@@ -2193,7 +2194,7 @@ describe('AI proposals', { timeout: 60_000 }, () => {
         return Response.json(answers.shift());
       };
       await ctx?.cleanup();
-      ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf(), aiFetch });
+      ctx = await createTestContext({ renderer: await fakeRenderer(), aiFetch });
       const deck = deckSchema.parse(
         await (
           await ctx.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) })

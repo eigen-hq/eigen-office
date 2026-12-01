@@ -4,29 +4,26 @@ import { loadImage } from '../../import/load-image';
 import type { BackdropWork, OdpDocument } from '@slider/odp';
 import { coverCrop, gradientPixels, type FillLayer } from '@slider/shared';
 import type { AppDeps } from '../../deps';
-import { fontSubstituteFor } from '../../import/libreoffice';
-import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
-import { drawingFonts, type DrawingFonts } from '../workspace-fonts';
+import { fontsFingerprint } from '../workspace-fonts';
 import { openFile, type EditTarget } from './target';
 
 /*
  * The backdrop blur (frosted glass, `ElementEffects.backdrop`) baked into an element's fill.
- * LibreOffice has no such effect, and slides are always LibreOffice's picture – so the step that
- * changes what an element shows through (its place, the slide under it, its layers, the blur)
- * bakes it anew before it is committed: the slide under the element drawn by LibreOffice
- * (`OdpDocument.blankElement`), the element's part of it blurred, its layers painted over that,
- * the picture its fill (`OdpDocument.bakeBackdrop`). One step holds the edit and the baking, so
- * undo takes both back. Without LibreOffice the server Chrome draws the slide under it, as Prüfen
- * composes it. When neither can, the step goes in as it is and the element keeps its fill
- * unblurred until a later step bakes it.
+ * ODF has no such effect, so the step that changes what an element shows through (its place, the
+ * slide under it, its layers, the blur) bakes it anew before it is committed: the slide under the
+ * element drawn by the server Chrome as Prüfen composes it (`OdpDocument.blankElement`), the
+ * element's part of it blurred, its layers painted over that, the picture its fill
+ * (`OdpDocument.bakeBackdrop`) – so every program that opens the file shows it. One step holds the
+ * edit and the baking, so undo takes both back. When the server Chrome cannot, the step goes in as
+ * it is and the element keeps its fill unblurred until a later step bakes it.
  */
 
 /** Longest side of a baked fill, in pixels (as the editor's pictures of layers). */
 const MAX_SIDE = 1600;
 /** Most elements baked in one step (each one over another baked after the one under it). */
 const MAX_BAKES = 8;
-/** A picture's pixel on the slide as on a screen: 1/96 inch (as LibreOffice tiles pictures). */
+/** A picture's pixel on the slide as on a screen: 1/96 inch (as Impress tiles pictures). */
 const CM_PER_PX = 2.54 / 96;
 /** The blur's standard deviation in the pixels it is worked out in – larger ones on a smaller copy. */
 const WORKING_SIGMA = 6;
@@ -46,7 +43,7 @@ export async function bakeBackdrops(
   let doc = document ?? (await openFile(bytes));
   if (doc.backdropWork().length === 0) return null;
   const failed = new Set<string>();
-  let fonts: DrawingFonts | null = null;
+  let fonts: string | null = null;
   let changed = false;
   for (let round = 0; round < MAX_BAKES; round += 1) {
     const work = doc.backdropWork().find((item) => !failed.has(item.elementId));
@@ -54,7 +51,7 @@ export async function bakeBackdrops(
     try {
       let backdrop: Uint8Array | null = null;
       if (work.radius > 0) {
-        fonts ??= await drawingFonts(deps, target.deck.workspaceId);
+        fonts ??= await fontsFingerprint(deps, target.deck.workspaceId);
         backdrop = await drawBackdrop(deps, target, bytes, work, fonts);
         if (!backdrop) {
           failed.add(work.elementId);
@@ -76,68 +73,44 @@ export async function bakeBackdrops(
 }
 
 /**
- * The slide under the element as LibreOffice draws it – without LibreOffice the server Chrome
- * (JPEG, the slide's full width) – stored by what it shows and who drew it: an element only
- * moved, resized or blurred otherwise is baked from the one drawn before. `null`: neither here,
- * or the server Chrome could not draw it whole.
+ * The slide under the element as the server Chrome composes it (Prüfen's look, JPEG, the slide's
+ * full width), stored by what it shows: an element only moved, resized or blurred otherwise is
+ * baked from the one drawn before. `null`: no server Chrome, or it could not draw it whole.
  */
 async function drawBackdrop(
   deps: AppDeps,
   target: EditTarget,
   bytes: Uint8Array,
   work: BackdropWork,
-  fonts: DrawingFonts,
+  fonts: string,
 ): Promise<Uint8Array | null> {
-  const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  const byChrome = !toPdf?.pages;
-  if (byChrome && !deps.renderer) return null;
+  if (!deps.renderer) return null;
   const id = createHash('sha256')
-    .update(`backdrop\n${work.backdrop}\n${fonts.fingerprint}${byChrome ? '\neigen' : ''}`)
+    .update(`backdrop\n${work.backdrop}\n${fonts}\neigen`)
     .digest('hex')
     .slice(0, 32);
   const key = blobKeys.slideBackground(target.deck.id, target.revision.id, id);
   const stored = await deps.storage.get(key);
   if (stored) return stored;
+  // The slide without the element (and what lies over it).
   const copy = await openFile(bytes);
-  if (!toPdf?.pages) {
-    // The slide without the element (and what lies over it) composed as Prüfen shows it.
-    if (!copy.blankElement(work.elementId)) return null;
-    const { eigenSlidePicture } = await import('../eigen-slides');
-    const image = await eigenSlidePicture(
-      deps,
-      target.deck.workspaceId,
-      await copy.toBytes(),
-      work.pageIndex,
-    );
-    if (image) await deps.storage.put(key, image);
-    return image;
-  }
-  copy.embedFonts(await fonts.faces(copy.fontFamilies()));
   if (!copy.blankElement(work.elementId)) return null;
-  const drawing = await copy.toDrawingBytes([work.pageIndex], fontSubstituteFor(fonts.families));
-  const pdf = await toPdf.pages(drawing, [work.pageIndex + 1], {
-    priority: 'interactive',
-    key: `${target.revision.id}:${id}`,
-    prepared: true,
-  });
-  const drawn: { image?: Uint8Array } = {};
-  await rasterizePdf(
-    pdf,
-    async (page) => {
-      drawn.image = page.image;
-    },
-    { expectedPages: 1, picture: 'backdrop', interactive: true },
+  const { eigenSlidePicture } = await import('../eigen-slides');
+  const image = await eigenSlidePicture(
+    deps,
+    target.deck.workspaceId,
+    await copy.toBytes(),
+    work.pageIndex,
   );
-  if (!drawn.image) return null;
-  await deps.storage.put(key, drawn.image);
-  return drawn.image;
+  if (image) await deps.storage.put(key, image);
+  return image;
 }
 
 /**
  * The element's fill as one picture: the slide under it (`backdrop`, `null`: none) blurred, its
  * edges continued past the slide's, and its layers painted over that. `null`: no picture needed
- * (no backdrop, its layers one colour or gradient). LibreOffice stretches a picture fill over the
- * shape's upright bounds on the slide – neither turned nor mirrored with it (LO 26.8, tested) – so
+ * (no backdrop, its layers one colour or gradient). Impress stretches a picture fill over the
+ * shape's upright bounds on the slide – neither turned nor mirrored with it (Impress 26.8, tested) – so
  * a turned element's backdrop is that part of the slide, as it lies.
  */
 async function bakePicture(

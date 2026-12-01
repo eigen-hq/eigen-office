@@ -22,7 +22,7 @@ import { RENDER_ORIGIN } from './eigen-slides';
  * `serveRender` on the same origin, which answers the office fonts): the page with Writer's CSS,
  * its bundle and the file's pictures, lent by token while the job runs – no cookie, no request
  * over the network. Without a server Chrome, or where it cannot draw the document whole, the
- * caller draws it as before (LibreOffice, if there is one).
+ * document has no pages here.
  */
 
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));

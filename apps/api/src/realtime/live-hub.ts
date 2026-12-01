@@ -297,11 +297,6 @@ export class LiveHub {
     this.broadcast(deckId, step ? { type: 'slides', step } : { type: 'slides' });
   }
 
-  /** A slide's parts were drawn ahead (`LayerPredraw`): whoever shows its picture asks again. */
-  layersDrawn(deckId: string, slideId: string): void {
-    this.broadcast(deckId, { type: 'layers', slideId });
-  }
-
   /** An AI proposal of the deck changed (BER-183). */
   proposalsChanged(deckId: string): void {
     this.broadcast(deckId, { type: 'proposals' });

@@ -26,7 +26,6 @@ import {
 import { describeFile, knownFileSlides } from './file-slides';
 import { syncLiveTexts } from './live-texts';
 import { openFile, type EditTarget } from './target';
-import { predrawLayers } from '../layer-predraw';
 import { refuseNewStandIns } from '../browser-slides';
 
 /*
@@ -65,7 +64,7 @@ export interface SlidePairing {
 /**
  * Pairs the slides of two files of a deck: by page id (`byPage`) – it stays with a slide that
  * moves, comes or goes –, else by position, for files from before page ids, whose steps never
- * moved slides. A slide is changed when what LibreOffice draws of it (its fingerprint) or
+ * moved slides. A slide is changed when what is drawn of it (its fingerprint) or
  * whether it is hidden differs.
  */
 export function pairSlides(
@@ -125,15 +124,18 @@ export async function commitStep(
   const after = described.slides;
   const pairing = pairSlides(before, after, previous.hadPageIds || described.hadPageIds);
   const { pageSize } = described;
-  // `next` is not needed any more: drawn from as it is. (What it stored is gone again when the
-  // drawing fails.)
   const quick: QuickDrawing = {};
-  // Without LibreOffice: no step gives a slide a part only it draws (it would be a stand-in).
-  refuseNewStandIns(deps, before, after, pairing.changed);
-  const drawn = await drawSlides(deps, target, bytes, after, pairing.changed, next, quick, {
-    key: fileKey,
-    pageSize,
-  });
+  // No step gives a slide a part the browser does not draw (it would be a stand-in).
+  refuseNewStandIns(before, after, pairing.changed);
+  const drawn = await drawSlides(
+    deps,
+    target,
+    bytes,
+    after,
+    pairing.changed,
+    { key: fileKey, pageSize },
+    quick,
+  );
 
   const seq = step.kind === 'new' ? revision.editSeq + 1 : step.seq;
   let committed: { replacedImages: string[]; droppedFiles: string[] };
@@ -204,8 +206,6 @@ export async function commitStep(
       ? { seq, operations: [...step.operations], clientEditId: step.clientEditId ?? null }
       : undefined,
   );
-  // Its slides' parts drawn ahead for those who only look (Prüfen, the show).
-  predrawLayers(deps, deck.id, { indices: [...drawn.keys()] });
   if (deck.isTemplate) scheduleTemplateSave(deps, deck.id);
   // Its file in Cloud is this file: brought along a while after the last step.
   else if (deck.cloudNodeId) scheduleDeckFile(deps, deck.id);
@@ -424,15 +424,15 @@ async function writeSlideVersions(
             ? {
                 imageKey: images.imageKey,
                 thumbnailKey: images.thumbnailKey,
-                renderer: images.renderer ?? 'libreoffice',
+                renderer: images.renderer ?? null,
               }
             : {}),
         })
         .where(eq(slideVersions.id, version.id));
       continue;
     }
-    // A slide without a version is new to the revision, so changed: drawn, or – hidden, which
-    // LibreOffice does not draw – its texts standing in (`commitStep`).
+    // A slide without a version is new to the revision, so changed: drawn, or – hidden, which is
+    // not drawn – its texts standing in (`commitStep`).
     if (!images) throw new Error(`Slide ${slide.index} of a step was not drawn`);
     // A page coming back (undo, redo) is the slide it was, comments and all; else a new slide.
     const pageKey = slide.pageId ? `${revision.id}:${slide.pageId}` : null;
@@ -453,10 +453,8 @@ async function writeSlideVersions(
       imageKey: images.imageKey,
       thumbnailKey: images.thumbnailKey,
       aspectRatio,
-      // A hidden slide's picture is the stand-in of its texts, not LibreOffice's (as on import) –
-      // but for a variant's.
-      renderer:
-        slide.hidden && slide.variantOf === null ? null : (images.renderer ?? 'libreoffice'),
+      // A hidden slide's picture is the stand-in of its texts (as on import) – but for a variant's.
+      renderer: slide.hidden && slide.variantOf === null ? null : (images.renderer ?? null),
     });
   }
   if (moved.length > 0) {

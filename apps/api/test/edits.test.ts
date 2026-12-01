@@ -24,7 +24,6 @@ import {
   type DeckEditState,
   type LiveEvent,
   type Slide,
-  type SlideLayers,
 } from '@slider/shared';
 import {
   applyLiveChange,
@@ -34,7 +33,6 @@ import {
   toBase64,
 } from '@slider/shared/live-text';
 import * as Y from 'yjs';
-import { createCanvas } from '@napi-rs/canvas';
 import {
   aiUsage,
   deckEdits,
@@ -43,7 +41,6 @@ import {
   slideVersions,
   workspaceMembers,
 } from '../src/db/schema';
-import type { Renderer, RenderJob } from '../src/render';
 import { fromAddress, RecordingMailer, type Mailer } from '../src/mail/mailer';
 import { LiveHub } from '../src/realtime/live-hub';
 import { sweepOldEditImages } from '../src/services/old-edit-images';
@@ -58,7 +55,7 @@ import type { NextcloudAdapter } from '../src/sources/nextcloud';
 import type { RemoteFile } from '../src/sources/source-adapter';
 import type { CutOutSource } from '../src/services/cut-outs';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
-import { DEMO_ODP, demoWithDrawnPart, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, demoWithDrawnPart, fakeRenderer, odpForm, type DrawnModel } from './odp-helpers';
 import { makeSlidesPdf } from './pdf';
 import { TEST_DATA_KEY } from './setup-data-key';
 
@@ -71,13 +68,12 @@ afterEach(async () => {
   ctx = undefined;
 });
 
-type Calls = { pages: readonly number[] | null }[];
-
 const DOCUMENT_PDF = makeSlidesPdf([{ texts: [{ text: 'Brief', x: 80, y: 60, size: 40 }] }]);
 
 async function odpDeck(
   options: {
-    calls?: Calls;
+    /** Every model the (fake) server Chrome drew. */
+    models?: DrawnModel[];
     nextcloud?: FakeNextcloud;
     live?: LiveHub;
     cutOuts?: CutOutSource;
@@ -86,7 +82,7 @@ async function odpDeck(
   } = {},
 ) {
   ctx = await createTestContext({
-    libreOfficePdf: fakeOdpPdf(options.calls),
+    renderer: await fakeRenderer(options.models),
     // A text file in Cloud drawn as a PDF: one page.
     documentPdf: async () => DOCUMENT_PDF,
     cutOuts: options.cutOuts,
@@ -133,39 +129,12 @@ async function edit(context: TestContext, deckId: string, body: unknown) {
 }
 
 /** What the server Chrome is given to draw (`modelOf` in services/eigen-slides.ts). */
-interface BundleModel {
-  slides: { layers: SlideLayers }[];
-}
-
 /**
- * A server without LibreOffice but with a server Chrome – a fake one: a 1 × 1 WebP for every
- * slide, an empty PDF; the models it was given in `models`. While `failing.full`, every 3840
- * picture after the 1280 one fails (retries too).
+ * A server with a fake server Chrome (`fakeRenderer`): the models it was given in `models`. While
+ * `failing.full`, every 3840 picture after the 1280 one fails (retries too).
  */
-async function chromeOnly(models: BundleModel[], failing = { full: false }): Promise<TestContext> {
-  const webp = new Uint8Array(await createCanvas(1, 1).encode('webp'));
-  const pdf = makeSlidesPdf([{ texts: [] }]);
-  const seen = (job: RenderJob) => models.push(job.model as BundleModel);
-  const renderer: Renderer = {
-    renderSlide: async (job) => (
-      seen(job),
-      { image: webp, thumbnail: webp, refused: [], broken: [] }
-    ),
-    renderSlideStaged: async (job) => (
-      seen(job),
-      {
-        image: failing.full ? Promise.reject(new Error('3840 hung')) : Promise.resolve(webp),
-        thumbnail: webp,
-        refused: [],
-        broken: [],
-      }
-    ),
-    renderPdf: async (job) => (seen(job), { pdf, refused: [], broken: [] }),
-    version: () => 'fake',
-    stats: () => ({}) as ReturnType<Renderer['stats']>,
-    close: async () => {},
-  };
-  ctx = await createTestContext({ renderer });
+async function chromeOnly(models: DrawnModel[], failing = { full: false }): Promise<TestContext> {
+  ctx = await createTestContext({ renderer: await fakeRenderer(models, failing) });
   return ctx;
 }
 
@@ -175,9 +144,9 @@ const revert = (context: TestContext, deckId: string, seq: number) =>
 
 describe('editing an ODP deck', () => {
   it('shows its slides with their elements and live texts, editable by every member – ODP decks only; exports one slide and mails exports', async () => {
-    const calls: Calls = [];
+    const models: DrawnModel[] = [];
     const mailer = new RecordingMailer();
-    const { ctx, deckId } = await odpDeck({ calls, mailer });
+    const { ctx, deckId } = await odpDeck({ models, mailer });
     const state = await stateOf(ctx, deckId);
     expect(state).toMatchObject({
       editable: true,
@@ -201,14 +170,14 @@ describe('editing an ODP deck', () => {
 
     // „Nur diese Folie“: one slide as a one-page PDF (only its page drawn) or as its picture.
     const second = slides[1]!;
-    calls.length = 0;
+    models.length = 0;
     const slidePdf = await ctx.request(`/api/decks/${deckId}/edit/slides/${second.id}/pdf`);
     expect(slidePdf.status).toBe(200);
     expect(slidePdf.headers.get('content-type')).toBe('application/pdf');
     expect(decodeURIComponent(slidePdf.headers.get('content-disposition')!)).toContain(
       'Strategie – Folie 2.pdf',
     );
-    expect(calls).toEqual([{ pages: [2] }]);
+    expect(models.map((model) => model.slides.length)).toEqual([1]);
     const slidePng = await ctx.request(`/api/decks/${deckId}/edit/slides/${second.id}/png`);
     expect(slidePng.status).toBe(200);
     expect(slidePng.headers.get('content-type')).toBe('image/png');
@@ -468,14 +437,14 @@ describe('editing an ODP deck', () => {
   });
 
   it('changes text, draws only that slide again, undoes and redoes it – never pulled over from the source', async () => {
-    const calls: Calls = [];
+    const models: DrawnModel[] = [];
     const nextcloud = new FakeNextcloud();
-    const { ctx, deckId } = await odpDeck({ calls, nextcloud });
+    const { ctx, deckId } = await odpDeck({ models, nextcloud });
     await linkToNextcloud(ctx, deckId);
     const before = await slidesOf(ctx, deckId);
     const state = await stateOf(ctx, deckId);
     const title = element(state, 2, (_, role) => role === 'title');
-    calls.length = 0;
+    models.length = 0;
 
     const res = await edit(ctx, deckId, {
       baseSeq: 0,
@@ -483,8 +452,8 @@ describe('editing an ODP deck', () => {
     });
     expect(res.status).toBe(200);
     expect(applyEditResultSchema.parse(await res.json())).toMatchObject({ seq: 1, step: 1 });
-    // Slide 3 is the third visible slide: only its page was drawn.
-    expect(calls).toEqual([{ pages: [3] }]);
+    // Only that slide was drawn.
+    expect(models.map((model) => model.slides.length)).toEqual([1]);
     const after = await slidesOf(ctx, deckId);
     expect(after[2]!.title).toBe('Umsatz 2026');
     expect(after[2]!.imageUrl).not.toBe(before[2]!.imageUrl);
@@ -513,11 +482,10 @@ describe('editing an ODP deck', () => {
     ).toHaveLength(1);
     expect((await stateOf(ctx, deckId)).seq).toBe(3);
 
-    // Without LibreOffice, the server Chrome there: a deck the browser draws whole opens and takes
-    // edits – moved, recoloured, typed, a slide added, undone –, each slide drawn by the server
-    // Chrome; one with an element only LibreOffice draws is refused, saying why.
+    // A deck the browser draws whole opens and takes edits – moved, recoloured, typed, a slide
+    // added, undone –, each slide drawn by the server Chrome.
     await ctx.cleanup();
-    const models: BundleModel[] = [];
+    models.length = 0;
     // Its 3840 picture failing for good after the 1280 one was handed over: the 1280 one stands
     // in (stored once), the slide is never without a picture.
     const failing = { full: true };
@@ -563,7 +531,7 @@ describe('editing an ODP deck', () => {
       ],
       [{ type: 'setShapeStyle', elementId: 'sl-box', fill: '#0055ff' }],
       [{ type: 'setBox', elementId: 'sl-box', box: { ...box, x: 0.5 } }],
-      [{ type: 'setText', elementId: 'sl-box', paragraphs: ['Ohne LibreOffice'] }],
+      [{ type: 'setText', elementId: 'sl-box', paragraphs: ['Im Browser'] }],
       [{ type: 'addSlide', like: page, newPageId: 'sl-page2', after: page }],
     ];
     for (const [at, operations] of steps.entries()) {
@@ -573,13 +541,13 @@ describe('editing an ODP deck', () => {
     const edited = await stateOf(bare, blank.id);
     expect(edited.slides).toHaveLength(2);
     expect(edited.slides[0]!.elements[0]).toMatchObject({
-      paragraphs: ['Ohne LibreOffice'],
+      paragraphs: ['Im Browser'],
       paint: expect.anything(),
     });
     expect(await renderers(blank.id)).toEqual(['eigen', 'eigen']);
     // Composed of the browser's own parts: no picture of an element or of the master's shapes
     // (its parts apart, `masterLayers`, none on a blank master), the master's background its one
-    // colour, nothing of LibreOffice's over the browser's.
+    // colour.
     const drawn = models.at(-1)!.slides[0]!.layers;
     expect(drawn).toMatchObject({ masterLayers: [] });
     expect(drawn.masterShapes).toBeUndefined();
@@ -606,7 +574,7 @@ describe('editing an ODP deck', () => {
         )
       ).json(),
     );
-    expect(read.missing).toEqual({ background: false, master: false, elements: [] });
+    expect(read.layers.map((layer) => layer.url)).toEqual([null]);
     expect((await bare.request(drawn.background.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
     // Undo, and the exports drawn by the server Chrome.
     expect((await revert(bare, blank.id, 5)).status).toBe(200);
@@ -668,7 +636,7 @@ describe('editing an ODP deck', () => {
     const ground = takenApart.background;
     expect(ground).toMatch(/ground-[0-9a-f]+-background\.jpg/);
     expect((await bare.request(ground.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
-    // Frosted glass baked without LibreOffice (P7): the slide under it – it and what lies over it
+    // Frosted glass baked (P7): the slide under it – it and what lies over it
     // left out – drawn by the server Chrome, blurred, its layer over that, in the same step; the
     // copy's stand-ins under a scratch deck, gone after.
     const drawnBefore = models.length;
@@ -689,7 +657,7 @@ describe('editing an ODP deck', () => {
     expect(drawnNow.some((json) => json.includes('"sl-box"') && !json.includes('sl-box2'))).toBe(
       true,
     );
-    // Tilted without LibreOffice (the AI's tilt_element): the box drawn alone by the server Chrome
+    // Tilted (the AI's tilt_element): the box drawn alone by the server Chrome
     // – twice, on white and black, the ground told apart –, stored as the deck's picture.
     const { elementAlone } = await import('../src/services/edit-backgrounds');
     const [aloneDeck] = await bare.deps.db.select().from(decks).where(eq(decks.id, blank.id));
@@ -745,7 +713,7 @@ describe('editing an ODP deck', () => {
     expect(frostedLook).toMatchObject({ fill: null, effects: { backdrop: 12 } });
     expect(frostedLook.fillAspect).toBeGreaterThan(0);
     // Over a gradient too: drawn by the browser from the baked picture (a picture fill, no live
-    // blur) – no refusal without LibreOffice.
+    // blur) – no refusal.
     const frostedGradient = await edit(bare, blank.id, {
       baseSeq: 10,
       operations: [
@@ -783,13 +751,13 @@ describe('editing an ODP deck', () => {
           await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(bytes) })
         ).json(),
       );
-    // The demo deck, its table drawn by the browser too, is edited without LibreOffice – and so
-    // is one with a part only LibreOffice draws: a striped stand-in shows in its place (its upright
+    // The demo deck, its table drawn by the browser too, is edited – and so is one with a part
+    // the browser does not draw: a striped stand-in shows in its place (its upright
     // box, `stand-…`), Prüfen composes it, and an edit of that slide is not refused for it.
     const whole = await upload(DEMO_ODP);
     await bare.deps.queue.idle();
     expect(await stateOf(bare, whole.id)).toMatchObject({ editable: true, reason: null });
-    // Ready on its SVG previews (as with LibreOffice), the server Chrome's pictures after it as a
+    // Ready on its SVG previews, the server Chrome's pictures after it as a
     // `fresh` re-render – viewers reload on its `renderedAt`.
     expect(bare.deps.rendering?.progress.renderedAt(whole.id)).not.toBeNull();
     expect(await renderers(whole.id)).toEqual(['eigen', 'eigen', 'eigen', 'eigen', 'svg', 'eigen']);
@@ -820,7 +788,7 @@ describe('editing an ODP deck', () => {
       ],
     });
     expect(kept.status).toBe(200);
-    // A copy of it – a new part only LibreOffice draws – is refused: nothing would draw it here.
+    // A copy of it – a new part the browser does not draw – is refused: nothing would draw it here.
     const copied = await edit(bare, demo.id, {
       baseSeq: 1,
       operations: [
@@ -1126,7 +1094,7 @@ describe('editing an ODP deck', () => {
     expect((await stateOf(ctx, deckId)).seq).toBe(5);
 
     // A backdrop blur is baked into the note's fill in the step that sets it (the slide under it
-    // drawn by LibreOffice, blurred, its layers over that) – and goes with it on undo.
+    // drawn by the server Chrome, blurred) – and goes with it on undo.
     const fileOf = async () =>
       OdpDocument.open(
         new Uint8Array(await (await ctx.request(`/api/decks/${deckId}/edit/file`)).arrayBuffer()),
@@ -1144,10 +1112,9 @@ describe('editing an ODP deck', () => {
     expect((await fileOf()).backdropWork()).toEqual([]);
     const unfrosted = applyEditResultSchema.parse(await (await revert(6)).json());
     expect(element(unfrosted, 2, (name) => name === 'Hinweis').look).toEqual(note.look);
-    // Without LibreOffice the step goes in all the same, unblurred – baked by a later step. (Put
-    // to the back: the slide under it is another, not drawn before.)
-    const toPdf = ctx.deps.rendering!.renderers.libreOfficePdf!;
-    vi.spyOn(toPdf, 'pages').mockRejectedValueOnce(new Error('LibreOffice fehlt'));
+    // The slide under it not drawn, the step goes in all the same, unblurred – baked by a later
+    // step. (Put to the back: the slide under it is another, not drawn before.)
+    vi.spyOn(ctx.deps.renderer!, 'renderSlide').mockRejectedValueOnce(new Error('Chrome fehlt'));
     const toBack = { type: 'moveElement', elementId: note.id, to: 0 };
     const stale = applyEditResultSchema.parse(
       await (await edit(ctx, deckId, { operations: [frost, toBack] })).json(),
@@ -1434,7 +1401,7 @@ describe('editing an ODP deck', () => {
       document.slides()[3]!.elements.find((item) => item.id === picture.id)!.bbox.h,
     ).toBeCloseTo(0.25, 3);
 
-    // Locked in place – in the file, for LibreOffice too – and unlocked again by undo.
+    // Locked in place – in the file, for Impress too – and unlocked again by undo.
     const locked = await edit(ctx, deckId, {
       operations: [{ type: 'setLocked', elementId: picture.id, locked: true }],
     });
@@ -1610,7 +1577,7 @@ describe('editing an ODP deck', () => {
       if (url === 'https://delivery-eu.bfl.ai/t1.png') return new Response(png);
       return new Response('', { status: 404 });
     };
-    ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf(), aiFetch });
+    ctx = await createTestContext({ renderer: await fakeRenderer(), aiFetch });
     const deck = deckSchema.parse(
       await (
         await ctx.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) })
@@ -1729,13 +1696,13 @@ describe('editing an ODP deck', () => {
   });
 
   it('copies, hides, moves and deletes slides – each stays the slide it was, and comes back on undo', async () => {
-    const calls: Calls = [];
-    const { ctx, deckId } = await odpDeck({ calls });
+    const models: DrawnModel[] = [];
+    const { ctx, deckId } = await odpDeck({ models });
     const before = await slidesOf(ctx, deckId);
     const ids = before.map((slide) => slide.id);
     const initial = await stateOf(ctx, deckId);
     const pages = initial.slides.map((slide) => slide.pageId);
-    calls.length = 0;
+    models.length = 0;
 
     // A copy inserted at a gap: a slide of its own, drawn, gone again on undo.
     const copied = await edit(ctx, deckId, {
@@ -1749,10 +1716,10 @@ describe('editing an ODP deck', () => {
     expect([withCopy[0]!.id, ...withCopy.slice(2).map((slide) => slide.id)]).toEqual(ids);
     expect(ids).not.toContain(withCopy[1]!.id);
     expect(withCopy[1]!.title).toBe(withCopy[3]!.title);
-    expect(calls.length).toBeGreaterThan(0);
+    expect(models.length).toBeGreaterThan(0);
     expect((await revert(ctx, deckId, 1)).status).toBe(200);
     expect((await slidesOf(ctx, deckId)).map((slide) => slide.id)).toEqual(ids);
-    calls.length = 0;
+    models.length = 0;
 
     // A variant: hidden, yet drawn, and a variant of its slide; speaker notes are never drawn.
     const varied = applyEditResultSchema.parse(
@@ -1762,12 +1729,12 @@ describe('editing an ODP deck', () => {
         })
       ).json(),
     );
-    expect(calls.length).toBeGreaterThan(0);
+    expect(models.length).toBeGreaterThan(0);
     const withVariant = await slidesOf(ctx, deckId);
     expect(withVariant[3]).toMatchObject({ hidden: true, variantOf: ids[2] });
     expect(withVariant[3]!.imageUrl).not.toMatch(/\.svg/);
     expect(varied.slides[3]).toMatchObject({ variantOf: pages[2], hidden: true });
-    calls.length = 0;
+    models.length = 0;
     const noted = applyEditResultSchema.parse(
       await (
         await edit(ctx, deckId, {
@@ -1791,7 +1758,7 @@ describe('editing an ODP deck', () => {
       { runs: [{ text: 'Langsam', bold: true }, { text: '.' }] },
       { runs: [{ text: 'Pause.' }], list: { kind: 'bullet', level: 1 } },
     ]);
-    expect(calls).toEqual([]);
+    expect(models).toEqual([]);
     // The notes are read by everyone who may open the deck (the presenter view) – a reviewer
     // gets them, and nothing else of the edit state; strangers get nothing.
     const reviewer = await signedInUser(ctx, { name: 'Rita', email: 'rita@example.org' });
@@ -1909,14 +1876,14 @@ describe('editing an ODP deck', () => {
     ]);
     expect((await revert(ctx, deckId, transition.step!)).status).toBe(200);
     expect((await slidesOf(ctx, deckId))[1]!.transition).toBe('none');
-    calls.length = 0;
+    models.length = 0;
 
     const hide = await edit(ctx, deckId, {
       operations: [{ type: 'setSlideHidden', pageId: pages[1]!, hidden: true }],
     });
     expect(hide.status).toBe(200);
     // A hidden slide is not drawn again.
-    expect(calls).toEqual([]);
+    expect(models).toEqual([]);
     expect((await slidesOf(ctx, deckId)).map((slide) => slide.hidden)).toEqual([
       false,
       true,
@@ -1930,7 +1897,7 @@ describe('editing an ODP deck', () => {
       operations: [{ type: 'moveSlide', pageId: pages[0]!, after: pages[2]! }],
     });
     expect(moved.status).toBe(200);
-    expect(calls).toEqual([]);
+    expect(models).toEqual([]);
     expect((await slidesOf(ctx, deckId)).map((slide) => slide.id)).toEqual([
       ids[1],
       ids[2],
@@ -2016,10 +1983,10 @@ describe('the live editor', () => {
     underline: false,
   };
 
-  it('draws a composed slide once, while only a live text changes', async () => {
-    const calls: Calls = [];
-    const { ctx, deckId } = await odpDeck({ calls });
-    calls.length = 0;
+  it('composes a slide and keeps its pictures while only a live text changes', async () => {
+    const models: DrawnModel[] = [];
+    const { ctx, deckId } = await odpDeck({ models });
+    models.length = 0;
     const state = await stateOf(ctx, deckId);
     const title = element(state, 2, (_, role) => role === 'title');
     const composed = async () => {
@@ -2031,7 +1998,6 @@ describe('the live editor', () => {
       return (await res.json()) as { background: string };
     };
     const first = await composed();
-    expect(calls.length).toBeGreaterThan(0);
 
     const res = await edit(ctx, deckId, {
       operations: [
@@ -2048,9 +2014,9 @@ describe('the live editor', () => {
       runs: [{ ...style, text: 'Live' }],
     });
     // The text changed – the browser draws it – its pictures did not: nothing drawn again.
-    calls.length = 0;
+    models.length = 0;
     expect((await composed()).background).toBe(first.background);
-    expect(calls).toEqual([]);
+    expect(models).toEqual([]);
     // The pictures it was once typed over and its cutouts are no more.
     for (const part of ['background', 'cutout']) {
       const gone = await ctx.request(`/api/decks/${deckId}/edit/elements/${title.id}/${part}`, {
@@ -2062,11 +2028,10 @@ describe('the live editor', () => {
 });
 
 describe('the layers view', () => {
-  it('takes a slide apart once per look, and restacks its elements', async () => {
-    const calls: Calls = [];
-    const hub = new LiveHub();
-    const { ctx, deckId } = await odpDeck({ calls, live: hub, bytes: await demoWithDrawnPart() });
-    calls.length = 0;
+  it('takes a slide apart – the browser draws its elements, stand-ins the rest – and restacks them', async () => {
+    const models: DrawnModel[] = [];
+    const { ctx, deckId } = await odpDeck({ models, bytes: await demoWithDrawnPart() });
+    models.length = 0;
     const state = await stateOf(ctx, deckId);
     const slide = state.slides[2]!;
     const ids = slide.elements.map((item) => item.id);
@@ -2095,14 +2060,6 @@ describe('the layers view', () => {
       expect(res.status).toBe(200);
       return viewSlideLayersSchema.parse(await res.json());
     };
-    const unseen = await looked();
-    expect(calls).toEqual([]);
-    expect(unseen).toMatchObject({
-      seq: 0,
-      background: null,
-      missing: { background: true, master: false, elements: ids },
-    });
-    expect(unseen.layers.every((layer) => layer.url === null && layer.box === null)).toBe(true);
     // Drawing stays the editor's.
     expect(
       (
@@ -2114,23 +2071,26 @@ describe('the layers view', () => {
     ).toBe(403);
 
     const first = await layers();
-    // The slide without its elements, then each element alone on white and on black.
-    expect(calls).toEqual([{ pages: Array.from({ length: 1 + 2 * ids.length }, (_, i) => 3 + i) }]);
+    // What the browser draws has no picture; the part it does not draw a stand-in. Nothing goes
+    // to the server Chrome for that.
     expect(first.seq).toBe(0);
     expect(first.layers.map((layer) => layer.elementId)).toEqual(ids);
-    for (const url of [first.background, ...first.layers.map((layer) => layer.url)]) {
-      expect(url).not.toBeNull();
-      expect((await ctx.request(url!)).status).toBe(200);
+    const painted = new Set(slide.elements.filter((item) => item.paint).map((item) => item.id));
+    expect(painted.size).toBeGreaterThan(0);
+    expect(painted.size).toBeLessThan(ids.length);
+    for (const layer of first.layers) {
+      expect(layer.url === null).toBe(painted.has(layer.elementId));
     }
-    calls.length = 0;
+    for (const url of [first.background, ...first.layers.map((layer) => layer.url)]) {
+      if (url) expect((await ctx.request(url)).status).toBe(200);
+    }
     expect(await layers()).toEqual(first);
-    expect(calls).toEqual([]);
-    // Once drawn, readers see the same pictures, still drawing nothing.
-    const { missing: none, ...seen } = await looked();
-    expect(calls).toEqual([]);
-    expect(none).toEqual({ background: false, master: false, elements: [] });
+    // Readers see the same.
+    const seen = await looked();
     expect(seen).toEqual(first);
-    expect((await ctx.request(seen.layers[0]!.url!, { cookie: looker.cookie })).status).toBe(200);
+    const standIn = seen.layers.find((layer) => layer.url)!;
+    expect((await ctx.request(standIn.url!, { cookie: looker.cookie })).status).toBe(200);
+    expect(models).toEqual([]);
     // And the file's pictures a fill is drawn from – not the editor's route.
     const picture = 'Pictures/1000000000000140000000B4BC9E3B02.png';
     const viewed = await ctx.request(
@@ -2175,120 +2135,26 @@ describe('the layers view', () => {
     const next = deckEditStateSchema.parse(await res.json());
     const restacked = [...ids.slice(1), ids[0]];
     expect(next.slides[2]!.elements.map((item) => item.id)).toEqual(restacked);
-    calls.length = 0;
     const again = await layers();
     expect(again.seq).toBe(1);
     expect(again.layers.map((layer) => layer.elementId)).toEqual(restacked);
-    expect(calls).toEqual([]);
     const byId = (drawn: typeof first) =>
       new Map(drawn.layers.map((layer) => [layer.elementId, layer]));
     expect(byId(again)).toEqual(byId(first));
     expect(again.background).toBe(first.background);
 
-    // One element moved: nothing is drawn – its picture goes where it lies now.
-    const moved = next.slides[2]!.elements.find((item) => item.id === ids[0])!;
-    const shifted = await edit(ctx, deckId, {
-      operations: [
-        { type: 'setBox', elementId: moved.id, box: { ...moved.bbox, x: moved.bbox.x + 0.05 } },
-      ],
-    });
-    expect(shifted.status).toBe(200);
-    calls.length = 0;
-    const fourth = await layers();
-    expect(calls).toEqual([]);
-    expect(byId(fourth).get(ids[0]!)?.url).toBe(byId(first).get(ids[0]!)?.url);
-    expect(byId(fourth).get(ids[0]!)?.box?.x).toBeCloseTo(
-      (byId(first).get(ids[0]!)?.box?.x ?? NaN) + 0.05,
-    );
-
-    // One element resized: only its two pages are drawn.
-    const boxed = await edit(ctx, deckId, {
-      operations: [
-        {
-          type: 'setBox',
-          elementId: moved.id,
-          box: { ...moved.bbox, x: moved.bbox.x + 0.05, w: moved.bbox.w * 0.9 },
-        },
-      ],
-    });
-    expect(boxed.status).toBe(200);
-    calls.length = 0;
-    // Until someone editing looks again, readers miss that element alone.
-    const stale = await looked();
-    expect(calls).toEqual([]);
-    expect(stale.missing).toEqual({ background: false, master: false, elements: [moved.id] });
-    expect(stale.seq).toBe(3);
-    const third = await layers();
-    const top = 3 + 2 * (ids.length - 1);
-    expect(calls).toEqual([{ pages: [top + 1, top + 2] }]);
-    expect(third.background).toBe(first.background);
-    expect(byId(third).get(ids[1]!)).toEqual(byId(first).get(ids[1]!));
-
-    // For the per-element editor: what the browser draws whole is not drawn (no picture).
+    // For the per-element editor: the master's parts too, alike.
     const composed = await ctx.request(`/api/decks/${deckId}/edit/slides/${slide.slideId}/layers`, {
       method: 'POST',
       body: JSON.stringify({ compose: true }),
     });
     expect(composed.status).toBe(200);
     const parts = slideLayersSchema.parse(await composed.json());
-    const painted = new Set(slide.elements.filter((item) => item.paint).map((item) => item.id));
-    expect(painted.size).toBeGreaterThan(0);
     for (const layer of parts.layers) {
       expect(layer.url === null).toBe(painted.has(layer.elementId));
     }
-    // Composed for readers alike: what the browser draws is never missing.
-    const { missing: composedMissing, ...composedSeen } = await looked(true);
-    expect(composedMissing.elements).toEqual([]);
-    expect(composedSeen).toEqual(parts);
-
-    // Drawn ahead for readers (`predrawLayers`), in the background: a reader's miss draws the
-    // slide's composed parts, and so does a step – the deck's viewers hear of it each time.
-    const drawnAhead = vi.spyOn(hub, 'layersDrawn');
-    ctx.deps.predraw!.on = true;
-    const drawnPart = slide.elements.find((item) => !item.paint)!;
-    const resize = (w: number) =>
-      edit(ctx, deckId, {
-        operations: [{ type: 'setBox', elementId: drawnPart.id, box: { ...drawnPart.bbox, w } }],
-      });
-    expect((await resize(drawnPart.bbox.w * 0.8)).status).toBe(200);
-    await ctx.deps.background!.idle();
-    expect(drawnAhead).toHaveBeenCalledWith(deckId, slide.slideId);
-    const ahead = await looked(true);
-    expect(ahead.missing).toEqual({ background: false, master: false, elements: [] });
-    // Nothing missing, nothing drawn again – and a reader's miss alone draws it too.
-    drawnAhead.mockClear();
-    ctx.deps.predraw!.on = false;
-    expect((await resize(drawnPart.bbox.w * 0.7)).status).toBe(200);
-    await ctx.deps.background!.idle();
-    ctx.deps.predraw!.on = true;
-    expect((await looked(true)).missing.elements).toEqual([drawnPart.id]);
-    await ctx.deps.background!.idle();
-    expect(drawnAhead).toHaveBeenCalledTimes(1);
-    expect((await looked(true)).missing.elements).toEqual([]);
-    await ctx.deps.background!.idle();
-    expect(drawnAhead).toHaveBeenCalledTimes(1);
-    // Each element alone (the slide show's morph): the browser's elements are drawn by
-    // LibreOffice there too – a reader's miss of those draws them, apart.
-    const paintedPart = slide.elements.find((item) => item.paint)!;
-    expect(
-      (
-        await edit(ctx, deckId, {
-          operations: [
-            {
-              type: 'setBox',
-              elementId: paintedPart.id,
-              box: { ...paintedPart.bbox, w: paintedPart.bbox.w * 0.8 },
-            },
-          ],
-        })
-      ).status,
-    ).toBe(200);
-    await ctx.deps.background!.idle();
-    drawnAhead.mockClear();
-    expect((await looked(false)).missing.elements).toEqual([paintedPart.id]);
-    await ctx.deps.background!.idle();
-    expect(drawnAhead).toHaveBeenCalledTimes(1);
-    expect((await looked(false)).missing.elements).toEqual([]);
+    // Composed for readers alike.
+    expect(await looked(true)).toEqual(parts);
 
     const missing = await ctx.request(`/api/decks/${deckId}/edit/slides/nope/layers`, {
       method: 'POST',

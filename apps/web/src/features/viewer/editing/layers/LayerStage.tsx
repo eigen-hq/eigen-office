@@ -295,7 +295,7 @@ export function LayerStage({
   const editing = useEditing();
   const tiltElement = useTiltElement();
   const toast = useViewerToast();
-  const drawn = useLayerPictures(slideId, active ? 'interactive' : 'background');
+  const drawn = useLayerPictures(slideId);
   const { deck } = useViewerData();
   // Its master's shapes on the page plane as Bearbeiten draws them (`StaticSlide`): the browser's
   // where it draws them, LibreOffice's picture of each where not – else LibreOffice's page alone.
@@ -305,7 +305,6 @@ export function LayerStage({
     slideId,
     editing.state?.seq,
     editing.layers && !!shownSlide?.masterElements.length,
-    active ? 'interactive' : 'background',
   ).data;
   const readPicture = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   const stageRef = useRef<HTMLDivElement>(null);

@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createCanvas } from '@napi-rs/canvas';
 import JSZip from 'jszip';
-import type { DeckToPdf } from '../src/import/libreoffice';
-import { makeSlidesPdf, type PdfPage } from './pdf';
+import type { SlideLayers } from '@slider/shared';
+import type { Renderer, RenderJob } from '../src/render';
+import { makeSlidesPdf } from './pdf';
 
 /** Helpers for tests of ODP decks (BER-177). */
 
@@ -10,8 +13,8 @@ export const DEMO_ODP = new Uint8Array(
 );
 
 /**
- * The demo deck with an element only LibreOffice draws: its table's rows name no height (how
- * LibreOffice spreads them is its own), so a slide holds a part the browser cannot draw.
+ * The demo deck with an element the browser does not draw: its table's rows name no height (how
+ * Impress spreads them is its own), so a slide holds a part with a stand-in.
  */
 export async function demoWithDrawnPart(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
@@ -20,19 +23,55 @@ export async function demoWithDrawnPart(): Promise<Uint8Array> {
   return zip.generateAsync({ type: 'uint8array' });
 }
 
-const page = (text: string): PdfPage => ({ texts: [{ text, x: 80, y: 60, size: 40 }] });
+/** What the server Chrome is given to draw (`modelOf` in services/eigen-slides.ts). */
+export interface DrawnModel {
+  slides: { layers: SlideLayers }[];
+}
 
-/** A stand-in for LibreOffice: one page per visible slide (5 of the demo's 6), or the pages asked for. */
-export function fakeOdpPdf(calls: { pages: readonly number[] | null }[] = []): DeckToPdf {
-  const toPdf: DeckToPdf = async () => {
-    calls.push({ pages: null });
-    return makeSlidesPdf([1, 2, 3, 4, 5].map((n) => page(`Seite ${n}`)));
+/**
+ * A fake server Chrome: a 1 × 1 WebP for every slide drawn, its colour by what it was given to draw
+ * (different slides never look alike, the same one drawn again does), a one-page PDF; each model
+ * it was given lands in `models`. While `failing.full`, every 3840 picture after the 1280 one fails.
+ */
+export async function fakeRenderer(
+  models: DrawnModel[] = [],
+  failing = { full: false },
+): Promise<Renderer> {
+  const pdf = makeSlidesPdf([{ texts: [] }]);
+  const drawn = async (job: RenderJob) => {
+    models.push(job.model as DrawnModel);
+    const canvas = createCanvas(1, 1);
+    // The addresses of a job's pictures change with each job: not what it draws.
+    const drawn = JSON.stringify(job.model, (_, value: unknown) =>
+      typeof value === 'string' && value.includes('/__render/') ? '' : value,
+    );
+    const n = createHash('sha256').update(drawn).digest().readUInt32BE(0);
+    canvas.getContext('2d').fillStyle = `rgb(${n % 256}, ${(n >> 8) % 256}, 128)`;
+    canvas.getContext('2d').fillRect(0, 0, 1, 1);
+    return new Uint8Array(await canvas.encode('webp'));
   };
-  toPdf.pages = async (_deck, pages) => {
-    calls.push({ pages });
-    return makeSlidesPdf(pages.map((n) => page(`Seite ${n} neu`)));
+  return {
+    renderSlide: async (job) => {
+      const webp = await drawn(job);
+      return { image: webp, thumbnail: webp, refused: [], broken: [] };
+    },
+    renderSlideStaged: async (job) => {
+      const webp = await drawn(job);
+      return {
+        image: failing.full ? Promise.reject(new Error('3840 hung')) : Promise.resolve(webp),
+        thumbnail: webp,
+        refused: [],
+        broken: [],
+      };
+    },
+    renderPdf: async (job) => (
+      models.push(job.model as DrawnModel),
+      { pdf, refused: [], broken: [] }
+    ),
+    version: () => 'fake',
+    stats: () => ({}) as ReturnType<Renderer['stats']>,
+    close: async () => {},
   };
-  return toPdf;
 }
 
 export const odpForm = (bytes: Uint8Array, name = 'Strategie.odp') => {

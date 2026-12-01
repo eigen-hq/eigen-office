@@ -10,7 +10,6 @@ import { documentPdfOf } from '../services/plain-pages';
 import { sha256Hex } from '../import/common';
 import { badRequest, fileTooLarge, forbidden } from '../http/errors';
 import { deckUploadSlot, importLimit } from '../http/import-limit';
-import { hasPdfRenderer } from '../import/office-pages';
 import { isSyncEnabled } from '../services/deck-sync';
 import { currentRevision, readFile } from '../services/edits/target';
 import {
@@ -74,8 +73,8 @@ export function syncRoutes(deps: AppDeps) {
       })
 
       /**
-       * "Neu rendern": draws the current revision's slides again, Office first, then LibreOffice,
-       * in the background (BER-94). Progress shows in `GET …/status`. A linked file that changed
+       * "Neu rendern": draws the current revision's slides again by the server Chrome, in the
+       * background (BER-94). Progress shows in `GET …/status`. A linked file that changed
        * meanwhile (e.g. pictures compressed so Office accepts it) is imported as a new version
        * instead – Office cannot render the old revision from the new file. Anyone who may
        * comment asks for it (BER-165): the source is read with the owner's access, not theirs.
@@ -102,12 +101,8 @@ export function syncRoutes(deps: AppDeps) {
           }
         }
         const rendering = deps.rendering;
-        if (!rendering || !hasPdfRenderer(rendering.renderers)) {
-          throw badRequest(
-            isSyncEnabled(deck)
-              ? 'Folienbilder von PowerPoint gibt es nur mit Microsoft-Anmeldung oder installiertem LibreOffice.'
-              : 'Für hochgeladene Präsentationen braucht der Server LibreOffice, um die Folienbilder wie in PowerPoint zu erzeugen.',
-          );
+        if (!rendering || !deps.renderer) {
+          throw badRequest('Folienbilder zeichnet dieser Server nicht.');
         }
         const renderedAt = rendering.progress.renderedAt(deck.id);
         const running = rendering.progress.get(deck.id);

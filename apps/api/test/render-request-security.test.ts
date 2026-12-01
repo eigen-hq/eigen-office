@@ -18,13 +18,13 @@ it('caps render options before deck access, including streamed bodies without Co
     for (const suffix of ['slides/absent/layers']) {
       const url = `/api/decks/${deck}/edit/${suffix}`;
       expect((await ctx.request(url, { method: 'POST' })).status).toBe(404);
-      expect(
-        (await ctx.request(url, { method: 'POST', json: { priority: 'background' } })).status,
-      ).toBe(404);
+      expect((await ctx.request(url, { method: 'POST', json: { compose: true } })).status).toBe(
+        404,
+      );
       expect((await ctx.request(url, { method: 'POST', body: '{invalid' })).status).toBe(400);
-      expect(
-        (await ctx.request(url, { method: 'POST', json: { priority: 'unknown' } })).status,
-      ).toBe(400);
+      expect((await ctx.request(url, { method: 'POST', json: { compose: 'ja' } })).status).toBe(
+        400,
+      );
       const huge = JSON.stringify({ padding: 'x'.repeat(MAX_JSON_BODY_BYTES + 1) });
       const declared = await ctx.request(url, {
         method: 'POST',

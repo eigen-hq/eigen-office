@@ -7,8 +7,6 @@ import { revisions, slideVersions, type DeckRow, type RevisionRow } from '../../
 import type { AppDeps } from '../../deps';
 import { ApiError, badRequest } from '../../http/errors';
 import { isOdpKey } from '../../import/odp-deck';
-import { withoutOfficeReason } from '../browser-slides';
-import { fileSlides } from './file-slides';
 
 /*
  * The deck being edited and its file: who may, whether it can be edited now, and reading the
@@ -25,9 +23,9 @@ export interface EditTarget {
 }
 
 /**
- * Why the deck cannot be edited now, or `null`: still processing, no ODP – or a server with
- * neither LibreOffice nor the server Chrome (`withoutOfficeReason`). Without LibreOffice what the
- * browser cannot draw shows a stand-in (`plainParts`), no slide blocks the deck.
+ * Why the deck cannot be edited now, or `null`: still processing, no ODP – or a server without
+ * the server Chrome, where no slide is drawn. What the browser cannot draw shows a stand-in
+ * (`plainParts`), no slide blocks the deck.
  */
 export async function blocker(
   deps: AppDeps,
@@ -38,9 +36,9 @@ export async function blocker(
     return 'Die Präsentation wird gerade noch verarbeitet.';
   }
   if (!isOdpKey(revision.pptxKey)) {
-    return 'Bearbeiten geht bisher nur bei ODP-Präsentationen (LibreOffice, Nextcloud Office).';
+    return 'Bearbeiten geht bisher nur bei ODP-Präsentationen.';
   }
-  return withoutOfficeReason(deps, async () => (await fileSlides(deps, revision.pptxKey)).slides);
+  return deps.renderer ? null : 'Auf diesem Server werden keine Folien gezeichnet.';
 }
 
 export async function currentRevision(
@@ -72,7 +70,7 @@ export async function editTarget(
 /**
  * The deck to draw from its model, for everyone who may open it (Prüfen, the slide show) – the
  * same blockers as {@link editTarget}: while it has no model to draw (still being processed, not
- * an ODP, no LibreOffice for parts the browser cannot draw) a 409, and its slide pictures stay.
+ * an ODP, no server Chrome) a 409, and its slide pictures stay.
  */
 export async function viewTarget(
   deps: AppDeps,

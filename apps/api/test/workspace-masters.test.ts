@@ -21,16 +21,14 @@ import {
   workspaceMembers,
   workspaces,
 } from '../src/db/schema';
-import type { DeckToPdf } from '../src/import/libreoffice';
 import type { Renderer } from '../src/render';
 import { odpLayoutName, themeTemplateColors } from '../src/import/master-deck';
 import { deckDesign } from '../src/services/ai-context';
 import { backfillMasterColors } from '../src/services/workspace-masters';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm, type DrawnModel } from './odp-helpers';
 import { createTestContext, signedInUser } from './helpers';
-import { makeSlidesPdf } from './pdf';
 
-/** The demo ODP as LibreOffice saves it as a template (`.otp`). */
+/** The demo ODP as Impress saves it as a template (`.otp`). */
 async function odpTemplate(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
   zip.file('mimetype', 'application/vnd.oasis.opendocument.presentation-template', {
@@ -73,7 +71,7 @@ const form = (bytes: Uint8Array, name: string) => {
   return body;
 };
 
-it('reads a template’s layouts under their own names, draws master pages with LibreOffice and keeps the file as a template', async () => {
+it('reads a template’s layouts under their own names, draws master pages with the server Chrome and keeps the file as a template', async () => {
   {
     const ctx = await createTestContext();
     try {
@@ -92,7 +90,7 @@ it('reads a template’s layouts under their own names, draws master pages with 
       // Its theme's colours, for Bibliothek → Farben and the decks made from it.
       expect(master!.colors).toEqual(DEMO_COLORS);
 
-      // Without LibreOffice: Slider's own preview, placeholders filled in.
+      // Without the server Chrome: Slider's own preview, placeholders filled in.
       const [row] = await ctx.deps.db.select().from(workspaceMasters);
       // Uploaded before the colours were read: they come at the next start, once.
       await ctx.deps.db.update(workspaceMasters).set({ colors: [] });
@@ -134,7 +132,7 @@ it('reads a template’s layouts under their own names, draws master pages with 
     }
   }
   {
-    // Without LibreOffice but with the server Chrome (P7): its pictures of every layout, drawn
+    // The server Chrome's pictures of every layout, drawn
     // by the slide renderer – stand-ins under a scratch deck, gone after.
     const webp = new Uint8Array(await createCanvas(4, 3).encode('webp'));
     const bundles: string[] = [];
@@ -173,12 +171,8 @@ it('reads a template’s layouts under their own names, draws master pages with 
     }
   }
   {
-    const drawn: Uint8Array[] = [];
-    const libreOfficePdf: DeckToPdf = async (deck) => {
-      drawn.push(deck);
-      return makeSlidesPdf([{ texts: [{ text: 'Titel', x: 80, y: 60, size: 40 }] }, { texts: [] }]);
-    };
-    const ctx = await createTestContext({ libreOfficePdf });
+    const models: DrawnModel[] = [];
+    const ctx = await createTestContext({ renderer: await fakeRenderer(models) });
     try {
       const response = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters`, {
         method: 'POST',
@@ -187,25 +181,21 @@ it('reads a template’s layouts under their own names, draws master pages with 
       expect(response.status).toBe(200);
       const [master] = (await response.json()) as WorkspaceMaster[];
       expect(master).toMatchObject({ name: 'Hausdesign', format: 'odp', fileExtension: 'otp' });
-      // LibreOffice's theme (`loext:theme`) read the same way.
+      // Impress's theme (`loext:theme`) read the same way.
       expect(master!.colors).toEqual(DEMO_COLORS);
-      // Kept as the template it is; LibreOffice draws a presentation made of it.
+      // Kept as the template it is; the server Chrome draws a presentation made of it: one slide
+      // per master page, none of the file's own slides.
       const [row] = await ctx.deps.db.select().from(workspaceMasters);
       expect(row!.fileKey).toMatch(/\.otp$/);
       expect(
         (await OdpDocument.open((await ctx.deps.storage.get(row!.fileKey))!)).isTemplate(),
       ).toBe(true);
-      expect((await OdpDocument.open(drawn[0]!)).isTemplate()).toBe(false);
       expect(master!.layouts.map((layout) => layout.name)).toEqual([
         'Title Slide',
         'Title and Content',
       ]);
       expect(master!.layouts[0]!.imageUrl).toMatch(/\.webp\?/);
-      // The deck LibreOffice drew: one page per master page, none of the file's own slides.
-      const content = await (await JSZip.loadAsync(drawn[0]!)).file('content.xml')!.async('string');
-      expect(
-        [...content.matchAll(/<draw:page [^>]*draw:name="([^"]*)"/g)].map((m) => m[1]),
-      ).toEqual(['slider-master-1', 'slider-master-2']);
+      expect(models).toHaveLength(2);
     } finally {
       await ctx.cleanup();
     }
@@ -294,7 +284,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
       expect(await ctx.deps.storage.get(row!.fileKey)).toBeNull();
       expect(await ctx.deps.storage.get(row!.layouts[0]!.imageKey)).toBeNull();
 
-      // Read and drawn by LibreOffice like an import: designs, drafts and saves share its budget.
+      // Read and drawn like an import: designs, drafts and saves share its budget.
       let status = 0;
       for (let i = 0; i < 25 && status !== 429; i++) {
         status = (
@@ -314,7 +304,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
     }
   }
   {
-    const ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+    const ctx = await createTestContext({ renderer: await fakeRenderer() });
     try {
       const created = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters/draft`, {
         method: 'POST',
@@ -527,7 +517,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
         (await ctx.deps.storage.get(madeRevision!.pptxKey!))!,
       );
       // Its slide has the picture placeholder as a picture frame to swap, showing the grey
-      // placeholder – not an empty placeholder LibreOffice draws nothing of (nor of its swap).
+      // placeholder – not an empty placeholder Impress draws nothing of (nor of its swap).
       const slot = madeFile.slides()[0]!.elements.find((element) => element.role === 'graphic');
       expect(slot).toMatchObject({ kind: 'image', movable: true });
       expect(madeFile.slideXml(0)).not.toMatch(/presentation:class="graphic"[^>]*placeholder/);
@@ -608,7 +598,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
 
 it('builds a deck on a design, finds it again, and takes a template’s layout into a deck that lacks it', async () => {
   {
-    const ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+    const ctx = await createTestContext({ renderer: await fakeRenderer() });
     try {
       const masterOf = async (deckId: string) =>
         (await ctx.deps.db.select().from(decks).where(eq(decks.id, deckId)))[0]!.masterId;
@@ -700,17 +690,9 @@ it('builds a deck on a design, finds it again, and takes a template’s layout i
     }
   }
   {
-    const drawn: Uint8Array[] = [];
-    const toPdf = fakeOdpPdf();
-    const libreOfficePdf: DeckToPdf = async (deck, options) => {
-      drawn.push(deck);
-      return toPdf(deck, options);
-    };
-    libreOfficePdf.pages = async (deck, pages, options) => {
-      drawn.push(deck);
-      return toPdf.pages!(deck, pages, options);
-    };
-    const ctx = await createTestContext({ libreOfficePdf });
+    // Every model the server Chrome drew.
+    const drawn: DrawnModel[] = [];
+    const ctx = await createTestContext({ renderer: await fakeRenderer(drawn) });
     try {
       const uploaded = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters`, {
         method: 'POST',

@@ -15,16 +15,8 @@ import { GUARDED_EXIT_CODE, holdData } from './desktop-apps';
 import { users } from './db/schema';
 import { releaseRunningImportAttempts } from './import/attempts';
 import { findInterruptedImports, importDeck } from './import/import-deck';
-import { createOfficePool } from './import/office-pool';
 import { BlankDecks } from './import/ready-blank';
 import { configurePdfJobs, stopPdfJobs, warmPdfWorker } from './import/pdf-jobs';
-import {
-  createLibreOfficeDocumentPdf,
-  createMaterialPdf,
-  createLibreOfficePdf,
-  findSoffice,
-  stopRunningConversions,
-} from './import/libreoffice';
 import {
   importJobKey,
   importJobPriority,
@@ -56,7 +48,6 @@ import { createSourceAdapters } from './sources/source-adapter';
 import { FsBlobStorage } from './storage/fs-blob-storage';
 import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
-import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
 import { serveDocumentRender } from './services/document-pages';
 import { eigenBlankPicture, eigenImportPages, serveRender } from './services/eigen-slides';
@@ -138,58 +129,10 @@ async function main(): Promise<void> {
     webOrigin: config.webOrigin,
   });
   const sources = createSourceAdapters({ config, log, nextcloud });
-  const soffice = await findSoffice({ configured: config.libreOfficePath });
-  // `LIBREOFFICE_LAYERS=off`: LibreOffice runs for nothing – no pool, no slide PDFs, no documents;
-  // the server Chrome and the browser draw them all (stand-ins where neither can).
-  const slideOffice = soffice && config.libreOfficeLayers !== false ? soffice : null;
-  if (slideOffice) log.info(`Slide images of uploads are rendered by LibreOffice (${soffice}).`);
-  else if (soffice) {
-    log.info(`LIBREOFFICE_LAYERS=off: LibreOffice (${soffice}) is not used.`);
-  } else if (config.libreOfficePath) {
-    log.warn(
-      `LIBREOFFICE_PATH=${config.libreOfficePath} is not executable – uploads get SVG previews.`,
-    );
-  } else {
-    log.info(
-      'LibreOffice is not installed – uploaded decks get the built-in SVG preview (see docs/self-hosting.md).',
-    );
-  }
-  // Edited slides are drawn by LibreOffices kept running – about 0.1 s a slide instead of 2.
-  const officePool =
-    slideOffice && (config.libreOfficeWorkers ?? 0) > 0
-      ? await createOfficePool({ binary: slideOffice, size: config.libreOfficeWorkers!, log })
-      : null;
-  const libreOfficePdf = slideOffice
-    ? createLibreOfficePdf({
-        binary: slideOffice,
-        log,
-        timeoutMs: config.libreOfficeTimeoutMs,
-        pool: officePool,
-      })
-    : null;
-  // Text files picked in a cloud become PDF decks through it, too (else the server Chrome's,
-  // `documentPdfOf`).
-  const libreOfficeDocumentPdf = slideOffice
-    ? createLibreOfficeDocumentPdf({
-        binary: slideOffice,
-        log,
-        timeoutMs: config.libreOfficeTimeoutMs,
-      })
-    : null;
-  // Text documents and presentations in Cloud: shown page by page from a PDF of them (else the
-  // server Chrome's, `cloud/pictures.ts`).
-  const materialPdf = slideOffice
-    ? createMaterialPdf({
-        binary: slideOffice,
-        log,
-        timeoutMs: config.libreOfficeTimeoutMs,
-        pool: officePool,
-      })
-    : null;
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
   // … one of them started ahead, so the first edit finds pdf.js loaded.
-  if (officePool) warmPdfWorker();
+  warmPdfWorker();
   // The server Chrome: pages open on the first job, none before. Its slide pictures and PDFs
   // (services/eigen-slides.ts) are answered in-process – bundle, the file's pictures, signed blobs,
   // office fonts – no cookie, no request over the network; this server's fonts and pictures by
@@ -221,9 +164,6 @@ async function main(): Promise<void> {
   // Live before the imports: a synced revision is written into the texts typed in together.
   const live = new LiveHub();
   const liveTexts = new LiveTexts(live);
-  // A deck imported (or synced) anew: its slides' parts drawn ahead for those who only look –
-  // set once the server's deps exist.
-  let afterImport: (job: ImportJob) => void = () => undefined;
   const queue: InProcessQueue<ImportJob> = new InProcessQueue<ImportJob>(
     (job) =>
       importDeck(
@@ -232,10 +172,9 @@ async function main(): Promise<void> {
           storage,
           clock,
           log,
-          libreOfficePdf,
           renderProgress,
           liveTexts,
-          // A first import opens on SVG previews; LibreOffice's pictures follow as a job.
+          // A first import opens on SVG previews; the server Chrome's pictures follow as a job.
           queue,
           // An ODP's pictures by the server Chrome, once the server's deps exist.
           eigenPages: (deck, revision, odp, options) =>
@@ -250,11 +189,11 @@ async function main(): Promise<void> {
             config,
             clock,
             queue,
-            rendering: { renderers: { libreOfficePdf }, progress: renderProgress },
+            rendering: { progress: renderProgress },
           }),
         },
         job,
-      ).then(() => afterImport(job)),
+      ),
     log,
     {
       priority: importJobPriority,
@@ -268,13 +207,7 @@ async function main(): Promise<void> {
     queue.enqueue(job);
   }
   // Decks imported before a better renderer was available: once per revision, in the background.
-  scheduleRerenderBackfill({
-    db,
-    queue,
-    renderers: { libreOfficePdf },
-    progress: renderProgress,
-    log,
-  });
+  if (renderer) scheduleRerenderBackfill({ db, queue, progress: renderProgress, log });
 
   scheduleFileAuthorBackfill({ db, storage, log });
   // Google Drive and OneDrive are gone: their stored grants are revoked and deleted once.
@@ -298,7 +231,7 @@ async function main(): Promise<void> {
     log.error('Encrypting content stored before encryption at rest failed', error),
   );
 
-  const documentPdf = documentPdfOf({ documentPdf: libreOfficeDocumentPdf, renderer, log });
+  const documentPdf = documentPdfOf({ renderer, log });
   const sync = new SyncService({
     db,
     storage,
@@ -314,7 +247,6 @@ async function main(): Promise<void> {
   const blankDecks = new BlankDecks({
     clock,
     log,
-    libreOfficePdf,
     eigenBlank: (odp) => (serveDeps ? eigenBlankPicture(serveDeps, odp) : Promise.resolve(null)),
   });
   const deps: AppDeps = {
@@ -329,10 +261,9 @@ async function main(): Promise<void> {
     clock,
     log,
     sync,
-    rendering: { renderers: { libreOfficePdf }, progress: renderProgress },
+    rendering: { progress: renderProgress },
     blankDecks,
-    documentPdf: libreOfficeDocumentPdf,
-    materialPdf,
+    documentPdf,
     oidc,
     google,
     billing: config.billing ? new StripeBilling(config.billing) : null,
@@ -341,7 +272,6 @@ async function main(): Promise<void> {
     liveTexts,
     documentLive: new DocumentLive(),
     background,
-    predraw: new LayerPredraw(),
     renderer,
     ownerId: owner?.id ?? null,
     instance: {
@@ -352,9 +282,6 @@ async function main(): Promise<void> {
   };
   serveDeps = deps;
   blankDecks.warm();
-  afterImport = (job) => {
-    if (job.kind !== 'rerender') predrawLayers(deps, job.deckId, 'all');
-  };
   // Presentations and their folders from before Cloud get their place there, once.
   placeOlderDecks(deps)
     .then((count) => count > 0 && log.info(`${count} older presentations got their place`))
@@ -443,11 +370,8 @@ async function main(): Promise<void> {
     clearInterval(mailClock);
     clearInterval(outboxClock);
     clearInterval(scheduledClock);
-    // LibreOffice runs in its own process group and would outlive this process.
-    stopRunningConversions();
-    officePool?.close();
     void renderer?.close();
-    // PDF workers too: their imports resume on the next start, like those of LibreOffice.
+    // PDF workers too: their imports resume on the next start.
     stopPdfJobs();
     // A running import is cut off, not crashed: its run must not count towards giving up.
     const imports = releaseRunningImportAttempts(db).catch((error: unknown) =>

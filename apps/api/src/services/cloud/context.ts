@@ -33,7 +33,7 @@ import { atLeast, requireRole } from '../workspaces/roles';
  */
 
 export type CloudDeps = Pick<AppDeps, 'db' | 'storage' | 'clock' | 'log' | 'config'> &
-  Partial<Pick<AppDeps, 'background' | 'materialPdf' | 'documentPdf'>>;
+  Partial<Pick<AppDeps, 'background' | 'documentPdf'>>;
 
 /** The largest file one upload may bring, unless the instance says otherwise. */
 export const DEFAULT_CLOUD_MAX_FILE_BYTES = 5 * 1024 ** 3;

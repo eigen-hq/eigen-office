@@ -16,14 +16,8 @@ import {
   type CloudVersionRow,
 } from '../../db/schema';
 import { imageSize, imageToPdf } from '../../import/any-file';
-import {
-  DOCUMENT_IMPORT_FILTERS,
-  MATERIAL_PDF_FILTERS,
-  deckFonts,
-  type MaterialPdfKind,
-  type OfficeDocumentKind,
-} from '../../import/libreoffice';
-import type { PoolPriority } from '../../import/office-pool';
+import { DOCUMENT_KINDS, isDocumentKind } from '../../import/conversion';
+import { deckFonts } from '../../import/deck-font-names';
 import { runPdfTask } from '../../import/pdf-jobs';
 import { blobKeys } from '../../storage/blob-storage';
 import type { AppDeps } from '../../deps';
@@ -38,13 +32,12 @@ import {
   documentPdf,
   documentTexts,
 } from '../document-pages';
-import { drawingFonts } from '../workspace-fonts';
 import { isDeckKey } from './blobs';
 import type { CloudDeps } from './context';
 
 /**
  * What a file looks like without loading it: a small picture for its tile (pictures, PDFs and –
- * with the server Chrome or LibreOffice – office files), and an office file drawn as a PDF to read
+ * with the server Chrome – office files), and an office file drawn as a PDF to read
  * it in the browser.
  * Both are made once per version, after the upload or when first asked for, and kept beside it.
  */
@@ -84,24 +77,18 @@ const rendererOf = (deps: CloudDeps): Pick<AppDeps, 'renderer'> =>
   'renderer' in deps ? { renderer: (deps as AppDeps).renderer } : {};
 
 /** What the server Chrome draws as a PDF besides text documents: presentations, sheets, text. */
-const CHROME_KINDS: ReadonlySet<string> = new Set([
-  'odp',
-  'ods',
-  ...Object.keys(DOCUMENT_IMPORT_FILTERS),
-]);
+const CHROME_KINDS: ReadonlySet<string> = new Set(['odp', 'ods', ...DOCUMENT_KINDS]);
 
 /**
  * Whether this server can draw the file as a PDF: with the server Chrome a text document, a
- * presentation, a sheet (its tables) or a text file; else LibreOffice is there and reads its
- * format.
+ * presentation, a sheet (its tables) or a text file; a text file also by `documentPdf` (tests).
  */
 export function officePreviewable(deps: CloudDeps, name: string): boolean {
   const extension = cloudExtension(name);
   const chrome = documentPagesAvailable(rendererOf(deps));
   return (
     (chrome && (isTextDocument(name) || CHROME_KINDS.has(extension))) ||
-    (Boolean(deps.materialPdf) && extension in MATERIAL_PDF_FILTERS) ||
-    (Boolean(deps.documentPdf) && extension in DOCUMENT_IMPORT_FILTERS)
+    (Boolean(deps.documentPdf) && isDocumentKind(extension))
   );
 }
 
@@ -116,9 +103,9 @@ async function embeddedThumbnailPdf(bytes: Uint8Array): Promise<Uint8Array | nul
 }
 
 /**
- * Presentation files drawn as their presentation is (`renderSlidePages`): with LibreOffice's
- * replacement table and the workspace's fonts – so one opened from Cloud keeps the look of its
- * pictures here (`openingPages`) when LibreOffice's pictures of the deck come.
+ * Presentation files drawn as their presentation is (`renderSlidePages`): in the workspace's fonts
+ * – so one opened from Cloud keeps the look of its pictures here (`openingPages`) when the server
+ * Chrome's pictures of the deck come.
  */
 const DECK_KINDS: ReadonlySet<string> = new Set(['odp']);
 
@@ -150,59 +137,36 @@ function facesNamed(rows: FontRows, names: readonly string[]): string {
 }
 
 /**
- * An office file drawn as a PDF – a text document by the server Chrome as Writer reads it, else
- * by LibreOffice (presentations with the workspace's fonts); without LibreOffice a presentation,
- * a sheet (its tables) and text by the server Chrome too. `null` when this server cannot draw its
- * format. Also for files sent in Sender (`services/attachment-pages.ts`), which are no Cloud file.
+ * An office file drawn as a PDF by the server Chrome – a text document as Writer reads it, a
+ * presentation as Slider draws it, a sheet (its tables) and text as a text document. `null` when
+ * this server cannot draw its format. Also for files sent in Sender
+ * (`services/attachment-pages.ts`), which are no Cloud file. A busy or failed Chrome is
+ * `DocumentPagesLater` – asked again later.
  */
 export async function toPdf(
   deps: CloudDeps,
   node: Pick<CloudNodeRow, 'name' | 'workspaceId'>,
   bytes: Uint8Array,
-  priority?: PoolPriority,
-  /** The Cloud file and version drawn: a presentation's own file is drawn by the server Chrome. */
+  /** The Cloud file and version drawn: a presentation's own file is drawn as its deck. */
   version?: { nodeId: string; storageKey: string },
 ): Promise<{ pdf: Uint8Array; drawnWith?: DrawnWith } | null> {
   const extension = cloudExtension(node.name);
-  if (isTextDocument(node.name)) {
-    const byChrome = await documentPdf({ ...rendererOf(deps), log: deps.log }, bytes).catch(
-      (error: unknown) => {
-        // The server Chrome cannot just now (busy, a time limit, a crash): LibreOffice where there
-        // is one, else asked again later.
-        if (error instanceof DocumentPagesLater && deps.materialPdf) return null;
-        throw error;
-      },
-    );
-    if (byChrome) return { pdf: byChrome };
-  }
-  if (deps.materialPdf && extension in MATERIAL_PDF_FILTERS) {
-    if (!DECK_KINDS.has(extension)) {
-      return { pdf: await deps.materialPdf(bytes, extension as MaterialPdfKind) };
-    }
-    const names = (await deckFonts(bytes)).map((name) => name.toLowerCase());
-    const drawnWith = { names, faces: facesNamed(await fontRowsOf(deps, node.workspaceId), names) };
-    const byChrome = version && (await presentationPdf(deps, version, priority));
-    if (byChrome) return { pdf: byChrome, drawnWith };
-    const fonts = await (await drawingFonts(deps, node.workspaceId)).faces(names);
-    return {
-      pdf: await deps.materialPdf(bytes, extension as MaterialPdfKind, { fonts, priority }),
-      drawnWith,
-    };
-  }
-  if (deps.documentPdf && extension in DOCUMENT_IMPORT_FILTERS) {
-    return { pdf: await deps.documentPdf(bytes, extension as OfficeDocumentKind, priority) };
-  }
-  // Without LibreOffice (or a sheet, which it never drew here): the server Chrome's. A busy or
-  // failed Chrome is `DocumentPagesLater` – asked again later, as for a text document.
   const chrome = { ...rendererOf(deps), log: deps.log };
+  if (isTextDocument(node.name)) {
+    const pdf = await documentPdf(chrome, bytes);
+    return pdf ? { pdf } : null;
+  }
+  if (isDocumentKind(extension) && deps.documentPdf) {
+    return { pdf: await deps.documentPdf(bytes, extension) };
+  }
   if (!chrome.renderer) return null;
   if (extension === 'odp') {
     const names = (await deckFonts(bytes)).map((name) => name.toLowerCase());
     const drawnWith = { names, faces: facesNamed(await fontRowsOf(deps, node.workspaceId), names) };
     const app = deps as AppDeps;
     const pdf =
-      (version && (await presentationPdf(deps, version, priority))) ||
-      (await eigenFilePdf(app, node.workspaceId, bytes, { priority }).catch((error: unknown) => {
+      (version && (await presentationPdf(deps, version))) ||
+      (await eigenFilePdf(app, node.workspaceId, bytes).catch((error: unknown) => {
         deps.log.warn('Server Chrome could not draw a presentation file of Cloud', error);
         return null;
       }));
@@ -217,8 +181,8 @@ export async function toPdf(
       ? { pdf }
       : await embeddedThumbnailPdf(bytes).then((picture) => picture && { pdf: picture });
   }
-  if (extension in DOCUMENT_IMPORT_FILTERS) {
-    const pdf = await documentPdf(chrome, await plainOdt(bytes, extension as OfficeDocumentKind));
+  if (isDocumentKind(extension)) {
+    const pdf = await documentPdf(chrome, await plainOdt(bytes, extension));
     return pdf ? { pdf } : null;
   }
   return null;
@@ -227,12 +191,11 @@ export async function toPdf(
 /**
  * A presentation's own file (the version is its revision's file) as the server Chrome draws it –
  * the PDF Slider exports of it, hidden slides left out; `null` for any other file, without a
- * server Chrome, or when it cannot draw a slide whole (LibreOffice draws it then).
+ * server Chrome, or when it cannot draw a slide whole.
  */
 async function presentationPdf(
   deps: CloudDeps,
   { nodeId, storageKey }: { nodeId: string; storageKey: string },
-  priority: PoolPriority = 'interactive',
 ): Promise<Uint8Array | null> {
   // Cloud's deps are the server's (`AppDeps`) wherever a server Chrome runs.
   if (!isDeckKey(storageKey) || !('renderer' in deps)) return null;
@@ -248,7 +211,7 @@ async function presentationPdf(
   try {
     const file = await eigenFileOf(app, revision);
     const shown = file.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
-    return await eigenPdf(app, { deck, revision }, file, shown, { priority });
+    return await eigenPdf(app, { deck, revision }, file, shown);
   } catch (error) {
     deps.log.warn(`Server Chrome could not draw the Cloud file of deck ${deck.id}`, error);
     return null;
@@ -289,14 +252,12 @@ export const previewComesLater = (versionId: string): boolean => later.has(versi
 
 /**
  * The key of the version drawn as a PDF, made now if it is not there yet; `null` when it
- * cannot be (no LibreOffice, a format it does not read, a broken file – remembered as failed).
- * `background`: nobody waits for it.
+ * cannot be (no server Chrome, a format it does not read, a broken file – remembered as failed).
  */
 export async function previewPdfKey(
   deps: CloudDeps,
   node: CloudNodeRow,
   version: CloudVersionRow,
-  priority: PoolPriority = 'interactive',
 ): Promise<string | null> {
   const key = blobKeys.cloudPreview(node.workspaceId, node.id, version.id);
   if (version.preview === 'ready') return key;
@@ -311,7 +272,7 @@ export async function previewPdfKey(
     try {
       const bytes = await deps.storage.get(version.storageKey);
       const drawn = bytes
-        ? await toPdf(deps, node, bytes, priority, {
+        ? await toPdf(deps, node, bytes, {
             nodeId: node.id,
             storageKey: version.storageKey,
           })
@@ -538,7 +499,7 @@ export async function makeThumbnail(deps: CloudDeps, nodeId: string): Promise<bo
       let pdf: Uint8Array | null = null;
       if (extension === 'pdf') pdf = await deps.storage.get(version.storageKey);
       else if (officePreviewable(deps, node.name)) {
-        const key = await previewPdfKey(deps, node, version, 'background');
+        const key = await previewPdfKey(deps, node, version);
         pdf = key ? await deps.storage.get(key) : null;
       }
       if (pdf) {
@@ -610,7 +571,7 @@ const drawnAnew = new Map<string, number>();
 let redraws = 0;
 let forgotten = 0;
 const generationOf = (versionId: string) => drawnAnew.get(versionId) ?? -forgotten;
-/** Old PDFs drawn anew right now – each a LibreOffice of its own, so only a few at a time. */
+/** Old PDFs drawn anew right now – each a page of the server Chrome, so only a few at a time. */
 let redrawing = 0;
 const MAX_REDRAWS = 2;
 
@@ -643,7 +604,7 @@ async function redrawOld(
   try {
     const bytes = await deps.storage.get(version.storageKey);
     const drawn = bytes
-      ? await toPdf(deps, node, bytes, 'background', {
+      ? await toPdf(deps, node, bytes, {
           nodeId: node.id,
           storageKey: version.storageKey,
         })
@@ -720,8 +681,8 @@ export function healThumbnails(deps: CloudDeps, rows: readonly CloudNodeRow[]): 
       row.thumbnail === 'ready' &&
       DECK_KINDS.has(cloudExtension(row.name)),
   );
-  // Whoever draws them (LibreOffice, else the server Chrome) draws in the workspace's fonts.
-  const draws = Boolean(deps.materialPdf) || documentPagesAvailable(rendererOf(deps));
+  // The server Chrome draws them in the workspace's fonts.
+  const draws = documentPagesAvailable(rendererOf(deps));
   if (draws && decks.length > 0) {
     // One look at the workspace's fonts per list; the files one after another.
     runInBackground(deps, async () => {

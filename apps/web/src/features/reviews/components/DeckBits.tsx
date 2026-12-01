@@ -23,10 +23,9 @@ export function SlideCountChip({ count }: { count: number }) {
 }
 
 /**
- * Bottom-left logos on the thumbnail: where the deck comes from and – once there are slides –
- * whether LibreOffice drew the slide images. `compact` (list rows) shows only the source. In the desktop
- * app a deck marked „Auf diesem Computer behalten“ shows that too, and one that is a file on this
- * computer (BER-201).
+ * Bottom-left logos on the thumbnail: where the deck comes from. `compact` (list rows) shows only
+ * that. In the desktop app a deck marked „Auf diesem Computer behalten“ shows that too, and one that
+ * is a file on this computer (BER-201).
  *
  * Laid over the thumbnail instead of inside it: above the card's stretched title link (so the
  * chips get hover) and outside the frame's overflow clip (so their tooltips show). `className`
@@ -42,9 +41,6 @@ export function OriginChips({
   className?: string;
 }) {
   const source = SOURCES[deck.source];
-  // Who drew the slide images (BER-94): only LibreOffice is shown – not the built-in SVG
-  // preview, a PDF's own pages, or the pictures Office drew before Slider stopped asking it.
-  const byLibreOffice = !compact && deck.slideCount > 0 && deck.thumbnailRenderer === 'libreoffice';
   const here = useDesktopDeck(deck.id);
   return (
     <div className={cn('pointer-events-none absolute inset-0 z-(--z-raised)', className)}>
@@ -58,11 +54,6 @@ export function OriginChips({
         )}
       >
         <OriginChip label={source.title}>{source.mark}</OriginChip>
-        {byLibreOffice && (
-          <OriginChip label="Gerendert mit LibreOffice">
-            <LibreOfficeMark />
-          </OriginChip>
-        )}
         {here.kept && (
           <OriginChip label="Bleibt auf diesem Computer">
             <Icon name="offlinePin" size={16} className="text-fg" />
@@ -112,22 +103,6 @@ const SOURCES: Record<DeckSource, { title: string; mark: ReactNode }> = {
   url: linkSource,
   upload: { title: 'Hochgeladen', mark: <Icon name="upload" size={16} className="text-fg" /> },
 };
-
-/** LibreOffice's green document with the folded corner. */
-function LibreOfficeMark() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4 text-libreoffice" aria-hidden>
-      <path d="M3 1.5h6.5L13 5v9.5H3z" fill="currentColor" />
-      <path d="M9.5 1.5V5H13" fill="var(--color-primary-hover)" fillOpacity={0.6} />
-      <path
-        d="M5 8h6M5 10.5h6M5 13h4"
-        stroke="var(--color-primary-hover)"
-        strokeWidth={1.2}
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 /** Dimmed overlay on the thumbnail while importing or after a failed import. */
 export function ImportOverlay({ deck, compact = false }: { deck: Deck; compact?: boolean }) {

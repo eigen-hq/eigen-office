@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { deckEdits, decks, revisions, slideVersions } from '../src/db/schema';
 import { createTestContext, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
 /* Committing an edit's step: what it stores beside the database, and what a step keeps. */
 
@@ -21,7 +21,7 @@ afterEach(async () => {
 
 async function odpDeck() {
   await ctx?.cleanup();
-  ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+  ctx = await createTestContext({ renderer: await fakeRenderer() });
   const res = await ctx.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) });
   const deck = deckSchema.parse(await res.json());
   await ctx.deps.queue.idle();

@@ -24,7 +24,7 @@ import {
   importsStopping,
 } from '../import/attempts';
 import { deleteOrphanSlides, FINGERPRINT_VERSION, sha256Hex, toShape } from '../import/common';
-import { ConversionAborted } from '../import/libreoffice';
+import { ConversionAborted } from '../import/conversion';
 import {
   hasPdfRenderer,
   renderSlidePages,
@@ -508,7 +508,6 @@ function keepsImages(
   if (Math.abs(row.aspectRatio - aspectRatio) > 1e-9) return false;
   return (
     row.renderer === 'office' ||
-    row.renderer === 'libreoffice' ||
     row.renderer === 'eigen' ||
     row.renderer === 'pdf' ||
     slide.parsed.hidden ||
@@ -560,8 +559,8 @@ async function storeImages(
       revision,
       input.bytes,
       planned.map(({ parsed }) => parsed),
-      // Viewers keep the current version meanwhile: an upload's conversion goes first.
-      { priority: 'background' },
+      // Viewers keep the current version meanwhile: an upload's pages go first.
+      { background: true },
     );
   }
 

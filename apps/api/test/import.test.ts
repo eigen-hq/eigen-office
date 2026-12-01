@@ -15,7 +15,7 @@ import { deband } from '../src/import/deband';
 import { backfillFileAuthors } from '../src/import/file-author-backfill';
 import { findInterruptedImports, importDeck } from '../src/import/import-deck';
 import { findRerenderCandidates } from '../src/import/rerender';
-import { ConversionAborted, deckFonts, type DeckToPdf } from '../src/import/libreoffice';
+import { deckFonts } from '../src/import/deck-font-names';
 import { loadImage } from '../src/import/load-image';
 import { DeckFileError, type OpenDeck } from '../src/import/parsed';
 import { openDeckFile } from '../src/import/pdf-deck';
@@ -28,7 +28,7 @@ import {
   testOdp,
   type TestContext,
 } from './helpers';
-import { makePdf } from './pdf';
+import { fakeRenderer } from './odp-helpers';
 
 let ctx: TestContext | undefined;
 afterEach(async () => {
@@ -37,11 +37,7 @@ afterEach(async () => {
 });
 
 // A different file each time (`testOdp`): the same bytes again would open the deck they made.
-async function upload(
-  context: TestContext,
-  name = 'Deck.odp',
-  given?: Uint8Array,
-): Promise<Deck> {
+async function upload(context: TestContext, name = 'Deck.odp', given?: Uint8Array): Promise<Deck> {
   const bytes = given ?? (await testOdp());
   const form = new FormData();
   form.append('file', new File([new Uint8Array(bytes)], name));
@@ -148,7 +144,6 @@ describe('import pipeline', () => {
     expect(await deckFonts(packed)).toEqual(expect.arrayContaining(['x', 'Brand Sans', 'Other']));
     expect(Date.now() - started).toBeLessThan(2000);
   });
-
 });
 
 describe('after a restart', () => {
@@ -278,14 +273,21 @@ describe('file author backfill', () => {
 });
 
 describe('shutdown during rendering', () => {
-  it('opens on the previews and leaves LibreOffice’s pictures to the next start', async () => {
+  afterEach(() => resumeImports());
+
+  it('opens on the previews and leaves the server Chrome’s pictures to the next start', async () => {
     let aborting = true;
-    const libreOfficePdf: DeckToPdf = async () => {
-      if (aborting) throw new ConversionAborted();
-      return makePdf(3);
+    const renderer = await fakeRenderer();
+    const draw = renderer.renderSlideStaged;
+    // The server shuts down while its Chrome draws: the page is closed under it.
+    renderer.renderSlideStaged = async (job) => {
+      if (!aborting) return draw(job);
+      await releaseRunningImportAttempts(ctx!.deps.db);
+      throw new Error('Target page, context or browser has been closed');
     };
-    ctx = await createTestContext({ openDeck: stubDeck({}, 3), libreOfficePdf });
-    // Ready on its SVG previews at once; LibreOffice's pictures were a job of their own.
+    renderer.renderSlide = renderer.renderSlideStaged as unknown as typeof renderer.renderSlide;
+    ctx = await createTestContext({ renderer });
+    // Ready on its SVG previews at once; the server Chrome's pictures were a job of their own.
     const cut = await upload(ctx);
     expect(cut.import.status).toBe('ready');
     const rows = await ctx.deps.db
@@ -293,7 +295,7 @@ describe('shutdown during rendering', () => {
       .from(slideVersions)
       .where(eq(slideVersions.revisionId, cut.currentRevisionId ?? ''));
     // Cut off by the shutdown: still untried, not „tried and only SVG“.
-    expect(rows.map((row) => row.renderer)).toEqual([null, null, null]);
+    expect(rows.map((row) => row.renderer)).toEqual([null]);
     // A shutdown is no crash: it does not count towards giving up.
     const [revision] = await ctx.deps.db
       .select()
@@ -303,8 +305,9 @@ describe('shutdown during rendering', () => {
 
     // Next start: nothing to import again, the pictures are drawn by the re-render backfill.
     aborting = false;
+    resumeImports();
     expect(await findInterruptedImports(ctx.deps.db)).toEqual([]);
-    const jobs = await findRerenderCandidates(ctx.deps.db, { libreOfficePdf });
+    const jobs = await findRerenderCandidates(ctx.deps.db);
     expect(jobs).toEqual([{ deckId: cut.id, revisionId: cut.currentRevisionId, kind: 'rerender' }]);
     for (const job of jobs) ctx.deps.queue.enqueue(job);
     await ctx.deps.queue.idle();
@@ -312,7 +315,7 @@ describe('shutdown during rendering', () => {
       .select({ renderer: slideVersions.renderer })
       .from(slideVersions)
       .where(eq(slideVersions.revisionId, cut.currentRevisionId ?? ''));
-    expect(after.map((row) => row.renderer)).toEqual(['libreoffice', 'libreoffice', 'libreoffice']);
+    expect(after.map((row) => row.renderer)).toEqual(['eigen']);
   });
 });
 

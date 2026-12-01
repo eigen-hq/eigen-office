@@ -26,7 +26,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { isWhole, useComposedLayers, useDeckView, useViewLayers, viewPictureUrl } from '@/lib/api';
+import { useComposedLayers, useDeckView, useViewLayers, viewPictureUrl } from '@/lib/api';
 import { cn } from '@/ui';
 import { SwapImage } from '../../stage/SwapImage';
 import { useViewerData } from '../../state/viewer-data';
@@ -136,7 +136,6 @@ function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: S
     slideId,
     editing.state?.seq,
     enabled,
-    editing.active ? 'interactive' : 'background',
   ).data;
   const read = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   if (!enabled || !parts) return null;
@@ -174,7 +173,7 @@ function ReaderSlide({ slideId, rounded, open, after, still, part, entrance }: S
   const drawable = !!slide && composable(slideParts(slide)) && picturesInFile(slideParts(slide));
   const layers = useViewLayers(deck.id, slideId, view?.seq, { enabled: after && drawable }).data;
   const [pair, setPair] = useState<{ view: DeckViewState; layers: ViewSlideLayers } | null>(null);
-  const whole = !!view && drawable && isWhole(layers) && layers!.seq === view.seq;
+  const whole = !!view && drawable && !!layers && layers.seq === view.seq;
   if (whole && (pair?.view !== view || pair.layers !== layers)) setPair({ view, layers: layers! });
   const read = useCallback((path: string) => viewPictureUrl(deck.id, path), [deck.id]);
   const shown = whole ? { view, layers: layers! } : pair;

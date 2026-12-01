@@ -27,7 +27,7 @@ export function LayersPanel() {
 function LayersPanelView({ slideId }: { slideId: string }) {
   const layers = useLayers();
   const editing = useEditing();
-  const drawn = useLayerPictures(slideId, 'interactive');
+  const drawn = useLayerPictures(slideId);
   const elements = new Map(editing.elementsOf(slideId).map((element) => [element.id, element]));
   const order = layers.orderOf(slideId);
   const hovered = layers.hovered?.slideId === slideId ? layers.hovered.elementId : null;

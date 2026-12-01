@@ -29,7 +29,6 @@ import { runLater } from '../background-work';
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
 import { sliderTemplateFile } from './slider-templates';
-import { ConversionAborted, deckFonts, fontSubstituteFor } from '../import/libreoffice';
 import {
   masterFileColors,
   odpLayoutDeck,
@@ -39,7 +38,7 @@ import {
   type MasterFile,
 } from '../import/master-deck';
 import { openOdpDeck, prepareOdp } from '../import/odp-deck';
-import { PAGE_IMAGE_WIDTH, rasterizePdf } from '../import/pdf-pages';
+import { PAGE_IMAGE_WIDTH } from '../import/pdf-pages';
 import { svgThumbnail } from '../import/svg-thumbnail';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
@@ -47,14 +46,12 @@ import { createDeckFromFile, deleteDeck, EMPTY_TEMPLATE } from './decks';
 import { eigenAvailable, eigenFilePictures, withScratchTarget } from './eigen-slides';
 import { currentRevision } from './edits/target';
 import { assertStorageFor } from './plans';
-import { drawingFonts } from './workspace-fonts';
 import { requireRole } from './workspaces/roles';
 
 /*
  * A workspace's slide masters: anyone who may edit uploads a company design – a PowerPoint
  * template or presentation, or its OpenDocument twin – and Slider keeps the file and draws each
- * of its layouts, LibreOffice where it runs (in the workspace's own fonts), else as its own
- * preview. Everyone sees them; only admins remove them.
+ * of its layouts by the server Chrome (in the workspace's own fonts), else as its own preview. Everyone sees them; only admins remove them.
  */
 
 const FILE_EXTENSIONS = ['otp', 'odp'] as const;
@@ -133,13 +130,9 @@ const lookOf = (thumbnail: Uint8Array | string) =>
   createHash('sha256').update(thumbnail).digest('hex').slice(0, 16);
 
 /**
- * The layouts' pictures, stored at the keys `keyOf` makes (by extension): LibreOffice's PDF of
- * the deck with a slide per layout, in the workspace's fonts – without LibreOffice or when it
- * fails the server Chrome's pictures of them (stand-ins under a scratch deck, gone after), else
- * Slider's own preview of each slide. `what` names them in the log. `lean`: a file Slider
- * keeps already (a deck's own layouts), drawn by the LibreOffices kept running from a lean copy,
- * its large picture a JPEG – what someone waits for with the panel open; a design uploaded just
- * now is drawn by a LibreOffice of its own, as every upload is.
+ * The layouts' pictures, stored at the keys `keyOf` makes (by extension): the server Chrome's
+ * pictures of them (stand-ins under a scratch deck, gone after), else Slider's own preview of each
+ * slide. `what` names them in the log.
  */
 async function drawLayouts(
   deps: AppDeps,
@@ -147,7 +140,6 @@ async function drawLayouts(
   read: Pick<MasterFile, 'format' | 'deck' | 'layouts'>,
   keyOf: (extension: string) => string,
   what: string,
-  { lean = false }: { lean?: boolean } = {},
 ): Promise<DrawnLayouts> {
   const put = async (key: string, bytes: Uint8Array) => {
     await deps.storage.put(key, bytes);
@@ -156,58 +148,7 @@ async function drawLayouts(
   };
   const stored: string[] = [];
   let bytes = 0;
-  const libreOfficePdf = deps.rendering?.renderers.libreOfficePdf;
-  if (libreOfficePdf) {
-    try {
-      const fonts = await drawingFonts(deps, workspaceId);
-      let pdf: Uint8Array;
-      if (lean && libreOfficePdf.pages) {
-        const document = await OdpDocument.open(read.deck);
-        document.embedFonts(await fonts.faces(document.fontFamilies()));
-        const all = document.slides().map((_, index) => index);
-        const deck = await document.toDrawingBytes(all, fontSubstituteFor(fonts.families));
-        pdf = await libreOfficePdf.pages(
-          deck,
-          all.map((index) => index + 1),
-          { prepared: true },
-        );
-      } else {
-        pdf = await libreOfficePdf(read.deck, {
-          fonts: await fonts.faces(await deckFonts(read.deck)),
-        });
-      }
-      const pages: { imageKey: string; thumbnailKey: string }[] = [];
-      const looks: string[] = [];
-      await rasterizePdf(
-        pdf,
-        async (images) => {
-          const page = { imageKey: keyOf(lean ? 'jpg' : 'webp'), thumbnailKey: keyOf('webp') };
-          bytes += await put(page.imageKey, images.image);
-          bytes += await put(page.thumbnailKey, images.thumbnail);
-          pages.push(page);
-          looks.push(lookOf(images.thumbnail));
-        },
-        {
-          expectedPages: read.layouts.length,
-          interactive: true,
-          ...(lean ? { picture: 'quick' as const } : {}),
-        },
-      );
-      return {
-        layouts: read.layouts.map((layout, index) => ({ ...layout, ...pages[index]! })),
-        looks,
-        bytes,
-      };
-    } catch (error) {
-      await Promise.all(stored.map((key) => deps.storage.delete(key).catch(() => undefined)));
-      stored.length = 0;
-      bytes = 0;
-      if (error instanceof ConversionAborted) throw error;
-      deps.log.warn(`LibreOffice could not draw ${what}; using the preview`, error);
-    }
-  }
-  // Without LibreOffice (or when it failed): the server Chrome's pictures, every layout whole –
-  // else Slider's own preview below.
+  // The server Chrome's pictures, every layout whole – else Slider's own preview below.
   if (eigenAvailable(deps)) {
     try {
       const prepared = await prepareOdp(read.deck);
@@ -584,7 +525,7 @@ export async function getDeckLayouts(
     aspectRatio,
     layouts: pages.flatMap((page, index) => {
       const picture = pictures[index];
-      // A PowerPoint design often has a layout more than once (LibreOffice takes each in).
+      // A design often has a layout more than once.
       if (picture?.look && seen.has(picture.look)) return [];
       if (picture?.look) seen.add(picture.look);
       return picture
@@ -660,7 +601,6 @@ async function drawDeckLayouts(
     },
     (extension) => `${prefix}${crypto.randomUUID()}.${extension}`,
     `the layouts under ${prefix}`,
-    { lean: true },
   );
   const pictures = layouts.map(({ imageKey, thumbnailKey }, index) => ({
     imageKey,

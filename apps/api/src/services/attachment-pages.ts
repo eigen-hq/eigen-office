@@ -11,7 +11,7 @@ import { DocumentPagesLater } from './document-pages';
 /*
  * A document sent in a conversation as its pages – the preview Cloud shows of a file
  * (`PagePreview`), here for a file that lies on its message alone (`services/attachments.ts`).
- * A PDF as it is, an office file drawn as a PDF by LibreOffice once; what is drawn of it is kept
+ * A PDF as it is, an office file drawn as a PDF by the server Chrome once; what is drawn of it is kept
  * beside its bytes (`pagesPrefix`): the count and the shape of its first page, the first page
  * drawn small, each page drawn once it is asked for. The bytes never change, so neither does any
  * of this; it goes with the file (`attachmentBlobs`).
@@ -28,7 +28,7 @@ export interface AttachmentPages {
 
 type Row = Awaited<ReturnType<typeof attachmentRow>>;
 
-/** Whether the file can be shown as pages here at all: a PDF, or an office file LibreOffice reads. */
+/** Whether the file can be shown as pages here at all: a PDF, or an office file the server draws. */
 function drawable(deps: AppDeps, row: Row): 'pdf' | 'office' | null {
   if (row.size > MAX_DOCUMENT_BYTES) return null;
   const type = cloudFileType(row.name, row.type);
@@ -58,7 +58,7 @@ async function readInfo(deps: AppDeps, row: Row): Promise<AttachmentPages | null
   }
 }
 
-/** The file as a PDF: its own bytes, or LibreOffice's drawing of it (kept). */
+/** The file as a PDF: its own bytes, or the server Chrome's drawing of it (kept). */
 async function pdfOf(deps: AppDeps, row: Row, kind: 'pdf' | 'office') {
   if (kind === 'pdf') return deps.storage.get(row.key);
   return deps.storage.get(pagesPrefix(row.key) + DRAWN);
@@ -88,7 +88,7 @@ export async function attachmentPages(
       if (!bytes) return null;
       let pdf: Uint8Array | null = bytes;
       if (kind === 'office') {
-        pdf = (await toPdf(deps, row, bytes, 'interactive'))?.pdf ?? null;
+        pdf = (await toPdf(deps, row, bytes))?.pdf ?? null;
         if (pdf) await deps.storage.put(prefix + DRAWN, pdf);
       }
       if (pdf) {

@@ -6,17 +6,17 @@ import {
   ConversionAborted,
   ConversionFailed,
   ConversionTimedOut,
-  DOCUMENT_IMPORT_FILTERS,
+  isDocumentKind,
   type DocumentToPdf,
   type OfficeDocumentKind,
-} from './libreoffice';
+} from './conversion';
 import { prepareOdp } from './odp-deck';
 import { DeckFileError } from './parsed';
 import { markPdfMaker, pdfMakerOf } from './pdf-maker';
 
 /*
  * Any file picked in a cloud as a review deck: an ODP or a PDF stays what it is, everything else
- * becomes a PDF – pictures as one page each, text through LibreOffice. Microsoft's formats are
+ * becomes a PDF – pictures as one page each, text printed by the server Chrome. Microsoft's formats are
  * refused (2026-12-01): they stay plain files in Cloud.
  */
 
@@ -30,8 +30,8 @@ export const MICROSOFT_DECK_MESSAGE =
 /** PowerPoint's file endings – told by name, refused before anything reads them. */
 const MICROSOFT_DECK_EXTENSIONS = new Set(['pptx', 'ppt', 'pptm', 'ppsx', 'pps', 'potx', 'potm']);
 
-/** Without LibreOffice a server reads ODPs, PDFs and pictures only. */
-const NO_LIBREOFFICE_MESSAGE =
+/** Without the server Chrome a server reads ODPs, PDFs and pictures only. */
+const NO_DOCUMENTS_MESSAGE =
   'Textdateien kann dieser Server nicht öffnen. Es gehen ODP, PDF und Bilder.';
 
 /** Pictures with more pixels are refused before decoding: they would take gigabytes of memory. */
@@ -83,13 +83,11 @@ export function isImageBytes(bytes: Uint8Array): boolean {
   );
 }
 
-const isDocumentKind = (extension: string): extension is OfficeDocumentKind =>
-  Object.hasOwn(DOCUMENT_IMPORT_FILTERS, extension);
-
 /**
  * The deck for a file from a source: an ODP or PDF as it is, a picture or document as a PDF. The
  * deck keeps the file's own name (`Bericht.txt`): its next version is converted the same way.
- * Throws `not_a_powerpoint` for anything else, and for documents on a server without LibreOffice.
+ * Throws `not_a_powerpoint` for anything else, and for documents on a server without the server
+ * Chrome.
  */
 export async function toDeckBytes(
   fileName: string,
@@ -111,7 +109,7 @@ export async function toDeckBytes(
 }
 
 /**
- * A document as a PDF through LibreOffice or the server Chrome (`documentPdfOf`). A file it cannot
+ * A document as a PDF printed by the server Chrome (`documentPdfOf`). A file it cannot
  * read is "broken or locked"; a timeout or a converter that does not start is the server's
  * problem – worth another try. The cause is logged by the converter.
  */
@@ -120,10 +118,10 @@ async function documentToDeck(
   kind: OfficeDocumentKind,
   documentPdf: DocumentToPdf | null | undefined,
 ): Promise<Uint8Array> {
-  if (!documentPdf) throw notAPowerPoint(NO_LIBREOFFICE_MESSAGE);
+  if (!documentPdf) throw notAPowerPoint(NO_DOCUMENTS_MESSAGE);
   try {
     const pdf = await documentPdf(bytes, kind);
-    return pdfMakerOf(pdf) ? pdf : markPdfMaker(pdf, 'libreoffice');
+    return pdfMakerOf(pdf) ? pdf : markPdfMaker(pdf, 'eigen');
   } catch (error) {
     if (error instanceof ConversionAborted) throw error;
     if (error instanceof ConversionFailed || error instanceof DeckFileError) {

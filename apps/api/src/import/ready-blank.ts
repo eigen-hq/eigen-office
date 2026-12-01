@@ -6,9 +6,8 @@ import { revisions, slides, slideVersions, type SlideRenderer } from '../db/sche
 import type { Logger } from '../logger';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
 import { FINGERPRINT_VERSION, sha256Hex, toShape } from './common';
-import type { DeckToPdf } from './libreoffice';
 import { isPdfPage, openDeckFile } from './pdf-deck';
-import { PAGE_IMAGE_WIDTH, rasterizePdf } from './pdf-pages';
+import { PAGE_IMAGE_WIDTH } from './pdf-pages';
 import type { ParsedSlide } from './parsed';
 import { svgThumbnail } from './svg-thumbnail';
 
@@ -31,8 +30,7 @@ export interface ReadyImport {
 export interface BlankDecksDeps {
   clock: Clock;
   log: Logger;
-  libreOfficePdf?: DeckToPdf | null;
-  /** The blank slide as the server Chrome draws it – `null` where it cannot (LibreOffice then). */
+  /** The blank slide as the server Chrome draws it – `null` where it cannot (the preview then). */
   eigenBlank?: (odp: Uint8Array) => Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null>;
 }
 
@@ -86,12 +84,11 @@ export class BlankDecks {
   }
 
   /**
-   * As the import draws it: the server Chrome's picture, else LibreOffice's page, else (or if that
-   * fails) the SVG preview.
+   * As the import draws it: the server Chrome's picture, else (or if that fails) the SVG preview.
    */
   private async draw(): Promise<SlidePicture> {
     const bytes = await blankOdp(this.deps.clock.now());
-    const { libreOfficePdf, eigenBlank } = this.deps;
+    const { eigenBlank } = this.deps;
     if (eigenBlank) {
       const drawn = await eigenBlank(bytes).catch((error: unknown) => {
         this.deps.log.warn('The server Chrome could not draw the blank slide', error);
@@ -99,48 +96,18 @@ export class BlankDecks {
       });
       if (drawn) return { ...drawn, extension: 'webp', renderer: 'eigen' };
     }
-    if (libreOfficePdf) {
-      const page = await this.drawnByLibreOffice(libreOfficePdf, bytes).catch((error: unknown) => {
-        this.deps.log.warn('LibreOffice could not draw the blank slide; using the preview', error);
-        return null;
-      });
-      if (page) return page;
-    }
     const document = await openDeckFile(bytes);
     const slide = document.presentation.slides[0];
     if (!slide) throw new Error('The blank deck has no slide');
     const full = await svgThumbnail(await document.renderSlideSvg(slide), PAGE_IMAGE_WIDTH);
     const encoded = new TextEncoder().encode(full);
-    // `svg`: a better renderer was tried; `null`: none was there to try – as an import leaves it.
+    // `svg`: the server Chrome was tried; `null`: none was there to try – as an import leaves it.
     return {
       image: encoded,
       thumbnail: encoded,
       extension: 'svg',
-      renderer: libreOfficePdf ? 'svg' : null,
+      renderer: eigenBlank ? 'svg' : null,
     };
-  }
-
-  private async drawnByLibreOffice(
-    libreOfficePdf: DeckToPdf,
-    bytes: Uint8Array,
-  ): Promise<SlidePicture> {
-    const pdf = await libreOfficePdf(bytes);
-    const pages: SlidePicture[] = [];
-    await rasterizePdf(
-      pdf,
-      async (images) => {
-        pages.push({
-          image: images.image,
-          thumbnail: images.thumbnail,
-          extension: 'webp',
-          renderer: 'libreoffice',
-        });
-      },
-      { expectedPages: 1 },
-    );
-    const [page] = pages;
-    if (!page) throw new Error('LibreOffice drew no page of the blank deck');
-    return page;
   }
 }
 

@@ -5,12 +5,9 @@ import type { Logger } from '../logger';
 import { blobKeys } from '../storage/blob-storage';
 import { beginImportAttempt, endImportAttempt, ImportCrashLoop, importsStopping } from './attempts';
 import type { ImportDeps } from './import-deck';
-import { ConversionAborted } from './libreoffice';
+import { ConversionAborted } from './conversion';
 import { isOdpKey } from './odp-deck';
-import { hasPdfRenderer, renderSlidePages, type SlidePagesDeps } from './office-pages';
-
-/** The PDF renderers a server has – see {@link SlidePagesDeps}. */
-export type SlideRenderers = Pick<SlidePagesDeps, 'libreOfficePdf'>;
+import { renderSlidePages } from './office-pages';
 import { openDeckFile } from './pdf-deck';
 import type { ImportJob, JobQueue } from './queue';
 
@@ -37,9 +34,9 @@ const skipped = (reason: string): RerenderOutcome => ({
 class SlidesChangedError extends Error {}
 
 /**
- * Draws the slide images of a finished revision (default: the current one) again with the best
- * renderer available – Office's PDF of a linked deck while the file is still the revision's,
- * else LibreOffice's PDF of the stored file (BER-94). For decks imported before that existed.
+ * Draws the slide images of a finished revision (default: the current one) again by the server
+ * Chrome (an ODP's slides it draws whole) – after a first import that opened on SVG previews
+ * (`fresh`), and for decks imported before it drew them.
  *
  * Safe to repeat and to interrupt: the new images are stored under new keys first, then one
  * transaction swaps the keys (only where the slide still shows the image we started from), and
@@ -50,7 +47,6 @@ export async function rerenderRevision(
   deps: ImportDeps,
   deckId: string,
   revisionId?: string,
-  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<RerenderOutcome> {
   const { db, storage, log } = deps;
   const [deck] = await db.select().from(decks).where(eq(decks.id, deckId));
@@ -63,8 +59,7 @@ export async function rerenderRevision(
     .where(and(eq(revisions.id, id), eq(revisions.deckId, deckId)));
   if (!revision || revision.status !== 'ready') return skipped('revision not ready');
   if (!revision.pptxKey) return skipped('no original file');
-  // Without LibreOffice the server Chrome draws an ODP's slides it draws whole.
-  if (!hasPdfRenderer(deps) && !(deps.eigenPages && isOdpKey(revision.pptxKey))) {
+  if (!(deps.eigenPages && isOdpKey(revision.pptxKey))) {
     return skipped('no renderer available');
   }
   const rows = await db
@@ -89,10 +84,7 @@ export async function rerenderRevision(
   if (!sameSlides) return skipped('slides of the file do not match the revision');
 
   await deleteUnusedRenders(deps, deckId, id);
-  // Nobody waits for it: an upload's conversion goes first – unless the deck was just opened.
-  const rendered = await renderSlidePages(deps, deck, revision, bytes, parsed, {
-    priority: fresh ? undefined : 'background',
-  });
+  const rendered = await renderSlidePages(deps, deck, revision, bytes, parsed);
   if (rendered.renderer === null) return skipped('no renderer available');
   if (rendered.renderer === 'svg') {
     await markTried(db, id);
@@ -205,9 +197,7 @@ export async function rerenderJob(deps: ImportDeps, job: ImportJob): Promise<voi
   let stopped = false;
   try {
     await beginImportAttempt(deps.db, job.revisionId);
-    const outcome = await rerenderRevision(deps, job.deckId, job.revisionId, {
-      fresh: job.fresh,
-    });
+    const outcome = await rerenderRevision(deps, job.deckId, job.revisionId);
     changed = outcome.status === 'rendered';
     if (outcome.status === 'rendered') {
       deps.log.info(
@@ -239,15 +229,10 @@ export async function rerenderJob(deps: ImportDeps, job: ImportJob): Promise<voi
 }
 
 /**
- * Current revisions that still show the SVG preview and were never tried with a better
- * renderer (`renderer` null, no Office/LibreOffice image), for which one is available now.
+ * Current ODP revisions that still show the SVG preview and were never tried by the server Chrome
+ * (`renderer` null, no better picture) – a `fresh` re-render cut off by a restart among them.
  */
-export async function findRerenderCandidates(
-  db: Database,
-  renderers: SlideRenderers,
-): Promise<ImportJob[]> {
-  // Nothing better to offer: no need to look at a single slide.
-  if (!renderers.libreOfficePdf) return [];
+export async function findRerenderCandidates(db: Database): Promise<ImportJob[]> {
   // One row per deck, aggregated in SQL – not every slide of every deck with its deck row.
   const untried = sql<boolean>`bool_or(${slideVersions.renderer} is null)`;
   const better = sql<boolean>`coalesce(bool_or(${slideVersions.renderer} in ('office', 'libreoffice', 'eigen')), false)`;
@@ -256,6 +241,7 @@ export async function findRerenderCandidates(
       deckId: decks.id,
       revisionId: revisions.id,
       importState: decks.importState,
+      fileKey: revisions.pptxKey,
     })
     .from(decks)
     .innerJoin(revisions, eq(revisions.id, decks.currentRevisionId))
@@ -264,7 +250,7 @@ export async function findRerenderCandidates(
     .groupBy(decks.id, revisions.id)
     .having(and(untried, sql`not ${better}`));
   return rows
-    .filter((row) => row.importState.status === 'ready')
+    .filter((row) => row.importState.status === 'ready' && isOdpKey(row.fileKey))
     .map((row) => ({ deckId: row.deckId, revisionId: row.revisionId, kind: 'rerender' as const }));
 }
 
@@ -276,7 +262,6 @@ export async function findRerenderCandidates(
 export function scheduleRerenderBackfill(options: {
   db: Database;
   queue: JobQueue<ImportJob>;
-  renderers: SlideRenderers;
   progress?: ImportDeps['renderProgress'];
   log: Logger;
   delayMs?: number;
@@ -284,7 +269,7 @@ export function scheduleRerenderBackfill(options: {
   const timer = setTimeout(() => {
     void (async () => {
       try {
-        const jobs = await findRerenderCandidates(options.db, options.renderers);
+        const jobs = await findRerenderCandidates(options.db);
         if (jobs.length > 0) {
           options.log.info(
             `Re-rendering the slide images of ${jobs.length} deck(s) in the background`,

@@ -31,18 +31,7 @@ export function useLive() {
     // Edited by someone (or the AI's proposals changed): the slides and the editor's state reload.
     // A deck built from the prompt on Folie 1 moved on: its progress reloads – with the slides,
     // as the prompt shows only while the deck is blank.
-    const onDeckChange = (change: DeckChange, slideId?: string) => {
-      // A slide's parts drawn ahead: who shows its picture for want of them asks again – an
-      // editor's ask that failed too (the one on its way gets them anyway).
-      if (change === 'layers') {
-        if (!slideId) return;
-        void queryClient.invalidateQueries({ queryKey: ['viewLayers', deckId, slideId] });
-        void queryClient.invalidateQueries({
-          queryKey: ['composedLayers', deckId, slideId],
-          predicate: (query) => query.state.status === 'error',
-        });
-        return;
-      }
+    const onDeckChange = (change: DeckChange) => {
       const keys =
         change === 'slides'
           ? [

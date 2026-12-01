@@ -1892,13 +1892,6 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
 
 export const viewSlideLayersSchema = slideLayersSchema.extend({
   background: z.string().nullable(),
-  missing: z.object({
-    background: z.boolean(),
-    /** The master's background or shapes (composed only). */
-    master: z.boolean(),
-    /** Elements LibreOffice draws whose picture is not there yet. */
-    elements: z.array(z.string()),
-  }),
 });
 export type ViewSlideLayers = z.infer<typeof viewSlideLayersSchema>;
 

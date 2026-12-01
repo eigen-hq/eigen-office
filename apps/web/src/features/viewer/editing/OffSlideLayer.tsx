@@ -61,11 +61,7 @@ export function OffSlideLayer({ slideId, frame }: { slideId: string; frame: Rect
   const preview = usePreviewAmong(elements.map((element) => element.id));
   const boxOf = (id: string, bbox: Rect) => (preview?.elementId === id ? preview.rect : bbox);
   const off = elements.filter((element) => !onSlide(boxOf(element.id, element.bbox)));
-  const { data } = useSlideLayers(deck.id, slideId, seq, {
-    enabled: off.length > 0,
-    // Looked at now: not behind the slides drawn ahead.
-    priority: 'interactive',
-  });
+  const { data } = useSlideLayers(deck.id, slideId, seq, { enabled: off.length > 0 });
   // Each element's last picture, with where the element lay when it was drawn – taken over
   // when a step's pictures come (while that step is the one shown).
   const [known, setKnown] = useState<{ from: SlideLayers | null; pictures: Pictures }>({

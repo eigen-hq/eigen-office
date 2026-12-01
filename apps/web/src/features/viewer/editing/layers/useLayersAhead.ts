@@ -65,7 +65,7 @@ export function useLayersAhead() {
         // Taken apart before: shown with those pictures; only the active one is drawn anew.
         if (done.current.has(id) && (distance > 0 || done.current.get(id) === seq)) continue;
         const data = await queryClient
-          .fetchQuery(slideLayersQuery(deck.id, id, seq, 'background'))
+          .fetchQuery(slideLayersQuery(deck.id, id, seq))
           .catch(() => null);
         // Prefetching can finish after an edit, before either rendering surface ever saw
         // these pictures. Keep the request's geometry even when this run was cancelled.

@@ -10,7 +10,6 @@ import { blankOdp } from '@slider/odp';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
-import { LayerPredraw } from '../src/services/layer-predraw';
 import { MicrosoftLogin } from '../src/auth/microsoft';
 import { NextcloudAccounts } from '../src/auth/nextcloud';
 import { OidcClient } from '../src/auth/oidc';
@@ -38,7 +37,7 @@ import {
 import type { BillingProvider } from '../src/billing/stripe-billing';
 import type { AppDeps, InstanceControl } from '../src/deps';
 import { importDeck } from '../src/import/import-deck';
-import type { DocumentToPdf, MaterialToPdf, DeckToPdf } from '../src/import/libreoffice';
+import type { DocumentToPdf } from '../src/import/conversion';
 import type { OpenDeck, ParsedPresentation, ParsedSlide } from '../src/import/parsed';
 import { openDeckFile } from '../src/import/pdf-deck';
 import { BlankDecks } from '../src/import/ready-blank';
@@ -265,14 +264,10 @@ export async function createTestContext(
   options: {
     /** Reads a revision's file; else made-up decks ({@link fakeDeck}) by a stub, real ones as they are. */
     openDeck?: OpenDeck;
-    /** LibreOffice's PDF of an ODP (BER-94); a fake – LibreOffice is not needed for tests. */
-    libreOfficePdf?: DeckToPdf;
-    /** The server Chrome (a real one, where a test draws with it); without it none. */
+    /** The server Chrome (`fakeRenderer`, or a real one where a test draws with it); else none. */
     renderer?: AppDeps['renderer'];
-    /** LibreOffice's PDF of a Word, Excel or text file; a fake too. Without it those are refused. */
+    /** A text file as a PDF; a fake. Without it (and a server Chrome) those are refused. */
     documentPdf?: DocumentToPdf;
-    /** LibreOffice's PDF of a Word or PowerPoint file in Cloud; a fake too. Without it none. */
-    materialPdf?: MaterialToPdf;
     config?: Partial<Config>;
     fetch?: FetchLike;
     lookup?: LookupAll;
@@ -338,7 +333,6 @@ export async function createTestContext(
   // Made-up decks by the stub, real files (ODPs, PDFs) as the server reads them.
   const openDeck: OpenDeck =
     options.openDeck ?? ((bytes) => (isFakeDeck(bytes) ? stub(bytes) : openDeckFile(bytes)));
-  const renderers = { libreOfficePdf: options.libreOfficePdf };
   const renderProgress = new RenderProgress();
   const config = testConfig(options.config);
   const queue: InProcessQueue<ImportJob> = new InProcessQueue<ImportJob>(
@@ -350,7 +344,6 @@ export async function createTestContext(
           openDeck,
           clock,
           log: silentLogger,
-          ...renderers,
           renderProgress,
           queue,
           // With a server Chrome, an ODP's pictures by it, as the server has them.
@@ -413,15 +406,13 @@ export async function createTestContext(
     clock,
     log: silentLogger,
     sync,
-    rendering: { renderers, progress: renderProgress },
+    rendering: { progress: renderProgress },
     blankDecks: new BlankDecks({
       clock,
       log: silentLogger,
-      ...renderers,
       eigenBlank: options.renderer ? (odp) => eigenBlankPicture(deps, odp) : undefined,
     }),
     documentPdf: options.documentPdf,
-    materialPdf: options.materialPdf,
     renderer: options.renderer,
     oidc: config.auth.oidc ? new OidcClient(config.auth.oidc, clock, fetch) : null,
     google: config.auth.google ? new OidcClient(config.auth.google, clock, fetch) : null,
@@ -449,8 +440,6 @@ export async function createTestContext(
     ownerId: owner.id,
     live: options.live,
     background: new BackgroundWork(),
-    // Off: tests count LibreOffice's drawings – one switches it on (`deps.predraw.on`).
-    predraw: new LayerPredraw(false),
   };
   const app = createApp(deps);
 

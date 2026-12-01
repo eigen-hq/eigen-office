@@ -118,8 +118,8 @@ interface Connection {
   dropPeers: ReturnType<typeof setTimeout> | null;
   heartbeat: ReturnType<typeof setInterval>;
   onComments: () => void;
-  /** The deck was edited, or an AI proposal changed (BER-180, BER-183), or a slide's parts drawn. */
-  onDeckChange: (change: DeckChange, slideId?: string) => void;
+  /** The deck was edited, or an AI proposal changed (BER-180, BER-183). */
+  onDeckChange: (change: DeckChange) => void;
   closed: boolean;
   /** The tab is hidden: the stream is let go until it shows again (`suspend`). */
   suspended: boolean;
@@ -129,8 +129,8 @@ const isHidden = () => typeof document !== 'undefined' && document.hidden;
 
 let current: Connection | null = null;
 
-/** What of the deck changed: its slides, AI proposals, a deck being built, a slide's parts drawn. */
-export type DeckChange = 'slides' | 'proposals' | 'creation' | 'layers';
+/** What of the deck changed: its slides, AI proposals, a deck being built. */
+export type DeckChange = 'slides' | 'proposals' | 'creation';
 
 /** Opens the deck's stream; returns the function that closes it. */
 export function connectLive(
@@ -337,9 +337,6 @@ function handle(connection: Connection, event: LiveEvent) {
     case 'proposals':
     case 'creation':
       connection.onDeckChange(event.type);
-      return;
-    case 'layers':
-      connection.onDeckChange(event.type, event.slideId);
       return;
     case 'text':
       for (const listener of textListeners.get(event.elementId) ?? []) listener(event.update);

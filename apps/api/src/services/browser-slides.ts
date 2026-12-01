@@ -21,24 +21,18 @@ import { loadImage } from '../import/load-image';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 
 /*
- * Slides without LibreOffice (docs/plan-eigenes-format.md, Phase 2 „Editor ohne LibreOffice,
- * Teil 1“, Phase 3 „LibreOffice zeichnet nichts Sichtbares mehr“): on a server without it
- * (`LIBREOFFICE_LAYERS=off`, or none installed) every slide is made of the browser's parts
- * ({@link plainParts}) – its slide picture and PDF from the server Chrome. What neither draws
- * (a part without `paint`, a master background without `masterFills`) is a stand-in picture:
- * its fill as far as it is one colour or a gradient, else grey, striped – plainly not the real
- * thing ({@link standIn}). A slide the browser draws whole ({@link browserDrawsWhole}) has none.
+ * Every slide is made of the browser's parts ({@link plainParts}) – its slide picture and PDF
+ * from the server Chrome. What neither draws (a part without `paint`, a master background without
+ * `masterFills`) is a stand-in picture: its fill as far as it is one colour or a gradient, else
+ * grey, striped – plainly not the real thing ({@link standIn}). A slide the browser draws whole
+ * ({@link browserDrawsWhole}) has none.
  */
 
-/** Whether this server has LibreOffice drawing pages (the pool) – layers, its slide pictures. */
-export const hasLibreOffice = (deps: Pick<AppDeps, 'rendering'>): boolean =>
-  !!deps.rendering?.renderers.libreOfficePdf?.pages;
-
 /**
- * Whether the browser draws this slide whole, LibreOffice not needed: the rule the server Chrome
- * draws a slide by (`composable`, `picturesInFile` – `eigenDraws`) with nothing LibreOffice draws
- * (`drawnParts` 0) – its master's shapes counted (`masterElements`) –, its master's background
- * and its own of a kind the browser draws as LibreOffice does (`masterDrawn`, `groundDrawn`).
+ * Whether the browser draws this slide whole: the rule the server Chrome draws a slide by
+ * (`composable`, `picturesInFile` – `eigenDraws`) with no part it leaves (`drawnParts` 0) – its
+ * master's shapes counted (`masterElements`) –, its master's background and its own of a kind the
+ * browser draws (`masterDrawn`, `groundDrawn`).
  */
 export const browserDrawsWhole = (slide: OdpSlide): boolean =>
   composable(slideParts(slide)) &&
@@ -47,45 +41,23 @@ export const browserDrawsWhole = (slide: OdpSlide): boolean =>
   !slide.masterDrawn &&
   !slide.groundDrawn;
 
-/**
- * LibreOffice for what the server Chrome did not draw (an export, a slide picture) – a deck the
- * browser draws whole is edited without it, and a failed Chrome picture of it then has no
- * stand-in: a 503, to try again.
- */
-export function libreOfficeFor(
-  deps: Pick<AppDeps, 'rendering'>,
-): NonNullable<NonNullable<AppDeps['rendering']>['renderers']['libreOfficePdf']> {
-  const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) {
-    throw new ApiError(
-      503,
-      'internal',
-      'Das ließ sich gerade nicht zeichnen. Bitte versuch es gleich noch einmal.',
-    );
-  }
-  return toPdf;
-}
-
-/** A step refused where it would leave a slide only LibreOffice draws, on a server without it. */
-export const NEEDS_LIBREOFFICE =
-  'Auf diesem Server fehlt LibreOffice – das Element kann der Browser noch nicht selbst zeichnen.';
+/** A step refused where it would leave a slide with a part the browser does not draw yet. */
+export const NOT_DRAWN_YET = 'Das Element kann der Browser noch nicht selbst zeichnen.';
 
 /**
- * On a server without LibreOffice, refuses a step that gives a slide a part only LibreOffice
- * draws that was none before (`NEEDS_LIBREOFFICE`, 409) – a glow, a blur set, a shape the
- * browser does not draw added: it would show only as a striped stand-in. A part left for its fill
- * ({@link standInFills}) is not refused – its stand-in is that fill. One that was so
- * already (a deck brought along with one, a master's part) keeps its stand-in and blocks nothing.
- * `before`: the file's slides before the step (`undefined`: a new file, every part counts);
- * `changed`: the positions in `after` the step changed.
+ * Refuses a step that gives a slide a part the browser does not draw that was none before
+ * (`NOT_DRAWN_YET`, 409) – a glow, a blur set, a shape the browser does not draw added: it would
+ * show only as a striped stand-in. A part left for its fill ({@link standInFills}) is not refused
+ * – its stand-in is that fill. One that was so already (a deck brought along with one, a master's
+ * part) keeps its stand-in and blocks nothing. `before`: the file's slides before the step
+ * (`undefined`: a new file, every part counts); `changed`: the positions in `after` the step
+ * changed.
  */
 export function refuseNewStandIns(
-  deps: Pick<AppDeps, 'rendering'>,
   before: readonly OdpSlide[] | undefined,
   after: readonly OdpSlide[],
   changed: Iterable<number>,
 ): void {
-  if (hasLibreOffice(deps)) return;
   const known = new Set(
     (before ?? []).flatMap((slide) => unpaintedParts(slideParts(slide)).map((part) => part.id)),
   );
@@ -93,30 +65,17 @@ export function refuseNewStandIns(
     const slide = after[index];
     const stood = (part: EditableElement) => !known.has(part.id) && !standInFills(part);
     if (slide && unpaintedParts(slide.elements).some(stood)) {
-      throw new ApiError(409, 'bad_request', NEEDS_LIBREOFFICE);
+      throw new ApiError(409, 'bad_request', NOT_DRAWN_YET);
     }
   }
 }
 
-/**
- * Why a deck of these slides cannot be edited on this server for want of LibreOffice, or `null`:
- * with LibreOffice or the server Chrome nothing (without LibreOffice what the browser cannot draw
- * shows a stand-in, {@link plainParts}); without both nobody draws a slide.
- */
-export async function withoutOfficeReason(
-  deps: Pick<AppDeps, 'rendering' | 'renderer'>,
-  _slides: () => Promise<readonly OdpSlide[]>,
-): Promise<string | null> {
-  if (hasLibreOffice(deps) || deps.renderer) return null;
-  return 'Auf diesem Server fehlt LibreOffice – ohne lassen sich Folien nicht neu zeichnen.';
-}
-
-/** The parts of `elements` that only LibreOffice draws (composed: `composedParts`, no `paint`). */
+/** The parts of `elements` the browser does not draw (composed: `composedParts`, no `paint`). */
 export const unpaintedParts = (elements: readonly EditableElement[]): EditableElement[] =>
   composedParts(elements).filter((element) => !element.paint);
 
 /**
- * The one fill layer of a part without `paint` whose stand-in shows it as LibreOffice lays it
+ * The one fill layer of a part without `paint` whose stand-in shows it as Impress lays it
  * ({@link standIn}, not striped) – where that fill is why the browser leaves it: a picture of the
  * file the server reads (PNG, JPEG, GIF, WebP), filled with a part chosen („Ausschnitt“,
  * `fillAspect`), fitted or stretched; on a box or an ellipse, not mirrored, tilted or with
@@ -197,7 +156,7 @@ async function drawnGround(
 
 /** How wide a slide is in the stand-ins' pixels (their sharpness; they are no likeness anyway). */
 const STAND_IN_WIDTH = 1280;
-/** A slide of no known size: LibreOffice's default (cm). */
+/** A slide of no known size: Impress's default (cm). */
 const DEFAULT_PAGE = { width: 28, height: 15.75 };
 const POINTS_PER_CM = 72 / 2.54;
 /** Grey where the stand-in knows no colour (a hatch, a picture fill, a shape without a look). */
@@ -286,7 +245,7 @@ function paintStandIn(
   }
 }
 
-/** A gradient as LibreOffice draws it (`gradientPixels`) over `w` × `h`. */
+/** A gradient as Impress draws it (`gradientPixels`) over `w` × `h`. */
 function paintGradient(
   context: ReturnType<ReturnType<typeof createCanvas>['getContext']>,
   layer: Extract<FillLayer, { type: 'gradient' }>,
@@ -303,7 +262,7 @@ function paintGradient(
 }
 
 /**
- * A part's fill as LibreOffice shows it ({@link standInFills}: one picture – filled with the part
+ * A part's fill as Impress shows it ({@link standInFills}: one picture – filled with the part
  * chosen, `coverCrop`, fitted or stretched over the box), cut to the ellipse, its border over it.
  */
 function paintFills(
@@ -373,10 +332,10 @@ async function storedPicture(
 }
 
 /**
- * A stand-in for a part only LibreOffice draws, on a server without it: a picture of where it
+ * A stand-in for a part the browser does not draw: a picture of where it
  * lies – turned as it is, upright around that (`box`) – in its fill and border, striped
  * ({@link paintStandIn}); where its picture fill is why ({@link standInFills}) that picture as
- * LibreOffice lays it, not striped. Its text (when not live) is not drawn.
+ * Impress lays it, not striped. Its text (when not live) is not drawn.
  */
 async function standIn(
   deps: Pick<AppDeps, 'storage'>,
@@ -445,8 +404,8 @@ async function standIn(
 }
 
 /**
- * A stand-in for a master's background the browser does not draw (`masterFills` `null`), on a
- * server without LibreOffice: the whole slide in its one colour (`masterColor`), else grey –
+ * A stand-in for a master's background the browser does not draw (`masterFills` `null`): the
+ * whole slide in its one colour (`masterColor`), else grey –
  * striped, as {@link standIn}.
  */
 async function groundStandIn(
@@ -501,11 +460,10 @@ function groundColor(slide: OdpSlide): string | undefined {
 }
 
 /**
- * A slide's parts as `slideLayers` answers them – without LibreOffice: no element picture (each
- * `paint`, drawn by the browser), a stand-in ({@link standIn}) for each part only LibreOffice
- * draws. Composed: its master's parts apart (`masterLayers`), the master's background its one
+ * A slide's parts as `slideLayers` answers them: no element picture (each `paint`, drawn by the
+ * browser), a stand-in ({@link standIn}) for each part the browser does not draw. Composed: its master's parts apart (`masterLayers`), the master's background its one
  * colour (white without one; the browser draws `masterFills` over it – a stand-in for one it does
- * not draw), and nothing of LibreOffice's over the browser's ground (see-through). Taken apart
+ * not draw), and nothing over the browser's ground (see-through). Taken apart
  * („Ebenen“): the slide without its elements – its one colour, else as `ground` draws it (the
  * server Chrome) –, each element one layer (a group too, its parts drawn by the browser on its
  * plane); `null` when the ground fails. `page`: the slide's size (cm), for the stand-ins.

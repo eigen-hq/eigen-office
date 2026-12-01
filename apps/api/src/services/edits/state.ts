@@ -2,16 +2,14 @@ import type { DeckEditState, DeckNotes, DeckViewState, Viewer } from '@slider/sh
 import { drawnPicture, OdpDocument } from '@slider/odp';
 import { requireDeckAccess } from '../../auth/access';
 import type { AppDeps } from '../../deps';
-import { deckFonts } from '../../import/libreoffice';
 import { isOdpKey } from '../../import/odp-deck';
-import { notFound } from '../../http/errors';
+import { ApiError, notFound } from '../../http/errors';
 import { cutOutSource } from '../cut-outs';
 import { photoSource } from '../stock-photos';
 import { workspaceAiConnection, workspaceImageConnection } from '../integration-keys';
 import { takesImageReferences } from '../ai-providers';
-import { libreOfficeFor } from '../browser-slides';
 import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
-import { drawingFonts, workspaceFontsOf } from '../workspace-fonts';
+import { workspaceFontsOf } from '../workspace-fonts';
 import { templateFile } from '../workspace-masters';
 import { fileSlides } from './file-slides';
 import { loadEditImage } from './images';
@@ -197,7 +195,7 @@ export const fileBase = (deck: {
 
 /**
  * The file as it is now as a PDF – hidden slides left out –, drawn by the server Chrome (text as
- * text, the slides as Prüfen composes them), else by LibreOffice in the workspace's fonts.
+ * text, the slides as Prüfen composes them). A slide it did not draw: a 503, to try again.
  */
 export async function editedPdf(
   deps: AppDeps,
@@ -207,19 +205,17 @@ export async function editedPdf(
   const target = await editTarget(deps, viewer, deckId);
   const { deck, revision } = target;
   const fileName = `${fileBase(deck)}.pdf`;
-  // The server Chrome's, where it draws every slide shown whole (hidden ones left out, as
-  // LibreOffice leaves them out).
   if (eigenAvailable(deps)) {
     const file = await eigenFileOf(deps, revision);
     const shown = file.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
     const bytes = await eigenPdf(deps, target, file, shown);
     if (bytes) return { bytes, fileName };
   }
-  const odp = await readFile(deps, revision.pptxKey);
-  // Without LibreOffice the server Chrome draws every slide – one that failed: a 503, to try again.
-  const toPdf = libreOfficeFor(deps);
-  const fonts = await (await drawingFonts(deps, deck.workspaceId)).faces(await deckFonts(odp));
-  return { bytes: await toPdf(odp, { fonts }), fileName };
+  throw new ApiError(
+    503,
+    'internal',
+    'Das ließ sich gerade nicht zeichnen. Bitte versuch es gleich noch einmal.',
+  );
 }
 
 /**
@@ -256,7 +252,7 @@ async function pictureIn(
 ): Promise<{ bytes: Uint8Array; mediaType: string }> {
   // Only the zip: a picture is asked for per layer, the whole file need not be read for it.
   const bytes = await OdpDocument.pictureOf(await readFile(deps, revision.pptxKey), path);
-  // An SVG stretched over its frame as LibreOffice draws it (`drawnPicture`).
+  // An SVG stretched over its frame as Impress draws it (`drawnPicture`).
   const picture = bytes && drawnPicture(bytes, path);
   if (!picture) throw notFound('Dieses Bild hat die Präsentation nicht.');
   return picture;

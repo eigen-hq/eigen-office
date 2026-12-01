@@ -14,7 +14,6 @@ import {
   type PlanId,
   type SignupMode,
 } from '@slider/shared';
-import { LIBREOFFICE_TIMEOUT_MS } from './import/libreoffice';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
 import { DEFAULT_PLAN_LIMITS, UNLIMITED_PLAN, type PlanLimits } from './services/plans';
 
@@ -119,34 +118,10 @@ export interface Config {
   /** Self-hosting: Postgres server, built SPA, reverse proxy. Absent in tests. */
   hosting?: HostingConfig;
   /**
-   * `LIBREOFFICE_PATH`: the `soffice` binary that renders slide images of uploads (BER-94).
-   * Unset → looked up on the PATH and in /Applications; not installed → SVG previews.
-   */
-  libreOfficePath?: string | null;
-  /**
    * `OFFICE_TEMPLATES_DIR`: the templates Slider brings along, as `packages/templates` builds
    * them (`index.json`, `<slug>.otp`, `<slug>/<n>.jpg`). Unset → that package's `library`.
    */
   sliderTemplatesDir?: string;
-  /**
-   * `LIBREOFFICE_TIMEOUT_MS`: how long one conversion may take before the deck falls back to SVG
-   * previews. Big decks with many pictures on a small server need more than the default.
-   */
-  libreOfficeTimeoutMs?: number;
-  /**
-   * `LIBREOFFICE_WORKERS`: LibreOffices kept running to draw edited slides (`office-pool.ts`) –
-   * each a few hundred MB, busy on one core while it draws. `0`: every drawing starts its own.
-   */
-  libreOfficeWorkers?: number;
-  /**
-   * `LIBREOFFICE_LAYERS` (`on`/`off`): whether LibreOffice draws anything of a slide that is shown
-   * – its layers (elements, master parts, grounds), slide pictures, PDFs, layout previews. Off:
-   * the server Chrome and the browser draw every slide, what neither can draw shows a stand-in
-   * (`services/browser-slides.ts`), and no LibreOffice runs at all: Cloud's previews, text files
-   * as decks and the workspace masters' previews are the server Chrome's too.
-   * Unset: on (the switch to off waits for its gates, docs/plan-gates.md 3k).
-   */
-  libreOfficeLayers?: boolean;
   /**
    * `RENDER_WORKERS`: server Chromes kept running for slide images and PDFs (`render/`), each
    * drawing one slide at a time – started on the first job, ~225 MB for the first and ~100 MB
@@ -164,8 +139,8 @@ export interface Config {
    */
   pdfTimeoutMs?: number;
   /**
-   * `IMPORT_WORKERS`: how many decks are imported side by side, each with its own LibreOffice
-   * (~1 CPU core and up to 1 GB RAM). Imports of one deck always run one after another.
+   * `IMPORT_WORKERS`: how many decks are imported side by side. Imports of one deck always run one
+   * after another.
    */
   importWorkers?: number;
   /**
@@ -430,11 +405,7 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(),
-  LIBREOFFICE_PATH: z.string().min(1).optional(),
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
-  LIBREOFFICE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(LIBREOFFICE_TIMEOUT_MS),
-  LIBREOFFICE_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
-  LIBREOFFICE_LAYERS: z.enum(['on', 'off']).optional(),
   RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
   RENDER_CHROME_PATH: z.string().min(1).optional(),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
@@ -720,15 +691,9 @@ export function loadConfig(
     },
     billing,
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
-    libreOfficePath: parsed.LIBREOFFICE_PATH
-      ? path.resolve(REPO_ROOT, expandHome(parsed.LIBREOFFICE_PATH))
-      : null,
     ...(parsed.OFFICE_TEMPLATES_DIR && {
       sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.OFFICE_TEMPLATES_DIR)),
     }),
-    libreOfficeTimeoutMs: parsed.LIBREOFFICE_TIMEOUT_MS,
-    libreOfficeWorkers: parsed.LIBREOFFICE_WORKERS,
-    libreOfficeLayers: (parsed.LIBREOFFICE_LAYERS ?? 'on') === 'on',
     renderWorkers: parsed.RENDER_WORKERS,
     renderChromePath: parsed.RENDER_CHROME_PATH
       ? path.resolve(REPO_ROOT, expandHome(parsed.RENDER_CHROME_PATH))

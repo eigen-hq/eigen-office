@@ -115,7 +115,7 @@ import {
 } from './ai-context';
 import { touchDeck } from './decks';
 import { elementAlone } from './edit-backgrounds';
-import { hasLibreOffice, NEEDS_LIBREOFFICE, refuseNewStandIns } from './browser-slides';
+import { NOT_DRAWN_YET, refuseNewStandIns } from './browser-slides';
 import { bakeTilt } from './tilt-pictures';
 import { summarizeTranscriptsLater } from './transcripts';
 import { attachmentFile, claimAttachments, deleteAttachments } from './attachments';
@@ -2516,41 +2516,22 @@ export class DeckCopy {
     const slide = slides[index];
     if (slide?.hidden && !slide.variantOf) return null;
     let keys;
-    // Without LibreOffice the server Chrome draws it – a part only LibreOffice draws refused
-    // where the draft adds one (`refuseNewStandIns`).
-    const office = hasLibreOffice(this.deps);
-    const eigen = office
-      ? undefined
-      : {
-          key: `ai-draft:${createHash('sha256').update(bytes).digest('hex').slice(0, 32)}`,
-          pageSize: this.document.pageSize(),
-        };
+    const eigen = {
+      key: `ai-draft:${createHash('sha256').update(bytes).digest('hex').slice(0, 32)}`,
+      pageSize: this.document.pageSize(),
+    };
     try {
-      refuseNewStandIns(this.deps, this.document.slides(), slides, [index]);
-      keys = (
-        await drawSlides(
-          this.deps,
-          this.target,
-          bytes,
-          slides,
-          [index],
-          undefined,
-          undefined,
-          eigen,
-        )
-      ).get(index);
+      // A part the browser does not draw is refused where the draft adds one.
+      refuseNewStandIns(this.document.slides(), slides, [index]);
+      keys = (await drawSlides(this.deps, this.target, bytes, slides, [index], eigen)).get(index);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      if (!office && error.message === NEEDS_LIBREOFFICE) {
+      if (error.message === NOT_DRAWN_YET) {
         throw new ToolProblem(
-          "This server has no LibreOffice, and the browser cannot draw an element of this slide yet (it would show as a striped stand-in) – keep to what the editor offers: text boxes, shapes, lines, the file's pictures, shadows.",
+          "The browser cannot draw an element of this slide yet (it would show as a striped stand-in) – keep to what the editor offers: text boxes, shapes, lines, the file's pictures, shadows.",
         );
       }
-      throw new ToolProblem(
-        office
-          ? 'LibreOffice could not draw the deck with this slide – the XML is probably not valid ODF.'
-          : 'The slide could not be drawn just now – try again.',
-      );
+      throw new ToolProblem('The slide could not be drawn just now – try again.');
     }
     if (!keys) return null;
     const picture = await this.deps.storage.get(keys.imageKey);
@@ -3075,9 +3056,9 @@ export class DeckCopy {
   }
 
   /**
-   * Tilts an element of a slide in depth – drawn alone by LibreOffice (without it the server
-   * Chrome, an element the browser draws), tilted here, put over it as
-   * the editor does (`setTilt`) – or lays it flat, and draws the slide.
+   * Tilts an element of a slide in depth – one the browser draws, drawn alone by the server
+   * Chrome, tilted here, put over it as the editor does (`setTilt`) – or lays it flat, and draws
+   * the slide.
    */
   async tilt(
     slide: number,

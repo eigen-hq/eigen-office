@@ -23,7 +23,7 @@ import { editTarget } from './target';
  * as the deck's edit pictures until an operation puts them into the file.
  */
 
-/** The formats LibreOffice and every browser show. */
+/** The formats Impress and every browser show. */
 const EDIT_IMAGE_TYPES: Record<string, { extension: string; mediaType: string }> = {
   png: { extension: 'png', mediaType: 'image/png' },
   jpg: { extension: 'jpg', mediaType: 'image/jpeg' },

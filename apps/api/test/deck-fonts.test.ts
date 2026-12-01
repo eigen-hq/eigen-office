@@ -59,7 +59,7 @@ function withoutUnicode(bytes: Uint8Array): Uint8Array {
 }
 
 /**
- * The demo ODP bringing `fonts` along, as LibreOffice embeds them (content.xml, `Fonts/`), each
+ * The demo ODP bringing `fonts` along, as Impress embeds them (content.xml, `Fonts/`), each
  * set for Latin text by a style – or, `script: 'asian'`, only for Asian text.
  */
 async function odpWith(
@@ -176,16 +176,16 @@ describe('adoptDeckFonts', () => {
 });
 
 describe('renderSlidePages', () => {
-  it('takes the fonts an ODP brings along before LibreOffice draws it', async () => {
+  it('takes the fonts an ODP brings along before the server Chrome draws it', async () => {
     const ctx = await createTestContext();
     try {
       const order: string[] = [];
       const deps = {
         storage: ctx.deps.storage,
         log: ctx.deps.log,
-        libreOfficePdf: vi.fn(async () => {
+        eigenPages: vi.fn(async () => {
           order.push('draw');
-          throw new Error('no LibreOffice here');
+          throw new Error('no server Chrome here');
         }),
         adoptFonts: vi.fn(async () => {
           order.push('adopt');

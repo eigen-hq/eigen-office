@@ -46,7 +46,7 @@ import {
   testConfig,
   type TestContext,
 } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISSUER = 'https://sso.example.com/application/o/slider';
@@ -354,14 +354,14 @@ describe('sessions', () => {
     const cloud = await createTestContext({
       config: authConfig(),
       instanceAdmin: true,
-      libreOfficePdf: fakeOdpPdf(),
+      renderer: await fakeRenderer(),
     });
     const dataDir = await mkdtemp(path.join(tmpdir(), 'slider-desktop-'));
     let offline = false;
     const local = await createTestContext({
       // The desktop's dev login: its one person.
       config: { desktop: true, cloudUrl: 'http://cloud.test', dataDir },
-      libreOfficePdf: fakeOdpPdf(),
+      renderer: await fakeRenderer(),
       cloudFetch: async (url, init) => {
         if (offline) throw new TypeError('fetch failed');
         // A self-hosted Slider (the same server under another address), a page that is no

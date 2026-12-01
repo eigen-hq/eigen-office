@@ -16,11 +16,9 @@ import {
   type SlideLayers,
 } from '@slider/shared';
 import type { AppDeps } from '../deps';
-import { hasLibreOffice } from './browser-slides';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import type { StoredPage } from '../import/office-pages';
 import { prepareOdp } from '../import/odp-deck';
-import type { PoolPriority } from '../import/office-pool';
 import { blobKeys } from '../storage/blob-storage';
 import { renderBundle } from '../render/bundle';
 import type { StagedSlide } from '../render';
@@ -33,16 +31,15 @@ import { workspaceFontsOf } from './workspace-fonts';
 /*
  * Slide pictures and PDFs from the server Chrome (Phase 2 of docs/plan-eigenes-format.md): the
  * slide drawn by the render bundle (`@slider/render/standalone`, `window.eigenRender`) as Prüfen
- * composes it – the model's elements, LibreOffice's pictures of what the browser does not draw
- * (its layers, drawn first where missing) and the fonts. Everything the page loads is answered
+ * composes it – the model's elements, a stand-in for what the browser does not draw
+ * (`plainParts`) and the fonts. Everything the page loads is answered
  * here, in-process ({@link serveRender}): the bundle, the file's pictures, the layer pictures and
  * workspace fonts by their signed `/files/…` URL, the office fonts from disk – no cookie, no
  * request over the network.
  *
- * A slide this cannot draw whole – more LibreOffice parts than Prüfen composes, a picture not in
- * the file, a picture that did not load, no server Chrome or no LibreOffice for the layers – is
- * left out of the answer: the caller draws it as before (LibreOffice's slide picture), never a
- * broken one.
+ * A slide this cannot draw whole – more parts the browser leaves than Prüfen composes, a picture
+ * not in the file, a picture that did not load, no server Chrome – is left out of the answer: the
+ * caller keeps what it has (the slide's preview), never a broken picture.
  */
 
 /** Where the render pages live: answered by {@link serveRender} alone, never the network. */
@@ -52,7 +49,7 @@ export const RENDER_ORIGIN = 'http://eigen-render.localhost';
 const IMAGE_CSS_WIDTH = 1280;
 /** Slides drawn at once by {@link eigenSlideImages}. */
 const AT_ONCE = 3;
-/** CSS pixels per centimetre: a PDF page is the slide's own size, as LibreOffice's. */
+/** CSS pixels per centimetre: a PDF page is the slide's own size. */
 const PX_PER_CM = 96 / 2.54;
 
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -183,22 +180,22 @@ export async function serveRender(
 }
 
 /**
- * The server Chrome is there – which slides it draws says {@link eigenDraws} (LibreOffice drawing
- * the layers, or without it the browser every part – a stand-in where it cannot).
+ * The server Chrome is there – which slides it draws says {@link eigenDraws} (the browser every
+ * part, a stand-in where it cannot).
  */
 export const eigenAvailable = (deps: AppDeps): boolean => !!deps.renderer;
 
 /**
- * Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. The rule
- * Prüfen composes by (`composable`), and every picture the browser draws is the file's.
+ * Whether the server Chrome draws this slide whole – else its preview stays. The rule Prüfen
+ * composes by (`composable`), and every picture the browser draws is the file's.
  */
 export const eigenDraws = (slide: OdpSlide): boolean =>
   composable(slideParts(slide)) && picturesInFile(slideParts(slide));
 
-/** Why the server Chrome leaves `slide` to LibreOffice by {@link eigenDraws} (for the log). */
+/** Why the server Chrome leaves `slide` by {@link eigenDraws} (for the log). */
 function whyNotHere(slide: OdpSlide): string {
   if (!partsIdentified(slideParts(slide)))
-    return 'a part LibreOffice draws without an id of its own';
+    return 'a part the browser leaves without an id of its own';
   return 'a picture not in the file';
 }
 
@@ -214,26 +211,19 @@ export const logNoImage =
   };
 
 /**
- * A slide's 3840 picture, or – when it did not come even drawn again (`renderSlideStaged`) – what
- * stands in: with LibreOffice nothing (`null`, its picture is drawn instead), without it the 1280
- * picture (the same bytes as `thumbnail`), never no picture at all. Logged either way.
+ * A slide's 3840 picture, or – when it did not come even drawn again (`renderSlideStaged`) – its
+ * 1280 picture (the same bytes as `thumbnail`), never no picture at all. Logged then.
  */
 async function fullOrSmall(
   deps: AppDeps,
   picture: StagedSlide,
   deckId: string,
   index: number,
-): Promise<Uint8Array | null> {
-  const withLibreOffice = hasLibreOffice(deps);
+): Promise<Uint8Array> {
   const image = await picture.image.catch(
-    logNoImage(
-      deps,
-      deckId,
-      index,
-      withLibreOffice ? "LibreOffice's picture instead" : 'its 1280 picture stands in',
-    ),
+    logNoImage(deps, deckId, index, 'its 1280 picture stands in'),
   );
-  return image ?? (withLibreOffice ? null : picture.thumbnail);
+  return image ?? picture.thumbnail;
 }
 
 /** Every picture of the file the slide names (`isFilePicture`: elements, picture fills, its own background). */
@@ -283,7 +273,6 @@ async function modelOf(
   file: EigenFile,
   token: string,
   indices: readonly number[],
-  priority: PoolPriority,
 ) {
   const [slides, workspaceFonts] = await Promise.all([
     Promise.all(
@@ -291,12 +280,7 @@ async function modelOf(
         const slide = file.slides[index] as OdpSlide;
         return {
           elements: slide.elements,
-          layers: await slidePartsAt(
-            deps,
-            target,
-            { key: file.key, index, bytes: file.bytes },
-            priority,
-          ),
+          layers: await slidePartsAt(deps, target, { key: file.key, index, bytes: file.bytes }),
           backgroundFills: slide.ownBackground ? slide.backgroundFills : null,
           masterElements: slide.masterElements,
           masterFills: slide.masterFills,
@@ -330,15 +314,13 @@ const whole = (result: { refused: string[]; broken: string[] }) =>
 /**
  * Slides of `file` (positions) drawn by the server Chrome, by position – each as soon as its 1280
  * copy is there, its 3840 one to come (`image`; when that fails, the small one is all there is).
- * One it cannot draw whole is not in the answer (logged when it failed). Their layers are drawn
- * first where missing (LibreOffice, in `priority`'s line).
+ * One it cannot draw whole is not in the answer (logged when it failed).
  */
 export async function eigenSlideImages(
   deps: AppDeps,
   target: Pick<EditTarget, 'deck' | 'revision'>,
   file: EigenFile,
   indices: Iterable<number>,
-  { priority = 'interactive' }: { priority?: PoolPriority } = {},
 ): Promise<Map<number, StagedSlide>> {
   const drawn = new Map<number, StagedSlide>();
   const renderer = deps.renderer;
@@ -353,7 +335,7 @@ export async function eigenSlideImages(
   });
   if (left.length > 0) {
     deps.log.info(
-      `Server Chrome leaves slides of deck ${target.deck.id} to LibreOffice: ${left.join(', ')}`,
+      `Server Chrome leaves slides of deck ${target.deck.id} on their preview: ${left.join(', ')}`,
     );
   }
   if (wanted.length === 0) return drawn;
@@ -364,23 +346,22 @@ export async function eigenSlideImages(
   const { token, release } = lend(file.key, file.bytes);
   try {
     const bundle = await bundleUrl();
-    // A few at a time: their layers are asked of LibreOffice, whose line refuses a flood of asks
-    // made ahead (`PoolBusy`).
+    // A few at a time: each holds a page of the server Chrome.
     const queue = [...wanted];
     const draw = async (index: number) => {
       try {
-        const model = await modelOf(deps, target, file, token, [index], priority);
+        const model = await modelOf(deps, target, file, token, [index]);
         const result = await renderer.renderSlideStaged({ bundle, model, layerUrls: {}, size });
         if (whole(result)) drawn.set(index, result);
         else {
           deps.log.warn(
-            `Server Chrome: slide ${index + 1} of deck ${target.deck.id} not whole – LibreOffice's picture instead`,
+            `Server Chrome: slide ${index + 1} of deck ${target.deck.id} not whole – its preview stays`,
             { refused: result.refused, broken: result.broken },
           );
         }
       } catch (error) {
         deps.log.warn(
-          `Server Chrome could not draw slide ${index + 1} of deck ${target.deck.id} – LibreOffice's picture instead`,
+          `Server Chrome could not draw slide ${index + 1} of deck ${target.deck.id} – its preview stays`,
           error,
         );
       }
@@ -400,8 +381,8 @@ export async function eigenSlideImages(
 
 /**
  * The slide without its elements as the server Chrome draws it (a JPEG) – what „Ebenen“ shows
- * under the elements of a slide the browser draws whole, on a server without LibreOffice, when
- * its background is more than one colour (`plainParts`). `null` when it cannot draw it whole.
+ * under the elements of a slide the browser draws whole when its background is more than one
+ * colour (`plainParts`). `null` when it cannot draw it whole.
  */
 export async function eigenGround(
   deps: AppDeps,
@@ -421,7 +402,7 @@ export async function eigenGround(
   };
   try {
     return await withFile(key, odp, async (token) => {
-      const model = await modelOf(deps, target, file, token, [index], 'interactive');
+      const model = await modelOf(deps, target, file, token, [index]);
       const bundle = await bundleUrl();
       const result = await renderer.renderSlide({ bundle, model, layerUrls: {}, size });
       if (!whole(result)) {
@@ -444,15 +425,13 @@ export async function eigenGround(
 
 /**
  * Slides of `file` (positions, in order) as one PDF from the server Chrome – a page per slide,
- * the slide's size, text as text – or `null` when one of them cannot be drawn whole: the caller
- * takes LibreOffice's PDF of them all.
+ * the slide's size, text as text – or `null` when one of them cannot be drawn whole.
  */
 export async function eigenPdf(
   deps: AppDeps,
   target: Pick<EditTarget, 'deck' | 'revision'>,
   file: EigenFile,
   indices: readonly number[],
-  { priority = 'interactive' }: { priority?: PoolPriority } = {},
 ): Promise<Uint8Array | null> {
   const renderer = deps.renderer;
   if (!renderer || !eigenAvailable(deps) || indices.length === 0) return null;
@@ -462,7 +441,7 @@ export async function eigenPdf(
   const size = { width: file.pageSize.width * PX_PER_CM, height: file.pageSize.height * PX_PER_CM };
   try {
     return await withFile(file.key, file.bytes, async (token) => {
-      const model = await modelOf(deps, target, file, token, indices, priority);
+      const model = await modelOf(deps, target, file, token, indices);
       const result = await renderer.renderPdf({
         bundle: await bundleUrl(),
         model,
@@ -470,7 +449,7 @@ export async function eigenPdf(
         size,
       });
       if (whole(result)) return result.pdf;
-      deps.log.warn(`Server Chrome: PDF of deck ${target.deck.id} not whole – LibreOffice's`, {
+      deps.log.warn(`Server Chrome: PDF of deck ${target.deck.id} not whole`, {
         refused: result.refused,
         broken: result.broken,
       });
@@ -484,17 +463,14 @@ export async function eigenPdf(
 
 /**
  * An imported ODP's pictures (`SlidePagesDeps.eigenPages`): its visible slides the server Chrome
- * draws whole, stored under the revision, by file position – LibreOffice draws the others.
+ * draws whole, stored under the revision, by file position – the others keep their preview.
  */
 export async function eigenImportPages(
   deps: AppDeps,
   deck: DeckRow,
   revision: RevisionRow,
   odp: Uint8Array,
-  {
-    priority = 'interactive',
-    onPage,
-  }: { priority?: PoolPriority; onPage?: (done: number) => Promise<void> } = {},
+  { onPage }: { onPage?: (done: number) => Promise<void> } = {},
 ): Promise<Map<number, StoredPage>> {
   const pages = new Map<number, StoredPage>();
   const key = revision.pptxKey;
@@ -502,14 +478,13 @@ export async function eigenImportPages(
   const described = await describeFile(await openFile(odp), key);
   const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
   const visible = described.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
-  const pictures = await eigenSlideImages(deps, { deck, revision }, file, visible, { priority });
+  const pictures = await eigenSlideImages(deps, { deck, revision }, file, visible);
   const stored: string[] = [];
   try {
     for (const index of visible) {
       const picture = pictures.get(index);
       if (!picture) continue;
       const image = await fullOrSmall(deps, picture, deck.id, index);
-      if (!image) continue;
       const thumbnailKey = blobKeys.slideRender(deck.id, revision.id, 'webp');
       const imageKey =
         image === picture.thumbnail
@@ -531,14 +506,13 @@ export async function eigenImportPages(
 
 /**
  * Every slide of an ODP that is no deck's revision (the blank slide, a design's layouts) as the
- * server Chrome draws it, in order – `null` unless it draws them all whole (LibreOffice's then).
+ * server Chrome draws it, in order – `null` unless it draws them all whole.
  * `target` says where their layers are stored and whose fonts they take.
  */
 export async function eigenFilePictures(
   deps: AppDeps,
   target: { deck: { id: string; workspaceId: string }; revision: { id: string } },
   odp: Uint8Array,
-  { priority = 'interactive' }: { priority?: PoolPriority } = {},
 ): Promise<{ image: Uint8Array; thumbnail: Uint8Array }[] | null> {
   if (!eigenAvailable(deps)) return null;
   const key = `${target.deck.id}:${createHash('sha256').update(odp).digest('hex').slice(0, 32)}`;
@@ -550,7 +524,6 @@ export async function eigenFilePictures(
     target as Pick<EditTarget, 'deck' | 'revision'>,
     file,
     all,
-    { priority },
   );
   const drawn: { image: Uint8Array; thumbnail: Uint8Array }[] = [];
   for (const index of all) {
@@ -622,7 +595,6 @@ async function withScratchSlide<T>(
         file,
         token,
         [index],
-        'interactive',
       );
       return draw(model, renderer, size, slide);
     });
@@ -762,7 +734,6 @@ export async function eigenFilePdf(
   deps: AppDeps,
   workspaceId: string,
   odp: Uint8Array,
-  { priority = 'interactive' }: { priority?: PoolPriority } = {},
 ): Promise<Uint8Array | null> {
   if (!eigenAvailable(deps)) return null;
   const prepared = await prepareOdp(odp);
@@ -771,15 +742,13 @@ export async function eigenFilePdf(
     const described = await describeFile(await openFile(prepared), key);
     const file = { key, bytes: prepared, pageSize: described.pageSize, slides: described.slides };
     const shown = described.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
-    return eigenPdf(deps, target as Pick<EditTarget, 'deck' | 'revision'>, file, shown, {
-      priority,
-    });
+    return eigenPdf(deps, target as Pick<EditTarget, 'deck' | 'revision'>, file, shown);
   });
 }
 
 /**
  * „Neue Präsentation“'s blank slide (`BlankDecksDeps.eigenBlank`) as the server Chrome draws it –
- * `null` when it cannot draw it whole (LibreOffice's picture then). It has no deck: its layers
+ * `null` when it cannot draw it whole (its preview then). It has no deck: its layers
  * lie in one place for all blank decks; no workspace's fonts, the blank file names none.
  */
 export async function eigenBlankPicture(
@@ -787,6 +756,6 @@ export async function eigenBlankPicture(
   odp: Uint8Array,
 ): Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null> {
   const target = { deck: { id: 'ready-blank', workspaceId: '' }, revision: { id: 'blank' } };
-  const [picture] = (await eigenFilePictures(deps, target, odp, { priority: 'background' })) ?? [];
+  const [picture] = (await eigenFilePictures(deps, target, odp)) ?? [];
   return picture ?? null;
 }

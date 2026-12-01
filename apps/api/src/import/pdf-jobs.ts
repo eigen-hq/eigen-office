@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads';
 import { DeckFileError } from './parsed';
-import { ConversionAborted } from './libreoffice';
+import { ConversionAborted } from './conversion';
 import {
   PageCountMismatch,
   type LayerImages,
@@ -171,7 +171,7 @@ let stopping = false;
 
 /**
  * Terminates every running PDF worker – for shutdown and the restart after `/einrichtung`. They
- * and any PDF started afterwards end in {@link ConversionAborted}, like a LibreOffice run, so
+ * and any PDF started afterwards end in {@link ConversionAborted}, so
  * imports and re-renders resume on the next start instead of failing.
  */
 export function stopPdfJobs(): void {

@@ -17,7 +17,7 @@ import { LiveHub } from '../src/realtime/live-hub';
 import { creationAtWork } from '../src/services/deck-creation';
 import { kindBrief } from '../src/services/deck-creation/kinds';
 import { createTestContext, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer } from './odp-helpers';
 
 /* A new deck built by the AI from the prompt on Folie 1, the files given read first. */
 
@@ -97,7 +97,7 @@ describe('deck creation', { timeout: 120_000 }, () => {
     const anthropic = new FakeAnthropic();
     const live = new LiveHub();
     ctx = await createTestContext({
-      libreOfficePdf: fakeOdpPdf(),
+      renderer: await fakeRenderer(),
       anthropic: anthropic.client,
       live,
       config: { dataDir: await mkdtemp(path.join(tmpdir(), 'slider-creation-')) },

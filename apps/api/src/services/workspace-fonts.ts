@@ -12,7 +12,7 @@ import {
 import { deckEdits, decks, revisions, workspaceFonts, type WorkspaceFontRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, notFound } from '../http/errors';
-import { deckFonts } from '../import/libreoffice';
+import { deckFonts } from '../import/deck-font-names';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { FontFileError, VariableFontError, readFontFace } from './font-file';
@@ -21,9 +21,8 @@ import { requireRole } from './workspaces/roles';
 
 /*
  * A workspace's own fonts: anyone who may edit uploads TTF or OTF files – or zips of them, as
- * font sites hand them out – and the slides of the workspace's decks are drawn in them, by
- * LibreOffice (`drawingFonts`: embedded in the file it draws, or in a font folder of its run) and
- * by the live editor (`url`). A face uploaded again replaces the one there. Only admins remove
+ * font sites hand them out – and the slides of the workspace's decks are drawn in them, by the
+ * server Chrome and the live editor (`url`). A face uploaded again replaces the one there. Only admins remove
  * them, and only once no deck of the workspace names them any more.
  */
 
@@ -465,7 +464,7 @@ async function decksNaming(
 
 /**
  * Has the workspace's decks that name one of `families` drawn again (in the background, like
- * „Neu rendern“): their slide pictures still show the font LibreOffice drew in instead.
+ * „Neu rendern“): their slide pictures still show the font drawn in instead.
  */
 export async function redrawDecksNaming(
   deps: Pick<AppDeps, 'db' | 'storage' | 'rendering' | 'renderer' | 'queue'>,
@@ -473,8 +472,8 @@ export async function redrawDecksNaming(
   families: readonly string[],
 ): Promise<void> {
   const rendering = deps.rendering;
-  // Without LibreOffice the server Chrome draws what it draws whole (`rerenderRevision`).
-  if (!rendering || (!rendering.renderers.libreOfficePdf && !deps.renderer)) return;
+  // The server Chrome draws them again (`rerenderRevision`).
+  if (!rendering || !deps.renderer) return;
   const rows = await decksNaming(deps, workspaceId, families, { ready: true, limit: MAX_REDRAWN });
   for (const row of rows) {
     if (row.status.status !== 'ready' || rendering.progress.get(row.deckId)) continue;
@@ -485,96 +484,16 @@ export async function redrawDecksNaming(
 
 // ── For drawing ──────────────────────────────────────────────────────────
 
-/** A face LibreOffice draws with: embedded in the file, or in a font folder of its run. */
-export interface DrawingFontFace {
-  family: string;
-  weight: 400 | 700;
-  italic: boolean;
-  format: 'ttf' | 'otf';
-  bytes: Uint8Array;
-}
-
-/** A workspace's fonts for drawing; `fingerprint` changes with them (for drawings kept). */
-export interface DrawingFonts {
-  /** The families it has – drawn as themselves, never replaced. */
-  families: readonly { family: string }[];
-  fingerprint: string;
-  /** The faces of the families a file names (any case), with their files. */
-  faces(named: Iterable<string>): Promise<DrawingFontFace[]>;
-}
-
-export const NO_DRAWING_FONTS: DrawingFonts = {
-  families: [],
-  fingerprint: '',
-  faces: async () => [],
-};
-
 /**
- * Font files kept in memory, by storage key (a file never changes under its key), the last
- * used last – up to this many bytes in all.
+ * What the workspace's fonts are just now, for drawings kept by what they show: it changes when
+ * one is added or deleted; `''` without any.
  */
-const MAX_CACHED_BYTES = 96 * 1024 ** 2;
-const cache = new Map<string, Uint8Array>();
-let cachedBytes = 0;
-
-async function fontFile(
-  deps: Pick<AppDeps, 'storage'>,
-  storageKey: string,
-): Promise<Uint8Array | null> {
-  const cached = cache.get(storageKey);
-  if (cached) {
-    cache.delete(storageKey);
-    cache.set(storageKey, cached);
-    return cached;
-  }
-  const bytes = await deps.storage.get(storageKey);
-  // Read twice at once: counted once.
-  if (!bytes || cache.has(storageKey)) return bytes ?? null;
-  cache.set(storageKey, bytes);
-  cachedBytes += bytes.byteLength;
-  for (const [key, file] of cache) {
-    if (cachedBytes <= MAX_CACHED_BYTES || key === storageKey) break;
-    cache.delete(key);
-    cachedBytes -= file.byteLength;
-  }
-  return bytes;
-}
-
-/**
- * The workspace's fonts, for drawing its slides. Only the files of the families a deck names
- * are read – kept in memory a while; a font that cannot be read is left out (logged).
- */
-export async function drawingFonts(
-  deps: Pick<AppDeps, 'db' | 'storage' | 'log'>,
+export async function fontsFingerprint(
+  deps: Pick<AppDeps, 'db'>,
   workspaceId: string,
-): Promise<DrawingFonts> {
-  const rows = await rowsOf(deps, workspaceId);
-  if (rows.length === 0) return NO_DRAWING_FONTS;
-  return {
-    families: rows.map((row) => ({ family: row.family })),
-    fingerprint: rows
-      .map((row) => row.id)
-      .sort()
-      .join(','),
-    faces: async (named) => {
-      const wanted = new Set([...named].map((family) => family.toLowerCase()));
-      const faces: DrawingFontFace[] = [];
-      for (const row of rows) {
-        if (!wanted.has(row.family.toLowerCase())) continue;
-        const bytes = await fontFile(deps, row.storageKey);
-        if (!bytes) {
-          deps.log.warn(`Font ${row.id} of workspace ${workspaceId} has no file`);
-          continue;
-        }
-        faces.push({
-          family: row.family,
-          weight: row.weight === 700 ? 700 : 400,
-          italic: row.italic,
-          format: row.format,
-          bytes,
-        });
-      }
-      return faces;
-    },
-  };
+): Promise<string> {
+  return (await rowsOf(deps, workspaceId))
+    .map((row) => row.id)
+    .sort()
+    .join(',');
 }

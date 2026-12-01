@@ -21,9 +21,7 @@ import { aiLimits } from '../../http/ai-limits';
 import { storeUpload, versionToServe } from '../cloud/files';
 import { previewPdfKey } from '../cloud/pictures';
 import { deckOfNode } from '../deck-places';
-import { fontSubstituteFor } from '../../import/libreoffice';
 import { inviteMail } from '../../mail/mailer';
-import { libreOfficeFor } from '../browser-slides';
 import {
   eigenAvailable,
   eigenFileOf,
@@ -31,10 +29,9 @@ import {
   eigenSlideImages,
   logNoImage,
 } from '../eigen-slides';
-import { drawingFonts } from '../workspace-fonts';
 import { maskEmail } from '../workspaces/invites';
 import { editedFile, editedPdf, fileBase } from './state';
-import { editTarget, openFile, readFile, type EditTarget } from './target';
+import { editTarget, type EditTarget } from './target';
 
 /*
  * „Exportieren“ beyond the whole deck: one slide as a PDF or as its picture, and any export
@@ -75,8 +72,7 @@ async function exportSlide(deps: AppDeps, target: EditTarget, slideId: string) {
 
 /**
  * One slide of the file as it is now as a one-page PDF – a hidden slide too –, drawn by the
- * server Chrome where it draws the slide whole, else by LibreOffice (the pool, only that page
- * loaded).
+ * server Chrome. One it did not draw: a 503, to try again.
  */
 export async function editedSlidePdf(
   deps: AppDeps,
@@ -91,16 +87,11 @@ export async function editedSlidePdf(
     const bytes = await eigenPdf(deps, target, file, [slide.index]);
     if (bytes) return { bytes, fileName: `${slide.base}.pdf`, contentType: 'application/pdf' };
   }
-  // Without LibreOffice the server Chrome draws every slide – one that failed: a 503, to try again.
-  const toPdf = libreOfficeFor(deps);
-  const fonts = await drawingFonts(deps, target.deck.workspaceId);
-  const document = await openFile(await readFile(deps, target.revision.pptxKey));
-  // LibreOffice leaves hidden pages out of a PDF.
-  document.setSlideHidden(slide.index, false);
-  document.embedFonts(await fonts.faces(document.fontFamilies()));
-  const drawing = await document.toDrawingBytes([slide.index], fontSubstituteFor(fonts.families));
-  const bytes = await toPdf.pages!(drawing, [slide.index + 1], { prepared: true });
-  return { bytes, fileName: `${slide.base}.pdf`, contentType: 'application/pdf' };
+  throw new ApiError(
+    503,
+    'internal',
+    'Das ließ sich gerade nicht zeichnen. Bitte versuch es gleich noch einmal.',
+  );
 }
 
 /**
@@ -285,10 +276,10 @@ export async function keepExport(
 
 /**
  * „Als PDF ablegen“ on files in Cloud, each PDF beside its file: a presentation's file the caller
- * may edit as „Exportieren“ makes its PDF (the workspace's fonts in it); any other file
- * LibreOffice reads as the PDF Cloud's preview shows of it (mostly drawn already). One after
- * another, each counted against the person's PDFs a minute (LibreOffice draws a few files at once
- * for everyone) – and only once its place is known to take it; what cannot be done is skipped.
+ * may edit as „Exportieren“ makes its PDF (the workspace's fonts in it); any other file Slider
+ * draws as the PDF Cloud's preview shows of it (mostly drawn already). One after another, each
+ * counted against the person's PDFs a minute (the server Chrome draws a few files at once for
+ * everyone) – and only once its place is known to take it; what cannot be done is skipped.
  */
 export async function keepNodePdfs(
   deps: AppDeps,
@@ -319,7 +310,7 @@ export async function keepNodePdfs(
       const where = node.parentId ?? node.areaId ?? `own:${userId}`;
       const key = `${where}/${plan.name.toLowerCase()}`;
       if (made.has(key)) throw badRequest(`„${plan.name}“ kommt schon aus einer anderen Datei.`);
-      // Before LibreOffice draws it: may it go there, is there room at all?
+      // Before it is drawn: may it go there, is there room at all?
       await resolveTarget(deps, ctx, place, 'edit');
       await deps.db.transaction((tx) =>
         assertStorageFor(tx, deps.config, node.workspaceId, 0, deps.clock.now()),

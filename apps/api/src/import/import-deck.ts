@@ -12,7 +12,7 @@ import { blobKeys, type BlobStorage } from '../storage/blob-storage';
 import { importSyncRevision } from '../sync/sync-import';
 import { beginImportAttempt, endImportAttempt, ImportCrashLoop, importsStopping } from './attempts';
 import { deleteOrphanSlides, FINGERPRINT_VERSION, sha256Hex, toShape } from './common';
-import { ConversionAborted, type DeckToPdf } from './libreoffice';
+import { ConversionAborted } from './conversion';
 import {
   hasPdfRenderer,
   openingPages,
@@ -43,8 +43,6 @@ export interface ImportDeps {
   openDeck?: OpenDeck;
   clock: Clock;
   log: Logger;
-  /** LibreOffice's rendering of any deck (BER-94); `null`/absent when it is not installed. */
-  libreOfficePdf?: DeckToPdf | null;
   /** Progress of background re-renders, shown by `GET /decks/:id/status`. */
   renderProgress?: RenderProgress;
   /** Fonts an ODP brings along become its workspace's (see {@link SlidePagesDeps}). */
@@ -54,8 +52,8 @@ export interface ImportDeps {
   /** Texts typed in together: a synced revision is written into them. */
   liveTexts?: LiveTexts;
   /**
-   * With it, a first import opens the deck on its SVG previews and queues LibreOffice's pictures
-   * as a `fresh` re-render; without it, they are drawn before the deck is ready.
+   * With it, a first import opens the deck on its SVG previews and queues the server Chrome's
+   * pictures as a `fresh` re-render; without it, they are drawn before the deck is ready.
    */
   queue?: JobQueue<ImportJob>;
 }
@@ -117,7 +115,8 @@ async function runJob(deps: ImportDeps, job: ImportJob): Promise<void> {
       deps.log.info(`Import of deck ${job.deckId} stopped by shutdown; resumes on the next start`);
       return;
     }
-    if (!(error instanceof DeckFileError)) deps.log.error(`Import of deck ${job.deckId} failed`, error);
+    if (!(error instanceof DeckFileError))
+      deps.log.error(`Import of deck ${job.deckId} failed`, error);
     const message =
       error instanceof DeckFileError
         ? DECK_FILE_ERROR_MESSAGES[error.code]
@@ -216,7 +215,7 @@ async function runImport(deps: ImportDeps, { deckId, revisionId }: ImportJob): P
   };
   await progress(0);
   const parsedSlides = planned.map(({ parsed }) => parsed);
-  // A deck LibreOffice or the server Chrome would draw opens at once on its SVG previews – or on
+  // A deck the server Chrome would draw opens at once on its SVG previews – or on
   // Cloud's pictures of the same file (`openingPages`) – and their pictures follow (`fresh`
   // re-render, below): waiting for the server Chrome's kept Candy from opening 2.5 s instead of
   // 0.3 s, CompanyConsulting 9.5 s instead of 1.1 s (measured). A PDF's own pages need neither:
@@ -224,9 +223,10 @@ async function runImport(deps: ImportDeps, { deckId, revisionId }: ImportJob): P
   const later =
     deps.queue !== undefined &&
     !isPdfBytes(bytes) &&
-    (hasPdfRenderer(deps) || (deps.eigenPages !== undefined && isOdpBytes(bytes)));
+    deps.eigenPages !== undefined &&
+    isOdpBytes(bytes);
   // The SVGs' hashes (what slide matching compares, BER-108) are worked out meanwhile: the PDF
-  // is drawn by LibreOffice and the PDF worker, not on this thread.
+  // is drawn by the server Chrome and the PDF worker, not on this thread.
   const hashing = { stopped: false };
   const hashes =
     hasPdfRenderer(deps) && !later ? renderHashes(document, parsedSlides, hashing) : null;

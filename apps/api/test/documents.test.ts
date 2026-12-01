@@ -46,7 +46,7 @@ import JSZip from 'jszip';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { makeSlidesPdf } from './pdf';
 
-/** A text document LibreOffice wrote: head, foot, page numbers, lists, a table, a picture. */
+/** A text document an office suite wrote: head, foot, page numbers, lists, a table, a picture. */
 const REPORT = fileURLToPath(new URL('../../../e2e/fixtures/projektbericht.odt', import.meta.url));
 const DEMO = fileURLToPath(new URL('../../../e2e/fixtures/slider-demo.odp', import.meta.url));
 
@@ -512,7 +512,7 @@ describe('Writer – text documents', () => {
       { method: 'POST', body: brought, headers: { 'Content-Length': String(brought.length) } },
     );
     expect(refused.status).toBe(400);
-    // A text file becomes one without LibreOffice (P7): a paragraph a line, tabs and runs of
+    // A text file becomes one as read (P7): a paragraph a line, tabs and runs of
     // spaces as typed. RTF went with Microsoft's formats; text not in UTF-8 is refused.
     const importText = (name: string, body: Uint8Array) =>
       ctx.request(`/api/workspaces/${ctx.workspaceId}/documents/import?name=${name}`, {
@@ -558,7 +558,7 @@ describe('Writer – text documents', () => {
     const lost = await ctx.request(`/api/documents/${letter.id}`);
     expect(lost.status).toBe(404);
 
-    // Its pages (W1): without a server Chrome and without LibreOffice no PDF and no pages – a
+    // Its pages (W1): without a server Chrome no PDF and no pages – a
     // refusal, nothing breaks – but its words are found all the same, read from the file.
     const noPdf = await ctx.request(`/api/documents/${document.id}/pdf`);
     expect(noPdf.status).toBe(400);
@@ -569,7 +569,7 @@ describe('Writer – text documents', () => {
     ).json()) as { nodes: { id: string }[] };
     expect(saidWithout.nodes.map((node) => node.id)).toContain(document.id);
 
-    // With the server Chrome: a real file LibreOffice wrote (head, foot, numbers, a list, a table,
+    // With the server Chrome: a real file an office suite wrote (head, foot, numbers, a list, a table,
     // a picture) drawn by Writer's print page at its page size, its picture lent while the job
     // runs; the PDF is Cloud's pages and Writer's „Als PDF herunterladen“, made once.
     const jobs: RenderJob[] = [];
@@ -610,7 +610,7 @@ describe('Writer – text documents', () => {
       );
       const reportDocument = writerDocumentSchema.parse(await brought.json());
       // Its first drawing ran out of time: neither its PDF nor its small picture is remembered
-      // as failed (without LibreOffice that was for good) – asked again a while later.
+      // as failed – asked again a while later.
       const pagesOf = () => chrome.request(`/api/cloud/nodes/${reportDocument.id}/pages`);
       expect((await pagesOf()).status).toBe(404);
       await chrome.deps.queue.idle();
@@ -730,7 +730,7 @@ describe('Writer – text documents', () => {
         ),
       ).toBe('none');
 
-      // Without LibreOffice (P7) Cloud shows a sheet's tables, a text file and a presentation
+      // Cloud shows a sheet's tables, a text file and a presentation
       // that is no deck through the server Chrome: tables and text printed as Writer prints, the
       // presentation by the slide renderer – its stand-ins under a scratch deck, gone after. A
       // sheet it cannot draw whole shows the picture the file carries of itself.

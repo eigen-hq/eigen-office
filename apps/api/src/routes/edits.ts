@@ -40,7 +40,6 @@ import { cutOutElement } from '../services/cut-outs';
 import { generateEditImage } from '../services/image-generation';
 import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/stock-photos';
 import { editedElementAlone, slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
-import { predrawLayers } from '../services/layer-predraw';
 import { getDeckLayouts } from '../services/workspace-masters';
 import { SVG_CSP } from './files';
 import {
@@ -72,7 +71,6 @@ const parseJson = (text: string): unknown => {
   }
 };
 const renderOptionsSchema = z.object({
-  priority: z.enum(['background', 'interactive']).default('interactive'),
   /** Layers for the per-element editor: live texts left out, browser-drawn elements not drawn. */
   compose: z.boolean().default(false),
 });
@@ -80,7 +78,7 @@ const renderOptionsSchema = z.object({
 /** Editing a deck in Slider (BER-180, BER-181, BER-182). Needs the right to manage the deck. */
 export function editsRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  // Every edit draws slides with LibreOffice: generous for a person dragging, a stop for a script.
+  // Every edit draws slides by the server Chrome: generous for a person dragging, a stop for a script.
   const window = fixedWindow({ limit: 120, windowMs: 60_000, clock: deps.clock });
   // The pictures texts are typed over are asked for ahead too (every text of the slide shown):
   // a line of their own, so looking around never uses up the edits'.
@@ -134,7 +132,7 @@ export function editsRoutes(deps: AppDeps) {
     await next();
   });
 
-  // A PDF is the whole deck drawn by LibreOffice – one budget with the KI-Apps' downloads.
+  // A PDF is the whole deck drawn by the server Chrome – one budget with the KI-Apps' downloads.
   const pdfWindow = aiLimits(deps).pdfs;
   const pdfRequests = createMiddleware<ViewerEnv>(async (c, next) => {
     assertWithinLimit(
@@ -176,21 +174,20 @@ export function editsRoutes(deps: AppDeps) {
       .get('/decks/:deckId/view', viewer, async (c) =>
         c.json(await getViewState(deps, c.var.viewer, c.req.param('deckId'))),
       )
-      // A slide's layers for them: only those drawn already – reading never makes LibreOffice
-      // draw (`storedSlideLayers`); `missing` says what the slide's picture stands in for.
-      // Parts missing: the server draws them ahead, in the background (`predrawLayers`).
+      // A slide's layers for them (`storedSlideLayers`).
       .get('/decks/:deckId/view/slides/:slideId/layers', viewer, views, async (c) => {
-        const deckId = c.req.param('deckId');
-        const slideId = c.req.param('slideId');
         const compose = c.req.query('compose') === '1';
-        const layers = await storedSlideLayers(deps, c.var.viewer, deckId, slideId, compose);
-        const { missing } = layers;
-        if (missing.background || missing.master || missing.elements.length > 0) {
-          predrawLayers(deps, deckId, { ids: [slideId] }, compose);
-        }
-        return c.json(layers);
+        return c.json(
+          await storedSlideLayers(
+            deps,
+            c.var.viewer,
+            c.req.param('deckId'),
+            c.req.param('slideId'),
+            compose,
+          ),
+        );
       })
-      // The file's pictures a fill is drawn from (as `/edit/pictures`); no LibreOffice either.
+      // The file's pictures a fill is drawn from (as `/edit/pictures`).
       .get('/decks/:deckId/view/pictures', viewer, views, async (c) => {
         const path = c.req.query('path') ?? '';
         if (!isFilePicture(path)) throw badRequest('Kein Bild.');
@@ -226,8 +223,7 @@ export function editsRoutes(deps: AppDeps) {
         return c.json(await applyEdit(deps, c.var.viewer, c.req.param('deckId'), input));
       })
       .post('/decks/:deckId/edit/slides/:slideId/layers', viewer, backgrounds, async (c) => {
-        // `{ "priority": "background" }`: asked for ahead, before anyone waits for it.
-        const { priority, compose } = await readJson(c, renderOptionsSchema, MAX_JSON_BODY_BYTES, {
+        const { compose } = await readJson(c, renderOptionsSchema, MAX_JSON_BODY_BYTES, {
           allowEmpty: true,
         });
         return c.json(
@@ -236,7 +232,6 @@ export function editsRoutes(deps: AppDeps) {
             c.var.viewer,
             c.req.param('deckId'),
             c.req.param('slideId'),
-            priority,
             compose,
           ),
         );

@@ -28,7 +28,7 @@ import { endAllDocumentVoiceSessions } from '../src/services/voice/document-sess
 import { readActions } from '../src/services/voice/router';
 import { endAllVoiceSessions } from '../src/services/voice/session';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
 /* Speaking to the AI: pieces of speech become comments, finished ones go to the AI. */
 
@@ -152,7 +152,7 @@ describe('speaking to the AI', { timeout: 90_000 }, () => {
     const router: Act[] = [];
     const anthropic = fakeAnthropic(router);
     ctx = await createTestContext({
-      libreOfficePdf: fakeOdpPdf(),
+      renderer: await fakeRenderer(),
       anthropic: anthropic.client,
       instanceAdmin: true,
       config: { speech: { url: 'http://stt:8000/v1', model: 'whisper-large-v3-turbo' } },

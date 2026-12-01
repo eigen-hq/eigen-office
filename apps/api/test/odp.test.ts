@@ -9,15 +9,14 @@ import {
   slideVersions,
   workspaceFonts,
 } from '../src/db/schema';
-import { createLibreOfficePdf, findSoffice, type DeckToPdf } from '../src/import/libreoffice';
 import { blobKeys } from '../src/storage/blob-storage';
 import { createTestContext, type TestContext } from './helpers';
-import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
+import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 import { makeSlidesPdf } from './pdf';
 
 /*
  * ODP decks (BER-177): imported as they are – an ODP that stays an ODP – with ids on every
- * element, its elements as boxes, its pictures by LibreOffice.
+ * element, its elements as boxes, its pictures by the server Chrome.
  */
 
 let ctx: TestContext | undefined;
@@ -35,7 +34,7 @@ async function slidesOf(context: TestContext, deckId: string): Promise<Slide[]> 
 describe('an ODP deck', () => {
   it('is imported as it is, starts empty with one blank slide, and an ODF file that is no presentation is refused', async () => {
     {
-      ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+      ctx = await createTestContext({ renderer: await fakeRenderer() });
       const res = await ctx.request('/api/decks/upload', {
         method: 'POST',
         body: odpForm(DEMO_ODP),
@@ -48,7 +47,7 @@ describe('an ODP deck', () => {
       ).toMatchObject({
         import: { status: 'ready' },
         slideCount: 5,
-        thumbnailRenderer: 'libreoffice',
+        thumbnailRenderer: 'eigen',
       }); // visible ones
 
       const slides = await slidesOf(ctx, deck.id);
@@ -85,7 +84,7 @@ describe('an ODP deck', () => {
     }
     {
       await ctx?.cleanup();
-      ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+      ctx = await createTestContext({ renderer: await fakeRenderer() });
       const create = () =>
         ctx!.request('/api/decks/blank', {
           method: 'POST',
@@ -118,7 +117,7 @@ describe('an ODP deck', () => {
     }
     {
       await ctx?.cleanup();
-      ctx = await createTestContext({ libreOfficePdf: fakeOdpPdf() });
+      ctx = await createTestContext({ renderer: await fakeRenderer() });
       const res = await ctx.request('/api/decks/upload', {
         method: 'POST',
         body: odpForm(new TextEncoder().encode('kein zip'), 'Kaputt.odp'),
@@ -126,15 +125,14 @@ describe('an ODP deck', () => {
       expect(res.status).toBe(400);
       expect(await res.text()).toContain('nicht lesen');
     }
-    // A file Cloud drew already opens on those pictures until LibreOffice's come (here it
-    // fails, so they stay); pages that do not fit the visible slides leave the SVG previews.
-    // Cloud draws it as its deck is drawn (the workspace's fonts, LibreOffice's table); one
-    // drawn the old way is drawn anew when listed – its small picture with it – and opens on
-    // that one.
+    // A file Cloud drew already opens on those pictures until the server Chrome's come (here
+    // its slides fail, so they stay); pages that do not fit the visible slides leave the SVG
+    // previews. Cloud draws it as its deck is drawn (the workspace's fonts); one drawn the old
+    // way is drawn anew when listed – its small picture with it – and opens on that one.
     for (const cloudPages of [5, 4]) {
       await ctx?.cleanup();
-      const broken = async () => {
-        throw new Error('LibreOffice fehlt');
+      const broken = async (): Promise<never> => {
+        throw new Error('Folie nicht gezeichnet');
       };
       const pdfOf = (pages: number) =>
         makeSlidesPdf(
@@ -142,13 +140,19 @@ describe('an ODP deck', () => {
             texts: [{ text: `Cloud ${i + 1}`, x: 80, y: 60, size: 40 }],
           })),
         );
-      const drawn: { kind: string; fonts: unknown; priority?: string }[] = [];
+      // PDFs drawn of the file (one per entry).
+      const drawn: true[] = [];
       let unreadable = false;
       ctx = await createTestContext({
-        libreOfficePdf: Object.assign(broken, { pages: broken }) as DeckToPdf,
-        materialPdf: async (_bytes, kind, options) => {
-          drawn.push({ kind, fonts: options?.fonts, priority: options?.priority });
-          return unreadable ? new Uint8Array([1, 2, 3]) : pdfOf(cloudPages);
+        renderer: {
+          ...(await fakeRenderer()),
+          renderSlide: broken,
+          renderSlideStaged: broken,
+          renderPdf: async () => {
+            drawn.push(true);
+            const pdf = unreadable ? new Uint8Array([1, 2, 3]) : pdfOf(cloudPages);
+            return { pdf, refused: [], broken: [] };
+          },
         },
       });
       const query = new URLSearchParams({ name: 'Strategie.odp' });
@@ -165,8 +169,8 @@ describe('an ODP deck', () => {
         .from(cloudVersions)
         .where(eq(cloudVersions.nodeId, node.id));
       expect(version!.preview).toBe('ready');
-      expect(drawn.splice(0)).toEqual([{ kind: 'odp', fonts: [], priority: 'background' }]);
-      // As drawn before: in the pool, unmarked.
+      expect(drawn.splice(0)).toEqual([true]);
+      // As drawn before Cloud drew presentations as decks: unmarked.
       await ctx.deps.storage.delete(
         blobKeys.cloudPreviewAsDeck(ctx.workspaceId, node.id, version!.id),
       );
@@ -183,7 +187,7 @@ describe('an ODP deck', () => {
       const list = `/api/workspaces/${ctx.workspaceId}/cloud/nodes?scope=folder`;
       expect((await ctx.request(list)).status).toBe(200);
       await ctx.deps.background?.idle();
-      expect(drawn.splice(0)).toEqual([{ kind: 'odp', fonts: [], priority: 'background' }]);
+      expect(drawn.splice(0)).toEqual([true]);
       const after = await ctx.request(picture, { headers: { 'If-None-Match': before } });
       expect(after.status).toBe(200);
       expect(after.headers.get('ETag')).not.toBe(before);
@@ -219,9 +223,7 @@ describe('an ODP deck', () => {
         });
         await ctx.request(list);
         await ctx.deps.background?.idle();
-        expect(drawn.splice(0)).toEqual(
-          id === 'font-other' ? [] : [{ kind: 'odp', fonts: [], priority: 'background' }],
-        );
+        expect(drawn.splice(0)).toEqual(id === 'font-other' ? [] : [true]);
         expect(await thumbnailNow()).toBe('ready');
       }
       expect([...((await ctx.deps.storage.get(kept)) ?? [])]).toEqual([9, 9, 9]);
@@ -261,17 +263,4 @@ describe('an ODP deck', () => {
       expect(rows.map(({ slide_versions: row }) => row.renderer)).toEqual(Array(6).fill('svg'));
     }
   });
-});
-
-describe('LibreOffice and ODP', () => {
-  it('draws all visible slides, or only the pages asked for', async () => {
-    const binary = await findSoffice();
-    if (!binary) return;
-    const log = { info() {}, warn() {}, error() {}, debug() {} } as never;
-    const toPdf = createLibreOfficePdf({ binary, log });
-    const all = new TextDecoder('latin1').decode(await toPdf(DEMO_ODP));
-    expect(all.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(5);
-    const some = new TextDecoder('latin1').decode(await toPdf.pages!(DEMO_ODP, [2, 4]));
-    expect(some.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(2);
-  }, 60_000);
 });
