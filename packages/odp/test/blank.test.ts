@@ -58,6 +58,28 @@ describe('blankOdp', () => {
         { role: null, paragraphs: ['Seite 1'], paint: expect.anything() },
       ],
     });
+    // A field frame's automatic text style holds, as LibreOffice draws it – any other shape's not
+    // (probed on Blue Curve's page number).
+    const numbered = await (async () => {
+      const zip = await JSZip.loadAsync(bytes);
+      const end =
+        '<style:style style:name="MPend" style:family="paragraph"><style:paragraph-properties fo:text-align="end"/></style:style>';
+      const frame = (extra: string, text: string) =>
+        `<draw:frame ${extra} draw:text-style-name="MPend" ${box}><draw:text-box><text:p>${text}<text:page-number/></text:p></draw:text-box></draw:frame>`;
+      zip.file(
+        'styles.xml',
+        shapes(frame('presentation:class="page-number"', '') + frame('', 'Seite '))(
+          blankStyles.replace('</office:automatic-styles>', `${end}$&`),
+        ),
+      );
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file('content.xml', content.replace('display-page-number="false"', 'display-page-number="true"'));
+      return (await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }))).slides()[0];
+    })();
+    expect(numbered!.masterElements.map((element) => element.live?.paragraphs[0]?.align)).toEqual([
+      'right',
+      'left',
+    ]);
     // Made-up ids of their own, never the slide's elements'.
     expect(decorated!.masterElements.map((element) => element.id)).toEqual([
       expect.stringMatching(/^m[0-9a-f]{8}-0$/),

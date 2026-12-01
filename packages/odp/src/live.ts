@@ -54,6 +54,17 @@ const notLive = (why: string): never => {
   throw new NotLive(why);
 };
 
+/**
+ * A master's header, footer, date or page number filled for a slide: its copy no longer names its
+ * `presentation:class` (`markFieldFrame`). Unlike any other shape's, its text takes its automatic
+ * `draw:text-style-name` – alignment, size, colour (probed on Blue Curve's page number: honoured
+ * with the class, ignored without).
+ */
+const FIELD_FRAMES = new WeakSet<XmlNode>();
+export function markFieldFrame(node: XmlNode): void {
+  FIELD_FRAMES.add(node);
+}
+
 /** Placeholders whose text LibreOffice fills in or that are no slide content. */
 const NOT_LIVE_CLASSES = new Set([
   'page-number',
@@ -358,8 +369,14 @@ export function textContext(
           : []),
       ...own.map(honoured),
     ];
-    // The frame's default paragraph style (`draw:text-style-name`), alike.
-    props.push(...index.chain('paragraph', attr(node, 'draw:text-style-name')).map(honoured));
+    // The frame's default paragraph style (`draw:text-style-name`), alike – a master's field
+    // frame's all of it.
+    const field = FIELD_FRAMES.has(node);
+    props.push(
+      ...index
+        .chain('paragraph', attr(node, 'draw:text-style-name'))
+        .map((style) => (field ? index.propertiesOf(style, kind) : honoured(style))),
+    );
     return props;
   };
   // Automatic text over its own solid area: white over a dark one, as LibreOffice; over none, the

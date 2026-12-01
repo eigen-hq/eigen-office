@@ -42,7 +42,7 @@ import {
   relayConnectors,
 } from './connectors';
 import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
-import { explainLive, graphicPropsOf, liveShapeOf, readLook } from './live';
+import { explainLive, graphicPropsOf, liveShapeOf, markFieldFrame, readLook } from './live';
 import {
   blankText,
   keepingQuietFields,
@@ -3271,7 +3271,9 @@ export class OdpDocument {
         const filled = fields ? this.fillFields(node, page, pageIndex, decls) : null;
         // A field frame left without text shows nothing (its frame has no look of its own).
         if (kind !== undefined && filled && !filled.text) return;
-        // Filled, a field frame is a text frame like any: no placeholder to fill on the slide.
+        // Filled, a field frame is a text frame like any: no placeholder to fill on the slide –
+        // its text still in its automatic text style, as LibreOffice draws it.
+        if (kind !== undefined) markFieldFrame(node);
         removeAttr(node, 'presentation:class');
         removeAttr(node, 'presentation:placeholder');
         let element = untyped(this.describe(node, size, styles, null, ground));
