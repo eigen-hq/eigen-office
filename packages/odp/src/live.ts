@@ -412,6 +412,15 @@ const INLINE_IGNORED = new Set([
   'text:reference-mark-end',
 ]);
 
+/**
+ * A field LibreOffice as Slider runs it draws nothing for: the author's name not fixed – it
+ * would be the user's, and Slider's profile has none (probed). Kept in the file when the text is
+ * typed (`live-write.ts`), it is no character of the typed text. Fields that show text (fixed,
+ * the title, the file's name – the server's own path) stay LibreOffice's.
+ */
+export const drawsNothing = (node: XmlNode): boolean =>
+  tagOf(node) === 'text:author-name' && attr(node, 'text:fixed') === 'false';
+
 const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   a.font === b.font &&
   a.size === b.size &&
@@ -443,7 +452,7 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
         continue;
       }
       const tag = tagOf(child) ?? '';
-      if (INLINE_IGNORED.has(tag)) continue;
+      if (INLINE_IGNORED.has(tag) || drawsNothing(child)) continue;
       if (tag === 'text:span') {
         const name = attr(child, 'text:style-name');
         const props = ctx.index.chain('text', name).map((s) => ctx.index.propertiesOf(s, 'text'));

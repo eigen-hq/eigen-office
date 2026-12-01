@@ -177,6 +177,50 @@ describe('live elements', () => {
         { type: 'setBox', elementId: byName(document, 3, 'Title 1').id, box: roadmap.bbox },
       ]);
       expect(byName(document, 3, 'Title 1').live).not.toBeNull();
+      // The author's name not fixed draws nothing (Slider's LibreOffice knows no user): no
+      // character of the typed text, kept in the file around what is typed – in plain text
+      // (`setText`) and formatted, a paragraph more or fewer. Fixed, it shows text: not typed.
+      const frame = (name: string, inner: string) =>
+        `<draw:frame draw:name="${name}" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="3cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
+      const quiet = '<text:author-name text:fixed="false">Anna</text:author-name>';
+      document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:name="fields" draw:master-page-name="Title_20_and_20_Content">${[
+          frame('quiet', `<text:p>vor <text:span>${quiet}</text:span></text:p><text:p>B</text:p>`),
+          frame(
+            'fixed',
+            '<text:p><text:author-name text:fixed="true">Anna</text:author-name></text:p>',
+          ),
+        ].join('')}</draw:page>`,
+      );
+      const fields = document.slides().length - 1;
+      const typed = byName(document, fields, 'quiet');
+      expect([
+        typed.live?.paragraphs.map((p) => p.runs.map((r) => r.text).join('')),
+        byName(document, fields, 'fixed').live,
+      ]).toEqual([['vor ', 'B'], null]);
+      const authors = async (doc: OdpDocument) =>
+        (await (await OdpArchive.open(await doc.toBytes())).readText('content.xml')).match(
+          /<text:author-name[^>]*>[^<]*<\/text:author-name>|<text:author-name[^>]*\/>/g,
+        );
+      document.apply([
+        {
+          type: 'setRichText',
+          elementId: typed.id,
+          paragraphs: [{ align: 'left', runs: [run('Davor getippt, ')] }],
+        },
+      ]);
+      const once = await roundtrip(document);
+      expect(byName(once, fields, 'quiet').live?.paragraphs[0]?.runs[0]?.text).toBe(
+        'Davor getippt, ',
+      );
+      expect(await authors(once)).toEqual([
+        quiet,
+        '<text:author-name text:fixed="true">Anna</text:author-name>',
+      ]);
+      once.apply([{ type: 'setText', elementId: typed.id, paragraphs: ['eins', 'zwei', 'drei'] }]);
+      expect(await authors(once)).toHaveLength(2);
+      expect(byName(once, fields, 'quiet').paint).toBeDefined();
     }
     // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“
     // filling the box and running out on its shape's paragraph side (its graphic style's) –, a text

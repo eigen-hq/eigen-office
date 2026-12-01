@@ -45,6 +45,7 @@ import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './ge
 import { explainLive, graphicPropsOf, liveShapeOf, readLook } from './live';
 import {
   blankText,
+  keepingQuietFields,
   settleAutoColor,
   newElement,
   newImageFrame,
@@ -2657,7 +2658,7 @@ export class OdpDocument {
   private setText({ node }: Located, paragraphs: readonly string[]): void {
     const container = this.textContainer(node);
     if (!container) throw new OdpError('operation', 'Dieses Element hat keinen Text.');
-    writeParagraphs(container, paragraphs);
+    keepingQuietFields(container, () => writeParagraphs(container, paragraphs));
     // A filled placeholder is no longer one (LibreOffice would otherwise show its prompt).
     if (
       attr(node, 'presentation:placeholder') === 'true' &&
