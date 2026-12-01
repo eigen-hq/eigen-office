@@ -632,6 +632,90 @@ const protectTokens = (protect: string): string[] =>
 export const readLocked = (index: StyleIndex, node: XmlNode): boolean =>
   protectTokens(protectOf(index, node)).includes('position');
 
+/** sRGB's share of light for one channel (0–1). */
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/**
+ * Whether LibreOffice counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
+ * most 87 of 255 – its own default shape blue by the plain luminance, at most 62.
+ */
+export function darkColor(color: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  if (color.toLowerCase() === '#729fcf') return (b * 29 + g * 151 + r * 76) >> 8 <= 62;
+  const wcag = Math.trunc(
+    (linear(r / 255) * 0.2126 + linear(g / 255) * 0.7152 + linear(b / 255) * 0.0722) * 255,
+  );
+  return wcag <= 87;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/**
+ * Texts of automatic colour (`style:use-window-font-color`) in `node` (a group's parts too) given
+ * the colour LibreOffice picks for them where they lie: white over a dark ground – the shape's own
+ * fill, else `ground` (the slide's background) –, black otherwise. Drawn alone on a black page
+ * LibreOffice would pick white for every unfilled one (the layers' pictures, `toLayerBytes`).
+ * `ground` `null`: left as it is where the shape has no fill of one colour.
+ */
+export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string | null): void {
+  if (tagOf(node) === 'draw:g') {
+    for (const part of childrenOf(node)) settleAutoColor(sink, part, ground);
+    return;
+  }
+  const container = textContainerOf(node);
+  if (!container || !childrenOf(container).some((child) => TEXT_BLOCKS.includes(tagOf(child) ?? '')))
+    return;
+  const index = sink.index;
+  const ref = shapeStyleRef(node);
+  const graphic: Properties = {};
+  const text: Properties = {};
+  const fallback = index.defaultStyle('graphic');
+  for (const style of [...(fallback ? [fallback] : []), ...index.chain(ref.family, ref.name)]) {
+    Object.assign(graphic, index.propertiesOf(style, 'graphic'));
+    Object.assign(text, index.propertiesOf(style, 'text'));
+  }
+  const fill = graphic['draw:fill'] ?? (tagOf(node) === 'draw:frame' ? 'none' : 'solid');
+  const below =
+    fill === 'solid' ? (graphic['draw:fill-color'] ?? '#729fcf') : fill === 'none' ? ground : null;
+  if (!below || !HEX.test(below)) return;
+  const color = darkColor(below) ? '#ffffff' : '#000000';
+  const auto = { 'fo:color': color, 'style:use-window-font-color': 'false' };
+  const isAuto = (props: Properties) =>
+    props['style:use-window-font-color'] === 'true' || !props['fo:color'];
+  if (isAuto(text)) {
+    const style = derivedStyle(sink, ref.family, ref.name);
+    setProperties(style, 'style:text-properties', auto);
+    setAttr(node, ref.attribute, sink.add(style));
+  }
+  // A paragraph's or a run's own style saying „automatic“ again.
+  const visit = (at: XmlNode) => {
+    for (const child of childrenOf(at)) {
+      const tag = tagOf(child);
+      if (!['text:p', 'text:h', 'text:span', 'text:list', 'text:list-item'].includes(tag ?? ''))
+        continue;
+      const name = attr(child, 'text:style-name');
+      const family = tag === 'text:span' ? 'text' : 'paragraph';
+      if (name && (tag === 'text:p' || tag === 'text:h' || tag === 'text:span')) {
+        const own = index.chain(family, name).map((style) => index.propertiesOf(style, 'text'));
+        if (own.some((props) => props['style:use-window-font-color'] === 'true')) {
+          const merged = Object.assign({}, ...own) as Properties;
+          if (merged['style:use-window-font-color'] === 'true') {
+            const style = derivedStyle(sink, family, name);
+            setProperties(style, 'style:text-properties', auto);
+            setAttr(child, 'text:style-name', sink.add(style));
+          }
+        }
+      }
+      visit(child);
+    }
+  };
+  visit(container);
+}
+
 /**
  * Leaves out an element's text, its shape as it is: the box keeps its height (a box that grows
  * with its text would shrink without it). The copy LibreOffice draws the live editor's picture

@@ -36,6 +36,7 @@ import { boxOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
 import { explainLive, graphicPropsOf, liveShapeOf, readLook } from './live';
 import {
   blankText,
+  settleAutoColor,
   newElement,
   newImageFrame,
   readLocked,
@@ -5080,6 +5081,29 @@ export class OdpDocument {
     return !!fill && fill !== 'none';
   }
 
+  /**
+   * The colour LibreOffice lays a page's unfilled texts of automatic colour over: its own
+   * background's, else its master's (one colour each); `null` for any other background.
+   */
+  private textGround(page: XmlNode): string | null {
+    if (this.hasOwnBackground(page)) return this.pageBackground(page);
+    const style = this.pageStyle(attr(page, 'draw:style-name'));
+    const own = style && firstChild(style, 'style:drawing-page-properties');
+    if (own && attr(own, 'presentation:background-visible') === 'false') return '#ffffff';
+    const masters = this.root(this.styles, 'office:document-styles');
+    const master = childrenOf(firstChild(masters ?? {}, 'office:master-styles') ?? {}).find(
+      (child) =>
+        tagOf(child) === 'style:master-page' &&
+        attr(child, 'style:name') === attr(page, 'draw:master-page-name'),
+    );
+    const ground = master && this.pageStyle(attr(master, 'draw:style-name'));
+    const properties = ground && firstChild(ground, 'style:drawing-page-properties');
+    const fill = properties ? attr(properties, 'draw:fill') : undefined;
+    if (!fill || fill === 'none') return '#ffffff';
+    const color = properties && attr(properties, 'draw:fill-color');
+    return fill === 'solid' && color && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
+  }
+
   /** The page's own background colour (`#rrggbb`), `null` when it shows the master's or more. */
   private pageBackground(page: XmlNode): string | null {
     const style = this.pageStyle(attr(page, 'draw:style-name'));
@@ -5749,6 +5773,7 @@ export class OdpDocument {
       const day = attr(page, 'presentation:use-date-time-name') ?? '';
       layers.push(fingerprintOf([placed], 'master part 1', day));
     }
+    const ground = this.textGround(page);
     for (const [at, shape] of shapes.entries()) {
       const placement = placements[masterLeaves.length + at] as (typeof placements)[number];
       if (composed[at]?.painted) {
@@ -5758,6 +5783,8 @@ export class OdpDocument {
       const placed = placedCopy(shape, placement);
       // Its text typed live is drawn by the browser over it.
       if (composed[at]?.typed) blankText(sink, placed);
+      // Its automatic text colour as over the slide's background, not the page of one colour.
+      settleAutoColor(sink, placed, ground);
       for (const style of [styles.white, styles.black]) {
         const alone = structuredClone(page);
         const drawn = structuredClone(placed);
