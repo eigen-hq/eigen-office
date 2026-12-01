@@ -133,8 +133,9 @@ describe('live elements', () => {
     }
     // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“
     // filling the box and running out on its shape's paragraph side (its graphic style's) –, a text
-    // frame growing in width (a frame wraps whatever `fo:wrap-option` says). Not what LibreOffice
-    // grows otherwise: a shape growing in height grows in width too, a frame drawn grown.
+    // frame growing in width (a frame wraps whatever `fo:wrap-option` says), a `draw:rect` always.
+    // Not what LibreOffice grows otherwise: a shape growing in height grows in width too, a frame
+    // drawn grown. Typed text keeps it.
     {
       const document = await open();
       const graphic = (name: string, props: string, paragraph = '') =>
@@ -153,6 +154,8 @@ describe('live elements', () => {
           graphic('nw-grows-block', 'draw:auto-grow-width="true"'),
           graphic('nw-grows-filled', 'draw:auto-grow-width="true" draw:fill="solid"'),
           graphic('nw-tall', 'fo:wrap-option="no-wrap" draw:auto-grow-height="true"'),
+          graphic('nw-rect', 'fo:wrap-option="wrap" draw:textarea-horizontal-align="center"'),
+          graphic('nw-wraps', 'fo:wrap-option="wrap"'),
         ].join(''),
       );
       const shapes = [
@@ -164,6 +167,8 @@ describe('live elements', () => {
         ['frame', 'nw-grows-block'],
         ['frame', 'nw-grows-filled'],
         ['rect', 'nw-tall'],
+        ['rect', 'nw-rect'],
+        ['custom', 'nw-wraps'],
       ].map(([tag, name], i) => {
         const common = `draw:name="${name}" draw:style-name="${name}" svg:x="1cm" svg:y="${i * 2}cm" svg:width="4cm" svg:height="1cm"`;
         const text = '<text:p>Eine Zeile, breiter als die Box</text:p>';
@@ -187,8 +192,10 @@ describe('live elements', () => {
         ['nw-grows-block', { fill: true, align: 'center' }],
         ['nw-grows-filled', undefined],
         ['nw-tall', undefined],
+        ['nw-rect', { fill: false, align: 'center' }],
+        ['nw-wraps', undefined],
       ]);
-      expect(slide.elements.at(-2)!.live).toBeNull();
+      expect(slide.elements.at(-4)!.live).toBeNull();
       expect(
         document
           .census()
@@ -203,7 +210,26 @@ describe('live elements', () => {
         null,
         'grows in width, filled or outlined',
         'no wrap, grows',
+        null,
+        null,
       ]);
+      const typed = slide.elements.filter((element) =>
+        ['nw-center', 'nw-grows', 'nw-rect'].includes(element.name),
+      );
+      document.apply(
+        typed.map((element) => ({
+          type: 'setRichText' as const,
+          elementId: element.id,
+          paragraphs: [{ align: 'right' as const, runs: [run('Getippt, breiter als die Box')] }],
+        })),
+      );
+      const again = (await roundtrip(document)).slides().at(-1)!.elements;
+      expect(
+        typed.map((element) => {
+          const live = again.find((other) => other.id === element.id)!.live!;
+          return [live.noWrap, live.paragraphs[0]!.runs[0]!.text];
+        }),
+      ).toEqual(typed.map((element) => [element.live!.noWrap, 'Getippt, breiter als die Box']));
     }
   });
 });
