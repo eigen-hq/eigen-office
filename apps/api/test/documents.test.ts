@@ -37,7 +37,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { WriterPage } from '@slider/shared';
 import type { Renderer, RenderJob } from '../src/render';
-import { RenderTimedOut } from '../src/render/pool';
+import { RenderTimedOut, RenderUnavailable } from '../src/render/pool';
 import { serveDocumentRender } from '../src/services/document-pages';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { makeSlidesPdf } from './pdf';
@@ -537,14 +537,15 @@ describe('Writer – text documents', () => {
     const jobs: RenderJob[] = [];
     const served: (string | null)[] = [];
     const pdf = makeSlidesPdf([{ texts: [] }, { texts: [] }, { texts: [] }]);
-    /** Drawings still to run out of time: no verdict on the document, asked again later. */
-    let timingOut = 1;
+    /** How the next drawings end (none left: drawn): no verdict on the document, asked again. */
+    const failures: Error[] = [new RenderTimedOut(30_000)];
     let whole = true;
     const renderer: Renderer = {
       renderSlide: () => Promise.reject(new Error('no slides here')),
       renderSlideStaged: () => Promise.reject(new Error('no slides here')),
       renderPdf: async (job) => {
-        if (timingOut-- > 0) throw new RenderTimedOut(30_000);
+        const failure = failures.shift();
+        if (failure) throw failure;
         if (!whole) return { pdf, refused: [], broken: ['http://eigen-render.localhost/x.png'] };
         jobs.push(job);
         const model = job.model as { pictures: Record<string, string> };
@@ -648,6 +649,44 @@ describe('Writer – text documents', () => {
         .from(cloudVersions)
         .where(eq(cloudVersions.id, brokenNode!.currentVersionId!));
       expect(brokenVersion!.preview).toBe('failed');
+
+      // Out of time on every go: failed after the 4th (30, 60, 120 s apart). No Chrome at all
+      // (it does not start) is the server's state: never failed, however often.
+      whole = true;
+      const tryAgain = async (name: string, failing: () => Error) => {
+        const brought = await chrome.request(
+          `/api/workspaces/${chrome.workspaceId}/documents/import?name=${name}`,
+          { method: 'POST', body: report, headers: { 'Content-Length': String(report.length) } },
+        );
+        const id = writerDocumentSchema.parse(await brought.json()).id;
+        await chrome.deps.queue.idle();
+        const start = Date.now();
+        let at = 0;
+        const clock = vi.spyOn(Date, 'now').mockImplementation(() => start + at);
+        try {
+          for (const wait of [0, 31_000, 62_000, 122_000, 242_000]) {
+            at += wait;
+            failures.push(failing());
+            await chrome.request(`/api/cloud/nodes/${id}/pages`);
+          }
+        } finally {
+          clock.mockRestore();
+          failures.length = 0;
+        }
+        const [node] = await chrome.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id));
+        const [version] = await chrome.deps.db
+          .select()
+          .from(cloudVersions)
+          .where(eq(cloudVersions.id, node!.currentVersionId!));
+        return version!.preview;
+      };
+      expect(await tryAgain('Langsam.odt', () => new RenderTimedOut(30_000))).toBe('failed');
+      expect(
+        await tryAgain(
+          'OhneChrome.odt',
+          () => new RenderUnavailable('Chrome could not be started'),
+        ),
+      ).toBe('none');
     } finally {
       await chrome.cleanup();
     }

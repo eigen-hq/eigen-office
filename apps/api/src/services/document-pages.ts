@@ -7,7 +7,7 @@ import { OdtDocument } from '@slider/odt';
 import type { WriterBlock, WriterPage } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import type { Logger } from '../logger';
-import { RenderBusy } from '../render/pool';
+import { RenderBusy, RenderUnavailable } from '../render/pool';
 import { writerPrintBundle } from '../render/bundle';
 import { RENDER_ORIGIN } from './eigen-slides';
 
@@ -156,6 +156,10 @@ export async function documentPdf(
     return null;
   }
   try {
+    // Its print page not built is the server's state, not the document's: as no Chrome at all.
+    const print = await printPage().catch((error: unknown) => {
+      throw new RenderUnavailable("Writer's print page could not be built", { cause: error });
+    });
     return await withDocument(bytes, document, async (token) => {
       const pictures = Object.fromEntries(
         [...picturePaths(blocks)].map((at) => [
@@ -164,7 +168,7 @@ export async function documentPdf(
         ]),
       );
       const result = await renderer.renderPdf({
-        bundle: `${RENDER_ORIGIN}/__writer/page-${(await printPage()).hash}.html`,
+        bundle: `${RENDER_ORIGIN}/__writer/page-${print.hash}.html`,
         model: { blocks, page, pictures, officeFonts: '/fonts/office' },
         layerUrls: {},
         size: sheetSize(page),

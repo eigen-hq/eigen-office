@@ -30,7 +30,7 @@ import type { AppDeps } from '../../deps';
 import { isOdpKey } from '../../import/odp-deck';
 import { deckOfNode } from '../deck-places';
 import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
-import { RenderBusy } from '../../render/pool';
+import { RenderBusy, RenderUnavailable } from '../../render/pool';
 import {
   DocumentPagesLater,
   documentPagesAvailable,
@@ -277,10 +277,16 @@ export async function previewPdfKey(
       if (error instanceof RenderBusy) return null;
       if (error instanceof DocumentPagesLater) {
         if (error.cause instanceof RenderBusy) return null;
-        const tries = (later.get(version.id)?.tries ?? 0) + 1;
-        if (tries < LATER_TRIES) {
+        // No Chrome (it did not start, its print page not built): the server's state, never the
+        // file's – waited for like the rest, never counted towards „failed“.
+        const unavailable = error.cause instanceof RenderUnavailable;
+        const tries = (later.get(version.id)?.tries ?? 0) + (unavailable ? 0 : 1);
+        if (unavailable || tries < LATER_TRIES) {
           if (later.size >= MAX_REMEMBERED) later.clear();
-          later.set(version.id, { tries, until: Date.now() + LATER_WAIT_MS * 2 ** (tries - 1) });
+          later.set(version.id, {
+            tries,
+            until: Date.now() + LATER_WAIT_MS * 2 ** Math.max(0, tries - 1),
+          });
           return null;
         }
         deps.log.warn(
