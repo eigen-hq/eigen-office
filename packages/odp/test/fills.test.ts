@@ -1,4 +1,10 @@
-import { NO_EFFECTS, drawnPictureOf, type FillLayer, type SlideOperation } from '@slider/shared';
+import {
+  NO_EFFECTS,
+  drawnPictureOf,
+  elementPaintSchema,
+  type FillLayer,
+  type SlideOperation,
+} from '@slider/shared';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { OdpDocument, blankOdp, type OdpImage } from '../src';
@@ -185,6 +191,49 @@ describe('fill layers', () => {
       );
       const read = lookOf(await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' })));
       expect(read.fills).toEqual([{ ...layer, stops }]);
+    }
+    // A hatch of the file's: drawn by the browser (`paint.hatch`, in points, over its fill colour
+    // when solid); with a shadow, or naming none, LibreOffice's.
+    for (const [extra, shadow, hatch] of [
+      [
+        'draw:fill-hatch-name="lines" draw:fill-hatch-solid="true"',
+        'hidden',
+        {
+          color: '#3465a4',
+          distance: 4.252,
+          angle: 45,
+          style: 'double',
+          background: '#123456',
+        },
+      ],
+      ['draw:fill-hatch-name="lines"', 'visible', undefined],
+      ['draw:fill-hatch-name="none"', 'hidden', undefined],
+    ] as const) {
+      const document = await withBox();
+      const zip = await JSZip.loadAsync(await document.toBytes());
+      const styles = await zip.file('styles.xml')!.async('string');
+      zip.file(
+        'styles.xml',
+        styles.replace(
+          '<office:styles>',
+          '<office:styles><draw:hatch draw:name="lines" draw:style="double" draw:color="#3465A4" draw:distance="0.15cm" draw:rotation="450"/>',
+        ),
+      );
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file(
+        'content.xml',
+        content
+          .replace(
+            /(<style:graphic-properties[^>]*?)draw:fill="solid"([^>]*?)draw:fill-color="#000000"/,
+            `$1draw:fill="hatch" ${extra}$2draw:fill-color="#123456"`,
+          )
+          .replace('draw:shadow="hidden"', `draw:shadow="${shadow}"`),
+      );
+      const read = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      const box = read.slides()[0]!.elements.find((element) => element.id === 'slbox')!;
+      expect(box.paint?.hatch).toEqual(hatch);
+      if (hatch) expect(elementPaintSchema.safeParse(box.paint).success).toBe(true);
+      else expect(box.paint).toBeUndefined();
     }
     // Fills nothing without layers shown.
     {

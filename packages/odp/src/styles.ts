@@ -50,6 +50,7 @@ export class StyleIndex {
   private readonly gradients = new Map<string, XmlNode>();
   private readonly fillImages = new Map<string, XmlNode>();
   private readonly opacities = new Map<string, XmlNode>();
+  private readonly hatches = new Map<string, XmlNode>();
   private readonly tableTemplates = new Map<string, XmlNode>();
   private readonly fonts = new Map<string, string>();
 
@@ -106,13 +107,20 @@ export class StyleIndex {
         } else if (tag === 'draw:marker') {
           const marker = attr(node, 'draw:name');
           if (marker && !this.markers.has(marker)) this.markers.set(marker, node);
-        } else if (tag === 'draw:gradient' || tag === 'draw:fill-image' || tag === 'draw:opacity') {
+        } else if (
+          tag === 'draw:gradient' ||
+          tag === 'draw:fill-image' ||
+          tag === 'draw:opacity' ||
+          tag === 'draw:hatch'
+        ) {
           const named =
             tag === 'draw:gradient'
               ? this.gradients
               : tag === 'draw:opacity'
                 ? this.opacities
-                : this.fillImages;
+                : tag === 'draw:hatch'
+                  ? this.hatches
+                  : this.fillImages;
           const fill = attr(node, 'draw:name');
           if (fill && !named.has(fill)) named.set(fill, node);
         }
@@ -202,6 +210,11 @@ export class StyleIndex {
   /** A see-through gradient (`draw:opacity`) by its `draw:name`. */
   opacity(name: string | undefined): XmlNode | undefined {
     return name ? this.opacities.get(name) : undefined;
+  }
+
+  /** A hatch (`draw:hatch`) by its `draw:name`. */
+  hatch(name: string | undefined): XmlNode | undefined {
+    return name ? this.hatches.get(name) : undefined;
   }
 
   /** A fill picture (`draw:fill-image`) by its `draw:name`. */

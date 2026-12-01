@@ -123,7 +123,8 @@ const normal = (degrees: number) => ((degrees % 360) + 360) % 360;
 const fileAngle = (angle: number) => normal(180 - angle);
 
 /** An ODF angle (`450` in tenths of a degree, `45deg`, `0.79rad`, `50grad`) in degrees. */
-function degrees(value: string | undefined): number {
+/** An ODF angle in degrees: with its unit, or a bare number of tenths (LibreOffice's). */
+export function degrees(value: string | undefined): number {
   if (!value) return 0;
   const number = parseFloat(value);
   if (!Number.isFinite(number)) return 0;

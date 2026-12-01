@@ -529,6 +529,21 @@ export const elementPaintSchema = z.object({
   /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
   gradient: z.boolean().optional(),
   /**
+   * Its area a hatch (`draw:fill-hatch-name`): lines of `color` every `distance` pt at `angle`
+   * degrees (counter-clockwise, 0 across), a second set turned by 90° (`double`) and a third by
+   * 45° (`triple`) – laid upright over the outline's bounds as LibreOffice's PDF export lays them
+   * (`hatchPath`), over `background` (`draw:fill-hatch-solid`, the fill colour) or nothing.
+   */
+  hatch: z
+    .object({
+      color: z.string().max(32),
+      distance: z.number().positive(),
+      angle: z.number().min(-360).max(360),
+      style: z.enum(['single', 'double', 'triple']),
+      background: z.string().max(32).optional(),
+    })
+    .optional(),
+  /**
    * Frosted glass (`look.effects.backdrop`): what lies under it blurred by this radius (points, a
    * Gaussian's deviation, as the server bakes it), its area the colour of `look.fills` (one solid
    * layer, or none) over that – the file's baked picture not drawn.

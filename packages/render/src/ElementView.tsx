@@ -14,6 +14,7 @@ import { flattenPath, pointsPath, withMarkers } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
 import { gradientBackground } from './gradient';
+import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 
@@ -116,12 +117,15 @@ function OutlineView({
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
   const gradient = layer?.type === 'gradient' ? layer : null;
   const { w, h } = element.bbox;
-  // Its area a gradient or the file's picture, laid over the box and cut to the outline.
+  const hatch = paint.hatch;
+  // Its area a gradient, the file's picture or a hatch, laid over the box and cut to the outline.
   const background = gradient
     ? gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1)
     : paint.fillPicture
       ? src && pictureBackground(src, paint.fillPicture)
-      : null;
+      : hatch
+        ? (hatch.background ?? 'none')
+        : null;
   // Frosted glass: the colour of its one layer (the file's fill is the server's baked picture).
   const frosted =
     paint.backdrop !== undefined
@@ -131,7 +135,7 @@ function OutlineView({
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
     fill:
-      paint.backdrop !== undefined || gradient || paint.fillPicture
+      paint.backdrop !== undefined || gradient || paint.fillPicture || hatch
         ? 'none'
         : (live.fill ?? 'none'),
     fillOpacity: paint.fillOpacity,
@@ -194,7 +198,7 @@ function OutlineView({
           }
         />
       )}
-      {background && (gradient ? element.rotation : turned(element.rotation)) ? (
+      {background && (gradient || hatch ? element.rotation : turned(element.rotation)) ? (
         // Turned: LibreOffice lays the gradient or picture over the turned shape's upright bounds,
         // not turned with it – drawn so, cut to the turned outline.
         <TurnedGradient
@@ -214,7 +218,7 @@ function OutlineView({
           // or the file's picture, cut to the outline; the line drawn over it.
           <div
             aria-hidden
-            data-compose-gradient={gradient?.kind ?? 'picture'}
+            data-compose-gradient={gradient?.kind ?? (hatch ? 'hatch' : 'picture')}
             style={{
               ...box,
               background,
@@ -227,7 +231,16 @@ function OutlineView({
               }),
               clipPath: paint.path ? undefined : cut,
             }}
-          />
+          >
+            {hatch && pageWidthPt && (
+              <HatchLines
+                hatch={hatch}
+                w={w * pageWidthPt}
+                h={(h * pageWidthPt) / pageAspect}
+                pageWidthPt={pageWidthPt}
+              />
+            )}
+          </div>
         )
       )}
       <Outline paint={paint} polygon={corners ?? null} shape={shape} box={box} size={size} />
@@ -236,7 +249,7 @@ function OutlineView({
   if (!shadow) return drawn;
   const silhouette: CSSProperties = {
     ...shape,
-    fill: gradient || paint.fillPicture || live.fill ? shadow.color : 'none',
+    fill: gradient || paint.fillPicture || hatch || live.fill ? shadow.color : 'none',
     fillOpacity: undefined,
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
@@ -481,7 +494,16 @@ function TurnedGradient({
           background: background(down > 0 ? across / down : 1),
           opacity,
         }}
-      />
+      >
+        {paint.hatch && pageWidthPt && (
+          <HatchLines
+            hatch={paint.hatch}
+            w={across * pageWidthPt}
+            h={down * pageWidthPt}
+            pageWidthPt={pageWidthPt}
+          />
+        )}
+      </div>
     </div>
   );
 }

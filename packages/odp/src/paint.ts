@@ -6,7 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
-import { gradientBands } from './fills';
+import { degrees, gradientBands } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf } from './live';
@@ -247,13 +247,18 @@ export function paintOf(
     return refuse(why, 'Strichmuster auf Stern, Punkte oder runden Ecken');
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
+  const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
     !(area === 'gradient' && gradient) &&
-    !(area === 'bitmap' && picture)
+    !(area === 'bitmap' && picture) &&
+    !hatch
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
+  // Its shadow: Vivid's masters show it at twice its offset in LibreOffice (a slide's at once, as
+  // probed) – not understood, so LibreOffice's.
+  if (hatch && effects.shadow) return refuse(why, 'Schraffur mit Schatten');
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
@@ -276,6 +281,7 @@ export function paintOf(
     (paint.outline !== 'path' ||
       gradient ||
       picture ||
+      hatch ||
       effects.shadow ||
       live.stroke?.dash ||
       paintMarkersOf(styles, props) !== undefined)
@@ -299,9 +305,12 @@ export function paintOf(
     growing &&
     paint.outline === 'rect' &&
     paint.radius === 0 &&
-    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture)
+    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture || hatch)
   )
-    return refuse(why, 'wachsende Box mit Strichmuster, Linien-Transparenz oder Verlauf');
+    return refuse(
+      why,
+      'wachsende Box mit Strichmuster, Linien-Transparenz, Verlauf oder Schraffur',
+    );
   // A growing box is drawn by the live editor's view, which blurs nothing.
   if (effects.backdrop && growing) return refuse(why, 'Hintergrund-Unschärfe, wachsende Box');
   // The picture the server baked for LibreOffice, stretched over the box: a printed page shows it.
@@ -324,10 +333,34 @@ export function paintOf(
     ...(fillOpacity < 1 && { fillOpacity }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
+    ...(hatch && { hatch }),
     ...(effects.backdrop && { backdrop: effects.backdrop }),
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
     ...(markers && { markers }),
+  };
+}
+
+/**
+ * A hatch the browser draws as LibreOffice does (`paint.hatch`): one of the file's, its lines
+ * however fine (LibreOffice draws them at their distance, probed down to 0.02 cm). `null`: a fill
+ * naming none or an unreadable one – LibreOffice falls back to a default hatch then.
+ */
+function hatchOf(styles: StyleIndex, props: Properties): NonNullable<ElementPaint['hatch']> | null {
+  const hatch = styles.hatch(props['draw:fill-hatch-name']);
+  const distance = lengthToCm(attr(hatch ?? {}, 'draw:distance'));
+  const style = attr(hatch ?? {}, 'draw:style') ?? 'single';
+  if (!hatch || !distance || distance <= 0) return null;
+  if (style !== 'single' && style !== 'double' && style !== 'triple') return null;
+  const angle = degrees(attr(hatch, 'draw:rotation')) % 360;
+  return {
+    color: (attr(hatch, 'draw:color') ?? '#000000').toLowerCase(),
+    distance: Math.round(distance * PT_PER_CM * 1000) / 1000,
+    angle,
+    style,
+    ...(props['draw:fill-hatch-solid'] === 'true' && {
+      background: (props['draw:fill-color'] ?? '#729fcf').toLowerCase(),
+    }),
   };
 }
 
