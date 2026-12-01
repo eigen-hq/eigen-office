@@ -34,3 +34,17 @@ export function loadWorkspaceFonts(fonts: readonly WorkspaceFont[]): void {
     });
   }
 }
+
+/**
+ * Forgets the faces loaded before that `fonts` does not have – a page that draws one workspace's
+ * slides after another's (the server Chrome) would otherwise find two faces under one family.
+ */
+export function keepOnlyWorkspaceFonts(fonts: readonly WorkspaceFont[]): void {
+  if (typeof document === 'undefined') return;
+  const ids = new Set(fonts.map((font) => font.id));
+  for (const [id, face] of loaded) {
+    if (ids.has(id)) continue;
+    document.fonts.delete(face);
+    loaded.delete(id);
+  }
+}

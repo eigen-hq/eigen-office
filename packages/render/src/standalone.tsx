@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { loadFonts, registerOfficeFonts, setWorkspaceFonts } from './fonts';
 import { StaticSlide } from './StaticSlide';
+import { keepOnlyWorkspaceFonts } from './workspace-fonts';
 
 /*
  * One slide drawn into a page without the app – what the server's Chrome calls (Phase 2 of
@@ -120,11 +121,85 @@ export async function renderSlide(node: HTMLElement, slide: StandaloneSlide): Pr
   return { failed: [...failed], unmount: () => root.unmount() };
 }
 
+/** One slide of an {@link EigenRenderInput}: what {@link StandaloneSlide} takes of it. */
+export interface EigenSlide {
+  elements: readonly EditableElement[];
+  layers: SlideLayers;
+  backgroundFills?: readonly FillLayer[] | null;
+}
+
+/**
+ * What the server Chrome hands `window.eigenRender` (`apps/api/src/render`, its `RenderInput`):
+ * slides of one deck, each laid out at `size` (CSS pixels) – one for a picture, every page one
+ * after another for a PDF.
+ */
+export interface EigenRenderInput {
+  model: {
+    pageSize: { width: number; height: number };
+    slides: readonly EigenSlide[];
+    /** Each picture of the file (`Pictures/…`) by its `src`: where it is read. */
+    pictures: Readonly<Record<string, string>>;
+    officeFonts?: string;
+    workspaceFonts?: readonly WorkspaceFont[];
+  };
+  size: { width: number; height: number };
+  mode: 'image' | 'pdf';
+}
+
+/** What the last {@link eigenRender} drew: taken out before the next. */
+let drawnLast: DrawnSlide[] = [];
+
+/**
+ * The server Chrome's entry (the render bundle's contract, `apps/api/src/render/index.ts`): draws
+ * the slides into the page and resolves once they are whole – rejects when one is not (a picture
+ * that did not load), so the server takes another picture for it instead of a broken one.
+ */
+export async function eigenRender({ model, size, mode }: EigenRenderInput): Promise<void> {
+  for (const slide of drawnLast) slide.unmount();
+  drawnLast = [];
+  document.body.replaceChildren();
+  Object.assign(document.body.style, { margin: '0', background: 'white' });
+  const workspaceFonts = model.workspaceFonts ?? [];
+  // A page drawing one workspace's deck after another's: none of the other's faces stays.
+  keepOnlyWorkspaceFonts(workspaceFonts);
+  const last = model.slides.length - 1;
+  const nodes = model.slides.map((_, i) => {
+    const node = document.createElement('div');
+    Object.assign(node.style, {
+      position: 'relative',
+      overflow: 'hidden',
+      width: `${size.width}px`,
+      height: `${size.height}px`,
+      ...(mode === 'pdf' && i < last && { breakAfter: 'page' }),
+    });
+    document.body.append(node);
+    return node;
+  });
+  drawnLast = await Promise.all(
+    model.slides.map((slide, i) =>
+      renderSlide(nodes[i] as HTMLElement, {
+        ...slide,
+        pageSize: model.pageSize,
+        pictureUrl: model.pictures,
+        officeFonts: model.officeFonts,
+        workspaceFonts,
+      }),
+    ),
+  );
+  const failed = drawnLast.flatMap((slide) => slide.failed);
+  if (failed.length > 0) throw new Error(`Slide not whole, failed: ${failed.join(' ')}`);
+}
+
 declare global {
   interface Window {
     /** The server's Chrome calls this (`page.evaluate`). */
     renderSlide?: typeof renderSlide;
+    /** The render bundle's contract with the server Chrome (`apps/api/src/render`). */
+    eigenRender?: typeof eigenRender;
   }
 }
 
-if (typeof window !== 'undefined') window.renderSlide = renderSlide;
+if (typeof window !== 'undefined') {
+  window.renderSlide = renderSlide;
+  window.eigenRender = eigenRender;
+}
