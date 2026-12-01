@@ -1549,8 +1549,8 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     await settled(page);
     await expect(page.locator('[data-compose-shown]')).toBeVisible({ timeout: 30_000 });
   }
-  // The soft-edged element shows as the editor opens (its first picture, decoded after the slide
-  // was composed, once stayed an empty frame).
+  // The soft-edged element shows as the editor opens (when LibreOffice drew it, its first picture,
+  // decoded after the slide was composed, once stayed an empty frame; the browser draws it now).
   for (const page of [a, b]) {
     await expect
       .poll(
