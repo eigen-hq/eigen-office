@@ -8,7 +8,7 @@ import { OdpError } from './errors';
  * other part stay compressed: writing the zip again reuses their compressed bytes.
  */
 
-/** content.xml holds every slide, so it gets more room than a single PPTX slide part. */
+/** content.xml holds every slide, so it gets more room than a part of one slide would. */
 export const MAX_XML_PART = 40 * 1024 ** 2;
 /** All unpacked XML of one file together: at most this, and at most RATIO × the file. */
 export const MAX_XML_TOTAL = 80 * 1024 ** 2;

@@ -119,7 +119,7 @@ async function reach(cookie: string, ids: { commentId: string; mediaId: string; 
   return {
     detail: await get(`/api/decks/${deckId}`),
     slides: await get(`/api/decks/${deckId}/slides`),
-    // The model readers draw from: access first, then whether there is one (none here: a PPTX).
+    // The model readers draw from: access first, then whether there is one (none here: a made-up deck).
     view: await get(`/api/decks/${deckId}/view`),
     viewLayers: await get(`/api/decks/${deckId}/view/slides/${deck.slideIds[0]}/layers`),
     people: await get(`/api/decks/${deckId}/people`),
