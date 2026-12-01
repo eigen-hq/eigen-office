@@ -179,8 +179,9 @@ export function paintOf(
     (attr(geometry, 'draw:mirror-horizontal') === 'true' ||
       attr(geometry, 'draw:mirror-vertical') === 'true');
   if (mirrored && holdsText(live)) return refuse(why, 'gespiegelt mit Text');
-  // Mirrored and turned: LibreOffice turns a shape mirrored upside down the other way (`--sample`
-  // „custom“ 10, 31 %) – not worked out, LibreOffice's.
+  // Mirrored and turned: LibreOffice mirrors after turning (probed in all four states): mirrored
+  // once, the shape stands turned the other way around its centre, its box too – so the frame's
+  // turn, selection and writes would all flip. LibreOffice's.
   if (mirrored && paint.outline === 'path' && frame.rotation)
     return refuse(why, 'gespiegelt und gedreht');
   // A mirrored shape's gradient LibreOffice lays as on the shape not mirrored (probed, `--sample`
