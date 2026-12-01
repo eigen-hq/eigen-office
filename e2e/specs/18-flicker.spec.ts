@@ -18,8 +18,11 @@ const PURPLE = '#7c3aed';
 const ORANGE = '#f97316';
 /** How long a change made elsewhere may take to show here (ms). */
 const REMOTE_MS = 3000;
-/** A shadow the browser casts (a soft edge it does not draw: refused without LibreOffice). */
-const SHADOW = { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.4 };
+/**
+ * A soft edge, as before LibreOffice went: the browser draws it now (`effects.tsx`) – with
+ * LibreOffice off nothing the editor offers is left to a server picture (P3n).
+ */
+const SOFT = { shadow: null, blur: 4, glow: null, backdrop: null };
 
 interface Deck {
   id: string;
@@ -700,19 +703,14 @@ async function scenarios(page: Page, decoder: Page) {
   // (the API, as another person would) while it is edited here.
   const box = red;
 
-  // 10. A shape with a shadow added (with LibreOffice gone a soft edge is refused – the browser
-  // does not draw it), the box moved right after: the slide never falls back to how it was,
-  // nothing jumps.
+  // 10. A shape with a soft edge added (`SOFT`), the box moved right after: the slide never falls
+  // back to how it was, nothing jumps.
   {
     shownAt = await slideRect(page);
     const shadowed: Box = { x: 0.62, y: 0.08, w: 0.12, h: 0.12 };
     await apply(page, deck.id, [
       shape('slshadowed01', shadowed, PURPLE),
-      {
-        type: 'setShapeStyle',
-        elementId: 'slshadowed01',
-        effects: { shadow: SHADOW, blur: null, glow: null, backdrop: null },
-      },
+      { type: 'setShapeStyle', elementId: 'slshadowed01', effects: SOFT },
     ]);
     const from = centre(box);
     const to = { x: from.x, y: from.y + 0.15 };
@@ -736,7 +734,7 @@ async function scenarios(page: Page, decoder: Page) {
     const shown = staysOnceShown(frames, 1, hex(BLUE), 'box moved beside a new shape');
     neverBack(frames, 0, hex(BLUE), 'box at its old place beside a new shape', shown);
     stable(frames, 2, 'untouched box');
-    staysOnceShown(frames, 3, hex(PURPLE), 'shadowed shape added');
+    staysOnceShown(frames, 3, hex(PURPLE), 'soft-edged shape added');
     box.y += 0.15;
     await page.keyboard.press('Escape');
     await settled(page);
@@ -1538,13 +1536,9 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     },
     shape('slredbox01', red, RED),
     shape('slgreenbox01', green, GREEN),
-    // A shadow the browser casts: it must show as the editor opens.
+    // A soft edge (`SOFT`): it must show as the editor opens.
     shape('slshadowed01', shadowed, PURPLE),
-    {
-      type: 'setShapeStyle',
-      elementId: 'slshadowed01',
-      effects: { shadow: SHADOW, blur: null, glow: null, backdrop: null },
-    },
+    { type: 'setShapeStyle', elementId: 'slshadowed01', effects: SOFT },
   ]);
   for (const page of [a, b]) {
     await page.addInitScript(() =>
@@ -1555,7 +1549,7 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     await settled(page);
     await expect(page.locator('[data-compose-shown]')).toBeVisible({ timeout: 30_000 });
   }
-  // The shadowed element shows as the editor opens (its first picture, decoded after the slide
+  // The soft-edged element shows as the editor opens (its first picture, decoded after the slide
   // was composed, once stayed an empty frame).
   for (const page of [a, b]) {
     await expect
