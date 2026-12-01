@@ -181,6 +181,9 @@ async function record(
   const frames: Frame[] = [];
   const viewport = page.viewportSize();
   const from = sinceStart ? started : released - 0.02;
+  // In the order they were painted: under load Chrome hands a frame over after later ones (one
+  // painted before the box arrived came after frames with it, read as the box gone again).
+  shots.sort((a, b) => a.at - b.at);
   for (const shot of shots.filter((item) => item.at >= from)) {
     const colors = await decoder.evaluate(
       async ({ data, px, width }) => {

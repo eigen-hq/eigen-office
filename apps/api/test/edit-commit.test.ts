@@ -115,6 +115,14 @@ describe('committing a step', () => {
       const state = await stateOf(ctx, deckId);
       const note = elementOf(state, 2, (name) => name === 'Hinweis');
       const title = elementOf(state, 0, (_, role) => role === 'title');
+      const pictureOf = async (slideId: string) =>
+        (
+          await ctx.deps.db
+            .select({ imageKey: slideVersions.imageKey })
+            .from(slideVersions)
+            .where(eq(slideVersions.slideId, slideId))
+        )[0]!.imageKey;
+      const firstPicture = await pictureOf(state.slides[0]!.slideId);
       // My step: the note moved and the first title typed.
       await ctx.request(`/api/decks/${deckId}/edit/operations`, {
         method: 'POST',
@@ -125,6 +133,12 @@ describe('committing a step', () => {
           ],
         },
       });
+      // The first slide's picture replaced: still there a while for a viewer handed its URL just
+      // before (deleted at once, that load was a 404), gone once the grace is over.
+      expect(await pictureOf(state.slides[0]!.slideId)).not.toBe(firstPicture);
+      expect(await ctx.deps.storage.size(firstPicture)).not.toBeNull();
+      await ctx.deps.background!.idle();
+      expect(await ctx.deps.storage.size(firstPicture)).toBeNull();
       // Someone else moves the note further.
       await ctx.request(`/api/decks/${deckId}/edit/operations`, {
         method: 'POST',

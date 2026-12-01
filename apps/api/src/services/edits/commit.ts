@@ -17,7 +17,7 @@ import { blobKeys } from '../../storage/blob-storage';
 import { scheduleDeckFile } from '../cloud/files';
 import { scheduleTemplateSave } from '../workspace-masters';
 import {
-  dropUnusedImages,
+  dropUnusedImagesLater,
   drawSlides,
   sharpenLater,
   type DrawnSlide,
@@ -211,7 +211,8 @@ export async function commitStep(
     deps.log.warn(`Deck ${deck.id}: texts typed in together not brought to the new step`, error);
   }
   sharpenLater(deps, target, quick, drawn);
-  await dropUnusedImages(deps, replacedImages);
+  // The pictures it replaced: their URLs went out a moment ago (a viewer may load one still).
+  dropUnusedImagesLater(deps, replacedImages);
   await Promise.all(
     droppedFiles
       .filter((key) => key !== fileKey)
