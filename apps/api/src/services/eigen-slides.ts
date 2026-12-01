@@ -351,7 +351,7 @@ export async function eigenSlideImages(
     const draw = async (index: number) => {
       try {
         const model = await modelOf(deps, target, file, token, [index]);
-        const result = await renderer.renderSlideStaged({ bundle, model, layerUrls: {}, size });
+        const result = await renderer.renderSlideStaged({ bundle, model, size });
         if (whole(result)) drawn.set(index, result);
         else {
           deps.log.warn(
@@ -404,7 +404,7 @@ export async function eigenGround(
     return await withFile(key, odp, async (token) => {
       const model = await modelOf(deps, target, file, token, [index]);
       const bundle = await bundleUrl();
-      const result = await renderer.renderSlide({ bundle, model, layerUrls: {}, size });
+      const result = await renderer.renderSlide({ bundle, model, size });
       if (!whole(result)) {
         deps.log.warn(`Server Chrome: ground of slide ${index + 1} not whole`, {
           refused: result.refused,
@@ -445,7 +445,6 @@ export async function eigenPdf(
       const result = await renderer.renderPdf({
         bundle: await bundleUrl(),
         model,
-        layerUrls: {},
         size,
       });
       if (whole(result)) return result.pdf;
@@ -608,7 +607,7 @@ async function drawnWhole(
   job: { model: unknown; size: { width: number; height: number } },
   what: string,
 ): Promise<Uint8Array | null> {
-  const result = await renderer.renderSlide({ bundle: await bundleUrl(), layerUrls: {}, ...job });
+  const result = await renderer.renderSlide({ bundle: await bundleUrl(), ...job });
   if (whole(result)) return result.image;
   deps.log.warn(`Server Chrome: ${what} not whole`, {
     refused: result.refused,

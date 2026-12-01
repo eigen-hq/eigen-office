@@ -96,7 +96,7 @@ it.skipIf(!renderChrome)(
       const out = ${JSON.stringify(outside.origin)};
       const img = (src) => { const i = new Image(); i.src = src; document.body.append(i); };
       img(out + '/img.png');
-      img(input.layerUrls.redirect);
+      img(location.origin + '/render/redirect.png');
       img('http://example.com/far.png');
       fetch(out + '/fetch').catch(() => {});
       fetch('https://example.com/far').catch(() => {});
@@ -134,7 +134,7 @@ it.skipIf(!renderChrome)(
           if (input.model.fill) {
             Object.assign(slide.style, { width: input.size.width + 'px', height: input.size.height + 'px', background: '#f00', overflow: 'hidden' });
           }
-          slide.innerHTML = '<img src="' + input.layerUrls.red +
+          slide.innerHTML = '<img src="' + location.origin + '/render/red.png' +
             '" style="position:absolute;left:0;top:0;width:640px;height:720px">' +
             '<p style="position:absolute;left:700px;font:40px Test">Folie ' + (n + 1) + '</p>';
           document.body.append(slide);
@@ -167,10 +167,6 @@ it.skipIf(!renderChrome)(
     });
     const job = {
       bundle: `${own.origin}/render/bundle.html`,
-      layerUrls: {
-        red: `${own.origin}/render/red.png`,
-        redirect: `${own.origin}/render/redirect.png`,
-      },
       size: { width: 1280, height: 720 },
     };
     try {
@@ -191,7 +187,7 @@ it.skipIf(!renderChrome)(
         expect.arrayContaining([`${outside.origin}/img.png`, `${outside.origin}/redirected.png`]),
       );
       expect(slide.broken).toContain(`${outside.origin}/img.png`);
-      expect(slide.broken).not.toContain(job.layerUrls.red);
+      expect(slide.broken).not.toContain(`${own.origin}/render/red.png`);
       const image = await loadImage(Buffer.from(slide.image));
       const thumbnail = await loadImage(Buffer.from(slide.thumbnail));
       expect([image.width, image.height, thumbnail.width, thumbnail.height]).toEqual([

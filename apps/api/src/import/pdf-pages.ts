@@ -48,9 +48,9 @@ export type PagePicture = 'slide' | 'quick' | 'backdrop';
 export const LAYER_IMAGE_WIDTH = 1920;
 
 /**
- * A slide taken apart (`OdpDocument.toLayerBytes`, drawn by {@link drawLayers}): the slide
- * without its elements (JPEG; `null` when not asked for), and each element alone (PNG, see-through around it) cut to `box`,
- * the part of the slide (0–1) it covers – `null` both when it draws nothing.
+ * A slide's PDF taken apart (`drawLayerPages`, for the measuring scripts): the slide without its
+ * elements (JPEG; `null` when not asked for), and each element alone (PNG, see-through around it)
+ * cut to `box`, the part of the slide (0–1) it covers – `null` both when it draws nothing.
  */
 export interface LayerImages {
   background: Uint8Array | null;
@@ -58,24 +58,6 @@ export interface LayerImages {
     image: Uint8Array | null;
     box: { x: number; y: number; w: number; h: number } | null;
   }[];
-}
-
-/**
- * Draws a slide taken apart from its PDF – its first page the slide without its elements when
- * `background` – in a worker with a deadline, in the line of what someone waits for when
- * `interactive`, else after it (a slide beside the one looked at); `width` px wide.
- */
-export function drawLayers(
-  pdf: Uint8Array,
-  {
-    interactive = true,
-    background = true,
-    width = LAYER_IMAGE_WIDTH,
-  }: { interactive?: boolean; background?: boolean; width?: number } = {},
-): Promise<LayerImages> {
-  return runPdfTask({ kind: 'layers', bytes: pdf, background, width }, undefined, {
-    interactive,
-  });
 }
 
 // Office PDFs embed their fonts; the standard fonts only back up the rare page that does not.

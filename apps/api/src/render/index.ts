@@ -31,7 +31,7 @@ export { RenderBusy, RenderCrashed, RenderTimedOut, RenderUnavailable } from './
  * broken one is listed, not waited for) and is captured.
  */
 
-/** WebP quality of slide images, as LibreOffice's (`pdf-render.ts`). */
+/** WebP quality of slide images, as a PDF's pages' (`pdf-render.ts`). */
 const WEBP_QUALITY = 90;
 /** Widths of a slide's picture and its small copy, as `slide_versions` keeps them. */
 export const SLIDE_IMAGE_WIDTH = 3840;
@@ -48,15 +48,12 @@ export interface RenderJob {
   bundle: string;
   /** The deck's model (or the part the bundle needs); passed to the page as JSON. */
   model: unknown;
-  /** Pictures LibreOffice drew for what the bundle cannot draw itself, by the model's ids. */
-  layerUrls: Record<string, string>;
   size: RenderSize;
 }
 
 /** What the page's `window.eigenRender` gets. */
 export interface RenderInput {
   model: unknown;
-  layerUrls: Record<string, string>;
   size: RenderSize;
   mode: 'image' | 'pdf';
 }

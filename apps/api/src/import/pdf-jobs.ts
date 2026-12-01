@@ -1,12 +1,7 @@
 import { Worker } from 'node:worker_threads';
 import { DeckFileError } from './parsed';
 import { ConversionAborted } from './conversion';
-import {
-  PageCountMismatch,
-  type LayerImages,
-  type PageImages,
-  type PagePicture,
-} from './pdf-pages';
+import { PageCountMismatch, type PageImages, type PagePicture } from './pdf-pages';
 import type { PdfDeckData } from './pdf-render';
 import type { PdfText } from './pdf-text';
 
@@ -56,7 +51,6 @@ export class PdfTimedOut extends Error {
 export type PdfTask =
   | { kind: 'deck'; bytes: Uint8Array }
   | { kind: 'pages'; bytes: Uint8Array; expectedPages?: number; picture?: PagePicture }
-  | { kind: 'layers'; bytes: Uint8Array; background: boolean; width?: number }
   /** The text of a PDF, and its first page drawn small (`pdf-text.ts`). */
   | { kind: 'text'; bytes: Uint8Array }
   /** One page drawn as a JPEG `width` px wide (`page` 1-based). */
@@ -64,16 +58,14 @@ export type PdfTask =
 
 type PdfResult<T extends PdfTask> = T extends { kind: 'deck' }
   ? PdfDeckData
-  : T extends { kind: 'layers' }
-    ? LayerImages
-    : T extends { kind: 'text' }
-      ? PdfText
-      : T extends { kind: 'page' }
-        ? Uint8Array
-        : number;
+  : T extends { kind: 'text' }
+    ? PdfText
+    : T extends { kind: 'page' }
+      ? Uint8Array
+      : number;
 
 /** What a worker answers with in the end. */
-type AnyPdfResult = PdfDeckData | LayerImages | PdfText | Uint8Array | number;
+type AnyPdfResult = PdfDeckData | PdfText | Uint8Array | number;
 
 export type OnPdfPage = (page: PageImages, index: number) => Promise<void>;
 
@@ -94,9 +86,7 @@ export type ToPdfWorker =
       bytes: Uint8Array;
       expectedPages?: number;
       picture?: PagePicture;
-      /** Layers: the first page is the slide without its elements. */
-      background?: boolean;
-      /** Layers: drawn this wide (px) instead of `LAYER_IMAGE_WIDTH`; a page: this wide. */
+      /** A page: drawn this wide (px). */
       width?: number;
       /** A page: which (1-based). */
       page?: number;
@@ -288,7 +278,7 @@ export function runPdfTask<T extends PdfTask>(
 
 async function runInProcess(task: PdfTask, onPage?: OnPdfPage): Promise<AnyPdfResult> {
   // Loaded only here: in production pdf.js never comes onto the main thread.
-  const { drawLayerPages, drawPdfPages, readPdfDeck } = await import('./pdf-render');
+  const { drawPdfPages, readPdfDeck } = await import('./pdf-render');
   // pdf.js takes ownership of (detaches) the buffer it is given.
   const bytes = task.bytes.slice();
   if (task.kind === 'deck') return readPdfDeck(bytes);
@@ -296,7 +286,6 @@ async function runInProcess(task: PdfTask, onPage?: OnPdfPage): Promise<AnyPdfRe
     const { drawPdfPage, readPdfText } = await import('./pdf-text');
     return task.kind === 'text' ? readPdfText(bytes) : drawPdfPage(bytes, task.page, task.width);
   }
-  if (task.kind === 'layers') return drawLayerPages(bytes, task.background, task.width);
   return drawPdfPages(bytes, onPage ?? (async () => {}), {
     expectedPages: task.expectedPages,
     picture: task.picture,
@@ -388,8 +377,7 @@ function runInWorker(
         kind: task.kind,
         bytes,
         expectedPages: task.kind === 'pages' ? task.expectedPages : undefined,
-        background: task.kind === 'layers' ? task.background : undefined,
-        width: task.kind === 'layers' || task.kind === 'page' ? task.width : undefined,
+        width: task.kind === 'page' ? task.width : undefined,
         page: task.kind === 'page' ? task.page : undefined,
         picture: task.kind === 'pages' ? task.picture : undefined,
       } satisfies ToPdfWorker,

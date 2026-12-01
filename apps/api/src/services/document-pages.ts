@@ -170,7 +170,6 @@ export async function documentPdf(
       const result = await renderer.renderPdf({
         bundle: `${RENDER_ORIGIN}/__writer/page-${print.hash}.html`,
         model: { blocks, page, pictures, officeFonts: '/fonts/office' },
-        layerUrls: {},
         size: sheetSize(page),
       });
       if (result.refused.length === 0 && result.broken.length === 0) return result.pdf;

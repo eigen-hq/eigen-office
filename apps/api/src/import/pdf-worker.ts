@@ -1,6 +1,6 @@
 import { parentPort } from 'node:worker_threads';
 import { toWorkerError, type FromPdfWorker, type ToPdfWorker } from './pdf-jobs';
-import { drawLayerPages, drawPdfPages, readPdfDeck } from './pdf-render';
+import { drawPdfPages, readPdfDeck } from './pdf-render';
 import { drawPdfPage, readPdfText } from './pdf-text';
 
 /*
@@ -34,8 +34,6 @@ function run(task: ToPdfWorker & { type: 'run' }) {
   if (task.kind === 'deck') return readPdfDeck(task.bytes, onOpened);
   if (task.kind === 'text') return readPdfText(task.bytes, onOpened);
   if (task.kind === 'page') return drawPdfPage(task.bytes, task.page ?? 1, task.width ?? 1280);
-  if (task.kind === 'layers')
-    return drawLayerPages(task.bytes, task.background ?? true, task.width);
   return drawPdfPages(
     task.bytes,
     async (page, index) => {
