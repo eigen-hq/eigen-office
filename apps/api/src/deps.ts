@@ -31,6 +31,7 @@ import type { BlankDecks } from './import/ready-blank';
 import type { SyncService } from './sync/sync-service';
 import type { MailAccountRow } from './db/schema';
 import type { CalendarSource } from './services/calendar/remote';
+import type { Renderer } from './render';
 
 /** Everything the HTTP layer depends on; injected so tests can build an app in memory. */
 export interface AppDeps {
@@ -69,6 +70,11 @@ export interface AppDeps {
    * a reader's miss. Absent → none (tests count LibreOffice's drawings).
    */
   predraw?: LayerPredraw;
+  /**
+   * The server Chrome (`render/`, RENDER_WORKERS): slide images and PDFs from the render bundle.
+   * Nothing uses it yet (Phase 2 of docs/plan-eigenes-format.md); absent → none.
+   */
+  renderer?: Renderer | null;
   /** Automatic updates of link-imported decks (BER-107). */
   sync: SyncService;
   /**

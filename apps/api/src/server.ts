@@ -58,6 +58,7 @@ import { FsBlobStorage } from './storage/fs-blob-storage';
 import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { LayerPredraw, predrawLayers } from './services/layer-predraw';
+import { allowOwn, createRenderer, findRenderChrome } from './render';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
@@ -181,6 +182,24 @@ async function main(): Promise<void> {
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
   // … one of them started ahead, so the first edit finds pdf.js loaded.
   if (officePool) warmPdfWorker();
+  // The server Chrome: pages open on the first job, none before. Reaches only this server's fonts
+  // and pictures (render/network.ts), fetched by this process over loopback.
+  const internalHost =
+    !config.host || config.host === '0.0.0.0' || config.host === '::'
+      ? '127.0.0.1'
+      : config.host.includes(':')
+        ? `[${config.host}]`
+        : config.host;
+  const ownOrigin = `http://${internalHost}:${config.port}`;
+  const renderer =
+    (config.renderWorkers ?? 0) > 0
+      ? createRenderer({
+          size: config.renderWorkers!,
+          executablePath: findRenderChrome(config.renderChromePath),
+          network: { allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']) },
+          log,
+        })
+      : null;
   const renderProgress = new RenderProgress();
   // Live before the imports: a synced revision is written into the texts typed in together.
   const live = new LiveHub();
@@ -298,6 +317,7 @@ async function main(): Promise<void> {
     documentLive: new DocumentLive(),
     background,
     predraw: new LayerPredraw(),
+    renderer,
     ownerId: owner?.id ?? null,
     instance: {
       env,
@@ -399,6 +419,7 @@ async function main(): Promise<void> {
     // LibreOffice runs in its own process group and would outlive this process.
     stopRunningConversions();
     officePool?.close();
+    void renderer?.close();
     // PDF workers too: their imports resume on the next start, like those of LibreOffice.
     stopPdfJobs();
     // A running import is cut off, not crashed: its run must not count towards giving up.

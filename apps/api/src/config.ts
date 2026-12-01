@@ -139,6 +139,17 @@ export interface Config {
    */
   libreOfficeWorkers?: number;
   /**
+   * `RENDER_WORKERS`: server Chromes kept running for slide images and PDFs (`render/`), each
+   * drawing one slide at a time – started on the first job, ~225 MB for the first and ~100 MB
+   * for each further one (Linux, PSS). `0`: no server Chrome.
+   */
+  renderWorkers?: number;
+  /**
+   * `RENDER_CHROME_PATH`: the Chrome for Testing headless shell (the image sets it). Unset →
+   * `scripts/render-chrome.sh`'s install, else Playwright's own headless shell.
+   */
+  renderChromePath?: string | null;
+  /**
    * `PDF_TIMEOUT_MS`: how long reading one PDF (and drawing its slide images) may take before it
    * is cut off, plus a second per page. A PDF that takes longer fails its import.
    */
@@ -414,6 +425,8 @@ const envSchema = z.object({
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   LIBREOFFICE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(LIBREOFFICE_TIMEOUT_MS),
   LIBREOFFICE_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
+  RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
+  RENDER_CHROME_PATH: z.string().min(1).optional(),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
   IMPORT_WORKERS: z.coerce.number().int().min(1).max(16).default(1),
   UNSPLASH_ACCESS_KEY: z.string().min(10).optional(),
@@ -705,6 +718,10 @@ export function loadConfig(
     }),
     libreOfficeTimeoutMs: parsed.LIBREOFFICE_TIMEOUT_MS,
     libreOfficeWorkers: parsed.LIBREOFFICE_WORKERS,
+    renderWorkers: parsed.RENDER_WORKERS,
+    renderChromePath: parsed.RENDER_CHROME_PATH
+      ? path.resolve(REPO_ROOT, expandHome(parsed.RENDER_CHROME_PATH))
+      : null,
     pdfTimeoutMs: parsed.PDF_TIMEOUT_MS,
     importWorkers: parsed.IMPORT_WORKERS,
     unsplash: parsed.UNSPLASH_ACCESS_KEY ? { accessKey: parsed.UNSPLASH_ACCESS_KEY } : null,
