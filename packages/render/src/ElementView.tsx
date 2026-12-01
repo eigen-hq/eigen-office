@@ -3,9 +3,11 @@ import {
   hasHead,
   lineEnds,
   mirroredInset,
+  NO_EFFECTS,
   presetPolygon,
   shownCrop,
   type EditableElement,
+  type ElementLook,
   type ElementPaint,
   type ElementShadow,
   type GradientLayer,
@@ -1076,12 +1078,14 @@ function PictureView({
   src,
   behindSrc,
   pageAspect,
+  pageWidthPt,
   paint,
 }: {
   element: EditableElement;
   src: string;
   behindSrc?: string;
   pageAspect: number;
+  pageWidthPt?: number;
   paint?: ElementPaint;
 }) {
   // What Impress draws under it in its frame (`paint.behind`): a colour or a picture stretched
@@ -1094,7 +1098,21 @@ function PictureView({
     ...(behind?.opacity !== undefined && { opacity: behind.opacity }),
     ...maskLayers([paint?.fade && fadeMaskImage(paint.fade, h > 0 ? (w * pageAspect) / h : 1)]),
   };
-  const under = behind?.color ? (
+  // A gradient, a hatch, tiles, or a picture under a turned frame (laid upright over its bounds):
+  // drawn as a box's area is.
+  const asArea =
+    behind &&
+    (behind.gradient || behind.hatch || behind.tile || (behind.picture && turned(element.rotation)));
+  const under = asArea ? (
+    <BehindArea
+      element={element}
+      behind={behind}
+      fade={paint?.fade}
+      src={behindSrc}
+      pageAspect={pageAspect}
+      pageWidthPt={pageWidthPt}
+    />
+  ) : behind?.color ? (
     <div
       aria-hidden
       data-compose-behind
@@ -1118,6 +1136,54 @@ function PictureView({
     </>
   ) : (
     drawn
+  );
+}
+
+/**
+ * What lies under a picture in its frame (`paint.behind`) as a box's area over the frame
+ * (`OutlineView`): its gradient, hatch or picture tiled or stretched – turned with it, laid upright
+ * over its bounds as Impress lays them – see-through flat or along a transparency gradient.
+ */
+function BehindArea({
+  element,
+  behind,
+  fade,
+  src,
+  pageAspect,
+  pageWidthPt,
+}: {
+  element: EditableElement;
+  behind: NonNullable<ElementPaint['behind']>;
+  fade: ElementPaint['fade'];
+  src?: string;
+  pageAspect: number;
+  pageWidthPt?: number;
+}) {
+  const area: ElementPaint = {
+    outline: 'rect',
+    radius: 0,
+    ...(behind.gradient && { gradient: true }),
+    ...(behind.hatch && { hatch: behind.hatch }),
+    ...(behind.picture && { fillPicture: behind.tile ? { tile: behind.tile } : {} }),
+    ...(fade && { fade }),
+    ...(behind.opacity !== undefined && { fillOpacity: behind.opacity }),
+  };
+  const look: ElementLook = {
+    fill: null,
+    fills: behind.gradient ? [behind.gradient] : [],
+    fillAspect: null,
+    stroke: null,
+    effects: NO_EFFECTS,
+  };
+  return (
+    <OutlineView
+      element={{ ...element, flip: null, look }}
+      live={{ fill: null, stroke: null }}
+      paint={area}
+      pageAspect={pageAspect}
+      pageWidthPt={pageWidthPt}
+      src={behind.picture ? src : undefined}
+    />
   );
 }
 
@@ -1759,6 +1825,7 @@ function ElementDrawn({
         src={src}
         behindSrc={behindSrc}
         pageAspect={pageAspect}
+        pageWidthPt={pageWidthPt}
         paint={paint}
       />
     ) : null;

@@ -2251,11 +2251,12 @@ describe('slides moving', () => {
       ]);
       expect(elementPaintSchema.safeParse(adjusted?.paint).success).toBe(true);
       // A fill behind a picture in its frame: drawn under it, a picture stretched over the frame
-      // see-through by `draw:opacity` (`behindPictureOf`); tiles get stand-ins.
-      expect([behind?.paint?.behind, behindTiled?.paint]).toEqual([
+      // see-through by `draw:opacity` (`behindPictureOf`), or tiled as a shape's.
+      expect([behind?.paint?.behind, behindTiled?.paint?.behind]).toEqual([
         { picture: ownPicture, opacity: 0.6 },
-        undefined,
+        { picture: ownPicture, tile: { w: 3, h: 3, at: [0.5, 0.5], shift: [0, 0] } },
       ]);
+      expect(elementPaintSchema.safeParse(behindTiled?.paint).success).toBe(true);
       expect(behindPictureOf(behind!)).toBe(ownPicture);
       expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
@@ -2266,8 +2267,8 @@ describe('slides moving', () => {
       ]);
       expect(elementPaintSchema.safeParse(fillsOf[1]?.paint).success).toBe(true);
       expect(
-        document.census().filter((entry) => entry.why === 'Bild mit Füllung dahinter – Kacheln'),
-      ).toHaveLength(1);
+        document.census().filter((entry) => entry.why?.startsWith('Bild mit Füllung dahinter')),
+      ).toHaveLength(0);
       // An embedded object without its part or a picture the browser shows: a placeholder; with
       // its picture beside it in the frame that picture – an object either way, moved like a
       // frame, never a picture to crop or swap.

@@ -380,6 +380,16 @@ export const isCentredGradient = (kind: GradientKind): boolean =>
  */
 export const MAX_GRADIENT_STOPS = 64;
 
+const gradientLayerSchema = z.object({
+  type: z.literal('gradient'),
+  kind: gradientKindSchema,
+  angle: z.number().min(0).max(360),
+  center: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+  stops: z.array(gradientStopSchema).min(2).max(MAX_GRADIENT_STOPS),
+  opacity: opacitySchema,
+  visible: z.boolean(),
+});
+
 export const fillLayerSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('solid'),
@@ -387,15 +397,7 @@ export const fillLayerSchema = z.discriminatedUnion('type', [
     opacity: opacitySchema,
     visible: z.boolean(),
   }),
-  z.object({
-    type: z.literal('gradient'),
-    kind: gradientKindSchema,
-    angle: z.number().min(0).max(360),
-    center: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
-    stops: z.array(gradientStopSchema).min(2).max(MAX_GRADIENT_STOPS),
-    opacity: opacitySchema,
-    visible: z.boolean(),
-  }),
+  gradientLayerSchema,
   z.object({
     type: z.literal('image'),
     /** A picture of the file (`Pictures/…`) or one just uploaded for the editor (its id). */
@@ -886,14 +888,19 @@ export const elementPaintSchema = z.object({
     })
     .optional(),
   /**
-   * `picture`: what Impress draws under it in its frame (the frame's `draw:fill`): one colour,
-   * or a picture of the file's (`behindPictureOf`) stretched over the frame – `opacity` see-through
+   * `picture`: what Impress draws under it in its frame (the frame's `draw:fill`), as a shape's
+   * area over the frame: one colour, a gradient, a hatch, or a picture of the file's
+   * (`behindPictureOf`) stretched over the frame or tiled (`tile`, as `fillPicture.tile`) – turned
+   * with it, a gradient, a hatch and a picture laid upright over its bounds; `opacity` see-through
    * (`draw:opacity`), the picture over it not.
    */
   behind: z
     .object({
       color: z.string().max(32).optional(),
       picture: z.string().max(300).optional(),
+      tile: paintPictureSchema.shape.tile,
+      gradient: gradientLayerSchema.optional(),
+      hatch: paintHatchSchema.optional(),
       opacity: z.number().min(0).max(1).optional(),
     })
     .optional(),

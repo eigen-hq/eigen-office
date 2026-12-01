@@ -6,7 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
-import { degrees, fadeMask } from './fills';
+import { degrees, fadeMask, readFills } from './fills';
 import { clipCrop, clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
@@ -696,31 +696,36 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
 }
 
 /**
- * What Impress draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): one
- * colour, or a picture of the file's stretched over the frame, see-through by `draw:opacity` (the
- * picture itself not – probed, `--sample` „behind“); `undefined` without a fill, `null` for one
- * the browser does not draw so (a gradient, a hatch, tiles, a transparency gradient, turned).
+ * What Impress draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): its area
+ * as a shape's over the frame – one colour, a gradient, a hatch, a picture of the file's stretched
+ * or tiled –, see-through by `draw:opacity` (the picture itself not – probed, `--sample`
+ * „behind“). Turned, a gradient, a hatch and a picture lie upright over its bounds as a shape's
+ * (`OutlineView`; probed, R12 probe). `undefined` without a fill (a picture fill naming none of
+ * the file's: Impress's own is empty), `null` for a picture outside the file.
  */
 function pictureBehindOf(
   styles: StyleIndex,
+  node: XmlNode,
   props: Properties,
   frame: { rotation: number },
   why: PaintRefusal,
 ): ElementPaint['behind'] | null {
   const area = props['draw:fill'] ?? 'none';
   if (area === 'none') return undefined;
-  const no = (reason: string) => ((why.reason = reason), null);
-  if (area !== 'solid' && area !== 'bitmap') return no(area);
-  // Laid over the frame's upright bounds when turned (as a shape's picture fill): not drawn so.
-  if (Math.abs((((frame.rotation % 360) + 540) % 360) - 180) > 0.05) return no('gedreht');
   const opacity = share(props['draw:opacity']);
   const seen = opacity < 1 ? { opacity: Math.max(0, Math.round(opacity * 1000) / 1000) } : {};
   if (area === 'solid')
     return { color: (props['draw:fill-color'] ?? '#729fcf').toLowerCase(), ...seen };
-  if ((props['style:repeat'] ?? 'repeat') !== 'stretch') return no('Kacheln');
-  const href = attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
-  if (!href || !isFilePicture(href) || !RASTER.test(href)) return no('kein Bild der Datei');
-  return { picture: href, ...seen };
+  if (area === 'hatch') return { hatch: hatchOf(styles, props), ...seen };
+  const [layer] = readFills(styles, node, props, 'none').fills;
+  if (area === 'gradient')
+    return layer?.type === 'gradient' ? { gradient: { ...layer, opacity: 1 }, ...seen } : undefined;
+  if (!styles.fillImage(props['draw:fill-image-name'])) return undefined;
+  const no = (reason: string) => ((why.reason = reason), null);
+  if (layer?.type !== 'image' || !RASTER.test(layer.src)) return no('kein Rasterbild der Datei');
+  const tiled = pictureFillOf(props, { fills: [layer] }, frame, why, styles);
+  if (!tiled) return why.reason ? null : undefined;
+  return { picture: layer.src, ...(tiled.tile && { tile: tiled.tile }), ...seen };
 }
 
 /** Raster pictures the browser draws as Impress does (no metafile formats). */
@@ -811,7 +816,7 @@ export function picturePaintOf(
               : null;
   if (extra) return refuse(why, extra);
   const behindWhy: PaintRefusal = {};
-  const behind = pictureBehindOf(styles, props, frame, behindWhy);
+  const behind = pictureBehindOf(styles, node, props, frame, behindWhy);
   if (behind === null) return refuse(why, `Bild mit Füllung dahinter – ${behindWhy.reason}`);
   // See-through along a transparency gradient: only the area behind (`paint.fade`).
   const fade = behind ? fadeOf(styles, props, props['draw:fill'] ?? 'none') : null;
