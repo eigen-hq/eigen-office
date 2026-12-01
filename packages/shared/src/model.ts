@@ -147,10 +147,10 @@ export const deckPermissionsSchema = z.object({
 export type DeckPermissions = z.infer<typeof deckPermissionsSchema>;
 
 /**
- * Who drew a slide's picture: Office's or LibreOffice's PDF, the SVG preview, the PDF it came as,
+ * Who drew a slide's picture: Office's PDF (old rows), the SVG preview, the PDF it came as,
  * or the server Chrome (`eigen`: the file's own renderer, as Prüfen composes the slide).
  */
-export const slideRendererSchema = z.enum(['office', 'libreoffice', 'svg', 'pdf', 'eigen']);
+export const slideRendererSchema = z.enum(['office', 'svg', 'pdf', 'eigen']);
 export type SlideRenderer = z.infer<typeof slideRendererSchema>;
 
 /**

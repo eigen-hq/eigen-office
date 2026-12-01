@@ -235,7 +235,7 @@ export async function rerenderJob(deps: ImportDeps, job: ImportJob): Promise<voi
 export async function findRerenderCandidates(db: Database): Promise<ImportJob[]> {
   // One row per deck, aggregated in SQL – not every slide of every deck with its deck row.
   const untried = sql<boolean>`bool_or(${slideVersions.renderer} is null)`;
-  const better = sql<boolean>`coalesce(bool_or(${slideVersions.renderer} in ('office', 'libreoffice', 'eigen')), false)`;
+  const better = sql<boolean>`coalesce(bool_or(${slideVersions.renderer} in ('office', 'eigen')), false)`;
   const rows = await db
     .select({
       deckId: decks.id,
