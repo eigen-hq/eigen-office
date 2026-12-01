@@ -9,7 +9,7 @@ import {
   type ElementShadow,
   type LiveElement,
 } from '@slider/shared';
-import type { CSSProperties, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { flattenPath, pointsPath, withMarkers } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
@@ -122,10 +122,18 @@ function OutlineView({
     : paint.fillPicture
       ? src && pictureBackground(src, paint.fillPicture)
       : null;
+  // Frosted glass: the colour of its one layer (the file's fill is the server's baked picture).
+  const frosted =
+    paint.backdrop !== undefined
+      ? element.look?.fills.find((item) => item.visible && item.opacity > 0)
+      : undefined;
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
-    fill: gradient || paint.fillPicture ? 'none' : (live.fill ?? 'none'),
+    fill:
+      paint.backdrop !== undefined || gradient || paint.fillPicture
+        ? 'none'
+        : (live.fill ?? 'none'),
     fillOpacity: paint.fillOpacity,
     stroke: stroke?.color ?? 'none',
     strokeOpacity: paint.strokeOpacity,
@@ -148,8 +156,39 @@ function OutlineView({
   // A shadow: its silhouette under what is drawn, both inside one box.
   const shadow = element.look?.effects.shadow;
   const box = shadow ? INSIDE : boxStyle(element);
+  const cut =
+    paint.outline === 'ellipse'
+      ? 'ellipse(50% 50% at 50% 50%)'
+      : corners
+        ? `polygon(${corners.map(([px, py]) => `${px * 100}% ${py * 100}%`).join(', ')})`
+        : paint.radius > 0
+          ? `inset(0 round ${u(paint.radius)})`
+          : undefined;
   const drawn = (
     <>
+      {paint.backdrop !== undefined && (
+        <Frosted
+          box={box}
+          cut={cut}
+          paint={paint}
+          color={
+            frosted?.type === 'solid'
+              ? `color-mix(in srgb, ${frosted.color} ${Number((frosted.opacity * 100).toFixed(2))}%, transparent)`
+              : null
+          }
+          baked={
+            src && paint.backdropPicture ? (
+              <TurnedGradient
+                element={element}
+                corners={corners ?? (paint.outline === 'ellipse' ? ELLIPSE_CORNERS : BOX_CORNERS)}
+                background={() => pictureBackground(src, {})}
+                opacity={undefined}
+                pageAspect={pageAspect}
+              />
+            ) : null
+          }
+        />
+      )}
       {background && (gradient ? element.rotation : turned(element.rotation)) ? (
         // Turned: LibreOffice lays the gradient or picture over the turned shape's upright bounds,
         // not turned with it – drawn so, cut to the turned outline.
@@ -177,15 +216,7 @@ function OutlineView({
                 maskSize: '100% 100%',
                 maskRepeat: 'no-repeat',
               }),
-              clipPath: paint.path
-                ? undefined
-                : paint.outline === 'ellipse'
-                  ? 'ellipse(50% 50% at 50% 50%)'
-                  : corners
-                    ? `polygon(${corners.map(([px, py]) => `${px * 100}% ${py * 100}%`).join(', ')})`
-                    : paint.radius > 0
-                      ? `inset(0 round ${u(paint.radius)})`
-                      : undefined,
+              clipPath: paint.path ? undefined : cut,
             }}
           />
         )
@@ -212,6 +243,63 @@ function OutlineView({
       />
       {drawn}
     </div>
+  );
+}
+
+/** Frosted glass on screen; printed, the server's baked picture (Chrome prints no blur behind). */
+const FROSTED_MEDIA =
+  '@media print{[data-compose-backdrop]{display:none}}@media not print{[data-backdrop-baked]{display:none}}';
+
+/**
+ * Frosted glass: what lies under it blurred (a Gaussian of the radius, as the server bakes it)
+ * with its colour over that, cut to its outline. Chrome prints no `backdrop-filter`: a printed page
+ * shows the picture the server baked into the file instead (as LibreOffice shows it, laid over the
+ * upright bounds), else the colour alone.
+ */
+function Frosted({
+  box,
+  cut,
+  paint,
+  color,
+  baked,
+}: {
+  box: CSSProperties;
+  cut: string | undefined;
+  paint: ElementPaint;
+  color: string | null;
+  /** The baked picture over its upright bounds, cut to its outline (`TurnedGradient`). */
+  baked: ReactNode;
+}) {
+  const shape: CSSProperties = {
+    ...box,
+    ...(paint.path && {
+      maskImage: pathMask(paint.path),
+      maskSize: '100% 100%',
+      maskRepeat: 'no-repeat',
+    }),
+    clipPath: paint.path ? undefined : cut,
+  };
+  return (
+    <>
+      <style>{FROSTED_MEDIA}</style>
+      <div
+        aria-hidden
+        data-compose-backdrop
+        style={{
+          ...shape,
+          backdropFilter: `blur(${u(paint.backdrop ?? 0)})`,
+          background: color ?? 'transparent',
+        }}
+      />
+      {baked ? (
+        // Unplaced: what it holds lies on the slide as it says.
+        <div aria-hidden data-backdrop-baked>
+          {baked}
+        </div>
+      ) : (
+        color && <div aria-hidden data-backdrop-baked style={{ ...shape, background: color }} />
+      )}
+    </>
   );
 }
 

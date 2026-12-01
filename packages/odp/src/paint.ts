@@ -1,4 +1,5 @@
 import {
+  isFilePicture,
   isPresetPolygon,
   type ElementLook,
   type ElementPaint,
@@ -194,8 +195,16 @@ export function paintOf(
     return refuse(why, 'Schatten');
   if (effects.blur) return refuse(why, 'Unschärfe');
   if (effects.glow) return refuse(why, 'Glühen');
-  if (effects.backdrop) return refuse(why, 'Hintergrund-Unschärfe');
-  if (look.fillAspect !== null) return refuse(why, 'Bildfüllung');
+  // Frosted glass: the browser blurs what lies under it (`backdrop-filter`) and lays the mark's
+  // colour over that – the file's fill (the server's baked picture, for LibreOffice) not drawn.
+  const frosted = effects.backdrop ? frostedLayer(look) : undefined;
+  if (effects.backdrop && frosted === undefined)
+    return refuse(why, 'Hintergrund-Unschärfe mit Verlauf, Bild oder mehreren Füllungen');
+  if (effects.backdrop && effects.shadow) return refuse(why, 'Hintergrund-Unschärfe mit Schatten');
+  // Its printed picture is cut to a box, an ellipse or a preset's corners (`TurnedGradient`).
+  if (effects.backdrop && paint.outline === 'path')
+    return refuse(why, 'Hintergrund-Unschärfe auf eigenem Pfad');
+  if (look.fillAspect !== null && !effects.backdrop) return refuse(why, 'Bildfüllung');
   const props = graphicPropsOf(styles, node);
   // A turned shape's gradient lies over its upright bounds (`TurnedGradient`): a box or polygon
   // only – a turned ellipse or rounded box is cut otherwise.
@@ -204,17 +213,21 @@ export function paintOf(
     (paint.outline === 'ellipse' ||
       paint.outline === 'path' ||
       (paint.outline === 'rect' && paint.radius > 0));
-  const gradient = !turnedRound && plainGradient(styles, props, look);
-  if (look.fills.length > 1) return refuse(why, 'mehrere Füllungen');
+  const gradient = !effects.backdrop && !turnedRound && plainGradient(styles, props, look);
+  if (look.fills.length > 1 && !effects.backdrop) return refuse(why, 'mehrere Füllungen');
   const pictureWhy: PaintRefusal = {};
-  const picture = pictureFillOf(
-    props,
-    look,
-    frame,
-    paint.outline === 'path' || (paint.outline === 'rect' && paint.radius > 0),
-    pictureWhy,
-  );
-  const odd = look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
+  const picture =
+    !effects.backdrop &&
+    pictureFillOf(
+      props,
+      look,
+      frame,
+      paint.outline === 'path' || (paint.outline === 'rect' && paint.radius > 0),
+      pictureWhy,
+    );
+  const odd =
+    !effects.backdrop &&
+    look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
   if (odd)
     return refuse(
       why,
@@ -248,6 +261,7 @@ export function paintOf(
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
   if (
+    !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
     !(area === 'gradient' && gradient) &&
     !(area === 'bitmap' && picture)
@@ -286,10 +300,10 @@ export function paintOf(
   if (markers === null || (markers && paint.path?.parts)) return refuse(why, 'Linienenden');
   // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
   // would go unseen.
-  if ((props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
+  if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
     return refuse(why, 'Füllung, die live fehlt');
   if (line !== 'none' && !live.stroke) return refuse(why, 'Linie, die live fehlt');
-  const fillOpacity = share(props['draw:opacity']);
+  const fillOpacity = frosted ? frosted.opacity : share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
   // (`LiveElementView`): solid lines, colours see-through or not (`fillOpacity`, `boxCss`).
@@ -301,6 +315,17 @@ export function paintOf(
     (live.stroke?.dash || strokeOpacity < 1 || gradient || picture)
   )
     return refuse(why, 'wachsende Box mit Strichmuster, Linien-Transparenz oder Verlauf');
+  // A growing box is drawn by the live editor's view, which blurs nothing.
+  if (effects.backdrop && growing) return refuse(why, 'Hintergrund-Unschärfe, wachsende Box');
+  // The picture the server baked for LibreOffice, stretched over the box: a printed page shows it.
+  const baked =
+    effects.backdrop && area === 'bitmap' && props['style:repeat'] === 'stretch'
+      ? attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href')
+      : undefined;
+  const backdropPicture =
+    baked && baked.startsWith('Pictures/') && isFilePicture(baked) && !/\.svg$/i.test(baked)
+      ? baked
+      : undefined;
   return {
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,
@@ -312,9 +337,24 @@ export function paintOf(
     ...(fillOpacity < 1 && { fillOpacity }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
+    ...(effects.backdrop && { backdrop: effects.backdrop }),
+    ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
     ...(markers && { markers }),
   };
+}
+
+/**
+ * The colour frosted glass lays over what it blurs: its one visible solid layer, `null` for none,
+ * `undefined` when its layers are more (a gradient, a picture, several).
+ */
+function frostedLayer(look: ElementLook): { color: string; opacity: number } | null | undefined {
+  const shown = look.fills.filter((layer) => layer.visible && layer.opacity > 0);
+  if (shown.length === 0) return null;
+  const [layer] = shown;
+  return shown.length === 1 && layer?.type === 'solid'
+    ? { color: layer.color, opacity: layer.opacity }
+    : undefined;
 }
 
 /** Where LibreOffice lays a picture's tiles from (`draw:fill-image-ref-point`): CSS's share. */

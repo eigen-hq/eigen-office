@@ -529,6 +529,18 @@ export const elementPaintSchema = z.object({
   /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
   gradient: z.boolean().optional(),
   /**
+   * Frosted glass (`look.effects.backdrop`): what lies under it blurred by this radius (points, a
+   * Gaussian's deviation, as the server bakes it), its area the colour of `look.fills` (one solid
+   * layer, or none) over that – the file's baked picture not drawn.
+   */
+  backdrop: z.number().positive().max(200).optional(),
+  /**
+   * `backdrop`: the server's baked picture of it in the file (`Pictures/…`, stretched over its
+   * upright bounds, as LibreOffice shows it) – what a printed page shows, Chrome printing no
+   * `backdrop-filter`.
+   */
+  backdropPicture: z.string().max(300).optional(),
+  /**
    * Its area the picture of `look.fills` (one `image` layer of the file's, `Pictures/…`): over its
    * box, stretched – or tiled, each tile `w` × `h` pt, laid as CSS lays a background at `at`
    * (0 left/top … 1 right/bottom of the box, LibreOffice's reference point) and moved by `shift`
@@ -1733,6 +1745,7 @@ export const composable = (elements: readonly EditableElement[]): boolean =>
  */
 export function drawnPictureOf(element: EditableElement): string | undefined {
   if (element.picture?.src) return element.picture.src;
+  if (element.paint?.backdropPicture) return element.paint.backdropPicture;
   const layer = element.paint?.fillPicture ? element.look?.fills[0] : undefined;
   return layer?.type === 'image' ? layer.src : undefined;
 }

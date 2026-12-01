@@ -1,4 +1,4 @@
-import { NO_EFFECTS, type FillLayer, type SlideOperation } from '@slider/shared';
+import { NO_EFFECTS, drawnPictureOf, type FillLayer, type SlideOperation } from '@slider/shared';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { OdpDocument, blankOdp, type OdpImage } from '../src';
@@ -198,6 +198,11 @@ describe('fill layers', () => {
       document.apply([{ type: 'setShapeStyle', elementId: 'slbox', fills: glass, effects: frost }]);
       let again = await reopen(document);
       expect(lookOf(again)).toMatchObject({ fill: '#ffffff', fills: glass, effects: frost });
+      // Drawn by the browser (`backdrop-filter`), its layer's colour over the blur.
+      const paintOf = (document: OdpDocument) =>
+        document.slides()[0]!.elements.find((element) => element.id === 'slbox')!.paint;
+      expect(paintOf(again)).toMatchObject({ backdrop: 12, fillOpacity: 0.4 });
+      expect(paintOf(again)?.backdropPicture).toBeUndefined();
       const [work, ...more] = again.backdropWork();
       expect(more).toEqual([]);
       expect(work).toMatchObject({ elementId: 'slbox', pageIndex: 0, radius: 12, fills: glass });
@@ -208,6 +213,15 @@ describe('fill layers', () => {
       expect(baked).toMatchObject({ fill: null, fills: glass, effects: frost });
       expect(baked.fillAspect).toBeGreaterThan(0);
       expect(await contentXml(again)).toMatch(/draw:fill="bitmap"/);
+      // Still the browser's; its baked picture named for a printed page.
+      expect(paintOf(again)).toMatchObject({
+        backdrop: 12,
+        fillOpacity: 0.4,
+        backdropPicture: expect.stringMatching(/^Pictures\//),
+      });
+      expect(drawnPictureOf(again.slides()[0]!.elements.find((item) => item.id === 'slbox')!)).toBe(
+        paintOf(again)?.backdropPicture,
+      );
       // Another blur strength, or only the layers changed: baked anew.
       const blurred = await reopen(again);
       blurred.apply([
