@@ -191,9 +191,8 @@ export function paintOf(
     return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
   const { effects } = look;
   // A shadow the browser casts as LibreOffice does (`shadowPlace`): not under a box growing with
-  // its text (its letters would cast it too), nor a turned gradient (drawn over other bounds).
-  if (effects.shadow && shadowRefused(paint, live, look, frame.rotation))
-    return refuse(why, 'Schatten');
+  // its text (its letters would cast it too).
+  if (effects.shadow && shadowRefused(paint, live, look)) return refuse(why, 'Schatten');
   if (effects.blur) return refuse(why, 'Unschärfe');
   if (effects.glow) return refuse(why, 'Glühen');
   // Frosted glass: the browser blurs what lies under it (`backdrop-filter`) and lays the mark's
@@ -207,25 +206,12 @@ export function paintOf(
     return refuse(why, 'Hintergrund-Unschärfe auf eigenem Pfad');
   if (look.fillAspect !== null && !effects.backdrop) return refuse(why, 'Bildfüllung');
   const props = graphicPropsOf(styles, node);
-  // A turned shape's gradient lies over its upright bounds (`TurnedGradient`): a box or polygon
-  // only – a turned ellipse or rounded box is cut otherwise.
-  const turnedRound =
-    !!frame.rotation &&
-    (paint.outline === 'ellipse' ||
-      paint.outline === 'path' ||
-      (paint.outline === 'rect' && paint.radius > 0));
-  const gradient = !effects.backdrop && !turnedRound && plainGradient(styles, props, look);
+  // A turned shape's gradient or picture lies over its upright bounds, cut to the turned shape
+  // (`TurnedGradient`).
+  const gradient = !effects.backdrop && plainGradient(styles, props, look);
   if (look.fills.length > 1 && !effects.backdrop) return refuse(why, 'mehrere Füllungen');
   const pictureWhy: PaintRefusal = {};
-  const picture =
-    !effects.backdrop &&
-    pictureFillOf(
-      props,
-      look,
-      frame,
-      paint.outline === 'path' || (paint.outline === 'rect' && paint.radius > 0),
-      pictureWhy,
-    );
+  const picture = !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
   const odd =
     !effects.backdrop &&
     look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
@@ -381,7 +367,6 @@ function pictureFillOf(
   props: Properties,
   look: ElementLook,
   frame: { rotation: number; skew?: number },
-  turnedRound: boolean,
   why: PaintRefusal,
 ): ElementPaint['fillPicture'] | null {
   const layer = look.fills[0];
@@ -391,10 +376,8 @@ function pictureFillOf(
   if (!layer.visible || layer.opacity < 1) return no('unsichtbar');
   if (!layer.src.startsWith('Pictures/') || /\.svg$/i.test(layer.src))
     return no('kein Bild der Datei');
-  const turn = Math.abs((((frame.rotation % 360) + 540) % 360) - 180);
-  // Turned, LibreOffice lays it upright over the turned shape's bounds (`TurnedGradient`): cut to
-  // a box, a preset or an ellipse only.
-  if (frame.skew || (turn > 0.05 && turnedRound)) return no('gedreht, gespiegelt oder schief');
+  // Turned, LibreOffice lays it upright over the turned shape's bounds (`TurnedGradient`).
+  if (frame.skew) return no('schief');
   const repeat = props['style:repeat'] ?? 'repeat';
   if (repeat === 'stretch') return {};
   if (repeat !== 'repeat') return no('einmal');
@@ -416,26 +399,16 @@ function pictureFillOf(
 /**
  * Whether the browser leaves a shape's shadow to LibreOffice: under a filled or lined box that
  * grows with its text or an empty placeholder (drawn as the live editor draws one, its letters in
- * the same box), or under a turned shape's gradient (laid over its upright bounds).
+ * the same box).
  */
-function shadowRefused(
-  paint: ElementPaint,
-  live: LiveElement,
-  look: ElementLook,
-  rotation: number,
-): boolean {
+function shadowRefused(paint: ElementPaint, live: LiveElement, look: ElementLook): boolean {
   const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
   // Neither filled nor lined, its letters alone cast it – as the live editor draws them.
   const bare =
     !look.stroke &&
     look.fill === null &&
     !look.fills.some((layer) => layer.visible && layer.opacity > 0);
-  if (growing && paint.outline === 'rect' && paint.radius === 0 && !bare) return true;
-  const turned = Math.abs((((rotation % 360) + 540) % 360) - 180) > 0.05;
-  return (
-    (!!rotation && look.fills.some((layer) => layer.type === 'gradient')) ||
-    (turned && look.fills.some((layer) => layer.type === 'image'))
-  );
+  return growing && paint.outline === 'rect' && paint.radius === 0 && !bare;
 }
 
 /**

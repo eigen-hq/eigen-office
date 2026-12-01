@@ -153,9 +153,10 @@ function OutlineView({
     ([px, py]) => [flip?.x ? 1 - px : px, flip?.y ? 1 - py : py] as const,
   );
   const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
-  // A shadow: its silhouette under what is drawn, both inside one box.
+  // A shadow: its silhouette under what is drawn, in a box of its own (a turned gradient lies
+  // over the slide's upright bounds of the shape, `TurnedGradient`).
   const shadow = element.look?.effects.shadow;
-  const box = shadow ? INSIDE : boxStyle(element);
+  const box = boxStyle(element);
   const cut =
     paint.outline === 'ellipse'
       ? 'ellipse(50% 50% at 50% 50%)'
@@ -180,10 +181,14 @@ function OutlineView({
             src && paint.backdropPicture ? (
               <TurnedGradient
                 element={element}
-                corners={corners ?? (paint.outline === 'ellipse' ? ELLIPSE_CORNERS : BOX_CORNERS)}
+                paint={paint}
+                corners={corners ?? null}
+                box={box}
+                cut={cut}
                 background={() => pictureBackground(src, {})}
                 opacity={undefined}
                 pageAspect={pageAspect}
+                pageWidthPt={pageWidthPt}
               />
             ) : null
           }
@@ -194,7 +199,11 @@ function OutlineView({
         // not turned with it – drawn so, cut to the turned outline.
         <TurnedGradient
           element={element}
-          corners={corners ?? (paint.outline === 'ellipse' ? ELLIPSE_CORNERS : BOX_CORNERS)}
+          paint={paint}
+          corners={corners ?? null}
+          box={box}
+          cut={cut}
+          pageWidthPt={pageWidthPt}
           background={(aspect) => (gradient ? gradientBackground(gradient, aspect) : background)}
           opacity={paint.fillOpacity}
           pageAspect={pageAspect}
@@ -233,16 +242,18 @@ function OutlineView({
     strokeOpacity: undefined,
   };
   return (
-    <div aria-hidden data-compose-shadow style={boxStyle(element)}>
-      <Outline
-        paint={paint}
-        polygon={corners ?? null}
-        shape={silhouette}
-        size={size}
-        box={{ ...INSIDE, ...shadowPlace(shadow, element.rotation) }}
-      />
+    <>
+      <div aria-hidden data-compose-shadow style={box}>
+        <Outline
+          paint={paint}
+          polygon={corners ?? null}
+          shape={silhouette}
+          size={size}
+          box={{ ...INSIDE, ...shadowPlace(shadow, element.rotation) }}
+        />
+      </div>
       {drawn}
-    </div>
+    </>
   );
 }
 
@@ -345,65 +356,133 @@ const pathMask = (path: NonNullable<ElementPaint['path']>) =>
 /** Turned more than a file's rounding (Grey Elegant's dots lie 0.02° turned). */
 const turned = (rotation: number) => Math.abs((((rotation % 360) + 540) % 360) - 180) > 0.05;
 
-/** An ellipse as a polygon over its box: fine enough to cut a fill turned with it. */
-const ELLIPSE_CORNERS: readonly (readonly [number, number])[] = Array.from(
-  { length: 96 },
-  (_, i) =>
-    [0.5 + 0.5 * Math.cos((i * Math.PI) / 48), 0.5 + 0.5 * Math.sin((i * Math.PI) / 48)] as const,
-);
-
-const BOX_CORNERS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-];
+/**
+ * The outline's points (`w` × `height` box, slide widths, around its centre) – enough of them to
+ * bound it: an ellipse's or rounded corner's curve, a path flattened, a polygon's corners.
+ */
+function outlinePoints(
+  paint: ElementPaint,
+  corners: readonly (readonly [number, number])[] | null,
+  w: number,
+  height: number,
+  radius: number,
+): [number, number][] {
+  const arc = (cx: number, cy: number, rx: number, ry: number, from: number, steps: number) =>
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const angle = from + (i * Math.PI) / 2 / steps;
+      return [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)] as [number, number];
+    });
+  const [hw, hh] = [w / 2, height / 2];
+  if (paint.outline === 'ellipse')
+    return [0, 1, 2, 3].flatMap((k) => arc(0, 0, hw, hh, (k * Math.PI) / 2, 48));
+  if (paint.path) {
+    const [vx, vy, vw, vh] = paint.path.viewBox;
+    const points = (flattenPath(paint.path.d) ?? []).flatMap((part) => part.points);
+    if (points.length > 0 && vw > 0 && vh > 0)
+      return points.map((point) => [
+        ((point.x - vx) / vw - 0.5) * w,
+        ((point.y - vy) / vh - 0.5) * height,
+      ]);
+  }
+  if (corners) return corners.map(([px, py]) => [(px - 0.5) * w, (py - 0.5) * height]);
+  const r = Math.min(radius, hw, hh);
+  if (r <= 0)
+    return [
+      [-hw, -hh],
+      [hw, -hh],
+      [hw, hh],
+      [-hw, hh],
+    ];
+  return [
+    ...arc(hw - r, hh - r, r, r, 0, 12),
+    ...arc(-hw + r, hh - r, r, r, Math.PI / 2, 12),
+    ...arc(-hw + r, -hh + r, r, r, Math.PI, 12),
+    ...arc(hw - r, -hh + r, r, r, (3 * Math.PI) / 2, 12),
+  ];
+}
 
 /**
- * A turned shape's gradient as LibreOffice draws it: over the upright box around the turned shape
- * (its bounds on the slide), cut to the shape's corners turned with it.
+ * A turned shape's gradient or picture as LibreOffice draws it: over the upright bounds of the
+ * turned outline on the slide (an ellipse's curve, a path's own points – not its box), cut to the
+ * shape – in its own turned box, cut as an upright one is (`cut`, a path's mask), the fill turned
+ * back inside it.
  */
 function TurnedGradient({
   element,
+  paint,
   corners,
+  box,
+  cut,
   background,
   opacity,
   pageAspect,
+  pageWidthPt,
 }: {
   element: EditableElement;
-  corners: readonly (readonly [number, number])[];
+  paint: ElementPaint;
+  corners: readonly (readonly [number, number])[] | null;
+  /** The element's box, turned (`boxStyle`). */
+  box: CSSProperties;
+  cut: string | undefined;
   background: (aspect: number) => string;
   opacity: number | undefined;
   pageAspect: number;
+  pageWidthPt: number | undefined;
 }) {
-  const { x, y, w, h } = element.bbox;
+  const { w, h } = element.bbox;
   // In the slide's widths: its height then counts as much as its width.
   const height = h / pageAspect;
   const turn = (element.rotation * Math.PI) / 180;
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
-  const across = w * Math.abs(c) + height * Math.abs(s);
-  const down = w * Math.abs(s) + height * Math.abs(c);
-  const clip = corners.map(([u, v]) => {
-    const [lx, ly] = [(u - 0.5) * w, (v - 0.5) * height];
-    const px = (lx * c - ly * s + across / 2) / across;
-    const py = (lx * s + ly * c + down / 2) / down;
-    return `${px * 100}% ${py * 100}%`;
-  });
+  const skew = element.paint?.skew ?? 0;
+  const slant = Math.tan((skew * Math.PI) / 180);
+  // On the slide (around the box's centre): slanted, then turned – as `boxStyle` places it.
+  const placed = outlinePoints(
+    paint,
+    corners,
+    w,
+    height,
+    pageWidthPt ? paint.radius / pageWidthPt : 0,
+  ).map(([x, y]) => [(x + slant * y) * c - y * s, (x + slant * y) * s + y * c] as const);
+  const xs = placed.map(([x]) => x);
+  const ys = placed.map(([, y]) => y);
+  const [left, right, top, bottom] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ];
+  const across = right - left;
+  const down = bottom - top;
+  const share = (part: number, whole: number) => `${whole > 0 ? (part / whole) * 100 : 0}%`;
   return (
     <div
       aria-hidden
       data-compose-gradient="turned"
       style={{
-        position: 'absolute',
-        left: `${(x + w / 2 - across / 2) * 100}%`,
-        top: `${(y + h / 2 - (down * pageAspect) / 2) * 100}%`,
-        width: `${across * 100}%`,
-        height: `${down * pageAspect * 100}%`,
-        background: background(down > 0 ? across / down : 1),
-        opacity,
-        clipPath: `polygon(${clip.join(', ')})`,
+        ...box,
+        ...(paint.path && {
+          maskImage: pathMask(paint.path),
+          maskSize: '100% 100%',
+          maskRepeat: 'no-repeat',
+        }),
+        clipPath: paint.path ? undefined : (cut ?? 'inset(0)'),
       }}
-    />
+    >
+      {/* Centred on the box, turned back and moved to the bounds' centre. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: share((w - across) / 2, w),
+          top: share((height - down) / 2, height),
+          width: share(across, w),
+          height: share(down, height),
+          transform: `${skew ? `skewX(${-skew}deg) ` : ''}rotate(${-element.rotation}deg) translate(${share((left + right) / 2, across)}, ${share((top + bottom) / 2, down)})`,
+          background: background(down > 0 ? across / down : 1),
+          opacity,
+        }}
+      />
+    </div>
   );
 }
 
