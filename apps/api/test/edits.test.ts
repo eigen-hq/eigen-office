@@ -715,6 +715,68 @@ describe('editing an ODP deck', () => {
       ],
     });
     expect(kept.status).toBe(200);
+    // A picture fill with a part chosen (`fillAspect`, the browser leaves it to LibreOffice) goes
+    // in: its stand-in is that picture, cut to its ellipse.
+    const body = new FormData();
+    body.append(
+      'file',
+      new File(
+        [
+          Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8DwH4QZYAwAQdQH+UW2eecAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        ],
+        'fill.png',
+      ),
+    );
+    const fill = uploadedEditImageSchema.parse(
+      await (
+        await bare.request(`/api/decks/${demo.id}/edit/images`, { method: 'POST', body })
+      ).json(),
+    );
+    const oval = { x: 0.7, y: 0.1, w: 0.2, h: 0.2 };
+    const filled = await edit(bare, demo.id, {
+      baseSeq: 1,
+      operations: [
+        {
+          type: 'addElement',
+          pageId: partSlide.pageId!,
+          elementId: 'sl-filled-oval',
+          kind: 'rect',
+          shape: 'ellipse',
+          box: oval,
+          fill: '#ffffff',
+          stroke: null,
+          paragraphs: [],
+        },
+        {
+          type: 'setShapeStyle',
+          elementId: 'sl-filled-oval',
+          fills: [
+            {
+              type: 'image',
+              src: fill.imageId,
+              fit: 'fill',
+              focus: { x: 0.25, y: 0.5, zoom: 2 },
+              opacity: 1,
+              visible: true,
+            },
+          ],
+          composite: { imageId: fill.imageId, aspect: (oval.w * 16) / (oval.h * 9) },
+        },
+      ],
+    });
+    expect(filled.status, await filled.clone().text()).toBe(200);
+    const withFill = viewSlideLayersSchema.parse(
+      await (
+        await bare.request(
+          `/api/decks/${demo.id}/view/slides/${partSlide.slideId}/layers?compose=1`,
+        )
+      ).json(),
+    );
+    const ovalPart = withFill.layers.find((layer) => layer.elementId === 'sl-filled-oval')!;
+    expect(ovalPart.url).toMatch(/stand-[0-9a-f]+-image\.png/);
   });
 
   it('applies an edit made on an older step to the deck as it is now, leaving no trace of what is left out', async () => {

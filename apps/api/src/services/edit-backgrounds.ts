@@ -1,4 +1,4 @@
-import { placedBox, type LayerPlacement } from '@slider/odp';
+import { placedBox, type LayerPlacement, type OdpDocument } from '@slider/odp';
 import { type Rect, type SlideLayers, type Viewer, type ViewSlideLayers } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
@@ -259,23 +259,26 @@ async function partsOf(
       knownFileSlides(fileKey) ??
       (bytes ? await describeFile(await openFile(bytes), null) : await fileSlides(deps, fileKey));
     const slide = file.slides[index];
+    // The file opened only for a picture fill's stand-in, once.
+    let opened: Promise<OdpDocument> | undefined;
+    const picture = async (src: string) =>
+      (
+        await (opened ??= (async () => openFile(bytes ?? (await readFile(deps, fileKey))))())
+      ).picture(src);
     const plain = slide
-      ? await plainParts(
-          deps,
-          { deck, revision },
-          slide,
-          compose,
-          async () =>
-            // Taken apart, a ground of more than one colour from the server Chrome (it composes
-            // the slide from these very parts – no loop).
+      ? await plainParts(deps, { deck, revision }, slide, compose, {
+          // Taken apart, a ground of more than one colour from the server Chrome (it composes
+          // the slide from these very parts – no loop).
+          ground: async () =>
             (await import('./eigen-slides')).eigenGround(
               deps,
               { deck, revision },
               { key: fileKey, index, bytes },
               slide,
             ),
-          file.pageSize,
-        )
+          page: file.pageSize,
+          picture,
+        })
       : null;
     if (plain) {
       return { layers: plain, missing: { background: false, master: false, elements: [] } };

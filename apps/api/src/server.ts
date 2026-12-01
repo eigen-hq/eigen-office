@@ -139,8 +139,14 @@ async function main(): Promise<void> {
   });
   const sources = createSourceAdapters({ config, log, nextcloud });
   const soffice = await findSoffice({ configured: config.libreOfficePath });
-  if (soffice) log.info(`Slide images of uploads are rendered by LibreOffice (${soffice}).`);
-  else if (config.libreOfficePath) {
+  // `LIBREOFFICE_LAYERS=off`: LibreOffice draws nothing of a slide – no pool, no slide PDFs; the
+  // server Chrome and the browser draw them all (stand-ins where neither can). It still converts
+  // Writer's and Cloud's documents.
+  const slideOffice = soffice && config.libreOfficeLayers !== false ? soffice : null;
+  if (slideOffice) log.info(`Slide images of uploads are rendered by LibreOffice (${soffice}).`);
+  else if (soffice) {
+    log.info(`LIBREOFFICE_LAYERS=off: LibreOffice (${soffice}) draws no slides, only documents.`);
+  } else if (config.libreOfficePath) {
     log.warn(
       `LIBREOFFICE_PATH=${config.libreOfficePath} is not executable – uploads get SVG previews.`,
     );
@@ -149,10 +155,6 @@ async function main(): Promise<void> {
       'LibreOffice is not installed – uploaded decks get the built-in SVG preview (see docs/self-hosting.md).',
     );
   }
-  // `LIBREOFFICE_LAYERS=off`: LibreOffice draws nothing of a slide – no pool, no slide PDFs; the
-  // server Chrome and the browser draw them all (stand-ins where neither can).
-  const slideOffice = soffice && config.libreOfficeLayers !== false ? soffice : null;
-  if (soffice && !slideOffice) log.info('LIBREOFFICE_LAYERS=off: LibreOffice draws no slides.');
   // Edited slides are drawn by LibreOffices kept running – about 0.1 s a slide instead of 2.
   const officePool =
     slideOffice && (config.libreOfficeWorkers ?? 0) > 0

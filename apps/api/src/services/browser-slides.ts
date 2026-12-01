@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, type Image } from '@napi-rs/canvas';
 import type { OdpSlide } from '@slider/odp';
 import {
   composable,
   composedParts,
+  coverCrop,
   drawnParts,
   gradientPixels,
   picturesInFile,
@@ -16,6 +17,7 @@ import {
 import type { AppDeps } from '../deps';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import { ApiError } from '../http/errors';
+import { loadImage } from '../import/load-image';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 
 /*
@@ -88,7 +90,8 @@ export function refuseNewStandIns(
   );
   for (const index of changed) {
     const slide = after[index];
-    if (slide && unpaintedParts(slide.elements).some((part) => !known.has(part.id))) {
+    const stood = (part: EditableElement) => !known.has(part.id) && !standInFills(part);
+    if (slide && unpaintedParts(slide.elements).some(stood)) {
       throw new ApiError(409, 'bad_request', NEEDS_LIBREOFFICE);
     }
   }
@@ -110,6 +113,31 @@ export async function withoutOfficeReason(
 /** The parts of `elements` that only LibreOffice draws (composed: `composedParts`, no `paint`). */
 export const unpaintedParts = (elements: readonly EditableElement[]): EditableElement[] =>
   composedParts(elements).filter((element) => !element.paint);
+
+/**
+ * The fill layers of a part without `paint` whose stand-in shows them as LibreOffice lays them
+ * ({@link standIn}, not striped) – where the fill is why the browser leaves it: a picture of the
+ * file (filled with a part chosen, „Ausschnitt“ – `fillAspect` –, fitted or stretched) or more
+ * layers than one, each a colour, a gradient or such a picture; on a box or an ellipse, not
+ * mirrored, tilted or with effects, its border plain. Else `null` (striped).
+ */
+export function standInFills(element: EditableElement): FillLayer[] | null {
+  const look = element.look;
+  if (element.paint || !look || element.children || element.tilt) return null;
+  if (element.kind !== 'shape' && element.kind !== 'text') return null;
+  if (element.outline && element.outline.type !== 'ellipse') return null;
+  if (element.flip?.x || element.flip?.y || look.stroke?.dash) return null;
+  const { shadow, blur, glow, backdrop } = look.effects;
+  if (shadow || blur || glow || backdrop) return null;
+  const shown = look.fills.filter((layer) => layer.visible);
+  if (shown.length === 0 || (shown.length === 1 && shown[0]?.type !== 'image')) return null;
+  const drawn = shown.every(
+    (layer) =>
+      layer.type !== 'image' ||
+      (layer.src.startsWith('Pictures/') && !/\.svg$/i.test(layer.src) && layer.fit !== 'tile'),
+  );
+  return drawn ? shown : null;
+}
 
 /**
  * A picture of one colour (`null`: see-through), stored once per revision – 1 × 1 pixel,
@@ -209,7 +237,16 @@ function paintStandIn(
   fills: readonly FillLayer[] | null,
   stroke: { color: string; width: number } | null,
   pointsToPx: number,
+  drawn: {
+    layers: readonly FillLayer[];
+    images: ReadonlyMap<string, Image>;
+    ellipse: boolean;
+  } | null,
 ): void {
+  if (drawn) {
+    paintFills(context, w, h, drawn, stroke, pointsToPx);
+    return;
+  }
   const shown = (fills ?? []).filter((layer) => layer.visible);
   const known = shown.filter((layer) => layer.type !== 'image');
   if (known.length === 0) {
@@ -224,14 +261,8 @@ function paintStandIn(
       context.fillStyle = layer.color;
       context.fillRect(0, 0, w, h);
     } else if (layer.type === 'gradient') {
-      const pw = Math.max(1, Math.round(w));
-      const ph = Math.max(1, Math.round(h));
-      const pixels = createCanvas(pw, ph);
-      const image = pixels.getContext('2d').createImageData(pw, ph);
-      image.data.set(gradientPixels(layer, pw, ph));
-      pixels.getContext('2d').putImageData(image, 0, 0);
       context.globalAlpha = layer.opacity;
-      context.drawImage(pixels, 0, 0, w, h);
+      paintGradient(context, layer, w, h);
     }
     context.globalAlpha = 1;
   }
@@ -258,6 +289,81 @@ function paintStandIn(
   }
 }
 
+/** A gradient as LibreOffice draws it (`gradientPixels`) over `w` × `h`. */
+function paintGradient(
+  context: ReturnType<ReturnType<typeof createCanvas>['getContext']>,
+  layer: Extract<FillLayer, { type: 'gradient' }>,
+  w: number,
+  h: number,
+): void {
+  const pw = Math.max(1, Math.round(w));
+  const ph = Math.max(1, Math.round(h));
+  const pixels = createCanvas(pw, ph);
+  const image = pixels.getContext('2d').createImageData(pw, ph);
+  image.data.set(gradientPixels(layer, pw, ph));
+  pixels.getContext('2d').putImageData(image, 0, 0);
+  context.drawImage(pixels, 0, 0, w, h);
+}
+
+/**
+ * A part's fill layers as LibreOffice shows them ({@link standInFills}), bottom first: colours,
+ * gradients, pictures filled (the part chosen, `coverCrop`), fitted or stretched over the box –
+ * cut to the ellipse, its border over them.
+ */
+function paintFills(
+  context: ReturnType<ReturnType<typeof createCanvas>['getContext']>,
+  w: number,
+  h: number,
+  {
+    layers,
+    images,
+    ellipse,
+  }: { layers: readonly FillLayer[]; images: ReadonlyMap<string, Image>; ellipse: boolean },
+  stroke: { color: string; width: number } | null,
+  pointsToPx: number,
+): void {
+  const outline = () => {
+    context.beginPath();
+    if (ellipse) context.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else context.rect(0, 0, w, h);
+  };
+  context.save();
+  outline();
+  context.clip();
+  for (const layer of layers) {
+    context.globalAlpha = layer.opacity;
+    if (layer.type === 'solid') {
+      context.fillStyle = layer.color;
+      context.fillRect(0, 0, w, h);
+    } else if (layer.type === 'gradient') paintGradient(context, layer, w, h);
+    else {
+      const image = images.get(layer.src);
+      if (!image) continue;
+      const [iw, ih] = [image.width, image.height];
+      if (layer.fit === 'fill') {
+        const crop = coverCrop(iw / ih, w / h, layer.focus ?? null);
+        context.drawImage(image, crop.x * iw, crop.y * ih, crop.w * iw, crop.h * ih, 0, 0, w, h);
+      } else if (layer.fit === 'fit') {
+        const scale = Math.min(w / iw, h / ih);
+        context.drawImage(
+          image,
+          (w - iw * scale) / 2,
+          (h - ih * scale) / 2,
+          iw * scale,
+          ih * scale,
+        );
+      } else context.drawImage(image, 0, 0, w, h);
+    }
+  }
+  context.restore();
+  if (stroke && stroke.width >= 0) {
+    context.strokeStyle = stroke.color;
+    context.lineWidth = Math.max(1, stroke.width * pointsToPx);
+    outline();
+    context.stroke();
+  }
+}
+
 /** A PNG stored once per revision under `name`, painted by `paint` when it is not yet. */
 async function storedPicture(
   deps: Pick<AppDeps, 'storage'>,
@@ -273,13 +379,15 @@ async function storedPicture(
 /**
  * A stand-in for a part only LibreOffice draws, on a server without it: a picture of where it
  * lies – turned as it is, upright around that (`box`) – in its fill and border, striped
- * ({@link paintStandIn}). Its text (when not live) is not drawn.
+ * ({@link paintStandIn}); where its fill is why ({@link standInFills}) that fill as LibreOffice
+ * lays it, not striped. Its text (when not live) is not drawn.
  */
 async function standIn(
   deps: Pick<AppDeps, 'storage'>,
   target: { deck: Pick<DeckRow, 'id'>; revision: Pick<RevisionRow, 'id'> },
   element: EditableElement,
   page: { width: number; height: number },
+  picture: (src: string) => Promise<Uint8Array | null>,
 ): Promise<{ elementId: string; url: string | null; box: Rect | null }> {
   const width = STAND_IN_WIDTH;
   const height = (STAND_IN_WIDTH * page.height) / page.width;
@@ -297,7 +405,16 @@ async function standIn(
   const stroke = element.look?.stroke ?? null;
   const pointsToPx = width / (page.width * POINTS_PER_CM);
   const look = createHash('sha256')
-    .update(JSON.stringify([Math.round(w), Math.round(h), element.rotation, fills, stroke]))
+    .update(
+      JSON.stringify([
+        Math.round(w),
+        Math.round(h),
+        element.rotation,
+        fills,
+        stroke,
+        element.outline?.type,
+      ]),
+    )
     .digest('hex')
     .slice(0, 32);
   const url = await storedPicture(deps, target, `stand-${look}`, async () => {
@@ -312,7 +429,16 @@ async function standIn(
     context.translate(bounds.w / 2, bounds.h / 2);
     context.rotate((element.rotation * Math.PI) / 180);
     context.translate(-w / 2, -h / 2);
-    paintStandIn(context, w, h, fills, stroke, pointsToPx);
+    const layers = standInFills(element);
+    const images = new Map<string, Image>();
+    for (const layer of layers ?? []) {
+      if (layer.type !== 'image' || images.has(layer.src)) continue;
+      const bytes = await picture(layer.src).catch(() => null);
+      const image = bytes ? await loadImage(bytes).catch(() => null) : null;
+      if (image) images.set(layer.src, image);
+    }
+    const drawn = layers ? { layers, images, ellipse: element.outline?.type === 'ellipse' } : null;
+    paintStandIn(context, w, h, fills, stroke, pointsToPx, drawn);
     return new Uint8Array(await canvas.encode('png'));
   });
   return { elementId: element.id, url, box };
@@ -348,6 +474,7 @@ async function groundStandIn(
         color ? [{ type: 'solid', color, opacity: 1, visible: true }] : null,
         null,
         1,
+        null,
       );
       return new Uint8Array(await canvas.encode('png'));
     },
@@ -388,13 +515,21 @@ export async function plainParts(
   target: { deck: Pick<DeckRow, 'id'>; revision: Pick<RevisionRow, 'id' | 'editSeq'> },
   slide: OdpSlide,
   compose: boolean,
-  ground: () => Promise<Uint8Array | null> = async () => null,
-  page: { width: number; height: number } = DEFAULT_PAGE,
+  {
+    ground = async () => null,
+    page = DEFAULT_PAGE,
+    picture = async () => null,
+  }: {
+    ground?: () => Promise<Uint8Array | null>;
+    page?: { width: number; height: number };
+    /** A picture of the deck's file by its path (`Pictures/…`), for a stand-in's picture fill. */
+    picture?: (src: string) => Promise<Uint8Array | null>;
+  } = {},
 ): Promise<SlideLayers | null> {
   const part = (element: EditableElement) =>
     element.paint
       ? Promise.resolve({ elementId: element.id, url: null, box: null })
-      : standIn(deps, target, element, page);
+      : standIn(deps, target, element, page, picture);
   // Composed a group by its parts (`composedParts`); taken apart one layer – no picture: the
   // browser draws its parts on its plane (one of them it does not draw has no stand-in there).
   const layers = await Promise.all(
