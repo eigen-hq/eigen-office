@@ -48,6 +48,16 @@ export interface ChromePage {
   requests: RouteEntry[];
 }
 
+/**
+ * Glyphs at the advances the Mac draws them with (gate „Server-Bild Mac ↔ Linux“, agent-notes): on
+ * Linux the headless shell hints fully by default – advances rounded to whole pixels, text ran
+ * apart within lines (up to 5.7 % of a slide) and 2 of 299 paragraphs broke elsewhere. Unhinted,
+ * the advances are the font's own, as CoreText's on the Mac. Only this flag counts there: the
+ * headless shell takes no hinting from fontconfig (a FONTCONFIG_FILE changed nothing), and on the
+ * Mac it changes no pixel.
+ */
+export const FONT_ARGS = ['--font-render-hinting=none'];
+
 export interface ChromeOptions {
   /** The headless shell; `null` → Playwright's own. */
   executablePath: string | null;
@@ -73,7 +83,7 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
       const browser = await chromium.launch({
         headless: true,
         ...(options.executablePath && { executablePath: options.executablePath }),
-        args: [...NO_NETWORK_ARGS, marker],
+        args: [...NO_NETWORK_ARGS, ...FONT_ARGS, marker],
         // The server's own shutdown closes the pool; a killed server takes the browser along (its
         // pipe closes).
         handleSIGINT: false,
