@@ -794,7 +794,7 @@ function skewed(kind: ConnectorKind, skew: readonly number[], info: EdgeInfo, co
     if (out.obj1Lines >= 3 && n < 3) setLineOffset(out, 'obj1Line3', count, values[n++]!);
     if (out.middleLine !== NO_LINE && n < 3) setLineOffset(out, 'middle', count, values[n++]!);
     if (out.obj2Lines >= 3 && n < 3) setLineOffset(out, 'obj2Line3', count, values[n++]!);
-    if (out.obj2Lines >= 2 && n < 3) setLineOffset(out, 'obj2Line2', count, values[n++]!);
+    if (out.obj2Lines >= 2 && n < 3) setLineOffset(out, 'obj2Line2', count, values[n]!);
   } else if (kind === 'lines') {
     const hor1 = out.angle1 === 0 || out.angle1 === 18000;
     const hor2 = out.angle2 === 0 || out.angle2 === 18000;

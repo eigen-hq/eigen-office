@@ -1246,6 +1246,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   markersSlide(document);
   pictureFillSlide(document);
   tableSlide(document);
+  connectorsSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -1988,5 +1989,122 @@ function tableSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="table" draw:master-page-name="Title_20_and_20_Content"><draw:frame draw:name="Tabelle Probe" xml:id="sltable-1" draw:id="sltable-1" svg:x="2cm" svg:y="2cm" svg:width="26cm" svg:height="8cm">${table}</draw:frame></draw:page>`,
+  );
+}
+
+/**
+ * A slide of connectors glued to shapes, as LibreOffice lays them (`connectors.ts`): standard
+ * with a bend, a curve between ellipses, dashed lines with heads at both ends, a straight one,
+ * one from a glue point of the shape's own, one with its middle line moved, one end free, one
+ * glued to nothing (its own path) and one to the best points of both shapes. Appended last; the
+ * arrow head is `markersSlide`'s.
+ */
+function connectorsSlide(document: OdpDocument) {
+  const style = (name: string, props: string) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties ${props}/></style:style>`;
+  const ink = 'draw:stroke="solid" svg:stroke-color="#1f2937" draw:fill="none"';
+  const head = (end: string, width: string) =>
+    `draw:marker-${end}="Arrowheads_20_2" draw:marker-${end}-width="${width}"`;
+  document.addStyles(
+    [
+      '<draw:stroke-dash draw:name="conn-dash" draw:style="rect" draw:dots1="1" draw:dots1-length="0.25cm" draw:distance="0.12cm"/>',
+      style(
+        'conn-box',
+        'draw:stroke="solid" svg:stroke-width="0.03cm" svg:stroke-color="#2563eb" draw:fill="solid" draw:fill-color="#dbeafe"',
+      ),
+      style(
+        'conn-thick',
+        'draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#b45309" draw:fill="solid" draw:fill-color="#fef3c7"',
+      ),
+      style('conn-none', 'draw:stroke="none" draw:fill="solid" draw:fill-color="#d1fae5"'),
+      style('conn-plain', `${ink} svg:stroke-width="0.05cm"`),
+      style('conn-arrow', `${ink} svg:stroke-width="0.05cm" ${head('end', '0.3cm')}`),
+      style(
+        'conn-curve',
+        `draw:stroke="solid" svg:stroke-color="#b45309" svg:stroke-width="0.08cm" draw:fill="none" ${head('end', '0.35cm')}`,
+      ),
+      style(
+        'conn-dash',
+        `draw:stroke="dash" draw:stroke-dash="conn-dash" svg:stroke-color="#2563eb" svg:stroke-width="0.04cm" draw:fill="none" ${head('start', '0.3cm')} ${head('end', '0.3cm')}`,
+      ),
+      style(
+        'conn-wide',
+        `${ink} svg:stroke-width="0.04cm" draw:start-line-spacing-horizontal="0.8cm" draw:start-line-spacing-vertical="0.8cm" draw:end-line-spacing-horizontal="0.2cm" draw:end-line-spacing-vertical="0.2cm"`,
+      ),
+    ].join(''),
+  );
+  const id = (name: string) =>
+    `draw:name="${name}" xml:id="slconn-${name}" draw:id="slconn-${name}"`;
+  const at = (x: number, y: number, w: number, h: number) =>
+    `svg:x="${x}cm" svg:y="${y}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+  const glue = (y: string) =>
+    `<draw:glue-point draw:id="4" svg:x="0.75cm" svg:y="${y}" draw:escape-direction="up"/>`;
+  const rectGeometry =
+    '<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/>';
+  const rect = (name: string, x: number, y: number, w = 3, h = 2, look = 'conn-box', inner = '') =>
+    `<draw:custom-shape ${id(name)} draw:style-name="${look}" ${at(x, y, w, h)}>${rectGeometry}${inner}</draw:custom-shape>`;
+  const ellipse = (name: string, x: number, y: number, look = 'conn-box') =>
+    `<draw:custom-shape ${id(name)} draw:style-name="${look}" ${at(x, y, 3, 2)}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="ellipse" draw:glue-points="10800 0 3163 3163 0 10800 3163 18437 10800 21600 18437 18437 21600 10800 18437 3163" draw:enhanced-path="U 10800 10800 10800 10800 0 360 Z N"/></draw:custom-shape>`;
+  const end = (side: string, [shape, point]: [string, number?]) =>
+    ` draw:${side}-shape="slconn-${shape}"${point === undefined ? '' : ` draw:${side}-glue-point="${point}"`}`;
+  const connector = (
+    name: string,
+    look: string,
+    type: string,
+    [x1, y1, x2, y2]: number[],
+    start?: [string, number?],
+    stop?: [string, number?],
+    extra = '',
+  ) =>
+    `<draw:connector draw:name="${name}" xml:id="slconn-${name}" draw:style-name="${look}" draw:type="${type}" svg:x1="${x1}cm" svg:y1="${y1}cm" svg:x2="${x2}cm" svg:y2="${y2}cm"${start ? end('start', start) : ''}${stop ? end('end', stop) : ''}${extra}><text:p/></draw:connector>`;
+  const shapes = [
+    rect('a', 1, 1.2),
+    `<draw:rect ${id('b')} draw:style-name="conn-box" ${at(6.5, 3.8, 3, 2)}/>`,
+    connector('ab', 'conn-arrow', 'standard', [2.5, 3.2, 6.5, 4.8], ['a', 2], ['b', 3]),
+    ellipse('c', 12, 1, 'conn-thick'),
+    `<draw:ellipse ${id('d')} draw:style-name="conn-thick" ${at(18, 3.8, 3, 2)}/>`,
+    connector('cd', 'conn-curve', 'curve', [15, 2, 18, 4.8], ['c'], ['d']),
+    `<draw:frame ${id('e')} draw:style-name="conn-box" ${at(23, 1.2, 3.5, 1.6)}><draw:text-box><text:p/></draw:text-box></draw:frame>`,
+    rect('f', 29.5, 3.8, 3.5, 1.6, 'conn-none'),
+    connector('ef', 'conn-dash', 'lines', [26.5, 2, 29.5, 4.6], ['e', 1], ['f', 3]),
+    rect('g', 1, 7.5),
+    rect('h', 6.5, 8.5),
+    connector('gh', 'conn-arrow', 'line', [4, 8.5, 6.5, 9.5], ['g', 1], ['h', 3]),
+    rect('i', 12, 8, 3, 2, 'conn-box', glue('-1cm')),
+    `<draw:rect ${id('i2')} draw:style-name="conn-box" ${at(12, 12.5, 3, 1)}>${glue('-0.5cm')}</draw:rect>`,
+    rect('i3', 16, 12.5, 3, 1, 'conn-box', glue('-1cm')),
+    ellipse('j', 18, 9.8),
+    connector('ij', 'conn-plain', 'standard', [14.25, 8, 18, 10.8], ['i', 4], ['j', 3]),
+    connector('i2j', 'conn-plain', 'standard', [0, 0, 0, 0], ['i2', 4], ['j', 2]),
+    connector('i3j', 'conn-plain', 'standard', [0, 0, 0, 0], ['i3', 4], ['j', 2]),
+    rect('k', 23, 7, 3, 2, 'conn-thick'),
+    rect('l', 29.5, 10.5, 3, 2),
+    connector(
+      'kl',
+      'conn-wide',
+      'standard',
+      [24.5, 9, 31, 10.5],
+      ['k', 2],
+      ['l', 0],
+      ' draw:line-skew="0.6cm"',
+    ),
+    rect('m', 1, 13.5),
+    connector('mfree', 'conn-arrow', 'standard', [4, 14.5, 9, 17.8], ['m', 1]),
+    connector(
+      'free',
+      'conn-curve',
+      'curve',
+      [12, 14, 20, 17.5],
+      undefined,
+      undefined,
+      ' svg:viewBox="0 0 8001 3501" svg:d="M12000 14000c4000 0 0 3500 8000 3500"',
+    ),
+    rect('n', 29.5, 13.2),
+    ellipse('o', 23.5, 16),
+    connector('no', 'conn-plain', 'standard', [29.5, 14.2, 26.5, 17], ['n'], ['o']),
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="connectors" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
   );
 }
