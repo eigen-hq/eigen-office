@@ -99,7 +99,8 @@ export default defineConfig({
             url: WEB_ORIGIN,
             reuseExistingServer: false,
             timeout: 60_000,
-            env: { OFFICE_API_URL: API_ORIGIN },
+            // The files as the run started: no hot update from an edit to the checkout meanwhile.
+            env: { OFFICE_API_URL: API_ORIGIN, OFFICE_E2E_NO_WATCH: '1' },
           },
         ]),
   ],

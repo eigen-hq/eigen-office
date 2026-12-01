@@ -128,6 +128,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // The e2e suite's server (`e2e/playwright.config.ts`) ignores edits to the checkout: other
+    // agents save files in it while a run goes on, and a hot update remounts the open page – an
+    // editor mid-drag lost its gesture and dropped to „Besprechen“ (18-flicker „two editors“).
+    ...(process.env.OFFICE_E2E_NO_WATCH ? { watch: null, hmr: false } : {}),
     proxy: {
       '/api': apiProxy,
       '/files': apiProxy,

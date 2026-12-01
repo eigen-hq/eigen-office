@@ -33,6 +33,10 @@ scripts/live-parity.ts --sample [--compose]` (needs a local LibreOffice as the r
 - A 502 „socket hang up“ in Vite's log on any `/api` call during a run: the API under Bun dropped
   a connection while connections churned – Vite's proxy must keep its agent alive
   (`vite.config.ts` `apiProxy`; docs/agent-notes.md, Bun). Not a test to retry or filter.
+- The e2e's Vite serves the files as the run started (`OFFICE_E2E_NO_WATCH`: no watching, no
+  hot update): an edit to the checkout by another agent mid-run hot-updated the open pages,
+  remounted the editor and lost a drag (`[vite] hot updated` in the trace's console). A scratch
+  config needs the same env on its `webServer`.
 
 ## Scratch e2e
 
