@@ -284,6 +284,24 @@ export class StyleIndex {
   }
 
   /**
+   * A shape's properties of one kind as Impress sets them: those its own (automatic) style sets
+   * on it hard (`hard`), and what it has without them (`sheet`: {@link shapeLayers} merged but
+   * those). Its automatic style is the end of its chain – parents are common styles.
+   */
+  hardAndSheet(
+    family: string,
+    name: string | undefined,
+    kind: PropertyKind,
+  ): { hard: Properties; sheet: Properties } {
+    const layers = this.shapeLayers(family, name, kind);
+    const hard = this.chain(family, name).filter((style) => !this.commonStyles.has(style));
+    return {
+      hard: Object.assign({}, ...hard.map((style) => this.propertiesOf(style, kind))),
+      sheet: Object.assign({}, ...layers.slice(0, layers.length - hard.length)),
+    };
+  }
+
+  /**
    * Fontwork's letters' properties of one kind, root first: Impress draws them as a drawing of
    * their own that takes only the custom shape's own properties (its automatic style's) over the
    * document's default drawing style – the file's „standard“, else its own

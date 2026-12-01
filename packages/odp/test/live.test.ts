@@ -172,7 +172,9 @@ describe('live elements', () => {
     }
     // A shape of no style – or of an automatic one of no parent – drawn as „standard“ (a text
     // frame filled too), one under a common style of no parent on the default style and
-    // Impress's item defaults alone; the text at the top; a picture without area or line.
+    // Impress's item defaults alone; the text at the top; a picture without area or line. A line
+    // width of its automatic style moves its text in by half its change over „standard“'s on
+    // each side that style pads not (Impress's #i25616#).
     {
       const zip = await JSZip.loadAsync(DEMO);
       const styles = await zip.file('styles.xml')!.async('string');
@@ -186,6 +188,9 @@ describe('live elements', () => {
       );
       const document = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
       document.ensureIds();
+      document.addStyles(
+        '<style:style style:name="r11wide" style:family="graphic"><style:graphic-properties svg:stroke-width="0.35cm" fo:padding-left="0.5cm"/></style:style>',
+      );
       const box = (y: number) => `svg:x="1cm" svg:y="${y}cm" svg:width="6cm" svg:height="2cm"`;
       document.insertSlide(
         document.slides().length,
@@ -194,6 +199,7 @@ describe('live elements', () => {
           `<draw:rect draw:name="R" ${box(4)}><text:p>R</text:p></draw:rect>` +
           `<draw:frame draw:name="P" draw:style-name="r4plain" ${box(7)}><draw:text-box><text:p>P</text:p></draw:text-box></draw:frame>` +
           `<draw:rect draw:name="B" draw:style-name="r4bare" ${box(10)}><text:p>B</text:p></draw:rect>` +
+          `<draw:rect draw:name="W" draw:style-name="r11wide" ${box(16)}><text:p>W</text:p></draw:rect>` +
           `<draw:frame draw:name="I" ${box(13)}><draw:image xlink:href="Pictures/1000000000000140000000B4BC9E3B02.png"/></draw:frame>` +
           `</draw:page>`,
         { trusted: true },
@@ -214,6 +220,12 @@ describe('live elements', () => {
         padding: { top: 0, left: 0 },
       });
       expect(live('B')).toMatchObject({ fill: '#729fcf', stroke: { color: '#000000' } });
+      expect(live('W').padding).toEqual({
+        top: expect.closeTo(7.0, 2),
+        bottom: expect.closeTo(7.0, 2),
+        left: expect.closeTo(14.17, 2),
+        right: expect.closeTo(10.545, 3),
+      });
       expect(byName(document, at, 'I').paint?.outline).toBe('picture');
     }
     // Types in any shape with text, its fields too.

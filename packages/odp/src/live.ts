@@ -966,6 +966,31 @@ function shapeTextArea(node: XmlNode, w: number, h: number): TextAreaInset | und
   );
 }
 
+/**
+ * How far a shape's text moves in from a line width its own (automatic) style sets: half its
+ * change from the width it has without it, on each side that style sets no padding of – while
+ * its line shows (Impress: `TextProperties::ItemChange`, #i25616#, sets a hard line width so;
+ * a padding hard too wins, `fo:padding` is none to it; probed R11: 0.35 and 0.6 cm lines over
+ * „standard“'s 0.106 cm, in 0.12 and 0.25 cm). A width from a style sheet moves nothing (R9's
+ * 3 pt rectangles). `null`: none.
+ */
+function lineMoved(
+  index: StyleIndex,
+  node: XmlNode,
+  props: Properties,
+): { by: number; sides: Set<string> } | null {
+  if (props['draw:stroke'] === 'none') return null;
+  const { family, name } = shapeStyleRef(node);
+  const { hard, sheet } = index.hardAndSheet(family, name, 'graphic');
+  const width = hard['svg:stroke-width'];
+  if (width === undefined) return null;
+  const by = ((pt(width) ?? 0) - (pt(sheet['svg:stroke-width']) ?? 0)) / 2;
+  const sides = ['top', 'bottom', 'left', 'right'].filter(
+    (side) => hard[`fo:padding-${side}`] === undefined,
+  );
+  return by ? { by, sides: new Set(sides) } : null;
+}
+
 function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const props = graphicPropsOf(index, node);
   // The shape is not drawn from this (`paint`, else a stand-in): its fill and outline are read
@@ -989,9 +1014,11 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   // Where no style says (a placeholder's presentation styles have none): none.
   const padding = { top: 0, bottom: 0, left: 0, right: 0 };
   const all = props['fo:padding'];
+  const moved = lineMoved(index, node, props);
   for (const side of ['top', 'bottom', 'left', 'right'] as const) {
     const value = props[`fo:padding-${side}`] ?? all;
     if (value !== undefined) padding[side] = pt(value) ?? padding[side];
+    if (moved && moved.sides.has(side)) padding[side] = Math.max(0, padding[side] + moved.by);
   }
   const vertical = props['draw:textarea-vertical-align'];
   const verticalAlign: VerticalAlign =
