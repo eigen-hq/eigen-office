@@ -330,15 +330,15 @@ export function paintOf(
     !['none', 'solid'].includes(area) &&
     !(area === 'gradient' && gradient) &&
     !(area === 'bitmap' && picture) &&
-  // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
-  if (effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node))
-    return refuse(why, 'Schatten doppelt');
     !hatch
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
   // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); of its lines
   // alone LibreOffice's.
   if (hatch && effects.shadow && !hatch.background) return refuse(why, 'Schraffur mit Schatten');
+  // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
+  if (effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node))
+    return refuse(why, 'Schatten doppelt');
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
