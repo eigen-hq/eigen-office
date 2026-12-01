@@ -68,6 +68,8 @@ export function SwapImage({
       <img
         key={keyOf(item)}
         {...props}
+        // One picture is the slide's: those coming in under it are not announced until they show.
+        {...(index > 0 && { alt: '', 'aria-hidden': true })}
         src={item.src}
         srcSet={item.srcSet}
         className={cn('absolute inset-0 size-full', className)}

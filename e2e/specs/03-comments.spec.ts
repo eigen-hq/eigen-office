@@ -22,7 +22,7 @@ test('comment, reply and resolve – all of it survives a reload', async ({ page
   await page.getByRole('img', { name: 'Umsatz nach Region' }).click({ position: { x: 30, y: 30 } });
   await expect(composer).toHaveValue('');
   await composer.fill(text);
-  await page.getByRole('button', { name: /^Senden/ }).click();
+  await page.getByRole('button', { name: /^Senden(?! und)/ }).click();
   await expect(composer).toBeHidden();
   const card = comments.getByRole('article').filter({ hasText: text });
   await expect(card).toBeVisible();

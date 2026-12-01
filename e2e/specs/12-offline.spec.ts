@@ -4,10 +4,15 @@ import { expect, openDeck, SAMPLE_SLIDES, test, uploadSampleDeck } from '../supp
 // builds alone – under the Vite dev server it would stand in the way of its reloads.
 test.skip(!process.env.E2E_BUNDLE, 'needs the production build served by the API');
 
-// Without a connection the browser reports every request it cannot make (the live stream too).
-// Wrapped once more: a fixture given an array takes it as `[value, options]`.
+// Without a connection the browser reports every request it cannot make (the live stream too),
+// and the pause detector (speaking to the AI; the deck is editable) loading ahead when the
+// connection went reports its files. Wrapped once more: a fixture given an array takes it as
+// `[value, options]`.
 test.use({
-  allowConsoleErrors: [[/ERR_INTERNET_DISCONNECTED/, /Failed to load resource/], { scope: 'test' }],
+  allowConsoleErrors: [
+    [/ERR_INTERNET_DISCONNECTED/, /Failed to load resource/, /\/vad\//, /wasm/],
+    { scope: 'test' },
+  ],
 });
 
 test('a deck opened once opens again offline, its slides drawn, comments written meanwhile sent once back', async ({
@@ -47,7 +52,7 @@ test('a deck opened once opens again offline, its slides drawn, comments written
   await firstSlide.click({ position: { x: 30, y: 30 } });
   const composer = page.getByRole('combobox', { name: 'Kommentar', exact: true });
   await composer.fill(text);
-  await page.getByRole('button', { name: /^Senden/ }).click();
+  await page.getByRole('button', { name: /^Senden(?! und)/ }).click();
   await expect(composer).toBeHidden();
   const card = comments.getByRole('article').filter({ hasText: text });
   await expect(card).toBeVisible();

@@ -10,10 +10,11 @@ interface Deck {
   import: { status: string };
 }
 
-export const SAMPLE_DECK = fileURLToPath(
-  new URL('../packages/pptx/samples/slider-demo.pptx', import.meta.url),
-);
-/** slider-demo.pptx: five visible slides (plus one hidden). */
+/**
+ * slider-demo.odp (written by `packages/odp/scripts/write-slider-demo.ts`): five visible slides
+ * (plus one hidden), each drawn whole by the browser – it opens in the editor without LibreOffice.
+ */
+export const SAMPLE_DECK = fileURLToPath(new URL('./fixtures/slider-demo.odp', import.meta.url));
 export const SAMPLE_SLIDES = [
   'Q4 Strategie 2026',
   'Agenda',
@@ -22,11 +23,11 @@ export const SAMPLE_SLIDES = [
   'Vielen Dank',
 ];
 
-const MIMETYPE_PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const MIMETYPE_ODP = 'application/vnd.oasis.opendocument.presentation';
 let copies = 0;
 
 /**
- * slider-demo.pptx as a file of its own: the same bytes again would open the deck they made
+ * slider-demo.odp as a file of its own: the same bytes again would open the deck they made
  * (the API never imports one file twice into a workspace), so each copy gets its own ZIP comment.
  */
 export function sampleDeckFile(): { name: string; mimeType: string; buffer: Buffer } {
@@ -34,12 +35,12 @@ export function sampleDeckFile(): { name: string; mimeType: string; buffer: Buff
   // The end-of-central-directory record: 22 bytes, its last two the comment length (0 here).
   const end = bytes.length - 22;
   if (bytes.readUInt32LE(end) !== 0x06054b50 || bytes.readUInt16LE(end + 20) !== 0) {
-    throw new Error('slider-demo.pptx: unexpected ZIP ending');
+    throw new Error('slider-demo.odp: unexpected ZIP ending');
   }
   const comment = Buffer.from(`e2e copy ${process.pid}-${++copies}`);
   const buffer = Buffer.concat([bytes, comment]);
   buffer.writeUInt16LE(comment.length, end + 20);
-  return { name: 'slider-demo.pptx', mimeType: MIMETYPE_PPTX, buffer };
+  return { name: 'slider-demo.odp', mimeType: MIMETYPE_ODP, buffer };
 }
 
 const shotsDir = process.env.E2E_SHOTS
@@ -123,7 +124,25 @@ export async function uploadSampleDeck(page: Page): Promise<Deck> {
       { timeout: 30_000 },
     )
     .toBe('ready');
+  await commentSampleDeck(page, deck.id);
   return deck;
+}
+
+/** The comment a colleague left on the agenda – an ODP brings none of its own. */
+export async function commentSampleDeck(page: Page, deckId: string): Promise<void> {
+  const slides = (await (await page.request.get(`/api/decks/${deckId}/slides`)).json()) as {
+    id: string;
+    title: string | null;
+  }[];
+  const agenda = slides.find((slide) => slide.title === SAMPLE_SLIDES[1]);
+  const response = await page.request.post(`/api/decks/${deckId}/comments`, {
+    data: {
+      slideId: agenda?.id ?? null,
+      body: 'Können wir „Nächste Schritte“ an den Anfang ziehen? Das ist für den Vorstand am wichtigsten.',
+      anchor: { type: 'slide' },
+    },
+  });
+  expect(response.status()).toBe(201);
 }
 
 /** Opens a deck and waits until its slides are on screen. */

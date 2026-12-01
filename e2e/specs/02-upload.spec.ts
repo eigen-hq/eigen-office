@@ -1,6 +1,6 @@
-import { expect, sampleDeckFile, SAMPLE_SLIDES, shot, test } from '../support';
+import { commentSampleDeck, expect, sampleDeckFile, SAMPLE_SLIDES, shot, test } from '../support';
 
-test('uploading a PPTX imports it and opens the viewer and lists it on the home page – a new presentation opens in the editor without LibreOffice', async ({
+test('uploading a presentation imports it and opens the viewer and lists it on the home page – a new presentation opens in the editor without LibreOffice', async ({
   page,
 }) => {
   await page.goto('/slider');
@@ -40,11 +40,12 @@ test('uploading a PPTX imports it and opens the viewer and lists it on the home 
       page.getByRole('group', { name: `Folie ${index + 1} von 5: ${title}` }),
     ).toBeVisible();
   }
-  // Comments that came with the PowerPoint file.
+  // A comment written on it shows.
+  await commentSampleDeck(page, page.url().match(/\/d\/([0-9a-f-]{36})/)![1]!);
   await expect(
     page.getByRole('region', { name: 'Kommentare' }).getByRole('article').first(),
   ).toBeVisible();
-  // The slide image actually rendered (SVG preview without LibreOffice).
+  // The slide image actually rendered (drawn by the server Chrome without LibreOffice).
   const firstSlide = page.getByRole('img', { name: SAMPLE_SLIDES[0] });
   await expect(firstSlide).toBeVisible();
   const box = await firstSlide.boundingBox();
@@ -60,6 +61,21 @@ test('uploading a PPTX imports it and opens the viewer and lists it on the home 
   await shot(page, 'viewer-no-minimap');
   await page.getByRole('button', { name: 'Folienübersicht einblenden' }).click();
   await expect(overview).toBeVisible();
+
+  // Every slide of it is one the browser draws whole: it opens in the editor without LibreOffice.
+  await slideButtons.nth(3).click();
+  await page.getByRole('radio', { name: 'Bearbeiten' }).click();
+  await expect(page.locator('[data-compose-shown]').first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, 'demo-editor-without-libreoffice');
+  // Taken apart („Ebenen“) its group is one layer, its parts drawn by the browser – no
+  // LibreOffice to draw it as one picture.
+  await page.keyboard.press('l');
+  const group = page.locator('[data-layer="sldemo-meilensteine"]');
+  await expect(group.locator('[data-live-host]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Die Ebenen ließen sich nicht zeichnen.')).toHaveCount(0);
+  await shot(page, 'demo-ebenen-group');
+  await page.keyboard.press('l');
+  await page.getByRole('radio', { name: 'Besprechen' }).click();
 
   // Back on the home page the deck is listed.
   await page.getByRole('button', { name: 'Präsentation schließen' }).click();
