@@ -284,7 +284,8 @@ export function boxCss(
     paddingRight: inset(live.padding.right, area?.right, across),
     paddingBottom: inset(live.padding.bottom, area?.bottom, down),
     paddingLeft: inset(live.padding.left, area?.left, across),
-    background: textOnly ? 'transparent' : (live.fill ?? 'transparent'),
+    // See-through as LibreOffice blends it (`draw:opacity`, a growing box drawn here), its text not.
+    background: textOnly ? 'transparent' : seeThrough(live.fill, element.paint?.fillOpacity),
     ...(shadow ? letterShadowCss(shadow) : {}),
     // Turned around its centre, as LibreOffice turns it – and tilted in depth as its picture is.
     ...(elementTransform(element.rotation, element.tilt)
@@ -292,6 +293,13 @@ export function boxCss(
       : {}),
   };
 }
+
+const seeThrough = (fill: string | null | undefined, opacity: number | undefined) =>
+  !fill
+    ? 'transparent'
+    : opacity === undefined
+      ? fill
+      : `color-mix(in srgb, ${fill} ${Number((opacity * 100).toFixed(2))}%, transparent)`;
 
 /** Where an element is: its box before the turn, the turn (degrees clockwise), its mirroring. */
 export interface Frame {

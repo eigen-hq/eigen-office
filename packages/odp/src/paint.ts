@@ -285,15 +285,15 @@ export function paintOf(
   const fillOpacity = share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
-  // (`LiveElementView`), solid lines and colours only.
+  // (`LiveElementView`): solid lines, colours see-through or not (`fillOpacity`, `boxCss`).
   const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
   if (
     growing &&
     paint.outline === 'rect' &&
     paint.radius === 0 &&
-    (live.stroke?.dash || fillOpacity < 1 || strokeOpacity < 1 || gradient || picture)
+    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture)
   )
-    return refuse(why, 'wachsende Box mit Strichmuster, Transparenz oder Verlauf');
+    return refuse(why, 'wachsende Box mit Strichmuster, Linien-Transparenz oder Verlauf');
   return {
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,

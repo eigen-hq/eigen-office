@@ -9,6 +9,7 @@ import {
   type EditableElement,
 } from '@slider/shared';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_STYLE, plainParagraph } from '@slider/shared/live-text';
 import {
   OdpDocument,
   OdpError,
@@ -1473,6 +1474,30 @@ describe('slides moving', () => {
         },
       ]);
       expect(drawn('sl-dashed')?.paint).toBeUndefined();
+      // A text box growing with its text, see-through: drawn as the editor draws it (`boxCss`).
+      document.apply([
+        {
+          type: 'addElement',
+          pageId: ids[3]!,
+          elementId: 'sl-grows',
+          kind: 'text',
+          box,
+          fill: '#ff0000',
+          stroke: null,
+          paragraphs: [
+            { ...plainParagraph(DEFAULT_STYLE), runs: [{ ...DEFAULT_STYLE, text: 'Hi' }] },
+          ],
+        },
+        {
+          type: 'setShapeStyle',
+          elementId: 'sl-grows',
+          fills: [{ type: 'solid', color: '#ff0000', opacity: 0.5, visible: true }],
+        },
+      ]);
+      expect([drawn('sl-grows')?.live?.autoGrow, drawn('sl-grows')?.paint?.fillOpacity]).toEqual([
+        true,
+        0.5,
+      ]);
       // The census says who draws it and why not the browser (`apps/web/scripts/census.ts`).
       const counted = document.census();
       expect(counted.filter((entry) => entry.drawnBy === 'browser').length).toBeGreaterThan(0);
