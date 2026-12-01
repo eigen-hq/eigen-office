@@ -554,7 +554,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Left with a reason: pictures under `media/` (a converter's package, not `Pictures/` – every
     picture route and `picturesInFile` allow `Pictures/` only), tables, `draw:object` without a
     replacement picture (charts), `text:author-name` (a field would become typable), live
-    backdrop blur. (`media/` pictures, tables and backdrop blur: drawn since P3g.)
+    backdrop blur. (`media/` pictures, tables and backdrop blur: drawn since P3g; charts and the
+    empty author field since P3j.)
 - P3g (`table.ts`, `TableView` in `ElementView.tsx`, `pictureIn` in `document.ts`):
   - Pictures outside `Pictures/` (a converter's `media/`) are the file's own like any other
     (`isFilePicture`: a package path, no `..`, no control character or backslash). Of several
@@ -591,6 +592,29 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     Refused: with a shadow, on a growing box, on a path, with a gradient/picture/several layers.
     An entrance fades its wrapper (opacity < 1 is a backdrop root): while it fades, the blur sees
     nothing under it.
+- P3j (`pictureBehindOf` / `objectPaintOf` in `paint.ts`, `drawsNothing` in `live.ts`,
+  `keepingQuietFields` in `live-write.ts`):
+  - A picture with a fill behind it in its frame (`paint.behind`, `behindPictureOf`): LibreOffice
+    draws the frame's area under the picture over the whole frame – one colour, or a picture of
+    the file stretched (`style:repeat="stretch"`, how converters write picture placeholders) –
+    and `draw:opacity` makes only that area see-through, never the picture; a mirrored picture
+    leaves the area unmirrored. Tiles, gradients, hatches, a transparency gradient and turned
+    frames stay LibreOffice's (`Bild mit Füllung dahinter – …`). Every place that draws a
+    picture element passes `behindSrc` (SlideCompositor ×3, LayerStage ×2, StaticSlide,
+    live-parity); `picturesInFile` checks it too.
+  - `draw:object` without a replacement picture (charts): Slider's LibreOffice has OLE off
+    (`DisableActiveContent` in the hardened profile), so its picture – and the golden image –
+    shows **nothing** there; the browser draws nothing too (`objectPaintOf`). A plain `soffice`
+    draws the chart: compare with Slider's `createLibreOfficePdf`, never with a bare soffice.
+    `draw:object-ole` not probed, stays LibreOffice's.
+  - Fields: probed through `createLibreOfficePdf` – `text:author-name` with `text:fixed="false"`
+    draws **nothing** (whatever its content: the profile has no user name), fixed or without
+    the attribute it shows its content; `text:title` shows nothing, `text:file-name` the
+    server's temp path (never let the browser draw that). Only the empty one is admitted
+    (`drawsNothing`): no character of the live text, and every text write (`writeRichText`,
+    `setText`) puts it back at the end of its paragraph (`keepingQuietFields`). „Empty“ holds
+    only while the profile has no user name. Fields that show text stay LibreOffice's – no
+    non-editable inline span exists yet.
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
