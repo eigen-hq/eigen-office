@@ -8,6 +8,7 @@ import {
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { OdpDocument, blankOdp, type OdpImage } from '../src';
+import { tenthAngles } from '../src/angles';
 
 // A 1×1 PNG.
 const PNG = Uint8Array.from(
@@ -270,6 +271,18 @@ describe('fill layers', () => {
     expect([flat.paint?.fade, flat.paint?.fillOpacity]).toEqual([undefined, 0.22]);
     const axial = await boxFilled(fades, 'draw:fill="solid" draw:opacity-name="both"');
     expect([axial.paint?.fade?.kind, axial.paint?.fillOpacity]).toEqual(['axial', undefined]);
+    // An angle without a unit: tenths of a degree from OpenOffice and LibreOffice before 7 (ODF
+    // 1.2 and before), degrees in a newer file – as Impress reads it.
+    expect(
+      [
+        ['1.2', 'LibreOffice/5.4.2.2$Linux_X86_64 LibreOffice_project/22b09f6'],
+        ['1.2', 'OpenOffice/4.1.14$Win32 OpenOffice.org_project/4114m1'],
+        ['1.2', 'LibreOffice/7.3.7.2$Linux_X86_64'],
+        ['1.4', 'LibreOffice/26.8.1.1$MacOSX_AARCH64'],
+        ['1.3', 'Slider'],
+        [undefined, undefined],
+      ].map(([version, generator]) => tenthAngles(version, generator)),
+    ).toEqual([true, true, false, false, false, true]);
     // Fills nothing without layers shown.
     {
       const document = await withBox();

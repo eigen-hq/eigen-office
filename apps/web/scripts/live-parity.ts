@@ -2454,7 +2454,8 @@ function fadeSlide(document: OdpDocument) {
       ),
       op(
         'f-ax',
-        'draw:style="axial" draw:angle="90deg" draw:start="0%" draw:end="100%" draw:border="0%"',
+        // Without a unit, in a file of ODF 1.4: degrees, 900° (`unitAngles`).
+        'draw:style="axial" draw:angle="900" draw:start="0%" draw:end="100%" draw:border="0%"',
       ),
       op(
         'f-rad',

@@ -29,6 +29,7 @@ import {
   type ShapeOutline,
   type SlideTransition,
 } from '@slider/shared';
+import { tenthAngles, unitAngles } from './angles';
 import { ODP_MIME, OTP_MIME, OdpArchive } from './archive';
 import { framesShowing, readCredit, readSymbol, writeCredit } from './credit';
 import { OdpError } from './errors';
@@ -1186,6 +1187,10 @@ export class OdpDocument {
     const document = new OdpDocument(archive, content, styles, manifest, embedded);
     if (!document.presentation())
       throw new OdpError('unsupported', 'The file holds no presentation.');
+    const meta = archive.has('meta.xml') ? await archive.readText('meta.xml') : '';
+    const version = attr(document.root(content, 'office:document-content') ?? {}, 'office:version');
+    if (!tenthAngles(version, /<meta:generator>([^<]*)</.exec(meta)?.[1]))
+      unitAngles(document.elements());
     document.replacementFormats = await readReplacementFormats(archive);
     return document;
   }
