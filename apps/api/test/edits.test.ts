@@ -133,9 +133,10 @@ interface BundleModel {
 
 /**
  * A server without LibreOffice but with a server Chrome – a fake one: a 1 × 1 WebP for every
- * slide, an empty PDF; the models it was given in `models`.
+ * slide, an empty PDF; the models it was given in `models`. While `failing.full`, every 3840
+ * picture after the 1280 one fails (retries too).
  */
-async function chromeOnly(models: BundleModel[]): Promise<TestContext> {
+async function chromeOnly(models: BundleModel[], failing = { full: false }): Promise<TestContext> {
   const webp = new Uint8Array(await createCanvas(1, 1).encode('webp'));
   const pdf = makeSlidesPdf([{ texts: [] }]);
   const seen = (job: RenderJob) => models.push(job.model as BundleModel);
@@ -146,7 +147,12 @@ async function chromeOnly(models: BundleModel[]): Promise<TestContext> {
     ),
     renderSlideStaged: async (job) => (
       seen(job),
-      { image: Promise.resolve(webp), thumbnail: webp, refused: [], broken: [] }
+      {
+        image: failing.full ? Promise.reject(new Error('3840 hung')) : Promise.resolve(webp),
+        thumbnail: webp,
+        refused: [],
+        broken: [],
+      }
     ),
     renderPdf: async (job) => (seen(job), { pdf, refused: [], broken: [] }),
     version: () => 'fake',
@@ -506,10 +512,21 @@ describe('editing an ODP deck', () => {
     // Chrome; one with an element only LibreOffice draws is refused, saying why.
     await ctx.cleanup();
     const models: BundleModel[] = [];
-    const bare = await chromeOnly(models);
+    // Its 3840 picture failing for good after the 1280 one was handed over: the 1280 one stands
+    // in (stored once), the slide is never without a picture.
+    const failing = { full: true };
+    const bare = await chromeOnly(models, failing);
     const blank = deckSchema.parse(
       await (await bare.request('/api/decks/blank', { method: 'POST', json: {} })).json(),
     );
+    const [blankDeck] = await bare.deps.db.select().from(decks).where(eq(decks.id, blank.id));
+    const [standIn] = await bare.deps.db
+      .select()
+      .from(slideVersions)
+      .where(eq(slideVersions.revisionId, blankDeck!.currentRevisionId!));
+    expect(standIn).toMatchObject({ renderer: 'eigen', imageKey: standIn!.thumbnailKey });
+    expect(await bare.deps.storage.get(standIn!.imageKey)).not.toBeNull();
+    failing.full = false;
     const renderers = async (id: string) => {
       const [deck] = await bare.deps.db.select().from(decks).where(eq(decks.id, id));
       return (

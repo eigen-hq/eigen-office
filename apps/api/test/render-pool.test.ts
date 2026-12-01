@@ -2,10 +2,12 @@ import { expect, it } from 'vitest';
 import { silentLogger } from '../src/logger';
 import {
   createRenderPool,
+  PageSpoiled,
   RenderBusy,
   RenderCrashed,
   RenderTimedOut,
   RenderUnavailable,
+  runStaged,
   type OpenedPage,
 } from '../src/render/pool';
 
@@ -16,7 +18,7 @@ interface FakePage {
   closed: boolean;
 }
 
-it('opens pages on demand, queues, recycles, and replaces pages that hang or crash', async () => {
+it('opens pages on demand, queues, recycles, replaces pages that hang, crash or are spoiled, and gives a failed second stage fresh goes', async () => {
   const pages: FakePage[] = [];
   let failNext = false;
   const pool = createRenderPool<FakePage>({
@@ -99,6 +101,62 @@ it('opens pages on demand, queues, recycles, and replaces pages that hang or cra
     for (const page of idle) page.crash();
     await wait(1);
     expect(await pool.run(async (page) => idle.some((gone) => gone.id === page.id))).toBe(false);
+
+    // A job that says its page is spoiled (a capture broke off): the page is replaced.
+    let spoiledOn = 0;
+    await expect(
+      pool.run(async (page) => {
+        spoiledOn = page.id;
+        throw new PageSpoiled(new Error('capture broke off'));
+      }),
+    ).rejects.toBeInstanceOf(PageSpoiled);
+    await wait(1);
+    expect(pages.find((page) => page.id === spoiledOn)!.closed).toBe(true);
+
+    // Two stages (a slide's 1280 picture, then its 3840 one): the first is handed over at once;
+    // a second that fails is drawn again alone on a fresh page, its page replaced.
+    const goes: number[] = [];
+    let firstOn = 0;
+    const staged = await runStaged(
+      pool,
+      {
+        first: async (page) => ((firstOn = page.id), 'small'),
+        second: async () => {
+          throw new PageSpoiled(new Error('hung'));
+        },
+        again: async (page) => page.id,
+      },
+      { onRetry: (_error, go) => goes.push(go) },
+    );
+    expect(staged.first).toBe('small');
+    expect(await staged.second).not.toBe(firstOn);
+    expect(goes).toEqual([1]);
+    await wait(1);
+    expect(pages.find((page) => page.id === firstOn)!.closed).toBe(true);
+    // One that keeps failing: two goes more, then its last error. A first stage that fails
+    // fails the whole and is not tried again here.
+    let agains = 0;
+    const failing = await runStaged(pool, {
+      first: async () => 1,
+      second: async () => {
+        throw new Error('second');
+      },
+      again: async () => {
+        agains++;
+        throw new Error(`again ${agains}`);
+      },
+    });
+    await expect(failing.second).rejects.toThrow('again 2');
+    expect(agains).toBe(2);
+    await expect(
+      runStaged(pool, {
+        first: async () => {
+          throw new Error('first');
+        },
+        second: async () => 2,
+        again: async () => 3,
+      }),
+    ).rejects.toThrow('first');
 
     // A page that cannot open fails its job only; the next job opens one again.
     const again = createRenderPool<FakePage>({

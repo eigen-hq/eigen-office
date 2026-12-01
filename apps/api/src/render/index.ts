@@ -2,7 +2,14 @@ import type { Page } from 'playwright-core';
 import type { Logger } from '../logger';
 import { createChrome, type ChromePage } from './chrome';
 import type { RenderNetwork } from './network';
-import { createRenderPool, RenderTimedOut, type RenderPool } from './pool';
+import {
+  createRenderPool,
+  PageSpoiled,
+  RenderTimedOut,
+  runStaged,
+  SECOND_STAGE_RETRIES,
+  type RenderPool,
+} from './pool';
 
 export { DEV_CHROME, findRenderChrome } from './chrome';
 export { allowOwn, type RenderNetwork, type RouteEntry } from './network';
@@ -115,47 +122,67 @@ export function createRenderer(options: RendererOptions): Renderer {
     jobTimeoutMs: options.jobTimeoutMs,
     maxJobsPerPage: options.maxJobsPerPage,
   });
+  const clipOf = (job: RenderJob, scale: number) => ({
+    x: 0,
+    y: 0,
+    width: job.size.width,
+    height: job.size.height,
+    scale,
+  });
+  /** The slide drawn at its full size's metrics on `page`; the pictures that failed. */
+  const drawSlide = async (page: ChromePage, job: RenderJob) => {
+    await prepare(page, job.bundle);
+    await setMetrics(page, job.size, SLIDE_IMAGE_WIDTH / job.size.width);
+    return draw(page.page, { ...job, mode: 'image' });
+  };
   /**
    * The slide drawn once, its small copy captured first (what the Folienleiste and a reader's
    * slide before it is composed need) and handed over at once, its full size after it on the
-   * same page – the pool page stays the job's until both are taken.
+   * same page – the pool page stays the job's until both are taken. A full size that fails there
+   * (a capture that hung or broke off) is drawn again, alone, on a fresh page – twice at most;
+   * the page it failed on is replaced.
    */
-  const staged = (job: RenderJob) =>
-    new Promise<StagedSlide>((resolve, reject) => {
-      let resolveImage!: (image: Uint8Array) => void;
-      let rejectImage!: (error: unknown) => void;
-      const image = new Promise<Uint8Array>((ok, fail) => {
-        resolveImage = ok;
-        rejectImage = fail;
-      });
-      // Handled by whoever waits for it; never an unhandled rejection meanwhile.
-      image.catch(() => {});
-      let first = true;
-      pool
-        .run(async (page) => {
-          const scale = SLIDE_IMAGE_WIDTH / job.size.width;
-          await prepare(page, job.bundle);
-          await setMetrics(page, job.size, scale);
-          const broken = await draw(page.page, { ...job, mode: 'image' });
-          const clip = { x: 0, y: 0, width: job.size.width, height: job.size.height };
-          const thumbnail = await capture(page, {
-            ...clip,
-            scale: SLIDE_THUMBNAIL_WIDTH / SLIDE_IMAGE_WIDTH,
-          });
-          first = false;
-          resolve({
-            thumbnail: Buffer.from(thumbnail, 'base64'),
-            image,
-            refused: refusedOf(page),
-            broken,
-          });
-          resolveImage(Buffer.from(await capture(page, { ...clip, scale: 1 }), 'base64'));
-        })
-        .catch((error: unknown) => {
-          rejectImage(error);
-          if (first) reject(error);
-        });
-    });
+  const staged = (job: RenderJob): Promise<StagedSlide> =>
+    runStaged(
+      pool,
+      {
+        first: async (page) => {
+          const broken = await drawSlide(page, job);
+          const thumbnail = await capture(
+            page,
+            clipOf(job, SLIDE_THUMBNAIL_WIDTH / SLIDE_IMAGE_WIDTH),
+          );
+          return { thumbnail: Buffer.from(thumbnail, 'base64'), refused: refusedOf(page), broken };
+        },
+        second: (page) => fullSize(page, job),
+        again: async (page) => {
+          const broken = await drawSlide(page, job);
+          const refused = refusedOf(page);
+          // Drawn anew: only as whole as the first time counts.
+          if (broken.length > 0 || refused.length > 0) {
+            throw new Error(
+              `Drawn again, the slide was not whole: ${[...refused, ...broken].join(', ')}`,
+            );
+          }
+          return fullSize(page, job);
+        },
+      },
+      {
+        onRetry: (error, go) =>
+          options.log.warn(
+            `Server Chrome: the 3840 picture failed after the 1280 one – drawn again on a fresh page (${go} of ${SECOND_STAGE_RETRIES})`,
+            error,
+          ),
+      },
+    ).then(({ first, second }) => ({ ...first, image: second }));
+  /** The slide's full size captured; a capture that fails spoils the page (it is replaced). */
+  const fullSize = async (page: ChromePage, job: RenderJob): Promise<Uint8Array> => {
+    try {
+      return Buffer.from(await capture(page, clipOf(job, 1)), 'base64');
+    } catch (error) {
+      throw error instanceof RenderTimedOut ? error : new PageSpoiled(error);
+    }
+  };
   // A page that stopped drawing is replaced; the job gets one more go on the fresh one.
   const renderStaged = (job: RenderJob) =>
     staged(job).catch((error: unknown) => {

@@ -65,20 +65,37 @@ function officeFontsDir(deps: Pick<AppDeps, 'config'>): string {
 /** The files whose pictures the render pages may read, by token (a hash of the file's key). */
 const files = new Map<string, { bytes: Uint8Array; users: number }>();
 
+/**
+ * Lends `bytes` to the render pages: its pictures under the returned token until `release` (once;
+ * the same file lent twice stays lent until both are released).
+ */
+function lend(key: string, bytes: Uint8Array): { token: string; release: () => void } {
+  const token = createHash('sha256').update(key).digest('hex').slice(0, 32);
+  const entry = files.get(token) ?? { bytes, users: 0 };
+  entry.users++;
+  files.set(token, entry);
+  let released = false;
+  return {
+    token,
+    release: () => {
+      if (released) return;
+      released = true;
+      if (--entry.users === 0) files.delete(token);
+    },
+  };
+}
+
 /** Lends `bytes` to the render pages while `work` runs: its pictures under the returned token. */
 async function withFile<T>(
   key: string,
   bytes: Uint8Array,
   work: (token: string) => Promise<T>,
 ): Promise<T> {
-  const token = createHash('sha256').update(key).digest('hex').slice(0, 32);
-  const entry = files.get(token) ?? { bytes, users: 0 };
-  entry.users++;
-  files.set(token, entry);
+  const { token, release } = lend(key, bytes);
   try {
     return await work(token);
   } finally {
-    if (--entry.users === 0) files.delete(token);
+    release();
   }
 }
 
@@ -187,7 +204,8 @@ const drawsHere = (deps: AppDeps, slide: OdpSlide): boolean =>
 function whyNotHere(deps: AppDeps, slide: OdpSlide): string {
   if (!hasLibreOffice(deps)) return 'parts the browser does not draw, and no LibreOffice';
   const parts = drawnParts(slide.elements);
-  if (parts > MAX_COMPOSED_PARTS) return `${parts} parts LibreOffice draws (over ${MAX_COMPOSED_PARTS})`;
+  if (parts > MAX_COMPOSED_PARTS)
+    return `${parts} parts LibreOffice draws (over ${MAX_COMPOSED_PARTS})`;
   if (!partsIdentified(slide.elements)) return 'a part LibreOffice draws without an id of its own';
   return 'a picture not in the file';
 }
@@ -202,6 +220,29 @@ export const logNoImage =
     );
     return null;
   };
+
+/**
+ * A slide's 3840 picture, or – when it did not come even drawn again (`renderSlideStaged`) – what
+ * stands in: with LibreOffice nothing (`null`, its picture is drawn instead), without it the 1280
+ * picture (the same bytes as `thumbnail`), never no picture at all. Logged either way.
+ */
+async function fullOrSmall(
+  deps: AppDeps,
+  picture: StagedSlide,
+  deckId: string,
+  index: number,
+): Promise<Uint8Array | null> {
+  const withLibreOffice = hasLibreOffice(deps);
+  const image = await picture.image.catch(
+    logNoImage(
+      deps,
+      deckId,
+      index,
+      withLibreOffice ? "LibreOffice's picture instead" : 'its 1280 picture stands in',
+    ),
+  );
+  return image ?? (withLibreOffice ? null : picture.thumbnail);
+}
 
 /** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {
@@ -322,7 +363,10 @@ export async function eigenSlideImages(
   if (wanted.length === 0) return drawn;
   const { width, height } = file.pageSize;
   const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
-  await withFile(file.key, file.bytes, async (token) => {
+  // Lent until every full size is in, not just the small ones: one drawn again on a fresh page
+  // (`renderSlideStaged`) loads the file's pictures anew.
+  const { token, release } = lend(file.key, file.bytes);
+  try {
     const bundle = await bundleUrl();
     // A few at a time: their layers are asked of LibreOffice, whose line refuses a flood of asks
     // made ahead (`PoolBusy`).
@@ -352,7 +396,9 @@ export async function eigenSlideImages(
         }
       }),
     );
-  });
+  } finally {
+    void Promise.allSettled([...drawn.values()].map((slide) => slide.image)).then(release);
+  }
   return drawn;
 }
 
@@ -466,18 +512,17 @@ export async function eigenImportPages(
     for (const index of visible) {
       const picture = pictures.get(index);
       if (!picture) continue;
-      const image = await picture.image.catch(
-        logNoImage(deps, deck.id, index, "LibreOffice's picture instead"),
-      );
+      const image = await fullOrSmall(deps, picture, deck.id, index);
       if (!image) continue;
-      const page: StoredPage = {
-        imageKey: blobKeys.slideRender(deck.id, revision.id, 'webp'),
-        thumbnailKey: blobKeys.slideRender(deck.id, revision.id, 'webp'),
-        renderer: 'eigen',
-      };
-      stored.push(page.imageKey, page.thumbnailKey);
-      await deps.storage.put(page.imageKey, image);
-      await deps.storage.put(page.thumbnailKey, picture.thumbnail);
+      const thumbnailKey = blobKeys.slideRender(deck.id, revision.id, 'webp');
+      const imageKey =
+        image === picture.thumbnail
+          ? thumbnailKey
+          : blobKeys.slideRender(deck.id, revision.id, 'webp');
+      const page: StoredPage = { imageKey, thumbnailKey, renderer: 'eigen' };
+      stored.push(...new Set([imageKey, thumbnailKey]));
+      if (imageKey !== thumbnailKey) await deps.storage.put(imageKey, image);
+      await deps.storage.put(thumbnailKey, picture.thumbnail);
       pages.set(index, page);
       await onPage?.(pages.size);
     }
@@ -514,11 +559,7 @@ export async function eigenFilePictures(
   const drawn: { image: Uint8Array; thumbnail: Uint8Array }[] = [];
   for (const index of all) {
     const picture = pictures.get(index);
-    const image =
-      picture &&
-      (await picture.image.catch(
-        logNoImage(deps, target.deck.id, index, "LibreOffice's pictures of the file instead"),
-      ));
+    const image = picture && (await fullOrSmall(deps, picture, target.deck.id, index));
     if (!picture || !image) return null;
     drawn.push({ image, thumbnail: picture.thumbnail });
   }
