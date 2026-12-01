@@ -612,7 +612,8 @@ export function objectPaintOf(node: XmlNode): ElementPaint | undefined {
   const inner = childrenOf(node)
     .map(tagOf)
     .filter((tag): tag is string => !!tag && tag !== 'svg:title' && tag !== 'svg:desc');
-  return inner.length > 0 && inner.every((tag) => tag === 'draw:object' || tag === 'draw:object-ole')
+  // Only the probed kind: an OLE object (`draw:object-ole`) stays LibreOffice's.
+  return inner.length > 0 && inner.every((tag) => tag === 'draw:object')
     ? { outline: 'rect', radius: 0 }
     : undefined;
 }
@@ -715,12 +716,12 @@ export function picturePaintOf(
       : !plain('draw:stroke', 'none')
         ? 'Bild mit Rahmenlinie'
         : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
-            ? 'Schatten'
-            : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
-              ? 'weiche Kante'
-              : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
-                ? 'Glühen'
-                : null;
+          ? 'Schatten'
+          : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
+            ? 'weiche Kante'
+            : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
+              ? 'Glühen'
+              : null;
   if (extra) return refuse(why, extra);
   const behindWhy: PaintRefusal = {};
   const behind = pictureBehindOf(styles, props, frame, behindWhy);

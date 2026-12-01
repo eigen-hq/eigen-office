@@ -595,9 +595,7 @@ function PictureView({
         }}
       />
     ) : null;
-  const drawn = (
-    <PictureOnly element={element} src={src} pageAspect={pageAspect} paint={paint} />
-  );
+  const drawn = <PictureOnly element={element} src={src} pageAspect={pageAspect} paint={paint} />;
   return under ? (
     <>
       {under}
