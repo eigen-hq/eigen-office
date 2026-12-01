@@ -145,8 +145,9 @@ export function linePaintOf(
   if (extra) return refuse(why, extra);
   const cap = lineEndsOf(p).cap;
   const opacity = p['svg:stroke-opacity'];
-  const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
-  if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
+  // See-through it cannot read: opaque.
+  const read = Number.parseFloat(opacity ?? '100') / 100;
+  const strokeOpacity = Number.isFinite(read) ? read : 1;
   const width = arrowHeadWidth(stroke.width) / PT_PER_CM;
   // Slider's heads (`line.heads`) – else the file's own ends, planted as Impress does.
   const sliders = ['start', 'end'].every((side) => {

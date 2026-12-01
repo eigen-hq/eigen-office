@@ -17,7 +17,7 @@ import {
   type RouteNode,
   type RouteRect,
 } from '@slider/shared';
-import { frameOf } from './geometry';
+import { drawnFrameOf, frameOf } from './geometry';
 import { graphicPropsOf, readLook } from './live';
 import { lineTextOf } from './lines';
 import {
@@ -48,19 +48,6 @@ const TYPES: Record<string, ConnectorKind> = {
   curve: 'curve',
 };
 
-/** Shapes a connector may be glued to: placed by a plain frame, no group, no line. */
-const TARGETS = new Set([
-  'draw:frame',
-  'draw:custom-shape',
-  'draw:rect',
-  'draw:ellipse',
-  'draw:circle',
-  'draw:path',
-  'draw:polygon',
-  'draw:polyline',
-  'draw:regular-polygon',
-]);
-
 /** Impress's default spacing of a connector off its shapes (`SdrEdgeNode1HorzDistItem`). */
 const SPACING = 500;
 
@@ -83,15 +70,15 @@ const ESCAPES: Record<string, number> = {
 
 /**
  * Glue point `id` of `target`: a side's middle (0…3), or shares of its box and its ways out –
- * `undefined` for the best of its four sides' middles, `null` when unreadable.
+ * `undefined` for the best of its four sides' middles (also for an id it cannot read).
  */
 function gluePoint(
   target: XmlNode,
   id: string | undefined,
-): number | { x: number; y: number; escape: number } | undefined | null {
+): number | { x: number; y: number; escape: number } | undefined {
   if (id === undefined) return undefined;
   const n = Number(id);
-  if (!Number.isInteger(n) || n < 0) return null;
+  if (!Number.isInteger(n) || n < 0) return undefined;
   if (n < 4) return n;
   // A glue point of its own (`draw:glue-point`), off the box's centre: Impress reads the
   // length it writes as 1/100 mm as 1/10000 of the box's size (a percentage it does not read).
@@ -99,12 +86,19 @@ function gluePoint(
     (child) => tagOf(child) === 'draw:glue-point' && attr(child, 'draw:id') === id,
   );
   if (own) {
-    if (attr(own, 'draw:align')) return null;
     const share = (value: string | undefined) =>
       PERCENT.test(value ?? '') ? 0 : (lengthToCm(value) ?? 0) / 10;
-    const escape = ESCAPES[attr(own, 'draw:escape-direction') ?? 'auto'];
-    if (escape === undefined) return null;
-    return { x: 0.5 + share(attr(own, 'svg:x')), y: 0.5 + share(attr(own, 'svg:y')), escape };
+    // A way out it does not know: by where it lies. Aligned to a corner or side (`draw:align`):
+    // off that, read alike (not measured).
+    const escape = ESCAPES[attr(own, 'draw:escape-direction') ?? 'auto'] ?? ESCAPE.SMART;
+    const align = attr(own, 'draw:align') ?? 'center';
+    const from = (low: string, high: string) =>
+      align.includes(low) ? 0 : align.includes(high) ? 1 : 0.5;
+    return {
+      x: from('left', 'right') + share(attr(own, 'svg:x')),
+      y: from('top', 'bottom') + share(attr(own, 'svg:y')),
+      escape,
+    };
   }
   // A custom shape's (`draw:glue-points` in its geometry, ids after the four of its sides).
   const geometry = firstChild(target, 'draw:enhanced-geometry');
@@ -116,7 +110,7 @@ function gluePoint(
   const gx = values[(n - 4) * 2];
   const gy = values[(n - 4) * 2 + 1];
   if (gx === undefined || gy === undefined) return undefined;
-  if (![gx, gy, bw, bh].every(Number.isFinite) || bw <= 0 || bh <= 0) return null;
+  if (![gx, gy, bw, bh].every(Number.isFinite) || bw <= 0 || bh <= 0) return undefined;
   let x = (gx - bx) / bw;
   let y = (gy - by) / bh;
   if (attr(geometry, 'draw:mirror-horizontal') === 'true') x = 1 - x;
@@ -248,9 +242,9 @@ export function layConnectorNode(
   const targets: XmlNode[] = [];
   for (const side of ['start', 'end'] as const) {
     const n = side === 'start' ? 1 : 2;
-    const x = mm100(attr(node, `svg:x${n}`) ?? '0cm');
-    const y = mm100(attr(node, `svg:y${n}`) ?? '0cm');
-    if (x === null || y === null) return refuse(why, 'Verbinder ohne Enden');
+    // An end it cannot read Impress puts at the page's corner.
+    const x = mm100(attr(node, `svg:x${n}`)) ?? 0;
+    const y = mm100(attr(node, `svg:y${n}`)) ?? 0;
     const shapeId = attr(node, `draw:${side}-shape`);
     const target = shapeId ? findTarget(page, shapeId) : null;
     if (!target) {
@@ -258,12 +252,15 @@ export function layConnectorNode(
       ends.push({ end, route: routeEndOf(end, undefined) });
       continue;
     }
-    const frame = frameOf(target);
-    if (!TARGETS.has(tagOf(target) ?? '') || !frame)
-      return refuse(why, 'Verbinder an fremder Form');
+    // Glued to a shape placed otherwise (a group, a line, a slanted shape): to its box.
+    const frame = frameOf(target) ?? drawnFrameOf(target);
+    if (!frame) {
+      const end: ConnectorEnd = { point: [x, y] };
+      ends.push({ end, route: routeEndOf(end, undefined) });
+      continue;
+    }
     const tp = graphicPropsOf(styles, target);
     const glue = gluePoint(target, attr(node, `draw:${side}-glue-point`));
-    if (glue === null) return refuse(why, 'Klebepunkt unlesbar');
     const box = rectOf(frame.box);
     const snap = snapOf(target, box);
     const end: ConnectorEnd = {
@@ -358,8 +355,9 @@ export function connectorPaintOf(
   if (extra) return refuse(why, extra);
   const ends = lineEndsOf(p);
   const opacity = p['svg:stroke-opacity'];
-  const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
-  if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
+  // See-through it cannot read: opaque.
+  const read = Number.parseFloat(opacity ?? '100') / 100;
+  const strokeOpacity = Number.isFinite(read) ? read : 1;
   const markers = paintMarkersOf(styles, p);
   return {
     outline: 'path',
