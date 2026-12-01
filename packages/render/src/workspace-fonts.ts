@@ -3,7 +3,7 @@ import type { WorkspaceFont } from '@slider/shared';
 /*
  * A workspace's own fonts in the browser: each face loaded once through the FontFace API (the
  * page allows no stylesheets of its own making), under a family name of Slider's – so a font of
- * the same name installed on the computer is never used – with the vertical metrics LibreOffice
+ * the same name installed on the computer is never used – with the vertical metrics Impress
  * lays it out with, like the office fonts (`officeFontFaces`).
  */
 

@@ -1,7 +1,7 @@
 import { isCentredGradient, stopOpacity, type FillLayer, type GradientStop } from './editing';
 
 /*
- * A gradient's geometry as LibreOffice draws it – so the editor's previews, the pictures of
+ * A gradient's geometry as Impress draws it – so the editor's previews, the pictures of
  * layers it bakes and the handles over the slide all agree with the slide's own picture:
  *  - linear: from corner to corner of its direction (as CSS's);
  *  - axial: the same line, from its middle out to both sides;
@@ -99,7 +99,7 @@ export function colorAt(stops: readonly GradientStop[], at: number): string {
     .join('')}`;
 }
 
-/** How opaque `stops` are at `at` (0–1), between them – apart from their colour, as LibreOffice. */
+/** How opaque `stops` are at `at` (0–1), between them – apart from their colour, as Impress. */
 export function opacityAt(stops: readonly GradientStop[], at: number): number {
   const { a, b, t } = around(stops, at);
   return stopOpacity(a) + (stopOpacity(b) - stopOpacity(a)) * t;
@@ -129,7 +129,7 @@ export function alongLine(
 }
 
 /**
- * A gradient's pixels in a `width` × `height` box as LibreOffice draws it (RGBA, not
+ * A gradient's pixels in a `width` × `height` box as Impress draws it (RGBA, not
  * premultiplied; its layer's opacity is the caller's): colour and opacity run apart, as there.
  * The editor (`paintGradient`) and the server (baked backdrops) paint gradients with it.
  */

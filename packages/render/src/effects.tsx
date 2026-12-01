@@ -4,7 +4,7 @@ import { u } from './css';
 import { flattenPath } from './markers';
 
 /*
- * Soft edge and glow as LibreOffice draws them (`drawinglayer`'s `SoftEdgePrimitive2D`,
+ * Soft edge and glow as Impress draws them (`drawinglayer`'s `SoftEdgePrimitive2D`,
  * `GlowPrimitive2D`), from the shape's silhouette – its area and line, any pixel not clear:
  *
  * - soft edge `R`: the silhouette shrunk by `R`, blurred by a stack blur of radius `R`, masks
@@ -13,7 +13,7 @@ import { flattenPath } from './markers';
  *   as said, under the shape.
  *
  * A stack blur of radius `r` is a tent `r` wide each way: a Gaussian of deviation `r / √6`.
- * LibreOffice lays the soft edge twice on a custom shape (`paint.custom`): its mask squared;
+ * Impress lays the soft edge twice on a custom shape (`paint.custom`): its mask squared;
  * a plain box of one glows twice (`glowLayers`). A shadow is cast by what the soft edge leaves.
  * Measured on `live-parity --sample` „editor effects“.
  */
@@ -115,7 +115,7 @@ export function softEdgeMask(
 }
 
 /**
- * The CSS cutting what lies under frosted glass out of its shadow (LibreOffice's glass is the
+ * The CSS cutting what lies under frosted glass out of its shadow (Impress's glass is the
  * server's baked picture, which hides it; the browser's blurs it in): its silhouette – area and a
  * line `line` points wide – black in white over the box and `reach` points around it.
  */

@@ -25,7 +25,7 @@ const cross: Fill = { t: 'hatch', color: '#6e6e6e', distance: 0.15, angle: 45, s
 type Point = readonly [number, number];
 
 /**
- * A path given in hundredths of a centimetre on the page. LibreOffice sets a path's own bounds
+ * A path given in hundredths of a centimetre on the page. Impress sets a path's own bounds
  * at the shape's place, so the shape gets exactly those bounds as its box.
  */
 function drawn(d: string, stroke: Stroke | null = pen, fill: Fill | null = null): Shape {

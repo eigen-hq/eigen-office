@@ -588,7 +588,7 @@ export const WORKSPACE_FONT_MAX_FACES = 200;
 /**
  * A font a workspace uploaded – or took from a deck that brought it along – one face of a
  * family: its decks are drawn in it. `url` loads the file; the metrics (in font units) are how
- * LibreOffice lays it out.
+ * Impress lays it out.
  */
 export const workspaceFontSchema = z.object({
   id: z.string(),

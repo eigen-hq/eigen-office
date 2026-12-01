@@ -4,7 +4,7 @@ import type { Color, Layout, Shape, Template } from '../model';
 import { page } from '../shapes';
 
 /*
- * Glasmorphismus: sheets of frosted glass over glowing colour. LibreOffice cannot blur what lies
+ * Glasmorphismus: sheets of frosted glass over glowing colour. Impress cannot blur what lies
  * behind a shape, so every pane is painted into the page's picture – the ground blurred where
  * the pane is, a little lighter, with a thin bright rim – and the placeholders sit exactly on
  * the panes.

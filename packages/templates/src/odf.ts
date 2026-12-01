@@ -21,9 +21,9 @@ import {
 /*
  * Writes a template as OpenDocument: every layout a master page of its own (as a template
  * designed in Slider has them), its placeholders bound to common presentation styles
- * (`<master>-title` …, shown as `<layout>-title` – LibreOffice finds them by what the master is
+ * (`<master>-title` …, shown as `<layout>-title` – Impress finds them by what the master is
  * shown as), the palette as the first master's theme, pictures where pictures go as Slider's own
- * mark. Nothing here is left to LibreOffice's defaults: a property left out draws blue.
+ * mark. Nothing here is left to Impress's defaults: a property left out draws blue.
  */
 
 const ODP_MIME = 'application/vnd.oasis.opendocument.presentation';
@@ -67,7 +67,7 @@ const SERIF =
   /Serif|Garamond|Playfair|Lora|Merriweather|Baskerville|Bitter|Slab|Arvo|Spectral|Alegreya|Vollkorn|Literata|Fraunces|Newsreader|Frank Ruhl|Abril|Cinzel|Crimson|Caladea/;
 const MONO = /Mono|Code|Inconsolata/;
 
-/** `CamelCase` of a slug: style names with no `_` (LibreOffice reads `_xx_` as a character). */
+/** `CamelCase` of a slug: style names with no `_` (Impress reads `_xx_` as a character). */
 export const prefixOf = (slug: string) =>
   slug
     .split('-')
@@ -121,7 +121,7 @@ class Sheet {
   }
 
   /**
-   * LibreOffice's linear gradient: at 0° its first colour is at the top, the angle turning
+   * Impress's linear gradient: at 0° its first colour is at the top, the angle turning
    * counter-clockwise. Ours: the direction the stops run to, clockwise from up (CSS).
    */
   private axis(angle: number): string {
@@ -296,7 +296,7 @@ class Sheet {
       'fo:margin-left': '0cm',
       'fo:margin-right': '0cm',
       'fo:margin-top': '0cm',
-      // Space between paragraphs only in text standing at the top: LibreOffice counts the last
+      // Space between paragraphs only in text standing at the top: Impress counts the last
       // paragraph's space into the height it centres or sets on the bottom, Slider's editor
       // does not (measured with live-parity: 4–6 % of the box off).
       'fo:margin-bottom': cm((look.valign ?? 'top') === 'top' ? (look.paraSpace ?? 0) : 0),
@@ -354,7 +354,7 @@ class Sheet {
       'style:style',
       { 'style:name': 'standard', 'style:family': 'graphic' },
       // What a new box of a deck on this template starts from: the body face, the text colour,
-      // a shape filled in the first accent – with LibreOffice's own padding (see blank.ts).
+      // a shape filled in the first accent – with Impress's own padding (see blank.ts).
       tag('style:graphic-properties', {
         'draw:stroke': 'none',
         'svg:stroke-color': palette.text,
@@ -410,7 +410,7 @@ function placed(box: Box, degrees: number | undefined): Attrs {
 
 /**
  * The box an SVG path covers, in its own units – curves and arcs walked in small steps.
- * LibreOffice puts a path's own bounds at the frame's corner, wherever in its view box it
+ * Impress puts a path's own bounds at the frame's corner, wherever in its view box it
  * lies, so a path is written with the frame of exactly what it draws.
  */
 export function pathBounds(d: string): { x: number; y: number; w: number; h: number } | null {
@@ -672,7 +672,7 @@ const bodies = (layout: Layout): readonly Slot[] =>
 const STYLE_SUFFIX = { title: 'title', subtitle: 'subtitle', outline: 'outline1' } as const;
 const PROMPTS = { title: 'Titel', subtitle: 'Untertitel', outline: 'Text' } as const;
 
-/** A placeholder's whole look – LibreOffice takes nothing else for it. */
+/** A placeholder's whole look – Impress takes nothing else for it. */
 function slotStyle(
   sheet: Sheet,
   template: Template,
@@ -795,7 +795,7 @@ function write(template: Template, samplePath: (index: number) => string): Writt
           slotStyle(sheet, template, kind, slot, shared, bound ? `${layout.name}-${suffix}` : null),
         );
         if (kind === 'outline') {
-          // The deeper levels of an outline, each a little smaller, as LibreOffice names them.
+          // The deeper levels of an outline, each a little smaller, as Impress names them.
           for (let level = 2; level <= 9; level += 1) {
             common.push(
               tag(
@@ -931,7 +931,7 @@ function write(template: Template, samplePath: (index: number) => string): Writt
 
 /*
  * The preview's lists, as Slider writes a list (live-write.ts `newListStyle`): a list style of
- * its own. A presentation style's own bullets are not written – LibreOffice gives a list without
+ * its own. A presentation style's own bullets are not written – Impress gives a list without
  * a named style its default bullet whatever the placeholder's style says, while Slider's editor
  * would draw the style's.
  */
@@ -1046,7 +1046,7 @@ export function problems(template: Template, fonts: ReadonlySet<string>): string
       inside(slot, `${layout.name}: a placeholder`);
       if (slot.font) used.add(slot.font);
     }
-    // LibreOffice sets every outline of a page in the first one's text look.
+    // Impress sets every outline of a page in the first one's text look.
     const [first, ...further] = bodies(layout);
     for (const slot of further)
       for (const key of TEXT_KEYS)

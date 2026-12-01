@@ -94,7 +94,7 @@ const fine: Stroke = { ...pen, width: 0.025 };
 type Point = readonly [number, number];
 
 /**
- * An ink drawing from lines in page centimetres. LibreOffice places a path by the bounds of what
+ * An ink drawing from lines in page centimetres. Impress places a path by the bounds of what
  * is drawn, so the box is exactly those bounds and curves are given as the points they pass.
  */
 function drawn(lines: readonly (readonly Point[])[], stroke: Stroke = pen): Shape {

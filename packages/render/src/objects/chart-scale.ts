@@ -1,7 +1,7 @@
 import type { ChartAxis } from '@slider/shared';
 
 /*
- * A value axis's scale as LibreOffice works it out where the file sets none (`ScaleAutomatism`):
+ * A value axis's scale as Impress works it out where the file sets none (`ScaleAutomatism`):
  * zero included, a step of 1, 2 or 5 × 10ⁿ giving at most ten intervals, and the top a whole
  * step above the largest value when that lies on a step (40 → 0…45 by 5, 50 → 0…60 by 10).
  */

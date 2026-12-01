@@ -38,7 +38,7 @@ export function ObjectView({
         </div>
       );
     case 'picture':
-      // The replacement stretched over the frame, as LibreOffice draws it.
+      // The replacement stretched over the frame, as Impress draws it.
       return src ? (
         <div {...box}>
           <img

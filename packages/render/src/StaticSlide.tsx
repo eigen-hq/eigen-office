@@ -13,11 +13,14 @@ import { RasterItem } from './RasterItem';
 import { LiveElementView } from './render';
 import { SlideGround } from './SlideGround';
 
-/** What a slide is drawn from: the model of one slide and LibreOffice's pictures of its parts. */
+/** What a slide is drawn from: the model of one slide and the pictures of its parts. */
 export interface StaticSlideProps {
   /** The slide's elements, bottom first (a group's parts are drawn each). */
   elements: readonly EditableElement[];
-  /** Its parts as LibreOffice drew them (`compose`): the slide without its elements, each element. */
+  /**
+   * Its parts (`compose`): the slide without its elements, a stand-in picture for each element the
+   * browser does not draw.
+   */
   layers: SlideLayers;
   /** The slides' size in centimetres. */
   pageSize: { width: number; height: number };
@@ -43,10 +46,10 @@ const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', hei
 
 /**
  * One slide drawn as Bearbeiten and Prüfen draw it settled (`SlideCompositor` in apps/web, with
- * nothing being edited): its ground – LibreOffice's slide without its elements over the browser's
- * ({@link MasterGround}) –, then what its master shows on it and its elements bottom first, what
- * the browser draws whole (`paint`) from the model, the others as LibreOffice's picture of each
- * with their live text over it. Fills its positioned parent at the slide's aspect.
+ * nothing being edited): its ground – the picture of the slide without its elements over the
+ * browser's ({@link MasterGround}) –, then what its master shows on it and its elements bottom
+ * first, what the browser draws whole (`paint`) from the model, the others as a stand-in picture
+ * each with their live text over it. Fills its positioned parent at the slide's aspect.
  */
 export function StaticSlide({
   elements,
@@ -115,7 +118,7 @@ export function StaticSlide({
                 }}
               />
             )}
-            {/* Drawn for this very background: LibreOffice's colours over the browser's. */}
+            {/* Drawn for this very background, over the browser's. */}
             <img src={layers.background} alt="" style={FILL} />
           </>
         ) : (
@@ -163,8 +166,8 @@ export function StaticSlide({
 
 /**
  * A slide's ground where its master's shapes are parts of their own (`layers.masterLayers`): the
- * browser's – its master's background, its own over that – under LibreOffice's picture of the
- * ground alone (`background`; its colours win, see-through without LibreOffice).
+ * browser's – its master's background, its own over that – under the picture of the ground alone
+ * (`background`; see-through where composed, `plainParts` in the API).
  */
 export function MasterGround({
   layers,
@@ -179,7 +182,7 @@ export function MasterGround({
   masterFills?: readonly FillLayer[] | null;
   aspect: number;
   pictureUrl: (src: string) => string;
-  /** LibreOffice's picture over it (not while its own background changes). */
+  /** The ground's picture over it (not while its own background changes). */
   settled?: boolean;
 }) {
   const own = backgroundFills.some((layer) => layer.visible);

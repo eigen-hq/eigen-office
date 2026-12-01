@@ -25,7 +25,7 @@ const n = (value: number) => Math.round(value * 100) / 100;
 /**
  * The outline of `outline` drawn in a `w` × `h` box (px, top left at 0,0) as SVG path data,
  * mirrored as `flip` says; `null` for a shape the frame does not follow (the box then). The
- * triangle as LibreOffice draws it: its apex at the modifier (of 21600, the middle by default).
+ * triangle as Impress draws it: its apex at the modifier (of 21600, the middle by default).
  */
 export function shapeOutlinePath(
   outline: ShapeOutline,
@@ -40,7 +40,7 @@ export function shapeOutlinePath(
 }
 
 /**
- * LibreOffice's preset polygons (`EnhancedCustomShapeGeometry`, the shapes a new box takes) in
+ * Impress's preset polygons (`EnhancedCustomShapeGeometry`, the shapes a new box takes) in
  * their 21600 × 21600 view, `m` their modifiers – defaults filled in.
  */
 const PRESET_POLYGONS: Record<
@@ -87,7 +87,7 @@ const PRESET_POLYGONS: Record<
       [0, 21600 - shaft],
     ],
   },
-  // From its top round to the left, as LibreOffice's (`mso_sptStarVert`): its dashes start there.
+  // From its top round to the left, as Impress's (`mso_sptStarVert`): its dashes start there.
   star5: {
     modifiers: [],
     points: () => [
@@ -110,7 +110,7 @@ export const isPresetPolygon = (type: string | undefined): type is string =>
   !!type && type in PRESET_POLYGONS;
 
 /**
- * A preset's corners as shares of its box (0–1), its modifiers as LibreOffice reads them – `null`
+ * A preset's corners as shares of its box (0–1), its modifiers as Impress reads them – `null`
  * for one the browser does not know.
  */
 export function presetPolygon(outline: ShapeOutline): [number, number][] | null {

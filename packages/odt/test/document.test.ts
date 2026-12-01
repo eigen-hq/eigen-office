@@ -180,7 +180,7 @@ describe('a text document', () => {
       ...order.filter((id) => id !== 't1' && id !== 'w2'),
       'w2',
     ]);
-    // Locked („Ebenen“, ⇧⌘L): a protected section of its own each, as LibreOffice protects; nothing
+    // Locked („Ebenen“, ⇧⌘L): a protected section of its own each, as Writer protects; nothing
     // changes or moves it, what is put beside it stays outside; unlocked, its section goes.
     const empty = { kind: 'text' as const, runs: [{ text: '' }] };
     expect(
@@ -223,7 +223,7 @@ describe('a text document', () => {
       ['c5', 'c6'],
     ]);
     expect(paragraph(again, 'c1').runs[0]).toMatchObject({ highlight: '#ffff00' });
-    // LibreOffice's own styles beyond headings: added on demand, read back as their kind.
+    // Writer's own styles beyond headings: added on demand, read back as their kind.
     expect(paragraph(again, 'c2').kind).toBe('preformatted');
     expect(again.formats().preformatted.font).toBe('Liberation Mono');
     expect(again.formats()).toMatchObject({ subtitle: { size: 15 }, caption: { italic: true } });

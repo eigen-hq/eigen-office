@@ -125,7 +125,7 @@ export const listBullet = (level: number) => (level % 2 === 1 ? '•' : '–');
 /**
  * The font a bullet picked in the editor is drawn in (`null`: the text's): the shapes in Inter,
  * which has them all – most text fonts have only the dot and the dash (measured over
- * `fonts/google`), and what the browser and LibreOffice draw instead differs.
+ * `fonts/google`), and what the browser and Impress draw instead differs.
  */
 export const listBulletFont = (char: string): string | null =>
   char !== '•' && char !== '–' && (LIST_BULLETS as readonly string[]).includes(char)
@@ -152,7 +152,7 @@ const ROMAN: [number, string][] = [
 export function listNumber(n: number, format: ListNumber): string {
   if (format === '1' || n < 1) return String(n);
   if (format === 'a' || format === 'A') {
-    // a … z, aa, ab … – as LibreOffice counts without `style:num-letter-sync`.
+    // a … z, aa, ab … – as Impress counts without `style:num-letter-sync`.
     let letters = '';
     for (let rest = n; rest > 0; rest = Math.floor((rest - 1) / 26)) {
       letters = String.fromCharCode(97 + ((rest - 1) % 26)) + letters;
@@ -171,7 +171,7 @@ export function listNumber(n: number, format: ListNumber): string {
 }
 
 /**
- * What each paragraph's bullet shows (`null`: none) – a numbered one counted as LibreOffice
+ * What each paragraph's bullet shows (`null`: none) – a numbered one counted as Impress
  * counts: back over the paragraphs of its level, passing deeper ones, up to one of a lower level,
  * without a number or numbered otherwise.
  */

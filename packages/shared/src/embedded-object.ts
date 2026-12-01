@@ -126,7 +126,7 @@ export type ChartAxis = z.infer<typeof chartAxisSchema>;
 /** A chart (`chart:chart` in its object's `content.xml`) with the data of its own table. */
 export const chartSchema = z.object({
   kind: z.enum(['bar', 'line', 'area', 'pie', 'scatter']),
-  /** Its own size in pt, stretched over the frame as LibreOffice does. */
+  /** Its own size in pt, stretched over the frame as Impress does. */
   width: z.number().positive().max(1e5),
   height: z.number().positive().max(1e5),
   /** Bars along the x direction (`chart:vertical`). */

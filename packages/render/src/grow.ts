@@ -2,7 +2,7 @@ import type { LiveElement, Rect } from '@slider/shared';
 
 /*
  * A box growing with its text (`draw:auto-grow-height`), once its text is higher than the box:
- * LibreOffice grows it away from where its text is anchored – a text at the top downwards, at the
+ * Impress grows it away from where its text is anchored – a text at the top downwards, at the
  * bottom upwards (its foot stays), in the middle both ways alike. Drawn so in Prüfen, it must be
  * so in Bearbeiten too – the box, its frame, what a click hits, the height written back.
  */

@@ -15,7 +15,7 @@ import { elementTransform } from './tilt-math';
 import { growsUpwards } from './grow';
 
 /*
- * How live elements are drawn, as CSS (the live editor): text laid out the way LibreOffice
+ * How live elements are drawn, as CSS (the live editor): text laid out the way Impress
  * lays it out, boxes as it places them. Lengths are points of the slide, scaled to the slide
  * box: the layer sets `--pt` (one point in `cqw`) and `--page-h` (the slide's height).
  */
@@ -39,11 +39,11 @@ export const liveLayerStyle = (pageWidthPt: number, pageHeightPt: number): CSSPr
 
 export const PT_PER_CM = 72 / 2.54;
 
-/** The resolution LibreOffice lays text out at (Impress's printer-independent reference device). */
+/** The resolution Impress lays text out at (its printer-independent reference device). */
 const LAYOUT_DPI = 600;
 
 /**
- * The size LibreOffice lays a text of `size` pt out in: its height in 1/100 mm, then in whole
+ * The size Impress lays a text of `size` pt out in: its height in 1/100 mm, then in whole
  * pixels of its 600 dpi reference device (20 pt → 706 → 167 px = 20.04 pt). Its letters advance
  * by that size (a line of 20 pt is 0.2 % wider than at 20 pt sharp), so the editor draws them in it.
  */
@@ -52,12 +52,12 @@ export function layoutSize(size: number): number {
   return (px * 72) / LAYOUT_DPI;
 }
 
-/** A length of the font in pt as LibreOffice measures it: in whole pixels of its device. */
+/** A length of the font in pt as Impress measures it: in whole pixels of its device. */
 const devicePt = (em: number, size: number) =>
   (Math.round((em * layoutSize(size) * LAYOUT_DPI) / 72) * 72) / LAYOUT_DPI;
 
 /**
- * A line of text in `style` as LibreOffice lays it out (editeng): its height and where its
+ * A line of text in `style` as Impress lays it out (editeng): its height and where its
  * baseline sits below its top. A line is ascent + descent high – the font's own, each in whole
  * pixels of the 600 dpi device ({@link layoutSize}), or 1.2 × the size with font-independent
  * spacing (1 above the baseline, 0.2 below). Proportional spacing scales the height; below
@@ -87,7 +87,7 @@ export function lineBox(
 }
 
 /**
- * How far to move a paragraph so its first baseline sits where LibreOffice's does, as CSS.
+ * How far to move a paragraph so its first baseline sits where Impress's does, as CSS.
  * Chrome puts the baseline at the font's ascent below the line's top plus half the leading
  * (line height − ascent − descent), the ascent and descent (the `@font-face` overrides) each
  * rounded to whole pixels and the half leading rounded down (measured, Chromium 2026-11) – up
@@ -104,7 +104,7 @@ function baselineShift(style: LiveTextStyle, paragraph: LiveParagraph): string {
   return `calc(${Number(box.baseline.toFixed(4))} * var(--pt) - ${ascent} - ${leading})`;
 }
 
-/** The letters' colour, see-through as LibreOffice's text transparency. */
+/** The letters' colour, see-through as Impress's text transparency. */
 export function textColor(style: Pick<LiveTextStyle, 'color' | 'opacity'>): string {
   const opacity = style.opacity ?? 1;
   if (opacity >= 1) return style.color;
@@ -133,7 +133,7 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
     textDecoration:
       [style.underline && 'underline', style.strike && 'line-through'].filter(Boolean).join(' ') ||
       'none',
-    // An underline as LibreOffice draws it: as thick and as low as the font says (its `post`
+    // An underline as Impress draws it: as thick and as low as the font says (its `post`
     // table) and through the letters' descenders – the browser's own is thicker, closer to the
     // letters, broken round a „p“.
     ...(style.underline
@@ -145,9 +145,9 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
       : {}),
     textTransform: style.caps ?? 'none',
     letterSpacing: style.letterSpacing ? u(style.letterSpacing) : 'normal',
-    // LibreOffice kerns where the file says so (`kerning`).
+    // Impress kerns where the file says so (`kerning`).
     fontKerning: style.kerning === false ? 'none' : 'normal',
-    // LibreOffice's letter shadow (`fo:text-shadow`): light grey under black letters, else black,
+    // Impress's letter shadow (`fo:text-shadow`): light grey under black letters, else black,
     // down and right by a 24th of the font's line (its ascent and descent).
     ...(style.shadow ? { textShadow: letterShadowOf(style) } : {}),
     // The box's letter shadow (if any), as faint as the letters.
@@ -185,11 +185,11 @@ function lastSpacing(paragraph: LiveParagraph): number {
 }
 
 /**
- * The letter spacing LibreOffice leaves out behind a run, as the end margin that takes it back
+ * The letter spacing Impress leaves out behind a run, as the end margin that takes it back
  * (the browser spaces every character, the last one too): positive spacing only behind a
  * paragraph's last character (`last`), negative spacing behind every run (where its portion ends).
  * A line ending at a wrap or a line break keeps positive spacing, as in the browser. So a centred
- * or right-aligned last line sits where LibreOffice's does (a last line within one spacing of the
+ * or right-aligned last line sits where Impress's does (a last line within one spacing of the
  * edge still wraps: the browser breaks before it sees the margin). Not behind a line break: the
  * run ends on the next, empty line.
  */
@@ -206,7 +206,7 @@ const paragraphEnd = (paragraph: LiveParagraph): string => {
 };
 
 /**
- * A run's text as LibreOffice lines it: its under- or strike-line stops at a line's last letter,
+ * A run's text as Impress lines it: its under- or strike-line stops at a line's last letter,
  * the space where the line breaks not lined (the browser lines a space it hangs at the break).
  * So the run's spaces collapse where a line breaks – each run of spaces kept as wide by
  * non-breaking ones but its last (where it may break); leading ones all where they start the
@@ -222,7 +222,7 @@ export function linedText(text: string, leading: boolean): string {
 export const strutOf = (paragraph: LiveParagraph): LiveTextStyle =>
   paragraph.runs.find((run) => run.text.trim()) ?? paragraph.runs[0] ?? paragraph.mark;
 
-/** `first`: LibreOffice leaves out the space above a box's first paragraph. */
+/** `first`: Impress leaves out the space above a box's first paragraph. */
 export function paragraphCss(paragraph: LiveParagraph, first = false): CSSProperties {
   const strut = strutOf(paragraph);
   return {
@@ -250,7 +250,7 @@ const ACROSS = { left: 'flex-start', center: 'center', right: 'flex-end' } as co
  * the box, `fill`), put across the box by the column's cross axis – which runs a wider block out
  * of the box on both sides when centred, to the left when right (a line's own `text-align` would
  * start-align it once it is wider than the box). Its lines keep their `pre-wrap`: never wider
- * than the block, they do not wrap, and a space at a line's end hangs as in LibreOffice.
+ * than the block, they do not wrap, and a space at a line's end hangs as in Impress.
  */
 export const noWrapCss = (noWrap: NonNullable<LiveElement['noWrap']>): CSSProperties => ({
   ...asWideAsText,
@@ -267,7 +267,7 @@ const JUSTIFY: Record<LiveElement['verticalAlign'], CSSProperties['justifyConten
 };
 
 /**
- * The shadow LibreOffice draws on a text's letters: its box's own, when the box is not filled –
+ * The shadow Impress draws on a text's letters: its box's own, when the box is not filled –
  * a filled box casts it itself, its letters none.
  */
 export function letterShadow(look: ElementLook | null | undefined): ElementShadow | null {
@@ -275,13 +275,13 @@ export function letterShadow(look: ElementLook | null | undefined): ElementShado
   return shadow && look && !isFilled(look) ? shadow : null;
 }
 
-/** Whether LibreOffice fills the box: a colour, or a layer shown. */
+/** Whether Impress fills the box: a colour, or a layer shown. */
 export const isFilled = (look: ElementLook) =>
   look.fill !== null || look.fills.some((layer) => layer.visible && layer.opacity > 0);
 
 /**
  * {@link letterShadow} as CSS on the box – its parts as variables too: see-through letters cast
- * a fainter shadow (as in LibreOffice), set by their run ({@link textCss}).
+ * a fainter shadow (as in Impress), set by their run ({@link textCss}).
  */
 function letterShadowCss(shadow: ElementShadow): CSSProperties {
   const n = Number.parseInt(shadow.color.slice(1), 16);
@@ -297,13 +297,13 @@ function letterShadowCss(shadow: ElementShadow): CSSProperties {
 }
 
 /**
- * A box growing with its text: at least as high as in the file – its own height, as LibreOffice
- * takes it (not the one it was drawn at), grown only by more text, and grown as LibreOffice grows
+ * A box growing with its text: at least as high as in the file – its own height, as Impress
+ * takes it (not the one it was drawn at), grown only by more text, and grown as Impress grows
  * it (`grownBox`): from its top down, from its foot up, from its middle both ways.
  */
 function growingCss(y: number, h: number, upwards: number): CSSProperties {
   // Placed by its anchor and moved up by its share of its own height – laid out from its top as
-  // any box, its letters on the same pixels as LibreOffice's (`bottom` put them one lower).
+  // any box, its letters on the same pixels as Impress's (`bottom` put them one lower).
   return {
     top: `${(y + h * upwards) * 100}%`,
     ...(upwards ? { translate: `0 ${-upwards * 100}%` } : {}),
@@ -313,7 +313,7 @@ function growingCss(y: number, h: number, upwards: number): CSSProperties {
 
 /**
  * Where an element sits on the slide and how its box is drawn – `textOnly`: no fill, the shape
- * is LibreOffice's picture under it.
+ * drawn apart under it (`ElementView`'s outline, a stand-in).
  */
 export function boxCss(
   element: EditableElement,
@@ -322,7 +322,7 @@ export function boxCss(
 ): CSSProperties {
   const { x, y, w, h } = element.bbox;
   // A drawn shape lays its text out in its text area (a hexagon's middle), the padding inside.
-  // Upside down (mirrored vertically), LibreOffice turns its text half round (probed, `--sample`
+  // Upside down (mirrored vertically), Impress turns its text half round (probed, `--sample`
   // „editor effects“): laid out so, in its text area mirrored back.
   const upside = !!element.flip?.y;
   const area =
@@ -348,10 +348,10 @@ export function boxCss(
     paddingRight: inset(live.padding.right, area?.right, across),
     paddingBottom: inset(live.padding.bottom, area?.bottom, down),
     paddingLeft: inset(live.padding.left, area?.left, across),
-    // See-through as LibreOffice blends it (`draw:opacity`, a growing box drawn here), its text not.
+    // See-through as Impress blends it (`draw:opacity`, a growing box drawn here), its text not.
     background: textOnly ? 'transparent' : seeThrough(live.fill, element.paint?.fillOpacity),
     ...(shadow ? letterShadowCss(shadow) : {}),
-    // Turned around its centre, as LibreOffice turns it – and tilted in depth as its picture is.
+    // Turned around its centre, as Impress turns it – and tilted in depth as its picture is.
     ...(elementTransform(element.rotation, element.tilt) || upside
       ? {
           transform: [elementTransform(element.rotation, element.tilt), upside && 'rotate(180deg)']

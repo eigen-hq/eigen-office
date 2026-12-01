@@ -28,7 +28,7 @@ export {
 };
 
 /*
- * A gradient's geometry as LibreOffice draws it – so the editor's previews, the pictures of
+ * A gradient's geometry as Impress draws it – so the editor's previews, the pictures of
  * layers it bakes and the handles over the slide all agree with the slide's own picture:
  *  - linear: from corner to corner of its direction (as CSS's);
  *  - axial: the same line, from its middle out to both sides;
@@ -93,7 +93,7 @@ export const stopAt = (stops: readonly GradientStop[], at: number): GradientStop
 
 /**
  * The gradient painted into a `width` × `height` canvas (its layer's opacity is the caller's). A
- * see-through one pixel by pixel: LibreOffice runs colour and opacity apart, a canvas's gradient
+ * see-through one pixel by pixel: Impress runs colour and opacity apart, a canvas's gradient
  * mixes them (premultiplied) – a colour fading out would look otherwise.
  */
 export function paintGradient(
@@ -212,7 +212,7 @@ const MAX_STOPS = 8;
 
 /**
  * Colours between handles (`stopsBetween`) laid onto the file's line, the handles `t0` and `t1`
- * along it: what lies past its ends is cut off there, in the colour it has there (LibreOffice
+ * along it: what lies past its ends is cut off there, in the colour it has there (Impress
  * draws no further). At most {@link MAX_STOPS}: the colours least missed go.
  */
 export function stopsOnLine(

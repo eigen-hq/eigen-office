@@ -376,7 +376,7 @@ export const deckSchema = z.object({
   openCommentCount: z.number().int(),
   thumbnailUrl: z.string().nullable(),
   /**
-   * Who drew the thumbnail slide: LibreOffice, a PDF's own page or the built-in SVG preview
+   * Who drew the thumbnail slide: the server Chrome, a PDF's own page or the built-in SVG preview
    * (`office`: decks drawn by Office before Slider stopped asking it). `null` when unknown.
    * Optional for older API versions.
    */
@@ -443,9 +443,9 @@ export const shapeSchema = z.object({
 export type Shape = z.infer<typeof shapeSchema>;
 
 /**
- * How a slide comes in when presenting – the few transitions LibreOffice and PowerPoint play
+ * How a slide comes in when presenting – the few transitions Impress and PowerPoint play
  * alike, and `morph`: Slider's own (elements of the slide before glide to their place on this
- * one), in the file a crossfade, which is what LibreOffice and PowerPoint play.
+ * one), in the file a crossfade, which is what Impress and PowerPoint play.
  */
 export const slideTransitionSchema = z.enum([
   'none',

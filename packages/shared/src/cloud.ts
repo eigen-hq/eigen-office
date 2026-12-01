@@ -27,8 +27,8 @@ export const CLOUD_MAX_DEPTH = 24;
 /** Items one request moves, deletes or restores, at most. */
 export const CLOUD_MAX_BATCH = 500;
 /**
- * Files one „Als PDF ablegen“ request makes, at most: LibreOffice draws them one after another,
- * so a large pick goes in several requests, none held open for minutes.
+ * Files one „Als PDF ablegen“ request makes, at most: the server Chrome draws them one after
+ * another, so a large pick goes in several requests, none held open for minutes.
  */
 export const CLOUD_PDF_BATCH = 10;
 
@@ -135,9 +135,9 @@ export const CLOUD_INLINE_IMAGES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp',
 export const CLOUD_INLINE_VIDEO = new Set(['mp4', 'm4v', 'webm', 'mov']);
 export const CLOUD_INLINE_AUDIO = new Set(['mp3', 'm4a', 'wav', 'ogg', 'oga', 'opus', 'flac']);
 /**
- * Office files the server turns into a PDF to show them (the server Chrome, or LibreOffice). Word,
- * Excel and PowerPoint files are not among them (gone 2026-11-30), nor RTF (2026-12-01): they stay
- * files with their icon, to download.
+ * Office files the server turns into a PDF to show them (the server Chrome). Word, Excel and
+ * PowerPoint files are not among them (gone 2026-11-30), nor RTF (2026-12-01): they stay files
+ * with their icon, to download.
  */
 export const CLOUD_OFFICE_PREVIEW = new Set(['odt', 'odp', 'ods']);
 
@@ -746,7 +746,7 @@ export const cloudNodeDetailSchema = z.object({
     count: z.number().int(),
   }),
   events: z.array(cloudEventSchema),
-  /** The server can draw office files as a PDF (LibreOffice is there). */
+  /** The server can draw office files as a PDF (the server Chrome is there). */
   officePreview: z.boolean(),
 });
 export type CloudNodeDetail = z.infer<typeof cloudNodeDetailSchema>;

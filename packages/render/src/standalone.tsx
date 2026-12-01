@@ -16,7 +16,7 @@ import { keepOnlyWorkspaceFonts } from './workspace-fonts';
 export interface StandaloneSlide {
   /** The slide's elements, bottom first (`DeckViewState` / `DeckEditState` slide). */
   elements: readonly EditableElement[];
-  /** Its layers as LibreOffice drew them, composed (`SlideLayers`, `?compose=1`). */
+  /** Its parts composed (`SlideLayers`, `?compose=1`): a stand-in where the browser draws none. */
   layers: SlideLayers;
   /** The slides' size in centimetres. */
   pageSize: { width: number; height: number };

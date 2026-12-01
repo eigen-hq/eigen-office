@@ -11,7 +11,7 @@ const boxCss = ({ x, y, w, h }: Rect): CSSProperties => ({
 });
 
 /**
- * An element LibreOffice draws, as its picture alone (`SlideLayers`): placed where it is now
+ * An element the browser does not draw, as its stand-in (`SlideLayers`): placed where it is now
  * (`to`) from where it was drawn (`from`) – moved, stretched along its own sides, turned, tilted.
  * Stable neighbours do not rerender on each pointer move; only the dragged one changes.
  */

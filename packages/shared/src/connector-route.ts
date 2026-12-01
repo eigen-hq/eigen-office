@@ -1,6 +1,6 @@
 /**
- * A connector's way between the shapes it is glued to, as LibreOffice lays it (`SdrEdgeObj` in
- * svx's svdoedge.cxx, ported case by case): in 1/100 mm of the page, integers as LibreOffice
+ * A connector's way between the shapes it is glued to, as Impress lays it (`SdrEdgeObj` in
+ * svx's svdoedge.cxx, ported case by case): in 1/100 mm of the page, integers as Impress
  * counts them. Pure – the odp package lays a file's connectors with it, the editor a connector
  * whose shape moved before the server answers.
  */
@@ -40,7 +40,7 @@ export interface RouteGlue extends RoutePoint {
 /**
  * One end of a connector: free at `point`, or glued to a shape – its snap rectangle, the box its
  * drawing covers (`bound`: the snap rectangle and half its line), the glue point (one), or the
- * four its sides' middles LibreOffice picks the best of (no glue point named), and how far the
+ * four its sides' middles Impress picks the best of (no glue point named), and how far the
  * line keeps off it (`draw:start-line-spacing-horizontal`, …).
  */
 export interface RouteEnd {
@@ -53,7 +53,7 @@ export interface RouteEnd {
   };
 }
 
-/** `draw:type`: LibreOffice's „Standard“, „Linien“, „Direkt“ and „Kurve“ connectors. */
+/** `draw:type`: Impress's „Standard“, „Linien“, „Direkt“ and „Kurve“ connectors. */
 export type ConnectorKind = 'standard' | 'lines' | 'line' | 'curve';
 
 export interface RouteSpec {
@@ -133,7 +133,7 @@ interface EdgeInfo {
   angle2: number;
   obj1Lines: number;
   obj2Lines: number;
-  /** `0xFFFF` in LibreOffice: none. */
+  /** `0xFFFF` in Impress: none. */
   middleLine: number;
   obj1Line2: RoutePoint;
   obj1Line3: RoutePoint;
@@ -807,7 +807,7 @@ function skewed(kind: ConnectorKind, skew: readonly number[], info: EdgeInfo, co
 }
 
 /**
- * A connector's way as LibreOffice lays it on loading a file: laid once, its line moves
+ * A connector's way as Impress lays it on loading a file: laid once, its line moves
  * (`skew`) put on that way's lines, laid again. Points in 1/100 mm; empty when there is none.
  */
 export function routeConnector(spec: RouteSpec): RouteNode[] {
@@ -888,7 +888,7 @@ export function parseRoute(d: string): RouteNode[] | null {
 }
 
 /**
- * Whether a curve's path is likely PowerPoint's (`lcl_IsLikelyOOXMLCurve` in xmloff): LibreOffice
+ * Whether a curve's path is likely PowerPoint's (`lcl_IsLikelyOOXMLCurve` in xmloff): Impress
  * then lays the connector's curve as PowerPoint does. `points`: its points on the curve, `next`
  * the control point after the first, `previous` the one before the last.
  */
@@ -933,7 +933,7 @@ const connectorEndSchema = z.object({
    * ways out (`ESCAPE`); left out, the best of its four sides' middles. In
    * 1/100 mm, outwards, left, top, right, bottom: its snap rectangle off the element's box
    * (`snap`; a path's is its points'), the box its drawing covers off that (`bound`: half its
-   * line and LibreOffice's rounding), and how far the line keeps off it (`spacing`, across and
+   * line and Impress's rounding), and how far the line keeps off it (`spacing`, across and
    * up).
    */
   shape: z
@@ -953,7 +953,7 @@ const connectorEndSchema = z.object({
 });
 
 /**
- * A connector (`draw:connector`): what it is glued to, so its way is laid again as LibreOffice
+ * A connector (`draw:connector`): what it is glued to, so its way is laid again as Impress
  * lays it when one of those elements moves (`routeConnector`).
  */
 export const connectorSchema = z.object({

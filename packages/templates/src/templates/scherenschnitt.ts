@@ -26,7 +26,7 @@ type Side = 'bottom' | 'top' | 'left' | 'right';
 const U = 100;
 
 /**
- * A path given in page coordinates (`U` units per centimetre) as a shape. LibreOffice puts a
+ * A path given in page coordinates (`U` units per centimetre) as a shape. Impress puts a
  * path's own bounds at the box's corner, whatever its view box says – so the box is made exactly
  * the path's bounds and the path moved to start at 0, 0.
  */

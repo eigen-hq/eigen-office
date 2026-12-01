@@ -34,7 +34,7 @@ export function Bullet({ paragraph, label }: { paragraph: LiveParagraph; label?:
       data-live-bullet=""
       style={{
         display: 'inline-block',
-        // A label wider than its room pushes the text on, a little apart (as LibreOffice does).
+        // A label wider than its room pushes the text on, a little apart (as Impress does).
         minWidth: u(bullet.width),
         boxSizing: 'border-box',
         paddingRight: u(bullet.size * 0.25),
@@ -124,7 +124,7 @@ export function ParagraphView({
   );
 }
 
-/** LibreOffice centres a line on the box's edge; a hairline (0) is one pixel. */
+/** Impress centres a line on the box's edge; a hairline (0) is one pixel. */
 export function StrokeView({ live }: { live: LiveElement }) {
   if (!live.stroke) return null;
   const width = live.stroke.width > 0 ? u(live.stroke.width) : '1px';
@@ -150,7 +150,7 @@ const PROMPT: Record<string, string> = {
 /**
  * What an empty placeholder asks for, greyed, in its own font, size and alignment – where its
  * text would go: its layout's text (typed in a Slider template), else what its kind takes. Only
- * the editor draws it: LibreOffice draws an empty placeholder not at all (Prüfen, exports).
+ * the editor draws it: Prüfen and exports draw an empty placeholder not at all, as Impress.
  */
 export function PromptText({
   element,
@@ -194,7 +194,7 @@ export function TextView({ live }: { live: LiveElement }) {
 
 /**
  * A wrapped text anchored left, centred or right (`LiveElement.anchored`): its block set as wide
- * as its longest line wrapped at the whole width, as LibreOffice lays it out. Self-contained (no
+ * as its longest line wrapped at the whole width, as Impress lays it out. Self-contained (no
  * imports): `live-parity` runs it in its page by its source.
  */
 export function fitAnchored(block: HTMLElement): void {
@@ -210,7 +210,7 @@ export function fitAnchored(block: HTMLElement): void {
   const frame = block.getBoundingClientRect();
   const scale = block.offsetWidth > 0 ? frame.width / block.offsetWidth : 1;
   // Each line's inked extent (spaces hanging at its end not), from its characters: as the browser
-  // spaces them (`right`) and as LibreOffice does (`spaced`: a run's last character without the
+  // spaces them (`right`) and as Impress does (`spaced`: a run's last character without the
   // spacing its run takes back).
   type Line = { mid: number; half: number; left: number; right: number; spaced: number };
   const lines: (Line & { paragraph: Element | null })[] = [];
@@ -238,10 +238,10 @@ export function fitAnchored(block: HTMLElement): void {
         lines.push({ mid, half: r.height / 2, left: r.left, right: r.right, spaced, paragraph });
     }
   }
-  // No paragraph wrapped: the block as wide as LibreOffice's, the spacing behind a paragraph's
+  // No paragraph wrapped: the block as wide as Impress's, the spacing behind a paragraph's
   // last character taken back by the paragraph (`asWideAsText`) – the browser breaks a line before
   // its run's end margin, so the line would wrap. Wrapped: that would move the lines kept spaced,
-  // so as wide as the browser's longest line (LibreOffice's or one spacing wider).
+  // so as wide as the browser's longest line (Impress's or one spacing wider).
   const single = new Set(lines.map((line) => line.paragraph)).size === lines.length;
   const widest =
     Math.max(0, ...lines.map((line) => (single ? line.spaced : line.right) - line.left)) / scale;
@@ -275,11 +275,11 @@ function useAnchoredFit(enabled: boolean) {
   return ref;
 }
 
-/** LibreOffice shrinks text no further than this (autofit). */
+/** Impress shrinks text no further than this (autofit). */
 const MIN_FIT = 0.25;
 
 /**
- * Autofit, roughly as LibreOffice does it: the text scaled down until it fits its box – laid out
+ * Autofit, roughly as Impress does it: the text scaled down until it fits its box – laid out
  * wider by as much, so it wraps as the smaller text would. Measured anew as the box or the text
  * changes (typing); set on the node directly, so typing does not re-render.
  */
@@ -327,9 +327,9 @@ function useShrinkToFit(enabled: boolean) {
 /**
  * One live element. `prompt`: an empty placeholder shows what to type (`PromptText`) – `'room'`:
  * laid out unseen (the prompt layer draws it), `'alone'`: the prompt, nothing of its shape.
- * `children` replace the text (the inline editor). `textOnly`: just the text, over LibreOffice's
- * picture of its shape – but LibreOffice draws an empty placeholder not at all, so its fill and
- * border are drawn here until it holds text.
+ * `children` replace the text (the inline editor). `textOnly`: just the text, its shape drawn
+ * apart (`ElementView`'s outline, a stand-in) – an empty placeholder's fill and border excepted,
+ * drawn here until it holds text (Impress draws an empty placeholder not at all).
  */
 export function LiveElementView({
   element,

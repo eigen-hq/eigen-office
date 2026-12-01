@@ -2,9 +2,10 @@
 
 A template is one file `src/templates/<slug>.ts` whose default export is a `Template`
 (`src/model.ts`). `bun src/build.ts <slug>` writes `library/<slug>.otp`, reads it back as Slider
-reads an uploaded template, and has the real LibreOffice draw one filled slide per layout into
-`previews/<slug>.jpg`. **Look at that picture** – a template is done when every layout on it looks
-designed, not when the build passes. `src/templates/pop-art.ts` is the worked example.
+reads an uploaded template, and has the LibreOffice on your machine draw one filled slide per
+layout into `previews/<slug>.jpg` – the build tool's LibreOffice, not the app's (the app has none).
+**Look at that picture** – a template is done when every layout on it looks designed, not when the
+build passes. `src/templates/pop-art.ts` is the worked example.
 
 ## Rules
 
@@ -23,10 +24,10 @@ designed, not when the build passes. `src/templates/pop-art.ts` is the worked ex
 - Text must fit: sample texts are realistic lengths; a title of two lines must not leave its box
   or run over decoration. Leave ≥ 1.2 cm to the page edge unless the style bleeds on purpose.
   Contrast between text and what is behind it must be clearly readable everywhere.
-- Fonts: only Slider's (below). Faces a family lacks are faked by LibreOffice – don't ask for
+- Fonts: only Slider's (below). Faces a family lacks are faked by Impress – don't ask for
   bold or italic where there is none.
 - `paraSpace` only works in text standing at the top (`valign: 'top'`, the default of body and
-  subtitle); in centred or bottom text it is left out, because Slider's editor and LibreOffice
+  subtitle); in centred or bottom text it is left out, because Slider's editor and Impress
   would place such text differently. Titles default to `valign: 'bottom'`.
 - Lists draw Slider's own bullets („•“, „–“); a template cannot change them.
 - Pictures are made by rule in the spec (`src/art.ts`, or your own canvas code in your file) –
@@ -38,11 +39,11 @@ designed, not when the build passes. `src/templates/pop-art.ts` is the worked ex
 - `sample` texts are German, in the tone of the style. The preview's pictures come from the
   palette unless `samplePictures` gives own ones.
 - `path`: draw anywhere in its `vb` – the file carries the frame of what the path really draws
-  (LibreOffice puts a path's own bounds at the frame's corner, whatever the view box says).
+  (Impress puts a path's own bounds at the frame's corner, whatever the view box says).
 - Several `body` boxes on one layout share the first one's text look (font, size, colour,
-  alignment …): LibreOffice sets every outline of a page in it. Box, padding, `valign` and fill
+  alignment …): Impress sets every outline of a page in it. Box, padding, `valign` and fill
   may differ. The build refuses a layout whose boxes differ.
-- Bullets have no colour of their own: LibreOffice picks dark or light against the **page**
+- Bullets have no colour of their own: Impress picks dark or light against the **page**
   ground, not against a panel under the text. Text with bullets on a light panel needs a light
   page ground (lay a dark full-page rect over it if the page should look dark), and the reverse.
 - `lineHeight` in per cent multiplies the font's own line gap, which is large in some families
@@ -69,7 +70,7 @@ designed, not when the build passes. `src/templates/pop-art.ts` is the worked ex
 - Shapes: `rect` (`r` rounds), `ellipse` (`kind: 'section'` for pies), `poly`, `path` (SVG `d`
   with M L C Q Z), `line`, `text`, `image`; `stroke`, `shadow` (`blur` softens), `rotate`.
 
-What LibreOffice does not draw: blur behind a shape, text outlines, text shadows, gradients in
+What Impress does not draw: blur behind a shape, text outlines, text shadows, gradients in
 letters, SVG filters. Bake such looks into a picture.
 
 ## Fonts

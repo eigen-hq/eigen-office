@@ -3,12 +3,12 @@ import type { ElementPaint } from '@slider/shared';
 type Hatch = NonNullable<ElementPaint['hatch']>;
 
 /**
- * LibreOffice draws a hatch's lines as hairlines – one pixel of its picture, and Slider's slide
- * pictures are 3840 pixels wide: so thin a share of the slide's width.
+ * Impress draws a hatch's lines as hairlines – one pixel of its picture, measured on slide
+ * pictures 3840 pixels wide: so thin a share of the slide's width.
  */
 export const HATCH_LINE_SHARE = 1 / 3840;
 
-/** LibreOffice's units: a hundredth of a millimetre per point, and per pixel of its PDF writer (720 dpi). */
+/** Impress's units: a hundredth of a millimetre per point, and per pixel of its PDF writer (720 dpi). */
 const LOGIC = 2540 / 72;
 const DEVICE = 2540 / 720;
 
@@ -22,7 +22,7 @@ const SETS: Record<Hatch['style'], readonly number[]> = {
 type Line = readonly [number, number, number, number];
 
 /**
- * A hatch's lines over bounds of `w` × `h` pt as an SVG path in them, as LibreOffice's PDF export
+ * A hatch's lines over bounds of `w` × `h` pt as an SVG path in them, as Impress's PDF export
  * lays them (VCL's `OutputDevice::DrawHatch`, probed: its distances are whole pixels at 720 dpi):
  * in hundredths of a millimetre, from the bounds grown by a pixel, each set's first line through
  * their corner, a line every distance (a slanted set's measured along an edge, rounded again).

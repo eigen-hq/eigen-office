@@ -1,5 +1,5 @@
 /*
- * Where a drawn shape lays out its text: LibreOffice puts it not in the shape's box but in the
+ * Where a drawn shape lays out its text: Impress puts it not in the shape's box but in the
  * first rectangle of its geometry's `draw:text-areas` (a hexagon's middle, an ellipse's inner
  * box), the padding inside that – as `EnhancedCustomShape2d::GetTextRect` does. Its corners are
  * numbers, modifiers (`$0`) or equations (`?f3`, `draw:equation`) of the viewBox.
@@ -15,7 +15,7 @@ export interface TextAreaInset {
 
 /** What `draw:enhanced-geometry` says about the text area. */
 export interface ShapeGeometry {
-  /** `draw:type`: LibreOffice's preset; a geometry without its own text area takes the preset's. */
+  /** `draw:type`: Impress's preset; a geometry without its own text area takes the preset's. */
   type?: string;
   viewBox?: string;
   modifiers?: string;
@@ -30,7 +30,7 @@ export interface ShapeGeometry {
   equations?: Record<string, string>;
 }
 
-/** The text areas LibreOffice gives the presets a new box can take (as it writes them out). */
+/** The text areas Impress gives the presets a new box can take (as it writes them out). */
 const PRESETS: Record<string, Required<Pick<ShapeGeometry, 'textAreas'>> & ShapeGeometry> = {
   'round-rectangle': {
     modifiers: '3600',
@@ -74,10 +74,10 @@ const PRESETS: Record<string, Required<Pick<ShapeGeometry, 'textAreas'>> & Shape
   star5: { textAreas: '6722 8256 14878 15460' },
 };
 
-/** A token or formula LibreOffice's geometry has that these formulas cannot read. */
+/** A token or formula Impress's geometry has that these formulas cannot read. */
 export class Unknown extends Error {}
 
-/** Evaluates LibreOffice's custom shape formulas (ODF 1.3 §19.171). */
+/** Evaluates Impress's custom shape formulas (ODF 1.3 §19.171). */
 export class Formulas {
   private readonly values = new Map<string, number>();
   private readonly busy = new Set<string>();

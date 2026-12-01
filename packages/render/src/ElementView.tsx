@@ -38,7 +38,7 @@ function UnseenText({ live }: { live: LiveElement }) {
 }
 
 /**
- * The shadow LibreOffice casts under a shape: its silhouette (area and line) in the shadow's colour
+ * The shadow Impress casts under a shape: its silhouette (area and line) in the shadow's colour
  * as see-through as said – however see-through the shape itself is –, moved by the offset along
  * the slide's axes (not turned with the shape: turned back here for the turned box it lies in),
  * blurred by `blur` as CSS blurs a shadow (a deviation of half of it).
@@ -61,7 +61,7 @@ export function shadowPlace(
 /** Where the element lies, turned as it is (around its centre). */
 function boxStyle(element: EditableElement): CSSProperties {
   const { x, y, w, h } = element.bbox;
-  // A slant of the file's own (`paint.skew`) inside the turned box, as LibreOffice applies it.
+  // A slant of the file's own (`paint.skew`) inside the turned box, as Impress applies it.
   const skew = element.paint?.skew;
   const transform = [elementTransform(element.rotation, element.tilt), skew && `skewX(${skew}deg)`]
     .filter(Boolean)
@@ -82,7 +82,7 @@ const HMM_PER_PT = 2540 / 72;
 
 /**
  * The dashes the editor writes (`strokeDash`): 4 × the line's width 2 × apart, or dots 1 × 1,
- * from the outline's first corner on – a box drawn from where LibreOffice starts it (`fromStart`,
+ * from the outline's first corner on – a box drawn from where Impress starts it (`fromStart`,
  * `startPath`) from that point on, a dash first.
  */
 function dashes(
@@ -93,7 +93,7 @@ function dashes(
 ): Pick<CSSProperties, 'strokeDasharray' | 'strokeDashoffset'> {
   const [part, gap] = dash === 'dash' ? [4, 2] : dash === 'dot' ? [1, 1] : [0, 0];
   if (!part) return {};
-  // Of the line's width as LibreOffice holds it: in hundredths of a millimetre.
+  // Of the line's width as Impress holds it: in hundredths of a millimetre.
   const held = Math.round(width * HMM_PER_PT) / HMM_PER_PT;
   return {
     strokeDasharray: `${u(held * part)} ${u(held * gap)}`,
@@ -102,11 +102,11 @@ function dashes(
 }
 
 /**
- * A dashed box as a path from where LibreOffice starts its line (measured, `live-parity
+ * A dashed box as a path from where Impress starts its line (measured, `live-parity
  * --sample` „editor effects“, 07 „Rechteck 5“), as shares of the box: a square one from the
  * middle of its bottom, round with the clock; a rounded custom shape from its top left round to
  * the left (its preset's path). SVG's box starts at its top left: the dashes, not a whole number
- * along it, would jump where LibreOffice's start. `null`: drawn as a box.
+ * along it, would jump where Impress's start. `null`: drawn as a box.
  */
 function startPath(paint: ElementPaint, size: { w: number; h: number } | null): string | null {
   if (paint.outline !== 'rect' || !size || !(size.w > 0 && size.h > 0)) return null;
@@ -132,7 +132,7 @@ const n6 = (value: number) => Number(value.toFixed(6));
 
 /**
  * A rounded box's, an ellipse's or a preset's area and line – the line centred on its edge, as
- * LibreOffice does; a mirrored preset mirrored within its box.
+ * Impress does; a mirrored preset mirrored within its box.
  */
 function OutlineView({
   element,
@@ -173,7 +173,7 @@ function OutlineView({
       ? element.look?.fills.find((item) => item.visible && item.opacity > 0)
       : undefined;
   const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
-  // Dashed as the editor writes them: a box from where LibreOffice starts its line.
+  // Dashed as the editor writes them: a box from where Impress starts its line.
   const start = stroke?.dash && stroke.width > 0 && !paint.dashes ? startPath(paint, size) : null;
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
@@ -205,7 +205,7 @@ function OutlineView({
   const effects = element.look?.effects;
   const shadow = effects?.shadow;
   const box = boxStyle(element);
-  // Soft edge: what it draws masked as LibreOffice fades it (`softEdgeMask`), in a box of its own.
+  // Soft edge: what it draws masked as Impress fades it (`softEdgeMask`), in a box of its own.
   const filled = !!(gradient || paint.fillPicture || hatch || live.fill || frosted);
   const lineWidth = stroke && stroke.width > 0 ? stroke.width : 0;
   const twice = !!paint.custom;
@@ -258,7 +258,7 @@ function OutlineView({
         />
       )}
       {background && (gradient || hatch ? element.rotation : turned(element.rotation)) ? (
-        // Turned: LibreOffice lays the gradient or picture over the turned shape's upright bounds,
+        // Turned: Impress lays the gradient or picture over the turned shape's upright bounds,
         // not turned with it – drawn so, cut to the turned outline.
         <TurnedGradient
           element={element}
@@ -279,7 +279,7 @@ function OutlineView({
         />
       ) : (
         background && (
-          // A gradient as CSS draws it over the box (LibreOffice's geometry, `gradientBackground`)
+          // A gradient as CSS draws it over the box (Impress's geometry, `gradientBackground`)
           // or the file's picture, cut to the outline; the line drawn over it.
           <div
             aria-hidden
@@ -430,7 +430,7 @@ const FROSTED_MEDIA =
 /**
  * Frosted glass: what lies under it blurred (a Gaussian of the radius, as the server bakes it)
  * with its colour over that, cut to its outline. Chrome prints no `backdrop-filter`: a printed page
- * shows the picture the server baked into the file instead (as LibreOffice shows it, laid over the
+ * shows the picture the server baked into the file instead (as Impress shows it, laid over the
  * upright bounds), else the colour alone.
  */
 function Frosted({
@@ -481,7 +481,7 @@ function Frosted({
 }
 
 /**
- * A picture fill as LibreOffice lays it: stretched over the box, or tiled at its size from its
+ * A picture fill as Impress lays it: stretched over the box, or tiled at its size from its
  * reference point (CSS's `background-position` shares are the same points), moved by a share of a
  * tile.
  */
@@ -494,7 +494,7 @@ function pictureBackground(
   const tile = fill.tile;
   if (!tile) {
     if (!bounds) return `0 0 / 100% 100% no-repeat ${url}`;
-    // Over a path's own bounds (a quarter of a circle's box), as LibreOffice stretches it.
+    // Over a path's own bounds (a quarter of a circle's box), as Impress stretches it.
     const at = (start: number, size: number) =>
       size < 1 ? `${Number(((start / (1 - size)) * 100).toFixed(4))}%` : '0';
     return `${at(bounds.x, bounds.w)} ${at(bounds.y, bounds.h)} / ${Number((bounds.w * 100).toFixed(4))}% ${Number((bounds.h * 100).toFixed(4))}% no-repeat ${url}`;
@@ -506,7 +506,7 @@ function pictureBackground(
 
 /**
  * A path's drawn bounds as shares of its box (`viewBox`), `null` when it spans the box: what
- * LibreOffice stretches a picture fill over.
+ * Impress stretches a picture fill over.
  */
 function pathBounds(path: NonNullable<ElementPaint['path']>) {
   const [vx, vy, vw, vh] = path.viewBox;
@@ -531,12 +531,12 @@ const INSIDE: CSSProperties = {
 };
 
 /**
- * LibreOffice's pictures (its PDF) mitre a corner down to about 29° and bevel sharper ones – SVG's
+ * Impress's pictures (its PDF) mitre a corner down to about 29° and bevel sharper ones – SVG's
  * limit of 4 (measured with `live-parity --sample`, the comb on the last slide).
  */
 const MITER_LIMIT = 4;
 
-/** How LibreOffice fills a path whose parts overlap or lie in one another. */
+/** How Impress fills a path whose parts overlap or lie in one another. */
 const FILL_RULE = 'evenodd';
 
 /** A path as a picture to mask with: its area over its view box, stretched to the box. */
@@ -594,7 +594,7 @@ function outlinePoints(
 }
 
 /**
- * A turned shape's gradient or picture as LibreOffice draws it: over the upright bounds of the
+ * A turned shape's gradient or picture as Impress draws it: over the upright bounds of the
  * turned outline on the slide (an ellipse's curve, a path's own points – not its box), cut to the
  * shape – in its own turned box, cut as an upright one is (`cut`, a path's mask), the fill turned
  * back inside it.
@@ -700,7 +700,7 @@ function TurnedGradient({
 
 /**
  * A path with the file's own line ends (`markers`), laid out in points over its box: each open
- * part cut back and its ends planted as LibreOffice does (`withMarkers`), a closed one whole.
+ * part cut back and its ends planted as Impress does (`withMarkers`), a closed one whole.
  */
 function MarkedPath({
   path,
@@ -884,7 +884,7 @@ function PictureView({
   pageAspect: number;
   paint?: ElementPaint;
 }) {
-  // What LibreOffice draws under it in its frame (`paint.behind`): a colour or a picture stretched
+  // What Impress draws under it in its frame (`paint.behind`): a colour or a picture stretched
   // over the frame, see-through by its own share – never mirrored with the picture. A picture as
   // an `<img>`: what waits for pictures (the server's capture, printing) waits for it too.
   const behind = paint?.behind;
@@ -989,7 +989,7 @@ function PictureOnly({
 }
 
 /**
- * A picture's colours as LibreOffice adjusts them (`ElementPaint.adjust`, its
+ * A picture's colours as Impress adjusts them (`ElementPaint.adjust`, its
  * `BColorModifier_RGBLuminanceContrast` then `BColorModifier_gamma`): an SVG filter of a table
  * per channel, named by its values – the same adjustment, the same filter wherever it is drawn.
  */
@@ -1022,15 +1022,15 @@ function adjustFilter(adjust: NonNullable<ElementPaint['adjust']>) {
   };
 }
 
-/** A head's length over its width: LibreOffice's „Arrow“ (`svg:viewBox` 0 0 20 30). */
+/** A head's length over its width: Impress's „Arrow“ (`svg:viewBox` 0 0 20 30). */
 const HEAD_LENGTH = 1.5;
-/** How much earlier, in line widths, LibreOffice's dashes begin after a head at the start. */
+/** How much earlier, in line widths, Impress's dashes begin after a head at the start. */
 const DASH_LEAD = 0.22;
 
 /**
  * A line from end to end of its box as it runs (`lineEnds`), over the whole slide in points – its
- * heads LibreOffice's „Arrow“, the tip at the end, the line stopping at the head's base (as
- * LibreOffice draws it, `live-parity --compose`).
+ * heads Impress's „Arrow“, the tip at the end, the line stopping at the head's base (as
+ * Impress draws it, `live-parity --compose`).
  */
 function LineView({
   element,
@@ -1066,7 +1066,7 @@ function LineView({
   const start = atStart ? { x: from.x + dx * reach, y: from.y + dy * reach } : from;
   const end = atEnd ? { x: to.x - dx * reach, y: to.y - dy * reach } : to;
   const color = stroke.color;
-  // The file's own ends instead (`markers`): the line cut back as LibreOffice cuts it.
+  // The file's own ends instead (`markers`): the line cut back as Impress cuts it.
   const marked = paint.markers ? withMarkers([from, to], paint.markers) : null;
   const [part, gap] = stroke.dash === 'dash' ? [4, 2] : stroke.dash === 'dot' ? [1, 1] : [0, 0];
   // A hairline (0) is one pixel, however the slide is scaled.
@@ -1121,7 +1121,7 @@ function LineView({
                 strokeWidth={hair ? 1 : stroke.width}
                 vectorEffect={hair ? 'non-scaling-stroke' : undefined}
                 strokeDasharray={dashArray}
-                // Under a head at its start LibreOffice's dashes begin a little earlier (about a
+                // Under a head at its start Impress's dashes begin a little earlier (about a
                 // fifth of the line's width, measured by `live-parity --compose`).
                 strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
                 strokeLinecap={paint.cap}
@@ -1147,7 +1147,7 @@ const CELL_SIDES = {
 } as const;
 
 /**
- * A cell's lines, centred on its edges as LibreOffice draws them – over every cell's area, at
+ * A cell's lines, centred on its edges as Impress draws them – over every cell's area, at
  * their own width (a CSS border would snap to whole pixels). Where two cells meet both draw: the
  * wider shows.
  */
@@ -1197,7 +1197,7 @@ function CellLines({
 }
 
 /**
- * A table as LibreOffice lays it out (`paint.table`): its columns over the box's width, each row
+ * A table as Impress lays it out (`paint.table`): its columns over the box's width, each row
  * at least its share of the box's height – higher when its text needs it – each cell's area, line
  * per side (between two cells the wider shows, as both collapse into one) and text.
  */
@@ -1229,7 +1229,7 @@ function TableView({
           display: 'grid',
           gridTemplateColumns: table.columns.map((share) => `${share * 100}%`).join(' '),
           // The frame's height by the rows' shares; a row its text makes higher takes it from the
-          // others by theirs (LibreOffice keeps the frame), the table higher only once none can give.
+          // others by theirs (Impress keeps the frame), the table higher only once none can give.
           height: `calc(${h} * var(--page-h))`,
           // (As hundreds: flex factors summing under 1 leave space over.)
           gridTemplateRows: table.rows.map((row) => `${row.height * 100}fr`).join(' '),

@@ -1,7 +1,7 @@
 import { arcCubics, type PaintMarker } from '@slider/shared';
 
 /*
- * A file's own line ends (`draw:marker-start`, `-end`) as LibreOffice plants them
+ * A file's own line ends (`draw:marker-start`, `-end`) as Impress plants them
  * (`basegfx::utils::createAreaGeometryForLineStartEnd`, `PolygonStrokeArrowPrimitive2D`): the
  * marker's tight bounds scaled to its width, the middle of their top on the line's end (or their
  * middle, `center`ed), pointing along the line from where it meets the marker's foot; the line
@@ -222,7 +222,7 @@ function plant(
 }
 
 /**
- * An open line of points with its markers: the line as LibreOffice cuts it (`null`: nothing of it
+ * An open line of points with its markers: the line as Impress cuts it (`null`: nothing of it
  * left) and each marker's transform. A closed one takes none.
  */
 export function withMarkers(

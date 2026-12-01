@@ -1,9 +1,8 @@
 /*
- * The fonts slides are drawn in, alike by Slider's LibreOffice and by the browser (the live
- * editor): free fonts metric-compatible with Office's, and the names a file uses for them, and
- * the most used Google Fonts, under their own names. LibreOffice always replaces the Office names
- * (its font replacement table, set in the profile Slider runs it with), the browser does the
- * same – so a line breaks in both at the same word.
+ * The fonts slides are drawn in, alike by the browser (the live editor) and the server Chrome:
+ * free fonts metric-compatible with Office's, and the names a file uses for them, and the most
+ * used Google Fonts, under their own names. The browser always replaces the Office names by their
+ * twins, as Impress does without Office's fonts – so a line breaks in both at the same word.
  */
 
 /** The most used Google Fonts and 80 more for slides (scripts/google-fonts.py), as themselves. */
@@ -152,7 +151,7 @@ export function freeFontName(name: string): string {
   return twin ? twin[1] : name;
 }
 
-/** Fonts whose characters LibreOffice maps to other ones (Wingdings bullets): no plain text. */
+/** Fonts whose characters Impress maps to other ones (Wingdings bullets): no plain text. */
 export const SYMBOL_FONTS = ['symbol', 'wingdings', 'wingdings 2', 'wingdings 3', 'webdings'];
 
 const WEIGHT_SUFFIX =
@@ -162,11 +161,11 @@ const SERIF =
   /serif|roman|times|garamond|georgia|cambria|caslon|baskerville|bodoni|palatino|antiqua|century|minion|didot|playfair|merriweather|lora|slab|rockwell|charter|cochin|hoefler|bookman|libertine|frank ruhl/i;
 
 /**
- * The office font LibreOffice and the browser draw a file's font name in, `null` for a symbol
- * font (left to LibreOffice). An office font stays itself, Office's fonts take their twins
- * (`OFFICE_FONT_SUBSTITUTES`), and any other font – one a server may or may not have – a free
- * one of its kind, guessed from its name: monospaced, serif, else sans (Liberation, metric-
- * compatible with Courier, Times and Helvetica/Arial). So a slide looks the same on every
+ * The office font the browser and the server Chrome draw a file's font name in, `null` for a
+ * symbol font (drawn in OpenSymbol, `officeFont`). An office font stays itself, Office's fonts
+ * take their twins (`OFFICE_FONT_SUBSTITUTES`), and any other font – one a server may or may not
+ * have – a free one of its kind, guessed from its name: monospaced, serif, else sans (Liberation,
+ * metric-compatible with Courier, Times and Helvetica/Arial). So a slide looks the same on every
  * server and in the browser, instead of in whatever the computer falls back to.
  */
 export function officeFontFor(name: string): OfficeFont | null {

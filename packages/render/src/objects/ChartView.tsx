@@ -14,16 +14,16 @@ import { scaleOf, shareOf, type Scale } from './chart-scale';
 
 /*
  * A chart drawn by the browser from its own data and styles (`Chart`, read by `readChart`) as one
- * SVG in the chart's own points, stretched over its frame as LibreOffice stretches the object.
+ * SVG in the chart's own points, stretched over its frame as Impress stretches the object.
  * Where the file laid it out (`chart:coordinate-region`, the legend's and titles' places) it lies
- * there; else it is laid out here – LibreOffice's look: axes and grids in its grey, ticks outside,
+ * there; else it is laid out here – Impress's look: axes and grids in its grey, ticks outside,
  * bars in bands with a gap of their width, lines through the category ticks.
  */
 
 type Rect = { x: number; y: number; w: number; h: number };
 type SeriesKind = NonNullable<ChartSeries['kind']>;
 
-/** LibreOffice's default chart font. */
+/** Impress's default chart font. */
 const CHART_FONT = 'Liberation Sans';
 /** A tick mark's length (0.15 cm), outside the plot. */
 const TICK = 4.25;
@@ -552,7 +552,7 @@ function Cartesian({ chart, plot }: { chart: Chart; plot: Rect }) {
             share: valueShare(xScale, value, chart.x),
           }))
         : chart.categories.map((text, i) => ({ text, share: categoryShare(i) }));
-    // Every n-th one where they would overlap (LibreOffice staggers or leaves some out).
+    // Every n-th one where they would overlap (Impress staggers or leaves some out).
     const room = horizontal ? plot.h : plot.w;
     const widest = Math.max(1, ...names.map((name) => name.text.length)) * CHAR_EM * style.size;
     const every = horizontal
@@ -712,7 +712,7 @@ function labelText(
   return parts.join(' ');
 }
 
-/** Runs of points without a gap (an empty cell breaks a line, as LibreOffice leaves it). */
+/** Runs of points without a gap (an empty cell breaks a line, as Impress leaves it). */
 function runsOf(points: ({ x: number; y: number } | null)[]): { x: number; y: number }[][] {
   const runs: { x: number; y: number }[][] = [[]];
   for (const point of points) {

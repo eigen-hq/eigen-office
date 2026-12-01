@@ -9,12 +9,11 @@ import {
 import { loadWorkspaceFonts, workspaceCssFamily } from './workspace-fonts';
 
 /*
- * The fonts live elements are drawn in: the ones Slider's LibreOffice draws with (Carlito,
- * Caladea, Liberation, DejaVu, the Google Fonts), served from `/fonts/office`, under names of
- * their own – a font of the same name installed on the computer is never used. A file's font names map to them as
- * LibreOffice maps them (`officeFontFor`: Office's to their twins, any other to a free font of
- * its kind). Each face gets the vertical metrics LibreOffice lays out with (hhea ascent and
- * descent, no line gap).
+ * The fonts live elements are drawn in: Slider's own (Carlito, Caladea, Liberation, DejaVu, the
+ * Google Fonts), served from `/fonts/office`, under names of their own – a font of the same name
+ * installed on the computer is never used. A file's font names map to them by `officeFontFor`:
+ * Office's to their twins (as Impress takes them), any other to a free font of its kind. Each face
+ * gets the vertical metrics Impress lays out with (hhea ascent and descent, no line gap).
  */
 
 interface FontFiles {
@@ -761,14 +760,14 @@ export const officeFont = (name: string): OfficeFont => officeFontFor(name) ?? '
 /** The CSS family of an office font. */
 export const cssFamily = (font: OfficeFont) => `"Slider ${font}"`;
 
-/** Ascent and descent in em, as LibreOffice measures the font. */
+/** Ascent and descent in em, as Impress measures the font. */
 export const fontMetrics = (font: OfficeFont) => ({
   ascent: FONTS[font].ascent / FONTS[font].upm,
   descent: FONTS[font].descent / FONTS[font].upm,
 });
 
 /**
- * The fonts the editor offers for text: names LibreOffice draws alike on every Slider server,
+ * The fonts the editor offers for text: names drawn alike on every Slider server and browser,
  * each under its own name – the twins of Office's fonts (Carlito, Caladea, Liberation), never
  * Microsoft's names (`freeFontName`). A text in one of those shows its name as the current one.
  */
@@ -783,8 +782,8 @@ export const EDITOR_FONTS = [
 ].sort((a, b) => a.localeCompare(b));
 
 /**
- * The deck's workspace's own fonts, by family (any case): LibreOffice draws a family the
- * workspace has in itself (`fontSubstituteFor`), so the editor does too – with its metrics.
+ * The deck's workspace's own fonts, by family (any case): a family the workspace has is drawn in
+ * itself – with its metrics.
  * Set from the editor state ({@link setWorkspaceFonts}).
  */
 let own = new Map<string, { family: string; ascent: number; descent: number }>();
@@ -824,7 +823,7 @@ export function fontCss(name: string): string {
   return mine ? `${workspaceCssFamily(mine.family)}, ${office}` : office;
 }
 
-/** Ascent and descent in em of a file's font name, as LibreOffice measures the font it draws. */
+/** Ascent and descent in em of a file's font name, as Impress measures the font it draws. */
 export function metricsFor(name: string): { ascent: number; descent: number } {
   const mine = ownFont(name);
   return mine ? { ascent: mine.ascent, descent: mine.descent } : fontMetrics(officeFont(name));

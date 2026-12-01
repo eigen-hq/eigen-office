@@ -3,7 +3,7 @@ import { Formulas, Unknown } from './text-area';
 
 /*
  * A drawn shape's own outline (`draw:enhanced-path` – a cloud, a moon, PowerPoint's presets as
- * LibreOffice imports them) as LibreOffice lays it out (`EnhancedCustomShape2d`): its commands,
+ * Impress imports them) as Impress lays it out (`EnhancedCustomShape2d`): its commands,
  * formulas, view box, the views of its parts (`drawooo:sub-view-size`) and stretch points – what
  * the browser cuts a fill drawn over the shape to (`fillArea`).
  */
@@ -103,7 +103,7 @@ export function shapeAreaSteps(
   const view = (geometry.viewBox ?? '0 0 21600 21600').trim().split(/\s+/).map(Number);
   const [left = 0, top = 0, viewWidth = 21600, viewHeight = 21600] = view;
   if (view.some((n) => !Number.isFinite(n))) return null;
-  // The box in LibreOffice's logic units (1/100 mm), with its width and height in cm.
+  // The box in Impress's logic units (1/100 mm), with its width and height in cm.
   const logWidth = width * 1000;
   const logHeight = height * 1000;
   const stretchX = Number(geometry.stretchX ?? NaN);
@@ -313,7 +313,7 @@ export function shapeAreaSteps(
         case 'T':
         case 'U': {
           // An ellipse's arc about its centre, radii, angles as seen (degrees, clockwise as seen
-          // – measured by drawing them in LibreOffice).
+          // – measured by drawing them in Impress).
           const c = pointAt();
           const w = rx(value(tokens[i]));
           const h = ry(value(tokens[i + 1]));

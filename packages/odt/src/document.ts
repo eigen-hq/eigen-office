@@ -371,7 +371,7 @@ interface ParagraphItem {
   list: WriterList | undefined;
   /** In an index the program writes itself: shown, never typed in. */
   generated: boolean;
-  /** The write-protected section it lies in („Ebenen“' lock, LibreOffice's protection). */
+  /** The write-protected section it lies in („Ebenen“' lock, Writer's protection). */
   protect?: XmlNode | undefined;
   /** The text or cell it belongs to. */
   scope: XmlNode;
@@ -443,7 +443,7 @@ function lineFrames(node: XmlNode, out: XmlNode[] = []): XmlNode[] {
   return out;
 }
 
-/** The file's named style of each format that is no heading – LibreOffice's own names. */
+/** The file's named style of each format that is no heading – Writer's own names. */
 const NAMED_STYLE_OF = {
   text: 'Text_20_body',
   title: 'Title',
@@ -1832,7 +1832,7 @@ export class OdtDocument {
   }
 
   /**
-   * Locks a block of the text in a write-protected section of its own (LibreOffice's „Schreibschutz“
+   * Locks a block of the text in a write-protected section of its own (Writer's „Schreibschutz“
    * on a section), or unlocks it: its own section goes, a file's section around more than it is
    * opened as a whole.
    */

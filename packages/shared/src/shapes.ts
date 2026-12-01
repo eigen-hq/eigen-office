@@ -52,7 +52,7 @@ function boxesOverlap(a: Rect, b: Rect): boolean {
 
 /**
  * The shape a reference is bound to, or `null` when it is gone. The id alone is not enough:
- * producers like Google Slides or LibreOffice renumber shapes, so another object can inherit it.
+ * producers like Google Slides or Impress renumber shapes, so another object can inherit it.
  * A candidate counts as the same shape when it kept its name, or – renamed – still largely
  * covers the place it had. References from before names and boxes were stored trust the id.
  */

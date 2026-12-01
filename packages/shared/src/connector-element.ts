@@ -27,7 +27,7 @@ export interface ConnectorLayout {
   bbox: ElementBox;
 }
 
-/** A box as shares of the slide, in 1/100 mm of the page, as LibreOffice counts them. */
+/** A box as shares of the slide, in 1/100 mm of the page, as Impress counts them. */
 function boxRect(box: ElementBox, page: PageCm): RouteRect {
   const left = Math.round(box.x * page.width * 1000);
   const top = Math.round(box.y * page.height * 1000);

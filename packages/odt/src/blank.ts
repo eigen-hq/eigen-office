@@ -3,8 +3,8 @@ import type { WriterTemplate } from '@slider/shared';
 import { ODT_MIME } from './archive';
 
 /*
- * A new document: one A4 page, upright, Literata as its face (the server's LibreOffice and the
- * browser both have it), and the paragraph formats the editor offers – „Fließtext“, „Titel“,
+ * A new document: one A4 page, upright, Literata as its face (the server Chrome and the browser
+ * both have it), and the paragraph formats the editor offers – „Fließtext“, „Titel“,
  * „Überschrift 1–6“, „Zitat“ – as the file's own named styles, so every office program shows
  * and offers them under their usual names.
  */
@@ -32,7 +32,7 @@ const MANIFEST = `<?xml version="1.0" encoding="UTF-8"?>
 </manifest:manifest>`;
 
 export const DOCUMENT_FONT = 'Literata';
-/** „Vorformatierter Text“: LibreOffice's own mono for Preformatted Text. */
+/** „Vorformatierter Text“: Writer's own mono for Preformatted Text. */
 const MONO_FONT = 'Liberation Mono';
 
 /** The named paragraph styles of the editor's formats, as XML – also added to a file lacking one. */
@@ -225,7 +225,7 @@ async function packed(body: string, automatic = '', page = { width: 21.001, heig
 
 /**
  * Plain text (a .txt or .md file's) as a text document: a paragraph a line in „Standard“, empty
- * lines kept, spaces and tabs as typed – what LibreOffice's text import made of it.
+ * lines kept, spaces and tabs as typed – what Writer's text import makes of it.
  */
 export function textOdt(text: string): Promise<Uint8Array> {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');

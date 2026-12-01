@@ -399,7 +399,7 @@ export const writerOperationSchema = z.discriminatedUnion('type', [
   }),
   /**
    * A block of the text locked or unlocked, as a slide's element („Ebenen“, ⇧⌘L): in the file a
-   * write-protected section around it (`text:section text:protected`), as LibreOffice protects.
+   * write-protected section around it (`text:section text:protected`), as Writer protects.
    */
   z.object({
     type: z.literal('protectBlock'),

@@ -1,7 +1,7 @@
 /**
  * Builds the template library: every spec in `src/templates/` becomes `library/<slug>.otp`, is
- * read as Slider reads an uploaded template, and is drawn by the real LibreOffice – one filled
- * slide per layout – into `previews/<slug>.jpg` (all its layouts on one sheet) to look at.
+ * read as Slider reads an uploaded template, and is drawn by the dev machine's LibreOffice – one
+ * filled slide per layout – into `previews/<slug>.jpg` (all its layouts on one sheet) to look at.
  *
  *   cd packages/templates && bun src/build.ts            # all
  *   bun src/build.ts pop-art zeitung                     # only these
@@ -212,7 +212,7 @@ async function build(template: Template): Promise<Record<string, unknown>> {
   };
 }
 
-// A few LibreOffices side by side; each run has its own profile.
+// A few local LibreOffices side by side; each run has its own profile.
 const entries: Record<string, unknown>[] = [];
 const queue = [...templates];
 await Promise.all(

@@ -53,7 +53,7 @@ function GroundLayer({
 
 /**
  * A slide's own background drawn by the browser (the per-element editor, `SlideCompositor`): its
- * layers bottom first on white – as LibreOffice draws a page never see-through. Context-free, so
+ * layers bottom first on white – as Impress draws a page never see-through. Context-free, so
  * `live-parity --compose` draws exactly this.
  */
 export function SlideGround({
