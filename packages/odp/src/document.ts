@@ -3424,6 +3424,7 @@ export class OdpDocument {
     // A picture fill naming a picture the file does not define (Blueprint Plans' second master):
     // Impress draws nothing there (probed) – no fill.
     if (fill === 'bitmap' && !styles.fillImage(props['draw:fill-image-name'])) return [];
+    delete props['draw:opacity-name']; // as on a slide's own (`pageFills`)
     const fills = readFills(styles, master, props, 'none').fills;
     return this.fillsDrawnHere(props, styles, fills) ? fills : null;
   }
@@ -5209,6 +5210,8 @@ export class OdpDocument {
     if (!properties || !this.hasOwnBackground(page)) return [];
     const props: Properties = {};
     for (const name of attributeNames(properties)) props[name] = attr(properties, name) ?? '';
+    // A transparency gradient Impress lays over no page (probed; `draw:opacity` it does, on white).
+    delete props['draw:opacity-name'];
     return readFills(styles, page, props, 'none').fills;
   }
 
@@ -5265,9 +5268,11 @@ export class OdpDocument {
     return !this.fillsDrawnHere(props, styles, this.pageFills(page, styles));
   }
 
-  /** Whether the browser draws a page's background of these properties as Impress does. */
+  /**
+   * Whether the browser draws a page's background of these properties as Impress does – see-through
+   * on white (`SlideGround`), a transparency gradient left out (`pageFills`).
+   */
   private fillsDrawnHere(props: Properties, styles: StyleIndex, fills: FillLayer[]): boolean {
-    if (props['draw:opacity-name'] || (props['draw:opacity'] ?? '100%') !== '100%') return false;
     switch (props['draw:fill']) {
       case 'solid':
         return true;
