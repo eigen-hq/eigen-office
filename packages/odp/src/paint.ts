@@ -237,7 +237,11 @@ const GRADIENT_KINDS = new Set(['linear', 'axial', 'radial', 'ellipsoid', 'squar
  * it knows, as the editor writes one (`gradientElement`) – no border, full intensity, smooth (no
  * steps), not see-through along it (`draw:opacity-name`).
  */
-function plainGradient(styles: StyleIndex, props: Record<string, string>, look: ElementLook) {
+export function plainGradient(
+  styles: StyleIndex,
+  props: Record<string, string>,
+  look: Pick<ElementLook, 'fills'>,
+) {
   if (props['draw:fill'] !== 'gradient' || props['draw:opacity-name']) return false;
   const [layer] = look.fills;
   if (look.fills.length !== 1 || layer?.type !== 'gradient' || !layer.visible) return false;

@@ -45,7 +45,15 @@ import {
 import { renameStyleReferences, sameNode, styleReferencesOf } from './merge';
 import { readFlip, writeFlip } from './flip';
 import { readCornerRadius, writeCornerRadius } from './corners';
-import { paintOf, picturePaintOf, refuse, shapeName, sliderDash, type PaintRefusal } from './paint';
+import {
+  paintOf,
+  picturePaintOf,
+  plainGradient,
+  refuse,
+  shapeName,
+  sliderDash,
+  type PaintRefusal,
+} from './paint';
 import {
   ARROW_MARKER,
   arrowMarker,
@@ -169,6 +177,11 @@ export interface OdpSlide extends EditableSlide {
   masterDrawn: boolean;
   /** The master's background on it when that is one colour (`#rrggbb`); `null`: none (white). */
   masterColor: string | null;
+  /**
+   * Its own background is of a kind the browser does not draw as LibreOffice does (a hatch, a
+   * tiled picture, see-through, a gradient beyond `plainGradient`) – only LibreOffice's pictures.
+   */
+  groundDrawn: boolean;
 }
 
 const SHAPE_TAGS = new Set([
@@ -1229,6 +1242,7 @@ export class OdpDocument {
         background: this.pageBackground(page),
         ownBackground: this.hasOwnBackground(page),
         backgroundFills: this.pageFills(page, styles),
+        groundDrawn: this.groundDrawn(page, styles),
         transition: this.pageTransition(page),
         notes: notesOf(page),
         ...this.notesRichOf(page, styles),
@@ -4765,6 +4779,30 @@ export class OdpDocument {
         tagOf(style.node) === 'style:style' &&
         attr(style.node, 'style:family') === 'drawing-page',
     )?.node;
+  }
+
+  /** {@link OdpSlide.groundDrawn}: the rule elements are drawn by the browser by (`paintOf`). */
+  private groundDrawn(page: XmlNode, styles: StyleIndex): boolean {
+    if (!this.hasOwnBackground(page)) return false;
+    const style = this.pageStyle(attr(page, 'draw:style-name'));
+    const properties = style && firstChild(style, 'style:drawing-page-properties');
+    if (!properties) return false;
+    const props: Properties = {};
+    for (const name of attributeNames(properties)) props[name] = attr(properties, name) ?? '';
+    if (props['draw:opacity-name'] || (props['draw:opacity'] ?? '100%') !== '100%') return true;
+    switch (props['draw:fill']) {
+      case 'solid':
+        return false;
+      case 'gradient':
+        return !plainGradient(styles, props, { fills: this.pageFills(page, styles) });
+      case 'bitmap': {
+        // A picture of the file stretched over the slide (an editor's own picture of layers too).
+        const href = attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
+        return !href?.startsWith('Pictures/') || props['style:repeat'] !== 'stretch';
+      }
+      default:
+        return true;
+    }
   }
 
   /** Whether the page's style fills the background itself instead of showing the master's. */

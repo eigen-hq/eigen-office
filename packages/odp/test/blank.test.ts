@@ -47,6 +47,19 @@ describe('blankOdp', () => {
         xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
       ),
     ).toMatchObject({ masterDrawn: true, masterColor: null });
+    // Its own background: one colour the browser draws, a hatch only LibreOffice.
+    const ownGround = async (fill: string) => {
+      const zip = await JSZip.loadAsync(bytes);
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file('content.xml', content.replace('presentation:display-header="false"', `${fill} $&`));
+      return (await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }))).slides()[0];
+    };
+    expect(slides[0]).toMatchObject({ groundDrawn: false });
+    expect(await ownGround('draw:fill="solid" draw:fill-color="#123456"')).toMatchObject({
+      ownBackground: true,
+      groundDrawn: false,
+    });
+    expect(await ownGround('draw:fill="hatch"')).toMatchObject({ groundDrawn: true });
     document.ensureIds();
     expect(isOdpBytes(await document.toBytes())).toBe(true);
 

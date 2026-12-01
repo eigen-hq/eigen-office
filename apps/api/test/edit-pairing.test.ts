@@ -24,6 +24,7 @@ const file = (...slides: [pageId: string, fingerprint: string, hidden?: boolean]
     pageId,
     masterDrawn: false,
     masterColor: null,
+    groundDrawn: false,
   }));
 
 describe('pairing the slides of two steps', () => {
