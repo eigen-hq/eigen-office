@@ -365,7 +365,13 @@ function Outline({
   box: CSSProperties;
 }) {
   return (
-    <svg aria-hidden data-compose-outline={paint.outline} style={box}>
+    <svg
+      aria-hidden
+      data-compose-outline={paint.outline}
+      // A path in a box of no height or width (a rule, `svg:height` 0.001 cm): Chrome paints
+      // nothing in a viewport under a pixel – kept a pixel, its line drawn.
+      style={paint.path ? { ...box, minWidth: 1, minHeight: 1 } : box}
+    >
       {paint.outline === 'ellipse' ? (
         <ellipse cx="50%" cy="50%" rx="50%" ry="50%" style={shape} />
       ) : paint.path && paint.markers && size && !paint.path.parts ? (
