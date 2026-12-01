@@ -2350,7 +2350,7 @@ function turnedSlide(document: OdpDocument) {
 /**
  * Hatches (`draw:hatch`): single, double, triple, fine, over the fill colour, on a turned shape,
  * moved by parts of a millimetre – drawn by the browser as LibreOffice's PDF export lays them
- * (`hatchPath`); one casting a shadow stays LibreOffice's.
+ * (`hatchPath`); one over the fill colour casting a shadow casts the outline's.
  */
 function hatchSlide(document: OdpDocument) {
   const hatches: [string, string, string, number, number][] = [
