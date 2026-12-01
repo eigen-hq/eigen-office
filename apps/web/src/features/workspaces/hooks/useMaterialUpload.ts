@@ -14,10 +14,11 @@ import { pluralize } from '@/lib/format';
 import type { ToastTone } from '@/ui';
 
 /**
- * A design to upload as slide masters, by its name – everything else is a font. Only ODP
- * templates are taken; a presentation goes there too, to hear why not.
+ * A font by its name (TTF, OTF, or the zip a font site hands out) – everything else goes to the
+ * slide masters. Only ODP templates (`.otp`) are taken there; any other design or presentation
+ * goes there too, to hear why not (not „no font in the zip“).
  */
-export const MASTER_FILE = /\.(otp|odp)$/i;
+const FONT_FILE = /\.(ttf|otf|zip)$/i;
 export const MASTER_ACCEPT = '.otp';
 export const FONT_ACCEPT = '.ttf,.otf,.zip,font/ttf,font/otf,application/zip';
 
@@ -115,11 +116,11 @@ export function useMaterialUpload(
   };
   const sendMasters = (files: File[]) => void uploadMasters(files).then((o) => report([o]));
   const sendFonts = (files: File[]) => void uploadFonts(files).then((o) => report([o]));
-  /** Files picked or dropped: designs go to the slide masters, the rest to the fonts. */
+  /** Files picked or dropped: fonts go to the fonts, the rest to the slide masters. */
   const sendAny = (files: File[]) =>
     void Promise.all([
-      uploadMasters(files.filter((file) => MASTER_FILE.test(file.name))),
-      uploadFonts(files.filter((file) => !MASTER_FILE.test(file.name))),
+      uploadMasters(files.filter((file) => !FONT_FILE.test(file.name))),
+      uploadFonts(files.filter((file) => FONT_FILE.test(file.name))),
     ]).then(report);
 
   return {
