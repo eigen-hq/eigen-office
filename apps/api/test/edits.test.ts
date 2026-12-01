@@ -1124,15 +1124,31 @@ describe('editing an ODP deck', () => {
       effects: { backdrop: 12 },
     });
     expect((await fileOf()).backdropWork()).toMatchObject([{ elementId: note.id, radius: 12 }]);
-    // Printed while stale (an imported deck's glass, before any step): baked into the PDF's copy
-    // alone (Chrome prints no blur behind), the stored file left for the next step.
-    const printing = vi.spyOn(ctx.deps.renderer!, 'renderPdf');
-    expect((await ctx.request(`/api/decks/${deckId}/edit/pdf`)).status).toBe(200);
-    const printed = printing.mock.calls[0]![0].model as Pick<DeckEditState, 'slides'>;
-    expect(element(printed as DeckEditState, 2, (name) => name === 'Hinweis').look).toMatchObject(
-      { fill: null, fills: glass, effects: { backdrop: 12 } },
+    // Imported so (glass no step has baked) and printed: baked into the PDF's copy alone (Chrome
+    // prints no blur behind), the stored file left as uploaded until its first step.
+    const staleFile = new Uint8Array(
+      await (await ctx.request(`/api/decks/${deckId}/edit/file`)).arrayBuffer(),
     );
-    expect((await fileOf()).backdropWork()).toMatchObject([{ elementId: note.id, radius: 12 }]);
+    const imported = deckSchema.parse(
+      await (
+        await ctx.request('/api/decks/upload', { method: 'POST', body: odpForm(staleFile) })
+      ).json(),
+    );
+    await ctx.deps.queue.idle();
+    const printing = vi.spyOn(ctx.deps.renderer!, 'renderPdf');
+    expect((await ctx.request(`/api/decks/${imported.id}/edit/pdf`)).status).toBe(200);
+    const printed = printing.mock.calls[0]![0].model as Pick<DeckEditState, 'slides'>;
+    expect(element(printed as DeckEditState, 2, (name) => name === 'Hinweis').look).toMatchObject({
+      fill: null,
+      fills: glass,
+      effects: { backdrop: 12 },
+    });
+    const importedFile = await OdpDocument.open(
+      new Uint8Array(
+        await (await ctx.request(`/api/decks/${imported.id}/edit/file`)).arrayBuffer(),
+      ),
+    );
+    expect(importedFile.backdropWork()).toMatchObject([{ radius: 12 }]);
     await edit(ctx, deckId, { operations });
     expect((await fileOf()).backdropWork()).toEqual([]);
     expect(element(await stateOf(ctx, deckId), 2, (name) => name === 'Hinweis').look!.fill).toBe(
