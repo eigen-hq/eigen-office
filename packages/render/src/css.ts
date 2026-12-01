@@ -23,9 +23,15 @@ import { growsUpwards } from './grow';
 /** Points of the slide as CSS, inside a {@link liveLayerStyle} box. */
 export const u = (pt: number) => `calc(${Number(pt.toFixed(3))} * var(--pt))`;
 
-/** The style of the box live elements are drawn in: a container one point is measured by. */
+/**
+ * The style of the box live elements are drawn in: a container one point is measured by. Its text
+ * is smoothed as the app smooths it (`antialiased`, the app's `body`) – also in the server
+ * Chrome's page, which has no such `body`: its pictures look like what the app shows (the
+ * property acts on macOS only).
+ */
 export const liveLayerStyle = (pageWidthPt: number, pageHeightPt: number): CSSProperties =>
   ({
+    WebkitFontSmoothing: 'antialiased',
     containerType: 'inline-size',
     '--pt': `calc(100cqw / ${Number(pageWidthPt.toFixed(3))})`,
     '--page-h': `calc(100cqw * ${Number((pageHeightPt / pageWidthPt).toFixed(6))})`,
