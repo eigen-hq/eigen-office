@@ -66,6 +66,25 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   (`linedText`). Playwright's headless shell (156) never lines trailing spaces – check such things
   with `chromium.launch({ channel: 'chrome' })`.
 - A shape's text wraps in the first rect of `draw:text-areas`, not its box (`textAreaInset`).
+- Without wrap (measured with LO 26.8, probe deck of shapes/frames, `noWrapOf` in `odp/src/live.ts`):
+  - A custom shape or `draw:rect` with `fo:wrap-option="no-wrap"` breaks only at explicit breaks. A
+    text frame ignores `fo:wrap-option` – it is laid out unwrapped only with
+    `draw:auto-grow-width="true"`.
+  - The lines form one block as wide as the widest line; each paragraph aligns inside it (a short
+    centred line centres on the longest, not on the box). `draw:textarea-horizontal-align`
+    left/center/right puts the block there and it runs out of the box on the far side (center:
+    both sides).
+  - `justify` or unset („Blocksatz“): the block is `max(box, widest line)`. A wider block runs out
+    by the shape's own paragraph alignment from its graphic style chain (`style:paragraph-properties
+    fo:text-align`: center → both sides, right/end → leftwards, else rightwards), not by its
+    paragraphs' alignment.
+  - A frame growing in width grows away from the same anchor (left → right, right → left,
+    center/justify → both); turned, it grows in its own axes about its centre.
+  - A no-wrap shape that grows in height grows in width too and gets lower – not live
+    (`no wrap, grows`). A growing frame with fill or outline stays LibreOffice's: the picture under
+    typed text has no text, so its box would not grow (`grows in width, filled or outlined`).
+  - One trailing space hangs like in Chrome. Several trailing spaces in a centred line shift it in
+    the browser (`linedText` turns runs into nbsp + space; LO hangs them all) – wrapped text too.
 - „Sperren“ = `style:protect="position size"`; only `position` counts as locked (files carry
   `size` on self-sized frames). PPTX export loses the lock.
 - Bullets: of `• – — · › » * + > -` every font in `fonts/google` has a glyph; `○ ■ ◆ → ✓ ★` are
@@ -288,6 +307,12 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   not whole – take the slide picture instead. The bundle holds React, `@slider/shared` (with zod
   and dagre through its barrel, ~1 MB minified) and the package, no `apps/web` module (checked
   with `--metafile`).
+- Text without wrap (`live.noWrap`): the paragraphs sit in a `[data-live-nowrap]` wrapper of
+  `width: max-content` (`min-width: 100%` for a „Blocksatz“ block), placed by `align-self` in the
+  box's flex column – `center` runs out on both sides, `flex-end` to the left. Lines keep `pre-wrap`
+  so a trailing space hangs; a line's own `text-align` would only start-align the overflow. The
+  inline editor sits inside the same wrapper. live-parity `--compose` measures such an element over
+  its box joined with the wrapper's rect.
 - `SlideCompositor`, `useComposed`, layer queries, `SwapImage`, the editing layers stay in the
   app: they hold state, queries and the editing context.
 - Tests: `packages/render/test` (vitest project `render`). `LayerStage.test.tsx` mocks

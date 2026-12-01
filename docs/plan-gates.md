@@ -53,6 +53,9 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 | B | Folgepunkt 1: „Ebenen“ ohne LibreOffice | erfüllt | Ebenen aus `plainParts` ohne gestrichelten Bildrahmen, Gruppe in „Ebenen“ (angesehen: `demo-ebenen-group.png`, `demo-editor-without-libreoffice.png`) | a60213b8 |
 | B | Folgepunkt 2: Folie, die der Server-Chrome nicht zeichnet – 503 nicht endlos | erfüllt | Outboxes nehmen 503 nach `BUSY_TRIES` = 8 Versuchen (1, 2, 4 … 30 s) als Ablehnung: bekannter Toast mit dem Grund, Schritt nicht übernommen, letztes Folienbild bleibt (gezeichnet wird vor dem Commit). `outbox.test`, `edit-outbox.test` erweitert (17/17) | fbc88d60 |
 | W1 | Writer ohne LibreOffice: Vorschau, Seitenansicht, Suchtext, PDF | erfüllt (mit Server-Chrome; ohne ihn LibreOffice wie bisher) | Echtes ODT von LibreOffice (`e2e/fixtures/projektbericht.odt`, 49 KB: Kopf, Fuß, Seitenzahlen, Liste, Aufzählung, Tabelle, Bild, 5 Seiten). Seitenbilder neben dem alten LibreOffice-PDF angesehen (`~/.claude/jobs/4e3983d9/tmp/w1/side-p1…5.png`): gleiche Seitenzahl (5/5), Kopf, Fuß und Nummer an derselben Stelle, 46 Seiten A4, 109 A5, 49 Letter, 73 und 59 Seiten mit krummer Höhe (gedruckt 801,28 / 934,72 px): Kopf/Fuß auf der letzten Seite exakt wie auf Seite 1 (ohne `Math.ceil` 15 pt Drift auf 46 Seiten). Die neuen Seiten folgen dem Editor, nicht LibreOffice: Seite 1 fasst etwa zwei Zeilen weniger, Tabelle volle Breite, Listen-Einzug anders. PDF 5 Seiten in 0,26 s (wieder 0,05 s), 109 Seiten 0,35 s. Suchtext: Modell enthält jedes Wort des LibreOffice-PDFs; fehlen nur die je Seite wiederholten Kopf-/Fußzeilen und Seitenzahlen (Kopf und Fuß einmal dabei). documents 3/3, cloud 5/5, odp, edits, render-pool, render-request-security, sender, mcp grün; e2e `13-writer` grün mit Server-Chrome (PDF-Download: 1 Seite, A4-MediaBox) und ohne (`RENDER_WORKERS=0`, wie CI: 400 und Toast). Typecheck api/web sauber, eslint 0 | 08735741, f82ab7c2, 6e418877 |
+| 3a | Text ohne Umbruch: Zählung „no wrap“ → (nahe) 0, jeder Rest mit Grund | erfüllt | Folien: „no wrap“ 2597 → 0, „grows in width“ 4 → 0; neu mit Grund: „no wrap, grows“ 0 auf Folien, 5 auf Mastern (1 Deck; LibreOffice macht so eine Form auch breiter und niedriger), „grows in width, filled or outlined“ 0. Master „no wrap“ 3751 → 0 (alle leere Formen; im Produkt bleibt der Master LibreOffices Bild – keine Pixeländerung). „Browser ganz“ Folien 1355 (30,9 %) → 3931 (89,6 %), Master „könnte Browser“ 31,5 % → 57,7 % (Gesamtzahlen enthalten nicht committete Arbeit eines anderen Agenten in `paint.ts`/`lines.ts`; dieser Schnitt ändert nur `liveWhy`). „Text nicht live: shadow“ (4, Grey Elegant 6) bleibt: das Goldbild zeigt LibreOffices Textschatten | 00a288fa |
+| 3a | Text ohne Umbruch: Parität ≤ 2 % je Element, ≤ 1,5 % je Folie (betroffene Folien) | verfehlt (CompanyConsulting), sonst erfüllt | Referenz = Goldbild auf allen betroffenen Decks (0,000 %, Grey Elegant 1: 0,029 %). Candy 0,139 %, Freshes 0,889 %, Grey Elegant 1,120 %, Yellow Idea 0,483 %, Neue Präsentation 0,013 %, Neue Präsentation 3 0,617 % je Folie; Elemente dieses Schnitts ≤ 1,7 %. CompanyConsulting (`--compose`): 6 von 29 Folien über 1,5 % (höchstens 2,340 %, Folie 25), 932 von 2509 neu live gezeichneten Elementen über 2 % (höchstens 13,27 %). Ursache nicht der fehlende Umbruch: dieselben Folien mit `wrap` statt `no-wrap` messen gleich (13,055 % / 2,340 %), schon vorher live gezeichneter Text des Decks ebenso (56 von 606 über 2 %, höchstens 6,27 %); kleine dichte Arial-Schrift (7,9–10,8 pt) weicht nur in Kantenglättung ab (Versatz ≤ 0,5 px, Tinte 1,00×), im echten Chrome gleich (13,447 %). Siehe „Offen für den User“. Probe-Deck (5 Seiten, alle Anker/Formen/gedreht): 0,32–0,73 % je Seite | 00a288fa, aec2fa93 |
+| 3a | Nicht kaputt: live-parity `--sample` / `--compose`, `e2e:live`, edits, cross-browser | erfüllt | `--sample` 0,445 %, `--compose` 0,619 %, Element höchstens 1,819 % (Pfeil 10, wie vorher); neue Folie „nowrap“ (12 Fälle) 0,399 %, Element höchstens 1,566 % (Zelle 8 ohne Rahmen: auf halbem Pixel weicht LibreOffices Rahmenkante 2,4–2,6 % ab, unabhängig vom Umbruch). `e2e:live` Flackern 2/2 (offline übersprungen); edits + edit-commit 14/14; odp 45/45, render 3/3. cross-browser: 2811/2811 Absätze in Chrome 158, Chromium 156 (Shell und voll), WebKit 27.2 gleich umbrochen, mehrzeilig 81/81 (Firefox startet auf dem Mac nicht). Tippen in einer Form ohne Umbruch angesehen: eine Zeile, läuft rechts aus, kein Sprung. Typecheck ganzes Repo sauber, eslint 0 | 00a288fa, aec2fa93 |
 
 ## Kürzung 2026-11-30
 
@@ -64,6 +67,23 @@ Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Te
 
 Verfehlte Gates (mit Messwert) und Produktfragen, die nur der User entscheiden kann. Die Arbeit geht
 an Unabhängigem weiter.
+
+- **Phase 3a, Text ohne Umbruch – Parität auf CompanyConsulting verfehlt (wartet auf dich):** seit 00a288fa
+  zeichnet der Browser die 2509 Texte ohne Umbruch dieses Decks. Mit bloßem Auge gleich, gemessen 6 von 29
+  Folien über 1,5 % (höchstens 2,340 %) und 932 Elemente über 2 % (höchstens 13,27 %): kleine dichte
+  Arial-Schrift weicht nur in der Kantenglättung ab. Das gilt schon für bisher live gezeichneten Text desselben
+  Decks (56 Elemente über 2 %) und ist mit Umbruch gleich – kein Fehler der Anordnung. Bilder in
+  `~/.claude/jobs/4e3983d9/tmp/p3a/exceptions/`: `cc13-textbox156-13.3pct.png` (schlechtestes Element: LibreOffice,
+  Browser, Differenz), `cc25-row-lo-oben-live-unten.png`, `cc25-zoom-lo-oben-live-unten.png`,
+  `cc25-slide-diff-2.34pct.png` (schlechteste Folie). Folge: 24 dieser 29 Folien haben jetzt ≤ 40 Teile von
+  LibreOffice und werden in Prüfen, Show, vom Server-Chrome und im PDF zusammengesetzt statt als LibreOffice-
+  Bild gezeigt (P2.2-PDF-Größe und -Treue für sie nicht neu gemessen). Entscheidung: so lassen (Gate für kleine
+  Schrift anders messen), oder Texte ohne Umbruch unter einer Schriftgröße wieder LibreOffice geben (dann auch
+  gleich große Texte mit Umbruch – sonst eine Sonderregel)?
+- Nebenbefund (nicht dieser Schnitt): Yellow Idea Folie 8 – Texte mit automatischer Farbe
+  (`style:use-window-font-color`) in einer Gruppe stehen in der Ebene weiß statt schwarz („10 %“ verschwindet
+  auf Weiß), weil die Ebene auf Weiß und Schwarz gezeichnet wird und LibreOffice die Farbe zum Hintergrund
+  wählt. Bild `exceptions/yellow8-gruppe-autofarbe-lo-oben-live-unten.png`.
 
 - **Aufräumen B, Schema-Teil (wartet auf dich):** Patch `~/.claude/jobs/4e3983d9/tmp/b/gated-powerpoint-schema.patch`
   (50 Dateien) plus `apps/api/drizzle/0205_powerpoint_out.sql` (liegt ungetrackt im Baum, wirkungslos
