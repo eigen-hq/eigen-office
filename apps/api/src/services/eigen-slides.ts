@@ -1,0 +1,337 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
+import { MAX_COMPOSED_PARTS, type EditableElement, type SlideLayers } from '@slider/shared';
+import type { AppDeps } from '../deps';
+import type { PoolPriority } from '../import/office-pool';
+import { renderBundle } from '../render/bundle';
+import type { StagedSlide } from '../render';
+import { verifyFileUrl } from '../storage/file-urls';
+import { slidePartsAt } from './edit-backgrounds';
+import type { EditTarget } from './edits/target';
+import { workspaceFontsOf } from './workspace-fonts';
+
+/*
+ * Slide pictures and PDFs from the server Chrome (Phase 2 of docs/plan-eigenes-format.md): the
+ * slide drawn by the render bundle (`@slider/render/standalone`, `window.eigenRender`) as Prüfen
+ * composes it – the model's elements, LibreOffice's pictures of what the browser does not draw
+ * (its layers, drawn first where missing) and the fonts. Everything the page loads is answered
+ * here, in-process ({@link serveRender}): the bundle, the file's pictures, the layer pictures and
+ * workspace fonts by their signed `/files/…` URL, the office fonts from disk – no cookie, no
+ * request over the network.
+ *
+ * A slide this cannot draw whole – more LibreOffice parts than Prüfen composes, a picture not in
+ * the file, a picture that did not load, no server Chrome or no LibreOffice for the layers – is
+ * left out of the answer: the caller draws it as before (LibreOffice's slide picture), never a
+ * broken one.
+ */
+
+/** Where the render pages live: answered by {@link serveRender} alone, never the network. */
+export const RENDER_ORIGIN = 'http://eigen-render.localhost';
+
+/** A slide's width in CSS pixels as the bundle lays it out for a picture (3840 = 3×). */
+const IMAGE_CSS_WIDTH = 1280;
+/** CSS pixels per centimetre: a PDF page is the slide's own size, as LibreOffice's. */
+const PX_PER_CM = 96 / 2.54;
+
+const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
+
+/** The office fonts' files (`/fonts/office`): the built web app's, else its source's. */
+function officeFontsDir(deps: Pick<AppDeps, 'config'>): string {
+  const dist = deps.config.hosting?.webDistDir;
+  const built = dist && path.join(dist, 'fonts/office');
+  return built && existsSync(built)
+    ? built
+    : path.join(REPO_ROOT, 'apps/web/public/fonts/office');
+}
+
+/** The files whose pictures the render pages may read, by token (a hash of the file's key). */
+const files = new Map<string, { bytes: Uint8Array; users: number }>();
+
+/** Lends `bytes` to the render pages while `work` runs: its pictures under the returned token. */
+async function withFile<T>(
+  key: string,
+  bytes: Uint8Array,
+  work: (token: string) => Promise<T>,
+): Promise<T> {
+  const token = createHash('sha256').update(key).digest('hex').slice(0, 32);
+  const entry = files.get(token) ?? { bytes, users: 0 };
+  entry.users++;
+  files.set(token, entry);
+  try {
+    return await work(token);
+  } finally {
+    if (--entry.users === 0) files.delete(token);
+  }
+}
+
+const MEDIA_TYPES: Record<string, string> = {
+  webp: 'image/webp',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  woff2: 'font/woff2',
+  woff: 'font/woff',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+};
+
+const answer = (body: Uint8Array, type: string) =>
+  new Response(body, {
+    headers: {
+      'content-type': type,
+      // Each URL names one content: kept by the page across jobs.
+      'cache-control': 'max-age=86400, immutable',
+    },
+  });
+
+/**
+ * The server Chrome's requests answered in-process (`RenderNetwork.serve`): the render page and
+ * bundle, a lent file's pictures, signed `/files/…` blobs (a signature only this server makes –
+ * no other deck's blob without one), the office fonts. Anything else: `null` – refused.
+ */
+export async function serveRender(
+  deps: Pick<AppDeps, 'storage' | 'config'>,
+  url: URL,
+): Promise<Response | null> {
+  if (url.origin !== RENDER_ORIGIN) return null;
+  const { pathname } = url;
+  if (pathname.startsWith('/__render/page-')) {
+    const { hash } = await renderBundle();
+    return answer(
+      new TextEncoder().encode(
+        `<!doctype html><html><head><meta charset="utf-8"></head><body>` +
+          `<script src="/__render/bundle-${hash}.js"></script></body></html>`,
+      ),
+      'text/html; charset=utf-8',
+    );
+  }
+  if (pathname.startsWith('/__render/bundle-')) {
+    return answer((await renderBundle()).js, 'text/javascript; charset=utf-8');
+  }
+  const picture = /^\/__render\/file\/([0-9a-f]{32})\/picture$/.exec(pathname);
+  if (picture) {
+    const file = files.get(picture[1] as string);
+    const at = url.searchParams.get('path') ?? '';
+    if (!file || !at.startsWith('Pictures/')) return null;
+    const bytes = await OdpDocument.pictureOf(file.bytes, at);
+    const size = bytes && imageSize(bytes);
+    return bytes && size ? answer(bytes, size.mediaType) : null;
+  }
+  if (pathname.startsWith('/files/')) {
+    const key = decodeURIComponent(pathname.slice('/files/'.length));
+    const valid = verifyFileUrl(
+      key,
+      url.searchParams.get('exp') ?? undefined,
+      url.searchParams.get('sig') ?? undefined,
+    );
+    if (valid === null) return null;
+    const bytes = await deps.storage.get(key);
+    const ending = key.split('.').pop()?.toLowerCase() ?? '';
+    return bytes
+      ? answer(bytes, MEDIA_TYPES[ending] ?? imageSize(bytes)?.mediaType ?? 'application/octet-stream')
+      : null;
+  }
+  const font = /^\/fonts\/office\/([A-Za-z0-9_-]+\.woff2)$/.exec(pathname);
+  if (font) {
+    const bytes = await readFile(path.join(officeFontsDir(deps), font[1] as string)).catch(
+      () => null,
+    );
+    return bytes ? answer(new Uint8Array(bytes), 'font/woff2') : null;
+  }
+  return null;
+}
+
+/** The server Chrome and LibreOffice for the layers are both there. */
+export const eigenAvailable = (deps: AppDeps): boolean =>
+  !!deps.renderer && !!deps.rendering?.renderers.libreOfficePdf?.pages;
+
+/** The parts LibreOffice draws of these elements (a group's parts each), as Prüfen counts them. */
+function drawnParts(elements: readonly EditableElement[]): number {
+  let count = 0;
+  for (const element of elements) {
+    if (element.children) count += drawnParts(element.children);
+    else if (!element.paint) count += 1;
+  }
+  return count;
+}
+
+/** Every picture the browser draws is one of the file's (`Pictures/…`). */
+function readable(elements: readonly EditableElement[]): boolean {
+  return elements.every(
+    (element) =>
+      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
+      (!element.children || readable(element.children)),
+  );
+}
+
+/** Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. */
+export const eigenDraws = (slide: OdpSlide): boolean =>
+  drawnParts(slide.elements) <= MAX_COMPOSED_PARTS && readable(slide.elements);
+
+/** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
+function picturesOf(value: unknown, into: Set<string>): Set<string> {
+  if (typeof value === 'string') {
+    if (value.startsWith('Pictures/')) into.add(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) picturesOf(item, into);
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) picturesOf(item, into);
+  }
+  return into;
+}
+
+/** A deck's file with its slides as read (`describeFile`), and where it is (or will be) stored. */
+export interface EigenFile {
+  key: string;
+  bytes: Uint8Array;
+  pageSize: { width: number; height: number };
+  slides: readonly OdpSlide[];
+}
+
+/** One slide as the bundle draws it (`EigenSlide` in packages/render). */
+interface BundleSlide {
+  elements: readonly EditableElement[];
+  layers: SlideLayers;
+  backgroundFills: OdpSlide['backgroundFills'] | null;
+}
+
+/** What `window.eigenRender` gets as its model (`EigenRenderInput.model`). */
+async function modelOf(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  file: EigenFile,
+  token: string,
+  indices: readonly number[],
+  priority: PoolPriority,
+) {
+  const [slides, workspaceFonts] = await Promise.all([
+    Promise.all(
+      indices.map(async (index): Promise<BundleSlide> => {
+        const slide = file.slides[index] as OdpSlide;
+        return {
+          elements: slide.elements,
+          layers: await slidePartsAt(
+            deps,
+            target,
+            { key: file.key, index, bytes: file.bytes },
+            priority,
+          ),
+          backgroundFills: slide.ownBackground ? slide.backgroundFills : null,
+        };
+      }),
+    ),
+    workspaceFontsOf(deps, target.deck.workspaceId),
+  ]);
+  const pictures: Record<string, string> = {};
+  for (const src of picturesOf(
+    indices.map((index) => file.slides[index]),
+    new Set(),
+  )) {
+    pictures[src] = `/__render/file/${token}/picture?path=${encodeURIComponent(src)}`;
+  }
+  return {
+    pageSize: file.pageSize,
+    slides,
+    pictures,
+    officeFonts: '/fonts/office',
+    workspaceFonts,
+  };
+}
+
+const bundleUrl = async () => `${RENDER_ORIGIN}/__render/page-${(await renderBundle()).hash}.html`;
+
+/** A drawn picture is whole: nothing refused, nothing broken. */
+const whole = (result: { refused: string[]; broken: string[] }) =>
+  result.refused.length === 0 && result.broken.length === 0;
+
+/**
+ * Slides of `file` (positions) drawn by the server Chrome, by position – each as soon as its 1280
+ * copy is there, its 3840 one to come (`image`; when that fails, the small one is all there is).
+ * One it cannot draw whole is not in the answer (logged when it failed). Their layers are drawn
+ * first where missing (LibreOffice, in `priority`'s line).
+ */
+export async function eigenSlideImages(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  file: EigenFile,
+  indices: Iterable<number>,
+  { priority = 'interactive' }: { priority?: PoolPriority } = {},
+): Promise<Map<number, StagedSlide>> {
+  const drawn = new Map<number, StagedSlide>();
+  const renderer = deps.renderer;
+  if (!renderer || !eigenAvailable(deps)) return drawn;
+  const wanted = [...indices].filter((index) => {
+    const slide = file.slides[index];
+    return !!slide && eigenDraws(slide);
+  });
+  if (wanted.length === 0) return drawn;
+  const { width, height } = file.pageSize;
+  const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
+  await withFile(file.key, file.bytes, async (token) => {
+    const bundle = await bundleUrl();
+    await Promise.all(
+      wanted.map(async (index) => {
+        try {
+          const model = await modelOf(deps, target, file, token, [index], priority);
+          const result = await renderer.renderSlideStaged({ bundle, model, layerUrls: {}, size });
+          if (whole(result)) drawn.set(index, result);
+          else {
+            deps.log.warn(
+              `Server Chrome: slide ${index + 1} of deck ${target.deck.id} not whole – LibreOffice's picture instead`,
+              { refused: result.refused, broken: result.broken },
+            );
+          }
+        } catch (error) {
+          deps.log.warn(
+            `Server Chrome could not draw slide ${index + 1} of deck ${target.deck.id} – LibreOffice's picture instead`,
+            error,
+          );
+        }
+      }),
+    );
+  });
+  return drawn;
+}
+
+/**
+ * Slides of `file` (positions, in order) as one PDF from the server Chrome – a page per slide,
+ * the slide's size, text as text – or `null` when one of them cannot be drawn whole: the caller
+ * takes LibreOffice's PDF of them all.
+ */
+export async function eigenPdf(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  file: EigenFile,
+  indices: readonly number[],
+  { priority = 'interactive' }: { priority?: PoolPriority } = {},
+): Promise<Uint8Array | null> {
+  const renderer = deps.renderer;
+  if (!renderer || !eigenAvailable(deps) || indices.length === 0) return null;
+  if (!indices.every((index) => file.slides[index] && eigenDraws(file.slides[index]))) return null;
+  const size = { width: file.pageSize.width * PX_PER_CM, height: file.pageSize.height * PX_PER_CM };
+  try {
+    return await withFile(file.key, file.bytes, async (token) => {
+      const model = await modelOf(deps, target, file, token, indices, priority);
+      const result = await renderer.renderPdf({
+        bundle: await bundleUrl(),
+        model,
+        layerUrls: {},
+        size,
+      });
+      if (whole(result)) return result.pdf;
+      deps.log.warn(`Server Chrome: PDF of deck ${target.deck.id} not whole – LibreOffice's`, {
+        refused: result.refused,
+        broken: result.broken,
+      });
+      return null;
+    });
+  } catch (error) {
+    deps.log.warn(`Server Chrome could not draw the PDF of deck ${target.deck.id}`, error);
+    return null;
+  }
+}
