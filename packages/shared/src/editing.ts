@@ -2009,17 +2009,6 @@ export const slideLayersSchema = z.object({
   seq: z.number().int().nonnegative(),
   background: z.string(),
   /**
-   * Composed (`compose`): what lies over the slide's own background – its master's shapes, footer
-   * and page number – see-through elsewhere, PNG cut to `box`; `url` `null`: nothing does. The
-   * browser draws the slide's own background beneath it.
-   */
-  masterShapes: z
-    .object({
-      url: z.string().nullable(),
-      box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable(),
-    })
-    .optional(),
-  /**
    * Composed: the master's background alone (JPEG, the whole slide) – what the browser shows under
    * the master's shapes where the slide has no background of its own („Wie Master“ at once).
    */
@@ -2028,7 +2017,7 @@ export const slideLayersSchema = z.object({
    * Composed: the slide's `masterElements` as composed (a group by its parts), each a stand-in
    * where the browser does not draw it (`url` `null`: it does, or it draws nothing) – as
    * `layers`, in their order. Present: `background` is the slide's ground alone (its own or its
-   * master's background, no master shape) and `masterShapes` is not sent.
+   * master's background, no master shape).
    */
   masterLayers: z.array(layerPictureSchema).optional(),
   layers: z.array(layerPictureSchema),

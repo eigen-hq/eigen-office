@@ -545,12 +545,11 @@ describe('editing an ODP deck', () => {
       paint: expect.anything(),
     });
     expect(await renderers(blank.id)).toEqual(['eigen', 'eigen']);
-    // Composed of the browser's own parts: no picture of an element or of the master's shapes
-    // (its parts apart, `masterLayers`, none on a blank master), the master's background its one
-    // colour.
+    // Composed of the browser's own parts: no picture of an element, the master's parts apart
+    // (`masterLayers`, none on a blank master), the master's background its one colour.
     const drawn = models.at(-1)!.slides[0]!.layers;
     expect(drawn).toMatchObject({ masterLayers: [] });
-    expect(drawn.masterShapes).toBeUndefined();
+    expect(drawn).not.toHaveProperty('masterShapes');
     expect(drawn.layers.every((layer) => layer.url === null)).toBe(true);
     expect(drawn.masterGround).toMatch(/plain-ffffff/);
     const layers = slideLayersSchema.parse(

@@ -295,7 +295,8 @@ function Composed({
   const drawnAt = layerFrames(shownParts, source.state, slideId);
   const slide = source.state?.slides.find((item) => item.slideId === slideId);
   // Its master's shapes as parts of their own (`masterLayers`): under the elements, never edited
-  // here. Else they are in the slide without its elements (`background`).
+  // here – the browser's ground under them. Without (an answer kept offline from before they were
+  // sent): the slide without its elements (`background`) alone.
   const apartMaster = !!shownParts.masterLayers;
   const masterParts = apartMaster && withGround ? composedParts(slide?.masterElements ?? []) : [];
   const byId = new Map(
@@ -308,19 +309,15 @@ function Composed({
   const complete = [...masterParts, ...elements].every(
     (element) => element.paint || byId.has(element.id),
   );
-  // The slide's own background drawn by the browser over white, its master's shapes over it (as
-  // they were drawn): changed – a colour picked, a gradient's handle dragged – it shows in the same
-  // frame, from the panel's draft until the model has it. Without one, the master's background
+  // The slide's own background drawn by the browser over white, its master's parts over it:
+  // changed – a colour picked, a gradient's handle dragged – it shows in the same frame, from the panel's draft until the model has it. Without one, the master's background
   // as drawn alone (`masterGround`) – „Wie Master“ shows at once too.
   const own = slide?.ownBackground ? slide.backgroundFills : NO_FILLS;
   const draft = useBackgroundPreview(slideId);
   // Its picture's part being chosen on the slide: drawn with the part chosen so far.
   const ground = useCroppedGround(slideId, draft ? draft.fills : own);
-  const masterShapes = shownParts.masterShapes;
   const ownGround = ground.some((layer) => layer.visible);
   const masterGround = !ownGround ? shownParts.masterGround : undefined;
-  // Its master's shapes apart, the browser's ground lies under the server's always.
-  const drawsGround = apartMaster || (!!masterShapes && (ownGround || !!masterGround));
   // What a shape filled with the slide's ground shows (`GroundCut`), as `StaticSlide` has it.
   const groundValue: SlideGroundValue = {
     fills: ownGround ? ground : (slide?.masterFills ?? (shownParts.masterGround ? null : [])),
@@ -338,7 +335,7 @@ function Composed({
   // without its elements lies over the browser's ground, as in Prüfen.
   const [drawnFrom, setDrawnFrom] = useState<{ url: string; fills: readonly FillLayer[] }>();
   if (
-    drawsGround &&
+    apartMaster &&
     !draft &&
     shownParts.seq === source.state?.seq &&
     drawnFrom?.url !== shownParts.background
@@ -346,9 +343,9 @@ function Composed({
     setDrawnFrom({ url: shownParts.background, fills: own });
   }
   // Decoded on the side: the slide never waits for it, the browser's ground shows till then.
-  const groundDecoded = useDecodedOne(drawsGround && withGround ? shownParts.background : null);
+  const groundDecoded = useDecodedOne(apartMaster && withGround ? shownParts.background : null);
   const settledGround =
-    drawsGround &&
+    apartMaster &&
     !draft &&
     drawnFrom?.url === shownParts.background &&
     sameFills(drawnFrom.fills, ground) &&
@@ -356,9 +353,8 @@ function Composed({
   const pictures = [
     ...(withGround
       ? [
-          drawsGround ? masterShapes?.url : shownParts.background,
           // The master's ground decoded ahead: „Wie im Master“ shows it in the same frame.
-          masterShapes || apartMaster ? shownParts.masterGround : null,
+          apartMaster ? shownParts.masterGround : shownParts.background,
         ]
       : []),
     ...[...masterParts, ...elements].flatMap((element) => {
@@ -560,7 +556,7 @@ function Composed({
       >
         {withGround && (
           <div className={cn('absolute inset-0 overflow-hidden', rounded)}>
-            {drawsGround && (masterShapes || apartMaster) ? (
+            {apartMaster ? (
               <>
                 {/* The master's ground lies under the slide's own all along: „Wie im Master“ just
                   drops the own one over it. Put in only then, its `<img>` took a few frames to
@@ -575,26 +571,11 @@ function Composed({
                     pictureUrl={source.pictureUrl}
                   />
                 )}
-                {apartMaster && !ownGround && !!slide?.masterFills?.length && (
+                {!ownGround && !!slide?.masterFills?.length && (
                   <SlideGround
                     fills={slide.masterFills}
                     aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
                     pictureUrl={source.pictureUrl}
-                  />
-                )}
-                {masterShapes?.url && masterShapes.box && (
-                  <SwapImage
-                    src={masterShapes.url}
-                    alt=""
-                    draggable={false}
-                    keepOnError
-                    className="absolute max-w-none"
-                    style={{
-                      left: `${masterShapes.box.x * 100}%`,
-                      top: `${masterShapes.box.y * 100}%`,
-                      width: `${masterShapes.box.w * 100}%`,
-                      height: `${masterShapes.box.h * 100}%`,
-                    }}
                   />
                 )}
                 {settledGround && (

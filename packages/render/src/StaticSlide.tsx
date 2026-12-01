@@ -73,9 +73,6 @@ export function StaticSlide({
   ];
   const ground = backgroundFills ?? [];
   const ownGround = ground.some((layer) => layer.visible);
-  const { masterShapes } = layers;
-  const masterGround = !ownGround ? layers.masterGround : undefined;
-  const drawsGround = !!masterShapes && (ownGround || !!masterGround);
   // What a shape filled with the slide's ground shows (`GroundCut`).
   const groundValue: SlideGroundValue = {
     fills: ownGround ? ground : (masterFills ?? (layers.masterGround ? null : [])),
@@ -105,29 +102,6 @@ export function StaticSlide({
             aspect={aspect}
             pictureUrl={pictureUrl}
           />
-        ) : drawsGround && masterShapes ? (
-          <>
-            {layers.masterGround && <img src={layers.masterGround} alt="" style={FILL} />}
-            {!masterGround && (
-              <SlideGround fills={ground} aspect={aspect} pictureUrl={pictureUrl} />
-            )}
-            {masterShapes.url && masterShapes.box && (
-              <img
-                src={masterShapes.url}
-                alt=""
-                style={{
-                  position: 'absolute',
-                  maxWidth: 'none',
-                  left: `${masterShapes.box.x * 100}%`,
-                  top: `${masterShapes.box.y * 100}%`,
-                  width: `${masterShapes.box.w * 100}%`,
-                  height: `${masterShapes.box.h * 100}%`,
-                }}
-              />
-            )}
-            {/* Drawn for this very background, over the browser's. */}
-            <img src={layers.background} alt="" style={FILL} />
-          </>
         ) : (
           <img src={layers.background} alt="" style={FILL} />
         )}

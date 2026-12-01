@@ -232,7 +232,6 @@ async function keepWithPictures(key, response) {
   if (!layers) return;
   const paths = [
     layers.background,
-    layers.masterShapes?.url,
     layers.masterGround,
     ...(layers.masterLayers ?? []).map((layer) => layer.url),
     ...(layers.layers ?? []).map((layer) => layer.url),

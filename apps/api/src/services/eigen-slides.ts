@@ -715,7 +715,7 @@ export function eigenElementAlone(
           masterElements: [],
           masterFills: null,
           backgroundFills: [{ type: 'solid' as const, color, opacity: 1, visible: true }],
-          layers: { ...drawnSlide.layers, masterLayers: [], masterShapes: undefined, layers: [] },
+          layers: { ...drawnSlide.layers, masterLayers: [], layers: [] },
         },
       ],
     });
