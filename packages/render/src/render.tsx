@@ -25,7 +25,6 @@ import {
 import {
   boxCss,
   fontSizeCss,
-  layoutSize,
   linedText,
   noWrapCss,
   paragraphCss,
