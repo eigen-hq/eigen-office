@@ -33,7 +33,6 @@ import type {
   UploadedEditImage,
 } from '@slider/shared';
 import { API_PREFIX } from '@slider/shared';
-import { useEffect, useRef } from 'react';
 import { api, apiDownload, isStoredAnswer, unreachableError } from '../api-client';
 import { queryKeys } from './keys';
 import { invalidateSlideImages } from './revisions';
