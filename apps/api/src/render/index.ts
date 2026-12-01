@@ -68,6 +68,14 @@ export interface SlideImages extends Loaded {
   thumbnail: Uint8Array;
 }
 
+/** {@link Renderer.renderSlideStaged}: the small copy at once, the full size to come. */
+export interface StagedSlide extends Loaded {
+  /** WebP, {@link SLIDE_THUMBNAIL_WIDTH} wide. */
+  thumbnail: Uint8Array;
+  /** WebP, {@link SLIDE_IMAGE_WIDTH} wide – captured right after the small copy. */
+  image: Promise<Uint8Array>;
+}
+
 export interface SlidePdf extends Loaded {
   /** One page per slide, the slide's size as the page size, text as text. */
   pdf: Uint8Array;
@@ -87,6 +95,8 @@ export interface RendererOptions {
 export interface Renderer {
   /** A slide as WebP, 3840 and 1280 wide. */
   renderSlide(job: RenderJob): Promise<SlideImages>;
+  /** The same, resolved once the 1280 copy is there – the 3840 one follows. */
+  renderSlideStaged(job: RenderJob): Promise<StagedSlide>;
   /** Slides as one PDF, the slide size as the page size. */
   renderPdf(job: RenderJob): Promise<SlidePdf>;
   /** The server Chrome's version, once it was started. */
@@ -105,33 +115,60 @@ export function createRenderer(options: RendererOptions): Renderer {
     jobTimeoutMs: options.jobTimeoutMs,
     maxJobsPerPage: options.maxJobsPerPage,
   });
-  const slide = (job: RenderJob) =>
-    pool.run(async (page): Promise<SlideImages> => {
-      const scale = SLIDE_IMAGE_WIDTH / job.size.width;
-      await prepare(page, job.bundle);
-      await setMetrics(page, job.size, scale);
-      const broken = await draw(page.page, { ...job, mode: 'image' });
-      const clip = { x: 0, y: 0, width: job.size.width, height: job.size.height };
-      const image = await capture(page, { ...clip, scale: 1 });
-      const thumbnail = await capture(page, {
-        ...clip,
-        scale: SLIDE_THUMBNAIL_WIDTH / SLIDE_IMAGE_WIDTH,
+  /**
+   * The slide drawn once, its small copy captured first (what the Folienleiste and a reader's
+   * slide before it is composed need) and handed over at once, its full size after it on the
+   * same page – the pool page stays the job's until both are taken.
+   */
+  const staged = (job: RenderJob) =>
+    new Promise<StagedSlide>((resolve, reject) => {
+      let resolveImage!: (image: Uint8Array) => void;
+      let rejectImage!: (error: unknown) => void;
+      const image = new Promise<Uint8Array>((ok, fail) => {
+        resolveImage = ok;
+        rejectImage = fail;
       });
-      return {
-        image: Buffer.from(image, 'base64'),
-        thumbnail: Buffer.from(thumbnail, 'base64'),
-        refused: refusedOf(page),
-        broken,
-      };
+      // Handled by whoever waits for it; never an unhandled rejection meanwhile.
+      image.catch(() => {});
+      let first = true;
+      pool
+        .run(async (page) => {
+          const scale = SLIDE_IMAGE_WIDTH / job.size.width;
+          await prepare(page, job.bundle);
+          await setMetrics(page, job.size, scale);
+          const broken = await draw(page.page, { ...job, mode: 'image' });
+          const clip = { x: 0, y: 0, width: job.size.width, height: job.size.height };
+          const thumbnail = await capture(page, {
+            ...clip,
+            scale: SLIDE_THUMBNAIL_WIDTH / SLIDE_IMAGE_WIDTH,
+          });
+          first = false;
+          resolve({
+            thumbnail: Buffer.from(thumbnail, 'base64'),
+            image,
+            refused: refusedOf(page),
+            broken,
+          });
+          resolveImage(Buffer.from(await capture(page, { ...clip, scale: 1 }), 'base64'));
+        })
+        .catch((error: unknown) => {
+          rejectImage(error);
+          if (first) reject(error);
+        });
+    });
+  // A page that stopped drawing is replaced; the job gets one more go on the fresh one.
+  const renderStaged = (job: RenderJob) =>
+    staged(job).catch((error: unknown) => {
+      if (!(error instanceof CaptureHung)) throw error;
+      options.log.warn('Server Chrome stopped drawing – slide drawn again on a fresh page');
+      return staged(job);
     });
   return {
-    // A page that stopped drawing is replaced; the job gets one more go on the fresh one.
-    renderSlide: (job) =>
-      slide(job).catch((error: unknown) => {
-        if (!(error instanceof CaptureHung)) throw error;
-        options.log.warn('Server Chrome stopped drawing – slide drawn again on a fresh page');
-        return slide(job);
-      }),
+    renderSlideStaged: renderStaged,
+    renderSlide: async (job) => {
+      const { image, ...rest } = await renderStaged(job);
+      return { ...rest, image: await image };
+    },
     renderPdf: (job) =>
       pool.run(async (page) => {
         await prepare(page, job.bundle);
@@ -213,6 +250,8 @@ async function capture(
     format: 'webp',
     quality: WEBP_QUALITY,
     clip,
+    // Chrome's quicker WebP effort: a 3840 slide in ~0.17 s instead of ~0.27 s, a few % larger.
+    optimizeForSpeed: true,
   });
   try {
     return (await Promise.race([shot, late])).data;
