@@ -657,6 +657,11 @@ export const elementPaintSchema = z.object({
    * the left (its preset's path) – probed, `live-parity --sample` „editor effects“.
    */
   custom: z.literal(true).optional(),
+  /**
+   * Its shadow (`look.effects.shadow`, see-through or soft) cast twice, at its offset and at twice
+   * that, each as one – a custom shape whose common style casts one too (`shadowCastTwice`).
+   */
+  shadowTwice: z.literal(true).optional(),
   /** Its area and line see-through (`draw:opacity`, `svg:stroke-opacity`): 1 when left out. */
   fillOpacity: z.number().min(0).max(1).optional(),
   strokeOpacity: z.number().min(0).max(1).optional(),

@@ -731,15 +731,20 @@ export function readLook(index: StyleIndex, node: XmlNode, shape: boolean): Elem
 }
 
 /**
- * Whether Impress casts a custom shape's shadow twice – at its offset and at twice that: when
- * its common graphic styles already cast one (probed: cast in the automatic style alone, or by a
- * rect, ellipse, polygon or text frame, once – Vivid's and Blue Curve's masters cast theirs so).
- * Opaque and sharp (`opaqueSharp`), that is one shadow twice as far: `readLook` reads it so and
- * `writeShapeStyle` writes half of it; else two the browser does not draw (`paintOf`).
+ * Whether Impress casts a custom shape's shadow twice – at its offset and at twice that: a
+ * rectangle's (`draw:type` rectangle or ooxml-rect) when its common graphic styles already cast
+ * one (probed: cast in the automatic style alone, once; a custom ellipse, rounded rectangle,
+ * diamond, parallelogram, arrow or star, and a rect, ellipse, polygon or text frame, once –
+ * Vivid's and Blue Curve's masters cast theirs twice). Opaque and sharp (`opaqueSharp`), that is
+ * one shadow twice as far: `readLook` reads it so and `writeShapeStyle` writes half of it; else
+ * two the browser draws one over the other (`paint.shadowTwice`).
  */
 export function shadowCastTwice(index: StyleIndex, node: XmlNode): boolean {
   const ref = shapeStyleRef(node);
   if (tagOf(node) !== 'draw:custom-shape' || ref.family !== 'graphic') return false;
+  const geometry = firstChild(node, 'draw:enhanced-geometry');
+  const type = geometry && attr(geometry, 'draw:type');
+  if (type !== 'rectangle' && type !== 'ooxml-rect') return false;
   const common = index.chain('graphic', ref.name).filter((style) => index.isCommon(style));
   const props: Properties = Object.assign({}, ...common.map((style) => propsOf(style, 'graphic')));
   return props['draw:shadow'] === 'visible';

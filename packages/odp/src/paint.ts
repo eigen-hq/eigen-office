@@ -225,8 +225,8 @@ export function paintOf(
     return refuse(why, !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen');
   // Tilted in depth (`tilt`): the browser tilts it as its text (`elementTransform`, CSS 3D) – its
   // shadow, glow, soft edge and fill with it, each layer in the tilted box as the picture of it
-  // drawn flat is tilted (`bakeTilt`). Frosted glass not: Chrome blurs no tilted backdrop.
-  if (tilt && look.effects.backdrop) return refuse(why, 'gekippt (3D) mit Hintergrund-Unschärfe');
+  // drawn flat is tilted (`bakeTilt`). Frosted glass the server's baked picture (`printed`):
+  // Chrome blurs no tilted backdrop.
   const outlineWhy: PaintRefusal = {};
   const paint = laidFromStart(styles, node, look, outlineOf(styles, node, outlineWhy));
   if (!paint)
@@ -255,11 +255,11 @@ export function paintOf(
   // (`ElementView`).
   const frosted = effects.backdrop ? frostedLayer(look) : undefined;
   const props = graphicPropsOf(styles, node);
-  // Over a gradient, a picture or several layers, or on a path: the server's baked picture (the
-  // slide under it blurred, its layers over that – what other programs show) as a picture fill,
-  // not blurred live (`bakeBackdrops`).
+  // Over a gradient, a picture or several layers, on a path or tilted: the server's baked picture
+  // (the slide under it blurred, its layers over that – what other programs show) as a picture
+  // fill, not blurred live (`bakeBackdrops`).
   const printed =
-    !!effects.backdrop && (frosted === undefined || paint.outline === 'path')
+    !!effects.backdrop && (frosted === undefined || paint.outline === 'path' || !!tilt)
       ? (bakedPicture(styles, props) ?? null)
       : undefined;
   if (printed === null || (printed && frame.skew))
@@ -326,8 +326,8 @@ export function paintOf(
   // alone Impress's.
   if (hatch && effects.shadow && !hatch.background) return refuse(why, 'Schraffur mit Schatten');
   // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
-  if (effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node))
-    return refuse(why, 'Schatten doppelt');
+  const shadowTwice =
+    !!effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node);
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
     return refuse(why, `Linienart ${line}`);
@@ -387,6 +387,7 @@ export function paintOf(
     ...(picture && { fillPicture: picture }),
     ...(planted && { markers: planted }),
     ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
+    ...(shadowTwice && { shadowTwice: true as const }),
   };
 }
 

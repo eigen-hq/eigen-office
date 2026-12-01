@@ -395,53 +395,45 @@ function OutlineView({
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
   };
+  // Cast twice (`paint.shadowTwice`): once by the shape, then by the shape with that shadow – at
+  // twice the offset the first shadow's own, as see-through as twice (probed).
+  const reach = (Math.abs(shadow.x) + Math.abs(shadow.y)) * (paint.shadowTwice ? 2 : 1);
   // Under frosted glass only what lies outside it (`outsideMask`).
   const glassed =
     paint.backdrop !== undefined && size
       ? outsideMask(
           { paint, corners: corners ?? null, w: size.w, h: size.h },
           lineWidth,
-          2 * (Math.abs(shadow.x) + Math.abs(shadow.y)) + 3 * shadow.blur + lineWidth,
+          2 * reach + 3 * shadow.blur + lineWidth,
         )
       : null;
+  // The silhouette, cut by what the soft edge leaves of it; area and line see-through as one.
+  const figure = (
+    <div style={{ ...INSIDE, ...soft }}>
+      {fadedArea}
+      <Outline
+        paint={paint}
+        polygon={corners ?? null}
+        shape={silhouette}
+        size={size}
+        box={INSIDE}
+      />
+    </div>
+  );
+  const cast = (of: ReactNode) => (
+    <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>{of}</div>
+  );
   return (
     <>
       <div aria-hidden data-compose-shadow style={glassed ? { ...box, ...glassed } : box}>
-        {soft ? (
-          // Cast by what the soft edge leaves of it.
-          <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>
-            <div style={{ ...INSIDE, ...soft }}>
-              {fadedArea}
-              <Outline
-                paint={paint}
-                polygon={corners ?? null}
-                shape={silhouette}
-                size={size}
-                box={INSIDE}
-              />
-            </div>
-          </div>
-        ) : fadedArea ? (
-          // Area and line see-through as one (the shadow's opacity over both).
-          <div style={{ ...INSIDE, ...shadowPlace(shadow, turn) }}>
-            {fadedArea}
-            <Outline
-              paint={paint}
-              polygon={corners ?? null}
-              shape={silhouette}
-              size={size}
-              box={INSIDE}
-            />
-          </div>
-        ) : (
-          <Outline
-            paint={paint}
-            polygon={corners ?? null}
-            shape={silhouette}
-            size={size}
-            box={{ ...INSIDE, ...shadowPlace(shadow, turn) }}
-          />
-        )}
+        {cast(figure)}
+        {paint.shadowTwice &&
+          cast(
+            <>
+              {cast(figure)}
+              {figure}
+            </>,
+          )}
       </div>
       {glows}
       {content}
