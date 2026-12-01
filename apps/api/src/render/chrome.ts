@@ -59,12 +59,11 @@ export interface ChromePage {
 export const FONT_ARGS = ['--font-render-hinting=none'];
 
 /**
- * Chrome's full image caches also on a small server: with 2 GB of memory or less (measured: a 2 GB
- * Linux VM) Chrome counts itself a low-end device and keeps far fewer decoded pictures – a slide
- * with two full-size pictures (a photo behind, a layer LibreOffice drew) then decoded them again
- * tile by tile, and its 3840 capture took 12–15 s instead of 0.3 s (past the capture limit: the
- * full-size picture was lost after the small one, LibreOffice's stood in). On a bigger machine it
- * changes nothing.
+ * Chrome as on a big machine also on a small server: with 2 GB of memory or less (measured in a
+ * 2 GB Linux VM) Chrome counts itself a low-end device, and a slide with two full-size pictures (a
+ * photo behind, a layer LibreOffice drew) took 12–15 s per 3840 capture instead of 0.3 s – past
+ * the capture limit, so the full-size picture was lost after the small one and LibreOffice's stood
+ * in. On the Mac it changes no pixel.
  */
 export const MEMORY_ARGS = ['--disable-low-end-device-mode'];
 
