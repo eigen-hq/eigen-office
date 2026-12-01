@@ -39,7 +39,7 @@ import { setProposalReaction, withProposalReactions } from '../services/proposal
 import { cutOutElement } from '../services/cut-outs';
 import { generateEditImage } from '../services/image-generation';
 import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/stock-photos';
-import { slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
+import { editedElementAlone, slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
 import { predrawLayers } from '../services/layer-predraw';
 import { getDeckLayouts } from '../services/workspace-masters';
 import { SVG_CSP } from './files';
@@ -241,6 +241,22 @@ export function editsRoutes(deps: AppDeps) {
           ),
         );
       })
+      // An element alone, drawn by the server Chrome – what the editor's tilt draws from.
+      .post(
+        '/decks/:deckId/edit/slides/:slideId/elements/:elementId/alone',
+        viewer,
+        backgrounds,
+        async (c) =>
+          c.json(
+            await editedElementAlone(
+              deps,
+              c.var.viewer,
+              c.req.param('deckId'),
+              c.req.param('slideId'),
+              c.req.param('elementId'),
+            ),
+          ),
+      )
       .post('/decks/:deckId/edit/revert', viewer, edits, async (c) => {
         const input = await readJson(c, revertEditInputSchema);
         return c.json(await revertEdit(deps, c.var.viewer, c.req.param('deckId'), input));

@@ -406,11 +406,12 @@ async function partsOf(
 }
 
 /**
- * One element alone as {@link slideLayers} draws it – from a file not stored yet (the AI's copy
- * of the deck, `bytes`): its picture (PNG, see-through around it), where it lies on the slide,
- * and the address the layers view keeps it under (`source`, without query), which a tilt names
- * as drawn from (`ElementTilt.source`). Stored there, so the editor need not draw it again.
- * `null` when it draws nothing.
+ * One element alone, drawn by the server Chrome on white and on black and matted
+ * (`eigenElementAlone`) – from a file not stored yet (the AI's copy of the deck) or the deck's own:
+ * its picture (PNG, see-through around it), where it lies on the slide, and its address
+ * (`source`, without query), which a tilt names as drawn from (`ElementTilt.source`). Stored by
+ * what it shows, so the same element drawn again has the same address. `null` when it draws
+ * nothing or the browser does not draw it (no `paint`).
  */
 export async function elementAlone(
   deps: AppDeps,
@@ -418,54 +419,63 @@ export async function elementAlone(
   bytes: Uint8Array,
   pageIndex: number,
   elementId: string,
-): Promise<{ image: Uint8Array; box: Rect; source: string } | null> {
-  const fonts = await drawingFonts(deps, target.workspaceId);
-  const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) {
-    // Without LibreOffice: the server Chrome draws it alone (an element the browser draws).
-    if (!deps.renderer) {
-      throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
-    }
-    const { eigenElementAlone } = await import('./eigen-slides');
-    const alone = await eigenElementAlone(deps, target.workspaceId, bytes, pageIndex, elementId);
-    if (!alone) return null;
-    const id = createHash('sha256').update(alone.image).digest('hex').slice(0, 32);
-    const key = blobKeys.slideLayer(target.deckId, target.revisionId, `alone-${id}`, 'image');
-    await deps.storage.put(key, alone.image);
-    const url = fileUrl(key);
-    return { image: alone.image, box: alone.box, source: url.split('?')[0] ?? url };
+): Promise<{ image: Uint8Array; box: Rect; key: string; source: string } | null> {
+  if (!deps.renderer) {
+    throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
   }
-  const file = await openFile(bytes);
-  file.embedFonts(await fonts.faces(file.fontFamilies()));
-  const document = await openFile(
-    await file.toDrawingBytes([pageIndex], fontSubstituteFor(fonts.families)),
-  );
-  const drawing = await document.toLayerBytes(pageIndex, fontSubstituteFor(fonts.families));
-  const at = drawing.elementIds.indexOf(elementId);
-  if (at === -1) return null;
-  const pending = `${target.revisionId}:alone:${drawing.layers[at]}`;
-  const pdf = await drawPages(
-    toPdf,
-    drawing.bytes,
-    drawing.pages.slice(1 + 2 * at, 3 + 2 * at),
-    'interactive',
-    pending,
-  );
-  const layer = (await drawLayers(pdf, { background: false })).layers[0];
-  if (!layer?.image || !layer.box) return null;
-  const key = (part: 'image' | 'box') =>
-    blobKeys.slideLayer(
-      target.deckId,
-      target.revisionId,
-      pictureId(drawing.layers[at] as string, fonts),
-      part,
-    );
-  await deps.storage.put(key('image'), layer.image);
-  await deps.storage.put(key('box'), new TextEncoder().encode(JSON.stringify(layer.box)));
-  const url = fileUrl(key('image'));
-  return {
-    image: layer.image,
-    box: placedBox(layer.box, drawing.placements[at] ?? NOT_MOVED),
-    source: url.split('?')[0] ?? url,
-  };
+  const { eigenElementAlone } = await import('./eigen-slides');
+  const alone = await eigenElementAlone(deps, target.workspaceId, bytes, pageIndex, elementId);
+  if (!alone) return null;
+  const id = createHash('sha256').update(alone.image).digest('hex').slice(0, 32);
+  const key = blobKeys.slideLayer(target.deckId, target.revisionId, `alone-${id}`, 'image');
+  await deps.storage.put(key, alone.image);
+  const url = fileUrl(key);
+  return { image: alone.image, box: alone.box, key, source: url.split('?')[0] ?? url };
+}
+
+/** The deck's own elements alone ({@link editedElementAlone}), by file and element; latest last. */
+const ALONE_KEPT = 32;
+const alonePictures = new Map<string, Promise<{ key: string; box: Rect } | null>>();
+
+/**
+ * An element of the deck as it is now, alone ({@link elementAlone}) – what the editor's tilt draws
+ * its tilted picture from. Drawn once per file and element; `null` when it cannot be (no `paint`,
+ * draws nothing).
+ */
+export async function editedElementAlone(
+  deps: AppDeps,
+  viewer: Viewer,
+  deckId: string,
+  slideId: string,
+  elementId: string,
+): Promise<{ seq: number; picture: { url: string; box: Rect } | null }> {
+  const { deck, revision } = await editTarget(deps, viewer, deckId);
+  const fileKey = revision.pptxKey;
+  const index = (await slideIdsOf(deps.db, revision.id)).indexOf(slideId);
+  if (index === -1 || fileKey === null) {
+    throw new ApiError(404, 'not_found', 'Die Folie gibt es nicht mehr.');
+  }
+  const id = `${fileKey}:${elementId}`;
+  let picture = alonePictures.get(id);
+  if (picture) alonePictures.delete(id);
+  else {
+    picture = (async () => {
+      const alone = await elementAlone(
+        deps,
+        { deckId: deck.id, revisionId: revision.id, workspaceId: deck.workspaceId },
+        await readFile(deps, fileKey),
+        index,
+        elementId,
+      );
+      return alone && { key: alone.key, box: alone.box };
+    })();
+    // A failed one is drawn again next time.
+    picture.catch(() => alonePictures.delete(id));
+  }
+  alonePictures.set(id, picture);
+  if (alonePictures.size > ALONE_KEPT) {
+    alonePictures.delete(alonePictures.keys().next().value as string);
+  }
+  const drawn = await picture;
+  return { seq: revision.editSeq, picture: drawn && { url: fileUrl(drawn.key), box: drawn.box } };
 }

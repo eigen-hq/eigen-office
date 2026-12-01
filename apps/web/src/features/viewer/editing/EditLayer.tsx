@@ -43,7 +43,7 @@ import {
 import { measureTextSize } from './live/text-size';
 import { TextSizeMeasure } from './live/TextSizeMeasure';
 import { elementLabel } from './lib/element-label';
-import { useAlonePictures, useTiltElement } from './tilt/useTilt';
+import { useAlonePicture, useTiltElement } from './tilt/useTilt';
 import { useViewerToast } from '../state/viewer-toast';
 import { useSnapLines } from '../template/useSnapLines';
 import { canFrame, canMove } from './live/model';
@@ -120,16 +120,16 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
     (picked?.id === element.id || (boxes && hovered === element.id));
   // The element whose turning handle the pointer came onto: a tilt (⇧) may follow.
   const [aimed, setAimed] = useState<string | null>(null);
-  // The slide taken apart (by LibreOffice, on the server) only once a tilt is plausible: an element
+  // The element alone (drawn by the server Chrome) only once a tilt is plausible: the element
   // picked, or the turning handle of one under the pointer aimed at – not for every element the
   // pointer merely passes over in box mode.
-  const tiltable = elements.some(
+  const tiltable = elements.find(
     (element) =>
       element.movable &&
       element.resizable &&
       (picked?.id === element.id || (aimed === element.id && handled(element))),
   );
-  const aloneOf = useAlonePictures(slideId, tiltable || hovered !== null);
+  const alone = useAlonePicture(slideId, tiltable?.id ?? null, !!tiltable);
   const tiltElement = useTiltElement();
   const [focused, setFocused] = useState<string | null>(null);
   const toast = useViewerToast();
@@ -272,13 +272,18 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
     done: () => void,
     mirror?: ElementFlip,
   ) => {
-    const alone = aloneOf(element.id);
-    if (!alone) {
-      toast('Das Element wird noch vorbereitet. Gleich nochmal versuchen.', 'neutral');
+    const picture = tiltable?.id === element.id ? alone : undefined;
+    if (!picture) {
+      toast(
+        picture === null
+          ? 'Dieses Element lässt sich nicht kippen.'
+          : 'Das Element wird noch vorbereitet. Gleich nochmal versuchen.',
+        'neutral',
+      );
       done();
       return;
     }
-    void tiltElement(element, next, alone, mirror)
+    void tiltElement(element, next, picture, mirror)
       .catch((error: unknown) =>
         toast(error instanceof Error ? error.message : 'Das Kippen ging nicht.', 'danger'),
       )

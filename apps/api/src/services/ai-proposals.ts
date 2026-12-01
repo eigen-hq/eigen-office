@@ -3100,9 +3100,9 @@ export class DeckCopy {
       return this.drawnResult(slide, picture, 'now, the element flat');
     }
     const { deck, revision } = this.target;
-    if (!hasLibreOffice(this.deps) && !element.paint) {
+    if (!element.paint) {
       throw new ToolProblem(
-        `Element ${elementId} cannot be tilted on this server: only one the browser draws itself (no LibreOffice here).`,
+        `Element ${elementId} cannot be tilted: only one the browser draws itself can be.`,
       );
     }
     const alone = await elementAlone(

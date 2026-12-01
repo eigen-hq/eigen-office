@@ -678,8 +678,8 @@ const MATTE_SNAP = 6;
  * its background with it – a PNG cut to what it covers, and that box (fractions of the slide).
  * Chrome draws no see-through picture, so it is drawn twice, on white and on black: where the two
  * differ the element lets the ground through (alpha = 1 − (white − black)), its colour the one on
- * black unblended. Only an element the browser draws itself (`paint`) and without LibreOffice
- * (its composed layers see through). `null`: none such, or it draws nothing.
+ * black unblended. Only an element the browser draws itself (`paint`). `null`: none such, or it
+ * draws nothing.
  */
 export function eigenElementAlone(
   deps: AppDeps,
@@ -688,7 +688,6 @@ export function eigenElementAlone(
   index: number,
   elementId: string,
 ): Promise<{ image: Uint8Array; box: Rect } | null> {
-  if (hasLibreOffice(deps)) return Promise.resolve(null);
   return withScratchSlide(deps, workspaceId, odp, index, async (model, renderer, size, slide) => {
     const element = slide.elements.find((candidate) => candidate.id === elementId);
     const drawnSlide = model.slides[0];

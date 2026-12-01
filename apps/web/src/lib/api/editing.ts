@@ -223,6 +223,37 @@ export const slideLayersQuery = (
   staleTime: Infinity,
 });
 
+/** An element's picture alone and where it lies on the slide (fractions of it). */
+export interface AlonePicture {
+  url: string;
+  box: { x: number; y: number; w: number; h: number };
+}
+
+/**
+ * An element alone at an edit step, drawn by the server Chrome – what a tilted picture is drawn
+ * from; `null` when it cannot be (the browser does not draw it). Asked for at the step only.
+ */
+export const useElementAlone = (
+  deckId: string,
+  slideId: string,
+  elementId: string | null,
+  seq: number | undefined,
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: queryKeys.elementAlone(deckId, slideId, elementId ?? '', seq),
+    queryFn: async () => {
+      const answer = await api.post<{ seq: number; picture: AlonePicture | null }>(
+        `/decks/${deckId}/edit/slides/${encodeURIComponent(slideId)}/elements/${encodeURIComponent(elementId ?? '')}/alone`,
+      );
+      if (isStoredAnswer(answer) && answer.seq !== seq) throw unreachableError();
+      return answer;
+    },
+    enabled: enabled && elementId !== null && !isStandInSlide(slideId) && seq !== undefined,
+    staleTime: Infinity,
+    retry: 1,
+  });
+
 export const useSlideLayers = (
   deckId: string,
   slideId: string | null,

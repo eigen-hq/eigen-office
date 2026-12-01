@@ -1,48 +1,33 @@
-import type {
-  EditableElement,
-  ElementFlip,
-  ElementTilt,
-  SlideLayers,
-  SlideOperation,
-} from '@slider/shared';
+import type { EditableElement, ElementFlip, ElementTilt, SlideOperation } from '@slider/shared';
 import { useEffect, useRef } from 'react';
-import { useSlideLayers, useUploadEditImage } from '@/lib/api';
+import { useElementAlone, useUploadEditImage, type AlonePicture } from '@/lib/api';
 import { useViewerData } from '../../state/viewer-data';
 import { useOutboxSending } from '../edit-outbox-app';
 import { useEditing } from '../editing-context';
 import { bakeTilt } from './bake-tilt';
 import { isTilted, mirroredOnScreen } from '@slider/render';
 
+export type { AlonePicture };
+
 /** A picture's address without its query (signed links change, the picture does not). */
 const sourceOf = (url: string) => url.split('?')[0] ?? url;
 
-/** An element's picture alone and where it lies on the slide. */
-export interface AlonePicture {
-  url: string;
-  box: NonNullable<SlideLayers['layers'][number]['box']>;
-}
-
 /**
- * The slide's elements alone, as drawn at the deck's current step – what a tilted picture is drawn
- * from. Asked for in the background while `enabled` (an element picked, or the turning handle of one
- * aimed at – so a tilt starts at once; the server takes the slide apart with LibreOffice for it).
+ * An element alone as it is at the deck's current step, drawn by the server Chrome – what a
+ * tilted picture is drawn from. Asked for in the background while `enabled` (the element picked,
+ * or its turning handle aimed at – so a tilt starts at once). `picture`: `undefined` while being
+ * drawn, `null` when it cannot be tilted (the browser does not draw it).
  */
-export function useAlonePictures(
+export function useAlonePicture(
   slideId: string,
+  elementId: string | null,
   enabled: boolean,
-): (elementId: string) => AlonePicture | null {
+): AlonePicture | null | undefined {
   const editing = useEditing();
   const { deck } = useViewerData();
   const seq = editing.state?.seq;
-  const parts: SlideLayers | undefined = useSlideLayers(deck.id, slideId, seq, {
-    enabled,
-    priority: 'background',
-  }).data;
-  return (elementId) => {
-    const layer =
-      parts?.seq === seq ? parts?.layers.find((item) => item.elementId === elementId) : null;
-    return layer?.url && layer.box ? { url: layer.url, box: layer.box } : null;
-  };
+  const answer = useElementAlone(deck.id, slideId, elementId, seq, enabled).data;
+  return answer?.seq === seq ? answer?.picture : undefined;
 }
 
 /**
@@ -114,7 +99,7 @@ export function useTiltRefresh(element: EditableElement, slideId: string, onDone
   // An edit (or a take-back) on its way: the picture may not be the element's as it will be.
   const busy = useOutboxSending(deck.id) || editing.busy;
   const tilt = element.tilt;
-  const alone = useAlonePictures(slideId, !!tilt)(element.id);
+  const alone = useAlonePicture(slideId, element.id, !!tilt) ?? null;
   const tiltElement = useTiltElement();
   const tried = useRef<string | null>(null);
   const source = alone ? sourceOf(alone.url) : null;

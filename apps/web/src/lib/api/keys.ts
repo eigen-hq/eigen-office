@@ -47,6 +47,9 @@ export const queryKeys = {
    */
   slideLayers: (deckId: string, slideId: string | null, seq: number | undefined) =>
     ['slideLayers', deckId, slideId, seq] as const,
+  /** An element alone at an edit step (the tilt draws from it) – never changes either. */
+  elementAlone: (deckId: string, slideId: string, elementId: string, seq: number | undefined) =>
+    ['elementAlone', deckId, slideId, elementId, seq] as const,
   composedLayers: (deckId: string, slideId: string, seq: number | undefined) =>
     ['composedLayers', deckId, slideId, seq] as const,
   /** What lies over a slide's background, by what lies there (`look`) – outside the deck's keys. */
