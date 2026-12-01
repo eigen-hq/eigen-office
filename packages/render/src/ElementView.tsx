@@ -13,6 +13,7 @@ import {
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { flattenPath, piecesOf, pointsPath, withMarkers, type FlatPart } from './markers';
 import { elementTransform } from './tilt-math';
+import { unslanted } from './slant';
 import { u } from './css';
 import { glowLayers, outsideMask, softEdgeMask } from './effects';
 import { fadeMaskImage, gradientBackground } from './gradient';
@@ -1590,6 +1591,9 @@ function ElementDrawn({
   /** Its text's box, as laid out (a box growing with its text is measured by it). */
   textRef?: Ref<HTMLDivElement>;
 }) {
+  // Slanted: laid out over its upright bounds, as Impress draws it (`unslanted`).
+  const slanted = unslanted(element, paint, pageWidthPt, pageAspect);
+  if (slanted) ({ element, paint } = slanted);
   if (paint.outline === 'picture')
     return src ? (
       <PictureView

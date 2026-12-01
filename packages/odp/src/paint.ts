@@ -329,21 +329,10 @@ export function paintOf(
     return refuse(why, `Linienart ${line}`);
   if (props['loext:fill-use-slide-background'] === 'true')
     return refuse(why, 'Folienhintergrund als Füllung');
-  // Slanted (`drawnFrameOf`): a path's or polygon's area and line in one colour each, nothing
-  // laid over its bounds (a gradient, a shadow) or along its line (dashes, ends) – not measured.
+  // Slanted (`drawnFrameOf`): laid out as Impress draws it, over its upright bounds
+  // (`unslanted` in render) – a gradient, picture or hatch over those, a shadow along the slide,
+  // dashes and ends along its slanted line (probed R7).
   const skew = frame.skew ?? 0;
-  if (
-    skew &&
-    (paint.outline !== 'path' ||
-      gradient ||
-      picture ||
-      hatch ||
-      fade ||
-      effects.shadow ||
-      live.stroke?.dash ||
-      paintMarkersOf(styles, props) !== undefined)
-  )
-    return refuse(why, 'schief mit Verlauf, Schatten, Strichen oder Enden');
   // Line ends on an open path as Impress plants them (`withMarkers`); a closed outline takes
   // none.
   // A custom shape's every open part takes them (probed R7).
@@ -512,11 +501,11 @@ export function pictureFillOf(
  */
 function lookOnly(node: XmlNode, look: ElementLook): LiveElement | null {
   const tag = tagOf(node);
-  // A custom shape too (an empty pill of Candy's, Growth's own path without a frame): nothing of
-  // its text to draw, whatever keeps it from being typed.
+  // A custom shape too (an empty pill of Candy's, Growth's own path without a frame), a box
+  // without a frame (slanted): nothing of its text to draw, whatever keeps it from being typed.
   if (
     !tag ||
-    !(DRAWN_TAGS.has(tag) || tag === 'draw:custom-shape') ||
+    !(DRAWN_TAGS.has(tag) || tag === 'draw:custom-shape' || tag === 'draw:rect') ||
     readParagraphs(node).some((line) => line.trim())
   )
     return null;

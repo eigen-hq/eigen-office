@@ -250,8 +250,9 @@ export function frameOf(node: XmlNode): Frame | null {
 /**
  * Where a shape `frameOf` cannot place is drawn: its box before the turn, the turn, and a slant
  * (`skew`, degrees, CSS's `skewX` inside the turned box) – for any `draw:transform` of turns,
- * slants and moves (Impress reads it left to right, its turn and slant mirrored: `rotate(r)`
- * turns by −r, `skewX(s)` slants by −tan s). `null` when it scales or is none of these. Only to
+ * slants, stretches and moves (Impress reads it left to right, its turn and slant mirrored:
+ * `rotate(r)` turns by −r, `skewX(s)` slants by −tan s, `skewY` alike), a stretch taken into the
+ * box. `null` when it mirrors or is none of these. Only to
  * draw it: `setFrame` would drop the slant, so such a shape stays where it is.
  */
 export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
@@ -285,6 +286,12 @@ export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
       then([cos, sin, -sin, cos, 0, 0]);
     } else if (kind === 'skewX' && Number.isFinite(value)) {
       then([1, 0, -Math.tan(value), 1, 0, 0]);
+    } else if (kind === 'skewY' && Number.isFinite(value)) {
+      then([1, -Math.tan(value), 0, 1, 0, 0]);
+    } else if (kind === 'scale' && Number.isFinite(value)) {
+      const other = Number(values[1] ?? value);
+      if (!Number.isFinite(other)) return null;
+      then([value, 0, 0, other, 0, 0]);
     } else if (kind === 'translate') {
       const x = lengthToCm(values[0]);
       const y = lengthToCm(values[1] ?? '0');
@@ -292,19 +299,22 @@ export function drawnFrameOf(node: XmlNode): (Frame & { skew: number }) | null {
       then([1, 0, 0, 1, x, y]);
     } else return null;
   }
-  // As a turn after a slant along x: [a c; b d] = R(θ)·[1 k; 0 1], no scale.
+  // As a turn after a slant along x after a stretch: [a c; b d] = R(θ)·[1 k; 0 1]·[sx 0; 0 sy]
+  // – a slant along y too (`skewY`), its stretch taken into the box. Not mirrored.
   const sx = Math.hypot(a, b);
   const det = a * d - b * c;
-  if (Math.abs(sx - 1) > 1e-6 || Math.abs(det - 1) > 1e-6) return null;
+  if (!(sx > 1e-9) || !(det > 1e-9)) return null;
   const theta = Math.atan2(b, a);
-  const k = Math.cos(theta) * c + Math.sin(theta) * d;
-  if (Math.abs(k) > 2) return null;
-  // The box's centre where the matrix puts it; the box laid round it.
+  const sy = det / sx;
+  const k = (Math.cos(theta) * c + Math.sin(theta) * d) / sy;
+  if (Math.abs(k) > 50) return null;
+  // The box's centre where the matrix puts it; the stretched box laid round it.
   const cx = a * (w / 2) + c * (h / 2) + e;
   const cy = b * (w / 2) + d * (h / 2) + f;
+  const [sw, sh] = [w * sx, h * sy];
   const skew = (Math.atan(k) * 180) / Math.PI;
   return {
-    box: { x: cx - w / 2, y: cy - h / 2, w, h },
+    box: { x: cx - sw / 2, y: cy - sh / 2, w: sw, h: sh },
     rotation: normalized((theta * 180) / Math.PI),
     skew: Math.abs(skew) < 1e-6 ? 0 : Number(skew.toFixed(6)),
   };
