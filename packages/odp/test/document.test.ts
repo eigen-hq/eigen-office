@@ -391,8 +391,9 @@ describe('operations', () => {
     const again = await roundtrip(document);
     const tilted = byName(again, 2, 'Hinweis');
     expect(tilted.tilt).toEqual({ x: 20, y: -30 });
-    // Typed on the slide all the same, tilted.
+    // Typed on the slide all the same, tilted – drawn whole by the browser (CSS 3D), plain as it is.
     expect(tilted.live).not.toBeNull();
+    expect(tilted.paint?.outline).toBe('rect');
     // Its picture typed over leaves out its tilted picture too.
     const blank = await roundtrip(again);
     expect(blank.blankText(note.id)).not.toBeNull();

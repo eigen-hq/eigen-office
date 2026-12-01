@@ -150,11 +150,19 @@ export function paintOf(
 ): ElementPaint | undefined {
   // A drawn shape without text has nothing to type: drawn from its look alone.
   const live = typed ?? (look && lookOnly(node, look));
-  if (!live || !look || !frame || tilt)
-    return refuse(
-      why,
-      tilt ? 'gekippt (3D)' : !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen',
-    );
+  if (!live || !look || !frame)
+    return refuse(why, !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen');
+  // Tilted in depth (`tilt`): the browser tilts it as its text (`elementTransform`, CSS 3D) – in
+  // colours and lines only, nothing drawn over other bounds.
+  if (
+    tilt &&
+    (look.effects.shadow ||
+      look.effects.glow ||
+      look.effects.blur ||
+      look.effects.backdrop ||
+      look.fills.some((layer) => layer.type !== 'solid'))
+  )
+    return refuse(why, 'gekippt (3D) mit Schatten, Effekt, Verlauf oder Bild');
   const outlineWhy: PaintRefusal = {};
   const paint = outlineOf(node, outlineWhy);
   if (!paint)
