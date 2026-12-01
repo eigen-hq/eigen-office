@@ -24,6 +24,7 @@ import {
 } from '@slider/shared/live-text';
 import {
   boxCss,
+  fontSizeCss,
   layoutSize,
   linedText,
   noWrapCss,
@@ -103,7 +104,7 @@ export function Bullet({
         marginLeft: u(-bullet.width),
         textIndent: 0,
         fontFamily: fontCss(bullet.font ?? strut.font),
-        fontSize: u(layoutSize(bullet.size)),
+        fontSize: fontSizeCss(bullet.size),
         lineHeight: 0,
         color: bullet.color,
         fontWeight: 400,
@@ -117,7 +118,11 @@ export function Bullet({
         <img
           alt=""
           src={picture}
-          style={{ height: u(strut.size * 0.7), width: 'auto', verticalAlign: 'baseline' }}
+          style={{
+            height: `calc(${u(strut.size * 0.7)} * var(--fit-font, 1))`,
+            width: 'auto',
+            verticalAlign: 'baseline',
+          }}
         />
       ) : (
         (label ?? bullet.char)
@@ -386,30 +391,59 @@ function useAnchoredFit(enabled: boolean) {
 }
 
 /**
- * Autofit, roughly as Impress does it: the text scaled down until it fits its box – laid out
- * wider by as much, so it wraps as the smaller text would, to a quarter at least (Impress's
- * limit). Self-contained (no imports): `live-parity` can run it in its page by its source.
+ * Autofit as Impress fits a text that overflows its box (editeng `ScaleContentToFitWindow`):
+ * laid out again at each of its steps (font scale, spacing scale) until it fits or the last is
+ * taken, its height not counting empty paragraphs at its end. The step is set as CSS variables
+ * (`--fit`, `--fit-font`, `--fit-spacing`) that its sizes and spacing scale by (`fontSizeCss`).
+ * Self-contained (no imports): `live-parity` can run it in its page by its source.
  */
 export function fitShrunk(inner: HTMLElement): void {
   const box = inner.parentElement;
   if (!box) return;
-  const least = 0.25;
+  const levels = [
+    [1, 0.9],
+    [0.925, 0.9],
+    [0.85, 0.9],
+    [0.85, 0.8],
+    [0.775, 0.8],
+    [0.7, 0.8],
+    [0.625, 0.8],
+    [0.55, 0.8],
+    [0.475, 0.8],
+    [0.4, 0.8],
+    [0.325, 0.8],
+    [0.25, 0.8],
+  ] as const;
   const style = getComputedStyle(box);
   const room = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  let scale = 1;
-  inner.style.width = '';
-  inner.style.transform = '';
-  inner.style.marginBottom = '';
-  for (let i = 0; i < 6; i += 1) {
-    const height = inner.offsetHeight * scale;
-    if (room <= 0 || height <= room + 0.5) break;
-    scale = Math.max(least, (scale * room) / height);
-    inner.style.width = `${100 / scale}%`;
-    inner.style.transform = `scale(${scale})`;
-    if (scale === least) break;
+  const take = (level: readonly [number, number] | undefined) => {
+    for (const [name, value] of [
+      ['--fit', level ? '1' : ''],
+      ['--fit-font', level ? String(level[0]) : ''],
+      ['--fit-spacing', level ? String(level[1]) : ''],
+    ] as const) {
+      if (value) inner.style.setProperty(name, value);
+      else inner.style.removeProperty(name);
+    }
+  };
+  const height = () => {
+    const paragraphs = [...inner.querySelectorAll<HTMLElement>('p')];
+    // Its text without its bullet; an empty line's mark is a zero-width space.
+    const blank = (paragraph: HTMLElement) =>
+      !(paragraph.textContent ?? '')
+        .replace(paragraph.querySelector('[data-live-bullet]')?.textContent ?? '', '')
+        .replace(/[\s\u200b]/g, '');
+    let empty = 0;
+    for (let i = paragraphs.length - 1; i > 0 && blank(paragraphs[i]!); i -= 1) {
+      empty += paragraphs[i]!.offsetHeight;
+    }
+    return inner.offsetHeight - empty;
+  };
+  take(undefined);
+  for (const level of levels) {
+    if (room <= 0 || height() <= room + 0.5) break;
+    take(level);
   }
-  // Laid out as high as it shows, so the box aligns it (middle, bottom) by that.
-  if (scale < 1) inner.style.marginBottom = `${-inner.offsetHeight * (1 - scale)}px`;
 }
 
 /**
@@ -595,7 +629,7 @@ export function LiveElementView({
       )}
       {shapeShown && <StrokeView live={live} />}
       {shrink ? (
-        <div ref={fitRef} data-live-fit="" style={{ transformOrigin: '0 0', flexShrink: 0 }}>
+        <div ref={fitRef} data-live-fit="" style={{ flexShrink: 0 }}>
           {content}
         </div>
       ) : live.rotate ? (

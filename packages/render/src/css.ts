@@ -54,6 +54,59 @@ export function layoutSize(size: number): number {
   return (px * 72) / LAYOUT_DPI;
 }
 
+/*
+ * Autofit (`fitShrunk`) fits a text by Impress's steps (editeng `constScaleLevels`): it sets on
+ * the text `--fit` 1, the font scale (`--fit-font`) and the spacing scale (`--fit-spacing`).
+ * A size scaled is rounded to whole points, from its whole points (editeng `roundToNearestPt`);
+ * paragraph and line spacing scale by the spacing scale, indents and letter spacing not.
+ */
+const FIT_FONT = 'var(--fit-font, 1)';
+const FIT_SPACING = 'var(--fit-spacing, 1)';
+const num = (x: number) => Number(x.toFixed(4));
+
+/** `plain`, or under autofit `fitted` (lengths). */
+const orFitted = (plain: string, fitted: string) =>
+  `calc(${plain} + var(--fit, 0) * (${fitted} - ${plain}))`;
+
+/** A font of `size` pt as large as Impress lays it out ({@link layoutSize}), autofit too. */
+export const fontSizeCss = (size: number): string =>
+  orFitted(
+    u(layoutSize(size)),
+    `round(nearest, round(nearest, ${num(size)} * var(--pt), var(--pt)) * ${FIT_FONT}, var(--pt))`,
+  );
+
+/** A paragraph's or line's spacing of `pt`, scaled by autofit. */
+const spacedCss = (pt: number) => `calc(${num(pt)} * var(--pt) * ${FIT_SPACING})`;
+
+/**
+ * A line of text under autofit (editeng `CreateLines` with a spacing scale), in `em` of its
+ * scaled font: proportional, fixed and minimum heights and the leading scaled by the spacing
+ * scale, the baseline at most 80 % down a line made lower (100 % lines too, as the scale is
+ * below 1 at every step).
+ */
+function fittedLine(
+  style: LiveTextStyle,
+  paragraph: Pick<PaintedParagraph, 'lineSpacing' | 'fontIndependent' | 'leading'>,
+) {
+  const metrics = metricsFor(style.font);
+  const ascent = paragraph.fontIndependent ? 1 : metrics.ascent;
+  const text = ascent + (paragraph.fontIndependent ? 0.2 : metrics.descent);
+  const { type, value } = paragraph.lineSpacing;
+  const height =
+    type === 'proportional'
+      ? `(${num(text * value)}em * ${FIT_SPACING})`
+      : type === 'fixed'
+        ? `(${num(value)} * var(--pt) * ${FIT_SPACING})`
+        : `max(${num(text)}em, ${num(value)} * var(--pt) * ${FIT_SPACING})`;
+  return {
+    height: `calc(${height} + ${spacedCss(paragraph.leading ?? 0)})`,
+    baseline:
+      type === 'proportional' && value <= 1
+        ? `min(${num(ascent)}em, 0.8 * ${height})`
+        : `calc(${num(ascent)}em + ${height} - ${num(text)}em)`,
+  };
+}
+
 /** A length of the font in pt as Impress measures it: in whole pixels of its device. */
 const devicePt = (em: number, size: number) =>
   (Math.round((em * layoutSize(size) * LAYOUT_DPI) / 72) * 72) / LAYOUT_DPI;
@@ -105,7 +158,14 @@ function baselineShift(style: LiveTextStyle, paragraph: LiveParagraph): string {
     `round(nearest, calc(${Number((em * size).toFixed(4))} * var(--pt)), 1px)`;
   const ascent = px(metrics.ascent);
   const leading = `round(down, calc((${Number(box.height.toFixed(4))} * var(--pt) - ${ascent} - ${px(metrics.descent)}) / 2), 1px)`;
-  return `calc(${Number(box.baseline.toFixed(4))} * var(--pt) - ${ascent} - ${leading})`;
+  // Autofit: the same in `em` of the scaled font.
+  const fitted = fittedLine(style, paragraph);
+  const fittedAscent = `round(nearest, ${num(metrics.ascent)}em, 1px)`;
+  const fittedLeading = `round(down, calc((${fitted.height} - ${fittedAscent} - round(nearest, ${num(metrics.descent)}em, 1px)) / 2), 1px)`;
+  return orFitted(
+    `calc(${Number(box.baseline.toFixed(4))} * var(--pt) - ${ascent} - ${leading})`,
+    `calc(${fitted.baseline} - ${fittedAscent} - ${fittedLeading})`,
+  );
 }
 
 /** The letters' colour, see-through as Impress's text transparency. */
@@ -137,8 +197,8 @@ function paintedCss(style: LiveTextStyle & PaintedLetters): CSSProperties {
   const color = textColor(style);
   return {
     ...(style.position && {
-      fontSize: u(layoutSize(style.size * style.position.scale)),
-      verticalAlign: u(style.size * style.position.shift),
+      fontSize: fontSizeCss(style.size * style.position.scale),
+      verticalAlign: `calc(${u(style.size * style.position.shift)} * ${FIT_FONT})`,
       lineHeight: 0,
     }),
     ...(style.strikeKind === 'double' && { textDecorationStyle: 'double' }),
@@ -150,7 +210,7 @@ function paintedCss(style: LiveTextStyle & PaintedLetters): CSSProperties {
     ...(style.relief && darkColorCss(style.color) && { color: '#c0c0c0' }),
     ...(style.scale && {
       display: 'inline-block',
-      fontSize: u(layoutSize(style.size * style.scale)),
+      fontSize: fontSizeCss(style.size * style.scale),
       lineHeight: 0,
       transform: `scaleY(${Number((1 / style.scale).toFixed(4))})`,
       // Round its baseline: on a line 0 high, half its ascent less descent below the top.
@@ -174,8 +234,8 @@ export function textCss(
 ): CSSProperties {
   return {
     fontFamily: fontCss(style.font),
-    fontSize: u(layoutSize(style.size)),
-    lineHeight: u(lineBox(style, paragraph).height),
+    fontSize: fontSizeCss(style.size),
+    lineHeight: orFitted(u(lineBox(style, paragraph).height), fittedLine(style, paragraph).height),
     color: textColor(style),
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? 'italic' : 'normal',
@@ -279,8 +339,8 @@ export function paragraphCss(paragraph: LiveParagraph, first = false): CSSProper
     ...textCss(strut, paragraph, false),
     margin: 0,
     marginInlineEnd: paragraphEnd(paragraph),
-    paddingTop: u(first ? 0 : paragraph.spaceBefore),
-    paddingBottom: u(paragraph.spaceAfter),
+    paddingTop: spacedCss(first ? 0 : paragraph.spaceBefore),
+    paddingBottom: spacedCss(paragraph.spaceAfter),
     paddingLeft: u(paragraph.marginLeft),
     textIndent: u(paragraph.indent),
     textAlign: paragraph.align,
