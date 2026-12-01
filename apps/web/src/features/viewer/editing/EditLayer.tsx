@@ -38,7 +38,7 @@ import {
   LiveElementView,
   PromptText,
   elementTransform,
-  grownBox,
+  grownBoxOf,
 } from '@slider/render';
 import { measureTextSize } from './live/text-size';
 import { TextSizeMeasure } from './live/TextSizeMeasure';
@@ -174,10 +174,7 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
    * Where an element is shown: a box growing with its text as high as it is drawn live – where it
    * is, also partly or wholly off the slide (zoomed out, the room around it shows).
    */
-  const boxOf = (element: EditableElement): Rect => {
-    const height = element.live?.autoGrow ? editing.heightOf(element.id) : null;
-    return grownBox(element.bbox, height, element.live);
-  };
+  const boxOf = (element: EditableElement): Rect => grownBoxOf(element, editing.heightOf);
 
   // Moved and resized, an element is caught at the other elements' sides and middles too (locked
   // ones as well) – not at its own, nor at those picked together with it.

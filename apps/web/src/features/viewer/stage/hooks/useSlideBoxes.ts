@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { useMemo } from 'react';
 import { useEditing } from '../../editing/editing-context';
-import { grownBox } from '@slider/render';
+import { growingText, grownBox } from '@slider/render';
 
 /** A box on the slide that box mode outlines and a comment can attach to. */
 export interface SlideBox extends TurnedBox {
@@ -27,7 +27,7 @@ export function useSlideBoxes(slide: Slide): readonly SlideBox[] {
   const elements = editing.available ? editing.elementsOf(slide.id) : null;
   // A box growing with its text: as high as it is drawn (`EditLayer`).
   const heights = (elements ?? []).map((element) =>
-    element.live?.autoGrow ? editing.heightOf(element.id) : null,
+    growingText(element) ? editing.heightOf(element.id) : null,
   );
   const heightsKey = heights.join();
   // Kept while nothing changed: the slide's marks (`AnnotationLayer`, memo) take them.
@@ -35,10 +35,13 @@ export function useSlideBoxes(slide: Slide): readonly SlideBox[] {
     () =>
       elements === null
         ? slide.shapes
-        : elements.flatMap(({ id, name, bbox, rotation, tilt, live }, at) => {
+        : elements.flatMap((element, at) => {
+            const { id, name, bbox, rotation, tilt } = element;
             if (bbox.w <= 0 || bbox.h <= 0) return [];
             const height = heights[at] ?? null;
-            return [{ id, name, bbox: grownBox(bbox, height, live), rotation, tilt }];
+            return [
+              { id, name, bbox: grownBox(bbox, height, growingText(element)), rotation, tilt },
+            ];
           }),
     // `heights` is read through `heightsKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

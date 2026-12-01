@@ -1,7 +1,7 @@
 import type { EditableElement, ElementFlow, Rect, SlideOperation } from '@slider/shared';
 import { applyToElement, groupedElement } from '../live/model';
 import { shownRect, unionRect } from './group-layout';
-import { grownBox } from '@slider/render';
+import { growingText, grownBox } from '@slider/render';
 
 /** What laying out a flow needs of the editor (`flowed`). */
 export interface FlowContext {
@@ -123,10 +123,11 @@ export function flowed(
     // As they show – a text grown with its text by its measured height –, before and after.
     const shownOf = (children: readonly EditableElement[]) =>
       children.map((child) => {
-        const measured = child.live?.autoGrow ? context.heightOf(child.id) : null;
+        const text = growingText(child);
+        const measured = text ? context.heightOf(child.id) : null;
         const bbox =
           measured !== null && measured > child.bbox.h
-            ? grownBox(child.bbox, measured, child.live)
+            ? grownBox(child.bbox, measured, text)
             : child.bbox;
         return { id: child.id, rect: shownRect({ ...child, bbox }, aspect) };
       });

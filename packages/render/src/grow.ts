@@ -1,4 +1,4 @@
-import type { LiveElement, Rect } from '@slider/shared';
+import type { EditableElement, LiveElement, Rect } from '@slider/shared';
 
 /*
  * A box growing with its text (`draw:auto-grow-height`), once its text is higher than the box:
@@ -28,4 +28,22 @@ export function grownBox(
   if (height === null || !live?.autoGrow) return bbox;
   const grown = live.textArea ? height - bbox.h : Math.max(0, height - bbox.h);
   return { ...bbox, y: bbox.y - grown * growsUpwards(live), h: height };
+}
+
+/**
+ * The text an element's box grows with (`draw:auto-grow-height`): its live text, else the text
+ * the browser paints (`paint.text`, grown as Impress grows it) – `null`: it does not grow.
+ */
+export function growingText(element: Pick<EditableElement, 'live' | 'paint'>): LiveElement | null {
+  const text = element.live ?? element.paint?.text ?? null;
+  return text?.autoGrow ? text : null;
+}
+
+/** Where an element shows grown with its text as laid out (`heightOf`, see {@link grownBox}). */
+export function grownBoxOf(
+  element: Pick<EditableElement, 'id' | 'bbox' | 'live' | 'paint'>,
+  heightOf: (elementId: string) => number | null,
+): Rect {
+  const text = growingText(element);
+  return grownBox(element.bbox, text ? heightOf(element.id) : null, text);
 }

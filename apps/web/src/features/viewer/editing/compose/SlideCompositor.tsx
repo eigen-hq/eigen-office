@@ -43,6 +43,7 @@ import {
   SlideGround,
   SlideGroundContext,
   type SlideGroundValue,
+  growingText,
 } from '@slider/render';
 import { layerFrames } from '../live/layer-frames';
 import '@slider/render/office-fonts.css';
@@ -772,7 +773,7 @@ const PaintedItem = memo(function PaintedItem({
   const src = drawnSrc ? draw.pictureUrl(drawnSrc) : undefined;
   const behindSrc = behindPictureOf(element);
   const { pageSize } = draw;
-  const textRef = useGrowMeasure(element.id, !!element.live?.autoGrow);
+  const textRef = useGrowMeasure(element.id, !!growingText(element));
   return (
     <ElementView
       textRef={textRef}
@@ -815,7 +816,7 @@ const LayerItem = memo(function LayerItem({
       ? element
       : { ...element, bbox: to.bbox, rotation: to.rotation, flip: to.flip ?? null, tilt };
   const drawn = useSettledLayer(layer, from);
-  const textRef = useGrowMeasure(element.id, !!element.live?.autoGrow);
+  const textRef = useGrowMeasure(element.id, !!growingText(element));
   if (!drawn && stand?.paint) {
     return (
       <PaintedItem

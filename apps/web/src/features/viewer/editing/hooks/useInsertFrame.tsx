@@ -51,7 +51,7 @@ import { newEditId } from '../new-id';
 import { typedAhead } from '../typed-ahead';
 import { usePlaceAiBox } from '../../voice/hooks/usePlaceAiBox';
 import { slideRoom, toSlidePoint } from '../../lib/geometry';
-import { grownBox } from '@slider/render';
+import { grownBoxOf } from '@slider/render';
 
 /** The preview's element (`FramePanelPreview`): never on the server. */
 const DRAFT_ID = 'frame-draft';
@@ -263,8 +263,7 @@ export function useInsertFrame(
     let found: EditableElement | null = null;
     for (const element of editing.elementsOf(slideId)) {
       if (element.locked) continue;
-      const height = element.live?.autoGrow ? editing.heightOf(element.id) : null;
-      const { x, y, w, h } = grownBox(element.bbox, height, element.live);
+      const { x, y, w, h } = grownBoxOf(element, editing.heightOf);
       if (w <= 0 || h <= 0) continue;
       if (point.x < x || point.x > x + w || point.y < y || point.y > y + h) continue;
       if (!found || w * h < found.bbox.w * found.bbox.h) found = element;
@@ -306,8 +305,7 @@ export function useInsertFrame(
       const { w, h } = element.bbox;
       // A line may be flat one way.
       if (!canMove(element) || (element.line ? w <= 0 && h <= 0 : w <= 0 || h <= 0)) return false;
-      const height = element.live?.autoGrow ? editing.heightOf(element.id) : null;
-      const bbox = grownBox(element.bbox, height, element.live);
+      const bbox = grownBoxOf(element, editing.heightOf);
       return encloses(
         rect,
         shownRect({ bbox, rotation: element.rotation, tilt: element.tilt }, aspect),
@@ -551,11 +549,7 @@ export function useInsertFrame(
               <ShapeOutline
                 key={element.id}
                 shape={{
-                  bbox: grownBox(
-                    element.bbox,
-                    element.live?.autoGrow ? editing.heightOf(element.id) : null,
-                    element.live,
-                  ),
+                  bbox: grownBoxOf(element, editing.heightOf),
                   rotation: element.rotation,
                   tilt: element.tilt,
                 }}

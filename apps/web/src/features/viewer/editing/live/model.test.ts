@@ -39,7 +39,15 @@ import {
 } from './model';
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
-import { boxCss, linedText, grownBox, editorFonts, runEnd, paintedLabels } from '@slider/render';
+import {
+  boxCss,
+  linedText,
+  grownBox,
+  grownBoxOf,
+  editorFonts,
+  runEnd,
+  paintedLabels,
+} from '@slider/render';
 
 const style = (over: Partial<LiveTextStyle> = {}): LiveTextStyle => ({
   font: 'Calibri',
@@ -400,6 +408,9 @@ describe('the editor’s changes before the server answers', () => {
     const centred = { ...lower, live: { ...lower.live!, verticalAlign: 'middle' as const } };
     expect(boxCss(centred, centred.live)).toMatchObject({ top: '2%', translate: '0 -50%' });
     expect(grownBox(centred.bbox, 0.1, centred.live).y).toBeCloseTo(-0.03);
+    // Painted text (the browser's, not typed) grows its box as live text does.
+    const painted = { ...footed, live: null, paint: { outline: 'rect', text: footed.live } };
+    expect(grownBoxOf(painted as EditableElement, () => 0.1).y).toBeCloseTo(-0.06);
     // An underline stops at a line's last letter: spaces kept wide by non-breaking ones, the last
     // of each run of them collapsing where the line breaks; a paragraph's leading ones all kept.
     expect(linedText('was öffentliche  Bauherren', false)).toBe('was öffentliche\u00a0 Bauherren');
