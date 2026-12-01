@@ -1001,8 +1001,13 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   Cloud version and race the fresh re-render); `eigenPdf` bakes stale glass of the printed
   slides into a copy for the PDF alone (`printedFile`, at most 64). live-parity measures
   Fontwork on its own Skia canvas: it needs the office fonts registered (`GlobalFonts`), else a
-  fallback's ink boxes put the letters 6–25 % off – the browser and the server Chrome measure in
-  Chrome, where canvas ink and SVG glyphs agree to the pixel.
+  fallback's ink boxes put the letters 6–25 % off (measured with live-parity only; its Skia
+  rounds ink boxes to whole px, part of the 0.3–5.6 % left). The browser and the server Chrome
+  measure in Chrome: one probe (an `H` at 12–142 px mapped to a box) had canvas ink and SVG glyph
+  agree to the pixel; the real bundle was not rendered against Impress.
+- Still refused for Fontwork, not for want of data: a gradient under Slider's layers or hidden
+  (`!plainGradient`), a picture fill turned/skewed or tiled oddly (`pictureFillOf`) – none in the
+  corpus.
 - P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
   measured on `live-parity --sample` slide 28 „editor effects“):
   - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
