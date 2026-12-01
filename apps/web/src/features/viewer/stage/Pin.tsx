@@ -30,8 +30,7 @@ const NO_DRAG: PointDragOptions = {
 
 /**
  * Interactive marker of a comment on the slide: a dot in the author's accent with a white ring;
- * comments imported from PowerPoint add a small orange "P" badge (F1), Google comments Google Slides' mark. Positioned in percent of
- * the slide box.
+ * comments imported from Google Slides add its mark. Positioned in percent of the slide box.
  */
 export function Pin({
   comment,
@@ -44,7 +43,6 @@ export function Pin({
   className,
 }: PinProps) {
   const { pointerProps, wasDragged } = usePointDrag(drag ?? NO_DRAG);
-  const fromPowerPoint = comment.source === 'pptx';
   const removed = isRemovedInSource(comment);
   const label = `${markLabel(comment)}${removed ? ` (${removedInSourceLabel(comment.source).replace(/^In /, 'in ')})` : ''}`;
 
@@ -64,7 +62,7 @@ export function Pin({
       className={cn(
         'pointer-events-auto absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,transform] duration-200',
         state === 'dimmed' && 'opacity-30',
-        // Deleted in the PowerPoint file: still there, but quieter (F2).
+        // Deleted where it came from: still there, but quieter (F2).
         removed && state === 'normal' && 'opacity-55 grayscale',
         // Above the frames' click areas (a local order inside the slide box, no named layer).
         state === 'emphasized' ? 'z-(--z-raised) scale-125' : 'z-1',
@@ -86,18 +84,8 @@ export function Pin({
         )}
         {aiWorking && <span aria-hidden className="ai-ping absolute inset-0 rounded-full" />}
       </span>
-      {fromPowerPoint && (
-        // Small "P" badge: still recognisable as a PowerPoint comment, in the author's colour.
-        <span
-          aria-hidden
-          // Same mark as the avatar's PowerPoint badge (`ui/Avatar`).
-          className="absolute -right-0.5 -bottom-0.5 flex size-3 items-center justify-center rounded-mark bg-powerpoint text-micro leading-none font-semibold text-primary-hover shadow-[0_0_0_1px_var(--color-fg)]"
-        >
-          P
-        </span>
-      )}
       {comment.source === 'gslides' && (
-        // Google Slides' mark, where a PowerPoint comment has its "P" (BER-157).
+        // Google Slides' mark (BER-157), as on the avatar.
         <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-3">
           <GoogleSlidesMark className="size-full" />
         </span>

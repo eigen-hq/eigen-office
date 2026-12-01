@@ -15,8 +15,8 @@ interface AvatarProps {
   author: Pick<Author, 'name' | 'color' | 'type'> & { id?: string };
   size?: AvatarSize;
   /**
-   * Where an imported comment comes from: the small "P" badge for PowerPoint (BER-115), Google
-   * Slides' mark for Google comments (BER-157). Absent or `app`: no badge.
+   * Where an imported comment comes from: Google Slides' mark for Google comments (BER-157).
+   * Absent or `app`: no badge.
    */
   source?: CommentSource;
   /** Native name tooltip; off where the caller shows its own. */
@@ -32,7 +32,7 @@ interface AvatarProps {
 
 /**
  * UI kit "Avatar": the person's own picture as a circle – no ring around it (but one's own in the
- * header, `ring`), the picture fills it – else a DiceBear avatar seeded by the name, so everyone has one (PowerPoint authors too). A deleted account shows a plain person
+ * header, `ring`), the picture fills it – else a DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too). A deleted account shows a plain person
  * icon instead – no avatar that could still point to who it was (BER-145); the AI its own sign
  * (the sparkles of „KI“ everywhere else in the app) in white on a grey circle – not Slider's mark.
  */
@@ -87,16 +87,6 @@ export function Avatar({
           aria-label="aus Google Präsentationen"
         >
           <GoogleSlidesMark className="size-full" />
-        </span>
-      )}
-      {source === 'pptx' && (
-        <span
-          className="absolute -right-1 -bottom-1 flex items-center justify-center rounded-thumb bg-powerpoint text-primary-hover"
-          style={{ width: size * 0.6, height: size * 0.6 }}
-          role="img"
-          aria-label="aus PowerPoint"
-        >
-          <span className="text-micro leading-none font-semibold">P</span>
         </span>
       )}
     </span>

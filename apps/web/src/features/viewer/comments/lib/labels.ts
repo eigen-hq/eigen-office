@@ -33,15 +33,15 @@ export function locationLabel(
 
 const excerpt = (body: string) => (body.length > 60 ? `${body.slice(0, 57)}…` : body);
 
-/** The app an imported comment comes from ("aus PowerPoint"); `null` for comments made here. */
+/** The app an imported comment comes from ("aus Google Präsentationen"); `null` for comments made here. */
 export const sourceApp = (source: CommentSource): string | null =>
-  source === 'pptx' ? 'PowerPoint' : source === 'gslides' ? 'Google Präsentationen' : null;
+  source === 'gslides' ? 'Google Präsentationen' : null;
 
-/** The file an imported comment's replies never reach ("die PowerPoint-Datei"). */
+/** The file an imported comment's replies never reach ("die Google-Präsentation"). */
 export const sourceFile = (source: CommentSource) =>
-  source === 'gslides' ? 'die Google-Präsentation' : 'die PowerPoint-Datei';
+  source === 'gslides' ? 'die Google-Präsentation' : 'die Quelldatei';
 
-/** "In PowerPoint entfernt": the comment was deleted where it came from (BER-114). */
+/** "In Google Präsentationen entfernt": the comment was deleted where it came from (BER-114). */
 export const removedInSourceLabel = (source: CommentSource) =>
   `In ${sourceApp(source) ?? 'der Quelle'} entfernt`;
 
