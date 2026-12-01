@@ -82,6 +82,8 @@ const source =
     : await OdpDocument.open(new Uint8Array(await readFile(deckFile)));
 source.ensureIds();
 const full = await source.toBytes();
+// The deck drawn, to look into (`--sample` is made here).
+if (process.env.LIVE_PARITY_SAVE) await writeFile(process.env.LIVE_PARITY_SAVE, full);
 const deck = await OdpDocument.open(full);
 const slides = deck.slides();
 const size = deck.pageSize();
