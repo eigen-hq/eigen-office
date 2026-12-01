@@ -10,7 +10,7 @@ test.skip(!process.env.E2E_BUNDLE, 'needs the production build served by the API
 // `[value, options]`.
 test.use({
   allowConsoleErrors: [
-    [/ERR_INTERNET_DISCONNECTED/, /Failed to load resource/, /\/vad\//, /wasm/],
+    [/ERR_INTERNET_DISCONNECTED/, /Failed to load resource/, /\/vad\//],
     { scope: 'test' },
   ],
 });
