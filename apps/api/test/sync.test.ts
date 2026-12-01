@@ -54,16 +54,16 @@ async function setup(
   config: Parameters<typeof createTestContext>[0] = {},
 ) {
   const source = new FakeSource();
-  const pptx = versionedDeck({ v1: presentation(BASE_SLIDES), ...versions });
+  const reader = versionedDeck({ v1: presentation(BASE_SLIDES), ...versions });
   ctx = await createTestContext({
-    openDeck: pptx.open,
+    openDeck: reader.open,
     sources: { url: source },
     ...config,
     // Sync is not about plans: no deck limit (BER-130).
     config: { plans: { free: UNLIMITED_PLAN, paid: UNLIMITED_PLAN }, ...config.config },
   });
   const deckId = await createLinkDeck(ctx, source);
-  return { ctx, source, pptx, deckId };
+  return { ctx, source, reader, deckId };
 }
 
 /** A pull, as "Neu rendern" runs it. */
@@ -416,7 +416,7 @@ describe('revisions and diffs', () => {
       BASE_SLIDES[4]!,
       BASE_SLIDES[5]!,
     ];
-    const { ctx, source, deckId, pptx } = await setup({ v2: presentation(reordered) });
+    const { ctx, source, deckId, reader } = await setup({ v2: presentation(reordered) });
     const v1 = await slidesOf(ctx, deckId);
     const onDeleted = commentSchema.parse(
       await (
@@ -477,7 +477,7 @@ describe('revisions and diffs', () => {
     // An import retry never deletes commented slides.
     const { currentRevisionId } = await deckRow(ctx, deckId);
     await importDeck(
-      { ...ctx.deps, openDeck: pptx.open, log: silentLogger },
+      { ...ctx.deps, openDeck: reader.open, log: silentLogger },
       { deckId, revisionId: currentRevisionId! },
     );
     expect(await commentRows(ctx, deckId)).toHaveLength(3);
@@ -487,11 +487,11 @@ describe('revisions and diffs', () => {
 describe('robustness', () => {
   it('a sync while an import runs joins it; a resumed import removes the images of the run cut off', async () => {
     // A pull answers `queued` right away while the gated import runs.
-    const { ctx, source, deckId, pptx } = await setup(
+    const { ctx, source, deckId, reader } = await setup(
       { v2: presentation(EDITED) },
       { syncWaitMs: 0 },
     );
-    const release = pptx.gate('v2');
+    const release = reader.gate('v2');
     source.token = 'c2';
     source.bytes = deckBytes('v2');
     const queued = await ctx.deps.sync.checkDeck(deckId);
@@ -523,11 +523,11 @@ describe('robustness', () => {
   });
 
   it('a sync import that keeps killing the process is given up', async () => {
-    const { ctx, source, deckId, pptx } = await setup(
+    const { ctx, source, deckId, reader } = await setup(
       { v2: presentation(EDITED) },
       { syncWaitMs: 0 },
     );
-    const release = pptx.gate('v2');
+    const release = reader.gate('v2');
     source.token = 'c2';
     source.bytes = deckBytes('v2');
     const queued = await ctx.deps.sync.checkDeck(deckId);
@@ -546,7 +546,7 @@ describe('robustness', () => {
       .where(eq(revisions.id, revisionId));
     const [job] = await findInterruptedImports(ctx.deps.db);
     expect(job).toEqual({ deckId, revisionId, kind: 'sync' });
-    await importDeck({ ...ctx.deps, openDeck: pptx.open, log: silentLogger }, job!);
+    await importDeck({ ...ctx.deps, openDeck: reader.open, log: silentLogger }, job!);
     expect(await revisionRows(ctx, deckId)).toHaveLength(1);
     expect((await deckRow(ctx, deckId)).syncState).toMatchObject({
       lastSyncError: {
@@ -586,8 +586,8 @@ describe('robustness', () => {
   });
 
   it('uses the stored hashes of the current code without the previous file', async () => {
-    const pptx = versionedDeck({ v1: presentation(BASE_SLIDES), v2: presentation(EDITED) });
-    const open = vi.fn(pptx.open);
+    const reader = versionedDeck({ v1: presentation(BASE_SLIDES), v2: presentation(EDITED) });
+    const open = vi.fn(reader.open);
     const { ctx, source, deckId } = await setup({}, { openDeck: open });
     const [first] = await revisionRows(ctx, deckId);
     expect(first?.fingerprintVersion).toBe(FINGERPRINT_VERSION);
@@ -612,15 +612,15 @@ describe('robustness', () => {
     const third: SlideDef[] = EDITED.map((s) =>
       s.sldId === 260 ? { ...s, body: 'Budget Personal Lieferketten Wettbewerb Zinsen' } : s,
     );
-    const pptx = versionedDeck({
+    const reader = versionedDeck({
       v1: presentation(BASE_SLIDES),
       v2: presentation(EDITED),
       v3: presentation(third),
     });
-    ctx = await createTestContext({ openDeck: pptx.open });
+    ctx = await createTestContext({ openDeck: reader.open });
     const form = (version: string) => {
       const body = new FormData();
-      body.append('file', new File([deckBytes(version)], 'Deck.pptx'));
+      body.append('file', new File([deckBytes(version)], 'Deck.pdf'));
       return body;
     };
     const created = await ctx.request('/api/decks/upload', { method: 'POST', body: form('v1') });
@@ -638,7 +638,7 @@ describe('robustness', () => {
       ownerId: ctx.ownerId,
       workspaceId: ctx.workspaceId,
       title: 'Alt',
-      fileName: 'Alt.pptx',
+      fileName: 'Alt.pdf',
       source: 'upload',
       importState: { status: 'ready' },
     });
@@ -721,11 +721,11 @@ describe('fix round 1 regressions', () => {
 
   it('a queued import finishing during a manual check does not cause a duplicate revision', async () => {
     // A pull answers `queued` right away while the gated import runs.
-    const { ctx, source, deckId, pptx } = await setup(
+    const { ctx, source, deckId, reader } = await setup(
       { v2: presentation(EDITED) },
       { syncWaitMs: 0 },
     );
-    const release = pptx.gate('v2');
+    const release = reader.gate('v2');
     source.token = 'c2';
     source.bytes = deckBytes('v2');
     expect((await ctx.deps.sync.checkDeck(deckId)).status).toBe('queued');

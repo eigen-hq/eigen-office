@@ -28,6 +28,7 @@ import { FailingMailer, RecordingMailer } from '../src/mail/mailer';
 import { INVITE_MAILS_PER_HOUR } from '../src/routes/workspaces';
 import { removeMember } from '../src/services/workspaces/members';
 import {
+  fakeDeck,
   createReadyDeck,
   createTestContext,
   pinComment,
@@ -56,7 +57,7 @@ async function member(name: string, role: WorkspaceRole) {
 
 const upload = (cookie: string | undefined, workspaceId?: string) => {
   const form = new FormData();
-  form.append('file', new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'Neu.pptx'));
+  form.append('file', new File([fakeDeck()], 'Neu.pdf'));
   if (workspaceId) form.append('workspaceId', workspaceId);
   // Like the web app: the target in the URL too, so it is checked before the file is read.
   const query = workspaceId ? `?workspaceId=${workspaceId}` : '';
@@ -338,7 +339,7 @@ describe('deck rights by role', () => {
 
     // Uploads without workspaceId go to the first workspace (old clients).
     const form = new FormData();
-    form.append('file', new File([new Uint8Array([0x50, 0x4b, 3, 4, 1])], 'Alt.pptx'));
+    form.append('file', new File([fakeDeck()], 'Alt.pdf'));
     const old = await ctx.request('/api/decks/upload', { method: 'POST', body: form });
     expect(old.status).toBe(201);
     expect(deckSchema.parse(await old.json()).workspaceId).toBe(ctx.workspaceId);
@@ -372,7 +373,7 @@ describe('deck rights by role', () => {
 
     const newVersion = () => {
       const form = new FormData();
-      form.append('file', new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'Neu.pptx'));
+      form.append('file', new File([fakeDeck()], 'Neu.pdf'));
       return form;
     };
     const routes: [string, string, () => RequestInit & { json?: unknown }][] = [

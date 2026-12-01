@@ -77,12 +77,12 @@ describe('EncryptedBlobStorage', () => {
 
   it('keeps only ciphertext on disk and gives back the plaintext, any range, empty or missing', async () => {
     const data = new TextEncoder().encode('Vertrauliche Folie '.repeat(10));
-    await store().put('decks/d/r/source-x.pptx', data);
-    const onDisk = new Uint8Array(await readFile(path.join(root, 'decks/d/r/source-x.pptx')));
+    await store().put('decks/d/r/source-x.odp', data);
+    const onDisk = new Uint8Array(await readFile(path.join(root, 'decks/d/r/source-x.odp')));
     expect(Buffer.from(onDisk).subarray(0, 4).toString('ascii')).toBe('SLS2');
     expect(Buffer.from(onDisk).includes(Buffer.from('Vertrauliche'))).toBe(false);
-    expect(await store().get('decks/d/r/source-x.pptx')).toEqual(data);
-    expect(await store().size('decks/d/r/source-x.pptx')).toBe(data.length);
+    expect(await store().get('decks/d/r/source-x.odp')).toEqual(data);
+    expect(await store().size('decks/d/r/source-x.odp')).toBe(data.length);
 
     const media = bytes(3 * CHUNK + 1000);
     await store().put('decks/d/media/m.webm', media);
@@ -192,13 +192,13 @@ describe('EncryptedBlobStorage', () => {
     await expect(read(await store().stream('decks/d/a.webm'))).rejects.toThrow(/truncated/);
 
     // Bound to its key: copied under another key it does not open.
-    await store().put('decks/a/r/source.pptx', data);
-    await plain.put('decks/b/r/source.pptx', (await plain.get('decks/a/r/source.pptx'))!);
-    await expect(store().get('decks/b/r/source.pptx')).rejects.toThrow(/another key/);
-    await expect(read(await store().stream('decks/b/r/source.pptx'))).rejects.toThrow(
+    await store().put('decks/a/r/source.odp', data);
+    await plain.put('decks/b/r/source.odp', (await plain.get('decks/a/r/source.odp'))!);
+    await expect(store().get('decks/b/r/source.odp')).rejects.toThrow(/another key/);
+    await expect(read(await store().stream('decks/b/r/source.odp'))).rejects.toThrow(
       /another key/,
     );
-    expect(await store().get('decks/a/r/source.pptx')).toEqual(data);
+    expect(await store().get('decks/a/r/source.odp')).toEqual(data);
   });
 
   it('survives races with the backfill, deletes and crashes mid-write', async () => {
@@ -321,7 +321,7 @@ describe('encrypted columns', () => {
       const deck = await createReadyDeck(ctx, { slideCount: 1 });
       await ctx.deps.db
         .update(decks)
-        .set({ sourceUrl: 'https://firma.sharepoint.com/Doc.aspx?file=Geheimprojekt.pptx' })
+        .set({ sourceUrl: 'https://firma.sharepoint.com/Doc.aspx?file=Geheimprojekt.odp' })
         .where(eq(decks.id, deck.deckId));
       const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.1 };
       const post = (body: string) =>
@@ -373,7 +373,7 @@ describe('encrypted columns', () => {
         .from(decks);
       expect(row?.raw.startsWith(SEALED_PREFIX)).toBe(true);
       expect(row?.raw).not.toContain('Geheimprojekt');
-      expect(row?.sourceUrl).toContain('Geheimprojekt.pptx');
+      expect(row?.sourceUrl).toContain('Geheimprojekt.odp');
     } finally {
       await other.cleanup();
     }
@@ -447,7 +447,7 @@ describe('backfill', () => {
       });
       // As written before encryption: plaintext rows and files.
       await ctx.deps.db.execute(
-        sql`update ${decks} set title = ${sealTextV1('Altes Deck', TEST_DATA_KEY)}, file_name = 'alt.pptx', source_url = 'https://example.com/alt.pptx' where id = ${deck.deckId}`,
+        sql`update ${decks} set title = ${sealTextV1('Altes Deck', TEST_DATA_KEY)}, file_name = 'alt.odp', source_url = 'https://example.com/alt.odp' where id = ${deck.deckId}`,
       );
       await ctx.request(`/api/decks/${deck.deckId}/comments`, {
         method: 'POST',
@@ -513,8 +513,8 @@ describe('backfill', () => {
       expect(row?.raw.startsWith(SEALED_PREFIX)).toBe(true);
       expect(row).toMatchObject({
         title: 'Altes Deck',
-        fileName: 'alt.pptx',
-        sourceUrl: 'https://example.com/alt.pptx',
+        fileName: 'alt.odp',
+        sourceUrl: 'https://example.com/alt.odp',
       });
       expect(row?.rawSourceUrl.startsWith(SEALED_PREFIX)).toBe(true);
       const [comment] = await ctx.deps.db

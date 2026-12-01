@@ -176,7 +176,7 @@ describe('adoptDeckFonts', () => {
 });
 
 describe('renderSlidePages', () => {
-  it('takes the fonts an ODP brings along before LibreOffice draws it – a PPTX not', async () => {
+  it('takes the fonts an ODP brings along before LibreOffice draws it', async () => {
     const ctx = await createTestContext();
     try {
       const order: string[] = [];
@@ -195,10 +195,7 @@ describe('renderSlidePages', () => {
       const revision = { id: 'revision' } as RevisionRow;
       await renderSlidePages(deps, deck, revision, demoOdp(), []);
       expect(order).toEqual(['adopt', 'draw']);
-      const pptx = read('../../../packages/pptx/samples/slider-demo.pptx');
-      await renderSlidePages(deps, deck, revision, pptx, []);
       expect(deps.adoptFonts).toHaveBeenCalledTimes(1);
-      expect(order).toEqual(['adopt', 'draw', 'draw']);
     } finally {
       await ctx.cleanup();
     }

@@ -9,6 +9,7 @@ import { REMOTE_IMPORTS_IN_FLIGHT, REMOTE_IMPORTS_IN_FLIGHT_TOTAL } from '../src
 import { MEDIA_UPLOADS_IN_FLIGHT_TOTAL } from '../src/routes/media';
 import type { RemoteFile } from '../src/sources/source-adapter';
 import {
+  fakeDeck,
   createReadyDeck,
   createTestContext,
   pinComment,
@@ -27,7 +28,7 @@ afterEach(() => ctx.cleanup());
 /** Far over the body limit: a check that ran after buffering would answer 413. */
 const hugeForm = () => {
   const form = new FormData();
-  form.append('file', new File([new Uint8Array(10_000)], 'Gross.pptx'));
+  form.append('file', new File([new Uint8Array(10_000)], 'Gross.pdf'));
   return form;
 };
 
@@ -158,7 +159,7 @@ describe('uploads before the body is read', () => {
         headers: { 'Tus-Resumable': '1.0.0', ...(init.headers as Record<string, string>) },
       });
     const b64 = (text: string) => Buffer.from(text).toString('base64');
-    const create = (size: number, name = 'Groß.pptx') =>
+    const create = (size: number, name = 'Groß.pdf') =>
       tus('/api/decks/tus', {
         method: 'POST',
         headers: {
@@ -181,7 +182,7 @@ describe('uploads before the body is read', () => {
     expect((await create(101)).status).toBe(413);
     expect((await ctx.request('/api/decks/tus', { method: 'POST' })).status).toBe(412);
 
-    const file = new Uint8Array([80, 75, 3, 4, 1, 2, 3, 4, 5, 6]);
+    const file = fakeDeck();
     const created = await create(file.length);
     expect(created.status).toBe(201);
     const url = created.headers.get('location') ?? '';
@@ -207,9 +208,11 @@ describe('uploads before the body is read', () => {
     });
     expect(head.status).toBe(200);
     expect(head.headers.get('upload-offset')).toBe('6');
-    expect(head.headers.get('upload-length')).toBe('10');
+    expect(head.headers.get('upload-length')).toBe(String(file.length));
 
-    expect((await part(url, 6, file.subarray(6))).headers.get('upload-offset')).toBe('10');
+    expect((await part(url, 6, file.subarray(6))).headers.get('upload-offset')).toBe(
+      String(file.length),
+    );
     const finished = await tus(`${url}/finish`, { method: 'POST' });
     expect(finished.status).toBe(201);
     const deck = (await finished.json()) as { id: string; title: string };
@@ -218,7 +221,7 @@ describe('uploads before the body is read', () => {
     expect(await readdir(path.join(dataDir, 'tmp', 'uploads'))).toEqual([]);
     // The same file in one request finds that deck: both ran the same pipeline.
     const form = new FormData();
-    form.append('file', new File([file], 'Groß.pptx'));
+    form.append('file', new File([file], 'Groß.pdf'));
     const single = await ctx.request('/api/decks/upload', { method: 'POST', body: form });
     expect(single.status).toBe(200);
     expect(((await single.json()) as { id: string }).id).toBe(deck.id);
@@ -229,13 +232,15 @@ describe('uploads before the body is read', () => {
     expect((await tus(`${url}/finish`, { method: 'POST', cookie: other.cookie })).status).toBe(404);
 
     // A full plan keeps the file: once there is room, the finish goes through without a resend.
-    const second = file.map((byte, i) => (i < 4 ? byte : byte + 10));
+    const second = fakeDeck();
     const roomy = (await create(second.length)).headers.get('location') ?? '';
     await part(roomy, 0, second);
     const plans = ctx.deps.config.plans;
     ctx.deps.config.plans = { ...plans, free: { ...plans.free, maxDecks: 1 } };
     expect((await tus(`${roomy}/finish`, { method: 'POST' })).status).toBe(403);
-    expect((await tus(roomy, { method: 'HEAD' })).headers.get('upload-offset')).toBe('10');
+    expect((await tus(roomy, { method: 'HEAD' })).headers.get('upload-offset')).toBe(
+      String(second.length),
+    );
     ctx.deps.config.plans = plans;
     expect((await tus(`${roomy}/finish`, { method: 'POST' })).status).toBe(201);
     // A file Slider cannot open is gone at once: sending it again would not help.
@@ -328,7 +333,7 @@ describe('link and picker imports in flight', () => {
       ctx.request('/api/decks/link', {
         method: 'POST',
         cookie,
-        json: { url: 'https://example.com/files/deck.pptx' },
+        json: { url: 'https://example.com/files/deck.pdf' },
       });
 
     hang();

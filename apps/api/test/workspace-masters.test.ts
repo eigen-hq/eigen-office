@@ -27,21 +27,6 @@ import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
 import { createTestContext, signedInUser } from './helpers';
 import { makeSlidesPdf } from './pdf';
 
-const DEMO_PPTX = new Uint8Array(
-  readFileSync(new URL('../../../packages/pptx/samples/slider-demo.pptx', import.meta.url)),
-);
-
-/** The demo deck as PowerPoint saves it as a template (`.potx`). */
-async function demoTemplate(): Promise<Uint8Array> {
-  const zip = await JSZip.loadAsync(DEMO_PPTX);
-  const types = await zip.file('[Content_Types].xml')!.async('string');
-  zip.file(
-    '[Content_Types].xml',
-    types.replace('presentationml.presentation.main+xml', 'presentationml.template.main+xml'),
-  );
-  return zip.generateAsync({ type: 'uint8array' });
-}
-
 /** The demo ODP as LibreOffice saves it as a template (`.otp`). */
 async function odpTemplate(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
@@ -65,7 +50,7 @@ const GRID = {
   rows: { count: 1, gutter: 0, margin: 0.5 },
 };
 
-/** The demo files' theme as a template's colours, in PowerPoint's picker order. */
+/** The demo file's theme as a template's colours, in the colour picker's order. */
 const DEMO_COLORS = [
   { color: '#ffffff', name: 'Hintergrund 1' },
   { color: '#000000', name: 'Text 1' },
@@ -91,14 +76,14 @@ it('reads a template’s layouts under their own names, draws master pages with 
     try {
       const response = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters`, {
         method: 'POST',
-        body: form(await demoTemplate(), 'Firmendesign 2026.potx'),
+        body: form(await odpTemplate(), 'Firmendesign 2026.otp'),
       });
       expect(response.status).toBe(200);
       const [master] = (await response.json()) as WorkspaceMaster[];
-      expect(master).toMatchObject({ name: 'Firmendesign 2026', format: 'pptx' });
+      expect(master).toMatchObject({ name: 'Firmendesign 2026', format: 'odp' });
       expect(master!.layouts.map((layout) => [layout.master, layout.name])).toEqual([
-        ['Slider', 'Title Slide'],
-        ['Slider', 'Title and Content'],
+        [null, 'Title Slide'],
+        [null, 'Title and Content'],
       ]);
       expect(master!.aspectRatio).toBeCloseTo(16 / 9);
       // Its theme's colours, for Bibliothek → Farben and the decks made from it.
@@ -129,13 +114,13 @@ it('reads a template’s layouts under their own names, draws master pages with 
       );
       expect(picture).toContain('Titel');
       expect(picture).toContain('Untertitel');
-      const file = await JSZip.loadAsync((await ctx.deps.storage.get(row!.fileKey))!);
-      expect(await file.file('[Content_Types].xml')!.async('string')).toContain(
-        'presentationml.template.main+xml',
-      );
-      expect(row!.fileKey).toMatch(/\.potx$/);
-      expect(master!.fileExtension).toBe('potx');
-      expect(row!.sizeBytes).toBeGreaterThan(DEMO_PPTX.byteLength / 2);
+      expect(row!.fileKey).toMatch(/\.otp$/);
+      expect(master!.fileExtension).toBe('otp');
+      // The template itself, kept as one: its slides' masters, not a deck drawn from it.
+      const kept = (await ctx.deps.storage.get(row!.fileKey))!;
+      expect(row!.sizeBytes).toBeGreaterThan(kept.byteLength / 2);
+      const keptFile = await OdpDocument.open(kept);
+      expect([keptFile.isTemplate(), keptFile.masterPages().length]).toEqual([true, 2]);
 
       const listed = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters`);
       expect(((await listed.json()) as WorkspaceMaster[]).map((item) => item.id)).toEqual([
@@ -201,19 +186,18 @@ it('refuses files without masters, lets viewers only look and admins remove, and
       const url = `/api/workspaces/${ctx.workspaceId}/masters`;
       const notADeck = await ctx.request(url, {
         method: 'POST',
-        body: form(new TextEncoder().encode('kein Zip'), 'Notizen.pptx'),
+        body: form(new TextEncoder().encode('kein Zip'), 'Notizen.otp'),
       });
       expect(notADeck.status).toBe(400);
-      expect(await notADeck.text()).toContain('keine Präsentation oder Vorlage');
+      // Anything but an ODP template is refused, with what to do with a PowerPoint one.
+      expect(await notADeck.text()).toContain('Slider liest ODP-Vorlagen (.otp)');
       // A presentation brings its slides along: only templates are taken.
-      for (const [bytes, name] of [
-        [DEMO_ODP, 'Strategie.odp'],
-        [DEMO_PPTX, 'Strategie.pptx'],
-      ] as const) {
-        const presentation = await ctx.request(url, { method: 'POST', body: form(bytes, name) });
-        expect(presentation.status).toBe(400);
-        expect(await presentation.text()).toContain('Bitte als Vorlage speichern');
-      }
+      const presentation = await ctx.request(url, {
+        method: 'POST',
+        body: form(DEMO_ODP, 'Strategie.odp'),
+      });
+      expect(presentation.status).toBe(400);
+      expect(await presentation.text()).toContain('Bitte als Vorlage speichern');
 
       const viewer = await signedInUser(ctx, { name: 'Vera', email: 'vera@example.com' });
       await ctx.deps.db
@@ -222,12 +206,12 @@ it('refuses files without masters, lets viewers only look and admins remove, and
       const refused = await ctx.request(url, {
         method: 'POST',
         cookie: viewer.cookie,
-        body: form(await demoTemplate(), 'Design.potx'),
+        body: form(await odpTemplate(), 'Design.otp'),
       });
       expect(refused.status).toBe(403);
 
       const [master] = (await (
-        await ctx.request(url, { method: 'POST', body: form(await demoTemplate(), 'Design.potx') })
+        await ctx.request(url, { method: 'POST', body: form(await odpTemplate(), 'Design.otp') })
       ).json()) as WorkspaceMaster[];
       expect((await ctx.request(url, { cookie: viewer.cookie })).status).toBe(200);
       // A viewer opens the pictures, an outsider does not.
@@ -274,7 +258,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
         status = (
           await ctx.request(url, {
             method: 'POST',
-            body: form(new TextEncoder().encode('kein Zip'), 'Notizen.pptx'),
+            body: form(new TextEncoder().encode('kein Zip'), 'Notizen.otp'),
           })
         ).status;
       }

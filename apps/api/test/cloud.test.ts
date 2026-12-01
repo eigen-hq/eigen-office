@@ -94,6 +94,7 @@ import {
   offlineFetch,
   pinComment,
   signedInUser,
+  testOdp,
   type TestContext,
 } from './helpers';
 
@@ -422,7 +423,7 @@ describe('Cloud – the workspace’s files', () => {
     expect(copied.nodes[0]).toMatchObject({ name: 'Angebote 2', fileCount: 2 });
 
     // A presentation opens in Slider as a deck of its own; asked again, the same deck.
-    const slides = await uploaded('Pitch.pptx', new Uint8Array([0x50, 0x4b, 3, 4]));
+    const slides = await uploaded('Pitch.odp', await testOdp());
     const presented = await post(`/cloud/nodes/${slides.node.id}/present`, {});
     expect(presented.status).toBe(201);
     const deck = (await presented.json()) as { id: string; title: string; restricted: boolean };
@@ -494,6 +495,11 @@ describe('Cloud – the workspace’s files', () => {
         .map((node) => node.name)
         .sort(),
     ).toEqual(['Nord.pdf', 'Quartalsbericht.txt']);
+    // A PowerPoint file stays a plain file: not opened as a presentation, told what to do.
+    const powerPoint = await uploaded('Alt.pptx', new Uint8Array([0x50, 0x4b, 3, 4]));
+    const refusedDeck = await post(`/cloud/nodes/${powerPoint.node.id}/present`, {});
+    expect(refusedDeck.status).toBe(400);
+    expect(await refusedDeck.text()).toContain('als ODP (OpenDocument-Präsentation) oder PDF');
     expect(recent.nodes.every((node) => node.kind === 'file')).toBe(true);
     // The activity names what happened, a burst of uploads folded into one line.
     const activity = (await (
@@ -732,11 +738,11 @@ describe('Cloud – the workspace’s files', () => {
     ).toBe(400);
 
     // Members edit, viewers only read.
-    const pitch = await uploaded('Pitch.pptx', 'PK', { areaId: sales.id }, anna.cookie);
+    const pitch = await uploaded('Pitch.odp', await testOdp(), { areaId: sales.id }, anna.cookie);
     expect(pitch.node).toMatchObject({ areaId: sales.id, access: 'edit', owner: { name: 'Anna' } });
     expect((await upload('Nein.txt', 'x', { areaId: sales.id }, vera.cookie)).status).toBe(403);
     expect((await list({ area: sales.id }, vera.cookie)).nodes[0]).toMatchObject({
-      name: 'Pitch.pptx',
+      name: 'Pitch.odp',
       access: 'view',
     });
 
@@ -820,10 +826,10 @@ describe('Cloud – the workspace’s files', () => {
       expect.arrayContaining(['reading', 'changed', 'text', 'done']),
     );
     expect(tidied.events.at(-1)).toEqual({ type: 'done', state: 'done' });
-    expect(seen[0]).toContain('Pitch.pptx');
+    expect(seen[0]).toContain('Pitch.odp');
     expect(seen[1]).toContain('Rechnung Müller GmbH');
     expect(seen[3]).toBe('Moved: 1.');
-    expect(names(await list({ folder: made }, anna.cookie))).toEqual(['Pitch.pptx']);
+    expect(names(await list({ folder: made }, anna.cookie))).toEqual(['Pitch.odp']);
     expect(names(await list({}, anna.cookie))).toEqual(['2026-03 Rechnung Müller.txt']);
     expect(panelTools).toEqual(
       expect.arrayContaining(['search_mail', 'create_todo', 'post_message', 'message_agent']),
@@ -856,7 +862,7 @@ describe('Cloud – the workspace’s files', () => {
       () => ({
         stop_reason: 'tool_use',
         content: [
-          call('rename', { item: pitch.node.id, name: 'Meins.pptx' }),
+          call('rename', { item: pitch.node.id, name: 'Meins.odp' }),
           call('delete', { items: [pitch.node.id] }),
           call('read_file', { file: note.node.id }),
           call('list_folder', { folder: made }),
@@ -864,7 +870,7 @@ describe('Cloud – the workspace’s files', () => {
           call('list_presentations', {}),
           call('edit_slides', { presentation: 'any', instruction: 'Alles neu' }),
           // A whole plan is a change like each of its steps; the tree she sees, at any depth.
-          call('apply_plan', { renames: [{ item: pitch.node.id, name: 'Meins.pptx' }] }),
+          call('apply_plan', { renames: [{ item: pitch.node.id, name: 'Meins.odp' }] }),
           call('list_tree', { area: sales.id }),
           // Beyond the files the same: she reads, and makes no to-do.
           call('create_todo', { title: 'X' }),
@@ -879,15 +885,15 @@ describe('Cloud – the workspace’s files', () => {
     expect(seen[0]).toMatch(/^ERROR /);
     expect(seen[1]).toContain('looks (and may comment)');
     expect(seen[2]).toMatch(/^ERROR /);
-    expect(seen[3]).toContain('Pitch.pptx');
+    expect(seen[3]).toContain('Pitch.odp');
     expect(seen.at(-1)).toMatch(/^ERROR /);
     expect(seen[4]).not.toMatch(/^ERROR /);
     expect(seen[5]).toContain('looks (and may comment)');
     expect(seen[6]).toContain('looks (and may comment)');
     expect(seen[7]).toMatch(
-      /^Area „Vertrieb“, everything below \(2 folders and files\):\nfolder \S+ „Angebote“\n {2}file \S+ „Pitch\.pptx“$/,
+      /^Area „Vertrieb“, everything below \(2 folders and files\):\nfolder \S+ „Angebote“\n {2}file \S+ „Pitch\.odp“$/,
     );
-    expect(names(await list({ folder: made }, anna.cookie))).toEqual(['Pitch.pptx']);
+    expect(names(await list({ folder: made }, anna.cookie))).toEqual(['Pitch.odp']);
     // Tidied back, so the rest goes on as before.
     answers = [
       () => ({
@@ -3195,14 +3201,14 @@ describe('Cloud – the workspace’s files', () => {
     expect((await ctx.request(`/api${agentsUrl}`, { cookie: outsider.cookie })).status).toBe(404);
     expect(names(await list({ area: sales.id }, anna.cookie))).toEqual([
       'Aus dem Chat.odp',
-      'Pitch.pptx',
+      'Pitch.odp',
     ]);
     expect((await content(pitch.node.id, { cookie: vera.cookie })).status).toBe(200);
     expect(
       (
         await ctx.request(`/api/cloud/nodes/${pitch.node.id}`, {
           method: 'PATCH',
-          json: { name: 'x.pptx' },
+          json: { name: 'x.odp' },
           cookie: vera.cookie,
         })
       ).status,
@@ -3249,7 +3255,7 @@ describe('Cloud – the workspace’s files', () => {
     });
     expect([withVera.status, await seenByVera()]).toEqual([200, 200]);
     expect((await placeOf())?.areaId).toBeNull();
-    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.pptx');
+    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.odp');
     // Unsharing the file in Cloud closes the presentation again.
     const [toVera] = await ctx.deps.db
       .select({ id: cloudShares.id })
@@ -3332,9 +3338,9 @@ describe('Cloud – the workspace’s files', () => {
       ...(await skippedOf(await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, ben.cookie))),
     ];
     expect(refused).toEqual([
-      expect.stringMatching(/^„Pitch.pptx“ verschieben oder löschen nur die Person/),
-      expect.stringMatching(/^„Pitch.pptx“ verschieben/),
-      expect.stringMatching(/^„Pitch.pptx“ verschieben/),
+      expect.stringMatching(/^„Pitch.odp“ verschieben oder löschen nur die Person/),
+      expect.stringMatching(/^„Pitch.odp“ verschieben/),
+      expect.stringMatching(/^„Pitch.odp“ verschieben/),
     ]);
     expect(
       await skippedOf(
@@ -3364,14 +3370,14 @@ describe('Cloud – the workspace’s files', () => {
     await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, anna.cookie);
     expect(
       await skippedOf(await post('/cloud/nodes/purge', { ids: [pitch.node.id] }, ben.cookie)),
-    ).toEqual([expect.stringMatching(/^„Pitch.pptx“ verschieben oder löschen nur/)]);
+    ).toEqual([expect.stringMatching(/^„Pitch.odp“ verschieben oder löschen nur/)]);
     // Emptying the trash, he leaves it there – and is told so.
     expect(
       await (await post(`/workspaces/${ctx.workspaceId}/cloud/trash/empty`, {}, ben.cookie)).json(),
     ).toMatchObject({
       purged: 1,
       skipped: [
-        { name: 'Pitch.pptx', reason: expect.stringMatching(/verschieben oder löschen nur/) },
+        { name: 'Pitch.odp', reason: expect.stringMatching(/verschieben oder löschen nur/) },
       ],
     });
     await post('/cloud/nodes/restore', { ids: [pitch.node.id] }, anna.cookie);
@@ -3397,7 +3403,7 @@ describe('Cloud – the workspace’s files', () => {
         .status,
     ).toBeLessThan(300);
     expect([await deckSeen(), await fileSeen()]).toEqual([404, 404]);
-    expect(names(await list({ scope: 'trash' }, anna.cookie))).toContain('Pitch.pptx');
+    expect(names(await list({ scope: 'trash' }, anna.cookie))).toContain('Pitch.odp');
     await post('/cloud/nodes/restore', { ids: [pitch.node.id] }, anna.cookie);
     expect([await deckSeen(), await fileSeen()]).toEqual([200, 200]);
     await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, anna.cookie);
@@ -3481,7 +3487,7 @@ describe('Cloud – the workspace’s files', () => {
       (await ctx.request(`/api/decks/${anew.id}`, { cookie: vera.cookie })).status;
     expect([await placeOlderDecks(ctx.deps), await seenAnew()]).toEqual([1, 200]);
     expect(await olderPlace()).toEqual([null, anna.user.id, 'Kunden', true]);
-    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.pptx');
+    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.odp');
     // Back to where it stood, for what follows.
     await ctx.deps.db.delete(deckAccessGrants).where(eq(deckAccessGrants.deckId, anew.id));
     await ctx.deps.db

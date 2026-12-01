@@ -40,6 +40,7 @@ import type { AppDeps, InstanceControl } from '../src/deps';
 import { importDeck } from '../src/import/import-deck';
 import type { DocumentToPdf, MaterialToPdf, DeckToPdf } from '../src/import/libreoffice';
 import type { OpenDeck, ParsedPresentation, ParsedSlide } from '../src/import/parsed';
+import { openDeckFile } from '../src/import/pdf-deck';
 import { BlankDecks } from '../src/import/ready-blank';
 import {
   importJobKey,
@@ -116,6 +117,19 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
 let odps = 0;
 export const testOdp = (): Promise<Uint8Array> =>
   blankOdp(new Date(Date.UTC(2026, 0, 1) + ++odps * 1000));
+
+/** What a made-up deck starts with: a PDF's header, then a mark no real PDF has. */
+const FAKE_DECK = '%PDF-1.7\n%slider-test ';
+let fakes = 0;
+/**
+ * A made-up deck: taken as it is (a PDF by its header), read by the stub {@link stubDeck} – the
+ * default reader of a test context reads these so, real files as they are. A different file each
+ * time, so an upload never opens the deck of an earlier one.
+ */
+export const fakeDeck = (tag = ''): Uint8Array<ArrayBuffer> =>
+  new Uint8Array(new TextEncoder().encode(`${FAKE_DECK}${tag}${++fakes}`));
+export const isFakeDeck = (bytes: Uint8Array): boolean =>
+  new TextDecoder().decode(bytes.subarray(0, FAKE_DECK.length)) === FAKE_DECK;
 
 /** A reader stub: `slideCount` slides with one title shape each, whatever the file holds. */
 export function stubDeck(presentation: Partial<ParsedPresentation> = {}, slideCount = 2): OpenDeck {
@@ -249,7 +263,7 @@ export async function openTestDatabase(
 
 export async function createTestContext(
   options: {
-    /** Reads a revision's file; a stub ({@link stubDeck}) – tests upload empty ODPs. */
+    /** Reads a revision's file; else made-up decks ({@link fakeDeck}) by a stub, real ones as they are. */
     openDeck?: OpenDeck;
     /** LibreOffice's PDF of an ODP (BER-94); a fake – LibreOffice is not needed for tests. */
     libreOfficePdf?: DeckToPdf;
@@ -320,7 +334,10 @@ export async function createTestContext(
     await db.update(users).set({ isInstanceAdmin: true }).where(eq(users.id, owner.id));
   }
   const workspaceId = await ensurePersonalWorkspace(db, owner.id);
-  const openDeck = options.openDeck ?? stubDeck();
+  const stub = stubDeck();
+  // Made-up decks by the stub, real files (ODPs, PDFs) as the server reads them.
+  const openDeck: OpenDeck =
+    options.openDeck ?? ((bytes) => (isFakeDeck(bytes) ? stub(bytes) : openDeckFile(bytes)));
   const renderers = { libreOfficePdf: options.libreOfficePdf };
   const renderProgress = new RenderProgress();
   const config = testConfig(options.config);

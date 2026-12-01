@@ -26,7 +26,7 @@ const codeOf = async (promise: Promise<unknown>) => {
 describe('assertPublicHttpsUrl', () => {
   it('accepts only https hosts that resolve to public addresses', async () => {
     await expect(
-      assertPublicHttpsUrl(new URL('https://example.com/a.pptx'), publicLookup),
+      assertPublicHttpsUrl(new URL('https://example.com/a.odp'), publicLookup),
     ).resolves.toEqual([{ address: '203.0.113.10' }]);
 
     // plain http, localhost and IP literals are judged without asking DNS
@@ -272,7 +272,7 @@ describe('responses', () => {
     expect(ended).toBe(4);
   });
 
-  it('recognises PDF and HTML content and names files safely as .pptx', () => {
+  it('recognises PDF and HTML content and names files safely as .odp', () => {
     expect(isPdfBytes(new TextEncoder().encode('%PDF-1.7'))).toBe(true);
     expect(isPdfBytes(new TextEncoder().encode('%PDF'))).toBe(false);
     expect(isPdfBytes(new TextEncoder().encode('<html>'))).toBe(false);
@@ -288,18 +288,18 @@ describe('responses', () => {
     const url = (path: string) => new URL(`https://example.com${path}`);
     const withHeader = (value: string) =>
       new Response('', { headers: { 'content-disposition': value } });
-    expect(fileNameFor(withHeader('attachment; filename="Q3.pptx"'), url('/x/y.pptx'))).toBe(
-      'Q3.pptx',
+    expect(fileNameFor(withHeader('attachment; filename="Q3.odp"'), url('/x/y.odp'))).toBe(
+      'Q3.odp',
     );
-    expect(fileNameFor(new Response(''), url('/files/Gro%C3%9Fe%20Pr%C3%A4si.pptx'))).toBe(
-      'Große Präsi.pptx',
+    expect(fileNameFor(new Response(''), url('/files/Gro%C3%9Fe%20Pr%C3%A4si.odp'))).toBe(
+      'Große Präsi.odp',
     );
-    expect(fileNameFor(new Response(''), url('/download.php'))).toBe('download.pptx');
-    expect(fileNameFor(new Response(''), url('/Deck.PPTX'))).toBe('Deck.PPTX');
-    expect(fileNameFor(withHeader('attachment; filename="a/b\\\\c.pptx"'), url('/'))).toBe(
-      'abc.pptx',
+    expect(fileNameFor(new Response(''), url('/download.php'))).toBe('download.odp');
+    expect(fileNameFor(new Response(''), url('/Deck.ODP'))).toBe('Deck.ODP');
+    expect(fileNameFor(withHeader('attachment; filename="a/b\\\\c.odp"'), url('/'))).toBe(
+      'abc.odp',
     );
-    expect(fileNameFor(new Response(''), url('/'))).toBe('Präsentation.pptx');
-    expect(fileNameFor(new Response(''), url('/bad%E0name.pptx'))).toBe('bad%E0name.pptx');
+    expect(fileNameFor(new Response(''), url('/'))).toBe('Präsentation.odp');
+    expect(fileNameFor(new Response(''), url('/bad%E0name.odp'))).toBe('bad%E0name.odp');
   });
 });

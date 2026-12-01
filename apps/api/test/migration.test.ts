@@ -71,9 +71,9 @@ describe('data migrations', () => {
           ('u-lena', 'Lena', 'lena@example.org', 'blue', '2026-01-02'),
           ('u-guest', 'Max', 'max@example.org', 'violet', '2026-01-03');
         INSERT INTO decks (id, owner_id, title, file_name, source, import_state) VALUES
-          ('d1', 'u-robert', 'Q4', 'q4.pptx', 'upload', '{"status":"ready"}'),
-          ('d2', 'u-robert', 'Q3', 'q3.pptx', 'upload', '{"status":"ready"}'),
-          ('d3', 'u-lena', 'Pitch', 'pitch.pptx', 'upload', '{"status":"ready"}');
+          ('d1', 'u-robert', 'Q4', 'q4.odp', 'upload', '{"status":"ready"}'),
+          ('d2', 'u-robert', 'Q3', 'q3.odp', 'upload', '{"status":"ready"}'),
+          ('d3', 'u-lena', 'Pitch', 'pitch.odp', 'upload', '{"status":"ready"}');
       `,
       );
 
@@ -107,7 +107,7 @@ describe('data migrations', () => {
       // The column is NOT NULL from now on.
       await expect(
         client.exec(
-          `INSERT INTO decks (id, owner_id, title, file_name, source, import_state) VALUES ('d4', 'u-lena', 'x', 'x.pptx', 'upload', '{}')`,
+          `INSERT INTO decks (id, owner_id, title, file_name, source, import_state) VALUES ('d4', 'u-lena', 'x', 'x.odp', 'upload', '{}')`,
         ),
       ).rejects.toThrow(/workspace_id/);
       const { rows: admins } = await client.query<{ n: number }>(
@@ -133,10 +133,10 @@ describe('data migrations', () => {
         INSERT INTO workspaces (id, name, slug, created_by) VALUES ('w1', 'Mein Workspace', 'mein-workspace', 'u-robert');
         INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ('w1', 'u-robert', 'owner');
         INSERT INTO decks (id, owner_id, workspace_id, title, file_name, source, import_state) VALUES
-          ('d1', 'u-robert', 'w1', 'Q4', 'q4.pptx', 'upload', '{"status":"ready"}'),
-          ('d2', 'u-robert', 'w1', 'Q3', 'q3.pptx', 'upload', '{"status":"ready"}'),
-          ('d3', 'u-robert', 'w1', 'Q2', 'q2.pptx', 'upload', '{"status":"ready"}'),
-          ('d4', 'u-robert', 'w1', 'Q1', 'q1.pptx', 'upload', '{"status":"ready"}');
+          ('d1', 'u-robert', 'w1', 'Q4', 'q4.odp', 'upload', '{"status":"ready"}'),
+          ('d2', 'u-robert', 'w1', 'Q3', 'q3.odp', 'upload', '{"status":"ready"}'),
+          ('d3', 'u-robert', 'w1', 'Q2', 'q2.odp', 'upload', '{"status":"ready"}'),
+          ('d4', 'u-robert', 'w1', 'Q1', 'q1.odp', 'upload', '{"status":"ready"}');
       `,
       );
 
@@ -197,7 +197,7 @@ describe('data migrations', () => {
           ('u-red', 'Rea', 'rea@example.org', 'red');
         INSERT INTO workspaces (id, name, slug, created_by) VALUES ('w1', 'Team', 'team', 'u-red');
         INSERT INTO decks (id, workspace_id, owner_id, title, file_name, source, import_state)
-          VALUES ('d1', 'w1', 'u-red', 'Q4', 'q4.pptx', 'upload', '{"status":"ready"}');
+          VALUES ('d1', 'w1', 'u-red', 'Q4', 'q4.odp', 'upload', '{"status":"ready"}');
         INSERT INTO comments (id, deck_id, author, body, anchor, strokes, source) VALUES
           ('c1', 'd1', '{"id":"u-pink","name":"Pia","type":"owner","color":"pink"}', 'a',
             '{"type":"point"}',
@@ -235,10 +235,10 @@ describe('data migrations', () => {
         INSERT INTO decks
           (id, workspace_id, owner_id, title, file_name, source, source_url, source_ref, import_state)
         VALUES
-          ('d-url', 'w1', 'u1', 'A', 'a.pptx', 'url',
-            'https://github.com/o/r/releases/download/v1/a.pptx',
-            'https://release-assets.githubusercontent.com/a.pptx?sig=old', '{"status":"ready"}'),
-          ('d-sp', 'w1', 'u1', 'B', 'b.pptx', 'sharepoint', 'https://contoso.sharepoint.com/b.pptx',
+          ('d-url', 'w1', 'u1', 'A', 'a.odp', 'url',
+            'https://github.com/o/r/releases/download/v1/a.odp',
+            'https://release-assets.githubusercontent.com/a.odp?sig=old', '{"status":"ready"}'),
+          ('d-sp', 'w1', 'u1', 'B', 'b.odp', 'sharepoint', 'https://contoso.sharepoint.com/b.odp',
             'drives/b!x/items/1', '{"status":"ready"}');
       `,
       );
@@ -248,7 +248,7 @@ describe('data migrations', () => {
       );
       expect(rows).toEqual([
         { id: 'd-sp', source_ref: 'drives/b!x/items/1' },
-        { id: 'd-url', source_ref: 'https://github.com/o/r/releases/download/v1/a.pptx' },
+        { id: 'd-url', source_ref: 'https://github.com/o/r/releases/download/v1/a.odp' },
       ]);
     }
   });
@@ -271,10 +271,10 @@ describe('data migrations', () => {
         INSERT INTO decks
           (id, workspace_id, owner_id, title, file_name, source, source_ref, import_state)
         VALUES
-          ('d-graph', 'w1', 'u-work', 'A', 'a.pptx', 'sharepoint', 'drives/b!x/items/1', '{"status":"ready"}'),
-          ('d-anon', 'w1', 'u-work', 'B', 'b.pptx', 'sharepoint', 'https://contoso.sharepoint.com/:p:/s/x', '{"status":"ready"}'),
-          ('d-upload', 'w1', 'u-work', 'C', 'c.pptx', 'upload', NULL, '{"status":"ready"}'),
-          ('d-none', 'w1', 'u-none', 'D', 'd.pptx', 'onedrive', 'drives/d/items/2', '{"status":"ready"}');
+          ('d-graph', 'w1', 'u-work', 'A', 'a.odp', 'sharepoint', 'drives/b!x/items/1', '{"status":"ready"}'),
+          ('d-anon', 'w1', 'u-work', 'B', 'b.odp', 'sharepoint', 'https://contoso.sharepoint.com/:p:/s/x', '{"status":"ready"}'),
+          ('d-upload', 'w1', 'u-work', 'C', 'c.odp', 'upload', NULL, '{"status":"ready"}'),
+          ('d-none', 'w1', 'u-none', 'D', 'd.odp', 'onedrive', 'drives/d/items/2', '{"status":"ready"}');
       `,
       );
 
