@@ -9,7 +9,7 @@ import {
 import { degrees, fadeLayer, gradientBands } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
-import { graphicPropsOf } from './live';
+import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
 import { customShapeOutline } from './enhanced-geometry';
 import { DRAWN_TAGS, pathOutlineOf } from './outline-path';
 import type { Properties, StyleIndex } from './styles';
@@ -330,6 +330,9 @@ export function paintOf(
     !['none', 'solid'].includes(area) &&
     !(area === 'gradient' && gradient) &&
     !(area === 'bitmap' && picture) &&
+  // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
+  if (effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node))
+    return refuse(why, 'Schatten doppelt');
     !hatch
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);

@@ -91,7 +91,7 @@ describe('blankOdp', () => {
         triangle('draw:mirror-vertical="true"', 2) +
           triangle('draw:mirror-horizontal="true" draw:mirror-vertical="true"', 8) +
           `<draw:custom-shape draw:style-name="pill" ${box}><text:p/><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="round-rectangle" draw:modifiers="10800"/></draw:custom-shape>` +
-          `<draw:rect draw:style-name="cast" ${box}/><draw:rect draw:style-name="cast-once" ${box}/>`,
+          `<draw:custom-shape draw:style-name="cast" ${box}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle"/></draw:custom-shape><draw:custom-shape draw:style-name="cast-once" ${box}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle"/></draw:custom-shape><draw:rect draw:style-name="cast" ${box}/>`,
       )(xml)
         .replace(
           '</office:automatic-styles>',
@@ -112,12 +112,13 @@ describe('blankOdp', () => {
       [0, true],
       [0, true],
       [0, true],
+      [0, true],
     ]);
-    // A shadow its common styles cast LibreOffice casts twice (at its offset and twice that):
-    // opaque, one twice as far; cast in its automatic style alone, once.
+    // A custom shape's shadow its common styles cast LibreOffice casts twice (at its offset and
+    // twice that): opaque, one twice as far; cast in its automatic style alone, or by a rect, once.
     expect(
       mirrored!.masterElements.slice(3).map((element) => element.look?.effects.shadow?.y),
-    ).toEqual([-5.67, -2.835]);
+    ).toEqual([-5.67, -2.835, -2.835]);
     // Made-up ids of their own, never the slide's elements'.
     expect(decorated!.masterElements.map((element) => element.id)).toEqual([
       expect.stringMatching(/^m[0-9a-f]{8}-0$/),

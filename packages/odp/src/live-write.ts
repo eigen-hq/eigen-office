@@ -24,8 +24,10 @@ import {
   explainLive,
   levelStyle,
   liveShapeOf,
+  opaqueSharp,
   paragraphPlaces,
   readLook,
+  shadowCastTwice,
   shapeStyleRef,
   textContext,
 } from './live';
@@ -542,7 +544,15 @@ export function writeShapeStyle(
     }
   }
   if (change.verticalAlign) attributes['draw:textarea-vertical-align'] = change.verticalAlign;
-  if (change.effects) Object.assign(attributes, effectProperties(change.effects));
+  if (change.effects) {
+    // A shadow LibreOffice casts twice as far: half of it (`shadowCastTwice`).
+    const { shadow } = change.effects;
+    const half =
+      shadow && opaqueSharp(shadow) && shadowCastTwice(sink.index, node)
+        ? { ...shadow, x: shadow.x / 2, y: shadow.y / 2 }
+        : shadow;
+    Object.assign(attributes, effectProperties({ ...change.effects, shadow: half }));
+  }
   // A line's heads: set anew, or sized to its new width.
   const line = tagOf(node) === 'draw:line';
   const heads = line && (change.heads ?? (change.stroke ? readHeads(sink.index, node) : undefined));
