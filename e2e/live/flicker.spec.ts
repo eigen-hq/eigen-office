@@ -694,7 +694,7 @@ async function scenarios(page: Page, decoder: Page) {
   // (the API, as another person would) while it is edited here.
   const box = red;
 
-  // 10. A shape with a shadow (LibreOffice draws it: its picture comes a moment later) added,
+  // 10. A shape with a soft edge (LibreOffice draws it: its picture comes a moment later) added,
   // the box moved right after: the slide never falls back to how it was, nothing jumps.
   {
     shownAt = await slideRect(page);
@@ -704,12 +704,7 @@ async function scenarios(page: Page, decoder: Page) {
       {
         type: 'setShapeStyle',
         elementId: 'slshadowed01',
-        effects: {
-          shadow: { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.4 },
-          blur: null,
-          glow: null,
-          backdrop: null,
-        },
+        effects: { shadow: null, blur: 4, glow: null, backdrop: null },
       },
     ]);
     const from = centre(box);
@@ -734,7 +729,7 @@ async function scenarios(page: Page, decoder: Page) {
     const shown = staysOnceShown(frames, 1, hex(BLUE), 'box moved beside a new shape');
     neverBack(frames, 0, hex(BLUE), 'box at its old place beside a new shape', shown);
     stable(frames, 2, 'untouched box');
-    staysOnceShown(frames, 3, hex(PURPLE), 'shadowed shape added');
+    staysOnceShown(frames, 3, hex(PURPLE), 'soft-edged shape added');
     box.y += 0.15;
     await page.keyboard.press('Escape');
     await settled(page);
@@ -1536,17 +1531,12 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     },
     shape('slredbox01', red, RED),
     shape('slgreenbox01', green, GREEN),
-    // LibreOffice draws it (a shadow): its picture must show as the editor opens.
+    // LibreOffice draws it (a soft edge): its picture must show as the editor opens.
     shape('slshadowed01', shadowed, PURPLE),
     {
       type: 'setShapeStyle',
       elementId: 'slshadowed01',
-      effects: {
-        shadow: { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.4 },
-        blur: null,
-        glow: null,
-        softEdge: null,
-      },
+      effects: { shadow: null, blur: 4, glow: null, backdrop: null },
     },
   ]);
   for (const page of [a, b]) {

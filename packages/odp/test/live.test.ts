@@ -870,13 +870,23 @@ describe('layers of a slide', () => {
       const hint = byName(document, 2, 'Hinweis');
       const title = byName(document, 2, 'Title 1');
       expect(title.paint).toBeDefined();
+      // A shadow the browser casts (`shadowPlace`), a soft edge it leaves to LibreOffice.
+      const shadow = { x: 2, y: 2, blur: 4, color: '#000000', opacity: 0.4 };
+      document.apply([
+        {
+          type: 'setShapeStyle',
+          elementId: hint.id,
+          effects: { shadow, blur: null, glow: null, backdrop: null },
+        },
+      ]);
+      expect(byName(document, 2, 'Hinweis').paint).toBeDefined();
       document.apply([
         {
           type: 'setShapeStyle',
           elementId: hint.id,
           effects: {
-            shadow: { x: 2, y: 2, blur: 4, color: '#000000', opacity: 0.4 },
-            blur: null,
+            shadow: null,
+            blur: 4,
             glow: null,
             backdrop: null,
           },

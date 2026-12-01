@@ -28,6 +28,7 @@
  *
  *   bun apps/web/scripts/live-parity.ts --sample --compose [out-dir]
  *   LIVE_PARITY_CHANNEL=chrome … (the installed Chrome instead of Playwright's headless shell)
+ *   LIVE_PARITY_SAVE=deck.odp … (the deck as drawn, e.g. the sample, written there)
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -1425,6 +1426,83 @@ function drawnSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="drawn" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * A slide of shapes casting shadows as files hold them (sharp and blurred, see-through, under a
+ * line, a gradient, turned, with text in a filled box and letters of an unfilled one), drawn by
+ * the browser (`shadowFilter`). Appended last.
+ */
+function effectsSlide(document: OdpDocument) {
+  const graphic = (
+    name: string,
+    {
+      fill = 'solid',
+      stroke = 'none',
+      x = '0.2cm',
+      y = '0.2cm',
+      blur,
+      color = '#000000',
+      opacity = '100%',
+      fillOpacity,
+      gradient,
+    }: Partial<
+      Record<
+        'fill' | 'stroke' | 'x' | 'y' | 'blur' | 'color' | 'opacity' | 'fillOpacity' | 'gradient',
+        string
+      >
+    > = {},
+  ) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="${stroke}" svg:stroke-width="0.1cm" svg:stroke-color="#111111" draw:fill="${fill}" draw:fill-color="#f59e0b"${gradient ? ` draw:fill-gradient-name="${gradient}"` : ''}${fillOpacity ? ` draw:opacity="${fillOpacity}"` : ''} draw:shadow="visible" draw:shadow-offset-x="${x}" draw:shadow-offset-y="${y}" draw:shadow-color="${color}" draw:shadow-opacity="${opacity}"${blur ? ` loext:shadow-blur="${blur}"` : ''} draw:auto-grow-height="false" draw:textarea-vertical-align="middle" fo:padding-top="0.1cm" fo:padding-bottom="0.1cm" fo:padding-left="0.2cm" fo:padding-right="0.2cm"/></style:style>`;
+  document.addStyles(
+    [
+      '<draw:gradient draw:name="shadow-gradient" draw:style="linear" draw:start-color="#1d4ed8" draw:end-color="#f472b6" draw:start-intensity="100%" draw:end-intensity="100%" draw:angle="30deg" draw:border="0%"/>',
+      graphic('shadow-sharp', { color: '#808080' }),
+      graphic('shadow-lined', { stroke: 'solid', blur: '0.3cm', opacity: '50%' }),
+      graphic('shadow-soft', { blur: '0.42cm', opacity: '38%', color: '#0d2226', x: '0.04cm', y: '0.14cm' }),
+      graphic('shadow-gradient', {
+        fill: 'gradient',
+        gradient: 'shadow-gradient',
+        blur: '0.28cm',
+        opacity: '28%',
+        color: '#3a2610',
+        x: '0.05cm',
+        y: '0.1cm',
+      }),
+      graphic('shadow-turned', { x: '0.3cm', y: '0.3cm', opacity: '60%' }),
+      graphic('shadow-polygon', { blur: '0.14cm', opacity: '50%' }),
+      graphic('shadow-text', { opacity: '20%', x: '0.203cm', y: '0.203cm' }),
+      graphic('shadow-letters', { fill: 'none', blur: '0.05cm', opacity: '50%', x: '0.1cm', y: '0.1cm' }),
+      graphic('shadow-see-through', { fillOpacity: '50%', opacity: '50%' }),
+      graphic('shadow-material', { x: '0cm', y: '0.1cm', blur: '1cm', opacity: '30%' }),
+      graphic('shadow-brutal', { stroke: 'solid', x: '0.3cm', y: '0.3cm', color: '#111111' }),
+      graphic('shadow-path', { opacity: '20%', x: '0.2cm', y: '0.2cm' }),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 1 + (i % 5) * 6.5, y: 1.2 + Math.floor(i / 5) * 6 });
+  const box = (i: number, w = 5, h = 4) =>
+    `svg:x="${cell(i).x}cm" svg:y="${cell(i).y}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+  const named = (i: number, style: string) =>
+    `draw:name="effect ${i + 1}" draw:style-name="${style}" xml:id="sleffect-${i + 1}" draw:id="sleffect-${i + 1}"`;
+  const rectangle = '<draw:enhanced-geometry draw:type="rectangle" svg:viewBox="0 0 21600 21600"/>';
+  const shapes = [
+    `<draw:custom-shape ${named(0, 'shadow-sharp')} ${box(0)}>${rectangle}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(1, 'shadow-lined')} ${box(1)}>${rectangle}</draw:custom-shape>`,
+    `<draw:ellipse ${named(2, 'shadow-soft')} ${box(2)}/>`,
+    `<draw:rect ${named(3, 'shadow-gradient')} ${box(3)} draw:corner-radius="0.6cm"/>`,
+    `<draw:custom-shape ${named(4, 'shadow-turned')} svg:width="4cm" svg:height="2.5cm" draw:transform="rotate (${(-20 * Math.PI) / 180}) translate (${cell(4).x + 0.5}cm ${cell(4).y + 0.5}cm)">${rectangle}</draw:custom-shape>`,
+    `<draw:polygon ${named(5, 'shadow-polygon')} ${box(5)} svg:viewBox="0 0 1000 1000" draw:points="0,1000 500,0 1000,1000 500,700"/>`,
+    `<draw:custom-shape ${named(6, 'shadow-text')} ${box(6)}><text:p>Schatten</text:p>${rectangle}</draw:custom-shape>`,
+    `<draw:frame ${named(7, 'shadow-letters')} ${box(7)}><draw:text-box><text:p>Buchstaben</text:p></draw:text-box></draw:frame>`,
+    `<draw:custom-shape ${named(8, 'shadow-see-through')} ${box(8)}>${rectangle}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(9, 'shadow-material')} ${box(9)}>${rectangle}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(10, 'shadow-brutal')} ${box(10)}>${rectangle}</draw:custom-shape>`,
+    `<draw:path ${named(11, 'shadow-path')} ${box(11)} svg:viewBox="0 0 1000 800" svg:d="M100 0h800c55 0 100 45 100 100v600c0 55-45 100-100 100H100C45 800 0 755 0 700V100C0 45 45 0 100 0z"/>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="effects" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
   );
 }
 

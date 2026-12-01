@@ -163,7 +163,10 @@ export function paintOf(
   if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
     return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
   const { effects } = look;
-  if (effects.shadow) return refuse(why, 'Schatten');
+  // A shadow the browser casts as LibreOffice does (`shadowPlace`): not under a box growing with
+  // its text (its letters would cast it too), nor a turned gradient (drawn over other bounds).
+  if (effects.shadow && shadowRefused(paint, live, look, frame.rotation))
+    return refuse(why, 'Schatten');
   if (effects.blur) return refuse(why, 'Unschärfe');
   if (effects.glow) return refuse(why, 'Glühen');
   if (effects.backdrop) return refuse(why, 'Hintergrund-Unschärfe');
@@ -215,17 +218,15 @@ export function paintOf(
   const extra =
     props['loext:fill-use-slide-background'] === 'true'
       ? 'Folienhintergrund als Füllung'
-      : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
-        ? 'Schatten'
-        : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
-          ? 'weiche Kante'
-          : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
-            ? 'Glühen'
-            : props['draw:opacity-name']
-              ? 'Transparenzverlauf'
-              : props['draw:marker-start'] || props['draw:marker-end']
-                ? 'Linienenden'
-                : null;
+      : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
+        ? 'weiche Kante'
+        : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
+          ? 'Glühen'
+          : props['draw:opacity-name']
+            ? 'Transparenzverlauf'
+            : props['draw:marker-start'] || props['draw:marker-end']
+              ? 'Linienenden'
+              : null;
   if (extra) return refuse(why, extra);
   // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
   // would go unseen.
@@ -255,6 +256,27 @@ export function paintOf(
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
   };
+}
+
+/**
+ * Whether the browser leaves a shape's shadow to LibreOffice: under a filled or lined box that
+ * grows with its text or an empty placeholder (drawn as the live editor draws one, its letters in
+ * the same box), or under a turned shape's gradient (laid over its upright bounds).
+ */
+function shadowRefused(
+  paint: ElementPaint,
+  live: LiveElement,
+  look: ElementLook,
+  rotation: number,
+): boolean {
+  const growing = (live.autoGrow && holdsText(live)) || live.placeholder;
+  // Neither filled nor lined, its letters alone cast it – as the live editor draws them.
+  const bare =
+    !look.stroke &&
+    look.fill === null &&
+    !look.fills.some((layer) => layer.visible && layer.opacity > 0);
+  if (growing && paint.outline === 'rect' && paint.radius === 0 && !bare) return true;
+  return !!rotation && look.fills.some((layer) => layer.type === 'gradient');
 }
 
 /**

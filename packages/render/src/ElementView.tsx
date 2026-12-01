@@ -6,6 +6,7 @@ import {
   shownCrop,
   type EditableElement,
   type ElementPaint,
+  type ElementShadow,
   type LiveElement,
 } from '@slider/shared';
 import type { CSSProperties, Ref } from 'react';
@@ -30,6 +31,27 @@ function UnseenText({ live }: { live: LiveElement }) {
       <TextView live={live} />
     </div>
   );
+}
+
+/**
+ * The shadow LibreOffice casts under a shape: its silhouette (area and line) in the shadow's colour
+ * as see-through as said – however see-through the shape itself is –, moved by the offset along
+ * the slide's axes (not turned with the shape: turned back here for the turned box it lies in),
+ * blurred by `blur` as CSS blurs a shadow (a deviation of half of it).
+ */
+export function shadowPlace(
+  shadow: ElementShadow,
+  rotation = 0,
+): Pick<CSSProperties, 'transform' | 'filter' | 'opacity'> {
+  const turn = (rotation * Math.PI) / 180;
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const x = shadow.x * c + shadow.y * s;
+  const y = -shadow.x * s + shadow.y * c;
+  return {
+    transform: `translate(${u(x)}, ${u(y)})`,
+    ...(shadow.blur > 0 && { filter: `blur(${u(shadow.blur / 2)})` }),
+    opacity: Number(Math.min(1, Math.max(0, shadow.opacity)).toFixed(3)),
+  };
 }
 
 /** Where the element lies, turned as it is (around its centre). */
@@ -106,7 +128,10 @@ function OutlineView({
     ([px, py]) => [flip?.x ? 1 - px : px, flip?.y ? 1 - py : py] as const,
   );
   const { w, h } = element.bbox;
-  return (
+  // A shadow: its silhouette under what is drawn, both inside one box.
+  const shadow = element.look?.effects.shadow;
+  const box = shadow ? INSIDE : boxStyle(element);
+  const drawn = (
     <>
       {gradient && element.rotation ? (
         // Turned: LibreOffice lays the gradient over the turned shape's upright bounds, not turned
@@ -126,7 +151,7 @@ function OutlineView({
             aria-hidden
             data-compose-gradient={gradient.kind}
             style={{
-              ...boxStyle(element),
+              ...box,
               background: gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1),
               opacity: paint.fillOpacity,
               // A path's own outline cuts it as a mask stretched over the box (no id to share).
@@ -148,10 +173,39 @@ function OutlineView({
           />
         )
       )}
-      <Outline element={element} paint={paint} polygon={corners ?? null} shape={shape} />
+      <Outline paint={paint} polygon={corners ?? null} shape={shape} box={box} />
     </>
   );
+  if (!shadow) return drawn;
+  const silhouette: CSSProperties = {
+    ...shape,
+    fill: gradient || live.fill ? shadow.color : 'none',
+    fillOpacity: undefined,
+    stroke: stroke ? shadow.color : 'none',
+    strokeOpacity: undefined,
+  };
+  return (
+    <div aria-hidden data-compose-shadow style={boxStyle(element)}>
+      <Outline
+        paint={paint}
+        polygon={corners ?? null}
+        shape={silhouette}
+        box={{ ...INSIDE, ...shadowPlace(shadow, element.rotation) }}
+      />
+      {drawn}
+    </div>
+  );
 }
+
+/** Filling the box it is drawn in (an `<svg>` too, which `inset` alone does not stretch). */
+const INSIDE: CSSProperties = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  width: '100%',
+  height: '100%',
+  overflow: 'visible',
+};
 
 /**
  * LibreOffice's pictures (its PDF) mitre a corner down to about 29° and bevel sharper ones – SVG's
@@ -225,18 +279,19 @@ function TurnedGradient({
 
 /** The outline as SVG: its area (unless a gradient lies under it) and its line. */
 function Outline({
-  element,
   paint,
   polygon,
   shape,
+  box,
 }: {
-  element: EditableElement;
   paint: ElementPaint;
   polygon: readonly (readonly [number, number])[] | null;
   shape: CSSProperties;
+  /** Where it lies: the element's box, or the whole of a box drawn in. */
+  box: CSSProperties;
 }) {
   return (
-    <svg aria-hidden data-compose-outline={paint.outline} style={boxStyle(element)}>
+    <svg aria-hidden data-compose-outline={paint.outline} style={box}>
       {paint.outline === 'ellipse' ? (
         <ellipse cx="50%" cy="50%" rx="50%" ry="50%" style={shape} />
       ) : paint.path ? (
