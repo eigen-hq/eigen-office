@@ -488,18 +488,32 @@ Built (R2):
   (`NOT_DRAWN_CHILDREN`, not-drawn.ts).
 
 Stays (why):
-- `draw:measure`: no paint – none in the corpus. LibreOffice's geometry is known
-  (`SdrMeasurePrimitive2D::create2DDecomposition`: main line offset by line-distance, help lines
-  from `start − guide-distance` to `line − overhang`, value recomputed, trailing zeros cut, unit
-  only with `show-unit`, text centred above, split under `vertical-align` center). Missing are a
-  drawn box beyond the element's line box (a horizontal measure's box has no height) and a label
-  primitive in `ElementPaint`; per-part marker ends (`MarkedPath` plants both ends on every open
-  part). Without LibreOffice (P7b) a measure draws nothing.
 - `draw:extrusion` on custom shapes (`draw:enhanced-geometry` 3D attributes): not read anywhere,
   drawn flat without a word. Planned with three.js after P7 (plan „3D mit three.js“).
 - `draw:page-thumbnail`: notes pages only, not drawn as slides.
-- `draw:control`: census `Objekt draw:control`, left in the file (needs `office:forms`).
+- `draw:control` (form controls): not drawn, left in the file. None among the census's 4386
+  elements (templates, fixtures, decks); a look needs `office:forms` read (control kind, label,
+  value) and VCL's native look copied – out of proportion while none is seen (R4, 2026-12-01).
 - `draw:g` own transform/clip, `dr3d:scene`: not in the schema / R3's.
+
+Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tmp `r4/`):
+- `draw:measure` (`measure.ts` odp, `layMeasure` shared, `MeasureView`): Impress's
+  `SdrMeasurePrimitive2D` – main line `line-distance` off the points, help lines from
+  `start − guide-distance` to `line + overhang`, the label's ink (canvas `actualBoundingBox*`)
+  placing it, turned with the line and kept upright; value recomputed from the points (`draw:unit`,
+  `decimal-places`, trailing zeros cut, unit only with `show-unit`; left out: an English Impress's
+  inch, `"`). Refused (stand-in): a `draw:transform`, `draw:parallel="false"`, a shadow.
+- Fontwork (custom shape with `draw:text-path`, `fontwork.ts`, `FontworkView`): not typable;
+  laid as `EnhancedCustomShapeFontWork` – odd number of paths: one text area each, letters
+  turned along it; even: pairs, letters stretched between upper and lower; lines shared out over
+  the areas; `text-path-scale="shape"` keeps the font size (shrunk till the widest line fits),
+  else a line is the box's height / lines. Each letter is one SVG `<text>` mapped by its ink
+  box's corners – no warping inside a letter. Probe slide 8.0 % → 4.5 %.
+  Gotcha: the letters' fill and line are NOT the shape's look. Impress makes them an
+  `SdrPathObj` via `SetMergedItemSet`, which keeps only hard (automatic-style) items over the
+  default style – common styles are skipped (`StyleIndex.apartLayers`; a shape on a blue common
+  style draws green `standard` letters). The font still comes from the whole chain. Refused: a
+  mirrored geometry, effects, non-solid fill, transparency, dashes.
 - Probe quirks seen, not R2's: a rect without `draw:textarea-vertical-align` lays its text centred
   live, LibreOffice at the top (ODF default); a frame without `draw:style-name` gets LibreOffice's
   default style look (filled), live none.
