@@ -72,8 +72,9 @@ export const NEEDS_LIBREOFFICE =
 
 /**
  * On a server without LibreOffice, refuses a step that gives a slide a part only LibreOffice
- * draws that was none before (`NEEDS_LIBREOFFICE`, 409) – a soft edge, a glow, a blur set, a
- * shape the browser does not draw added: it would show only as a stand-in. One that was so
+ * draws that was none before (`NEEDS_LIBREOFFICE`, 409) – a glow, a blur set, a shape the
+ * browser does not draw added: it would show only as a striped stand-in. A part left for its fill
+ * ({@link standInFills}) is not refused – its stand-in is that fill. One that was so
  * already (a deck brought along with one, a master's part) keeps its stand-in and blocks nothing.
  * `before`: the file's slides before the step (`undefined`: a new file, every part counts);
  * `changed`: the positions in `after` the step changed.
