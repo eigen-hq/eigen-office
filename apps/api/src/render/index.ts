@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core';
 import type { Logger } from '../logger';
 import { createChrome, type ChromePage } from './chrome';
+import type { ElectronOptions } from './electron';
 import type { RenderNetwork } from './network';
 import { shareIdenticalStreams } from './pdf-shrink';
 import {
@@ -91,6 +92,8 @@ export interface RendererOptions {
   size: number;
   /** The headless shell (`findRenderChrome`); `null` → Playwright's own. */
   executablePath: string | null;
+  /** The desktop app's Electron in its place (`electron.ts`). */
+  electron?: ElectronOptions | null;
   network: RenderNetwork;
   log: Logger;
   jobTimeoutMs?: number;
@@ -206,9 +209,9 @@ export function createRenderer(options: RendererOptions): Renderer {
           // Laid out at the page Chrome prints for that size: it rounds a page's size up in steps
           // of its own – at the size asked, a strip of the page's white showed at the right and
           // bottom.
-          const printed = await printedSize(page.page, job.size);
+          const printed = await printedSize(page, job.size);
           const broken = await draw(page.page, { ...job, size: printed, mode: 'pdf' });
-          const pdf = await printPdf(page.page, job.size);
+          const pdf = await page.print(job.size);
           return { pdf: new Uint8Array(pdf), refused: refusedOf(page), broken };
         })
         .then(async (result) => ({
@@ -222,22 +225,14 @@ export function createRenderer(options: RendererOptions): Renderer {
   };
 }
 
-const printPdf = async (page: Page, size: RenderSize) =>
-  page.pdf({
-    width: `${size.width}px`,
-    height: `${size.height}px`,
-    margin: { top: '0', right: '0', bottom: '0', left: '0' },
-    printBackground: true,
-  });
-
 /** The size (CSS pixels) of the page Chrome prints for `size`, found once per size. */
 const printedSizes = new Map<string, Promise<RenderSize>>();
 
-function printedSize(page: Page, size: RenderSize): Promise<RenderSize> {
+function printedSize(page: ChromePage, size: RenderSize): Promise<RenderSize> {
   const key = `${size.width}×${size.height}`;
   let found = printedSizes.get(key);
   if (!found) {
-    found = printPdf(page, size).then((pdf) => {
+    found = page.print(size).then((pdf) => {
       const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(
         Buffer.from(pdf).toString('latin1'),
       );

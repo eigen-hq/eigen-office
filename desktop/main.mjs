@@ -30,6 +30,9 @@ import {
 import { createTabWindow } from './tabs.mjs';
 import { checkFromMenu, startUpdates } from './updates.mjs';
 
+// A render helper that came in here past start.mjs would be a second Slider on the person's data.
+if (process.argv.includes('--eigen-render-helper')) throw new Error('Start through start.mjs');
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Packaged: Contents/Resources; from the repo (`bun run desktop`): the stage of scripts/stage.mjs. */
 const resources = app.isPackaged ? process.resourcesPath : path.join(here, 'build');
@@ -781,6 +784,11 @@ function serviceEnv(port, keys) {
     ...(process.env.OFFICE_CLOUD_URL && { OFFICE_CLOUD_URL: process.env.OFFICE_CLOUD_URL }),
     // The release (CI sets it from the tag); from the repo package.json's 0.1.0 would mislead.
     ...(app.isPackaged && { OFFICE_VERSION: app.getVersion() }),
+    // The service's server Chrome is this app's own Electron, started as its render helper
+    // (render-helper.mjs; apps/api/src/render/electron.ts) – the AppImage itself on Linux, not
+    // the binary of its mount that goes with it. From the repo the binary needs this folder.
+    RENDER_ELECTRON_PATH: process.env.APPIMAGE ?? process.execPath,
+    ...(!app.isPackaged && { RENDER_ELECTRON_APP: here }),
   };
 }
 

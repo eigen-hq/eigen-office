@@ -134,6 +134,12 @@ export interface Config {
    */
   renderChromePath?: string | null;
   /**
+   * The desktop app's own Electron as the server Chrome (`render/electron.ts`), in place of
+   * `renderChromePath`: `RENDER_ELECTRON_PATH` its binary, `RENDER_ELECTRON_APP` the app folder
+   * it runs (from the repo; packaged, the binary is the app). The desktop app sets both.
+   */
+  renderElectron?: { executable: string; app: string | null } | null;
+  /**
    * `PDF_TIMEOUT_MS`: how long reading one PDF (and drawing its slide images) may take before it
    * is cut off, plus a second per page. A PDF that takes longer fails its import.
    */
@@ -408,6 +414,8 @@ const envSchema = z.object({
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
   RENDER_CHROME_PATH: z.string().min(1).optional(),
+  RENDER_ELECTRON_PATH: z.string().min(1).optional(),
+  RENDER_ELECTRON_APP: z.string().min(1).optional(),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
   IMPORT_WORKERS: z.coerce.number().int().min(1).max(16).default(1),
   UNSPLASH_ACCESS_KEY: z.string().min(10).optional(),
@@ -697,6 +705,9 @@ export function loadConfig(
     renderWorkers: parsed.RENDER_WORKERS,
     renderChromePath: parsed.RENDER_CHROME_PATH
       ? path.resolve(REPO_ROOT, expandHome(parsed.RENDER_CHROME_PATH))
+      : null,
+    renderElectron: parsed.RENDER_ELECTRON_PATH
+      ? { executable: parsed.RENDER_ELECTRON_PATH, app: parsed.RENDER_ELECTRON_APP ?? null }
       : null,
     pdfTimeoutMs: parsed.PDF_TIMEOUT_MS,
     importWorkers: parsed.IMPORT_WORKERS,

@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { chromium, type CDPSession, type Page } from 'playwright-core';
+import { chromium, type BrowserContext, type CDPSession, type Page } from 'playwright-core';
 import type { Logger } from '../logger';
+import { launchElectron, type ElectronOptions } from './electron';
 import { lockNetwork, NO_NETWORK_ARGS, type RenderNetwork, type RouteEntry } from './network';
 import type { OpenedPage } from './pool';
 
@@ -17,7 +18,8 @@ import type { OpenedPage } from './pool';
  * `scripts/render-chrome.sh`. Each page of the pool is a browser of its own: one browser captures
  * its pages one after another (4 pages took 4× as long as one), separate browsers side by side. A
  * page replaced (after its jobs, a timeout, a crash) takes its browser down with it – a new one
- * starts in ~0.1 s, and a page stuck in a loop goes for sure.
+ * starts in ~0.1 s, and a page stuck in a loop goes for sure. The desktop app's is its own
+ * Electron instead (`electron.ts`).
  */
 
 /** Where `scripts/render-chrome.sh` puts the pinned version for development. */
@@ -46,6 +48,30 @@ export interface ChromePage {
   metrics: string | null;
   /** Requests the page made during the current job. */
   requests: RouteEntry[];
+  /** The page printed as a PDF of pages `size` large, no margins. */
+  print(size: PrintSize): Promise<Uint8Array>;
+}
+
+/** A PDF page's size in CSS pixels. */
+export interface PrintSize {
+  width: number;
+  height: number;
+}
+
+/** A browser started for one pool page: Chrome's headless shell, or Electron (`electron.ts`). */
+export interface LaunchedBrowser {
+  context: BrowserContext;
+  /** The page jobs draw in – opened once the network is locked, where the browser can. */
+  page(): Promise<Page>;
+  print(page: Page, size: PrintSize): Promise<Uint8Array>;
+  version: string;
+  /** For the log. */
+  kind: 'Chrome' | 'Electron';
+  /** Settles when the browser goes. */
+  gone: Promise<Error>;
+  close(): Promise<void>;
+  /** What it leaves behind once closed or killed. */
+  dispose(): Promise<void>;
 }
 
 /**
@@ -69,6 +95,8 @@ export const MEMORY_ARGS = ['--disable-low-end-device-mode'];
 export interface ChromeOptions {
   /** The headless shell; `null` → Playwright's own. */
   executablePath: string | null;
+  /** The desktop app's Electron, in place of the headless shell. */
+  electron?: ElectronOptions | null;
   network: RenderNetwork;
   log: Logger;
 }
@@ -88,22 +116,11 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
       const started = performance.now();
       // Names this browser's process, for killing it when it no longer answers.
       const marker = `--eigen-render=${randomUUID()}`;
-      const browser = await chromium.launch({
-        headless: true,
-        ...(options.executablePath && { executablePath: options.executablePath }),
-        args: [...NO_NETWORK_ARGS, ...FONT_ARGS, ...MEMORY_ARGS, marker],
-        // The server's own shutdown closes the pool; a killed server takes the browser along (its
-        // pipe closes).
-        handleSIGINT: false,
-        handleSIGTERM: false,
-        handleSIGHUP: false,
-      });
+      const args = [...NO_NETWORK_ARGS, ...FONT_ARGS, ...MEMORY_ARGS, marker];
+      const browser = options.electron
+        ? await launchElectron(options.electron, args)
+        : await launchChrome(options.executablePath, args);
       try {
-        const context = await browser.newContext({
-          viewport: null,
-          serviceWorkers: 'block',
-          acceptDownloads: false,
-        });
         const requests: RouteEntry[] = [];
         const state: ChromePage = {
           page: null as unknown as Page,
@@ -111,36 +128,89 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
           bundle: null,
           metrics: null,
           requests,
+          print: (size) => browser.print(state.page, size),
         };
-        await lockNetwork(context, options.network, (entry) => state.requests.push(entry));
-        state.page = await context.newPage();
-        state.cdp = await context.newCDPSession(state.page);
-        const gone = new Promise<Error>((resolve) => {
-          browser.on('disconnected', () => resolve(new Error('browser gone')));
-          state.page.on('crash', () => resolve(new Error('page crashed')));
-          state.page.on('close', () => resolve(new Error('page closed')));
-        });
-        if (version !== browser.version() || !warned) {
-          version = browser.version();
+        await lockNetwork(browser.context, options.network, (entry) => state.requests.push(entry));
+        state.page = await browser.page();
+        state.cdp = await browser.context.newCDPSession(state.page);
+        const gone = Promise.race([
+          browser.gone,
+          new Promise<Error>((resolve) => {
+            state.page.on('crash', () => resolve(new Error('page crashed')));
+            state.page.on('close', () => resolve(new Error('page closed')));
+          }),
+        ]);
+        if (version !== browser.version || !warned) {
+          version = browser.version;
           options.log.info(
             `Server Chrome ${version} started in ${Math.round(performance.now() - started)} ms` +
-              (options.executablePath ? '' : ' – Playwright’s own, run scripts/render-chrome.sh'),
+              (browser.kind === 'Electron'
+                ? ' – the desktop app’s Electron'
+                : options.executablePath
+                  ? ''
+                  : ' – Playwright’s own, run scripts/render-chrome.sh'),
           );
           warned = true;
         }
         return {
           page: state,
           gone,
-          close: () => browser.close(),
-          kill: () => killMarked(marker),
+          close: () => browser.close().finally(() => browser.dispose()),
+          kill: () => killMarked(marker).finally(() => browser.dispose()),
         };
       } catch (error) {
         await browser.close().catch(() => {});
+        await browser.dispose();
         throw error;
       }
     },
     version: () => version,
   };
+}
+
+/** Chrome's headless shell (`null`: Playwright's own) with the server Chrome's `args`. */
+async function launchChrome(
+  executablePath: string | null,
+  args: readonly string[],
+): Promise<LaunchedBrowser> {
+  const browser = await chromium.launch({
+    headless: true,
+    ...(executablePath && { executablePath }),
+    args: [...args],
+    // The server's own shutdown closes the pool; a killed server takes the browser along (its
+    // pipe closes).
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  });
+  try {
+    const context = await browser.newContext({
+      viewport: null,
+      serviceWorkers: 'block',
+      acceptDownloads: false,
+    });
+    return {
+      context,
+      page: () => context.newPage(),
+      print: async (page, size) =>
+        page.pdf({
+          width: `${size.width}px`,
+          height: `${size.height}px`,
+          margin: { top: '0', right: '0', bottom: '0', left: '0' },
+          printBackground: true,
+        }),
+      version: browser.version(),
+      kind: 'Chrome',
+      gone: new Promise((resolve) =>
+        browser.on('disconnected', () => resolve(new Error('browser gone'))),
+      ),
+      close: () => browser.close(),
+      dispose: async () => {},
+    };
+  } catch (error) {
+    await browser.close().catch(() => {});
+    throw error;
+  }
 }
 
 /** SIGKILLs the process whose command line has `marker` (Playwright does not give its pid). */

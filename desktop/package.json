@@ -11,7 +11,7 @@
   "homepage": "https://bertro.dev/slider",
   "description": "Slider as a desktop app: works offline on this machine, AI with your own keys.",
   "type": "module",
-  "main": "main.mjs",
+  "main": "start.mjs",
   "scripts": {
     "start": "node scripts/stage.mjs && node scripts/dev-name.mjs .",
     "open": "node scripts/dev-name.mjs .",
@@ -47,7 +47,10 @@
       "output": "dist"
     },
     "files": [
+      "start.mjs",
       "main.mjs",
+      "render-helper.mjs",
+      "render-helper-preload.cjs",
       "live.mjs",
       "service.mjs",
       "updates.mjs",

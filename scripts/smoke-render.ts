@@ -7,6 +7,9 @@
  *
  *   cd apps/api && bun ../../scripts/smoke-render.ts ../../e2e/fixtures/slider-demo.odp
  *
+ * With RENDER_ELECTRON_PATH (and RENDER_ELECTRON_APP, the `desktop` folder) it draws with the
+ * desktop app's Electron instead, as the app's service does (render/electron.ts).
+ *
  * Fails unless every slide became a WebP picture and the document a PDF of at least one page.
  * Modules are loaded relative to the working directory, so the script can be copied anywhere.
  */
@@ -48,6 +51,13 @@ configureFileUrls(config.secret);
 const renderer = createRenderer({
   size: 1,
   executablePath: findRenderChrome(process.env.RENDER_CHROME_PATH || undefined),
+  // The desktop app's Electron instead, as its service has it (desktop/main.mjs `serviceEnv`).
+  electron: process.env.RENDER_ELECTRON_PATH
+    ? {
+        executable: process.env.RENDER_ELECTRON_PATH,
+        app: process.env.RENDER_ELECTRON_APP || null,
+      }
+    : null,
   network: {
     allow: allowOwn('http://127.0.0.1:1', ['/fonts/']),
     serve: async (url) =>

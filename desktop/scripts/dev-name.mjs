@@ -26,10 +26,15 @@ const other = OTHER[process.argv[2]] ?? null;
 const NAME = other?.name ?? 'Slider';
 /** Where the app's `main.mjs` and `icon.png` lie. */
 const FOLDER = other?.folder ?? '../';
+/**
+ * What the app starts with: Slider's `start.mjs` – its main, or the render helper its service
+ * starts this very binary as (`--eigen-render-helper`, render-helper.mjs).
+ */
+const ENTRY = other ? 'main.mjs' : 'start.mjs';
 const args = process.argv.slice(other ? 3 : 2);
 
 /** Made anew when Electron changes – or how the clone is made (`+app`). */
-const stampOf = (version) => `${version}+app`;
+const stampOf = (version) => `${version}+entry`;
 
 function sliderApp() {
   const dist = fileURLToPath(new URL('../node_modules/electron/dist/', import.meta.url));
@@ -84,7 +89,7 @@ function sliderApp() {
       `const main = ${JSON.stringify(main)};
 // The repo's main reads its own path from the arguments (how it registers its links).
 if (!process.argv[1] || process.argv[1].startsWith('-')) process.argv.splice(1, 0, main);
-await import(${JSON.stringify(new URL(`${FOLDER}main.mjs`, import.meta.url).href)});
+await import(${JSON.stringify(new URL(`${FOLDER}${ENTRY}`, import.meta.url).href)});
 `,
     );
     // LaunchServices learns the name when the bundle is registered.

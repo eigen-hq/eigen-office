@@ -150,6 +150,7 @@ async function main(): Promise<void> {
       ? createRenderer({
           size: config.renderWorkers!,
           executablePath: findRenderChrome(config.renderChromePath),
+          electron: config.renderElectron,
           network: {
             allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']),
             // Set below once the server's deps exist. Writer's print pages first (their own
