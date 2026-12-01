@@ -7,7 +7,7 @@ import { ApiError } from '../../http/errors';
 import { ConversionAborted, fontSubstituteFor } from '../../import/libreoffice';
 import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
-import { eigenSlideImages } from '../eigen-slides';
+import { eigenSlideImages, type EigenFile } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { notEditable, openFile, type EditTarget } from './target';
 
@@ -30,7 +30,17 @@ export interface QuickDrawing {
   order?: readonly number[];
   /** Slides the server Chrome drew, their 3840 picture to come (stored with its 1280 for now). */
   full?: Map<number, Promise<Uint8Array>>;
+  /** Slides LibreOffice drew for now, the server Chrome to draw them after (many at once). */
+  upgrade?: { file: EigenFile; indices: readonly number[] };
 }
+
+/**
+ * At most this many slides of a step are drawn by the server Chrome while someone waits: each
+ * new slide's layers are drawn by LibreOffice one by one first, where LibreOffice draws many
+ * slides in one go (25 copied slides: 8.6 s against 2.3 s) – those are drawn by LibreOffice and
+ * then again by the server Chrome, after.
+ */
+const CHROME_WHILE_WAITING = 4;
 
 /** Where the drawn file will be stored and its page size: the server Chrome may draw it. */
 export interface EigenTarget {
@@ -65,7 +75,12 @@ export async function drawSlides(
     return slide && (!slide.hidden || slide.variantOf !== null);
   });
   if (visible.length === 0) return drawn;
-  if (eigen) {
+  if (eigen && quick && visible.length > CHROME_WHILE_WAITING) {
+    quick.upgrade = {
+      file: { key: eigen.key, bytes, pageSize: eigen.pageSize, slides },
+      indices: visible,
+    };
+  } else if (eigen) {
     const byChrome = await drawByChrome(deps, target, bytes, slides, visible, eigen, quick);
     for (const [index, keys] of byChrome) drawn.set(index, keys);
     visible = visible.filter((index) => !drawn.has(index));
@@ -126,9 +141,7 @@ export async function drawSlides(
   } catch (error) {
     // The pages drawn before it failed would be named by nothing.
     stored.push(...[...drawn.values()].flatMap((keys) => [keys.imageKey, keys.thumbnailKey]));
-    await Promise.all(
-      [...new Set(stored)].map((key) => deps.storage.delete(key).catch(() => {})),
-    );
+    await Promise.all([...new Set(stored)].map((key) => deps.storage.delete(key).catch(() => {})));
     throw error;
   }
   if (quick) {
@@ -216,9 +229,14 @@ export function sharpenLater(
     });
   }
   if (!pdf || !order || order.length === 0) return;
+  const { upgrade } = quick;
   runInBackground(deps, async () => {
     try {
-      const replaced = await sharpen(deps, target, pdf, order, drawn);
+      // Drawn again by the server Chrome first; what it does not draw is sharpened.
+      const upgraded = upgrade ? await drawAgainByChrome(deps, target, upgrade, drawn) : [];
+      const left = new Map(drawn);
+      for (const index of upgraded) left.delete(index);
+      const replaced = await sharpen(deps, target, pdf, order, left);
       if (replaced.length === 0) return;
       deps.live?.slidesChanged(target.deck.id);
       dropUnusedImagesLater(deps, replaced);
@@ -264,6 +282,58 @@ async function fullSize(
     }),
   );
   return swapped;
+}
+
+/**
+ * {@link QuickDrawing.upgrade}: the slides LibreOffice drew for a step drawn again by the server
+ * Chrome (after what someone waits for), their pictures and renderer replaced where a newer step
+ * did not replace them already. The positions replaced; viewers are told, the old pictures go a
+ * while later.
+ */
+async function drawAgainByChrome(
+  deps: AppDeps,
+  target: EditTarget,
+  { file, indices }: NonNullable<QuickDrawing['upgrade']>,
+  drawn: ReadonlyMap<number, DrawnSlide>,
+): Promise<number[]> {
+  const pictures = await eigenSlideImages(deps, target, file, indices, { priority: 'background' });
+  const upgraded: number[] = [];
+  const replaced: string[] = [];
+  await Promise.all(
+    [...pictures].map(async ([index, picture]) => {
+      const before = drawn.get(index);
+      if (!before) return;
+      const keys = [
+        blobKeys.slideRender(target.deck.id, target.revision.id, 'webp'),
+        blobKeys.slideRender(target.deck.id, target.revision.id, 'webp'),
+      ] as const;
+      try {
+        const image = await picture.image;
+        await Promise.all([
+          deps.storage.put(keys[0], image),
+          deps.storage.put(keys[1], picture.thumbnail),
+        ]);
+        const rows = await deps.db
+          .update(slideVersions)
+          .set({ imageKey: keys[0], thumbnailKey: keys[1], renderer: 'eigen' })
+          .where(eq(slideVersions.imageKey, before.imageKey))
+          .returning({ id: slideVersions.id });
+        if (rows.length > 0) {
+          upgraded.push(index);
+          replaced.push(before.imageKey, before.thumbnailKey);
+          return;
+        }
+      } catch (error) {
+        deps.log.warn(`Server Chrome: slide ${index + 1} not drawn again`, error);
+      }
+      await Promise.all(keys.map((key) => deps.storage.delete(key).catch(() => {})));
+    }),
+  );
+  if (upgraded.length > 0) {
+    deps.live?.slidesChanged(target.deck.id);
+    dropUnusedImagesLater(deps, replaced);
+  }
+  return upgraded;
 }
 
 /** {@link sharpenLater}'s pictures: the JPEG keys replaced by a WebP. */
