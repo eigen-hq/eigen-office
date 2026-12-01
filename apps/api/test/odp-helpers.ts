@@ -13,15 +13,21 @@ export const DEMO_ODP = new Uint8Array(
 );
 
 /**
- * The demo deck with an element the browser does not draw: its note („Hinweis“, slide 3) holds
- * ruby text – a text the editor does not set –, so a slide holds a part with a stand-in.
+ * The demo deck with an element the browser does not draw: its note („Hinweis“, slide 3) filled
+ * with a picture the file lacks, so a slide holds a part with a stand-in.
  */
 export async function demoWithDrawnPart(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
   const content = await zip.file('content.xml')!.async('string');
-  const ruby =
-    '<text:ruby><text:ruby-base>P</text:ruby-base><text:ruby-text>p</text:ruby-text></text:ruby>';
-  zip.file('content.xml', content.replace('>Planwerte ', `>Planwerte${ruby} `));
+  zip.file(
+    'content.xml',
+    content
+      .replace(
+        '</office:automatic-styles>',
+        '<style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
+      )
+      .replace(/(draw:name="Hinweis"[^>]*?draw:style-name=)"[^"]*"/, '$1"gr-lost"'),
+  );
   return zip.generateAsync({ type: 'uint8array' });
 }
 

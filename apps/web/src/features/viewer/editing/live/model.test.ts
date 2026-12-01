@@ -39,7 +39,7 @@ import {
 } from './model';
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
-import { boxCss, linedText, grownBox, editorFonts, runEnd } from '@slider/render';
+import { boxCss, linedText, grownBox, editorFonts, runEnd, paintedLabels } from '@slider/render';
 
 const style = (over: Partial<LiveTextStyle> = {}): LiveTextStyle => ({
   font: 'Calibri',
@@ -194,6 +194,12 @@ describe('formatting a stretch of text', () => {
     const second = { start: { paragraph: 2, offset: 0 }, end: { paragraph: 2, offset: 0 } };
     const deeper = paragraphRange(numbered, second, { levelBy: 1 });
     expect(listLabels(deeper)).toEqual(['1.', '2.', '1.', '3.']);
+    // Painted (R9): a number counted anew where its list item says, on from there.
+    const restarted = numbered.map((p, i) =>
+      i === 1 ? { ...p, bullet: { ...p.bullet!, restart: 5 } } : p,
+    );
+    expect(paintedLabels(restarted)).toEqual(['1.', '5.', '6.', '7.']);
+    expect(paintedLabels(deeper)).toEqual(listLabels(deeper));
     expect(deeper[2]).toMatchObject({ level: 2, marginLeft: 54, bullet: { at: 27, width: 27 } });
     expect(richFromLive(deeper)[2]).toMatchObject({
       list: { kind: 'number', level: 2 },

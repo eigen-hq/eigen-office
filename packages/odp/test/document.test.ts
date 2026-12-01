@@ -30,9 +30,17 @@ import { pathOutlineOf } from '../src/outline-path';
 import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
-/** The demo's note („Hinweis“) with ruby text: a text the editor does not set, the shape a stand-in. */
-const RUBY_NOTE =
-  '>Planwerte<text:ruby><text:ruby-base>P</text:ruby-base><text:ruby-text>p</text:ruby-text></text:ruby> ';
+/**
+ * The demo's note („Hinweis“) filled with a picture the file lacks: a fill the browser does not
+ * draw, the shape a stand-in.
+ */
+const unpaintedNote = (content: string) =>
+  content
+    .replace(
+      '</office:automatic-styles>',
+      '<style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
+    )
+    .replace(/(draw:name="Hinweis"[^>]*?draw:style-name=)"[^"]*"/g, '$1"gr-lost"');
 
 const open = async () => {
   const document = await OdpDocument.open(DEMO);
@@ -158,7 +166,7 @@ describe('reading', () => {
       // repeated one's text in its first column), one past the columns adding one as narrow as
       // its padding; a merged cell takes the text of those it covers; banded from the first
       // row, the first even; lines collapsed to the wider; dashed, double, turned text, see-
-      // through, a gradient; text the editor cannot set (small caps, ruby) drawn plain.
+      // through, a gradient; ruby, which the editor cannot set, painted over its base.
       const plain = await open();
       plain.addStyles(
         '<style:style style:name="tt-dash" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#ff0000" draw:opacity="50%"/><style:paragraph-properties fo:border="1.5pt dashed #ff0000" style:rotation-angle="90"/><style:text-properties fo:font-variant="small-caps"/></style:style>' +
@@ -204,12 +212,17 @@ describe('reading', () => {
         cols: 2,
         rotate: 90,
         area: { opacity: 0.5 },
-        live: { fill: '#ff0000', paragraphs: [{ runs: [{ color: '#000000' }] }, {}] },
+        live: {
+          fill: '#ff0000',
+          paragraphs: [{ runs: [{ color: '#000000' }] }, {}],
+        },
         border: { top: { dash: 'dash', width: expect.closeTo(2.646, 2) } },
       });
       expect(double).toMatchObject({
         area: { gradient: { type: 'gradient' } },
-        live: { paragraphs: [{ runs: [{ color: '#ffffff' }] }] },
+        live: {
+          paragraphs: [{ runs: [{ color: '#ffffff' }, { text: 'R', ruby: 'r', auto: true }] }],
+        },
         border: {
           top: { double: [expect.closeTo(1.5, 1), expect.closeTo(1.5, 1), expect.closeTo(3, 1)] },
         },
@@ -1011,7 +1024,7 @@ describe('operations', () => {
         const zip = await JSZip.loadAsync(await document.toBytes());
         const content = await zip.file('content.xml')!.async('string');
         const unnamed = content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), '');
-        zip.file('content.xml', undrawn ? unnamed.replace(/>Planwerte /g, RUBY_NOTE) : unnamed);
+        zip.file('content.xml', undrawn ? unpaintedNote(unnamed) : unnamed);
         return OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
       };
       const partIds = ['sl-part-copy', title.id, hint.id];

@@ -454,7 +454,81 @@ describe('live elements', () => {
         }),
       ).toEqual(typed.map((element) => [element.live!.noWrap, 'Getippt, breiter als die Box']));
       expect(again.find((element) => element.name === 'nw-polygon')!.paint?.outline).toBe('path');
+      // Not typable, drawn by the browser from the file (`paint.text`, R9): its text as read.
+      expect(slide.elements[6]!.paint?.text?.paragraphs[0]!.runs[0]!.text).toBe(
+        'Eine Zeile, breiter als die Box',
+      );
     }
+    // Text the editor cannot set painted as near as the browser comes to Impress: raised and
+    // smaller, small capitals, struck twice, outlined, embossed, stretched; ruby over its base;
+    // Wingdings as the characters it shows; lines further apart; numbers counted anew; a
+    // picture as bullet; stretched to its box. The census names the reason, drawn by the browser.
+    document.addStyles(
+      [
+        ['pt-sup', 'style:text-position="super 58%"'],
+        ['pt-caps', 'fo:font-variant="small-caps"'],
+        ['pt-twice', 'style:text-line-through-style="solid" style:text-line-through-type="double"'],
+        ['pt-out', 'style:text-outline="true" style:font-relief="embossed" style:text-scale="50%"'],
+        ['pt-wing', 'style:font-name="Wingdings" fo:font-family="Wingdings"'],
+      ]
+        .map(
+          ([name, props]) =>
+            `<style:style style:name="${name}" style:family="text"><style:text-properties ${props}/></style:style>`,
+        )
+        .join('') +
+        '<style:style style:name="pt-lead" style:family="paragraph"><style:paragraph-properties style:line-spacing="0.5cm"/></style:style>' +
+        '<style:style style:name="pt-fit" style:family="graphic"><style:graphic-properties draw:fit-to-size="true"/></style:style>' +
+        '<text:list-style style:name="pt-num"><text:list-level-style-number text:level="1" style:num-format="1" style:num-suffix="."/></text:list-style>' +
+        '<text:list-style style:name="pt-pic"><text:list-level-style-image text:level="1" xlink:href="Pictures/1000000000000140000000B4BC9E3B02.png"/></text:list-style>',
+    );
+    const span = (style: string, text: string) =>
+      `<text:span text:style-name="${style}">${text}</text:span>`;
+    const box = (name: string, inner: string, style = '') =>
+      `<draw:frame draw:name="${name}" ${style} svg:x="1cm" svg:y="1cm" svg:width="8cm" svg:height="3cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
+    document.insertSlide(
+      document.slides().length,
+      `<draw:page draw:name="painted" draw:master-page-name="Title_20_and_20_Content">${[
+        box(
+          'pt-letters',
+          `<text:p text:style-name="pt-lead">E=mc${span('pt-sup', '2')} ${span('pt-caps', 'Caps')} ${span('pt-twice', 'zwei')} ${span('pt-out', 'hohl')}<text:ruby><text:ruby-base>漢字</text:ruby-base><text:ruby-text>かんじ</text:ruby-text></text:ruby>${span('pt-wing', '\u00d8\uf0fc')}</text:p>`,
+        ),
+        box(
+          'pt-lists',
+          '<text:list text:style-name="pt-num"><text:list-item><text:p>eins</text:p></text:list-item><text:list-item text:start-value="5"><text:p>fünf</text:p></text:list-item><text:list-item><text:p>sechs</text:p></text:list-item></text:list><text:list text:style-name="pt-pic"><text:list-item><text:p>Bild</text:p></text:list-item></text:list>',
+        ),
+        box('pt-fit', '<text:p>gestreckt</text:p>', 'draw:style-name="pt-fit"'),
+      ].join('')}</draw:page>`,
+    );
+    const painted = document.slides().at(-1)!;
+    expect(painted.elements.map((element) => element.live)).toEqual([null, null, null]);
+    const [letters, lists, fitted] = painted.elements.map((element) => element.paint!.text!);
+    const runs = letters!.paragraphs[0]!.runs;
+    const runOf = (text: string) => runs.find((one) => one.text === text);
+    expect(letters!.paragraphs[0]!.leading).toBeCloseTo(14.17, 1);
+    expect(runOf('2')?.position).toEqual({ shift: 0.33, scale: 0.58 });
+    expect([runOf('Caps')?.smallCaps, runOf('zwei')?.strikeKind]).toEqual([true, 'double']);
+    expect(runOf('hohl')).toMatchObject({ outline: true, relief: 'embossed', scale: 0.5 });
+    expect(runOf('漢字')?.ruby).toBe('かんじ');
+    expect(runOf('➢✓')).toBeDefined();
+    expect(lists!.paragraphs.map((paragraph) => paragraph.bullet?.restart)).toEqual([
+      undefined,
+      5,
+      undefined,
+      undefined,
+    ]);
+    expect(lists!.paragraphs[3]!.bullet?.picture).toBe(
+      'Pictures/1000000000000140000000B4BC9E3B02.png',
+    );
+    expect(fitted).toMatchObject({ stretch: true });
+    const why = document
+      .census()
+      .filter((entry) => entry.page === `Folie ${painted.index + 1}`)
+      .map((entry) => [entry.drawnBy, entry.liveWhy]);
+    expect(why).toEqual([
+      ['browser', 'leading'],
+      ['browser', 'numbering restart'],
+      ['browser', 'fit to size'],
+    ]);
   });
 });
 

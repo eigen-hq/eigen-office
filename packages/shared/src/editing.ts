@@ -499,6 +499,60 @@ export const liveElementSchema = z.object({
 });
 export type LiveElement = z.infer<typeof liveElementSchema>;
 
+/**
+ * What only drawing knows of letters the editor cannot type (`PaintedElement`), each left out
+ * where plain: small capitals; raised or lowered (`position`: by a share of the font size, up
+ * positive, the letters at `scale` of it); a line through doubled, bold or of letters
+ * (`strikeKind`, besides `strike`); outlined; embossed or engraved; stretched across (`scale`, a
+ * share of their width); a ruby's annotation over them; their colour the automatic one (`auto`:
+ * Impress picks it by what lies under them, `TableView` over a picture).
+ */
+export const paintedLettersSchema = z.object({
+  smallCaps: z.literal(true).optional(),
+  position: z.object({ shift: z.number().min(-1).max(1), scale: z.number().min(0).max(1) }).optional(),
+  strikeKind: z.enum(['double', 'bold', 'letters']).optional(),
+  outline: z.literal(true).optional(),
+  relief: z.enum(['embossed', 'engraved']).optional(),
+  scale: z.number().positive().max(10).optional(),
+  ruby: z.string().max(200).optional(),
+  auto: z.literal(true).optional(),
+});
+export type PaintedLetters = z.infer<typeof paintedLettersSchema>;
+
+export const paintedRunSchema = liveRunSchema.extend(paintedLettersSchema.shape);
+export type PaintedRun = z.infer<typeof paintedRunSchema>;
+
+/**
+ * A paragraph the editor cannot type, drawn: its lines `leading` points further apart (Impress's
+ * `style:line-spacing`); its number counted anew from `restart`; a picture of the file as its
+ * bullet (`picture`).
+ */
+export const paintedParagraphSchema = liveParagraphSchema.extend({
+  runs: z.array(paintedRunSchema),
+  leading: z.number().min(-1000).max(1000).optional(),
+  bullet: liveParagraphSchema.shape.bullet
+    .unwrap()
+    .extend({
+      restart: z.number().int().min(0).max(9999).optional(),
+      picture: z.string().max(500).optional(),
+    })
+    .nullable(),
+});
+export type PaintedParagraph = z.infer<typeof paintedParagraphSchema>;
+
+/**
+ * Text the browser draws but the editor cannot type (`ElementPaint.text`, a table cell's): read
+ * as near to Impress as it can be – a live text plus what only drawing knows. Its text turned
+ * `rotate` degrees counter-clockwise in its area (a custom shape's `draw:text-rotate-angle`),
+ * stretched to fill it (`stretch`, Impress's „an Rahmen anpassen“).
+ */
+export const paintedElementSchema = liveElementSchema.extend({
+  paragraphs: z.array(paintedParagraphSchema),
+  rotate: z.number().min(-360).max(360).optional(),
+  stretch: z.literal(true).optional(),
+});
+export type PaintedElement = z.infer<typeof paintedElementSchema>;
+
 /** Unsplash wants every link back to it tagged with the app it comes from; others don't. */
 export const stockLink = (url: string, source: PhotoProvider = 'unsplash'): string =>
   // A credit can come from a collaborator's edit step: anything but https links to the service.
@@ -647,7 +701,7 @@ const tableCellSchema = z.object({
     .max(MAX_SLIDE_TABLE_COLUMNS - 1),
   cols: z.number().int().positive().max(MAX_SLIDE_TABLE_COLUMNS),
   rows: z.number().int().positive().max(256),
-  live: liveElementSchema,
+  live: paintedElementSchema,
   /**
    * Its text turned a quarter round (`style:rotation-angle`): 90 reads upwards, its lines left to
    * right; 270 downwards, its lines right to left. Either way its `verticalAlign` lays the lines
@@ -884,6 +938,11 @@ export const elementPaintSchema = z.object({
    * box from the top – as Impress lays them.
    */
   lineText: liveElementSchema.optional(),
+  /**
+   * A shape's or frame's text the editor cannot type (`element.live` null), drawn as near as the
+   * browser can to Impress (`PaintedElement`): moved and sized with its shape, typed by the AI.
+   */
+  text: paintedElementSchema.optional(),
   /** `fontwork`: its letters along `path`'s parts, with their own fill and line. */
   fontwork: fontworkPaintSchema.optional(),
 });

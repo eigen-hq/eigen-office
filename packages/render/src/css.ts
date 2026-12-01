@@ -7,6 +7,8 @@ import {
   type LiveElement,
   type LiveParagraph,
   type LiveTextStyle,
+  type PaintedLetters,
+  type PaintedParagraph,
   type Rect,
 } from '@slider/shared';
 import type { CSSProperties } from 'react';
@@ -66,8 +68,10 @@ const devicePt = (em: number, size: number) =>
  */
 export function lineBox(
   style: LiveTextStyle,
-  paragraph: Pick<LiveParagraph, 'lineSpacing' | 'fontIndependent'>,
+  paragraph: Pick<PaintedParagraph, 'lineSpacing' | 'fontIndependent' | 'leading'>,
 ) {
+  // Painted: a leading (`style:line-spacing`) adds its points below each line (probed R9).
+  const leading = paragraph.leading ?? 0;
   const metrics = metricsFor(style.font);
   const ascent = paragraph.fontIndependent ? style.size : devicePt(metrics.ascent, style.size);
   const descent = paragraph.fontIndependent
@@ -78,12 +82,12 @@ export function lineBox(
   if (type === 'proportional') {
     const height = text * value;
     return {
-      height,
+      height: height + leading,
       baseline: value < 1 ? Math.min(ascent, height * 0.8) : ascent + height - text,
     };
   }
   const height = type === 'fixed' ? value : Math.max(value, text);
-  return { height, baseline: ascent + height - text };
+  return { height: height + leading, baseline: ascent + height - text };
 }
 
 /**
@@ -122,7 +126,52 @@ function letterShadowOf(style: LiveTextStyle): string {
   return `${off} ${off} 0 ${luminance < 8 ? '#c0c0c0' : '#000000'}`;
 }
 
-export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProperties {
+/**
+ * What only drawing knows of letters (`PaintedLetters`), as near as CSS comes to Impress (small
+ * capitals: `RunView`): raised or lowered by their share of the size, smaller,
+ * the line as high as without; a line through doubled or bold (one of letters as a plain line);
+ * outlined thinly in their colour, hollow; embossed or engraved black letters light grey, as
+ * Impress draws them; stretched across by a smaller size drawn as high again.
+ */
+function paintedCss(style: LiveTextStyle & PaintedLetters): CSSProperties {
+  const color = textColor(style);
+  return {
+    ...(style.position && {
+      fontSize: u(layoutSize(style.size * style.position.scale)),
+      verticalAlign: u(style.size * style.position.shift),
+      lineHeight: 0,
+    }),
+    ...(style.strikeKind === 'double' && { textDecorationStyle: 'double' }),
+    ...(style.strikeKind === 'bold' && { textDecorationThickness: u(style.size / 10) }),
+    ...(style.outline && {
+      color: 'transparent',
+      WebkitTextStroke: `${u(Math.max(0.3, style.size / 60))} ${color}`,
+    }),
+    ...(style.relief && darkColorCss(style.color) && { color: '#c0c0c0' }),
+    ...(style.scale && {
+      display: 'inline-block',
+      fontSize: u(layoutSize(style.size * style.scale)),
+      lineHeight: 0,
+      transform: `scaleY(${Number((1 / style.scale).toFixed(4))})`,
+      // Round its baseline: on a line 0 high, half its ascent less descent below the top.
+      transformOrigin: `0 ${Number(((metricsFor(style.font).ascent - metricsFor(style.font).descent) / 2).toFixed(4))}em`,
+      textIndent: 0,
+    }),
+  };
+}
+
+/** Black or nearly (Impress draws such letters embossed or engraved light grey). */
+const darkColorCss = (color: string) => {
+  const n = Number.parseInt(color.slice(1, 7), 16);
+  return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255) < 96;
+};
+
+/** `letters`: with what only drawing knows of them (`paintedCss`) – a run's, not a paragraph's. */
+export function textCss(
+  style: LiveTextStyle & PaintedLetters,
+  paragraph: LiveParagraph,
+  letters = true,
+): CSSProperties {
   return {
     fontFamily: fontCss(style.font),
     fontSize: u(layoutSize(style.size)),
@@ -156,6 +205,7 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
           textShadow: `var(--letter-shadow-at, 0 0) rgb(var(--letter-shadow-rgb, 0 0 0) / calc(var(--letter-shadow-alpha, 0) * ${Number(style.opacity.toFixed(3))}))`,
         }
       : {}),
+    ...(letters && paintedCss(style)),
   };
 }
 
@@ -226,7 +276,7 @@ export const strutOf = (paragraph: LiveParagraph): LiveTextStyle =>
 export function paragraphCss(paragraph: LiveParagraph, first = false): CSSProperties {
   const strut = strutOf(paragraph);
   return {
-    ...textCss(strut, paragraph),
+    ...textCss(strut, paragraph, false),
     margin: 0,
     marginInlineEnd: paragraphEnd(paragraph),
     paddingTop: u(first ? 0 : paragraph.spaceBefore),

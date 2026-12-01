@@ -948,3 +948,24 @@ export function fromBase64(value: string): Uint8Array {
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
+
+// ── Colour ───────────────────────────────────────────────────────────────
+
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/**
+ * Whether Impress counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
+ * most 87 of 255 – its own default shape blue by the plain luminance, at most 62.
+ */
+export function darkColor(color: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  if (color.toLowerCase() === '#729fcf') return (b * 29 + g * 151 + r * 76) >> 8 <= 62;
+  const wcag = Math.trunc(
+    (linear(r / 255) * 0.2126 + linear(g / 255) * 0.7152 + linear(b / 255) * 0.0722) * 255,
+  );
+  return wcag <= 87;
+}

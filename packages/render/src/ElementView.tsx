@@ -29,7 +29,8 @@ import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { PictureTiles } from './PictureTiles';
 import { GroundCut, LayersCut } from './SlideGround';
-import { LiveElementView, TextView } from './render';
+import { LiveElementView, PictureAddress, TextView } from './render';
+import { CellText } from './CellText';
 import { holdsText } from './text';
 import { growsUpwards } from './grow';
 import { ObjectView } from './objects/ObjectView';
@@ -1560,6 +1561,10 @@ function CellArea({
   );
 }
 
+/** The address of a cell's picture (`TableCell.area`), if it has one. */
+const cellPicture = (cell: TableCellPaint, pictureOf?: (path: string) => string | undefined) =>
+  cell.area?.picture && pictureOf?.(cell.area.picture.picture);
+
 /**
  * A table as Impress lays it out (`paint.table`): its columns over the box's width (no narrower
  * than `minWidths`: then running out of it), each row at least its share of the box's height –
@@ -1655,11 +1660,11 @@ function TableView({
                   ...(cell.rotate === 90 && { transform: 'rotate(180deg)' }),
                 }}
               >
-                <TextView live={cell.live} />
+                <CellText live={cell.live} picture={cellPicture(cell, pictureOf)} />
               </div>
             ) : (
               <div style={{ position: 'relative' }}>
-                <TextView live={cell.live} />
+                <CellText live={cell.live} picture={cellPicture(cell, pictureOf)} />
               </div>
             )}
           </div>
@@ -1697,7 +1702,12 @@ const ALT_TEXT: CSSProperties = {
  * the file's `svg:title` and `svg:desc`) is read out with it.
  */
 export function ElementView(props: Parameters<typeof ElementDrawn>[0]) {
-  const drawn = <ElementDrawn {...props} />;
+  // A painted text's picture bullets are the file's pictures (`PictureAddress`).
+  const drawn = (
+    <PictureAddress value={props.pictureOf}>
+      <ElementDrawn {...props} />
+    </PictureAddress>
+  );
   const { alt } = props.element;
   return alt ? (
     <>
@@ -1740,6 +1750,8 @@ function ElementDrawn({
   // Slanted: laid out over its upright bounds, as Impress draws it (`unslanted`).
   const slanted = unslanted(element, paint, pageWidthPt, pageAspect);
   if (slanted) ({ element, paint } = slanted);
+  // Text the editor cannot type drawn as near to Impress as it comes, never typed.
+  live ??= paint.text ?? null;
   if (paint.outline === 'picture')
     return src ? (
       <PictureView

@@ -19,8 +19,10 @@ import {
   type ElementFlip,
   type ElementLook,
   type ElementFlow,
+  type ElementPaint,
   type ElementTilt,
   type LayoutGrid,
+  type LiveElement,
   type ImageCredit,
   type ImageSymbol,
   type SlideOperation,
@@ -44,7 +46,14 @@ import {
   relayConnectors,
 } from './connectors';
 import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
-import { explainLive, graphicPropsOf, liveShapeOf, markFieldFrame, readLook } from './live';
+import {
+  explainLive,
+  graphicPropsOf,
+  liveShapeOf,
+  markFieldFrame,
+  paintedText,
+  readLook,
+} from './live';
 import { documentLanguage, type FieldDecl, type FieldPage } from './fields';
 import {
   blankText,
@@ -1477,6 +1486,29 @@ export class OdpDocument {
     return !!container && readParagraphs(container).some((paragraph) => paragraph.trim());
   }
 
+  /**
+   * A shape's or frame's paint (`paintOf`) – its text the editor cannot type (`live` null) drawn
+   * all the same, as near to Impress as the browser comes (`paint.text`, `paintedText`).
+   */
+  private shapePaintOf(
+    styles: StyleIndex,
+    node: XmlNode,
+    live: LiveElement | null,
+    look: ElementLook | null,
+    drawn: Parameters<typeof paintOf>[4],
+    tilt: ElementTilt | null,
+    ground: string | null,
+    why?: PaintRefusal,
+  ): ElementPaint | undefined {
+    const box = drawn && (drawn.box ?? boxOf(node));
+    const painted =
+      !live && box && this.holdsText(node)
+        ? paintedText(styles, node, box, ground, this.fieldPage)
+        : null;
+    const paint = paintOf(styles, node, live ?? painted, look, drawn, tilt, why);
+    return paint && painted ? { ...paint, text: painted } : paint;
+  }
+
   private textContainer(node: XmlNode): XmlNode | null {
     const tag = tagOf(node);
     if (tag === 'draw:frame') return firstChild(node, 'draw:text-box') ?? null;
@@ -1521,7 +1553,7 @@ export class OdpDocument {
                 ? measurePaintOf(styles, node, look)
                 : isFontwork(node)
                   ? fontworkPaintOf(styles, node, look)
-                  : paintOf(styles, node, live, look, drawn, tilt);
+                  : this.shapePaintOf(styles, node, live, look, drawn, tilt, ground);
     // Placed by that frame – turned as Impress shows it (`mirrorTurned`).
     const placed = drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? laidLine?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
@@ -1712,7 +1744,7 @@ export class OdpDocument {
                   ? measurePaintOf(styles, node, look, why)
                   : isFontwork(node)
                     ? fontworkPaintOf(styles, node, look, why)
-                    : paintOf(styles, node, live, look, drawn, tilt, why);
+                    : this.shapePaintOf(styles, node, live, look, drawn, tilt, null, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(
