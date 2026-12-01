@@ -108,19 +108,16 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
   let closed = false;
   let opened = 0;
 
-  /** Closes a page without waiting on it; a close that hangs kills its browser. */
-  function retire(page: OpenedPage<P>): void {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const hung = new Promise<'hung'>((resolve) => {
-      timer = setTimeout(() => resolve('hung'), CLOSE_TIMEOUT_MS);
-    });
-    void Promise.race([page.close().then(() => 'closed' as const), hung])
-      .catch(() => 'hung' as const)
-      .then((how) => {
-        clearTimeout(timer);
-        if (how === 'hung') return page.kill();
-      })
-      .catch((error: unknown) => options.log.warn('Could not close a render page', error));
+  /**
+   * Closes a page (callers need not wait); a close that hangs kills its browser. Settles within
+   * twice {@link CLOSE_TIMEOUT_MS} whatever the page does.
+   */
+  function retire(page: OpenedPage<P>): Promise<void> {
+    return within(page.close(), CLOSE_TIMEOUT_MS)
+      .then((closed) => closed || within(page.kill(), CLOSE_TIMEOUT_MS))
+      .then((gone) => {
+        if (!gone) options.log.warn('A render page did not close');
+      });
   }
 
   async function openPage(): Promise<OpenedPage<P>> {
@@ -138,7 +135,10 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
       return page;
     } catch (error) {
       // One that opens after all is closed again.
-      void opening.then(retire, () => {});
+      void opening.then(
+        (page) => retire(page),
+        () => {},
+      );
       throw error instanceof RenderUnavailable
         ? error
         : new RenderUnavailable('Chrome could not be started', { cause: error });
@@ -157,7 +157,7 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
         void fresh.gone.then(() => {
           if (slot.opened !== fresh || slot.busy) return;
           slot.opened = null;
-          retire(fresh);
+          void retire(fresh);
         });
       }
       const page = slot.opened;
@@ -186,7 +186,7 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
       slot.jobs++;
       if (replace || slot.jobs >= maxJobs || closed) {
         slot.opened = null;
-        retire(page);
+        void retire(page);
       }
     } catch (error) {
       job.reject(error);
@@ -221,7 +221,7 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
         job.reject(new RenderUnavailable('The renderer was closed'));
       const pages = slots.flatMap((slot) => (slot.opened && !slot.busy ? [slot.opened] : []));
       for (const slot of slots) if (!slot.busy) slot.opened = null;
-      await Promise.allSettled(pages.map((page) => page.close()));
+      await Promise.all(pages.map((page) => retire(page)));
     },
     stats: () => ({
       open: slots.filter((slot) => slot.opened).length,
@@ -230,4 +230,23 @@ export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P
       opened,
     }),
   };
+}
+
+/** Whether `work` settled (fulfilled or not) within `ms`. */
+async function within(work: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms);
+  });
+  try {
+    return await Promise.race([
+      work.then(
+        () => true,
+        () => true,
+      ),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

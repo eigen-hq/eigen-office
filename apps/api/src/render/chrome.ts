@@ -1,4 +1,7 @@
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { chromium, type CDPSession, type Page } from 'playwright-core';
@@ -65,10 +68,12 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
   return {
     async open() {
       const started = performance.now();
+      // Names this browser's process, for killing it when it no longer answers.
+      const marker = `--eigen-render=${randomUUID()}`;
       const browser = await chromium.launch({
         headless: true,
         ...(options.executablePath && { executablePath: options.executablePath }),
-        args: NO_NETWORK_ARGS,
+        args: [...NO_NETWORK_ARGS, marker],
         // The server's own shutdown closes the pool; a killed server takes the browser along (its
         // pipe closes).
         handleSIGINT: false,
@@ -105,8 +110,12 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
           );
           warned = true;
         }
-        const close = () => browser.close();
-        return { page: state, gone, close, kill: close };
+        return {
+          page: state,
+          gone,
+          close: () => browser.close(),
+          kill: () => killMarked(marker),
+        };
       } catch (error) {
         await browser.close().catch(() => {});
         throw error;
@@ -114,4 +123,36 @@ export function createChrome(options: ChromeOptions): ChromeBrowser {
     },
     version: () => version,
   };
+}
+
+/** SIGKILLs the process whose command line has `marker` (Playwright does not give its pid). */
+async function killMarked(marker: string): Promise<void> {
+  for (const pid of await processesWith(marker)) {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // Gone meanwhile.
+    }
+  }
+}
+
+async function processesWith(marker: string): Promise<number[]> {
+  if (process.platform === 'linux') {
+    // /proc: the slim image has no `ps`.
+    const found: number[] = [];
+    for (const entry of await readdir('/proc')) {
+      if (!/^\d+$/.test(entry)) continue;
+      const line = await readFile(`/proc/${entry}/cmdline`, 'utf8').catch(() => '');
+      if (line.split('\0').includes(marker)) found.push(Number(entry));
+    }
+    return found;
+  }
+  const listing = await new Promise<string>((resolve) =>
+    execFile('ps', ['-axo', 'pid=,args='], (error, stdout) => resolve(error ? '' : stdout)),
+  );
+  return listing
+    .split('\n')
+    .filter((line) => line.split(/\s+/).includes(marker))
+    .map((line) => Number(line.trim().split(/\s+/)[0]))
+    .filter((pid) => pid > 0 && pid !== process.pid);
 }
