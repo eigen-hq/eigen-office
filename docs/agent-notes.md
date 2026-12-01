@@ -196,11 +196,24 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   WebSocket (`connectOverCDP` hangs) – for a quick look at pages, `node` + `connectOverCDP` to a
   shell started with `--remote-debugging-port` under `--network host` (colima forwards the VM's
   localhost; `--remote-debugging-address` is ignored). The old `docker run -i` straight from Bun gave
-  EBADF/ESPIPE. zeitung and Neue Präsentation 3/1 fall back to LibreOffice on Linux (both runs;
-  cause open: two logged 30 s timeouts, the rest silent – the full-size capture rejected after the
-  thumbnail, `picture.image.catch` in `eigenImportPages`; maybe the 5 s capture limit on
-  picture-heavy slides) – compare only slides with `slide_versions.renderer` `'eigen'` on both
-  sides (rows are replaced on a rerender: read them after each phase, by `image_key`).
+  EBADF/ESPIPE. Compare only slides with `slide_versions.renderer` `'eigen'` on both sides (rows
+  are replaced on a rerender: read them after each phase, by `image_key`). The colima VM has 2 GB –
+  see the low-end entry below before reading timings from it.
+- **Chrome's low-end device mode: `--disable-low-end-device-mode`** (`MEMORY_ARGS` in
+  `render/chrome.ts`, 3da45c81). With ≤ 2 GB of memory (the colima VM: MemTotal 2006684 kB; any
+  small server too) Chrome counts itself a low-end device, and a page with two different
+  full-size pictures (zeitung: a 1920 photo behind a 3840×2160 LibreOffice layer, plus a second
+  layer) took 12–15 s per 3840 capture instead of 0.3 s; the 1280 capture stayed ~45 ms. That
+  passed the 5 s capture limit after the thumbnail had been handed over, so the full-size picture
+  was dropped silently and LibreOffice's stood in (zeitung 1–9, Neue Präsentation 3/1 on Linux;
+  one 30 s job timeout too). Repro without the app: `p2/smooth/cap2.mjs` (two 3840 PNGs + a JPG,
+  DSF 3, `Page.captureScreenshot` webp) – default and `--enable-low-end-device-mode` 12–15 s,
+  `--disable-low-end-device-mode` 0.3 s, one picture alone 0.3–0.4 s, the Mac 0.34 s either way.
+  `--disable-gpu`, `--enable-gpu-rasterization`, `CDPScreenshotNewSurface` off: no help; SwiftShader
+  GPU raster 0.5 s but other pixels. On the Mac the flag changes no pixel. Since 7291eecb every
+  fallback is logged with its reason (a lost 3840 picture with the error and what stands in,
+  slides left to LibreOffice with why); still open: a capture that hangs after the thumbnail is not
+  drawn again, so without LibreOffice that slide has no 3840 picture.
 - **Glyph advances on Linux: `--font-render-hinting=none`** (`FONT_ARGS` in `render/chrome.ts`).
   The headless shell hints fully by default on Linux – advances rounded to whole pixels, text ran
   apart within lines (19 of 41 slides over 0.5 %, up to 5.7 %) and 2 of 299 paragraphs broke
@@ -212,9 +225,18 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   is worse. All slide text comes from web fonts on both sides (`CSS.getPlatformFontsForNode`), so
   the font files are the same. What is left are glyph edges: CoreText's default smoothing puts ~10 %
   more ink on the Mac; with `-webkit-font-smoothing: antialiased` on the Mac page Linux matches to
-  ≤ 0.19 % (the property acts on macOS only). The app's `body` is `antialiased`
-  (`styles/index.css`), the render bundle is not (from the CSS, not checked in the running app) –
-  open question in plan-gates.
+  ≤ 0.19 % (the property acts on macOS only).
+- **Slide text smoothing: `antialiased` everywhere** (e9063793). In real Chrome 158
+  (`channel: 'chrome'`) slide text in Prüfen, Vorführen and Bearbeiten computes `antialiased`,
+  inherited from the app's `body` (`styles/index.css`); forced to `auto` the same slide differs by
+  0.41 % (channel > 64) – the property acts. The render bundle has no such `body`, so
+  `liveLayerStyle` (`packages/render/src/css.ts`, shared by StaticSlide, SlideCompositor,
+  EditLayer, LayerStage) sets it: one rule for app and server, app pixels unchanged (Prüfen
+  before/after 0 %). Gates after it: server vs app compositor 0 of 284 over 0.5 %, max 0.26 %
+  (before 11 of 268, 1.115 %); Mac vs Linux 0 of 58, max 0.29 %. The `body`'s
+  `font-feature-settings: 'cv11', 'ss01'` reach the app's slides but not the server's: no glyph
+  of Slider Inter, Space Grotesk or JetBrains Mono changes with them (measured in the page), but a
+  workspace font carrying those features would differ.
 - **Chrome PDF page sizes**: `page.pdf` rounds a page's size up in steps of its own (widths in
   0.96 pt, heights irregular: 595 px → 446.88 pt) and still lays out at the size asked – a white
   strip of 0.3–0.6 px showed at the right and bottom. `printedSize` prints one empty page per size
