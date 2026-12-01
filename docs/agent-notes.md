@@ -142,8 +142,10 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   * ~NOTFOUND` – measured alone, without routes: no request reaches a loopback server or the
   internet. `render-request-security.test.ts` tries img, fetch, beacon, WebSocket, preconnect,
   dns-prefetch, iframe, popup, CSS background, worker, WebRTC/STUN and an allowed URL redirecting
-  out: the outside server logs nothing; it is skipped where no server Chrome is installed (CI's
-  vitest jobs).
+  out, and `location.href`: the outside server logs nothing (without the lock each of these
+  reaches it; preconnect, dns-prefetch and STUN never show in a TCP/HTTP log either way). Skipped
+  where no server Chrome is installed (CI's vitest jobs). A refused top-level navigation leaves
+  `chrome-error://` – `prepare` checks `eigenRender` is still there before reusing a page.
 - Playwright runs Chrome without its sandbox (no user namespaces in a container); the network lock
   and our own bundle are the boundary.
 - Desktop app: can ship it, not done. `scripts/stage.mjs` installs the API's production deps, so
