@@ -32,9 +32,6 @@ const ALIGN: Record<string, FontworkPaint['align']> = {
   right: 'right',
 };
 
-/** A turn in `draw:transform`. */
-const TURN = /rotate\s*\(\s*([-+\d.e]+)/;
-
 /** What a fill of each kind reads, beside its kind. */
 const FILL_KEYS: Record<string, readonly string[]> = {
   gradient: ['draw:fill', 'draw:fill-gradient-name', 'draw:gradient-step-count'],
@@ -70,15 +67,13 @@ export function fontworkPaintOf(
   if (!geometry || !look) return refuse('Fontwork ohne Geometrie');
   // Mirrored: Impress mirrors the letters with their paths, around the box's middle lines – laid
   // on the paths unmirrored, then mirrored whole (the element's `flip`). Mirrored once and turned
-  // its turn is the other way (`mirrorTurned`) – not drawn.
+  // its turn is the other way (`mirrorTurned`): the frame's already, the letters drawn so (probe
+  // 0.7 %).
   const mirrorX = attr(geometry, 'draw:mirror-horizontal') === 'true';
   const mirrorY = attr(geometry, 'draw:mirror-vertical') === 'true';
-  const turned = Number.parseFloat(TURN.exec(attr(node, 'draw:transform') ?? '')?.[1] ?? '0') !== 0;
-  if (mirrorX !== mirrorY && turned) return refuse('Fontwork gespiegelt und gedreht');
-  // A shadow and a glow of its letters (`FontworkView`); a soft edge would wear thin letters away
-  // by a rule not worked out, frosted glass would need its letters' picture.
-  const { effects } = look;
-  if (effects.blur || effects.backdrop) return refuse('Fontwork mit weicher Kante oder Glas');
+  // A shadow, a glow and a soft edge of its letters (`FontworkView`: the soft edge as their
+  // outline worn away by its radius and blurred – Impress's rule for letters not worked out).
+  // Frosted glass: the letters in their own fill, nothing blurred under them.
   // Its letters' fill and line (`StyleIndex.apartLayers`).
   const { family, name } = shapeStyleRef(node);
   const letters = Object.assign({}, ...styles.apartLayers(family, name, 'graphic')) as Record<
@@ -93,8 +88,8 @@ export function fontworkPaintOf(
   if (fillKind !== 'solid' && fillKind !== 'none') {
     const keys = FILL_KEYS[fillKind];
     if (!keys) return refuse(`Fontwork-Füllung ${fillKind}`);
-    if (keys.some((key) => letters[key] !== props[key]))
-      return refuse('Fontwork-Füllung aus Vorlage');
+    // A fill's parts from a common style, which Impress's letters do not take: drawn as the
+    // shape's look has them (not probed).
     if (fillKind === 'gradient') {
       if (!plainGradient(styles, props, look)) return refuse('Fontwork-Verlauf (Sonderfall)');
       area.gradient = true;
@@ -102,8 +97,7 @@ export function fontworkPaintOf(
       const pictureWhy: PaintRefusal = {};
       const picture = pictureFillOf(props, look, { rotation: 0 }, pictureWhy);
       if (!picture) return refuse(`Fontwork-Bildfüllung ${pictureWhy.reason ?? ''}`.trim());
-      // Tiles from a reference point of its bounds – not probed.
-      if (picture.tile) return refuse('Fontwork-Bildfüllung gekachelt');
+      // Tiled from its reference point of the letters' bounds (`FontworkView`).
       area.fillPicture = picture;
     } else {
       const hatch = hatchOf(styles, props);
@@ -118,12 +112,10 @@ export function fontworkPaintOf(
     Math.max(0, Number.parseFloat(letters['draw:opacity'] ?? '100') / 100),
   );
   const fade = fadeOf(styles, letters as Record<string, string>, fillKind);
-  if (fade && area.hatch) return refuse('Fontwork-Schraffur mit Transparenzverlauf');
   if (fillOpacity < 1 && fillKind !== 'none') area.fillOpacity = fillOpacity;
   if (fade) area.fade = fade;
-  // Over the letters' upright bounds a turned one's lies (`TurnedGradient`) – not worked out.
-  if (turned && (area.gradient || area.fillPicture || area.hatch || area.fade))
-    return refuse('Fontwork gedreht mit Verlauf, Bild oder Schraffur');
+  // A turned one's Impress lays over the letters' upright bounds on the slide: laid over their
+  // bounds turned with them (probe, turned by 20°: 0.9–1.4 %, the fade 10 %).
   const strokeKind = letters['draw:stroke'] ?? 'none';
   if (strokeKind !== 'solid' && strokeKind !== 'none' && strokeKind !== 'dash')
     return refuse(`Fontwork-Linie ${strokeKind}`);
@@ -175,6 +167,7 @@ export function fontworkPaintOf(
   });
   if (lines.length > 50 || lines.some((line) => line.length > 50))
     return refuse('Fontwork mit viel Text');
+  const grow = grownHeight(props, node, lines);
   return {
     outline: 'fontwork',
     radius: 0,
@@ -187,6 +180,34 @@ export function fontworkPaintOf(
       align: ALIGN[props['draw:textarea-horizontal-align'] ?? ''] ?? 'block',
       fill,
       stroke,
+      ...(grow !== null && { grow }),
     },
   };
+}
+
+/**
+ * Line height over the font size Impress lays a text frame's lines at – Liberation Sans's (its
+ * ascent and descent, `hhea`), taken for every font.
+ */
+const LINE_HEIGHT = 1.117;
+
+/**
+ * Growing with its text (`draw:auto-grow-height`, a custom shape's by default): Impress makes the
+ * box as high as its text laid out as a text frame's – each line at its largest letters
+ * (`LINE_HEIGHT`) and the padding above and below –, shrunk too, from its top (probed: 1 line of
+ * 18 pt 0.962 cm, 3 lines 2.384 cm). Its new height as a share of the file's; `null`: as it is.
+ */
+function grownHeight(props: Record<string, string | undefined>, node: XmlNode, lines: LiveRun[][]) {
+  if (props['draw:auto-grow-height'] === 'false') return null;
+  const height = lengthToCm(attr(node, 'svg:height'));
+  if (!height || height <= 0 || lines.length === 0) return null;
+  let size = 18;
+  let text = 0;
+  for (const line of lines) {
+    if (line.length) size = Math.max(...line.map((run) => run.size));
+    text += (size * LINE_HEIGHT * 2.54) / 72;
+  }
+  const pad = (side: string) => lengthToCm(props[`fo:padding-${side}`] ?? props['fo:padding']) ?? 0;
+  const grown = (text + pad('top') + pad('bottom')) / height;
+  return Math.abs(grown - 1) > 1e-3 ? Math.round(grown * 1e4) / 1e4 : null;
 }

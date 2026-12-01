@@ -1790,7 +1790,10 @@ function ElementDrawn({
         pageAspect={pageAspect}
       />
     ) : null;
-  if (paint.outline === 'fontwork')
+  if (paint.outline === 'fontwork') {
+    // Grown with its text: as high as Impress makes it, from its top.
+    const grow = paint.fontwork?.grow;
+    if (grow) element = { ...element, bbox: { ...element.bbox, h: element.bbox.h * grow } };
     return pageWidthPt ? (
       <FontworkView
         element={element}
@@ -1801,6 +1804,7 @@ function ElementDrawn({
         src={src}
       />
     ) : null;
+  }
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's
   // area and line alone – a connector's text over it in its box (`lineText`). A connector as
   // Impress draws it: with its shadow, no glow nor soft edge (probed R10, as on a line).

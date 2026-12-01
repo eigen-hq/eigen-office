@@ -244,6 +244,20 @@ function layFontwork(
 /** A number for SVG, short. */
 const n = (value: number) => Number(value.toFixed(3));
 
+/**
+ * The letters' picture over their bounds (CSS, its pixels the SVG's points): stretched, or tiled at
+ * its size from its reference point, moved by its share of a tile – rows moved along tiled
+ * plainly.
+ */
+function letterPicture(src: string, fill: NonNullable<ElementPaint['fillPicture']>): string {
+  const url = `url("${src}")`;
+  const tile = fill.tile;
+  if (!tile) return `0 0 / 100% 100% no-repeat ${url}`;
+  const at = (share: number, shift: number, size: number) =>
+    `calc(${n(share * 100)}% + ${n(shift * size)}px)`;
+  return `${at(tile.at[0], tile.shift[0], tile.w)} ${at(tile.at[1], tile.shift[1], tile.h)} / ${n(tile.w)}px ${n(tile.h)}px ${tile.once ? 'no-repeat' : 'repeat'} ${url}`;
+}
+
 export function FontworkView({
   element,
   paint,
@@ -363,7 +377,7 @@ export function FontworkView({
         ? gradientBackground(gradient, bounds.w / bounds.h)
         : paint.fillPicture
           ? src
-            ? `0 0 / 100% 100% no-repeat url("${src}")`
+            ? letterPicture(src, paint.fillPicture)
             : 'none'
           : hatch
             ? (hatch.background ?? 'none')
@@ -400,6 +414,9 @@ export function FontworkView({
   const effects = element.look?.effects;
   const shadow = effects?.shadow;
   const glow = effects?.glow;
+  // Soft edge: what it draws worn away by its radius and blurred by half of it – Impress wears
+  // thin letters away almost whole (probed; its rule for letters not worked out).
+  const soft = effects?.blur ?? 0;
   // Its shadow along the slide's axes, however the box is turned (`shadowPlace`).
   const turn = (element.rotation * Math.PI) / 180;
   const cast = shadow && {
@@ -424,6 +441,17 @@ export function FontworkView({
         {laidOver && <clipPath id={`${id}-cut`}>{letters(() => ({}))}</clipPath>}
         {shadow && shadow.blur > 0 && blurred('shadow', shadow.blur / 2)}
         {glow && blurred('glow', stackBlurDeviation(glow.radius / 2))}
+        {soft > 0 && (
+          <filter id={`${id}-soft`} x="-10%" y="-10%" width="120%" height="120%">
+            <feMorphology in="SourceAlpha" operator="erode" radius={n(soft)} result="worn" />
+            <feGaussianBlur
+              in="worn"
+              stdDeviation={n(stackBlurDeviation(soft / 2))}
+              result="edge"
+            />
+            <feComposite in="SourceGraphic" in2="edge" operator="in" />
+          </filter>
+        )}
       </defs>
       {shadow && cast && (
         // Its letters' silhouette in the shadow's colour – of an area fading out faded alike, of
@@ -451,14 +479,16 @@ export function FontworkView({
           }))}
         </g>
       )}
-      {area()}
-      {letters((scale) => ({
-        fill: !laidOver && fill ? fill : 'none',
-        ...(!laidOver &&
-          fill &&
-          paint.fillOpacity !== undefined && { fillOpacity: paint.fillOpacity }),
-        ...lined(stroke?.color, scale),
-      }))}
+      <g filter={soft > 0 ? `url(#${id}-soft)` : undefined}>
+        {area()}
+        {letters((scale) => ({
+          fill: !laidOver && fill ? fill : 'none',
+          ...(!laidOver &&
+            fill &&
+            paint.fillOpacity !== undefined && { fillOpacity: paint.fillOpacity }),
+          ...lined(stroke?.color, scale),
+        }))}
+      </g>
     </svg>
   );
 }

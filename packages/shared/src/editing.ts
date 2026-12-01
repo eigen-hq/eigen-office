@@ -622,6 +622,8 @@ export const fontworkPaintSchema = z.object({
   /** The letters' fill and line – not the shape's `look`: Impress takes no common style's. */
   fill: colorSchema.nullable(),
   stroke: z.object({ color: colorSchema, width: z.number().min(0).max(1_000) }).nullable(),
+  /** Grown with its text (`draw:auto-grow-height`): its box's height times this, from its top. */
+  grow: z.number().positive().max(1_000).optional(),
 });
 export type FontworkPaint = z.infer<typeof fontworkPaintSchema>;
 

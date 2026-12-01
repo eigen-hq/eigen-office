@@ -2028,6 +2028,9 @@ describe('slides moving', () => {
         fill: '#18a303',
         stroke: { color: '#127a02' },
       });
+      // Growing with its text, as a custom shape does by default: as high as its line of 18 pt
+      // and the padding (0.959 cm of 2 cm; Impress 0.962 cm).
+      expect(fontwork?.paint?.fontwork?.grow).toBe(0.4796);
       // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
       // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
       // one a stand-in.
