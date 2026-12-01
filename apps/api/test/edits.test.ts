@@ -767,9 +767,9 @@ describe('editing an ODP deck', () => {
     expect(withPart).toMatchObject({ editable: true, reason: null });
     expect((await bare.request(`/api/decks/${demo.id}/view`)).status).toBe(200);
     const partSlide = withPart.slides.find((slide) =>
-      slide.elements.some((part) => part.kind === 'table' && !part.paint),
+      slide.elements.some((part) => part.kind === 'shape' && !part.paint),
     )!;
-    const table = partSlide.elements.find((part) => part.kind === 'table' && !part.paint)!;
+    const note = partSlide.elements.find((part) => part.kind === 'shape' && !part.paint)!;
     const composed = viewSlideLayersSchema.parse(
       await (
         await bare.request(
@@ -777,14 +777,14 @@ describe('editing an ODP deck', () => {
         )
       ).json(),
     );
-    const standInPart = composed.layers.find((layer) => layer.elementId === table.id)!;
+    const standInPart = composed.layers.find((layer) => layer.elementId === note.id)!;
     expect(standInPart.url).toMatch(/stand-[0-9a-f]+-image\.png/);
-    expect(standInPart.box!.w).toBeCloseTo(table.bbox.w, 3);
+    expect(standInPart.box!.w).toBeCloseTo(note.bbox.w, 3);
     expect((await bare.request(standInPart.url!.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
     const kept = await edit(bare, demo.id, {
       baseSeq: 0,
       operations: [
-        { type: 'setBox', elementId: table.id, box: { ...table.bbox, x: table.bbox.x + 0.01 } },
+        { type: 'setBox', elementId: note.id, box: { ...note.bbox, x: note.bbox.x + 0.01 } },
       ],
     });
     expect(kept.status).toBe(200);
@@ -794,10 +794,10 @@ describe('editing an ODP deck', () => {
       operations: [
         {
           type: 'copyElement',
-          elementId: table.id,
+          elementId: note.id,
           pageId: partSlide.pageId!,
-          newElementId: 'sl-table-copy',
-          box: { ...table.bbox, y: table.bbox.y + 0.05 },
+          newElementId: 'sl-note-copy',
+          box: { ...note.bbox, y: note.bbox.y + 0.05 },
         },
       ],
     });

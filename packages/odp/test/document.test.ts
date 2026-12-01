@@ -29,9 +29,9 @@ import { pathOutlineOf } from '../src/outline-path';
 import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
-/** The demo table's first cell with ruby text: a text the browser does not set, the table a stand-in. */
-const RUBY_REGION =
-  '>Region<text:ruby><text:ruby-base>R</text:ruby-base><text:ruby-text>r</text:ruby-text></text:ruby><';
+/** The demo's note („Hinweis“) with ruby text: a text the editor does not set, the shape a stand-in. */
+const RUBY_NOTE =
+  '>Planwerte<text:ruby><text:ruby-base>P</text:ruby-base><text:ruby-text>p</text:ruby-text></text:ruby> ';
 
 const open = async () => {
   const document = await OdpDocument.open(DEMO);
@@ -157,10 +157,10 @@ describe('reading', () => {
       // repeated one's text in its first column), one past the columns adding one as narrow as
       // its padding; a merged cell takes the text of those it covers; banded from the first
       // row, the first even; lines collapsed to the wider; dashed, double, turned text, see-
-      // through, a gradient.
+      // through, a gradient; text the editor cannot set (small caps, ruby) drawn plain.
       const plain = await open();
       plain.addStyles(
-        '<style:style style:name="tt-dash" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#ff0000" draw:opacity="50%"/><style:paragraph-properties fo:border="1.5pt dashed #ff0000" style:rotation-angle="90"/></style:style>' +
+        '<style:style style:name="tt-dash" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#ff0000" draw:opacity="50%"/><style:paragraph-properties fo:border="1.5pt dashed #ff0000" style:rotation-angle="90"/><style:text-properties fo:font-variant="small-caps"/></style:style>' +
           '<style:style style:name="tt-dbl" style:family="table-cell"><loext:graphic-properties draw:fill="gradient" draw:fill-gradient-name="tt-g"/><style:paragraph-properties fo:border="2pt double #0000ff" style:border-line-width="0.03cm 0.03cm 0.06cm"/></style:style>' +
           '<style:style style:name="tt-thin" style:family="table-cell"><style:paragraph-properties fo:border="0.5pt solid #000000"/></style:style>' +
           '<draw:gradient draw:name="tt-g" draw:style="linear" draw:start-color="#000000" draw:end-color="#000080" draw:angle="90deg" draw:border="0%"/>' +
@@ -170,7 +170,7 @@ describe('reading', () => {
         `<table:table-cell${extra}><text:p>${text}</text:p></table:table-cell>`;
       plain.insertSlide(
         0,
-        `<draw:page draw:name="o"><draw:frame draw:name="O" svg:x="1cm" svg:y="1cm" svg:width="9cm" svg:height="6cm" draw:transform="rotate (0.5) translate (2cm 8cm)"><table:table table:template-name="tt-tpl" table:use-banding-rows-styles="true"><table:table-column/><table:table-column/><table:table-header-rows><table:table-row>${c('h')}</table:table-row></table:table-header-rows><table:table-row>${c('rep', ' table:number-columns-repeated="2"')}</table:table-row><table:table-row>${c('s', ' table:number-columns-spanned="2" table:style-name="tt-dash"')}${c('t')}${c('x', ' table:style-name="tt-dbl"')}</table:table-row><table:table-row-group><table:table-row>${c('g')}</table:table-row></table:table-row-group></table:table></draw:frame></draw:page>`,
+        `<draw:page draw:name="o"><draw:frame draw:name="O" svg:x="1cm" svg:y="1cm" svg:width="9cm" svg:height="6cm" draw:transform="rotate (0.5) translate (2cm 8cm)"><table:table table:template-name="tt-tpl" table:use-banding-rows-styles="true"><table:table-column/><table:table-column/><table:table-header-rows><table:table-row>${c('h')}</table:table-row></table:table-header-rows><table:table-row>${c('rep', ' table:number-columns-repeated="2"')}</table:table-row><table:table-row>${c('s', ' table:number-columns-spanned="2" table:style-name="tt-dash"')}${c('t')}${c('x<text:ruby><text:ruby-base>R</text:ruby-base><text:ruby-text>r</text:ruby-text></text:ruby>', ' table:style-name="tt-dbl"')}</table:table-row><table:table-row-group><table:table-row>${c('g')}</table:table-row></table:table-row-group></table:table></draw:frame></draw:page>`,
       );
       // A template is no style the editor adds: written into the file as Impress keeps it.
       const zip = await JSZip.loadAsync(await plain.toBytes());
@@ -195,7 +195,7 @@ describe('reading', () => {
       );
       expect(texts).toEqual([
         ['rep', '', ''],
-        ['s|t', 'x'],
+        ['s|t', 'xR'],
       ]);
       expect(grid.rows[0]!.cells[0]!.live.fill).toBe('#00ff00');
       const [spanned, double] = grid.rows[1]!.cells;
@@ -1004,13 +1004,13 @@ describe('operations', () => {
       );
       expect(drawing.elementIds).not.toContain('sl-group1');
       // Saved by Impress, its parts' ids gone: the browser draws them all, still from its
-      // parts; with a part the browser does not draw (a table with ruby text in a cell), one
-      // picture of the group under its own id – theirs could not be told apart (`drawnWhole`).
+      // parts; with a part the browser does not draw (the note with ruby text), one picture of
+      // the group under its own id – theirs could not be told apart (`drawnWhole`).
       const withoutPartIds = async (document: OdpDocument, ids: string[], undrawn = false) => {
         const zip = await JSZip.loadAsync(await document.toBytes());
         const content = await zip.file('content.xml')!.async('string');
         const unnamed = content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), '');
-        zip.file('content.xml', undrawn ? unnamed.replace(/>Region</g, RUBY_REGION) : unnamed);
+        zip.file('content.xml', undrawn ? unnamed.replace(/>Planwerte /g, RUBY_NOTE) : unnamed);
         return OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
       };
       const partIds = ['sl-part-copy', title.id, hint.id];

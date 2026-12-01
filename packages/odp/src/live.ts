@@ -58,8 +58,14 @@ const pt = (value: string | undefined): number | null => {
 
 /** Thrown inside the reader: the element is not drawn live. */
 class NotLive extends Error {}
-const notLive = (why: string): never => {
-  throw new NotLive(why);
+/**
+ * While set (`cellParagraphs` with `approximate`): what is not live is passed over – its text
+ * read plain – and its reason kept here instead of thrown.
+ */
+let passedOver: string[] | null = null;
+const notLive = (why: string): void => {
+  if (passedOver) passedOver.push(why);
+  else throw new NotLive(why);
 };
 
 /**
@@ -481,7 +487,12 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
       } else if (tag === 'text:s') push(spaceRun(attr(child, 'text:c')), style);
       else if (tag === 'text:tab') push('\t', style);
       else if (tag === 'text:line-break') push('\n', style);
-      else notLive(`inline ${tag}`);
+      else {
+        // Its text as it stands where passed over (`passedOver`) – a ruby's annotation left
+        // out, as plain text reads it.
+        notLive(`inline ${tag}`);
+        if (tag !== 'text:ruby-text') walk(child, style);
+      }
     }
   };
   walk(paragraph, base);
@@ -606,7 +617,7 @@ function readBullet(
       const start = Number(attr(style, 'text:start-value') ?? 1);
       bullet = {
         ...labelLook(''),
-        number: number.data,
+        ...(number.success && { number: number.data }),
         ...(attr(style, 'style:num-prefix') ? { prefix: attr(style, 'style:num-prefix') } : {}),
         ...(attr(style, 'style:num-suffix') ? { suffix: attr(style, 'style:num-suffix') } : {}),
         ...(Number.isInteger(start) && start !== 1 ? { start } : {}),
@@ -965,7 +976,9 @@ const IMPRESS_BULLETS = element(
 /**
  * A table cell's paragraphs (`ElementPaint.table`), read as a text frame's: their text and
  * paragraph looks over `text` and `paragraph` (the cell's styles' properties, root first), the
- * automatic colour `auto`. `why`: what keeps it from being drawn live.
+ * automatic colour `auto`. `why`: what keeps it from being drawn live – with `approximate` read
+ * all the same, what is not live passed over (small caps as plain letters, ruby as its text …),
+ * `why` naming it.
  */
 export function cellParagraphs(
   index: StyleIndex,
@@ -973,7 +986,17 @@ export function cellParagraphs(
   text: readonly Properties[],
   paragraph: readonly Properties[],
   auto: string,
+  approximate = false,
 ): { paragraphs: LiveParagraph[] | null; why: string | null } {
+  if (approximate) {
+    passedOver = [];
+    try {
+      const paragraphs = cellParagraphs(index, cell, text, paragraph, auto);
+      return { paragraphs: paragraphs.paragraphs, why: passedOver[0] ?? null };
+    } finally {
+      passedOver = null;
+    }
+  }
   const ctx: TextContext = {
     index,
     auto,

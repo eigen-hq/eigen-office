@@ -218,7 +218,8 @@ function gradientMiddle(stops: readonly { color: string }[]): string {
 
 /**
  * The browser's drawing of a table frame (`ElementPaint.table`), or `undefined` with why not: a
- * frame Impress scales (no place to draw it) or a cell's text the browser cannot set.
+ * frame of no place `drawnFrameOf` reads (mirrored, a transform it does not know) or holding no
+ * table – nothing to draw. Text the editor cannot set is drawn as near as it can.
  */
 export function tablePaintOf(
   styles: StyleIndex,
@@ -287,7 +288,7 @@ export function tablePaintOf(
     cell: Omit<TableCell, 'col' | 'cols' | 'rows'>;
     turned: boolean;
   };
-  const readCell = (slot: Slot, r: number, c: number): Read | string => {
+  const readCell = (slot: Slot, r: number, c: number): Read => {
     const row = rowNodes[r]!;
     const placedStyle = templateStyle(table, template, r, c, lastRow, lastCol);
     // The template's look by its place, under the cell's own style (Impress: its style sheet,
@@ -395,10 +396,11 @@ export function tablePaintOf(
         ),
       ),
     );
-    const read = slot
-      ? cellParagraphs(styles, slot, text, paragraph, auto)
-      : { paragraphs: [], why: null };
-    if (!read.paragraphs) return `Tabelle: Text nicht live: ${read.why ?? '?'}`;
+    // Text the editor cannot set (small caps, ruby …) drawn as near as it can – a cell's text is
+    // not typed into on a slide, so nothing of it is lost.
+    const paragraphs = slot
+      ? cellParagraphs(styles, slot, text, paragraph, auto, true).paragraphs
+      : [];
     return {
       turned: rotate !== undefined,
       cell: {
@@ -412,7 +414,7 @@ export function tablePaintOf(
           verticalAlign,
           autoGrow: false,
           placeholder: false,
-          paragraphs: read.paragraphs,
+          paragraphs: paragraphs ?? [],
         },
       },
     };
@@ -425,9 +427,7 @@ export function tablePaintOf(
   for (let r = 0; r <= lastRow; r += 1) {
     const row: Read[] = [];
     for (let c = 0; c <= lastCol; c += 1) {
-      const read = readCell(slots[r]?.[c] ?? null, r, c);
-      if (typeof read === 'string') return refuse(why, read);
-      row.push(read);
+      row.push(readCell(slots[r]?.[c] ?? null, r, c));
     }
     reads.push(row);
   }
@@ -517,9 +517,10 @@ export function tablePaintOf(
 }
 
 /**
- * Where two cells' lines meet, the wider alone, as Impress collapses them (probed: a dotted line
- * drawn whole over its neighbour's thin solid one): a side whose every neighbour across it draws
- * a wider line is left out.
+ * Where two cells' lines meet, one alone, as Impress collapses them (`TableLayouter::SetBorder`,
+ * probed: a dotted line drawn whole over its neighbour's thin solid one): the wider, of two as
+ * wide a double one, else the later cell's – the one right of or below it, Impress setting each
+ * cell's lines in turn. A side that gives way to every neighbour across it is left out.
  */
 function collapse(rows: NonNullable<ElementPaint['table']>['rows']): void {
   const at = new Map<string, TableCell>();
@@ -528,6 +529,15 @@ function collapse(rows: NonNullable<ElementPaint['table']>['rows']): void {
       for (let rr = r; rr < r + cell.rows; rr += 1)
         for (let cc = cell.col; cc < cell.col + cell.cols; cc += 1) at.set(`${rr}:${cc}`, cell);
   const across = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+  type Line = NonNullable<TableCell['border'][Side]>;
+  // Whether `own` gives way to `other` across `side` (`HasPriority`).
+  const yields = (own: Line, other: Line | null | undefined, side: Side) => {
+    if (!other) return false;
+    if (Math.abs(other.width - own.width) > 1e-6) return other.width > own.width;
+    if (!!other.double !== !!own.double) return !!other.double;
+    return side === 'right' || side === 'bottom';
+  };
+  const gone: [TableCell, Side][] = [];
   for (const [r, row] of rows.entries())
     for (const cell of row.cells) {
       const places: Record<Side, [number, number][]> = { top: [], right: [], bottom: [], left: [] };
@@ -541,14 +551,16 @@ function collapse(rows: NonNullable<ElementPaint['table']>['rows']): void {
       }
       for (const side of SIDES) {
         const own = cell.border[side];
-        if (!own) continue;
-        const neighbours = places[side].map(([rr, cc]) => at.get(`${rr}:${cc}`));
         if (
-          neighbours.every((other) => other && (other.border[across[side]]?.width ?? 0) > own.width)
+          own &&
+          places[side].every(([rr, cc]) =>
+            yields(own, at.get(`${rr}:${cc}`)?.border[across[side]], side),
+          )
         )
-          cell.border[side] = null;
+          gone.push([cell, side]);
       }
     }
+  for (const [cell, side] of gone) cell.border = { ...cell.border, [side]: null };
 }
 
 /** Shares of the box: as Impress stretches its columns and rows over its frame. */
