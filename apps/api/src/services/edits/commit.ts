@@ -27,6 +27,7 @@ import { describeFile, knownFileSlides } from './file-slides';
 import { syncLiveTexts } from './live-texts';
 import { openFile, type EditTarget } from './target';
 import { predrawLayers } from '../layer-predraw';
+import { refuseNewStandIns } from '../browser-slides';
 
 /*
  * Committing a step: the file becomes the revision's, the slides that differ from the file before
@@ -127,6 +128,8 @@ export async function commitStep(
   // `next` is not needed any more: drawn from as it is. (What it stored is gone again when the
   // drawing fails.)
   const quick: QuickDrawing = {};
+  // Without LibreOffice: no step gives a slide a part only it draws (it would be a stand-in).
+  refuseNewStandIns(deps, before, after, pairing.changed);
   const drawn = await drawSlides(deps, target, bytes, after, pairing.changed, next, quick, {
     key: fileKey,
     pageSize,

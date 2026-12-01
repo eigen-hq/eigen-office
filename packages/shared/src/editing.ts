@@ -1683,13 +1683,6 @@ export type SlideLayers = z.infer<typeof slideLayersSchema>;
  * `masterShapes`/a layer `url` and `box` `null`, no `masterGround`) – the slide's picture stands
  * in for it until it is.
  */
-/**
- * More parts LibreOffice draws than a slide is composed from where nobody edits it (Prüfen, the
- * slide show): each is a picture to load and decode, the slide's one picture shows the same
- * sooner – and the server draws none of them ahead (`LayerPredraw`). Measured, docs/plan-gates.md.
- */
-export const MAX_COMPOSED_PARTS = 40;
-
 /** Every part LibreOffice draws below these (a group's parts, all the way down) has an id, none twice. */
 function partIdsOwn(elements: readonly EditableElement[], seen: Set<string>): boolean {
   return elements.every((element) => {
@@ -1746,10 +1739,11 @@ export function partsIdentified(elements: readonly EditableElement[]): boolean {
 /**
  * Whether a slide is composed from its parts where nobody edits it – Prüfen, the slide show, a
  * reader – and drawn so by the server Chrome; else the slide's LibreOffice picture is shown. One
- * rule for all of them, so they never draw a slide differently.
+ * rule for all of them, so they never draw a slide differently. However many parts LibreOffice
+ * draws (P3k: no limit any more – every slide composed, the show morphs every slide).
  */
 export const composable = (elements: readonly EditableElement[]): boolean =>
-  drawnParts(elements) <= MAX_COMPOSED_PARTS && partsIdentified(elements);
+  partsIdentified(elements);
 
 /**
  * The picture the browser draws of an element (`ElementView`'s `src`): a picture's own, or the

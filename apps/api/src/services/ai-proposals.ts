@@ -115,7 +115,7 @@ import {
 } from './ai-context';
 import { touchDeck } from './decks';
 import { elementAlone } from './edit-backgrounds';
-import { browserDrawsWhole, hasLibreOffice } from './browser-slides';
+import { hasLibreOffice, NEEDS_LIBREOFFICE, refuseNewStandIns } from './browser-slides';
 import { bakeTilt } from './tilt-pictures';
 import { summarizeTranscriptsLater } from './transcripts';
 import { attachmentFile, claimAttachments, deleteAttachments } from './attachments';
@@ -2516,7 +2516,8 @@ export class DeckCopy {
     const slide = slides[index];
     if (slide?.hidden && !slide.variantOf) return null;
     let keys;
-    // Without LibreOffice the server Chrome draws it – only a slide the browser draws whole.
+    // Without LibreOffice the server Chrome draws it – a part only LibreOffice draws refused
+    // where the draft adds one (`refuseNewStandIns`).
     const office = hasLibreOffice(this.deps);
     const eigen = office
       ? undefined
@@ -2525,6 +2526,7 @@ export class DeckCopy {
           pageSize: this.document.pageSize(),
         };
     try {
+      refuseNewStandIns(this.deps, this.document.slides(), slides, [index]);
       keys = (
         await drawSlides(
           this.deps,
@@ -2539,9 +2541,9 @@ export class DeckCopy {
       ).get(index);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      if (!office && slide && !browserDrawsWhole(slide)) {
+      if (!office && error.message === NEEDS_LIBREOFFICE) {
         throw new ToolProblem(
-          "This server has no LibreOffice, and the browser cannot draw this slide yet – keep to text boxes, rectangles, lines and the file's pictures here.",
+          "This server has no LibreOffice, and the browser cannot draw an element of this slide yet (it would show as a striped stand-in) – keep to what the editor offers: text boxes, shapes, lines, the file's pictures, shadows.",
         );
       }
       throw new ToolProblem(

@@ -8,8 +8,6 @@ import { drawnPicture, imageSize, OdpDocument, type OdpSlide } from '@slider/odp
 import {
   isFilePicture,
   composable,
-  drawnParts,
-  MAX_COMPOSED_PARTS,
   partsIdentified,
   picturesInFile,
   slideParts,
@@ -17,7 +15,7 @@ import {
   type SlideLayers,
 } from '@slider/shared';
 import type { AppDeps } from '../deps';
-import { browserDrawsWhole, hasLibreOffice } from './browser-slides';
+import { hasLibreOffice } from './browser-slides';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import type { StoredPage } from '../import/office-pages';
 import type { PoolPriority } from '../import/office-pool';
@@ -183,8 +181,8 @@ export async function serveRender(
 }
 
 /**
- * The server Chrome is there – which slides it draws says `drawsHere` (with LibreOffice for the
- * layers, or without it only what the browser draws whole).
+ * The server Chrome is there – which slides it draws says {@link eigenDraws} (LibreOffice drawing
+ * the layers, or without it the browser every part – a stand-in where it cannot).
  */
 export const eigenAvailable = (deps: AppDeps): boolean => !!deps.renderer;
 
@@ -195,19 +193,8 @@ export const eigenAvailable = (deps: AppDeps): boolean => !!deps.renderer;
 export const eigenDraws = (slide: OdpSlide): boolean =>
   composable(slideParts(slide)) && picturesInFile(slideParts(slide));
 
-/**
- * Whether the server Chrome draws this slide here: with LibreOffice by {@link eigenDraws} (it
- * draws the layers), without only a slide the browser draws whole (`browserDrawsWhole`).
- */
-const drawsHere = (deps: AppDeps, slide: OdpSlide): boolean =>
-  hasLibreOffice(deps) ? eigenDraws(slide) : browserDrawsWhole(slide);
-
-/** Why the server Chrome leaves `slide` to LibreOffice by {@link drawsHere} (for the log). */
-function whyNotHere(deps: AppDeps, slide: OdpSlide): string {
-  if (!hasLibreOffice(deps)) return 'parts the browser does not draw, and no LibreOffice';
-  const parts = drawnParts(slideParts(slide));
-  if (parts > MAX_COMPOSED_PARTS)
-    return `${parts} parts LibreOffice draws (over ${MAX_COMPOSED_PARTS})`;
+/** Why the server Chrome leaves `slide` to LibreOffice by {@link eigenDraws} (for the log). */
+function whyNotHere(slide: OdpSlide): string {
   if (!partsIdentified(slideParts(slide)))
     return 'a part LibreOffice draws without an id of its own';
   return 'a picture not in the file';
@@ -358,8 +345,8 @@ export async function eigenSlideImages(
   const wanted = [...indices].filter((index) => {
     const slide = file.slides[index];
     if (!slide) return false;
-    if (drawsHere(deps, slide)) return true;
-    left.push(`${index + 1} (${whyNotHere(deps, slide)})`);
+    if (eigenDraws(slide)) return true;
+    left.push(`${index + 1} (${whyNotHere(slide)})`);
     return false;
   });
   if (left.length > 0) {
@@ -467,7 +454,7 @@ export async function eigenPdf(
 ): Promise<Uint8Array | null> {
   const renderer = deps.renderer;
   if (!renderer || !eigenAvailable(deps) || indices.length === 0) return null;
-  if (!indices.every((index) => file.slides[index] && drawsHere(deps, file.slides[index]))) {
+  if (!indices.every((index) => file.slides[index] && eigenDraws(file.slides[index]))) {
     return null;
   }
   const size = { width: file.pageSize.width * PX_PER_CM, height: file.pageSize.height * PX_PER_CM };

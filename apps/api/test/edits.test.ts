@@ -682,18 +682,39 @@ describe('editing an ODP deck', () => {
           await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(bytes) })
         ).json(),
       );
-    // The demo deck, its table drawn by the browser too, is edited without LibreOffice; with a
-    // part only LibreOffice draws it is not.
+    // The demo deck, its table drawn by the browser too, is edited without LibreOffice – and so
+    // is one with a part only LibreOffice draws: a striped stand-in shows in its place (its upright
+    // box, `stand-…`), Prüfen composes it, and an edit of that slide is not refused for it.
     const whole = await upload(DEMO_ODP);
     await bare.deps.queue.idle();
     expect(await stateOf(bare, whole.id)).toMatchObject({ editable: true, reason: null });
     const demo = await upload(await demoWithDrawnPart());
     await bare.deps.queue.idle();
-    expect(await stateOf(bare, demo.id)).toMatchObject({
-      editable: false,
-      reason: expect.stringContaining('das der Browser noch nicht selbst zeichnen kann'),
+    const withPart = await stateOf(bare, demo.id);
+    expect(withPart).toMatchObject({ editable: true, reason: null });
+    expect((await bare.request(`/api/decks/${demo.id}/view`)).status).toBe(200);
+    const partSlide = withPart.slides.find((slide) =>
+      slide.elements.some((part) => part.kind === 'table' && !part.paint),
+    )!;
+    const table = partSlide.elements.find((part) => part.kind === 'table' && !part.paint)!;
+    const composed = viewSlideLayersSchema.parse(
+      await (
+        await bare.request(
+          `/api/decks/${demo.id}/view/slides/${partSlide.slideId}/layers?compose=1`,
+        )
+      ).json(),
+    );
+    const standInPart = composed.layers.find((layer) => layer.elementId === table.id)!;
+    expect(standInPart.url).toMatch(/stand-[0-9a-f]+-image\.png/);
+    expect(standInPart.box!.w).toBeCloseTo(table.bbox.w, 3);
+    expect((await bare.request(standInPart.url!.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
+    const kept = await edit(bare, demo.id, {
+      baseSeq: 0,
+      operations: [
+        { type: 'setBox', elementId: table.id, box: { ...table.bbox, x: table.bbox.x + 0.01 } },
+      ],
     });
-    expect((await bare.request(`/api/decks/${demo.id}/view`)).status).toBe(409);
+    expect(kept.status).toBe(200);
   });
 
   it('applies an edit made on an older step to the deck as it is now, leaving no trace of what is left out', async () => {

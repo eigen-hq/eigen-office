@@ -216,7 +216,7 @@ export async function editedPdf(
     if (bytes) return { bytes, fileName };
   }
   const odp = await readFile(deps, revision.pptxKey);
-  // Without LibreOffice `editTarget` lets only a deck through the server Chrome draws whole.
+  // Without LibreOffice the server Chrome draws every slide – one that failed: a 503, to try again.
   const toPdf = libreOfficeFor(deps);
   const fonts = await (await drawingFonts(deps, deck.workspaceId)).faces(await deckFonts(odp));
   return { bytes: await toPdf(odp, { fonts }), fileName };

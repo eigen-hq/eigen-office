@@ -1,11 +1,5 @@
 import { placedBox, type LayerPlacement } from '@slider/odp';
-import {
-  MAX_COMPOSED_PARTS,
-  type Rect,
-  type SlideLayers,
-  type Viewer,
-  type ViewSlideLayers,
-} from '@slider/shared';
+import { type Rect, type SlideLayers, type Viewer, type ViewSlideLayers } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { createHash } from 'node:crypto';
@@ -13,9 +7,9 @@ import { fontSubstituteFor } from '../import/libreoffice';
 import { PoolBusy, type PoolPriority } from '../import/office-pool';
 import { drawLayers } from '../import/pdf-pages';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
-import { browserDrawsWhole, plainParts } from './browser-slides';
+import { plainParts } from './browser-slides';
 import { editTarget, openFile, readFile, slideIdsOf, viewTarget, type EditTarget } from './edits';
-import { fileSlides, knownFileSlides } from './edits/file-slides';
+import { describeFile, fileSlides, knownFileSlides } from './edits/file-slides';
 import { drawingFonts, type DrawingFonts } from './workspace-fonts';
 
 /** A layer drawn where it lies (`toLayerBytes` placements). */
@@ -188,8 +182,7 @@ export async function storedSlideLayers(
 /**
  * Draws ahead what readers of a slide would miss (`LayerPredraw`): its composed parts (or, not
  * `compose`, each element alone – the slide show's morph and entrances), in the pool's last line
- * (`idle`) – drawn only while nothing else waits. Not a slide of more parts than Prüfen composes
- * (its picture shows there). Whether anything was drawn.
+ * (`idle`) – drawn only while nothing else waits. Whether anything was drawn.
  */
 export async function drawLayersAhead(
   deps: AppDeps,
@@ -203,7 +196,7 @@ export async function drawLayersAhead(
     draw: false,
   });
   const nothing = !missing.background && !missing.master && missing.elements.length === 0;
-  if (nothing || missing.elements.length > MAX_COMPOSED_PARTS) return false;
+  if (nothing) return false;
   await layersOf(deps, target, slideId, { priority: 'idle', compose, draw: true });
   return true;
 }
@@ -260,13 +253,19 @@ async function partsOf(
 ): Promise<{ layers: SlideLayers; missing: MissingLayers }> {
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
   if (!toPdf?.pages) {
-    // Without LibreOffice: a slide the browser draws whole is made of its own parts and plain
-    // pictures (`plainParts`) – any other stays its slide picture.
-    const slide = (knownFileSlides(fileKey)?.slides ??
-      (bytes ? (await openFile(bytes)).slides() : (await fileSlides(deps, fileKey)).slides))[index];
-    const plain =
-      slide && browserDrawsWhole(slide)
-        ? await plainParts(deps, { deck, revision }, slide, compose, async () =>
+    // Without LibreOffice: every slide is made of its own parts and plain pictures, a stand-in
+    // for each part the browser does not draw (`plainParts`).
+    const file =
+      knownFileSlides(fileKey) ??
+      (bytes ? await describeFile(await openFile(bytes), null) : await fileSlides(deps, fileKey));
+    const slide = file.slides[index];
+    const plain = slide
+      ? await plainParts(
+          deps,
+          { deck, revision },
+          slide,
+          compose,
+          async () =>
             // Taken apart, a ground of more than one colour from the server Chrome (it composes
             // the slide from these very parts – no loop).
             (await import('./eigen-slides')).eigenGround(
@@ -275,8 +274,9 @@ async function partsOf(
               { key: fileKey, index, bytes },
               slide,
             ),
-          )
-        : null;
+          file.pageSize,
+        )
+      : null;
     if (plain) {
       return { layers: plain, missing: { background: false, master: false, elements: [] } };
     }

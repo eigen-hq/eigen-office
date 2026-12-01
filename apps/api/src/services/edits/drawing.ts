@@ -7,7 +7,7 @@ import { ApiError } from '../../http/errors';
 import { ConversionAborted, fontSubstituteFor } from '../../import/libreoffice';
 import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
-import { browserDrawsWhole, hasLibreOffice, NEEDS_LIBREOFFICE } from '../browser-slides';
+import { hasLibreOffice } from '../browser-slides';
 import { eigenSlideImages, logNoImage, type EigenFile } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { notEditable, openFile, type EditTarget } from './target';
@@ -71,12 +71,6 @@ export async function drawSlides(
 ): Promise<Map<number, DrawnSlide>> {
   const drawn = new Map<number, DrawnSlide>();
   const changed = [...indices];
-  // Without LibreOffice a slide the browser cannot draw whole – any of the file, hidden too, one
-  // a master changed under it – refuses the step: nothing would draw it, and the deck could not be
-  // opened again here.
-  if (!hasLibreOffice(deps) && !slides.every(browserDrawsWhole)) {
-    throw notEditable(NEEDS_LIBREOFFICE);
-  }
   // Hidden slides are not drawn – variants are: they show above their slide.
   let visible = changed.filter((index) => {
     const slide = slides[index];

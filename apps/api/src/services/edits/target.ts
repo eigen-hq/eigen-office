@@ -25,8 +25,9 @@ export interface EditTarget {
 }
 
 /**
- * Why the deck cannot be edited now, or `null`. Without LibreOffice only a deck whose every slide
- * the browser draws whole (`withoutOfficeReason`) – its file read for that (once, `fileSlides`).
+ * Why the deck cannot be edited now, or `null`: still processing, no ODP – or a server with
+ * neither LibreOffice nor the server Chrome (`withoutOfficeReason`). Without LibreOffice what the
+ * browser cannot draw shows a stand-in (`plainParts`), no slide blocks the deck.
  */
 export async function blocker(
   deps: AppDeps,
