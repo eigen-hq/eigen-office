@@ -5857,8 +5857,6 @@ export class OdpDocument {
     background: string;
     /** How many of `elementIds` (and `layers`, `placements`) are its master's – the first. */
     masterParts: number;
-    /** Never drawn any more (composed, the master's shapes are parts of their own): `null`. */
-    masterShapes: string | null;
     /**
      * Composed: the master's background alone – no own background of the slide, no shapes – drawn
      * as the page before the master's shapes' two: what shows once the slide's own background goes
@@ -6156,7 +6154,6 @@ export class OdpDocument {
       elementIds: [...masterLeaves.map(({ part }) => part.id), ...elementIds],
       background,
       masterParts: masterLeaves.length,
-      masterShapes: null,
       masterGround,
       layers,
       placements: placements.map(({ scale, shift }) => ({ scale, shift })),

@@ -1286,7 +1286,6 @@ describe('layers of a slide', () => {
       const drawn = drawing.layers.filter((layer) => layer !== null);
       expect(drawing.layers[drawing.elementIds.indexOf(title.id)]).toBeNull();
       // The master's background alone, then each element drawn (its master shows no shape).
-      expect(drawing.masterShapes).toBeNull();
       expect(drawing.masterParts).toBe(0);
       expect(drawing.masterGround).toEqual(expect.any(String));
       expect(drawing.pages).toHaveLength(1 + 1 + 2 * drawn.length);
@@ -1379,8 +1378,8 @@ describe('layers of a slide', () => {
     expect(changed.drawing.layers[1]).toBe(plain.layers[1]);
     expect(changed.drawing.background).not.toBe(plain.background);
     expect((await masterParts('box')).drawing.layers[1]).toBe(plain.layers[1]);
-    // Not composed: none.
-    expect((await (await open()).toLayerBytes(2, () => null)).masterShapes).toBeNull();
+    // Not composed: no master's background alone.
+    expect((await (await open()).toLayerBytes(2, () => null)).masterGround).toBeNull();
   });
 });
 
