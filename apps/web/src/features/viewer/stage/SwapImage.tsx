@@ -12,7 +12,7 @@ const keyOf = ({ src, srcSet }: Source) => `${src}|${srcSet ?? ''}`;
 type ImgProps = Omit<ComponentProps<'img'>, 'src' | 'srcSet' | 'onError'>;
 
 /**
- * A picture that is swapped for a new one without a blank frame – as in LibreOffice or
+ * A picture that is swapped for a new one without a blank frame – as in Impress or
  * PowerPoint, a slide drawn anew after an edit just turns into the new picture. An `<img>` whose
  * `src` changes paints nothing until the new one is decoded and rastered (Chrome, Safari), so
  * none ever changes it: the new picture comes in its own `<img>` under the old one, and the old

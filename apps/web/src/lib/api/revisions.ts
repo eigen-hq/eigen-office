@@ -57,7 +57,7 @@ export function useInvalidateRevision(deckId: string) {
 }
 
 /**
- * "Neu rendern" (BER-94): queues new slide images, Office first, then LibreOffice. Progress and
+ * "Neu rendern" (BER-94): queues new slide images, drawn by the server Chrome. Progress and
  * the end show up in the deck status (`rendering`, `renderedAt`). `newVersion`: the linked file
  * had changed and comes in as a new revision instead.
  */

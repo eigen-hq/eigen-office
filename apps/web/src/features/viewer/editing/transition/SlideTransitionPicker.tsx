@@ -17,7 +17,7 @@ const REPLAY_MS = 1600;
 /**
  * „Übergang“ from a gap between two slides: a panel beside the gap's button with the transitions
  * the slide after the gap can come in with – each a small picture of the two slides that plays
- * it while hovered or focused. A pick goes into the file (LibreOffice and PowerPoint play it) –
+ * it while hovered or focused. A pick goes into the file (Impress and PowerPoint play it) –
  * shown at once, the panel closing, while the edit goes out (a refusal tells in a toast).
  * Rendered into the body: the track's scroller would clip it.
  */

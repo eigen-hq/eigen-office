@@ -5,7 +5,7 @@ import type { TextSize } from '../../stage/lib/rect-edit';
  * The text's size as `TextSizeMeasure` draws `element`, of the slide – the copy laid out anew for
  * each width and put back after. `null` before it is drawn. A height is the box's around the
  * text: its padding in, and a drawn shape's text area (a share of the box, `boxCss`) around that
- * – the box as high as that, LibreOffice lays the text out in it exactly. Each laying out forces
+ * – the box as high as that, Impress lays the text out in it exactly. Each laying out forces
  * the browser to lay the page out at once, so it is taken once per resize (the text stays the
  * same while dragging): the width read here, a height once per width asked (`heightAt`, kept).
  */

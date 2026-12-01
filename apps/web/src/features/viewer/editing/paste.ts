@@ -98,7 +98,7 @@ const PADDING_X = 0.5;
 const PADDING_Y = 0.25;
 /** At most this share of the slide's width – longer lines wrap. */
 const MAX_SHARE = 0.8;
-/** Room left so LibreOffice's slightly wider letters do not wrap a line the browser did not. */
+/** Room left so Impress's slightly wider letters do not wrap a line the browser did not. */
 const SLACK = 1.05;
 const LINE_HEIGHT = 1.2;
 

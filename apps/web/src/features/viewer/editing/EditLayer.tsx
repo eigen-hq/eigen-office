@@ -69,7 +69,7 @@ const SNAP_PX = 8;
  */
 export function EditLayer(props: EditLayerProps) {
   const editing = useEditing();
-  // Worked on once composed (`SlideCompositor`): before, the slide is LibreOffice's picture alone.
+  // Worked on once composed (`SlideCompositor`): before, the slide is its picture alone.
   const composed = useComposed(props.slideId);
   if (!editing.active || !composed) return null;
   return <EditLayerView {...props} />;
@@ -465,8 +465,7 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
           },
         };
         if (typing && element.live) {
-          // Typable at once: until the picture without this text is drawn (asked for ahead on
-          // hover), the browser's text lies over LibreOffice's own – the same, by live parity.
+          // Typable at once: its text is the browser's, on the composed slide too.
           return (
             <div
               key={element.id}

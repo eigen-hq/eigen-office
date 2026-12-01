@@ -36,7 +36,7 @@ import {
 const IDLE_MS = 2500;
 /** A touch moving this far sideways is a swipe, not a tap. */
 const SWIPE_PX = 50;
-/** How long a transition plays – LibreOffice's „mittel“. */
+/** How long a transition plays – Impress's „mittel“. */
 const TRANSITION_MS = 700;
 /** The morph takes a little longer: things travel. */
 const MORPH_MS = 1000;
@@ -57,7 +57,7 @@ interface PresentationModeProps {
  * The deck as a slide show: fullscreen, one slide at a time on black, nothing else – no
  * comments, no tools. Clicks, taps, swipes and PowerPoint's keys move on (`presentationKey`);
  * after the last slide a black end screen, the next step ends it. A step on to the next slide plays
- * the transition it comes in with (as LibreOffice and PowerPoint do); going back or jumping does
+ * the transition it comes in with (as Impress and PowerPoint do); going back or jumping does
  * not. The controls show while the mouse moves. Takes every key while it is open, so the viewer's
  * shortcuts stay quiet.
  */
@@ -120,7 +120,7 @@ export function PresentationMode({
         : null;
     setMorphing(plan);
     setLeaving(transition && transition !== 'none' && !plan ? (slides[index]?.id ?? null) : null);
-    // On its composed slide only: on LibreOffice's picture of it they would show from the start.
+    // On its composed slide only: on its picture they would show from the start.
     const composed =
       !!incoming && !!pictures.current.get(incoming.id)?.querySelector('[data-compose-shown]');
     const entrances =

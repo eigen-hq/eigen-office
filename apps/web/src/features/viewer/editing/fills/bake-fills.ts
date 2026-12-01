@@ -4,7 +4,7 @@ import { gradientBackground, paintGradient } from '@slider/render';
 /*
  * A fill's layers drawn as one picture of the element's proportions – what the file shows when a
  * single colour or gradient cannot (pictures, more than one layer shown). Gradients run as
- * LibreOffice's do (`./gradient`).
+ * Impress's do (`./gradient`).
  */
 
 /** Longest side of the picture, in pixels. */
@@ -106,7 +106,7 @@ async function drawLayer(
   } else {
     const picture = await loadPicture(pictureUrl(deckId, layer.src));
     if (layer.fit === 'tile') {
-      // At its size on a screen, as LibreOffice tiles a picture.
+      // At its size on a screen, as Impress tiles a picture.
       const tile = document.createElement('canvas');
       tile.width = Math.max(1, Math.round(picture.naturalWidth * CM_PER_PX * scale));
       tile.height = Math.max(1, Math.round(picture.naturalHeight * CM_PER_PX * scale));

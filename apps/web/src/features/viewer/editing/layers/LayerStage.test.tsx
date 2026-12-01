@@ -326,7 +326,7 @@ describe('layer hover and comment target', () => {
     expect(mocks.liveViews.length).toBeGreaterThan(0);
     expect(mocks.liveViews.every((view) => view.textOnly)).toBe(true);
     painted.unmount();
-    // A drawn shape without text no picture was drawn of (no LibreOffice): drawn from its look,
+    // A drawn shape without text no picture was drawn of: drawn from its look,
     // not left a dashed box.
     mocks.elements = [
       {

@@ -925,7 +925,7 @@ export function CloudProvider({
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
-      // Presentations and text documents LibreOffice reads: each as a PDF of its own beside it,
+      // The presentations and text documents of `PDF_ABLE`: each as a PDF of its own beside it,
       // as in Slider's „Exportieren“ – while it is made a line in the uploads, which opens it.
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
         actions.push({

@@ -55,7 +55,7 @@ export function entrancePlan(elements: readonly EntranceElement[]): EntrancePlan
 const percent = (value: number) => `${value * 100}%`;
 
 /**
- * Keyframes for an element at `box` coming in so (as LibreOffice plays its presets), moving a
+ * Keyframes for an element at `box` coming in so (as Impress plays its presets), moving a
  * wrapper the size of the slide around it: its offsets in slide widths and heights.
  */
 export function entranceFrames(entrance: EntranceItem['entrance'], box: Box): Keyframe[] {

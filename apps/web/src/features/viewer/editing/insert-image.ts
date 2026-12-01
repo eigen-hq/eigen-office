@@ -6,7 +6,7 @@ import type { ClipboardContent } from './paste';
  * picture element (`addImage`), uploaded first like one picked with „Datei“.
  */
 
-/** The formats LibreOffice and every browser show (as the server takes them). */
+/** The formats Impress and every browser show (as the server takes them). */
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 /** At most this share of the slide's width and height. */
 const MAX_SHARE = 0.6;
@@ -34,7 +34,7 @@ export const bringsFiles = (data: DataTransfer | null): boolean =>
   !!data && [...data.types].includes('Files');
 
 /**
- * `file` in a format every browser and LibreOffice show: as it is when it is one, else (HEIC,
+ * `file` in a format every browser and Impress show: as it is when it is one, else (HEIC,
  * TIFF, SVG, AVIF, BMP …) drawn by the browser into a PNG; `null` when the browser cannot read it.
  */
 export async function shownImage(file: File): Promise<File | null> {

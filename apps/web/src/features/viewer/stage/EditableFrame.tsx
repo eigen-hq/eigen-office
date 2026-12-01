@@ -71,7 +71,7 @@ interface EditableFrameProps {
   /** Show the corner handles (always for the draft, on hover/focus for a sent box). */
   handles: boolean;
   /**
-   * A slide element: the line centred on its edge, where LibreOffice draws an outline; the handles
+   * A slide element: the line centred on its edge, where Impress draws an outline; the handles
    * sit on that line like on any box.
    */
   elementEdge?: boolean;

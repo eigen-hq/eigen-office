@@ -25,7 +25,7 @@ import { FillOverlay } from './fills/FillOverlay';
 import { holdsText, LiveElementView } from '@slider/render';
 import { cropKey, groundCrop, pictureFit, useFitPicture, usePictureFit } from './picture-fit';
 
-/** How long the browser draws a changed picture at most, should LibreOffice's never come. */
+/** How long the browser draws a changed picture at most, should the server's never come. */
 const DRAWN_AT_MOST_MS = 15_000;
 /** Zoom per pixel the wheel turns. */
 const WHEEL_ZOOM = 0.002;
@@ -59,7 +59,7 @@ const placed = (crop: { x: number; y: number; w: number; h: number }): CSSProper
 
 /**
  * Pictures of one slide whose fit is changing: drawn by the browser – the one whose part is
- * chosen („Ausschnitt“) with all of it dimmed around its frame, those changed until LibreOffice's
+ * chosen („Ausschnitt“) with all of it dimmed around its frame, those changed until the server's
  * picture shows them.
  */
 export function PictureFitLayer({ slideId, color }: { slideId: string; color: string }) {
@@ -408,7 +408,7 @@ function CropOnSlide({
 }
 
 /**
- * A shape's fill as set, drawn over it in its area (`FillOverlay`) until LibreOffice's picture of
+ * A shape's fill as set, drawn over it in its area (`FillOverlay`) until the server's picture of
  * it shows: its layers as the picture of them is baked (`bakeFills`) – a picture filled cut as
  * `coverCrop` says.
  */
@@ -425,7 +425,7 @@ function FillsDrawn({
   const { deck } = useViewerData();
   const editing = useEditing();
   // The element's picture when its model took these layers (they are baked first): the next one
-  // is LibreOffice's of them – done once it is decoded and shown.
+  // is the server's of them – done once it is decoded and shown.
   const taken = sameFills(element.look?.fills ?? [], fills);
   const [before, setBefore] = useState<string | null | undefined>(undefined);
   if (taken && before === undefined && layerUrl !== undefined) setBefore(layerUrl);
@@ -449,7 +449,7 @@ function FillsDrawn({
     };
   }, [before, layerUrl, element.id]);
   const url = (src: string) => pictureUrl(deck.id, src);
-  // Its text over the fill, as the composed slide draws it over LibreOffice's picture (hidden
+  // Its text over the fill, as the composed slide draws it over the element (hidden
   // while typed in: the editor's own text shows then).
   const text = element.live && holdsText(element.live) ? element.live : null;
   return (

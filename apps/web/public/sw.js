@@ -184,7 +184,7 @@ async function networkFirst(request, cacheName, key, { me = false, html = false 
       (html || (cacheName === API && request.method === 'GET')) &&
       UNREACHABLE.has(response.status)
     ) {
-      // Not the editor's pictures (POST): LibreOffice busy (503) is no reason for an older one.
+      // Not the editor's pictures (POST): a slide not drawn (503) is no reason for an older one.
       const kept = await caches.match(key, { cacheName });
       if (kept) return fromStore(kept);
     }

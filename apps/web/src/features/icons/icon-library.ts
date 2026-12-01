@@ -60,7 +60,7 @@ export const ICON_PX = 1024;
 
 /**
  * The icon as a PNG, `size` pixels on its longer side, clear around it – what goes on a slide (the
- * slides' file and LibreOffice draw a picture best as one).
+ * slides' file and Impress draw a picture best as one).
  */
 export async function iconPng(icon: LibraryIcon, color: string, size: number): Promise<File> {
   const image = new Image();

@@ -133,7 +133,7 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
   act(() => shapeButton('isosceles-triangle').blur());
   expect(onShow).toHaveBeenLastCalledWith(null);
   shapes.unmount();
-  // Drawn in the frame as LibreOffice will: the triangle's apex at the top's middle; the
+  // Drawn in the frame as on the slide: the triangle's apex at the top's middle; the
   // rectangle is the box itself.
   const triangle = render(<FrameShape shape="isosceles-triangle" />);
   expect(triangle.container.querySelector('polygon')?.getAttribute('points')).toBe(

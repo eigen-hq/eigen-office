@@ -19,7 +19,7 @@ export function fillToCrop(element: EditableElement): number {
 
 /**
  * Starts choosing the part of a shape's picture fill on the slide (`fillToCrop`): taken, the
- * layer fills the shape with it – shown at once over the shape (`FillsDrawn`) until LibreOffice's
+ * layer fills the shape with it – shown at once over the shape (`FillsDrawn`) until the server's
  * picture of it. `false` when it has none to choose.
  */
 export function useCropFill(slideId: string) {

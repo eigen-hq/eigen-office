@@ -52,12 +52,12 @@ import { moved } from '../live/model';
 import { entranceFrames, type EntrancePlan } from '../../presentation/lib/entrances';
 
 /*
- * Bearbeiten composed per element (docs/do-not-break.md): LibreOffice's slide without its elements, then
- * the elements bottom first – what the browser draws whole (`paint`) from the element as it is
- * now, the others as LibreOffice's picture of each alone (their live text by the browser over it).
- * Moved, resized, refilled or deleted, an element the browser draws shows so in the same frame:
- * nothing waits for a picture. Until every picture it needs is decoded (and the fonts are in), the
- * slide is LibreOffice's picture alone and Bearbeiten does not work on it yet (`useComposed`).
+ * Bearbeiten composed per element (docs/do-not-break.md): the slide without its elements, then the
+ * elements bottom first – what the browser draws whole (`paint`) from the element as it is now,
+ * the others as a stand-in picture of each (their live text by the browser over it). Moved,
+ * resized, refilled or deleted, an element the browser draws shows so in the same frame: nothing
+ * waits for a picture. Until every picture it needs is decoded (and the fonts are in), the slide
+ * is its picture alone and Bearbeiten does not work on it yet (`useComposed`).
  */
 export function SlideCompositor({
   slideId,
@@ -126,8 +126,8 @@ function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: S
     (item) => item.slideId === slideId,
   )?.masterElements;
   // Prüfen: once the picture shows, and only a slide the server Chrome composes too (`composable`:
-  // not very many LibreOffice parts – its master's counted –, each found by its id – else the
-  // picture is it). Bearbeiten: at once – its pictures drawn in the line of what someone waits for.
+  // each part found by its id – else the picture is it). Bearbeiten: at once – its pictures drawn
+  // in the line of what someone waits for.
   const enabled =
     editing.available &&
     (editing.active || (after && composable(slideParts({ elements, masterElements }))));
@@ -292,7 +292,7 @@ function Composed({
   const drawnAt = layerFrames(shownParts, source.state, slideId);
   const slide = source.state?.slides.find((item) => item.slideId === slideId);
   // Its master's shapes as parts of their own (`masterLayers`): under the elements, never edited
-  // here. Else they are in LibreOffice's slide without its elements (`background`).
+  // here. Else they are in the slide without its elements (`background`).
   const apartMaster = !!shownParts.masterLayers;
   const masterParts = apartMaster && withGround ? composedParts(slide?.masterElements ?? []) : [];
   const byId = new Map(
@@ -301,14 +301,14 @@ function Composed({
       layer,
     ]),
   );
-  // Every part LibreOffice draws needs its picture (one added a moment ago has none yet).
+  // Every part the browser does not draw needs its stand-in (one added a moment ago has none yet).
   const complete = [...masterParts, ...elements].every(
     (element) => element.paint || byId.has(element.id),
   );
   // The slide's own background drawn by the browser over white, its master's shapes over it (as
   // they were drawn): changed – a colour picked, a gradient's handle dragged – it shows in the same
   // frame, from the panel's draft until the model has it. Without one, the master's background
-  // as LibreOffice drew it alone – „Wie Master“ shows at once too.
+  // as drawn alone (`masterGround`) – „Wie Master“ shows at once too.
   const own = slide?.ownBackground ? slide.backgroundFills : NO_FILLS;
   const draft = useBackgroundPreview(slideId);
   // Its picture's part being chosen on the slide: drawn with the part chosen so far.
@@ -316,7 +316,7 @@ function Composed({
   const masterShapes = shownParts.masterShapes;
   const ownGround = ground.some((layer) => layer.visible);
   const masterGround = !ownGround ? shownParts.masterGround : undefined;
-  // Its master's shapes apart, the browser's ground lies under LibreOffice's always.
+  // Its master's shapes apart, the browser's ground lies under the server's always.
   const drawsGround = apartMaster || (!!masterShapes && (ownGround || !!masterGround));
   const draftKey = draft?.key;
   const draftDone =
@@ -324,10 +324,8 @@ function Composed({
   useEffect(() => {
     if (draftKey !== undefined && draftDone) backgroundPreviews.clear(slideId, draftKey);
   }, [slideId, draftKey, draftDone]);
-  // Settled – no draft, the background as LibreOffice drew it for this step – LibreOffice's slide
-  // without its elements lies over the browser's ground: see-through master shapes blended by the
-  // browser are blended in the screen's colour space (Display P3: bluer), LibreOffice's in sRGB,
-  // as in Prüfen.
+  // Settled – no draft, the background as the server drew it for this step – the server's slide
+  // without its elements lies over the browser's ground, as in Prüfen.
   const [drawnFrom, setDrawnFrom] = useState<{ url: string; fills: readonly FillLayer[] }>();
   if (
     drawsGround &&
@@ -366,7 +364,7 @@ function Composed({
   if (part === undefined && complete && whole && fonts && !failed)
     lastWhole.set(slideId, shownParts);
   // Shown once all it needs is in, then for good: an element whose picture comes later (one just
-  // added, one LibreOffice draws now) shows its last look meanwhile, never the slide as before.
+  // added, one now given a stand-in) shows its last look meanwhile, never the slide as before.
   const [ready, setReady] = useState(false);
   const allIn = complete && decoded && !failed && fonts;
   if (allIn && !blocked && !ready) setReady(true);
@@ -388,7 +386,7 @@ function Composed({
       lastLayered.set(element.id, { element, layer });
     }
   }
-  // Grouped or taken apart, what changed is how LibreOffice draws it, not how it looks: until the
+  // Grouped or taken apart, what changed is how it is drawn, not how it looks: until the
   // new pictures are in, the elements as they were drawn stand in – a new group's elements, or a
   // group taken apart as it was, in place of all its elements.
   const ids = new Set(elements.map((element) => element.id));
@@ -634,7 +632,7 @@ function Composed({
   );
 }
 
-/** A master's part LibreOffice drew alone, where it lies (it never moves here). */
+/** A master's part drawn alone (its stand-in), where it lies (it never moves here). */
 function MasterLayer({
   element,
   layer,
@@ -776,7 +774,7 @@ const PaintedItem = memo(function PaintedItem({
   );
 });
 
-/** An element LibreOffice draws: its picture alone, placed where it is now, its live text over it. */
+/** An element the browser does not draw: its stand-in where it is now, its live text over it. */
 const LayerItem = memo(function LayerItem({
   element,
   layer,
@@ -857,13 +855,13 @@ function useSettledLayer(
 
 /**
  * What the browser drew of each element last (by id): shown until its own picture comes, once
- * LibreOffice draws it (a shadow added, …) – not a frame without it.
+ * it is left to a stand-in (a shadow added, …) – not a frame without it.
  */
 const lastPainted = new Map<string, EditableElement>();
 
 /**
- * What LibreOffice drew of each element last (by id), its picture decoded: what stands in for it
- * once it is grouped or taken apart, until the new pictures are in.
+ * The picture each element had last (by id), decoded: what stands in for it once it is grouped or
+ * taken apart, until the new pictures are in.
  */
 const lastLayered = new Map<
   string,
@@ -962,7 +960,7 @@ function useFontsReady(): boolean {
  * A box that grows with its text is as high as the browser lays the text out: measured for its
  * frame (`heightOf`), which follows while it is typed in. The node measured is the one shown now
  * (a callback ref): the text is drawn by another node when the element changes how it is drawn
- * (emptied, filled, LibreOffice's picture or the browser's) – the one before, gone, measured 0
+ * (emptied, filled, a stand-in or the browser's) – the one before, gone, measured 0
  * and the frame collapsed to a line. A height of 0 is never taken.
  */
 function useGrowMeasure(elementId: string, autoGrow: boolean) {
@@ -988,8 +986,8 @@ function useGrowMeasure(elementId: string, autoGrow: boolean) {
 }
 
 /**
- * An element small, as it was drawn last – the browser's drawing of it or LibreOffice's picture
- * of it alone, centred in a `size` px square (the clipboard in the format panel's handle).
+ * An element small, as it was drawn last – the browser's drawing of it or its stand-in, centred
+ * in a `size` px square (the clipboard in the format panel's handle).
  * Nothing drawn of it yet (not on a slide seen here): `fallback`.
  */
 export function ElementThumb({

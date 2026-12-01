@@ -14,7 +14,7 @@ import { ColorField, HexField, PercentField } from '../colors/ColorPalette';
 
 /*
  * The effects under the fill, as a design tool lists them: a shadow, a blur (its edges soft), a
- * glow – each at most once, as LibreOffice draws them – and a backdrop blur (frosted glass: what
+ * glow – each at most once, as Impress draws them – and a backdrop blur (frosted glass: what
  * lies behind shows blurred through the fill), which the server bakes into the fill as a picture.
  * A click on a row opens it below the list.
  */
@@ -74,7 +74,7 @@ function glassFills(fills: readonly FillLayer[]): FillLayer[] | null {
 const pt = (value: number) => `${Math.round(value * 10) / 10} pt`;
 
 /**
- * `only`: the effects offered here – a text's tab offers the shadow alone, the one LibreOffice
+ * `only`: the effects offered here – a text's tab offers the shadow alone, the one Impress
  * draws on letters (`letterShadow`); the others stay as they are.
  */
 export function EffectControls({

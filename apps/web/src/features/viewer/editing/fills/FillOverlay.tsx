@@ -15,7 +15,7 @@ const placed = (crop: { x: number; y: number; w: number; h: number }): CSSProper
 });
 
 /**
- * A shape's fill layers drawn by the browser over its area (`fillArea`) as LibreOffice shows the
+ * A shape's fill layers drawn by the browser over its area (`fillArea`) as Impress shows the
  * picture of them baked (`bakeFills`, of the shape's proportions): laid over the area's bounds,
  * cut to it inside its line, tilted as the element is. Context-free, so `live-parity --compose`
  * draws exactly this.

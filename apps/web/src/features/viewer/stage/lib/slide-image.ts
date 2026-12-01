@@ -4,7 +4,7 @@ import type { Slide } from '@slider/shared';
 export const THUMB_MAX_W = 320;
 
 /**
- * Raster slide images (Office/LibreOffice, BER-94) come as a 1280 px thumbnail and a 3840 px image;
+ * Raster slide images (the server Chrome, BER-94) come as a 1280 px thumbnail and a 3840 px image;
  * `srcset` lets the browser take whichever is sharp at this size and pixel density. SVG previews
  * (thumbnail = image) scale by themselves. `'screen'`: as wide as the viewport, whatever it
  * becomes (fullscreen).

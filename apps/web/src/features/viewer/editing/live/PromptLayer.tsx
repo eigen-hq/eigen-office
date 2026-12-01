@@ -9,8 +9,9 @@ import { liveLayerStyle, PT_PER_CM, LiveElementView } from '@slider/render';
  * While editing (Bearbeiten, a template being designed): what each empty placeholder of the
  * slide asks for, greyed, where its text would go – at rest, under the pointer and picked alike;
  * typed in, its editor shows it until the first character. The one thing the editor adds to the
- * slide's look: LibreOffice draws an empty placeholder not at all, so Prüfen, the presentation,
- * thumbnails and exports show nothing there. Only drawn: clicks go to the elements' frames.
+ * slide's look: an empty placeholder is not drawn at all (as in Impress), so Prüfen, the
+ * presentation, thumbnails and exports show nothing there. Only drawn: clicks go to the elements'
+ * frames.
  */
 export function PromptLayer({ slideId, rounded }: { slideId: string; rounded: string }) {
   const editing = useEditing();

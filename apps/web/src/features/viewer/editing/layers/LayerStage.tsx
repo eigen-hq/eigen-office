@@ -298,7 +298,7 @@ export function LayerStage({
   const drawn = useLayerPictures(slideId);
   const { deck } = useViewerData();
   // Its master's shapes on the page plane as Bearbeiten draws them (`StaticSlide`): the browser's
-  // where it draws them, LibreOffice's picture of each where not – else LibreOffice's page alone.
+  // where it draws them, a stand-in for each where not – else the page alone.
   const shownSlide = editing.state?.slides.find((item) => item.slideId === slideId);
   const masterPlane = useComposedLayers(
     deck.id,
@@ -1020,6 +1020,7 @@ function paintedParts(children: readonly EditableElement[]): EditableElement[] |
 const drawnBare = (element: EditableElement) =>
   !!element.live ||
   element.paint?.outline === 'line' ||
+  element.paint?.outline === 'measure' ||
   element.paint?.outline === 'path' ||
   element.paint?.outline === 'table';
 
@@ -1133,8 +1134,7 @@ const LayerPlane = memo(function LayerPlane({
       : null;
   if (box.w <= 0 || box.h <= 0) return null;
   const liveLook = live && element.live ? element.live : null;
-  // A group without a picture whose parts the browser draws whole (no LibreOffice to draw it as
-  // one): its parts, drawn by the browser on its plane.
+  // A group without a picture whose parts the browser draws whole: its parts, drawn on its plane.
   const parts = !picture?.url && element.children ? paintedParts(element.children) : null;
   // A picture from the file no picture was drawn of: the browser shows it, as on the slide.
   const fileSrc =

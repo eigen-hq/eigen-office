@@ -140,7 +140,7 @@ export const useKeepOnComputer = () => {
 };
 
 /**
- * In the viewer: the deck's file on this computer was changed elsewhere (LibreOffice, a sync
+ * In the viewer: the deck's file on this computer was changed elsewhere (Impress, a sync
  * folder) and came in as a new version – said once, when it happens.
  */
 export const useFileChangedElsewhere = (deckId: string, notify: (text: string) => void) => {

@@ -33,8 +33,8 @@ describe('the editor’s outbox', () => {
     expect(sendOutcome(new TypeError('Failed to fetch'))).toBe('unreachable');
     // Too many at once: the server is there – tried again quietly, as often.
     expect(sendOutcome({ status: 429 }, 100)).toBe('retry');
-    // LibreOffice busy, a slide not drawn: tried again quietly – a slide the server keeps failing
-    // on not forever, its answer taken in the end.
+    // A slide not drawn: tried again quietly – a slide the server keeps failing on not forever,
+    // its answer taken in the end.
     expect(sendOutcome({ status: 503 }, BUSY_TRIES - 1)).toBe('retry');
     expect(sendOutcome({ status: 503 }, BUSY_TRIES)).toBe('refused');
     // An internal error may pass: tried a few times, then taken for the answer.

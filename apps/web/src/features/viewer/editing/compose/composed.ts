@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /*
  * The slides shown composed right now (`SlideCompositor`). Bearbeiten works on a slide only once
  * it is composed – its handles, picking and typing wait till then (the first time a few tenths of
- * a second): before, the slide is LibreOffice's picture alone and nothing is drawn over it.
+ * a second): before, the slide is its picture alone and nothing is drawn over it.
  */
 const composed = new Set<string>();
 const listeners = new Set<() => void>();

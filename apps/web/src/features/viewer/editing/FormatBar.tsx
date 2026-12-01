@@ -626,8 +626,8 @@ const FIT_TOLERANCE = 0.003;
 
 /**
  * A text box or shape whose size is not its text's: „An Text anpassen“ sets its width to its
- * longest line, its height to the one LibreOffice lays the text out in at its width (higher or
- * lower – one growing with its text LibreOffice draws as high as it anyway, other programs may
+ * longest line, its height to the one Impress lays the text out in at its width (higher or
+ * lower – one growing with its text Impress draws as high as it anyway, other programs may
  * not), or both, as the corner's double click does (`TextSizeMeasure`, padding in). Its top left
  * corner stays where it shows, turned too. A width is offered only when the text's line fits on
  * the slide from there (a paragraph in one line would run off it); one fitted already is off; all

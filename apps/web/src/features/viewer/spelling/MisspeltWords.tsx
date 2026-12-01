@@ -92,7 +92,7 @@ function measure(layer: HTMLElement, knows: KnowsWord): WordMark[] {
 
 /**
  * Misspelt words underlined where they stand on the slide: the texts laid out unseen as
- * Bearbeiten draws them over LibreOffice's picture (`LiveElementView`), the words found in them
+ * Bearbeiten draws them (`LiveElementView`), the words found in them
  * and a line in Slider's orange drawn under each. The pointer over one (the layer takes no pointer:
  * found by where it is) grows the line into a box around the word – a right click there:
  * the word kept or a suggestion (`useSlideContextMenu`), in review as in Bearbeiten, its elements over this layer.

@@ -602,7 +602,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       }
       if (operation.type === 'groupElements') {
         // Grouped: its elements give way to the group, where the topmost of them was – drawn as
-        // they were until LibreOffice's picture of it comes (`SlideCompositor`).
+        // they were until its new pictures come (`SlideCompositor`).
         const first = operation.elementIds[0];
         const slideId = first && slideOf(first);
         if (!slideId) continue;

@@ -90,9 +90,9 @@ it('evicts local images and decoded pictures, falling back to the server URL', a
     1600,
   );
 
-  // Drawn at once over the shape until LibreOffice's picture of it (`FillsDrawn`), cut to its area
+  // Drawn at once over the shape until the server's picture of it (`FillsDrawn`), cut to its area
   // inside its line (a mask): an ellipse, a star, an outline of its own, text or not – over the
-  // area's upright bounds, turned or not, never mirrored (as LibreOffice lays a picture fill).
+  // area's upright bounds, turned or not, never mirrored (as Impress lays a picture fill).
   const { fillArea } = await import('../picture-fit');
   const shape = (outline: Record<string, unknown>, stroke: number | null, more = {}) =>
     ({
@@ -117,9 +117,9 @@ it('evicts local images and decoded pictures, falling back to the server URL', a
   expect(svg(fillArea(shape({ type: 'ellipse' }, 2), page))).toContain('stroke-width="0.0706"');
   const star = svg(fillArea(shape({ type: 'star5' }, 2), page));
   expect(star.match(/[ML][\d.]+ [\d.]+/g)).toHaveLength(10);
-  // A preset the browser does not know, without a path of its own: LibreOffice's picture then.
+  // A preset the browser does not know, without a path of its own: its stand-in then.
   expect(fillArea(shape({ type: 'cloud' }, null), page)).toBeNull();
-  // An outline of its own (a quarter of an ellipse, as LibreOffice reads `B`): over its bounds.
+  // An outline of its own (a quarter of an ellipse, as Impress reads `B`): over its bounds.
   const quarter = {
     type: 'non-primitive',
     path: { path: 'B 0 0 21600 21600 21600 10800 10800 0 L 10800 10800 Z N' },

@@ -27,7 +27,7 @@ interface Frames {
 }
 
 /**
- * The transitions as Web Animations, close to how LibreOffice and PowerPoint play them: for the
+ * The transitions as Web Animations, close to how Impress and PowerPoint play them: for the
  * picker's previews (and a slide show, should it play them).
  */
 export const TRANSITION_FRAMES: Record<Exclude<SlideTransition, 'none'>, Frames> = {

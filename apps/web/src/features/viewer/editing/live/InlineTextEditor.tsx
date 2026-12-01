@@ -84,7 +84,7 @@ const textLength = (paragraphs: readonly LiveParagraph[]) =>
   paragraphs.reduce((n, p) => n + p.runs.reduce((m, run) => m + run.text.length, 0), 0);
 
 /**
- * The spacing LibreOffice leaves out behind a paragraph's last character (`runEnd`), taken back on
+ * The spacing Impress leaves out behind a paragraph's last character (`runEnd`), taken back on
  * whichever run ends a paragraph as it is typed – the browser moves, splits and joins runs without
  * a redraw (joined, it wraps them in spans of its own). Not on an empty line's run (its `<br>`)
  * or a run before the closing line break.
@@ -274,7 +274,7 @@ export function InlineTextEditor({
     if (live.autoGrow && element?.id === elementId && element.resizable && box && layer) {
       const height = box.offsetHeight / Math.max(1, layer.offsetHeight);
       if (Math.abs(height - element.bbox.h) > GROWN_TOLERANCE) {
-        // Grown as LibreOffice grows it: a text anchored at the bottom upwards (`grownBox`).
+        // Grown as Impress grows it: a text anchored at the bottom upwards (`grownBox`).
         operations.push({ type: 'setBox', elementId, box: grownBox(element.bbox, height, live) });
       }
     }

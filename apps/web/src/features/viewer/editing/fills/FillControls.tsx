@@ -76,8 +76,8 @@ export function FillControls({ element }: { element: EditableElement }) {
   const editing = useEditing();
   const { slides } = useViewerData();
   const slideId = editing.selection?.slideId;
-  // Layers with a picture go to the file as a picture of them all, drawn by LibreOffice: shown at
-  // once over the shape (`FillsDrawn`) until its picture of them is on screen.
+  // Layers with a picture go to the file as a picture of them all: shown at once over the shape
+  // (`FillsDrawn`) until the server's picture of them is on screen.
   const changeShown = (next: FillLayer[], coalesce?: string) => {
     if (slideId && drawsFillsAtOnce(next) && fillArea(element, editing.pageSize)) {
       const since = slides.find((slide) => slide.id === slideId)?.imageUrl ?? null;
@@ -495,7 +495,7 @@ function gapForStop(stops: readonly GradientStop[]): number {
 }
 
 /**
- * A gradient, as a design tool has it: its form (those LibreOffice draws) and direction, its
+ * A gradient, as a design tool has it: its form (those Impress draws) and direction, its
  * colours as stops on a bar – dragged along it, a click on the bar adds one – and listed below,
  * each with where it sits, its colour and how opaque it is. `place`: where it lies on its slide, which then shows
  * its line and colours over it, to be dragged there too.

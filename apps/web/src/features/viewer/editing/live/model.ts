@@ -422,7 +422,7 @@ function roundedAlong(
 /**
  * An element as it is right after the operation, before the server says how it is. A group also
  * takes one on an element in it (entered, Figma): that element changed in its `children`, its box
- * the one round them again – as LibreOffice's, which a group has no place of its own for.
+ * the one round them again – as Impress's, which a group has no place of its own for.
  */
 export function applyToElement(
   element: EditableElement,
@@ -742,8 +742,8 @@ const PT_PER_CM = 72 / 2.54;
 
 /**
  * The group `groupElements` makes of `members` (as shown, any order), before the server says how
- * it is: the box round them as they show, moved only – LibreOffice draws it (until its picture
- * comes, its elements stand in for it, `SlideCompositor`).
+ * it is: the box round them as they show, moved only (until its pictures come, its elements
+ * stand in for it, `SlideCompositor`).
  */
 export function groupedElement(
   operation: GroupElementsOperation,

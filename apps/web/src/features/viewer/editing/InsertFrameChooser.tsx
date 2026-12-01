@@ -78,7 +78,7 @@ export function FrameOutline({
 }
 
 /**
- * The shapes on offer, each drawn small (24 × 24) as LibreOffice will draw it. No rounded rectangle:
+ * The shapes on offer, each drawn small (24 × 24) as the slide will show it. No rounded rectangle:
  * a rectangle's corners are rounded by its radius („Ecken“, `CornerControls`).
  */
 const SHAPES: { shape: Shape; outline: ReactNode }[] = [
@@ -164,7 +164,7 @@ export function ShapeButtons({
 }
 
 /**
- * The shapes as LibreOffice draws them in their box (`EnhancedCustomShapeGeometry`), of a
+ * The shapes as Impress draws them in their box (`EnhancedCustomShapeGeometry`), of a
  * 100 × 100 box; the rectangle is the box itself.
  */
 const SHAPE_POINTS: Partial<Record<Shape, string>> = {

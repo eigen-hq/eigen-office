@@ -373,7 +373,7 @@ describe('the editor’s changes before the server answers', () => {
     );
     expect(added.live).toMatchObject({ autoGrow: true, verticalAlign: 'top' });
     // Made lower (fitted to its text, sized between guides) it is drawn as low, typed in too:
-    // LibreOffice takes the box's own height as its least, not the one it was drawn at.
+    // Impress takes the box's own height as its least, not the one it was drawn at.
     const lower = applyToElement(added, {
       type: 'setBox',
       elementId: 'sl-new',
@@ -381,7 +381,7 @@ describe('the editor’s changes before the server answers', () => {
     })!;
     expect(boxCss(lower, lower.live!)).toMatchObject({ minHeight: '4%' });
     expect(boxCss(lower, lower.live!).height).toBeUndefined();
-    // Anchored at its foot it grows upwards, as LibreOffice grows it – drawn, framed, written.
+    // Anchored at its foot it grows upwards, as Impress grows it – drawn, framed, written.
     const footed = { ...lower, live: { ...lower.live!, verticalAlign: 'bottom' as const } };
     expect(boxCss(footed, footed.live)).toMatchObject({
       top: '4%',
@@ -398,7 +398,7 @@ describe('the editor’s changes before the server answers', () => {
     // of each run of them collapsing where the line breaks; a paragraph's leading ones all kept.
     expect(linedText('was öffentliche  Bauherren', false)).toBe('was öffentliche\u00a0 Bauherren');
     expect(linedText('  eingerückt', true)).toBe('\u00a0\u00a0eingerückt');
-    // LibreOffice leaves out positive letter spacing behind a paragraph's last character only
+    // Impress leaves out positive letter spacing behind a paragraph's last character only
     // (in a block as wide as its text taken back by the paragraph), negative behind every run,
     // none behind a closing line break.
     expect(runEnd({ letterSpacing: 2 }, true)).toBe(

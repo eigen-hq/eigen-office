@@ -146,7 +146,7 @@ export function TextControls({ element, live }: { element: EditableElement; live
 }
 
 /**
- * The text's shadow – LibreOffice casts the box's shadow from its letters while the box has no
+ * The text's shadow – Impress casts the box's shadow from its letters while the box has no
  * fill; a filled box casts it itself (its „Hintergrund“ tab).
  */
 function LetterEffects({ element }: { element: EditableElement }) {

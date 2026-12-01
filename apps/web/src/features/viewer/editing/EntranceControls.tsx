@@ -34,7 +34,7 @@ const SIDES = [
 /**
  * The format panel's „Animation“: how the element comes in when the slide is presented – by
  * itself once the slide is there, after the one set before it or with it (no clicks), in the
- * order set. Into the file as LibreOffice's presets: LibreOffice and PowerPoint play it too.
+ * order set. Into the file as Impress's presets: Impress and PowerPoint play it too.
  */
 export function EntranceControls({ element }: { element: EditableElement }) {
   const editing = useEditing();

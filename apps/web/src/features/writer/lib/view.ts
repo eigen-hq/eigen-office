@@ -23,7 +23,6 @@ import { alignOf, baseMarks, normalize, type Marks, type Point, type Sel } from 
  */
 
 const FALLBACK_FONTS = '"Liberation Serif", "Times New Roman", serif';
-/** A font of the file as the server's LibreOffice draws it: its free twin first, then itself. */
 /** A font of the file as CSS: its metric twin first where the font itself is not on the machine. */
 export const family = (font: string) => {
   const twin = officeFontFor(font);

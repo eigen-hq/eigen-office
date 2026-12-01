@@ -19,7 +19,7 @@ import { isComposed } from './compose/composed';
 /*
  * A picture's fit being changed (`setImageFit`, or a shape's picture fill): which one has its part
  * chosen on the slide („Ausschnitt“, `PictureFitLayer`) and where that part is so far, and which
- * ones the browser draws until LibreOffice's picture of the change is on screen – the slide's
+ * ones the browser draws until the server's picture of the change is on screen – the slide's
  * picture of before (`since`) is not taken for it.
  */
 
@@ -168,7 +168,7 @@ export function useCroppedGround(
 
 /**
  * Sets how a picture fills its frame (`setImageFit`) – shown at once: the browser draws it so
- * until LibreOffice's picture of the change is on screen.
+ * until the server's picture of the change is on screen.
  */
 export function useFitPicture(slideId: string) {
   const editing = useEditing();
@@ -176,7 +176,7 @@ export function useFitPicture(slideId: string) {
   return (element: EditableElement, fit: PictureFit, focus?: PictureFocus) => {
     const since = slides.find((slide) => slide.id === slideId)?.imageUrl ?? null;
     // Drawn by the browser on a composed slide (`paint`): shown changed in the same frame, from the
-    // element as it is now – nothing to draw over it until LibreOffice's picture.
+    // element as it is now – nothing to draw over it until the server's picture.
     if (!element.tilt && !(element.paint && isComposed(slideId)))
       pictureFit.drawUntilNew(element.id, slideId, since);
     void editing.apply([
@@ -188,9 +188,9 @@ export function useFitPicture(slideId: string) {
 const CM_PER_PT = 2.54 / 72;
 
 /**
- * Whether the browser draws a shape's layers at once over it (`FillsDrawn`) until LibreOffice's
+ * Whether the browser draws a shape's layers at once over it (`FillsDrawn`) until the server's
  * picture of them: ones the file shows as a picture of them all, a picture among them – not a
- * gradient (drawn as LibreOffice does only alone) nor a tiled picture.
+ * gradient (drawn as Impress does only alone) nor a tiled picture.
  */
 export function drawsFillsAtOnce(fills: readonly FillLayer[]): boolean {
   const shown = fills.filter((layer) => layer.visible);
@@ -213,7 +213,7 @@ export interface FillArea {
 
 type Point = [number, number];
 
-/** A shape's area as LibreOffice outlines it, in its box (`w` × `h` cm), not mirrored. */
+/** A shape's area as Impress outlines it, in its box (`w` × `h` cm), not mirrored. */
 function areaSteps(element: EditableElement, w: number, h: number): OutlineStep[] | null {
   const outline = element.outline;
   if (outline?.type === 'ellipse' && !outline.path) {
@@ -252,9 +252,9 @@ function areaSteps(element: EditableElement, w: number, h: number): OutlineStep[
 }
 
 /**
- * Where the browser may draw a shape's new fill over it (`FillsDrawn`) until LibreOffice's picture
+ * Where the browser may draw a shape's new fill over it (`FillsDrawn`) until the server's picture
  * of it shows – its area inside its line (a box with its corners, an ellipse, a preset polygon, an
- * outline of its own) over the bounds LibreOffice lays a picture fill on: the area's own, upright
+ * outline of its own) over the bounds Impress lays a picture fill on: the area's own, upright
  * when the shape is turned, not mirrored with it (measured, `live-parity --compose`). `null` where
  * it cannot tell the area (an outline it cannot read).
  */
@@ -302,7 +302,7 @@ export function fillArea(
       at = step.points[0];
     }
   }
-  // PowerPoint's shapes (as LibreOffice imports them) take the turned box's bounds instead
+  // PowerPoint's shapes (as Impress imports them) take the turned box's bounds instead
   // (measured, `live-parity --compose`).
   if (element.outline?.type.startsWith('ooxml-')) {
     [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];

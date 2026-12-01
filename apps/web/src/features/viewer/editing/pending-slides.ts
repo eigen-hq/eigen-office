@@ -4,7 +4,7 @@ import { isStandInSlide, STAND_IN_SLIDE } from '@/lib/api';
 
 /**
  * Slides just put in from „Folie einfügen“, until the server's slide is there: shown at once
- * in the deck with the picture of the tile picked – no waiting on LibreOffice drawing it.
+ * in the deck with the picture of the tile picked – no waiting on the server Chrome drawing it.
  */
 export interface PendingSlide {
   deckId: string;

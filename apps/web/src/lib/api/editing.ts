@@ -329,13 +329,13 @@ export function usePickStockPhoto(deckId: string) {
 /** Where the edited file downloads from (a plain link: the browser saves it). */
 export const editedFileUrl = (deckId: string) => `/api/decks/${deckId}/edit/file`;
 
-/** The edited file as a PDF – LibreOffice draws it, which takes a moment. */
+/** The edited file as a PDF – the server Chrome draws it, which takes a moment. */
 export const useDownloadEditedPdf = (deckId: string) =>
   useMutation({
     mutationFn: (fallbackName: string) => apiDownload(`/decks/${deckId}/edit/pdf`, fallbackName),
   });
 
-/** One slide as a PDF (LibreOffice draws its page anew) or as its picture (PNG). */
+/** One slide as a PDF (the server Chrome draws its page anew) or as its picture (PNG). */
 export const useDownloadSlide = (deckId: string) =>
   useMutation({
     mutationFn: ({

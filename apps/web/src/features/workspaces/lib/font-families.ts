@@ -17,8 +17,8 @@ export interface FontStyle {
 }
 
 /**
- * A font family on the workspace page: one Slider brings along (drawn alike by LibreOffice and
- * the editor on every server) or one the workspace uploaded or took from a review's file.
+ * A font family on the workspace page: one Slider brings along (drawn alike by the server Chrome
+ * and the editor on every server) or one the workspace uploaded or took from a review's file.
  */
 export interface FontFamily {
   family: string;

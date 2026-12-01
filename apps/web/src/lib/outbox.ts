@@ -71,17 +71,17 @@ export const statusOf = (error: unknown): number =>
 export const SERVER_ERROR_TRIES = 5;
 
 /**
- * The server there but unable just now (503): LibreOffice busy, or a slide its Chrome failed to
- * draw. Mostly gone a moment later – but a slide the server keeps failing on would be tried
- * forever: tried this often in all (backing off, about a minute and a half), then taken for its
- * answer for good – refused with why, nothing kept of it on the server, its last picture shown.
+ * The server there but unable just now (503): a slide its Chrome failed to draw. Mostly gone a
+ * moment later – but a slide the server keeps failing on would be tried forever: tried this often
+ * in all (backing off, about a minute and a half), then taken for its answer for good – refused
+ * with why, nothing kept of it on the server, its last picture shown.
  */
 export const BUSY_TRIES = 8;
 
 /**
  * No connection (status 0, or a timeout: 408), or a proxy in between without its server (502,
  * 504): out of reach, sent again later however long it takes. The server there but busy – too
- * many at once (429), LibreOffice busy or a slide not drawn (503) – is tried again the same way,
+ * many at once (429), or a slide not drawn (503) – is tried again the same way,
  * but it answered: not out of reach. A 503 only up to `BUSY_TRIES`, an internal error (500) up to
  * `SERVER_ERROR_TRIES` (`tries`: the server's failed answers, this one included). The session ran out (401), or another account was signed in
  * meanwhile (409 `account_changed`): kept, never dropped for it, and not tried again blindly –
