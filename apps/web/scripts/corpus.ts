@@ -30,7 +30,7 @@ async function filesIn(dir: string, ext: RegExp, group: CorpusGroup): Promise<Co
   );
 }
 
-/** The ODP decks of the local database, newest revision each (deleted and PPTX ones left out). */
+/** The ODP decks of the local database, newest revision each (deleted ones and PDFs left out). */
 async function databaseDecks(): Promise<CorpusFile[]> {
   const dataDir = path.join(root, 'apps/api/.data');
   if (!existsSync(path.join(dataDir, 'db'))) return [];
@@ -47,11 +47,11 @@ async function databaseDecks(): Promise<CorpusFile[]> {
   const { openText } = await import('../../api/src/crypto/content-crypto');
   const db = new PGlite(dbDir);
   const rows = await db.query<{ key: string; title: string }>(`
-    select r.pptx_key as key, d.title from decks d
+    select r.file_key as key, d.title from decks d
     join lateral (
-      select pptx_key from revisions where deck_id = d.id order by number desc limit 1
+      select file_key from revisions where deck_id = d.id order by number desc limit 1
     ) r on true
-    where r.pptx_key like '%.odp' and d.deleted_at is null
+    where r.file_key like '%.odp' and d.deleted_at is null
     order by d.title`);
   await db.close();
   if (copy) await rm(copy, { recursive: true, force: true });
