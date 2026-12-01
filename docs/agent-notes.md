@@ -631,6 +631,32 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     `setText`) puts it back at the end of its paragraph (`keepingQuietFields`). „Empty“ holds
     only while the profile has no user name. Fields that show text stay LibreOffice's – no
     non-editable inline span exists yet.
+- P3l (master parts and decoration only LibreOffice drew; `fills.ts`, `hatch.ts`/`HatchLines`,
+  `paint.ts`), each probed through `createLibreOfficePdf`:
+  - Gradients: border, intensities and `draw:gradient-step-count` all go into the layer's stops
+    (`gradientLayer`); a turned shape's gradient or picture lies over the turned outline's
+    upright bounds (ellipse curve, path points, rounded corners: `TurnedGradient`).
+  - Hatches (`draw:hatch`, `hatchPath`): VCL's `DrawHatch` at 720 dpi – distance rounded to
+    whole 720-dpi pixels, every set of lines started from the outline's grown corner, lines
+    upright over a turned outline (not turned with it), hairlines; over the fill colour when
+    `draw:fill-hatch-solid`. A hatch casting a shadow stays LibreOffice's (Vivid's band came
+    out twice as wide, unexplained).
+  - Transparency gradient over a solid fill (`draw:opacity-name`, `fadeLayer`): drawn as a
+    gradient of the fill colour with opacity stops (border, angle, centre as a gradient). Beside
+    `draw:opacity` below 100 % LibreOffice draws that flat opacity alone and ignores the
+    gradient. Axial, square and rectangular ones and one with a shadow are refused (axial laid
+    otherwise, the others not probed).
+  - Mirrored shapes: LibreOffice does **not** mirror their gradient or transparency gradient –
+    laid as on the shape not mirrored.
+  - Unitless `draw:angle` in a gradient: tenths of a degree in ODF 1.2 files from LibreOffice
+    before 7, degrees in ODF 1.3 (tdf#89475). `fills.degrees()` always reads tenths – fine for
+    the corpus (Slider writes `deg`); a foreign ODF 1.3 file without unit would turn wrong. A
+    hatch's `draw:rotation` is always tenths.
+  - `text:title` draws nothing (as the author's name not fixed): its frame live, field kept.
+  - File dashes on an ellipse outline stay LibreOffice's: tried, the browser's dash phase on the
+    curve differed (blaupause, schreibmaschine master rings 2–7 %).
+  - Tests here are vitest (`npx vitest run packages/odp packages/render packages/shared`);
+    `bun test` on them fails on its own (mocks, timers), not a real failure.
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
