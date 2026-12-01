@@ -44,8 +44,11 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
   other: { label: 'Datei', icon: 'insertDriveFile', tile: 'bg-surface-2', ink: 'text-fg-muted' },
 };
 
-/** The presentations Slider opens as its own (the API's `toDeckBytes`): not a Keynote, not an old `.ppt`. */
-const SLIDER_DECKS = new Set(['pptx', 'pptm', 'ppsx', 'odp']);
+/**
+ * The presentations Slider opens as its own (the API's `toDeckBytes`): ODP only – not a Keynote,
+ * not a PowerPoint file (gone 2026-12-01: it stays a file, to download).
+ */
+const SLIDER_DECKS = new Set(['odp']);
 
 /**
  * Which of the apps opens the file: a presentation Slider (`decks`: the caller may make
