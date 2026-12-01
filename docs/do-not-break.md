@@ -9,13 +9,16 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
 
 ## Editor drawing
 
-- **Bearbeiten looks exactly like Prüfen** (also 3D „Ebenen“) – a whitelist of Slider-native
-  elements (`paint`) is drawn by the browser, everything else is LibreOffice's picture of that
-  element over its slide background; Prüfen and exports are always LibreOffice; edit mode only
-  adds handles. Where: `packages/odp/src/live*.ts`, `apps/web/src/features/viewer/editing/`.
-  Check: `live-parity --sample` (≤ 1.5 % per slide) and `--sample --compose` (≤ 2 % per element,
-  incl. every upright text); real deck: agent-notes §LibreOffice.
-- **Text keeps its font and size** in LibreOffice and the editor – blank decks/templates name
+- **Bearbeiten looks exactly like Prüfen** (also 3D „Ebenen“) – one renderer (`packages/render`)
+  draws every slide from the model: in the browser for Bearbeiten, Prüfen and the show, in the
+  server's Chrome for slide pictures, PDFs and the AI's view; what neither draws is a stand-in
+  (`plainParts`), and an edit never makes a new one (`refuseNewStandIns`); edit mode only adds
+  handles. Where: `packages/render`, `packages/odp/src/live*.ts`,
+  `apps/web/src/features/viewer/editing/`. Check: `bun run e2e` (`18-flicker` „two editors“:
+  Bearbeiten = Prüfen ≤ 0.05 %); `live-parity --sample` (≤ 1.5 % per slide) and `--sample
+  --compose` (≤ 2 % per element, incl. every upright text) against Impress (a local LibreOffice);
+  `census` (elements not drawn by the browser).
+- **Text keeps its font and size** in Impress and the editor – blank decks/templates name
   Inter via a common „standard“ style with font _and_ padding; automatic parent styles folded in;
   content font names need a content.xml declaration; placeholders have 0 padding. Where:
   `packages/odp/src/blank.ts`, `styles.ts` (`StyleIndex.shapeLayers`, `standardUnder`), `live.ts`
@@ -28,49 +31,53 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   template's own bullets stay. Where: `textListSchema` (`char`, `number`), `listOf`,
   `listBulletFont`, `withList`, `live-write.ts` `signedListStyle`. Check: odp `live.test.ts`,
   web `model.test.ts`; live-parity on a deck with each bullet picked (0.75 %).
-- **soffice finds Slider's fonts** – every run (pool and single) gets `fontconfigEnv` →
-  `fonts/google`. Where: `apps/api/src/import/libreoffice.ts`, `office-pool.ts`. Check: blank deck
-  renders in Inter, not Liberation/serif.
-- **Gradients are smooth**, not banded. Where: `apps/api/src/import/deband.ts` via
-  `smoothGradients` in `pdf-render.ts`. Check: dark gradient slide has no bands; WebP stays q90.
-- **Editor drawings are fast** (~0.05–0.1 s/page) – pool of running LibreOffices, lean drawing
-  copies. Where: `office-pool.ts`, `OdpDocument.toDrawingBytes`. Check: never route editor
-  drawings through a fresh `soffice`.
-- **Instant fill/stroke/move/delete** – a `paint` element changes in the same frame from the
-  model; a LibreOffice-drawn one keeps its last picture (moved/stretched/turned) until the new one
+- **The server's Chrome reaches nothing outside** – it draws only from the model, the network
+  blocked but for our own pictures and fonts. Where: `apps/api/src/render/`. Check: api
+  `render-request-security.test.ts` (request log).
+- **Gradients are smooth**, not banded – the browser and the server Chrome draw them as gradients;
+  a PDF's pages (an Impress PDF bands them) are smoothed when drawn. Where: `packages/render`
+  (`gradient.ts`), `apps/api/src/import/deband.ts` via `smoothGradients` in `pdf-render.ts`.
+  Check: dark gradient slide has no bands; WebP stays q90.
+- **Slide pictures are fast** – a changed slide ≤ 0.15 s to its picture (1280 first, the 3840
+  after: `renderSlideStaged`), a 30-slide PDF ≤ 5 s, from a pool of running Chrome pages. Where:
+  `apps/api/src/render/`, `services/eigen-slides.ts`. Check: never start a Chrome per job; the P2
+  numbers in `plan-gates.md`.
+- **Instant fill/stroke/move/delete** (Bearbeiten and Prüfen alike) – a `paint` element changes in
+  the same frame from the model; a stand-in keeps its last picture (moved/stretched/turned) until the new one
   is decoded; Bearbeiten acts on a slide only once composed (`useComposed`). Where:
   `SlideCompositor`, `ElementView`, `RasterItem`, `compose/composed.ts`, `EditLayer`. Check:
-  `bun run e2e:live`; no flash/halo on a fill change.
-- **No flicker after an edit** – never swap an `<img src>` (`SwapImage` layers new under old, drops
+  `bun run e2e`; no flash/halo on a fill change.
+- **No flicker after an edit** (Bearbeiten and Prüfen alike) – never swap an `<img src>` (`SwapImage` layers new under old, drops
   old once decoded); an element's new picture shows only once decoded (`useSettledLayer`); what is
   drawn over a slide until its picture goes in the frame that picture shows (`whenPictureShown`).
-  Where: `stage/SwapImage.tsx`, `shown-pictures.ts`, `SlideCompositor`. Check: `bun run e2e:live`
+  Where: `stage/SwapImage.tsx`, `shown-pictures.ts`, `SlideCompositor`. Check: `bun run e2e`
   (screencast: no frame jumps back or goes blank).
-- **Slide background changes draw live** – the browser draws the slide's own background
+- **Slide background changes draw live** (Bearbeiten and Prüfen alike) – the browser draws the slide's own background
   (`SlideGround`, from the panel draft) or the master's (`SlideLayers.masterGround`, once per
   master) beneath the master's shapes (`masterShapes`) and the elements; no picture waited for.
   Where: `SlideCompositor`, `SlideGround`, `background-previews.ts`, `OdpDocument.toLayerBytes`.
-  Check: `bun run e2e:live`; Hintergrund → Verlauf, drag an end: 60 fps, no jump.
+  Check: `bun run e2e`; Hintergrund → Verlauf, drag an end: 60 fps, no jump.
 - **A picture fills alike everywhere** – picture element, shape picture fill and slide background
   offer the same „Rahmen füllen: Füllen | Strecken“ + „Ausschnitt“ (`PictureFitChoice`), part
   chosen on the slide (`CropOnSlide`), baked as `coverCrop`; a shape's change shows at once over
   its real area (presets, turned, mirrored, tilted) under its text (`FillOverlay`, `fillArea`);
   double click on a picture-filled shape without text starts „Ausschnitt“. Where:
   `ImageFitControls.tsx`, `PictureFitLayer.tsx`, `picture-fit.ts`, `fills/`, `shared/shape-path.ts`,
-  `SlideBackgroundPanel`. Check: `bun run e2e:live` (20, 21); `live-parity --sample --compose`;
+  `SlideBackgroundPanel`. Check: `bun run e2e` (20, 21); `live-parity --sample --compose`;
   `bake-fills.test`, `FillControls.test`.
-- **Hintergrund-Unschärfe is LibreOffice's picture too** – baked by the server into the element's
-  fill in the same step that made it stale (move, resize, turn, something under it, layers,
-  strength; also group parts); undo takes both back; without LibreOffice the server Chrome draws
-  the slide under it (not over a stand-in: then the step still goes in, retried next step).
+- **Hintergrund-Unschärfe (Milchglas) is live and in the file** – live by `backdrop-filter`;
+  printed and in the file the picture the server Chrome draws of the slide under it, baked into
+  the element's fill in the same step that made it stale (move, resize, turn, something under it,
+  layers, strength; also group parts); undo takes both back; not over a stand-in (then the step
+  still goes in, retried next step).
   Where: `OdpDocument.backdropWork`/`bakeBackdrop`, `services/edits/backdrops.ts`, `EffectControls`.
   Check: odp fills + api edits tests; identical in Prüfen.
 - **Lines and arrows are first-class shapes** – „Linie“/„Pfeil“ in „Form“; a `draw:line` whose ends
-  are its box corners, direction by `flip` (`lineEnds`), heads LibreOffice's „Arrow“ marker 3× line
+  are its box corners, direction by `flip` (`lineEnds`), heads Impress's „Arrow“ marker 3× line
   width; browser-drawn (`LineView`); end handles (snap, ⇧ 45°); no fill/effects in its panel.
   Where: `packages/odp/src/lines.ts`, `LineFrame.tsx`, `ElementView`, `turnedLine`. Check: odp
   `live.test.ts`, `undo-ops.test.ts`, `live-parity --sample --compose` (lines slide),
-  `bun run e2e:live` (6b).
+  `bun run e2e` (6b).
 
 - **The room around a slide zoomed out is worked in** (Figma's canvas round a frame) – what lies
   off the slide is drawn whole and sharp there, in Bearbeiten by the compositor (`open`: only the
@@ -83,7 +90,7 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   it shows only while looked at. Where: `SlideFrame`, `SlideCompositor`, `lib/geometry.ts`,
   `useInsertFrame`, `AnnotationLayer`. Check: zoom out (⌃ + wheel), drag an element off the slide
   and back, draw a frame and click a comment beside it; `rect-edit.test`, api `comments.test`;
-  `bun run e2e:live`.
+  `bun run e2e`.
 
 ## Editing behaviour
 
@@ -91,16 +98,16 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   (`inverseOf`), sent like any edit, queued offline; others' later changes stay (toast); only steps
   with no browser inverse (slide deleted, picture swapped, tilt) go to the server, online. Where:
   `hooks/useOwnUndo.ts`, `undo-ops.ts`, `edit-outbox.ts` (merges only into the last edit). Check:
-  `undo-ops.test.ts`; `bun run e2e:live` (4, 19); `bun run e2e:live:bundle`.
+  `undo-ops.test.ts`; `bun run e2e` (4, 19); `bun run e2e:bundle`.
 - **Someone else's edits draw in the same frame** – each step reaches others with its operations
   (`slides` event `step`), applied at once under one's own pending edits (`rebased`, nothing jumps
   back), dropped once the edit state has it; others' drags/picks via presence. Where: `commit.ts` →
   `LiveHub.slidesChanged`, `live-store.ts` `onLiveStep`, `remote-steps.ts`, `compose/peers.ts`.
-  Check: `remote-steps.test.ts`, `pending-slides.test.ts`, api `edits.test.ts`, `bun run e2e:live`
+  Check: `remote-steps.test.ts`, `pending-slides.test.ts`, api `edits.test.ts`, `bun run e2e`
   „two editors see each other at once“ (p50 < 100 ms).
 - **Concurrent edits of one element both survive** – server applies each edit by element id, last
   change per _property_ wins; co-typed text via Yjs. Where: `services/edits/steps.ts` `applyEdit`,
-  `@slider/shared/live-text`. Check: api `edits.test.ts`, `shared-text.test.ts`, `bun run e2e:live`
+  `@slider/shared/live-text`. Check: api `edits.test.ts`, `shared-text.test.ts`, `bun run e2e`
   two editors d, e, g.
 - **Elements copy, cut, paste, duplicate** – ⌘C/⌘X/⌘V/⌘D, also while typing with nothing marked;
   a cut element is pasted from the file before its delete step; the copy is picked at once; group
@@ -165,11 +172,11 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   from the editor's sets, `@slider/shared/icons`, `services/icons.ts`, Dockerfile copies the sets);
   XML only for tables and charts. Where: `voice/quick-edits.ts`, `ai-proposals.ts`,
   `quick-requests.ts`, `voice/router.ts`. Check: api `ai-proposals.test.ts`, `voice.test.ts`.
-- **Entrances play by themselves and survive LibreOffice** – `setEntrance` writes LibreOffice's
+- **Entrances play by themselves and survive Impress** – `setEntrance` writes Impress's
   presets (`ooo-entrance-*`) into the page's main sequence, the first group `smil:begin="next"`,
   each after the one before or with it (no clicks; foreign effects kept); copied with the slide,
   gone with the element. The show plays them after the transition on the composed slide itself
-  (`SlideCompositor` `entrance`: each element in its own wrapper, never a picture of LibreOffice's;
+  (`SlideCompositor` `entrance`: each element in its own wrapper, never a picture;
   a slide not composed shows them at once), the morph – from the composed slides' pieces,
   `MorphStage` – leaving new entrance elements to them. Where: `odp/src/entrance.ts`,
   `compose/SlideCompositor.tsx`, `lib/entrances.ts`, `editing/EntranceControls.tsx`. Check: odp
@@ -201,10 +208,8 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
 - **A deck opens at once** – a blank „Neue Präsentation“ is ready in its own request (the blank
   slide drawn once at start-up, `BlankDecks`); an upload opens on its SVG previews – a file Cloud
   already drew (≤ 8 slides) on those pictures (`openingPages`; Cloud draws presentation files as
-  their deck is – `materialPdf` with `fonts`, a single run with the replacement table and the
-  workspace's fonts, never the pool; without LibreOffice the server Chrome's pictures – so the swap
-  keeps the fonts) – and the server Chrome's (or LibreOffice's) pictures
-  follow as a `fresh` re-render (viewer reloads on `renderedAt`); no import
+  their deck is – the server Chrome's pictures with the workspace's fonts – so the swap keeps the
+  fonts) – and the server Chrome's pictures follow as a `fresh` re-render (viewer reloads on `renderedAt`); no import
   animation, an upload is a small toast (`UploadToast`). Where: `import/ready-blank.ts`,
   `import-deck.ts` (`later`), `DeckPage`. Check: api `odp.test.ts`, `import.test.ts`; e2e `02-upload`.
 
