@@ -1813,7 +1813,9 @@ function ElementDrawn({
   /** Its text's box, as laid out (a box growing with its text is measured by it). */
   textRef?: Ref<HTMLDivElement>;
 }) {
-  // Slanted: laid out over its upright bounds, as Impress draws it (`unslanted`).
+  // Slanted: laid out over its upright bounds, as Impress draws it (`unslanted`) – its text in
+  // its own box, slanted with it (`boxCss`).
+  const own = { ...element, paint };
   const slanted = unslanted(element, paint, pageWidthPt, pageAspect);
   if (slanted) ({ element, paint } = slanted);
   // Text the editor cannot type drawn as near to Impress as it comes, never typed.
@@ -1967,7 +1969,7 @@ function ElementDrawn({
       {/* Its outline drawn above: the text alone (a placeholder's box line not again). */}
       <LiveElementView
         ref={textRef}
-        element={element}
+        element={slanted ? own : element}
         live={live.placeholder ? { ...live, placeholder: false } : live}
         prompt="room"
         textOnly

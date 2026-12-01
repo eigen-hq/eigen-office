@@ -435,6 +435,7 @@ export function boxCss(
   // Upside down (mirrored vertically), Impress turns its text half round (probed, `--sample`
   // „editor effects“): laid out so, in its text area mirrored back.
   const upside = !!element.flip?.y;
+  const skew = element.paint?.skew;
   const area =
     live.textArea &&
     mirroredInset(live.textArea, upside ? { x: !element.flip?.x, y: false } : element.flip);
@@ -461,10 +462,15 @@ export function boxCss(
     // See-through as Impress blends it (`draw:opacity`, a growing box drawn here), its text not.
     background: textOnly ? 'transparent' : seeThrough(live.fill, element.paint?.fillOpacity),
     ...(shadow ? letterShadowCss(shadow) : {}),
-    // Turned around its centre, as Impress turns it – and tilted in depth as its picture is.
-    ...(elementTransform(element.rotation, element.tilt) || upside
+    // Turned around its centre, as Impress turns it – and tilted in depth as its picture is,
+    // slanted inside the turned box (a painted text's, `paint.skew`).
+    ...(elementTransform(element.rotation, element.tilt) || upside || skew
       ? {
-          transform: [elementTransform(element.rotation, element.tilt), upside && 'rotate(180deg)']
+          transform: [
+            elementTransform(element.rotation, element.tilt),
+            skew && `skewX(${skew}deg)`,
+            upside && 'rotate(180deg)',
+          ]
             .filter(Boolean)
             .join(' '),
         }
