@@ -13,13 +13,15 @@ export const DEMO_ODP = new Uint8Array(
 );
 
 /**
- * The demo deck with an element the browser does not draw: its table's rows name no height (how
- * Impress spreads them is its own), so a slide holds a part with a stand-in.
+ * The demo deck with an element the browser does not draw: its table holds ruby text (a text the
+ * editor does not set), so a slide holds a part with a stand-in.
  */
 export async function demoWithDrawnPart(): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(DEMO_ODP);
   const content = await zip.file('content.xml')!.async('string');
-  zip.file('content.xml', content.replace(/(<table:table-row) table:style-name="[^"]*"/g, '$1'));
+  const ruby =
+    '<text:ruby><text:ruby-base>R</text:ruby-base><text:ruby-text>r</text:ruby-text></text:ruby>';
+  zip.file('content.xml', content.replace('>Region<', `>Region${ruby}<`));
   return zip.generateAsync({ type: 'uint8array' });
 }
 

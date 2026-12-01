@@ -461,7 +461,7 @@ const REF_POINTS: Record<string, readonly [number, number]> = {
  */
 export function pictureFillOf(
   props: Properties,
-  look: ElementLook,
+  look: Pick<ElementLook, 'fills'>,
   frame: { rotation: number; skew?: number },
   why: PaintRefusal,
 ): ElementPaint['fillPicture'] | null {

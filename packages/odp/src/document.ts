@@ -1505,7 +1505,7 @@ export class OdpDocument {
       kind === 'image'
         ? picturePaintOf(styles, node, frame, tilt)
         : kind === 'table'
-          ? tablePaintOf(styles, node, frame, tilt)
+          ? tablePaintOf(styles, node, drawn)
           : line
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
             : isEmbeddedObject(node)
@@ -1683,7 +1683,7 @@ export class OdpDocument {
       kind === 'image'
         ? picturePaintOf(styles, node, frame, tilt, why)
         : kind === 'table'
-          ? tablePaintOf(styles, node, frame, tilt, why)
+          ? tablePaintOf(styles, node, drawn, why)
           : line
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
             : tagOf(node) === 'draw:connector'

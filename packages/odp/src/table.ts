@@ -1,15 +1,25 @@
-import type { ElementPaint, ElementTilt, LiveElement, TableCell } from '@slider/shared';
+import {
+  MAX_SLIDE_TABLE_COLUMNS,
+  type ElementPaint,
+  type LiveElement,
+  type LiveParagraph,
+  type TableCell,
+} from '@slider/shared';
+import { readFills } from './fills';
 import { cellParagraphs, darkColor } from './live';
-import { refuse, type PaintRefusal } from './paint';
+import { fadeOf, hatchOf, pictureFillOf, refuse, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
 import { lengthToCm } from './units';
 import { attr, attributeNames, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
 /*
- * A table (`table:table` in a `draw:frame`) as Impress draws it: its columns and rows, each
+ * A table (`table:table` in a `draw:frame`) as Impress draws it, always by the browser
+ * (`ElementPaint.table`): its columns and rows as Impress reads them (`XMLTableImport`), each
  * cell in the look its table's template gives it by its place (`table:template-name`), under its
- * own style – its area, line per side, padding, vertical alignment and its text, read as a text
- * frame's. Drawn by the browser (`ElementPaint.table`); what it cannot draw so gets a stand-in.
+ * own style – its area (a colour, see-through, a gradient, a hatch, a picture), line per side
+ * (solid, dashed, dotted, double), padding, vertical alignment, its text turned or not, read as a
+ * text frame's. Turned, slanted and tilted with its frame (Impress turns its lines but leaves its
+ * text upright beside them – drawn turned whole instead). Probed against Impress (job r6).
  */
 
 const PT_PER_CM = 72 / 2.54;
@@ -17,14 +27,20 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 type Side = (typeof SIDES)[number];
 type Border = TableCell['border'][Side];
 
+/** Most rows a table is drawn with (`ElementPaint.table`); the rest is left out. */
+const MAX_ROWS = 256;
+
 /**
  * How much wider Impress draws a cell's line than the file says: its width read in 1/100 mm
  * and drawn as twips (a 0.48 pt line drawn 0.85 pt wide in its PDF).
  */
 const LINE_AS_DRAWN = 2540 / 1440;
 
-/** Impress's own cell padding, where no style sets one (its „default“ cell style). */
-const DEFAULT_PADDING = { top: 0.13, right: 0.25, bottom: 0.13, left: 0.25 };
+/** How much wider than its padding Impress keeps a column at least (`Cell::getMinimumWidth`). */
+const MIN_COLUMN_CM = 0.1;
+
+/** A line of Liberation Sans as high as its size says (its ascent and descent, 1.117 em). */
+const LINE_EM = 1.117;
 
 /** A cell style's properties a cell's area, line, padding and alignment come from. */
 const CELL_TAGS = [
@@ -46,37 +62,70 @@ function propsOfNode(node: XmlNode): Properties {
   return Object.fromEntries(attributeNames(node).map((name) => [name, attr(node, name) ?? '']));
 }
 
+/** Layers merged in order, a shorthand (`fo:border`, `fo:padding`) first and its sides over it. */
+function merged(layers: readonly Properties[]): Properties {
+  const props: Properties = {};
+  for (const layer of layers) {
+    for (const key of ['fo:border', 'fo:padding']) {
+      if (layer[key] === undefined) continue;
+      for (const side of SIDES) props[`${key}-${side}`] = layer[key];
+    }
+    for (const [key, value] of Object.entries(layer))
+      if (key !== 'fo:border' && key !== 'fo:padding') props[key] = value;
+  }
+  return props;
+}
+
 const ptOf = (value: string | undefined): number | null => {
   const cm = lengthToCm(value);
   return cm === null ? null : cm * PT_PER_CM;
 };
 
-/** `0.48pt solid #000000`: its width and colour; `null` none; `undefined` one not drawn so. */
-function borderOf(value: string): Border | undefined {
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * `0.48pt solid #000000` as Impress draws it: its width and colour, dashed or dotted, or double
+ * (`style:border-line-width`: inner, gap and outer; else thirds) – `null` none. Grooves, ridges
+ * and the like as one solid line.
+ */
+function borderOf(value: string, lineWidths: string | undefined): Border {
   const parts = value.trim().toLowerCase().split(/\s+/);
   if (parts.includes('none') || parts.includes('hidden')) return null;
-  const width = parts.map((part) => ptOf(part)).find((pt) => pt !== null);
-  const color = parts.find((part) => /^#[0-9a-f]{6}$/.test(part));
-  const style = parts.find((part) => /^[a-z]+$/.test(part));
-  if (style !== 'solid' || width === undefined || width === null || !color) return undefined;
-  return width > 0 ? { width: Math.min(width * LINE_AS_DRAWN, 100), color } : null;
+  const width = parts.map((part) => ptOf(part)).find((pt) => pt !== null) ?? null;
+  const color = parts.find((part) => /^#[0-9a-f]{6}$/.test(part)) ?? '#000000';
+  const style = parts.find((part) => /^[a-z-]+$/.test(part));
+  if (!width || width <= 0) return null;
+  const drawn = (pt: number) => round3(Math.min(pt * LINE_AS_DRAWN, 100));
+  if (style === 'double') {
+    const read = (lineWidths ?? '').trim().split(/\s+/).map(ptOf);
+    const three =
+      read.length === 3 && read.every((pt): pt is number => pt !== null && pt > 0)
+        ? read
+        : [width / 3, width / 3, width / 3];
+    const double = three.map(drawn) as [number, number, number];
+    return { width: round3(Math.min(double[0] + double[1] + double[2], 100)), color, double };
+  }
+  const dash = style === 'dashed' ? 'dash' : style === 'dotted' ? 'dot' : undefined;
+  return { width: drawn(width), color, ...(dash && { dash }) };
 }
 
-/** The rows and columns of a table, looking into its row and column groups. */
-function partsOf(table: XmlNode, tag: string): XmlNode[] {
+/**
+ * The rows or columns of a table as Impress reads them: its own and those in a `table-rows` /
+ * `table-columns` group – header rows and columns and row groups it leaves out (probed).
+ */
+function partsOf(table: XmlNode, tag: string, group: string): XmlNode[] {
   const out: XmlNode[] = [];
   for (const child of childrenOf(table)) {
     const name = tagOf(child);
     if (name === tag) out.push(child);
-    else if (name && /^table:table-(header-)?(rows|columns)$/.test(name))
-      out.push(...childrenOf(child).filter((inner) => tagOf(inner) === tag));
+    else if (name === group) out.push(...childrenOf(child).filter((inner) => tagOf(inner) === tag));
   }
   return out;
 }
 
-const repeated = (node: XmlNode, key: string): number => {
+const repeated = (node: XmlNode, key: string, most = MAX_ROWS): number => {
   const count = Number(attr(node, key) ?? 1);
-  return Number.isInteger(count) && count > 0 ? Math.min(count, 256) : 1;
+  return Number.isInteger(count) && count > 0 ? Math.min(count, most) : 1;
 };
 
 /** The template's style for a cell at its place, as Impress picks it (`ApplyCellStyles`). */
@@ -101,182 +150,263 @@ function templateStyle(
     if (col === 0 && use('first-column')) style = named('first-column');
     else if (col === lastCol && use('last-column')) style = named('last-column');
   }
-  if (!style && use('banding-rows')) {
-    const band = row - (use('first-row') ? 1 : 0);
-    style = named(band % 2 === 0 ? 'odd-rows' : 'even-rows');
-  }
-  if (!style && use('banding-columns')) {
-    const band = col - (use('first-column') ? 1 : 0);
-    style = named(band % 2 === 0 ? 'odd-columns' : 'even-columns');
-  }
+  // Banded by the place itself, the first row or column counted (the first even, probed).
+  if (!style && use('banding-rows')) style = named(row % 2 === 0 ? 'even-rows' : 'odd-rows');
+  if (!style && use('banding-columns'))
+    style = named(col % 2 === 0 ? 'even-columns' : 'odd-columns');
   return style ?? named('body');
 }
 
+/** A cell as the file places it: its element, `null` where the row has none (missing). */
+type Slot = XmlNode | null;
+
+/** The paragraphs hold text: more than one, or one not empty (Impress's `Cell::hasText`). */
+const hasText = (paragraphs: readonly LiveParagraph[]) =>
+  paragraphs.length > 1 || (paragraphs[0]?.runs.some((run) => run.text.length > 0) ?? false);
+
 /**
- * The browser's drawing of a table frame (`ElementPaint.table`), or `undefined` with why not:
- * turned or tilted, a cell's text not live, an area or line Impress draws otherwise.
+ * How high a cell's text stands, in pt, by a rough count of its lines at `widthPt` (letters half
+ * their size wide) – or, turned, how long its longest paragraph runs: what Impress shares a frame's
+ * height by among rows of no height of their own.
+ */
+function textHeight(paragraphs: readonly LiveParagraph[], widthPt: number, turned: boolean) {
+  let height = 0;
+  for (const paragraph of paragraphs) {
+    const size = Math.max(paragraph.mark.size, ...paragraph.runs.map((run) => run.size));
+    const text = paragraph.runs.map((run) => run.text).join('');
+    if (turned) {
+      height = Math.max(height, text.length * size * 0.5);
+      continue;
+    }
+    let lines = 1;
+    let line = 0;
+    for (const word of text.split(/\s+/)) {
+      const w = (word.length + 1) * size * 0.5;
+      if (line > 0 && line + w > widthPt) {
+        lines += 1;
+        line = 0;
+      }
+      line += w;
+    }
+    const factor = paragraph.lineSpacing.type === 'proportional' ? paragraph.lineSpacing.value : 1;
+    const lineHeight = size * (paragraph.fontIndependent ? 1.2 : LINE_EM) * factor;
+    height += lines * lineHeight + paragraph.spaceBefore + paragraph.spaceAfter;
+  }
+  return height;
+}
+
+/** A colour laid over white at `opacity`. */
+function overWhite(color: string, opacity: number): string {
+  const channel = (at: number) =>
+    Math.round(Number.parseInt(color.slice(at, at + 2), 16) * opacity + 255 * (1 - opacity))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+/** The average of a gradient's first and last colour: what Impress picks an automatic text colour by. */
+function gradientMiddle(stops: readonly { color: string }[]): string {
+  const ends = [stops[0]?.color ?? '#000000', stops.at(-1)?.color ?? '#000000'];
+  const channel = (at: number) =>
+    Math.round(
+      ends.reduce((sum, color) => sum + Number.parseInt(color.slice(at, at + 2), 16), 0) / 2,
+    )
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+/**
+ * The browser's drawing of a table frame (`ElementPaint.table`), or `undefined` with why not: a
+ * frame Impress scales (no place to draw it) or a cell's text the browser cannot set.
  */
 export function tablePaintOf(
   styles: StyleIndex,
   node: XmlNode,
-  frame: { rotation: number } | null,
-  tilt: ElementTilt | null,
+  frame: { rotation: number; skew?: number; box: { w: number; h: number } } | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
   const table = firstChild(node, 'table:table');
   if (!frame || !table) return refuse(why, 'Tabelle ohne Rahmen');
-  if (tilt) return refuse(why, 'gekippt (3D)');
-  if (frame.rotation !== 0) return refuse(why, 'Tabelle gedreht');
   const template = styles.tableTemplate(attr(table, 'table:template-name'));
 
   const columns: { width: number | null; cellStyle: string | undefined }[] = [];
-  for (const column of partsOf(table, 'table:table-column')) {
+  for (const column of partsOf(table, 'table:table-column', 'table:table-columns')) {
     const style = styles.style('table-column', attr(column, 'table:style-name'));
     const own = style && firstChild(style, 'style:table-column-properties');
     const width = own ? lengthToCm(propsOfNode(own)['style:column-width']) : null;
     for (let i = repeated(column, 'table:number-columns-repeated'); i > 0; i -= 1)
-      columns.push({
-        width,
-        cellStyle: attr(column, 'table:default-cell-style-name') || undefined,
-      });
-    if (columns.length > 64) return refuse(why, 'Tabelle: mehr als 64 Spalten');
+      if (columns.length < MAX_SLIDE_TABLE_COLUMNS)
+        columns.push({
+          width,
+          cellStyle: attr(column, 'table:default-cell-style-name') || undefined,
+        });
   }
   const rowNodes: XmlNode[] = [];
-  for (const row of partsOf(table, 'table:table-row'))
-    for (let i = repeated(row, 'table:number-rows-repeated'); i > 0; i -= 1) rowNodes.push(row);
-  if (rowNodes.length === 0 || rowNodes.length > 256) return refuse(why, 'Tabelle: Zeilenzahl');
-  const lastRow = rowNodes.length - 1;
-  const lastCol = columns.length - 1;
-  if (lastCol < 0) return refuse(why, 'Tabelle ohne Spalten');
+  for (const row of partsOf(table, 'table:table-row', 'table:table-rows'))
+    for (let i = repeated(row, 'table:number-rows-repeated'); i > 0; i -= 1)
+      if (rowNodes.length < MAX_ROWS) rowNodes.push(row);
 
-  const fallback = styles.defaultStyle('graphic');
-  // Under a cell's text: the frame's graphic style (Impress's „standard“ where it names none,
-  // its own Liberation Sans at 18 pt where the file has none either), kerned in pairs.
-  const frameStyle = attr(node, 'draw:style-name');
-  const standard = styles.style('graphic', 'standard');
-  const baseText = [
-    { 'style:letter-kerning': 'true' },
-    ...(fallback ? [styles.propertiesOf(fallback, 'text')] : []),
-    ...(standard ? [] : [{ 'fo:font-family': 'Liberation Sans', 'fo:font-size': '18pt' }]),
-    ...styles
-      .chain('graphic', frameStyle || (standard ? 'standard' : undefined))
-      .map((style) => styles.propertiesOf(style, 'text')),
-  ];
-  const cellDefault = styles.defaultStyle('table-cell');
-  const rows: NonNullable<ElementPaint['table']>['rows'] = [];
-  const heights: (number | null)[] = [];
-  for (const [r, row] of rowNodes.entries()) {
-    const rowStyle = styles.style('table-row', attr(row, 'table:style-name'));
-    const rowProps = rowStyle && firstChild(rowStyle, 'style:table-row-properties');
-    const own = rowProps ? propsOfNode(rowProps) : {};
-    const height = lengthToCm(own['style:row-height'] ?? own['style:min-row-height']);
-    // Without one Impress spreads the frame's height by a rule of its own (probed: the rows
-    // above as high as a default, the last taking the rest) – files of its own and converters'
-    // give every row one.
-    if (!height) return refuse(why, 'Tabelle: Zeile ohne Höhe');
-    heights.push(height);
-    const cells: TableCell[] = [];
-    let c = 0;
+  // Each row's cells one column each, a covered one as any other: Impress places them in turn
+  // and merges spanned ones afterwards. One repeated holds its text in the first column only.
+  // A cell past the columns adds one (as narrow as its padding lets it).
+  const slots: Slot[][] = rowNodes.map((row) => {
+    const placed: Slot[] = [];
     for (const cell of childrenOf(row)) {
       const tag = tagOf(cell);
       if (tag !== 'table:table-cell' && tag !== 'table:covered-table-cell') continue;
-      const span = repeated(cell, 'table:number-columns-repeated');
-      if (tag === 'table:covered-table-cell') {
-        c += span;
-        continue;
-      }
-      if (span > 1) return refuse(why, 'Tabelle: wiederholte Zelle');
-      if (c > lastCol) return refuse(why, 'Tabelle: Zelle ohne Spalte');
-      const cols = Math.min(repeated(cell, 'table:number-columns-spanned'), lastCol - c + 1);
-      const spannedRows = Math.min(repeated(cell, 'table:number-rows-spanned'), lastRow - r + 1);
-      // The template's look by its place, under the cell's own style (Impress: its style
-      // sheet, the automatic style's properties set on it).
-      const own =
-        attr(cell, 'table:style-name') ||
-        attr(row, 'table:default-cell-style-name') ||
-        columns[c]?.cellStyle;
-      const placed = [
-        ...(cellDefault ? [cellDefault] : []),
-        ...styles.chain('table-cell', templateStyle(table, template, r, c, lastRow, lastCol)),
-      ];
-      const chain = [...placed, ...styles.chain('table-cell', own)];
-      const props: Properties = {};
-      for (const style of chain)
-        for (const layer of ownProps(style, CELL_TAGS)) {
-          // A shorthand first, its sides over it – each layer on its own.
-          for (const key of ['fo:border', 'fo:padding']) {
-            if (layer[key] === undefined) continue;
-            for (const side of SIDES) props[`${key}-${side}`] = layer[key];
-          }
-          for (const [key, value] of Object.entries(layer))
-            if (key !== 'fo:border' && key !== 'fo:padding') props[key] = value;
-        }
-      // Its area: one colour or none (`fo:background-color` a converter's way of saying it).
-      let fill: string | null = null;
-      const type = props['draw:fill'];
-      const background = props['fo:background-color'];
-      if (type && type !== 'none' && type !== 'solid')
-        return refuse(why, `Tabelle: Zellfüllung ${type}`);
-      if (type === 'solid') fill = props['draw:fill-color'] ?? '#729fcf';
-      else if (!type && background && background !== 'transparent') fill = background;
-      if (fill && !/^#[0-9a-f]{6}$/i.test(fill)) return refuse(why, 'Tabelle: Zellfarbe');
-      if (props['draw:opacity'] && props['draw:opacity'] !== '100%')
-        return refuse(why, 'Tabelle: Zelle durchsichtig');
-      const border = {} as TableCell['border'];
-      for (const side of SIDES) {
-        const value = props[`fo:border-${side}`];
-        const line = value === undefined ? null : borderOf(value);
-        if (line === undefined) return refuse(why, `Tabelle: Linie ${value}`);
-        border[side] = line;
-      }
-      const padding = Object.fromEntries(
-        SIDES.map((side) => [
-          side,
-          ptOf(props[`fo:padding-${side}`]) ?? DEFAULT_PADDING[side] * PT_PER_CM,
+      const count = repeated(cell, 'table:number-columns-repeated', MAX_SLIDE_TABLE_COLUMNS);
+      placed.push(cell, ...Array<Slot>(count - 1).fill(null));
+    }
+    return placed.slice(0, MAX_SLIDE_TABLE_COLUMNS);
+  });
+  const width = Math.max(columns.length, ...slots.map((row) => row.length), 1);
+  while (columns.length < width) columns.push({ width: 0, cellStyle: undefined });
+  const lastRow = rowNodes.length - 1;
+  const lastCol = width - 1;
+
+  // Under a cell: its template's style by its place (Impress's cell style sheet) over the
+  // document's default drawing style – a table without one the frame's own drawing style instead
+  // (its area, padding and text: Impress's „standard“ where it names none), kerned in pairs
+  // (probed: a template's cells serif over the file's default style, the others the frame's
+  // sans and green).
+  const fallback = styles.defaultStyle('graphic');
+  const frameChain = styles.chain('graphic', attr(node, 'draw:style-name'));
+  const underOf = (kind: 'graphic' | 'text', templated: boolean): Properties[] => [
+    ...(fallback ? [styles.propertiesOf(fallback, kind)] : []),
+    ...(templated
+      ? []
+      : [
+          styles.standardProps('graphic', frameChain, kind) ?? {},
+          ...frameChain.map((style) => styles.propertiesOf(style, kind)),
         ]),
-      ) as LiveElement['padding'];
-      const vertical = props['draw:textarea-vertical-align'] ?? props['style:vertical-align'];
-      const verticalAlign =
-        vertical === 'middle' || vertical === 'center'
-          ? 'middle'
-          : vertical === 'bottom'
-            ? 'bottom'
-            : 'top';
-      if (props['style:writing-mode'] && !/^(lr-tb|lr|page)$/.test(props['style:writing-mode']))
-        return refuse(why, 'Tabelle: senkrechter Text');
-      if (props['style:rotation-angle'] && Number(props['style:rotation-angle']) !== 0)
-        return refuse(why, 'Tabelle: gedrehter Text');
-      // Impress gives the first column below the first row nothing of the cell's own style's
-      // text and paragraphs (Freshes 9, probed: black over a cell style's grey, its own sizes,
-      // fonts and line spacing left out) – its area, lines and padding it keeps, and the font-
-      // independent line spacing (a property of the cell's text area, not of its paragraphs: the
-      // demo's first column lies as the others).
-      const bare = c === 0 && r > 0;
-      const text = [
-        ...baseText,
-        ...(bare ? placed : chain).map((style) => styles.propertiesOf(style, 'text')),
-      ];
-      // The cell's line and padding are its own, not its paragraphs' (Impress keeps them there).
-      const paragraph = chain.map((style) =>
-        Object.fromEntries(
-          Object.entries(styles.propertiesOf(style, 'paragraph')).filter(
-            ([key]) =>
-              !/^fo:(border|padding)/.test(key) &&
-              key !== 'style:writing-mode' &&
-              (!bare || placed.includes(style) || key === 'style:font-independent-line-spacing'),
-          ),
+  ];
+  const cellDefault = styles.defaultStyle('table-cell');
+
+  type Read = {
+    cell: Omit<TableCell, 'col' | 'cols' | 'rows'>;
+    turned: boolean;
+  };
+  const readCell = (slot: Slot, r: number, c: number): Read | string => {
+    const row = rowNodes[r]!;
+    const placedStyle = templateStyle(table, template, r, c, lastRow, lastCol);
+    // The template's look by its place, under the cell's own style (Impress: its style sheet,
+    // the automatic style's properties set on it); a missing cell the template's alone.
+    const own = slot
+      ? attr(slot, 'table:style-name') ||
+        attr(row, 'table:default-cell-style-name') ||
+        columns[c]?.cellStyle
+      : undefined;
+    const placed = [
+      ...(cellDefault ? [cellDefault] : []),
+      ...styles.chain('table-cell', placedStyle),
+    ];
+    const chain = [...placed, ...styles.chain('table-cell', own)];
+    const templated = placedStyle !== undefined;
+    const props = merged([
+      ...underOf('graphic', templated),
+      ...chain.flatMap((style) => ownProps(style, CELL_TAGS)),
+    ]);
+    // Its area: the drawing's (`draw:fill`) – a converter's `fo:background-color` Impress
+    // leaves out (probed: the frame's green under it).
+    const type = props['draw:fill'] ?? 'none';
+    const opacity = (() => {
+      const percent = Number.parseFloat(props['draw:opacity'] ?? '100');
+      return Number.isFinite(percent) ? Math.min(1, Math.max(0, percent / 100)) : 1;
+    })();
+    const layer = readFills(styles, {}, props, 'none').fills[0];
+    let fill: string | null = null;
+    let auto = '#000000';
+    const area: NonNullable<TableCell['area']> = {};
+    if (type === 'solid' && layer?.type === 'solid') {
+      fill = layer.color;
+      // See-through, by its colour over white (probed: black over red at 50 %).
+      if (darkColor(overWhite(fill, opacity))) auto = '#ffffff';
+    } else if (type === 'gradient' && layer?.type === 'gradient') {
+      // Its transparency gradient lies in its stops (`readFills`).
+      area.gradient = { ...layer, opacity: 1 };
+      if (darkColor(gradientMiddle(layer.stops))) auto = '#ffffff';
+    } else if (type === 'hatch') {
+      const hatch = hatchOf(styles, props);
+      if (hatch) {
+        area.hatch = hatch;
+        if (darkColor(hatch.color)) auto = '#ffffff';
+      }
+    } else if (type === 'bitmap' && layer?.type === 'image') {
+      // Tiled as the file says, else stretched over the cell (a size Impress takes from the
+      // picture itself not read here).
+      const tiled = pictureFillOf(props, { fills: [layer] }, { rotation: 0 }, {});
+      area.picture = { picture: layer.src, ...(tiled?.tile && { tile: tiled.tile }) };
+    }
+    if (type !== 'none' && type !== 'gradient') {
+      const fade = fadeOf(styles, props, type);
+      if (fade) area.fade = fade;
+    }
+    if (opacity < 1 && type !== 'none') area.opacity = opacity;
+
+    const border = {} as TableCell['border'];
+    for (const side of SIDES) {
+      const value = props[`fo:border-${side}`];
+      border[side] =
+        value === undefined
+          ? null
+          : borderOf(
+              value,
+              props[`style:border-line-width-${side}`] ?? props['style:border-line-width'],
+            );
+    }
+    const padding = Object.fromEntries(
+      SIDES.map((side) => [
+        side,
+        // None where no style sets one (probed: a template's cells of no padding).
+        ptOf(props[`fo:padding-${side}`]) ?? 0,
+      ]),
+    ) as LiveElement['padding'];
+    const vertical = props['draw:textarea-vertical-align'] ?? props['style:vertical-align'];
+    const verticalAlign =
+      vertical === 'middle' || vertical === 'center'
+        ? 'middle'
+        : vertical === 'bottom'
+          ? 'bottom'
+          : 'top';
+    // Turned a quarter only (Impress's `SvxTextRotateItem`); a writing mode it leaves out.
+    const angle = ((Math.round(Number(props['style:rotation-angle'] ?? 0)) % 360) + 360) % 360;
+    const rotate = angle === 90 || angle === 270 ? angle : undefined;
+    // Impress gives the first column below the first row nothing of the cell's own style's
+    // text and paragraphs (Freshes 9, probed: black over a cell style's grey, its own sizes,
+    // fonts and line spacing left out) – its area, lines and padding it keeps, and the font-
+    // independent line spacing (a property of the cell's text area, not of its paragraphs: the
+    // demo's first column lies as the others).
+    const bare = c === 0 && r > 0;
+    const text = [
+      { 'style:letter-kerning': 'true' },
+      ...underOf('text', templated),
+      ...(bare ? placed : chain).map((style) => styles.propertiesOf(style, 'text')),
+    ];
+    // The cell's line, padding and background are its own, not its paragraphs' (Impress keeps
+    // them there – the background left out).
+    const paragraph = chain.map((style) =>
+      Object.fromEntries(
+        Object.entries(styles.propertiesOf(style, 'paragraph')).filter(
+          ([key]) =>
+            !/^fo:(border|padding|background-color)/.test(key) &&
+            key !== 'style:writing-mode' &&
+            (!bare || placed.includes(style) || key === 'style:font-independent-line-spacing'),
         ),
-      );
-      const auto = fill && darkColor(fill) ? '#ffffff' : '#000000';
-      const read = cellParagraphs(styles, cell, text, paragraph, auto);
-      if (!read.paragraphs) return refuse(why, `Tabelle: Text nicht live: ${read.why ?? '?'}`);
-      cells.push({
-        col: c,
-        cols,
-        rows: spannedRows,
+      ),
+    );
+    const read = slot
+      ? cellParagraphs(styles, slot, text, paragraph, auto)
+      : { paragraphs: [], why: null };
+    if (!read.paragraphs) return `Tabelle: Text nicht live: ${read.why ?? '?'}`;
+    return {
+      turned: rotate !== undefined,
+      cell: {
         border,
+        ...(rotate && { rotate }),
+        ...(Object.keys(area).length > 0 && { area }),
         live: {
-          fill: fill?.toLowerCase() ?? null,
+          fill,
           stroke: null,
           padding,
           verticalAlign,
@@ -284,27 +414,150 @@ export function tablePaintOf(
           placeholder: false,
           paragraphs: read.paragraphs,
         },
+      },
+    };
+  };
+
+  // Every place read; merged ones (`table:number-columns-spanned`, `-rows-spanned`) laid over
+  // the places they cover, which go – their text, where they hold some, after the merged
+  // cell's (Impress's `Cell::mergeContent`, in rows).
+  const reads: Read[][] = [];
+  for (let r = 0; r <= lastRow; r += 1) {
+    const row: Read[] = [];
+    for (let c = 0; c <= lastCol; c += 1) {
+      const read = readCell(slots[r]?.[c] ?? null, r, c);
+      if (typeof read === 'string') return refuse(why, read);
+      row.push(read);
+    }
+    reads.push(row);
+  }
+  const covered = new Set<string>();
+  const rows: NonNullable<ElementPaint['table']>['rows'] = [];
+  const need: number[] = Array<number>(rowNodes.length).fill(0);
+  const minWidths: number[] = Array<number>(width).fill(0);
+  const frameW = frame.box.w * PT_PER_CM;
+  const shares = share(columns.map((column) => column.width));
+  for (let r = 0; r <= lastRow; r += 1) {
+    const cells: TableCell[] = [];
+    for (let c = 0; c <= lastCol; c += 1) {
+      if (covered.has(`${r}:${c}`)) continue;
+      const slot = slots[r]?.[c] ?? null;
+      const read = reads[r]![c]!;
+      const cols = slot
+        ? Math.min(
+            repeated(slot, 'table:number-columns-spanned', MAX_SLIDE_TABLE_COLUMNS),
+            width - c,
+          )
+        : 1;
+      const spanned = slot
+        ? Math.min(repeated(slot, 'table:number-rows-spanned'), lastRow - r + 1)
+        : 1;
+      let paragraphs = read.cell.live.paragraphs;
+      for (let rr = r; rr < r + spanned; rr += 1)
+        for (let cc = c; cc < c + cols; cc += 1) {
+          if (rr === r && cc === c) continue;
+          covered.add(`${rr}:${cc}`);
+          const more = reads[rr]?.[cc]?.cell.live.paragraphs ?? [];
+          if (hasText(more)) paragraphs = hasText(paragraphs) ? [...paragraphs, ...more] : more;
+        }
+      const { padding } = read.cell.live;
+      if (cols === 1)
+        minWidths[c] = Math.max(
+          minWidths[c]!,
+          padding.left + padding.right + MIN_COLUMN_CM * PT_PER_CM,
+        );
+      if (spanned === 1) {
+        const across = shares.slice(c, c + cols).reduce((a, b) => a + b, 0) * frameW;
+        need[r] = Math.max(
+          need[r]!,
+          textHeight(paragraphs, across - padding.left - padding.right, read.turned) +
+            padding.top +
+            padding.bottom,
+        );
+      }
+      cells.push({
+        col: c,
+        cols,
+        rows: spanned,
+        ...read.cell,
+        live: { ...read.cell.live, paragraphs },
       });
-      // The columns it spans follow as covered cells of their own.
-      c += 1;
     }
     rows.push({ height: 0, cells });
   }
-  // Shares of the box: as Impress stretches its columns and rows over its frame.
-  const share = (values: (number | null)[]) => {
-    const known = values.filter((value): value is number => value !== null && value > 0);
-    const fill = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 1;
-    const sizes = values.map((value) => (value !== null && value > 0 ? value : fill));
-    const sum = sizes.reduce((a, b) => a + b, 0);
-    return sizes.map((size) => Number((size / sum).toFixed(6)));
-  };
+
+  collapse(rows);
+
+  // Rows as high as the file says; one without a height as high as its text (Impress shares
+  // the frame's height among them by these, probed).
+  const heights = rowNodes.map((row, r) => {
+    const rowStyle = styles.style('table-row', attr(row, 'table:style-name'));
+    const rowProps = rowStyle && firstChild(rowStyle, 'style:table-row-properties');
+    const own = rowProps ? propsOfNode(rowProps) : {};
+    const height = lengthToCm(own['style:row-height'] ?? own['style:min-row-height']);
+    return height && height > 0 ? height : need[r]! > 0 ? need[r]! / PT_PER_CM : null;
+  });
   const rowShares = share(heights);
+  // Columns no narrower than their padding (Impress widens them, the table running out of its
+  // frame): said only where one is.
+  const narrow = shares.some((part, c) => part * frameW < minWidths[c]! - 0.01);
   return {
     outline: 'table',
     radius: 0,
+    ...(frame.skew && { skew: frame.skew }),
     table: {
-      columns: share(columns.map((column) => column.width)),
-      rows: rows.map((row, i) => ({ ...row, height: rowShares[i] ?? 0 })),
+      columns: shares,
+      ...(narrow && { minWidths: minWidths.map(round3) }),
+      rows:
+        rows.length > 0
+          ? rows.map((row, i) => ({ ...row, height: rowShares[i] ?? 0 }))
+          : [{ height: 1, cells: [] }],
     },
   };
+}
+
+/**
+ * Where two cells' lines meet, the wider alone, as Impress collapses them (probed: a dotted line
+ * drawn whole over its neighbour's thin solid one): a side whose every neighbour across it draws
+ * a wider line is left out.
+ */
+function collapse(rows: NonNullable<ElementPaint['table']>['rows']): void {
+  const at = new Map<string, TableCell>();
+  for (const [r, row] of rows.entries())
+    for (const cell of row.cells)
+      for (let rr = r; rr < r + cell.rows; rr += 1)
+        for (let cc = cell.col; cc < cell.col + cell.cols; cc += 1) at.set(`${rr}:${cc}`, cell);
+  const across = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+  for (const [r, row] of rows.entries())
+    for (const cell of row.cells) {
+      const places: Record<Side, [number, number][]> = { top: [], right: [], bottom: [], left: [] };
+      for (let cc = cell.col; cc < cell.col + cell.cols; cc += 1) {
+        places.top.push([r - 1, cc]);
+        places.bottom.push([r + cell.rows, cc]);
+      }
+      for (let rr = r; rr < r + cell.rows; rr += 1) {
+        places.left.push([rr, cell.col - 1]);
+        places.right.push([rr, cell.col + cell.cols]);
+      }
+      for (const side of SIDES) {
+        const own = cell.border[side];
+        if (!own) continue;
+        const neighbours = places[side].map(([rr, cc]) => at.get(`${rr}:${cc}`));
+        if (
+          neighbours.every((other) => other && (other.border[across[side]]?.width ?? 0) > own.width)
+        )
+          cell.border[side] = null;
+      }
+    }
+}
+
+/** Shares of the box: as Impress stretches its columns and rows over its frame. */
+function share(values: (number | null)[]): number[] {
+  const known = values.filter((value): value is number => value !== null && value > 0);
+  const fill = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 1;
+  const sizes = values.map((value) =>
+    value !== null && value > 0 ? value : value === 0 ? 0 : fill,
+  );
+  const sum = sizes.reduce((a, b) => a + b, 0) || 1;
+  return sizes.map((size) => Number((size / sum).toFixed(6)));
 }

@@ -29,6 +29,9 @@ import { pathOutlineOf } from '../src/outline-path';
 import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
+/** The demo table's first cell with ruby text: a text the browser does not set, the table a stand-in. */
+const RUBY_REGION =
+  '>Region<text:ruby><text:ruby-base>R</text:ruby-base><text:ruby-text>r</text:ruby-text></text:ruby><';
 
 const open = async () => {
   const document = await OdpDocument.open(DEMO);
@@ -116,7 +119,8 @@ describe('reading', () => {
     expect(sheet?.rows[0]!.cells[3]!.live.paragraphs[0]!.runs[0]!.kerning).toBeUndefined();
     {
       // Merged cells skip what they cover; the first column below the first row takes nothing of
-      // its own style's text (Impress's); a row without a height gets a stand-in.
+      // its own style's text (Impress's) – its automatic colour white over the frame's green
+      // (its „standard“: a table of no template); rows without a height as high as their text.
       const merged = await open();
       merged.addStyles(
         '<style:style style:name="tt-red" style:family="table-cell"><style:text-properties fo:color="#ff0000"/></style:style>' +
@@ -144,11 +148,73 @@ describe('reading', () => {
         ],
       ]);
       const color = (r: number, c: number) => rows[r]!.cells[c]!.live.paragraphs[0]!.runs[0]!.color;
-      expect([color(0, 0), color(1, 0), color(1, 1)]).toEqual(['#ff0000', '#000000', '#ff0000']);
-      expect(merged.slides()[1]!.elements[0]!.paint).toBeUndefined();
-      expect(merged.census().find((entry) => entry.page === 'Folie 2')?.why).toBe(
-        'Tabelle: Zeile ohne Höhe',
+      expect([color(0, 0), color(1, 0), color(1, 1)]).toEqual(['#ff0000', '#ffffff', '#ff0000']);
+      expect(rows[0]!.cells[0]!.live.fill).toBe('#18a303');
+      expect(merged.slides()[1]!.elements[0]!.paint!.table!.rows.map((row) => row.height)).toEqual([
+        0.5, 0.5,
+      ]);
+      // Read as Impress reads it: header rows and row groups left out, cells placed in turn (a
+      // repeated one's text in its first column), one past the columns adding one as narrow as
+      // its padding; a merged cell takes the text of those it covers; banded from the first
+      // row, the first even; lines collapsed to the wider; dashed, double, turned text, see-
+      // through, a gradient.
+      const plain = await open();
+      plain.addStyles(
+        '<style:style style:name="tt-dash" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#ff0000" draw:opacity="50%"/><style:paragraph-properties fo:border="1.5pt dashed #ff0000" style:rotation-angle="90"/></style:style>' +
+          '<style:style style:name="tt-dbl" style:family="table-cell"><loext:graphic-properties draw:fill="gradient" draw:fill-gradient-name="tt-g"/><style:paragraph-properties fo:border="2pt double #0000ff" style:border-line-width="0.03cm 0.03cm 0.06cm"/></style:style>' +
+          '<style:style style:name="tt-thin" style:family="table-cell"><style:paragraph-properties fo:border="0.5pt solid #000000"/></style:style>' +
+          '<draw:gradient draw:name="tt-g" draw:style="linear" draw:start-color="#000000" draw:end-color="#000080" draw:angle="90deg" draw:border="0%"/>' +
+          '<style:style style:name="tt-band" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#00ff00"/><style:paragraph-properties fo:border="0.5pt solid #000000"/></style:style>',
       );
+      const c = (text: string, extra = '') =>
+        `<table:table-cell${extra}><text:p>${text}</text:p></table:table-cell>`;
+      plain.insertSlide(
+        0,
+        `<draw:page draw:name="o"><draw:frame draw:name="O" svg:x="1cm" svg:y="1cm" svg:width="9cm" svg:height="6cm" draw:transform="rotate (0.5) translate (2cm 8cm)"><table:table table:template-name="tt-tpl" table:use-banding-rows-styles="true"><table:table-column/><table:table-column/><table:table-header-rows><table:table-row>${c('h')}</table:table-row></table:table-header-rows><table:table-row>${c('rep', ' table:number-columns-repeated="2"')}</table:table-row><table:table-row>${c('s', ' table:number-columns-spanned="2" table:style-name="tt-dash"')}${c('t')}${c('x', ' table:style-name="tt-dbl"')}</table:table-row><table:table-row-group><table:table-row>${c('g')}</table:table-row></table:table-row-group></table:table></draw:frame></draw:page>`,
+      );
+      // A template is no style the editor adds: written into the file as Impress keeps it.
+      const zip = await JSZip.loadAsync(await plain.toBytes());
+      const styles = await zip.file('styles.xml')!.async('string');
+      zip.file(
+        'styles.xml',
+        styles.replace(
+          '</office:styles>',
+          '<table:table-template table:name="tt-tpl"><table:body table:style-name="tt-thin"/><table:even-rows table:style-name="tt-band"/><table:odd-rows table:style-name="tt-thin"/></table:table-template></office:styles>',
+        ),
+      );
+      const odd = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      const turned = odd.slides()[0]!.elements[0]!;
+      expect(turned.rotation).toBeCloseTo(331.35, 1);
+      const grid = turned.paint!.table!;
+      expect(grid.columns).toEqual([0.5, 0.5, 0]);
+      expect(grid.minWidths?.[2]).toBeCloseTo(2.835, 2);
+      const texts = grid.rows.map((row) =>
+        row.cells.map((one) =>
+          one.live.paragraphs.map((p) => p.runs.map((r) => r.text).join('')).join('|'),
+        ),
+      );
+      expect(texts).toEqual([
+        ['rep', '', ''],
+        ['s|t', 'x'],
+      ]);
+      expect(grid.rows[0]!.cells[0]!.live.fill).toBe('#00ff00');
+      const [spanned, double] = grid.rows[1]!.cells;
+      expect(spanned).toMatchObject({
+        cols: 2,
+        rotate: 90,
+        area: { opacity: 0.5 },
+        live: { fill: '#ff0000', paragraphs: [{ runs: [{ color: '#000000' }] }, {}] },
+        border: { top: { dash: 'dash', width: expect.closeTo(2.646, 2) } },
+      });
+      expect(double).toMatchObject({
+        area: { gradient: { type: 'gradient' } },
+        live: { paragraphs: [{ runs: [{ color: '#ffffff' }] }] },
+        border: {
+          top: { double: [expect.closeTo(1.5, 1), expect.closeTo(1.5, 1), expect.closeTo(3, 1)] },
+        },
+      });
+      // The thin line above the dashed one gives way to it.
+      expect(grid.rows[0]!.cells[0]!.border.bottom).toBeNull();
     }
     expect(byName(document, 2, 'Hinweis')).toMatchObject({
       kind: 'shape',
@@ -938,16 +1004,13 @@ describe('operations', () => {
       );
       expect(drawing.elementIds).not.toContain('sl-group1');
       // Saved by Impress, its parts' ids gone: the browser draws them all, still from its
-      // parts; with a part the browser does not draw (a table whose rows name no height), one
+      // parts; with a part the browser does not draw (a table with ruby text in a cell), one
       // picture of the group under its own id – theirs could not be told apart (`drawnWhole`).
-      const withoutPartIds = async (document: OdpDocument, ids: string[], rowless = false) => {
+      const withoutPartIds = async (document: OdpDocument, ids: string[], undrawn = false) => {
         const zip = await JSZip.loadAsync(await document.toBytes());
         const content = await zip.file('content.xml')!.async('string');
         const unnamed = content.replace(new RegExp(` xml:id="(?:${ids.join('|')})"`, 'g'), '');
-        zip.file(
-          'content.xml',
-          rowless ? unnamed.replace(/(<table:table-row) table:style-name="[^"]*"/g, '$1') : unnamed,
-        );
+        zip.file('content.xml', undrawn ? unnamed.replace(/>Region</g, RUBY_REGION) : unnamed);
         return OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
       };
       const partIds = ['sl-part-copy', title.id, hint.id];
