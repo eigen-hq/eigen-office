@@ -160,6 +160,14 @@ export interface OdpSlide extends EditableSlide {
   fingerprint: string;
   /** The page's `xml:id`, which stays with the slide when it moves (see {@link OdpDocument.ensureIds}). */
   pageId: string | null;
+  /**
+   * Its master shows more on it than a background of one colour: shapes (decoration; a header,
+   * footer, date or page number the slide does not switch off) or a background of another kind –
+   * only LibreOffice's pictures of it draw that (`toLayerBytes` `compose`).
+   */
+  masterDrawn: boolean;
+  /** The master's background on it when that is one colour (`#rrggbb`); `null`: none (white). */
+  masterColor: string | null;
 }
 
 const SHAPE_TAGS = new Set([
@@ -180,6 +188,9 @@ const SHAPE_TAGS = new Set([
   'draw:control',
   'dr3d:scene',
 ]);
+
+/** A master's frames slides show as fields, each unless the slide switches it off (`display-…`). */
+const MASTER_FIELDS = new Set(['header', 'footer', 'date-time', 'page-number']);
 
 /** Shapes that carry their text themselves (no `draw:text-box`). */
 const TEXT_SHAPES = new Set([
@@ -1184,6 +1195,7 @@ export class OdpDocument {
     const prompts = this.layoutPrompts();
     const variants = this.variantLinks();
     const layoutGrids = this.layoutGrids();
+    const masters = this.masterNodes();
     return this.pages().map((page, index) => {
       const pictures = this.tiltPicturesOf(page);
       const asked = prompts.get(attr(page, 'draw:master-page-name') ?? '');
@@ -1226,6 +1238,7 @@ export class OdpDocument {
         title: title || attr(page, 'draw:name') || `Folie ${index + 1}`,
         fingerprint: fingerprints[index] ?? '',
         pageId: attr(page, 'xml:id') ?? null,
+        ...this.masterOnPage(page, masters),
       };
     });
   }
@@ -2867,6 +2880,57 @@ export class OdpDocument {
     }
     this.dirty.styles = true;
     return used.length;
+  }
+
+  /** The master pages (`style:master-page`) by name. */
+  private masterNodes(): Map<string, XmlNode> {
+    const styles = this.root(this.styles, 'office:document-styles');
+    const masters = styles && firstChild(styles, 'office:master-styles');
+    const byName = new Map<string, XmlNode>();
+    for (const master of masters ? childrenOf(masters) : []) {
+      const name = tagOf(master) === 'style:master-page' ? attr(master, 'style:name') : undefined;
+      if (name && !byName.has(name)) byName.set(name, master);
+    }
+    return byName;
+  }
+
+  /**
+   * What `page` shows of its master ({@link OdpSlide.masterDrawn}, {@link OdpSlide.masterColor}):
+   * erring towards „drawn“ – a master shape counts unless it is a placeholder slides never show
+   * (title, text, …) or a header, footer, date or page number the page switches off.
+   */
+  private masterOnPage(
+    page: XmlNode,
+    masters: ReadonlyMap<string, XmlNode>,
+  ): { masterDrawn: boolean; masterColor: string | null } {
+    const master = masters.get(attr(page, 'draw:master-page-name') ?? '');
+    if (!master) return { masterDrawn: false, masterColor: null };
+    const style = this.pageStyle(attr(page, 'draw:style-name'));
+    const own = style && firstChild(style, 'style:drawing-page-properties');
+    const shown = (name: string) => !own || attr(own, name) !== 'false';
+    const shapes =
+      !this.hidesMasterShapes(page) &&
+      childrenOf(master).some((child) => {
+        if (!SHAPE_TAGS.has(tagOf(child) ?? '')) return false;
+        const kind = attr(child, 'presentation:class');
+        if (kind === undefined) return true;
+        return MASTER_FIELDS.has(kind) && shown(`presentation:display-${kind}`);
+      });
+    if (!shown('presentation:background-visible'))
+      return { masterDrawn: shapes, masterColor: null };
+    const ground = this.pageStyle(attr(master, 'draw:style-name'));
+    const properties = ground && firstChild(ground, 'style:drawing-page-properties');
+    const fill = properties && attr(properties, 'draw:fill');
+    if (!properties || !fill || fill === 'none') return { masterDrawn: shapes, masterColor: null };
+    const color = attr(properties, 'draw:fill-color');
+    const plain =
+      fill === 'solid' &&
+      !!color &&
+      /^#[0-9a-f]{6}$/i.test(color) &&
+      !attributeNames(properties).some((name) => name.startsWith('draw:opacity'));
+    return plain
+      ? { masterDrawn: shapes, masterColor: (color as string).toLowerCase() }
+      : { masterDrawn: true, masterColor: null };
   }
 
   /** Whether the page's style hides its master's shapes (`background-objects-visible`). */

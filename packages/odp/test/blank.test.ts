@@ -20,6 +20,33 @@ describe('blankOdp', () => {
     const slides = document.slides();
     expect(slides).toHaveLength(1);
     expect(slides[0]).toMatchObject({ hidden: false, elements: [] });
+    // Of its master it shows a background of one colour – the browser draws that without
+    // LibreOffice; a footer the slide switches off is not drawn, a shape of the master is, and a
+    // master's gradient too.
+    expect(slides[0]).toMatchObject({ masterDrawn: false, masterColor: '#ffffff' });
+    const blankStyles = await (await JSZip.loadAsync(bytes)).file('styles.xml')!.async('string');
+    const withMaster = async (master: (xml: string) => string) => {
+      const zip = await JSZip.loadAsync(bytes);
+      zip.file('styles.xml', master(blankStyles));
+      return (await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }))).slides()[0];
+    };
+    const shapes = (xml: string) => (part: string) =>
+      part.replace('draw:style-name="Mdp1"/>', `draw:style-name="Mdp1">${xml}</style:master-page>`);
+    const box = 'svg:x="1cm" svg:y="1cm" svg:width="4cm" svg:height="1cm"';
+    expect(
+      await withMaster(
+        shapes(
+          `<draw:frame presentation:class="footer" ${box}><draw:text-box/></draw:frame>` +
+            `<draw:frame presentation:class="title" ${box}><draw:text-box/></draw:frame>`,
+        ),
+      ),
+    ).toMatchObject({ masterDrawn: false, masterColor: '#ffffff' });
+    expect(await withMaster(shapes(`<draw:rect ${box}/>`))).toMatchObject({ masterDrawn: true });
+    expect(
+      await withMaster((xml) =>
+        xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
+      ),
+    ).toMatchObject({ masterDrawn: true, masterColor: null });
     document.ensureIds();
     expect(isOdpBytes(await document.toBytes())).toBe(true);
 
