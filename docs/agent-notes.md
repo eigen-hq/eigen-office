@@ -356,8 +356,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   mirrored text, layered/tiled/fitted picture fills, the AI's tilt with effects are
   browser-drawn). The refusal hangs on `paint` alone: what is left is what `paint.ts`,
   `table.ts`, `lines.ts`, `connectors.ts`, `fontwork.ts` refuse (census P7c: the corpus 100 %
-  browser) – frosted glass tilted (Chrome blurs no tilted backdrop) or without its baked
-  picture, a see-through shadow cast twice (`Schatten doppelt`, P3m), a hatch fading out, odd
+  browser) – frosted glass without its baked picture, a hatch fading out, odd
   tables (turned, vertical text) and Fontwork (mirrored, effects, see-through). Tables and
   Fontwork as such are drawn (Fontwork since 117e2df8), transparency gradients too (7071ee16). A deck brought along with
   such parts keeps its stand-ins and stays editable. Import pictures, re-renders and font
@@ -832,22 +831,28 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   - Hatches (`draw:hatch`, `hatchPath`): VCL's `DrawHatch` at 720 dpi – distance rounded to
     whole 720-dpi pixels, every set of lines started from the outline's grown corner, lines
     upright over a turned outline (not turned with it), hairlines; over the fill colour when
-    `draw:fill-hatch-solid`. Over the fill colour a hatch casts the outline's shadow; of its
-    lines alone the shadow stays LibreOffice's (Vivid's doubled band: see P3m).
+    `draw:fill-hatch-solid`. Over the fill colour a hatch casts the outline's shadow; over
+    nothing its lines' shadow alone (R5, `ElementView` `shadowArea`).
     On extrablatt the lines lie at the
     same distance as LibreOffice's, all shifted by a constant 0.5–0.8 px (2400 px wide) – no drift,
     yet thin hatches measure 3–7 % per element.
-  - Transparency gradient over a solid fill (`draw:opacity-name`, `fadeLayer`): drawn as a
-    gradient of the fill colour with opacity stops (border, angle, centre as a gradient). Beside
-    `draw:opacity` below 100 % LibreOffice draws that flat opacity alone and ignores the
-    gradient. Axial, square and rectangular ones and one with a shadow are refused (axial laid
-    otherwise, the others not probed).
+  - Transparency gradient (`draw:opacity-name`, R5): `paint.fade` is a black gradient layer
+    (`fadeMask`, its stops' opacity = coverage) drawn as a CSS mask over the area whatever fills
+    it – colour, gradient (`opaqueGradient`), picture, picture behind a picture frame – all six
+    kinds; rectangular/square measured from the edges (`gradient-paint.ts`). Probed: the fill
+    fades, the line does not; the shadow fades with the fill, a glow not; turned, the fade lies
+    over the upright bounds; beside `draw:opacity` below 100 % that flat opacity alone (also
+    for gradients and bitmaps); a page background ignores the opacity-name (its `draw:opacity`
+    applies over white). A hatch fading out LibreOffice lays denser by no rule (0.1/0.2/0.4 cm
+    probed): stand-in. Server Chrome: a printed page drops `mask-composite`, so a path's outline
+    (`PathCut`) and the fade sit on boxes of their own; `backgroundUrls` reads quoted mask urls
+    (a soft edge's SVG holds `url(#…)`).
   - Mirrored shapes: LibreOffice does **not** mirror their gradient or transparency gradient –
     laid as on the shape not mirrored.
-  - Unitless `draw:angle` in a gradient: tenths of a degree in ODF 1.2 files from LibreOffice
-    before 7, degrees in ODF 1.3 (tdf#89475). `fills.degrees()` always reads tenths – fine for
-    the corpus (Slider writes `deg`); a foreign ODF 1.3 file without unit would turn wrong. A
-    hatch's `draw:rotation` is always tenths.
+  - Unitless `draw:angle` in a gradient or transparency gradient: tenths of a degree in ODF
+    < 1.2 and in ODF 1.2 from OpenOffice/StarOffice or LibreOffice before 7, degrees otherwise
+    (tdf#89475, probed with an ODF 1.4 file). `angles.ts` appends `deg` on open where degrees
+    are meant. A hatch's `draw:rotation` is always tenths.
   - Mirrored and turned (probed in all four states, parallelogram and an uneven triangle):
     LibreOffice mirrors **after** turning – mirrored once (horizontally or vertically) the shape
     stands at the negated turn around the same centre, mirrored both ways as turned. Built in
@@ -876,7 +881,16 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     in the automatic style alone, once; demo.odp has none such, Vivid's and Blue Curve's
     masters do). Opaque and sharp that is one shadow twice as far: `readLook` reads it doubled,
     `writeShapeStyle` writes half of it (a round trip keeps the file's offset); see-through or
-    soft ones are two bands the browser does not draw (`Schatten doppelt`, `shadowCastTwice`).
+    soft ones the browser draws as Impress composes them (R5, `paint.shadowTwice`): cast once
+    by the shape, then again by the shape with that shadow – near band 1−(1−a)², far band a²,
+    the far one blurred twice. Only a custom **rectangle** (`draw:type` rectangle, ooxml-rect)
+    casts twice: a custom ellipse, rounded rectangle, diamond, parallelogram, arrow or star
+    once (probed with a 1 cm offset).
+- R5 picture fills: `style:repeat="no-repeat"` lays the picture once at its size from the
+  reference point (`tile.once`); `draw:fill-image-ref-point-x/-y` move it by no rule found, and
+  without a size it lies at its pixels at 96 dpi – both stand-ins, as are shifted rows
+  (`draw:tile-repeat-offset`, CSS has no row offset). Tilted frosted glass draws the server's
+  baked picture.
 - P3n (what the editor offers, browser-drawn – `effects.tsx`, `ElementView.tsx`, `paint.ts`;
   measured on `live-parity --sample` slide 28 „editor effects“):
   - Soft edge `R`: LibreOffice erodes the silhouette (area + line) by `R` and blurs it by a stack
