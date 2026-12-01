@@ -322,15 +322,43 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`) – of what the editor offers (the
   `refuse` reasons in `packages/odp/src/paint.ts`): blur, glow, a shadow on a box growing with its
   text, dashes on a star/rounded corners or dotted, mirrored text, a tiled picture fill, several
-  fills, a picture fill on another outline or with effects; the AI's tilt. A deck brought along with such parts
+  fills, a picture fill on another outline or with effects; the AI's tilt of a part the browser
+  does not draw. A deck brought along with such parts
   keeps its stand-ins and stays editable. Import
   pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
   (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
   `LIBREOFFICE_LAYERS=off` only changes `server.ts`: no pool, `libreOfficePdf` null for slides,
-  layout previews and backdrops; Writer's RTF/text import (`documentOdt`), Cloud's document
-  previews (`documentPdf`, `materialPdf`) keep LibreOffice when installed. `composable` has no
+  layout previews and backdrops, and (since P7a) no `documentPdf`/`materialPdf` either – Cloud
+  and uploads take the server Chrome's paths below. `composable` has no
   part cap any more (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the server compose every
   slide whose parts have ids.
+- **The rest without LibreOffice (P7a, 2026-12-01)** – every use but drawing slides with
+  `LIBREOFFICE_LAYERS` on has a path through the server Chrome:
+  - Writer import: `.txt` read natively (UTF-8 `fatal`, `textOdt` in `packages/odt/blank.ts`:
+    a paragraph per line, tabs/space runs as `text:tab`/`text:s`); `.rtf` refused like any
+    non-text file (no corpus, a Microsoft format – decision P7a). `documentOdt` is gone.
+  - Cloud previews (`cloud/pictures.ts` `toPdf`, after the LibreOffice branches): `.odt` by
+    Writer's print (W1), `.odp` by the slide renderer (`eigenFilePdf`: the file prepared like an
+    upload, its stand-ins under a scratch deck `scratch-<uuid>` deleted after,
+    `withScratchTarget`), `.ods` as its tables (`plain-pages.ts` `sheetTables` → `tableOdt` →
+    Writer's print; values as shown, no formula; capped 1000 rows × 30 columns) – else its
+    `Thumbnails/thumbnail.png`; `.txt/.md/.csv` the same way (`plainOdt`). PDF unchanged,
+    Microsoft formats none. Uploading such a file as a deck uses `documentPdfOf` (LibreOffice
+    where on, else `chromeDocumentPdf`; `PdfMaker` `'eigen'`).
+  - Workspace masters: `drawLayouts` → `eigenFilePictures` of the layout deck (scratch deck),
+    Slider's SVG preview only when Chrome cannot draw every layout.
+  - Frosted glass (`edits/backdrops.ts`): the blanked copy's slide drawn by the server Chrome
+    (`eigenSlidePicture`, JPEG, keyed by the copy's bytes), cached with `\neigen` in its id so a
+    LibreOffice picture is never reused; not baked when that slide has a stand-in (its stripes
+    would be blurred in).
+  - An element alone (`elementAlone` → `eigenElementAlone`, the AI's `tilt_element`): Chrome
+    draws no see-through picture, so the element is drawn alone twice (model trimmed to it, own
+    ground white and black, no master) and matted: alpha = 1 − (white − black), colour = black /
+    alpha, alpha within 6/255 of 0 or 1 snapped (q90 WebP noise). Only a part with `paint`.
+    The editor's own tilt still needs LibreOffice's layer picture (`useTilt` `useAlonePictures`).
+  - `materialPdf` is not dead (odt/odp previews in Cloud and Sender with LibreOffice on); it is
+    built only with `LIBREOFFICE_LAYERS` on. `scripts/smoke-render.ts` (in `smoke-image.sh`
+    beside `smoke-convert.ts`) draws the demo deck and prints a document with the server Chrome.
 
 ## Masters per element (P3c, `OdpDocument.readSlides`, `toLayerBytes`)
 
@@ -874,7 +902,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 ## Word and Excel – removed (2026-11-30, „Aufräumen W“)
 
 - No Word or Excel support any more: no Writer import of `.docx/.docm/.doc` (Writer takes `.odt`,
-  `.ott`, `.rtf`, text, Markdown), no Cloud preview, no „Als PDF ablegen“, no `read_file` text,
+  `.ott`, text, Markdown; `.rtf` went with P7a), no Cloud preview, no „Als PDF ablegen“, no `read_file` text,
   no text from Sender/mail attachments, no deck from a picked Word/Excel file. Gone from
   LibreOffice's filter tables (`import/libreoffice.ts`), SheetJS and `import/sheets.ts` too.
 - In Cloud such files stay plain files: icon by type (`TYPE_BY_EXTENSION` in shared `cloud.ts`
@@ -2108,8 +2136,8 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   32 MB, else tus at `/cloud/tus` with a store of its own (`cloud-tus.ts`, 200 open uploads per
   account – a dropped folder is hundreds of files; deck tus keeps 3). A dropped folder's
   structure rides along as `path`.
-- Shown as pages: a PDF, or an office file LibreOffice drew as one (`materialPdf` /
-  `documentPdf`), page by page as JPEGs from the server (`pictures.ts`), kept beside the version.
+- Shown as pages: a PDF, or an office file drawn as one (LibreOffice's `materialPdf` /
+  `documentPdf` where on, else the server Chrome – P7a, „Without LibreOffice“), page by page as JPEGs from the server (`pictures.ts`), kept beside the version.
   No PDF in an iframe: the app's CSP forbids frames, and the look stays ours. Uploaded HTML/SVG
   is sent as text or with a sandbox CSP, everything unknown as a download.
 - Deleted = `deleted_at` on the node and everything in it, `deleted_root_id` naming what was
@@ -2254,8 +2282,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 
 - A document is a Cloud file (`.odt`): its id is the node's, rights are Cloud's (`canEdit` from
   the node's access, `canComment` from the workspace role). The text has no rows of its own: the
-  file is the truth. Other text files (`.rtf`, `.txt`; Word went 2026-11-30)
-  are turned into `.odt` on import (LibreOffice), never edited in place.
+  file is the truth. Other text files (`.txt`; Word went 2026-11-30, RTF
+  with P7a) are turned into `.odt` on import (`textOdt`, no LibreOffice), never edited in place.
 - `packages/odt` reads the file into blocks (paragraphs with runs, tables, lone pictures) and
   writes single operations back into the XML (`OdtDocument.apply`); what it does not know stays
   in the file untouched and comes to the editor as a `locked` paragraph. New paragraphs and cells
