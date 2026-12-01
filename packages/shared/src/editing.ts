@@ -1989,16 +1989,17 @@ export const revertEditInputSchema = z.object({
 export type RevertEditInput = z.infer<typeof revertEditInputSchema>;
 
 /**
- * `POST /decks/:id/edit/slides/:slideId/layers` – a slide taken apart for the layers view: what
- * is under every element (page and master background, master shapes) and each element drawn
- * alone, see-through around it, bottom first – in the order of the slide's `elements`.
+ * `POST /decks/:id/edit/slides/:slideId/layers` – a slide's parts (`plainParts` in the API): its
+ * ground and a stand-in for each part the browser does not draw, bottom first – in the order of
+ * the slide's `elements`. Taken apart (the layers view) each element one layer; composed
+ * (`compose`, Bearbeiten, Prüfen, the server Chrome) a group by its parts, the master's apart.
  */
 /** One part of a slide as a stand-in picture of its own (`SlideLayers.layers`, `masterLayers`). */
 const layerPictureSchema = z.object({
   elementId: z.string(),
   /**
    * PNG cut to `box` (of the slide: 0–1 on it – beyond for an element reaching off it, drawn
-   * whole); `null` when the element draws nothing.
+   * whole); `null` when the browser draws it (`paint`) or it draws nothing.
    */
   url: z.string().nullable(),
   box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable(),
@@ -2007,17 +2008,21 @@ const layerPictureSchema = z.object({
 export const slideLayersSchema = z.object({
   /** The edit step they were drawn from. */
   seq: z.number().int().nonnegative(),
+  /**
+   * The slide without its elements: taken apart its ground (one colour, else as the server Chrome
+   * draws it); composed see-through – the browser draws the ground beneath.
+   */
   background: z.string(),
   /**
-   * Composed: the master's background alone (JPEG, the whole slide) – what the browser shows under
-   * the master's shapes where the slide has no background of its own („Wie Master“ at once).
+   * Composed: the master's background alone – its one colour, stretched (a striped stand-in where
+   * the browser does not draw it) – what the browser shows under the master's parts where the
+   * slide has no background of its own („Wie Master“ at once).
    */
   masterGround: z.string().optional(),
   /**
    * Composed: the slide's `masterElements` as composed (a group by its parts), each a stand-in
    * where the browser does not draw it (`url` `null`: it does, or it draws nothing) – as
-   * `layers`, in their order. Present: `background` is the slide's ground alone (its own or its
-   * master's background, no master shape).
+   * `layers`, in their order. Sent whenever composed.
    */
   masterLayers: z.array(layerPictureSchema).optional(),
   layers: z.array(layerPictureSchema),

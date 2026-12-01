@@ -277,7 +277,7 @@ function Composed({
   // What the others drag right now (no step yet) and have picked.
   const others = usePeersOn(source.peers === 'none' ? NO_IDS : everyId);
   const peers = source.peers === 'all' ? others : { drags: others.drags, picks: NO_PICKS };
-  // A group drawn from its parts (the server's pictures are of them, `toLayerBytes` composed): a
+  // A group drawn from its parts (the server's stand-ins are of them, `plainParts` composed): a
   // part changed – the group entered – shows so in the same frame; dragged, they go with it. One
   // whose parts have no ids of their own is one picture (`drawnWhole`).
   const partsOf = (list: readonly EditableElement[], dx = 0, dy = 0): EditableElement[] =>
@@ -331,8 +331,9 @@ function Composed({
   useEffect(() => {
     if (draftKey !== undefined && draftDone) backgroundPreviews.clear(slideId, draftKey);
   }, [slideId, draftKey, draftDone]);
-  // Settled – no draft, the background as the server drew it for this step – the server's slide
-  // without its elements lies over the browser's ground, as in Prüfen.
+  // Settled – no draft, the background as the server had it for this step – the server's picture
+  // of the slide without its elements (see-through, composed) lies over the browser's ground, as
+  // `MasterGround` has it.
   const [drawnFrom, setDrawnFrom] = useState<{ url: string; fills: readonly FillLayer[] }>();
   if (
     apartMaster &&

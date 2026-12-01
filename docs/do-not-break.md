@@ -54,8 +54,8 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   (screencast: no frame jumps back or goes blank).
 - **Slide background changes draw live** (Bearbeiten and Prüfen alike) – the browser draws the slide's own background
   (`SlideGround`, from the panel draft) or the master's (`SlideLayers.masterGround`, once per
-  master) beneath the master's shapes (`masterShapes`) and the elements; no picture waited for.
-  Where: `SlideCompositor`, `SlideGround`, `background-previews.ts`, `OdpDocument.toLayerBytes`.
+  master) beneath the master's parts (`masterLayers`) and the elements; no picture waited for.
+  Where: `SlideCompositor`, `SlideGround`, `background-previews.ts`, `plainParts`.
   Check: `bun run e2e`; Hintergrund → Verlauf, drag an end: 60 fps, no jump.
 - **A picture fills alike everywhere** – picture element, shape picture fill and slide background
   offer the same „Rahmen füllen: Füllen | Strecken“ + „Ausschnitt“ (`PictureFitChoice`), part

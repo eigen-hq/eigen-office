@@ -410,10 +410,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   (`background` = the ground alone, fingerprint marker `ground alone 1`), the master's background
   page, then two pages (white, black) per master part LibreOffice draws – the part alone on a
   temporary `style:master-page` `<prefix>Part[n]` holding only its placed copy (styles stay
-  styles.xml's), page style `solidOverMaster` – then the elements' pairs. Returns `masterParts`;
-  `SlideLayers.masterLayers` (same items as `layers`) replaces `masterShapes`, which stays only
-  for layers stored before. Fingerprint of a master part: its placed copy + the slide's
-  date-time declaration.
+  styles.xml's), page style `solidOverMaster` – then the elements' pairs. Returns `masterParts`
+  (the measuring scripts only). Fingerprint of a master part: its placed copy + the slide's
+  date-time declaration. The product's composed layers are `plainParts`' (api
+  `browser-slides.ts`): `SlideLayers.masterLayers` (same items as `layers`) always, `background`
+  see-through; LibreOffice's master as one picture (`masterShapes`) is gone.
 - Drawn the same in Bearbeiten (`SlideCompositor` `Composed`: master parts first, `ElementView`
   or the picture as `MasterLayer`), Prüfen and the show (`ReaderSlide`), the server Chrome
   (`StaticSlide`/`standalone`, `MasterGround`) and Ebenen (`LayerStage` base plane). The show's
