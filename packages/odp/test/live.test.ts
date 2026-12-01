@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { listLabels, listOf } from '@slider/shared/live-text';
 import { OdpDocument, OdpError, placedBox } from '../src';
 import { OdpArchive } from '../src/archive';
+import { darkColor } from '../src/live-write';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
 
@@ -691,6 +692,14 @@ describe('the picture typed over', () => {
       const document = await open();
       expect(document.blankText(byName(document, 2, 'Tabelle Umsatz').id)).toBeNull();
     }
+    // A text of automatic colour drawn alone takes it as over the slide (`settleAutoColor`):
+    // white over a dark ground, else black (LibreOffice's `Color::IsDark`).
+    expect(['#729fcf', '#1f2937', '#f1c02d', '#000080'].map(darkColor)).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
   });
 });
 

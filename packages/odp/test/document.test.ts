@@ -1494,11 +1494,40 @@ describe('slides moving', () => {
           `<draw:line draw:style-name="own-shape" svg:x1="1cm" svg:y1="5cm" svg:x2="5cm" svg:y2="6cm"/>` +
           `<draw:polyline draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 2000 0" draw:points="0,0 2000,0"/>` +
           `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 0${'L1 1'.repeat(6000)}"/>` +
+          [
+            'M 0 0 L 21600 0 21600 21600 Z N',
+            'M 0 0 L 21600 0 21600 21600 0 21600 Z N M 0 0 L 21600 21600 F N',
+            'M 0 0 L 21600 21600 0 21600 Z N" draw:mirror-horizontal="true',
+            'M 0 10800 L 21600 10800 Z N" drawooo:enhanced-path="M 0 10800 G 10800 10800 180 180 Z N',
+            'M 0 0 L 21600 0 21600 21600 Z H N',
+          ]
+            .map(
+              (path) =>
+                `<draw:custom-shape draw:style-name="own-shape" ${ownBox}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="non-primitive" draw:enhanced-path="${path}"/></draw:custom-shape>`,
+            )
+            .join('') +
           '</draw:page>',
       );
-      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped, flat, long] = document
-        .slides()
-        .find((item) => item.pageId === own)!.elements;
+      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped, flat, long, ...custom] =
+        document.slides().find((item) => item.pageId === own)!.elements;
+      // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
+      // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
+      // one LibreOffice's.
+      expect(custom.map((element) => element.paint?.path)).toEqual([
+        { d: 'M0 0L4000 0L4000 2000Z', viewBox: [0, 0, 4000, 2000], closed: true },
+        {
+          d: 'M0 0L4000 0L4000 2000L0 2000Z',
+          viewBox: [0, 0, 4000, 2000],
+          closed: true,
+          parts: [
+            { d: 'M0 0L4000 0L4000 2000L0 2000Z', fill: true, stroke: true },
+            { d: 'M0 0L4000 2000', fill: false, stroke: true },
+          ],
+        },
+        { d: 'M4000 0L0 2000L4000 2000Z', viewBox: [0, 0, 4000, 2000], closed: true },
+        expect.objectContaining({ d: expect.stringMatching(/^M0 1000C/), closed: true }),
+        undefined,
+      ]);
       expect(polygon?.paint).toMatchObject({
         outline: 'path',
         path: { d: 'M10 20L100 20L50 100Z', viewBox: [10, 20, 100, 100], closed: true },
@@ -1528,6 +1557,7 @@ describe('slides moving', () => {
         .census()
         .filter((entry) => entry.page === `Folie ${document.slides().length}`);
       expect(ownWhy.some((entry) => entry.why === 'Strichmuster auf Kurve')).toBe(true);
+      expect(ownWhy.some((entry) => entry.why?.endsWith('– Pfad schattiert'))).toBe(true);
       expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(true);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid

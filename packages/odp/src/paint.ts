@@ -160,7 +160,7 @@ export function paintOf(
   if (!paint)
     return refuse(
       why,
-      `Umriss: ${shapeName(node)}${outlineWhy.reason ? ` (${outlineWhy.reason})` : ''}`,
+      `Umriss: ${shapeName(node)}${outlineWhy.reason ? ` – ${outlineWhy.reason}` : ''}`,
     );
   // Mirrored with text: LibreOffice turns the text with it – only an empty one the browser draws.
   const geometry = firstChild(node, 'draw:enhanced-geometry');
@@ -169,6 +169,10 @@ export function paintOf(
     (attr(geometry, 'draw:mirror-horizontal') === 'true' ||
       attr(geometry, 'draw:mirror-vertical') === 'true');
   if (mirrored && holdsText(live)) return refuse(why, 'gespiegelt mit Text');
+  // Mirrored and turned: LibreOffice turns a shape mirrored upside down the other way (`--sample`
+  // „custom“ 10, 31 %) – not worked out, LibreOffice's.
+  if (mirrored && paint.outline === 'path' && frame.rotation)
+    return refuse(why, 'gespiegelt und gedreht');
   // A mirrored gradient: not measured against LibreOffice yet.
   if (mirrored && look.fills.some((layer) => layer.type === 'gradient'))
     return refuse(why, 'gespiegelt mit Verlauf');
