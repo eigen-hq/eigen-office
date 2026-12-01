@@ -169,8 +169,10 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   master shapes, elements bottom first: `paint` by the browser, the rest picture + live text).
   `standalone.tsx` (`@slider/render/standalone`, `bun run build:standalone` in the package):
   `renderSlide(node, {elements, layers, pageSize, backgroundFills?, pictureUrl, officeFonts?,
-  workspaceFonts?})` resolves `{failed, unmount}` once fonts are in and every `<img>` decoded and
-  painted; also set as `window.renderSlide` for `page.evaluate`. `failed` non-empty: the slide is
+  workspaceFonts?})` resolves `{failed, unmount}` once fonts are in and every picture – `<img>`
+  and CSS background, and what their load re-renders – is decoded and painted; also set as
+  `window.renderSlide` for `page.evaluate` (`pictureUrl` then as a map `src` → URL, functions do
+  not cross). Not yet measured against `SlideCompositor` on real slides (Phase 2 gate). `failed` non-empty: the slide is
   not whole – take the slide picture instead. The bundle holds React, `@slider/shared` (with zod
   and dagre through its barrel, ~1 MB minified) and the package, no `apps/web` module (checked
   with `--metafile`).
