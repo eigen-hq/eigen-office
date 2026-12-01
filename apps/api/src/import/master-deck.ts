@@ -87,9 +87,8 @@ const ODP_LABELS = {
   picture: 'Bild',
 } as const;
 
-/** A placeholder's frame and its kind on a layout's picture: light grey, like an empty slot. */
+/** A placeholder's frame on a layout's picture: light grey, like an empty slot. */
 const PLACEHOLDER_LINE = '#b4b4b4';
-const PLACEHOLDER_TEXT = '#8c8c8c';
 
 /** LibreOffice's encoded style names: `Title_20_Slide` → "Title Slide". */
 const decodeStyleName = (name: string) =>
@@ -122,15 +121,17 @@ export async function odpLayoutDeck(document: OdpDocument): Promise<Uint8Array> 
   const deck = await OdpDocument.open(await document.toBytes());
   deck.markAsPresentation();
   const own = deck.slides().length;
-  // Placeholders drawn as what they are – a frame to fill, its kind in grey – not in the look
-  // the master gives their text (a coloured fill, white letters …): one style each on top of it.
+  // Placeholders drawn as what they are – a frame to fill with its kind written in – not in the
+  // area the master gives them (a coloured fill …): one style each on top of it. Its kind in the
+  // master's letters: LibreOffice gives a shape's text nothing of its automatic style (a colour
+  // there was never drawn – `StyleIndex.isCommon`).
   const placeholderLooks = new Map<string, string>();
   const lookOf = (style: string | null) => {
     const kept = placeholderLooks.get(style ?? '');
     if (kept) return kept;
     const name = `SliderPlaceholder${placeholderLooks.size + 1}`;
     const renames = deck.addOwnStyles(
-      `<style:style style:name="${name}" style:family="presentation"${style ? ` style:parent-style-name="${escapeXml(style)}"` : ''}><style:graphic-properties draw:fill="none" draw:stroke="solid" svg:stroke-width="0.03cm" svg:stroke-color="${PLACEHOLDER_LINE}" draw:shadow="hidden"/><style:text-properties fo:color="${PLACEHOLDER_TEXT}"/></style:style>`,
+      `<style:style style:name="${name}" style:family="presentation"${style ? ` style:parent-style-name="${escapeXml(style)}"` : ''}><style:graphic-properties draw:fill="none" draw:stroke="solid" svg:stroke-width="0.03cm" svg:stroke-color="${PLACEHOLDER_LINE}" draw:shadow="hidden"/></style:style>`,
     );
     const look = renames.get(name) ?? name;
     placeholderLooks.set(style ?? '', look);
