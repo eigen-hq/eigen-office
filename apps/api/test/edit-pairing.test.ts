@@ -19,6 +19,8 @@ const file = (...slides: [pageId: string, fingerprint: string, hidden?: boolean]
     grid: null,
     layoutGrid: null,
     elements: [],
+    masterElements: [],
+    masterFills: [],
     title: pageId,
     fingerprint,
     pageId,

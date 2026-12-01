@@ -11,7 +11,7 @@ import { ApiError } from '../http/errors';
 import { createHash } from 'node:crypto';
 import { fontSubstituteFor } from '../import/libreoffice';
 import { PoolBusy, type PoolPriority } from '../import/office-pool';
-import { drawLayers, PAGE_IMAGE_WIDTH } from '../import/pdf-pages';
+import { drawLayers } from '../import/pdf-pages';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { browserDrawsWhole, plainParts } from './browser-slides';
 import { editTarget, openFile, readFile, slideIdsOf, viewTarget, type EditTarget } from './edits';
@@ -173,6 +173,11 @@ export async function storedSlideLayers(
       masterShapes: missing.master ? { url: null, box: null } : layers.masterShapes,
     }),
     ...(layers.masterGround && !missing.master && { masterGround: layers.masterGround }),
+    ...(layers.masterLayers && {
+      masterLayers: layers.masterLayers.map((layer) =>
+        notThere.has(layer.elementId) ? { ...layer, url: null, box: null } : layer,
+      ),
+    }),
     layers: layers.layers.map((layer) =>
       notThere.has(layer.elementId) ? { ...layer, url: null, box: null } : layer,
     ),
@@ -282,11 +287,11 @@ async function partsOf(
   const drawing = await document.toLayerBytes(index, fontSubstituteFor(fonts.families), {
     compose,
   });
-  // Each drawn element's two pages, by its place in the stack (one the browser draws has none) –
-  // composed, after the master's background and its shapes' two.
+  // Each drawn part's two pages, by its place in the stack (one the browser draws has none) –
+  // composed, after the master's background alone; its master's parts first.
   const pagesOf = new Map<number, number[]>();
   const [, ...afterSlide] = drawing.pages;
-  const masterPages = drawing.masterShapes === null ? [] : afterSlide.slice(0, 3);
+  const masterPages = drawing.masterGround === null ? [] : afterSlide.slice(0, 1);
   {
     const pairs = afterSlide.slice(masterPages.length);
     let next = 0;
@@ -300,14 +305,9 @@ async function partsOf(
     blobKeys.slideLayer(deck.id, revision.id, pictureId(fingerprint, fonts), part);
   const background = key(drawing.background, 'background');
   const drawBackground = (await deps.storage.size(background)) === null;
-  const masterBox = drawing.masterShapes && key(drawing.masterShapes, 'box');
   const ground = drawing.masterGround && key(drawing.masterGround, 'background');
-  // Master background and shapes drawn once per master, as wide as the slide (small type in a
-  // footer stays sharp).
-  const drawMaster =
-    masterBox !== null &&
-    ground !== null &&
-    ((await deps.storage.size(masterBox)) === null || (await deps.storage.size(ground)) === null);
+  // The master's background drawn once per master.
+  const drawMaster = ground !== null && (await deps.storage.size(ground)) === null;
   // The elements not drawn yet, each once (two alike are one).
   const missing = [
     ...new Map(
@@ -327,10 +327,10 @@ async function partsOf(
   const missingPrints = new Set(missing.map((at) => drawing.layers[at]));
   if (draw && (drawBackground || drawMaster || missing.length > 0)) {
     const pending = `${revision.id}:layers:${drawBackground ? drawing.background : ''}:${
-      drawMaster ? drawing.masterShapes : ''
+      drawMaster ? drawing.masterGround : ''
     }:${missing.map((at) => drawing.layers[at]).join(',')}`;
     await drawOnce(toPdf, pending, priority, async (urgent) => {
-      // The slide's page, then each element's two – the master's three on their own, wider.
+      // The slide's page, then each part's two – the master's background on its own.
       const [first = 0] = drawing.pages;
       const pages = [
         ...(drawBackground ? [first] : []),
@@ -344,26 +344,14 @@ async function partsOf(
           : { background: null, layers: [] },
         drawMaster
           ? drawPages(toPdf, drawing.bytes, masterPages, priority, `${pending}:master`).then(
-              (pdf) => drawLayers(pdf, { interactive: urgent(), width: PAGE_IMAGE_WIDTH }),
+              (pdf) => drawLayers(pdf, { interactive: urgent() }),
             )
           : null,
       ]);
       const elementLayers = drawn.layers;
-      const master = masterDrawn?.layers[0];
       await Promise.all([
         drawn.background && deps.storage.put(background, drawn.background),
-        drawMaster &&
-          (async () => {
-            const fingerprint = drawing.masterShapes as string;
-            if (masterDrawn?.background) {
-              await deps.storage.put(ground as string, masterDrawn.background);
-            }
-            if (master?.image) await deps.storage.put(key(fingerprint, 'image'), master.image);
-            await deps.storage.put(
-              key(fingerprint, 'box'),
-              new TextEncoder().encode(JSON.stringify(master?.image ? master.box : null)),
-            );
-          })(),
+        masterDrawn?.background && deps.storage.put(ground as string, masterDrawn.background),
         ...missing.map(async (at, i) => {
           const fingerprint = drawing.layers[at] as string;
           const layer = elementLayers[i];
@@ -391,21 +379,14 @@ async function partsOf(
       return { elementId, url: box ? fileUrl(key(fingerprint, 'image')) : null, box: placed };
     }),
   );
-  let masterShapes: SlideLayers['masterShapes'];
-  if (drawing.masterShapes) {
-    const stored = await deps.storage.get(key(drawing.masterShapes, 'box'));
-    const box = JSON.parse(
-      new TextDecoder().decode(stored ?? new TextEncoder().encode('null')),
-    ) as SlideLayers['layers'][number]['box'];
-    masterShapes = { url: box ? fileUrl(key(drawing.masterShapes, 'image')) : null, box };
-  }
   return {
     layers: {
       seq: revision.editSeq,
       background: fileUrl(background),
-      ...(masterShapes && { masterShapes }),
       ...(ground && { masterGround: fileUrl(ground) }),
-      layers,
+      // Composed: the master's parts first, then the slide's elements.
+      ...(compose && { masterLayers: layers.slice(0, drawing.masterParts) }),
+      layers: layers.slice(drawing.masterParts),
     },
     // Drawn just now, nothing is; else what was missing before is still.
     missing: draw

@@ -5,6 +5,7 @@ import {
   composable,
   drawnParts,
   picturesInFile,
+  slideParts,
   type EditableElement,
   type SlideLayers,
 } from '@slider/shared';
@@ -29,13 +30,13 @@ export const hasLibreOffice = (deps: Pick<AppDeps, 'rendering'>): boolean =>
 /**
  * Whether the browser draws this slide whole, LibreOffice not needed: the rule the server Chrome
  * draws a slide by (`composable`, `picturesInFile` – `eigenDraws`) with nothing LibreOffice draws
- * (`drawnParts` 0), nothing of its master but a background of one colour, and its own background
- * of a kind the browser draws as LibreOffice does.
+ * (`drawnParts` 0) – its master's shapes counted (`masterElements`) –, its master's background
+ * and its own of a kind the browser draws as LibreOffice does (`masterDrawn`, `groundDrawn`).
  */
 export const browserDrawsWhole = (slide: OdpSlide): boolean =>
-  composable(slide.elements) &&
-  picturesInFile(slide.elements) &&
-  drawnParts(slide.elements) === 0 &&
+  composable(slideParts(slide)) &&
+  picturesInFile(slideParts(slide)) &&
+  drawnParts(slideParts(slide)) === 0 &&
   !slide.masterDrawn &&
   !slide.groundDrawn;
 
@@ -121,7 +122,14 @@ async function drawnGround(
   ground: () => Promise<Uint8Array | null>,
 ): Promise<string | null> {
   const look = createHash('sha256')
-    .update(JSON.stringify([slide.backgroundFills, slide.masterColor]))
+    .update(
+      JSON.stringify([
+        slide.backgroundFills,
+        slide.masterColor,
+        slide.masterFills,
+        slide.masterElements,
+      ]),
+    )
     .digest('hex')
     .slice(0, 32);
   const key = blobKeys.slideLayer(
@@ -140,10 +148,17 @@ async function drawnGround(
 
 /**
  * The colour a slide's ground shows when it is one colour – its own background, else its
- * master's (white without one) –, `undefined` when it is more (a gradient, a picture).
+ * master's (white without one), nothing of its master's shapes on it –, `undefined` when it is
+ * more (a gradient, a picture, its master's shapes).
  */
 function groundColor(slide: OdpSlide): string | undefined {
-  if (!slide.ownBackground) return slide.masterColor ?? '#ffffff';
+  if (slide.masterElements.length > 0) return undefined;
+  if (!slide.ownBackground) {
+    const shown = (slide.masterFills ?? []).filter((layer) => layer.visible);
+    const [only] = shown;
+    if (shown.length > 1 || (only && (only.type !== 'solid' || only.opacity < 1))) return undefined;
+    return slide.masterColor ?? '#ffffff';
+  }
   const shown = slide.backgroundFills.filter((layer) => layer.visible);
   if (shown.length === 0) return '#ffffff';
   const [only] = shown;
@@ -153,7 +168,8 @@ function groundColor(slide: OdpSlide): string | undefined {
 /**
  * The parts of a slide the browser draws whole ({@link browserDrawsWhole}), as `slideLayers`
  * answers them – without LibreOffice: no element picture (each `paint`, drawn by the browser).
- * Composed: no master shapes, the master's background its one colour (white without one), and
+ * Composed: its master's parts apart (`masterLayers`, each drawn by the browser), the master's
+ * background its one colour (white without one; the browser draws `masterFills` over it), and
  * nothing of LibreOffice's over the browser's ground (see-through). Taken apart („Ebenen“): the
  * slide without its elements – its one colour, else as `ground` draws it (the server Chrome) –,
  * each element one layer (a group too, its parts drawn by the browser on its plane); `null` when
@@ -187,8 +203,12 @@ export async function plainParts(
   return {
     seq: target.revision.editSeq,
     background,
-    masterShapes: { url: null, box: null },
     masterGround,
+    masterLayers: leaves(slide.masterElements).map((element) => ({
+      elementId: element.id,
+      url: null,
+      box: null,
+    })),
     layers,
   };
 }

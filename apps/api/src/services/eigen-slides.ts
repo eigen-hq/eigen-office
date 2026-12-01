@@ -11,6 +11,7 @@ import {
   MAX_COMPOSED_PARTS,
   partsIdentified,
   picturesInFile,
+  slideParts,
   type EditableElement,
   type SlideLayers,
 } from '@slider/shared';
@@ -191,7 +192,7 @@ export const eigenAvailable = (deps: AppDeps): boolean => !!deps.renderer;
  * Prüfen composes by (`composable`), and every picture the browser draws is the file's.
  */
 export const eigenDraws = (slide: OdpSlide): boolean =>
-  composable(slide.elements) && picturesInFile(slide.elements);
+  composable(slideParts(slide)) && picturesInFile(slideParts(slide));
 
 /**
  * Whether the server Chrome draws this slide here: with LibreOffice by {@link eigenDraws} (it
@@ -203,10 +204,11 @@ const drawsHere = (deps: AppDeps, slide: OdpSlide): boolean =>
 /** Why the server Chrome leaves `slide` to LibreOffice by {@link drawsHere} (for the log). */
 function whyNotHere(deps: AppDeps, slide: OdpSlide): string {
   if (!hasLibreOffice(deps)) return 'parts the browser does not draw, and no LibreOffice';
-  const parts = drawnParts(slide.elements);
+  const parts = drawnParts(slideParts(slide));
   if (parts > MAX_COMPOSED_PARTS)
     return `${parts} parts LibreOffice draws (over ${MAX_COMPOSED_PARTS})`;
-  if (!partsIdentified(slide.elements)) return 'a part LibreOffice draws without an id of its own';
+  if (!partsIdentified(slideParts(slide)))
+    return 'a part LibreOffice draws without an id of its own';
   return 'a picture not in the file';
 }
 
@@ -280,6 +282,8 @@ interface BundleSlide {
   elements: readonly EditableElement[];
   layers: SlideLayers;
   backgroundFills: OdpSlide['backgroundFills'] | null;
+  masterElements: readonly EditableElement[];
+  masterFills: OdpSlide['masterFills'];
 }
 
 /** What `window.eigenRender` gets as its model (`EigenRenderInput.model`). */
@@ -304,6 +308,8 @@ async function modelOf(
             priority,
           ),
           backgroundFills: slide.ownBackground ? slide.backgroundFills : null,
+          masterElements: slide.masterElements,
+          masterFills: slide.masterFills,
         };
       }),
     ),

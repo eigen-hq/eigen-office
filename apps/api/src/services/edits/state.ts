@@ -103,6 +103,8 @@ function editSlides(
             grid: slide.grid,
             layoutGrid: slide.layoutGrid,
             elements: slide.elements,
+            masterElements: slide.masterElements,
+            masterFills: slide.masterFills,
           },
         ]
       : [];
