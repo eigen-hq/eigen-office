@@ -245,6 +245,8 @@ export async function createTestContext(
     openPptx?: OpenPptx;
     /** LibreOffice's PDF of a PPTX (BER-94); a fake – LibreOffice is not needed for tests. */
     libreOfficePdf?: PptxToPdf;
+    /** The server Chrome (a real one, where a test draws with it); without it none. */
+    renderer?: AppDeps['renderer'];
     /** LibreOffice's PDF of a Word, Excel or text file; a fake too. Without it those are refused. */
     documentPdf?: DocumentToPdf;
     /** LibreOffice's PDF of a Word or PowerPoint file in Cloud; a fake too. Without it none. */
@@ -386,6 +388,7 @@ export async function createTestContext(
     blankDecks: new BlankDecks({ openPptx, clock, log: silentLogger, ...renderers }),
     documentPdf: options.documentPdf,
     materialPdf: options.materialPdf,
+    renderer: options.renderer,
     oidc: config.auth.oidc ? new OidcClient(config.auth.oidc, clock, fetch) : null,
     google: config.auth.google ? new OidcClient(config.auth.google, clock, fetch) : null,
     webauthn: options.webauthn,
