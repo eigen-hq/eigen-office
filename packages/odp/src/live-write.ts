@@ -57,7 +57,7 @@ const points = (value: number) => `${Number(value.toFixed(3))}pt`;
 /*
  * Writing what the live editor changes (formatted text, a box's fill and border, new boxes) as
  * ODF: automatic styles in content.xml that spell out every property the editor shows, so
- * LibreOffice draws exactly what the browser did. Equal styles are shared, not written twice.
+ * Impress draws exactly what the browser did. Equal styles are shared, not written twice.
  */
 
 /** What the writers need from the document: its styles and a place for new automatic ones. */
@@ -141,7 +141,7 @@ function setProperties(style: XmlNode, tag: string, attributes: Record<string, s
   return properties;
 }
 
-/** Drops a theme colour reference, which LibreOffice would draw instead of the colour set. */
+/** Drops a theme colour reference, which Impress would draw instead of the colour set. */
 function dropComplexColor(properties: XmlNode, tag: string): void {
   for (const child of childrenOf(properties).filter((node) => tagOf(node) === tag)) {
     removeChild(properties, child);
@@ -151,7 +151,7 @@ function dropComplexColor(properties: XmlNode, tag: string): void {
 /**
  * Sets the fill a shape's default paragraph style (`draw:text-style-name`) carries, if it carries
  * one: PowerPoint imports put the shape's fill there too (`loext:graphic-properties`), and
- * LibreOffice draws that one over the fill of the shape's own style.
+ * Impress draws that one over the fill of the shape's own style.
  */
 function setTextStyleFill(sink: StyleSink, node: XmlNode, fill: Record<string, string>): void {
   const name = attr(node, 'draw:text-style-name');
@@ -315,7 +315,7 @@ function ownListStyle(kind: TextList['kind']): XmlNode {
       'text:space-before': `${(level - 1) * LIST_INDENT}pt`,
       'text:min-label-width': `${LIST_LABEL_WIDTH}pt`,
     });
-    // As large as the text: without it LibreOffice draws numbers small.
+    // As large as the text: without it Impress draws numbers small.
     const size = element('style:text-properties', { 'fo:font-size': '100%' });
     return kind === 'bullet'
       ? element(
@@ -530,7 +530,7 @@ export function writeShapeStyle(
   }
   if (change.verticalAlign) attributes['draw:textarea-vertical-align'] = change.verticalAlign;
   if (change.effects) {
-    // A shadow LibreOffice casts twice as far: half of it (`shadowCastTwice`).
+    // A shadow Impress casts twice as far: half of it (`shadowCastTwice`).
     const { shadow } = change.effects;
     const half =
       shadow && opaqueSharp(shadow) && shadowCastTwice(sink.index, node)
@@ -621,7 +621,7 @@ export function writePictureMirror(sink: StyleSink, node: XmlNode, mirrored: boo
 }
 
 /**
- * Locks an element in place or unlocks it: its style's `style:protect`, which LibreOffice reads
+ * Locks an element in place or unlocks it: its style's `style:protect`, which Impress reads
  * as „Position und Größe schützen“ (`readLocked`).
  */
 export function writeLock(
@@ -677,9 +677,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 /**
  * Texts of automatic colour (`style:use-window-font-color`) in `node` (a group's parts too) given
- * the colour LibreOffice picks for them where they lie: white over a dark ground – the shape's own
+ * the colour Impress picks for them where they lie: white over a dark ground – the shape's own
  * fill, else `ground` (the slide's background) –, black otherwise. Drawn alone on a black page
- * LibreOffice would pick white for every unfilled one (the layers' pictures, `toLayerBytes`).
+ * Impress would pick white for every unfilled one (the layers' pictures, `toLayerBytes`).
  * `ground` `null`: left as it is where the shape has no fill of one colour.
  */
 export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string | null): void {
@@ -701,7 +701,7 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
   );
   const text: Properties = {};
   const fallback = index.defaultStyle('graphic');
-  // Its text from the common styles only: LibreOffice gives it nothing of an automatic one's.
+  // Its text from the common styles only: Impress gives it nothing of an automatic one's.
   for (const style of [...(fallback ? [fallback] : []), ...index.chain(ref.family, ref.name)]) {
     if (style === fallback || index.isCommon(style))
       Object.assign(text, index.propertiesOf(style, 'text'));
@@ -721,7 +721,7 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
     setProperties(style, 'style:text-properties', auto);
     setAttr(node, ref.attribute, sink.add(style));
   }
-  // Each paragraph too: LibreOffice draws a paragraph without a colour of its own in the automatic
+  // Each paragraph too: Impress draws a paragraph without a colour of its own in the automatic
   // one even where the shape's style now names it (seen on the layers' black page) – set on the
   // paragraph, it holds. A paragraph's or a run's own style saying „automatic“ the same.
   const visit = (at: XmlNode) => {
@@ -750,8 +750,8 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
 
 /**
  * Leaves out an element's text, its shape as it is: the box keeps its height (a box that grows
- * with its text would shrink without it). The copy LibreOffice draws the live editor's picture
- * from, the text typed over it.
+ * with its text would shrink without it). The copy a picture of the slide is drawn from, the
+ * text typed over it.
  */
 export function blankText(sink: StyleSink, node: XmlNode): void {
   const container = liveShapeOf(node) ? textContainerOf(node) : null;
@@ -861,7 +861,7 @@ export function newElement(
   return node;
 }
 
-/** A preset's outline: LibreOffice draws it from its `draw:type` alone, a rectangle spelt out. */
+/** A preset's outline: Impress draws it from its `draw:type` alone, a rectangle spelt out. */
 function geometryOf(shape: NewShape = 'rectangle'): Record<string, string> {
   return shape === 'rectangle'
     ? {

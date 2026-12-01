@@ -1,11 +1,11 @@
 import { attr, attributeNames, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
 /*
- * ODF styles resolved the way LibreOffice reads them: a style's properties are its own over its
+ * ODF styles resolved the way Impress reads them: a style's properties are its own over its
  * parent's (`style:parent-style-name`), down to the family's default style. Elements of a slide
  * name their styles from content.xml's automatic styles or styles.xml's common styles; those of
  * a master page from styles.xml's automatic or common styles. A parent is always a common style:
- * LibreOffice ignores a parent named among the automatic styles (ODF allows no other).
+ * Impress ignores a parent named among the automatic styles (ODF allows no other).
  */
 
 export type Properties = Record<string, string>;
@@ -19,20 +19,20 @@ const PROPERTY_TAG: Record<PropertyKind, string> = {
   graphic: 'style:graphic-properties',
 };
 
-/** Paragraph styles may carry graphic properties under LibreOffice's own name. */
+/** Paragraph styles may carry graphic properties under Impress's own name. */
 const ALSO_TAG: Partial<Record<PropertyKind, string>> = { graphic: 'loext:graphic-properties' };
 
 const MAX_DEPTH = 20;
 
 /**
- * LibreOffice's own item defaults for a drawn shape (graphic family), where neither a style nor
+ * Impress's own item defaults for a drawn shape (graphic family), where neither a style nor
  * the file's default style sets one: filled in its blue, lined in its darker blue a hairline
  * wide, the text at the top of the box without distance from it – probed with a common style of
  * no properties and no parent: blue, hairline, text at the top of every kind of shape. Not
  * followed: its custom shapes growing to their text there (`draw:auto-grow-height`) – files of
- * LibreOffice's own say whether they do.
+ * Impress's own say whether they do.
  */
-const LIBREOFFICE_DEFAULTS: Properties = {
+const IMPRESS_DEFAULTS: Properties = {
   'draw:fill': 'solid',
   'draw:fill-color': '#729fcf',
   'draw:stroke': 'solid',
@@ -45,13 +45,13 @@ const LIBREOFFICE_DEFAULTS: Properties = {
 };
 
 /**
- * LibreOffice's own „standard“ graphic style (its „Default Drawing Style“), where a file has none
+ * Impress's own „standard“ graphic style (its „Default Drawing Style“), where a file has none
  * – probed (job r4, the probe without one): its default theme's green filled and lined 0.106 cm,
  * padded, the text in Liberation Sans at 18 pt. A file's „standard“ replaces it whole: what that
  * one leaves unset falls to the item defaults (probed: its padding and fill colour struck, no
- * padding and LibreOffice's blue).
+ * padding and Impress's blue).
  */
-const LIBREOFFICE_STANDARD: Record<PropertyKind, Properties> = {
+const IMPRESS_STANDARD: Record<PropertyKind, Properties> = {
   graphic: {
     'draw:stroke': 'solid',
     'svg:stroke-color': '#127a02',
@@ -105,7 +105,7 @@ export class StyleIndex {
    * `containers` in lookup order: the first that has a name wins (content.xml's automatic
    * styles before the common ones). `fontDecls` are the `office:font-face-decls` of both parts.
    * `common`: styles.xml's `office:styles`, where parents are looked up. `content`: content.xml's
-   * automatic styles and font declarations – LibreOffice resolves a `style:font-name` there
+   * automatic styles and font declarations – Impress resolves a `style:font-name` there
    * only among content.xml's faces.
    */
   constructor(
@@ -200,7 +200,7 @@ export class StyleIndex {
 
   /**
    * Whether `style` is a common one (styles.xml's `office:styles`), not an automatic one. A
-   * shape's text takes only those: LibreOffice never gives it the text or paragraph properties of
+   * shape's text takes only those: Impress never gives it the text or paragraph properties of
    * the shape's automatic style (content.xml's or, for a master's shape, styles.xml's), nor of an
    * automatic `draw:text-style-name` – only their area and line (`textContext`).
    */
@@ -208,7 +208,7 @@ export class StyleIndex {
     return this.commonStyles.has(style);
   }
 
-  /** The style and its parents (common styles only, as LibreOffice reads them), root first. */
+  /** The style and its parents (common styles only, as Impress reads them), root first. */
   chain(family: string, name: string | undefined): XmlNode[] {
     const chain: XmlNode[] = [];
     let current = this.style(family, name);
@@ -221,13 +221,13 @@ export class StyleIndex {
   }
 
   /**
-   * What LibreOffice lays under a graphic style chain that holds no common style – a shape of no
+   * What Impress lays under a graphic style chain that holds no common style – a shape of no
    * style, or of an automatic one whose parent is none or unknown: such a shape keeps the
-   * document's default drawing style, the file's common „standard“, else LibreOffice's own
-   * ({@link LIBREOFFICE_STANDARD}). A chain reaching a common style lies on the family's default
+   * document's default drawing style, the file's common „standard“, else Impress's own
+   * ({@link IMPRESS_STANDARD}). A chain reaching a common style lies on the family's default
    * style alone, even when that common style has no parent (probed, job r4 probe: unstyled
    * frames, rects, custom shapes, ellipses filled and padded as „standard“; under a common style
-   * of no parent LibreOffice's blue, no padding, the default style's text).
+   * of no parent Impress's blue, no padding, the default style's text).
    */
   standardUnder(family: string, chain: readonly XmlNode[]): XmlNode | 'builtin' | null {
     if (family !== 'graphic' || chain.some((style) => this.commonStyles.has(style))) return null;
@@ -238,15 +238,15 @@ export class StyleIndex {
   standardProps(family: string, chain: readonly XmlNode[], kind: PropertyKind): Properties | null {
     const under = this.standardUnder(family, chain);
     return under === 'builtin'
-      ? LIBREOFFICE_STANDARD[kind]
+      ? IMPRESS_STANDARD[kind]
       : under
         ? this.propertiesOf(under, kind)
         : null;
   }
 
   /**
-   * A shape's properties of one kind as LibreOffice resolves them, root first: for a drawn shape
-   * (graphic family) its item defaults ({@link LIBREOFFICE_DEFAULTS}), the family's default style,
+   * A shape's properties of one kind as Impress resolves them, root first: for a drawn shape
+   * (graphic family) its item defaults ({@link IMPRESS_DEFAULTS}), the family's default style,
    * what lies under its chain ({@link standardUnder}), its chain – a placeholder's presentation
    * style on the default style alone. Merged in order, the last wins. `own`: what the kind of
    * shape lays over all that but its chain (a picture's „no area, no line“).
@@ -261,7 +261,7 @@ export class StyleIndex {
     const fallback = this.defaultStyle('graphic');
     const standard = this.standardProps(family, chain, kind);
     return [
-      ...(family === 'graphic' && kind === 'graphic' ? [LIBREOFFICE_DEFAULTS] : []),
+      ...(family === 'graphic' && kind === 'graphic' ? [IMPRESS_DEFAULTS] : []),
       ...(fallback ? [this.propertiesOf(fallback, kind)] : []),
       ...(standard ? [standard] : []),
       ...(own ? [own] : []),
@@ -335,7 +335,7 @@ export class StyleIndex {
   }
 
   /**
-   * A style's properties as LibreOffice reads them: a `style:font-name` of content.xml naming a
+   * A style's properties as Impress reads them: a `style:font-name` of content.xml naming a
    * face only styles.xml declares means nothing (decks started blank declare Inter there only).
    */
   propertiesOf(style: XmlNode, kind: PropertyKind): Properties {
@@ -354,7 +354,7 @@ export class StyleIndex {
 
   /**
    * The `style:font-face` name for a family, for a style of content.xml: one content.xml
-   * declares (LibreOffice looks no further), else none – the family is then named as it is.
+   * declares (Impress looks no further), else none – the family is then named as it is.
    */
   fontFaceFor(family: string): string | undefined {
     for (const [name, value] of this.fonts) {

@@ -29,7 +29,7 @@ const byName = (document: OdpDocument, slide: number, name: string) => {
   return found;
 };
 
-/** The fill each shape named `name` gets from its paragraph style, which LibreOffice draws. */
+/** The fill each shape named `name` gets from its paragraph style, which Impress draws. */
 const textStyleFills = async (bytes: Uint8Array, name: string) => {
   const content = await (await OdpArchive.open(bytes)).readText('content.xml');
   return [...content.matchAll(new RegExp(`<draw:[^>]* draw:name="${name}"[^>]*>`, 'g'))].map(
@@ -101,7 +101,7 @@ describe('live elements', () => {
       expect(hint.paragraphs[0]?.runs[0]).toMatchObject({ italic: true, color: '#334155' });
     }
     // A shape's automatic style and its automatic `draw:text-style-name` give its text nothing –
-    // but the font-independent line spacing – as in LibreOffice; a common style gives it all.
+    // but the font-independent line spacing – as in Impress; a common style gives it all.
     {
       const zip = await JSZip.loadAsync(DEMO);
       const content = (await zip.file('content.xml')!.async('string'))
@@ -130,7 +130,7 @@ describe('live elements', () => {
       expect((await hint()).runs[0]?.font).toBe('Courier New');
     }
     // Text of automatic colour over no fill of its own: white over a dark background – the
-    // slide's own, a gradient's by its first and last colours halved – as LibreOffice draws it.
+    // slide's own, a gradient's by its first and last colours halved – as Impress draws it.
     {
       const document = await open();
       document.addOwnStyles(
@@ -147,7 +147,7 @@ describe('live elements', () => {
       expect([color(0), color(1)]).toEqual(['#ffffff', '#ffffff']);
     }
     // Where no style sets the text's distance from the box – the file's „standard“ neither –:
-    // none, placeholders and frames alike (LibreOffice's item default, probed; a placeholder's
+    // none, placeholders and frames alike (Impress's item default, probed; a placeholder's
     // text otherwise jumped when typing began).
     {
       const zip = await JSZip.loadAsync(DEMO);
@@ -172,7 +172,7 @@ describe('live elements', () => {
     }
     // A shape of no style – or of an automatic one of no parent – drawn as „standard“ (a text
     // frame filled too), one under a common style of no parent on the default style and
-    // LibreOffice's item defaults alone; the text at the top; a picture without area or line.
+    // Impress's item defaults alone; the text at the top; a picture without area or line.
     {
       const zip = await JSZip.loadAsync(DEMO);
       const styles = await zip.file('styles.xml')!.async('string');
@@ -226,8 +226,8 @@ describe('live elements', () => {
       ]);
       expect(byName(document, 3, 'Title 1').live).not.toBeNull();
       // A field is a run of its own, one character (`FIELD_CHAR`) typed around, showing what
-      // LibreOffice draws: the slide's number and count, nothing for the author's name not fixed
-      // (Slider's LibreOffice knows no user) nor the title, the file's text for the rest.
+      // Impress draws: the slide's number and count, nothing for the author's name not fixed
+      // (the probed Impress knows no user) nor the title, the file's text for the rest.
       const frame = (name: string, inner: string) =>
         `<draw:frame draw:name="${name}" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="3cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
       const quiet = '<text:author-name text:fixed="false">Anna</text:author-name>';
@@ -246,8 +246,8 @@ describe('live elements', () => {
             'counted',
             `<text:p><text:page-number>9</text:page-number>/<text:page-count>1</text:page-count> ${link} <text:date text:fixed="true">02.01.20</text:date><text:variable-get text:name="v">x</text:variable-get>\uFFFC</text:p>`,
           ),
-          // A field the editor could not carry as it is (an address too long for it) keeps its
-          // frame LibreOffice's: typed, it would be lost.
+          // A field the editor could not carry as it is (an address too long for it) leaves its
+          // frame a stand-in: typed, it would be lost.
           frame(
             'foreign',
             `<text:p><text:a xlink:href="https://example.com/${'a'.repeat(2_100)}">Hier</text:a></text:p>`,
@@ -347,11 +347,11 @@ describe('live elements', () => {
       expect(await authors(once)).toBeNull();
       expect(byName(once, fields, 'quiet').paint).toBeDefined();
     }
-    // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“
+    // Without wrap, as Impress lays it out: a block by the box's anchor – „Blocksatz“
     // filling the box and running out on its shape's paragraph side (its graphic style's) –, a text
     // frame growing in width (a frame wraps whatever `fo:wrap-option` says), a `draw:rect` and a
     // `draw:polygon` always (its text typed in its box, drawn by the browser).
-    // Not what LibreOffice grows otherwise: a shape growing in height grows in width too, a frame
+    // Not what Impress grows otherwise: a shape growing in height grows in width too, a frame
     // drawn grown. Typed text keeps it.
     {
       const document = await open();
@@ -512,7 +512,7 @@ describe('writing live elements', () => {
       expect(live.paragraphs.every((paragraph) => paragraph.bullet?.char === '•')).toBe(true);
     }
     // Puts paragraphs in lists – the shape's own bullets, else lists of its own – and out again,
-    // numbers counting per level, with strike, LibreOffice's letter shadow and line spacing.
+    // numbers counting per level, with strike, Impress's letter shadow and line spacing.
     {
       const document = await open();
       const content = byName(document, 1, 'Content 2');
@@ -629,7 +629,7 @@ describe('writing live elements', () => {
       { type: 'setShapeStyle', elementId: hint.id, stroke: { color: '#000000', width: 1 } },
     ]);
     expect(byName(await roundtrip(document), 2, 'Hinweis').live!.stroke?.width).toBe(1);
-    // LibreOffice draws the fill its paragraph style carries (PowerPoint imports): that one too.
+    // Impress draws the fill its paragraph style carries (PowerPoint imports): that one too.
     expect(await textStyleFills(await document.toBytes(), 'Hinweis')).toEqual([
       { fill: 'solid', color: '#abcdef' },
     ]);
@@ -688,7 +688,7 @@ describe('writing live elements', () => {
         verticalAlign: 'middle',
         autoGrow: false,
       });
-      // A rectangle lays its text out in its box, a hexagon in its middle – as LibreOffice does.
+      // A rectangle lays its text out in its box, a hexagon in its middle – as Impress does.
       expect(added.live!.textArea).toBeUndefined();
       const hexagon = elements.find((element) => element.id === 'sltest-hexagon')!.live!;
       const inset = (5400 * 100) / 234 + 1700;
@@ -698,7 +698,7 @@ describe('writing live elements', () => {
         right: expect.closeTo(inset / 21600, 5),
         bottom: expect.closeTo(inset / 21600, 5),
       });
-      // As LibreOffice writes geometry out: equations; a rounded rectangle wider than high keeps
+      // As Impress writes geometry out: equations; a rounded rectangle wider than high keeps
       // its corners (stretch point), so its sides' insets are smaller.
       const roundRect = textAreaInset(
         {
@@ -763,7 +763,7 @@ describe('writing live elements', () => {
         ]),
       ).toThrow(OdpError);
     }
-    // Lines: across the frame as drawn, an arrow head LibreOffice's own; moved, flattened,
+    // Lines: across the frame as drawn, an arrow head Impress's own; moved, flattened,
     // turned and copied by their ends; restyled, the heads sized with the line.
     {
       const document = await open();
@@ -920,7 +920,7 @@ describe('the picture typed over', () => {
       expect(document.blankText(byName(document, 2, 'Tabelle Umsatz').id)).toBeNull();
     }
     // A text of automatic colour drawn alone takes it as over the slide (`settleAutoColor`):
-    // white over a dark ground, else black (LibreOffice's `Color::IsDark`).
+    // white over a dark ground, else black (Impress's `Color::IsDark`).
     expect(['#729fcf', '#1f2937', '#f1c02d', '#000080'].map(darkColor)).toEqual([
       false,
       true,
@@ -942,7 +942,7 @@ describe('the picture typed over', () => {
   });
 });
 
-describe('the copy LibreOffice draws', () => {
+describe('the file prepared for drawing some pages (toDrawingBytes)', () => {
   it('keeps every page but empties those not drawn, and drops what nothing shows', async () => {
     const document = await open();
     const before = document.slides();
@@ -1165,7 +1165,7 @@ describe('layers of a slide', () => {
     }
 
     // Composed, the master's shapes are parts of their own (`masterElements`) under the slide's
-    // elements: one the browser draws without a picture, one only LibreOffice draws alone on a
+    // elements: one the browser draws without a picture, one it does not draw, alone on a
     // master of its own (white and black), named the same whatever the slide's background and
     // wherever its elements lie; the slide's own page its ground alone.
     const zip = await JSZip.loadAsync(DEMO);
@@ -1263,7 +1263,7 @@ describe('looks and an element left out', () => {
   });
 });
 
-describe('what LibreOffice is handed to draw', () => {
+describe('the file prepared for drawing (toDrawingBytes, toLayerBytes)', () => {
   /** The demo deck with a Basic macro that runs when it is opened, and a Python one. */
   const withMacros = async () => {
     const zip = await JSZip.loadAsync(DEMO);
