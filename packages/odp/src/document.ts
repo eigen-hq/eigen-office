@@ -71,6 +71,7 @@ import {
 } from './paint';
 import { tablePaintOf } from './table';
 import { elementAltOf, elementLinkOf } from './links';
+import { measurePaintOf } from './measure';
 import {
   embeddedObjectPaint,
   isEmbeddedObject,
@@ -385,8 +386,8 @@ export type OdpCensusEntry = {
 /** An element's look as the editor reads it: a shape's or text's, a line's stroke, else none. */
 function lookOf(kind: EditableElementKind, styles: StyleIndex, node: XmlNode): ElementLook | null {
   if (kind === 'shape' || kind === 'text') return readLook(styles, node, kind === 'shape');
-  // A line has no area: its look is its stroke.
-  if (kind === 'line')
+  // A line has no area: its look is its stroke – a dimension line's too.
+  if (kind === 'line' || tagOf(node) === 'draw:measure')
     return { ...readLook(styles, node, true), fill: null, fills: [], fillAspect: null };
   return null;
 }
@@ -1503,7 +1504,9 @@ export class OdpDocument {
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name))
             : isEmbeddedObject(node)
               ? embeddedObjectPaint(node, this.embeddedParts())
-              : paintOf(styles, node, live, look, drawn, tilt);
+              : tagOf(node) === 'draw:measure'
+                ? measurePaintOf(styles, node, look)
+                : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame only when the browser draws it so – turned as it draws it.
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
@@ -1680,7 +1683,9 @@ export class OdpDocument {
               ? this.drawnConnector(node, this.pageSize(), styles, why).paint
               : isEmbeddedObject(node)
                 ? embeddedObjectPaint(node, this.embeddedParts())
-                : paintOf(styles, node, live, look, drawn, tilt, why);
+                : tagOf(node) === 'draw:measure'
+                  ? measurePaintOf(styles, node, look, why)
+                  : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(

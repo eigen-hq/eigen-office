@@ -249,3 +249,9 @@ export function withMarkers(
 /** A line of points as SVG path data. */
 export const pointsPath = (points: Point[]) =>
   `M${points.map((p) => `${Number(p.x.toFixed(3))} ${Number(p.y.toFixed(3))}`).join('L')}`;
+
+/** How far a marker reaches along its line: its tight bounds' height scaled to its width. */
+export function markerLength(marker: PaintMarker): number {
+  const [, , bw, bh] = boundsOf(marker.d);
+  return (bh * marker.width) / bw;
+}

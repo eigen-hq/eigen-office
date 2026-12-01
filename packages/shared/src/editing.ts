@@ -516,6 +516,35 @@ const paintMarkerSchema = z.object({
   center: z.boolean(),
 });
 
+/**
+ * A dimension line (`draw:measure`, `ElementPaint.measure`), laid out by the renderer once its
+ * label is measured (`layMeasure`): its measured points on the slide, distances in points – the
+ * main line's from them (`draw:line-distance`), how far the help lines reach past it
+ * (`draw:guide-overhang`) and stop short of the points (`draw:guide-distance`, less their own
+ * length, `draw:start-guide`/`draw:end-guide`) –, on which side (`draw:placing`), where its label
+ * sits along it (`draw:measure-align`) and across (`draw:measure-vertical-align`), the label's
+ * distance from it (`fo:padding-*`) and its runs (its value and unit filled in).
+ */
+export const measurePaintSchema = z.object({
+  from: z.object({ x: z.number(), y: z.number() }),
+  to: z.object({ x: z.number(), y: z.number() }),
+  lineDistance: z.number().min(-10_000).max(10_000),
+  overhang: z.number().min(-10_000).max(10_000),
+  guideDistance: z.number().min(-10_000).max(10_000),
+  guides: z.tuple([z.number().min(-10_000).max(10_000), z.number().min(-10_000).max(10_000)]),
+  below: z.boolean(),
+  horizontal: z.enum(['auto', 'left', 'center', 'right']),
+  vertical: z.enum(['auto', 'above', 'center', 'below']),
+  padding: z.object({
+    top: z.number().min(0).max(1_000),
+    right: z.number().min(0).max(1_000),
+    bottom: z.number().min(0).max(1_000),
+    left: z.number().min(0).max(1_000),
+  }),
+  label: z.array(liveRunSchema).max(50),
+});
+export type MeasurePaint = z.infer<typeof measurePaintSchema>;
+
 /** A cell's line on one side (`ElementPaint.table`): its width in pt and colour. */
 const tableBorderSchema = z.object({
   width: z.number().nonnegative().max(100),
@@ -550,9 +579,19 @@ export const elementPaintSchema = z.object({
   /**
    * A box (corners `radius` pt), an ellipse, one of LibreOffice's preset polygons, a picture, a
    * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`),
-   * a table (`table`), an embedded object (`object`).
+   * a table (`table`), an embedded object (`object`), a dimension line (`measure`).
    */
-  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path', 'table', 'object']),
+  outline: z.enum([
+    'rect',
+    'ellipse',
+    'preset',
+    'picture',
+    'line',
+    'path',
+    'table',
+    'object',
+    'measure',
+  ]),
   radius: z.number().nonnegative(),
   /** `preset`: which, with its modifiers (`presetPolygon`). */
   preset: shapeOutlineSchema.optional(),
@@ -716,6 +755,8 @@ export const elementPaintSchema = z.object({
     .optional(),
   /** `object`: a chart, the file's picture of it, a formula or a placeholder (`embedded.ts`). */
   object: embeddedObjectSchema.optional(),
+  /** `measure`: the dimension line, its line the `look`'s stroke, its ends `markers`. */
+  measure: measurePaintSchema.optional(),
 });
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
 export type PaintMarker = z.infer<typeof paintMarkerSchema>;

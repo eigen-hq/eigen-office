@@ -5,6 +5,7 @@ import {
   behindPictureOf,
   elementPaintSchema,
   isFilePicture,
+  layMeasure,
   picturesInFile,
   relaidConnector,
   shapeAreaSteps,
@@ -1776,7 +1777,8 @@ describe('slides moving', () => {
       document.addStyles(
         '<draw:stroke-dash draw:name="own-dash" draw:style="rect" draw:dots1="2" draw:dots1-length="100%" draw:dots2="1" draw:dots2-length="300%" draw:distance="150%"/>' +
           '<style:style style:name="own-shape" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="solid" draw:fill-color="#ffcc00" svg:stroke-linecap="round" draw:stroke-linejoin="bevel"/></style:style>' +
-          '<style:style style:name="own-dashed" style:family="graphic"><style:graphic-properties draw:stroke="dash" draw:stroke-dash="own-dash" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="none"/></style:style>',
+          '<style:style style:name="own-dashed" style:family="graphic"><style:graphic-properties draw:stroke="dash" draw:stroke-dash="own-dash" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="none"/></style:style>' +
+          '<style:style style:name="own-measure" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-color="#112233" draw:unit="cm" draw:show-unit="true" draw:decimal-places="1" fo:padding-bottom="0.25cm"/></style:style>',
       );
       const ownBox = 'svg:x="1cm" svg:y="1cm" svg:width="4cm" svg:height="2cm"';
       const own = document.insertSlide(
@@ -1798,6 +1800,8 @@ describe('slides moving', () => {
           `<draw:caption draw:style-name="own-shape" ${ownBox} draw:caption-point-x="-2cm" draw:caption-point-y="4cm"><text:p>Hi</text:p></draw:caption>` +
           `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100A50 50 0 0 1 100 100"/>` +
           `<draw:a xlink:type="simple" xlink:href="https://example.com/"><draw:rect draw:style-name="own-shape" draw:name="linked" ${ownBox}><svg:title>Example</svg:title></draw:rect></draw:a>` +
+          `<draw:measure draw:style-name="own-measure" svg:x1="2cm" svg:y1="3cm" svg:x2="12.04cm" svg:y2="3cm"><text:p><text:measure text:kind="value">7,0</text:measure> <text:measure text:kind="unit">mm</text:measure></text:p></draw:measure>` +
+          `<draw:measure svg:x1="12cm" svg:y1="3cm" svg:x2="2cm" svg:y2="3cm"/>` +
           [
             'M 0 0 L 21600 0 21600 21600 Z N',
             'M 0 0 L 21600 0 21600 21600 0 21600 Z N M 0 0 L 21600 21600 F N',
@@ -1829,6 +1833,8 @@ describe('slides moving', () => {
         caption,
         halfRing,
         linked,
+        measure,
+        backwards,
         ...custom
       ] = document.slides().find((item) => item.pageId === own)!.elements;
       // A regular polygon (ODF's own, Impress reads none), a star by its sharpness; a callout's
@@ -1889,6 +1895,34 @@ describe('slides moving', () => {
           false,
         ]);
       }
+      // A dimension line, laid out as Impress lays it once its label is measured: its value in the
+      // style's unit and decimals (the file's stale field replaced), the main line 0.8 cm off the
+      // points, the help lines 0.1 cm short of them and 0.2 cm past it, the label above, padded.
+      // Drawn backwards it is turned: its line below, its label turned the right way up – in the
+      // UI's unit (inches) without one.
+      const cents = (n: number) => Math.round(n * 100) / 100;
+      const ink = { left: 0, right: 20, ascent: 10, descent: 0 };
+      const lay = (paint: EditableElement['paint']) => {
+        const laid = layMeasure(paint!.measure!, { start: null, end: null }, 0, ink);
+        return [
+          ...laid.parts.flatMap((part) => [part.from, part.to]).flatMap((p) => [p.x, p.y]),
+          laid.label.x,
+          laid.label.y,
+          laid.label.rotate,
+        ].map(cents);
+      };
+      expect([
+        measure?.paint?.outline,
+        measure?.paint?.measure?.label.map((run) => run.text),
+      ]).toEqual(['measure', ['10 cm']]);
+      expect(lay(measure?.paint)).toEqual([
+        56.69, 62.36, 341.29, 62.36, 56.69, 82.2, 56.69, 56.69, 341.29, 82.2, 341.29, 56.69, 188.99,
+        55.28, 0,
+      ]);
+      expect(backwards?.paint?.measure?.label.map((run) => run.text).join('')).toBe('3.94 ');
+      expect(lay(backwards?.paint).slice(1, 2).concat(lay(backwards?.paint).slice(-3))).toEqual([
+        107.72, 188.43, 104.17, 360,
+      ]);
       // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
       // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
       // one a stand-in.

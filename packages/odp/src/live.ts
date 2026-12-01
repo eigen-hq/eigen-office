@@ -986,6 +986,24 @@ export function cellParagraphs(
 }
 
 /**
+ * A drawn shape's own text read as a text frame's (`textContext`), from `container`'s paragraphs
+ * – a dimension line's label (`measure.ts`). `null`: not drawn so.
+ */
+export function shapeParagraphs(
+  index: StyleIndex,
+  node: XmlNode,
+  container: XmlNode,
+): LiveParagraph[] | null {
+  const ctx = textContext(index, node);
+  try {
+    return paragraphPlaces(ctx, container).map((place) => readParagraph(ctx, place));
+  } catch (error) {
+    if (error instanceof NotLive) return null;
+    throw error;
+  }
+}
+
+/**
  * The element's text as the browser draws it while it is typed in, or `null` (with the reason,
  * for tests) when it cannot be typed on the slide.
  */

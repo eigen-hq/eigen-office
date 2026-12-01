@@ -28,6 +28,7 @@ export * from './shape-path';
 export * from './svg-arc';
 export * from './connector-route';
 export * from './connector-element';
+export * from './measure';
 export * from './image-fit';
 export * from './zip-entry';
 export * from './voice';

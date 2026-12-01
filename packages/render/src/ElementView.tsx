@@ -19,6 +19,7 @@ import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 import { ObjectView } from './objects/ObjectView';
+import { MeasureView } from './MeasureView';
 
 /*
  * An element the browser draws whole in Bearbeiten (`EditableElement.paint`): plain and
@@ -1342,6 +1343,15 @@ function ElementDrawn({
   if (paint.outline === 'line')
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />
+    ) : null;
+  if (paint.outline === 'measure')
+    return pageWidthPt ? (
+      <MeasureView
+        element={element}
+        paint={paint}
+        pageWidthPt={pageWidthPt}
+        pageAspect={pageAspect}
+      />
     ) : null;
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's
   // area and line alone.
