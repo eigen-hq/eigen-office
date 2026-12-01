@@ -581,20 +581,26 @@ function PictureView({
   paint?: ElementPaint;
 }) {
   // What LibreOffice draws under it in its frame (`paint.behind`): a colour or a picture stretched
-  // over the frame, see-through by its own share – never mirrored with the picture.
+  // over the frame, see-through by its own share – never mirrored with the picture. A picture as
+  // an `<img>`: what waits for pictures (the server's capture, printing) waits for it too.
   const behind = paint?.behind;
-  const under =
-    behind && (behind.color || (behind.picture && behindSrc)) ? (
-      <div
-        aria-hidden
-        data-compose-behind
-        style={{
-          ...boxStyle(element),
-          background: behind.color ?? `url("${behindSrc}") center / 100% 100% no-repeat`,
-          ...(behind.opacity !== undefined && { opacity: behind.opacity }),
-        }}
-      />
-    ) : null;
+  const seen = behind?.opacity !== undefined ? { opacity: behind.opacity } : {};
+  const under = behind?.color ? (
+    <div
+      aria-hidden
+      data-compose-behind
+      style={{ ...boxStyle(element), background: behind.color, ...seen }}
+    />
+  ) : behind?.picture && behindSrc ? (
+    <img
+      aria-hidden
+      data-compose-behind
+      src={behindSrc}
+      alt=""
+      draggable={false}
+      style={{ ...boxStyle(element), objectFit: 'fill', ...seen }}
+    />
+  ) : null;
   const drawn = <PictureOnly element={element} src={src} pageAspect={pageAspect} paint={paint} />;
   return under ? (
     <>
