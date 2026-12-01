@@ -544,6 +544,7 @@ function keepsImages(
   return (
     row.renderer === 'office' ||
     row.renderer === 'libreoffice' ||
+    row.renderer === 'eigen' ||
     row.renderer === 'pdf' ||
     slide.parsed.hidden ||
     !canRenderBetter
