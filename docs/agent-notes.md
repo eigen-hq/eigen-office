@@ -474,6 +474,41 @@ Gaps found (before R2):
 - presentation:class handled for placeholders: title outline subtitle text graphic object chart
   table orgchart page notes handout header footer date-time page-number – nothing missing.
 
+Built (R2):
+- `draw:a`: `shapeChildren` (document.ts) yields the shape inside a hyperlink wherever a page's or
+  group's shapes are walked; structural ops move/delete the *slot* (`slotIn`: the `draw:a` or the
+  shape). `EditableElement.link` (`links.ts`): `draw:a` href or a `dom:click`
+  `presentation:event-listener` (next/previous/first/last page, show → `#name`/`#page2`); only
+  http(s)/mailto URLs. Master copies find their original's link via `originalOf` (connectors.ts).
+  Clickable in the show: `ShowLinkLayer` over the slide (slide + master elements), a click on one
+  does not step on. Authored XML (`insertSlide` from outside) loses `office:event-listeners`.
+- `EditableElement.alt`: `svg:title` – `svg:desc` (tilt mark skipped); `ElementView` reads it out
+  in a visually hidden span.
+- `draw:regular-polygon` (outline-path.ts, ODF §10.3.4: first corner top centre, clockwise,
+  `draw:concave` + `draw:sharpness` a star) – browser only, LibreOffice draws nothing.
+- `draw:caption` (caption.ts): LibreOffice's `CalcEscPos`/`ImpCalcTail1..3` (caption point from
+  the box's top left; type 1 swaps the sides it tries), box + open tail as one path, always through
+  `MarkedPath` (`markers: {}`) so the tail is never filled. Checked against LO's SVG (≤ 1 %).
+- `A` in path data: `arcCubics` (shared/svg-arc.ts) for `pathBounds` and `flattenPath`; marker
+  paths with arcs allowed. A view box of width or height 0 (a rule) is drawn.
+- Frames with `draw:glue-point`/contours/event listeners beside the text box: live and painted
+  (`NOT_DRAWN_CHILDREN`, not-drawn.ts).
+
+Stays (why):
+- `draw:measure`: no paint – none in the corpus. LibreOffice's geometry is known
+  (`SdrMeasurePrimitive2D::create2DDecomposition`: main line offset by line-distance, help lines
+  from `start − guide-distance` to `line − overhang`, value recomputed, trailing zeros cut, unit
+  only with `show-unit`, text centred above, split under `vertical-align` center). Missing are a
+  drawn box beyond the element's line box (a horizontal measure's box has no height) and a label
+  primitive in `ElementPaint`; per-part marker ends (`MarkedPath` plants both ends on every open
+  part). Without LibreOffice (P7b) a measure draws nothing.
+- `draw:page-thumbnail`: notes pages only, not drawn as slides.
+- `draw:control`: census `Objekt draw:control`, left in the file (needs `office:forms`).
+- `draw:g` own transform/clip, `dr3d:scene`: not in the schema / R3's.
+- Probe quirks seen, not R2's: a rect without `draw:textarea-vertical-align` lays its text centred
+  live, LibreOffice at the top (ODF default); a frame without `draw:style-name` gets LibreOffice's
+  default style look (filled), live none.
+
 ## Embedded objects – charts, replacements, formulas (R3, E6, 2026-12-01)
 
 `draw:object`/`draw:object-ole` in a frame and `dr3d:scene` get `paint.outline: 'object'` with
