@@ -83,10 +83,6 @@ const NOT_LIVE_CLASSES = new Set([
   'orgchart',
 ]);
 
-/**
- * A shape whose text can be typed: a rectangle, a polygon, a regular polygon or a caption (its
- * text in its box, like a rectangle's – LibreOffice's caption is a rectangle with a tail) or a
- * custom shape of any outline (its text laid out in its geometry's text area,
 /** Shapes whose text lies in their box as a rectangle's does (no wrap, the box's padding). */
 const BOX_TEXT_SHAPES = new Set([
   'draw:rect',
@@ -95,6 +91,10 @@ const BOX_TEXT_SHAPES = new Set([
   'draw:caption',
 ]);
 
+/**
+ * A shape whose text can be typed: a rectangle, a polygon, a regular polygon or a caption (its
+ * text in its box, like a rectangle's – LibreOffice's caption is a rectangle with a tail) or a
+ * custom shape of any outline (its text laid out in its geometry's text area,
  * {@link shapeTextArea}), unless its text is turned.
  */
 function isTextShape(node: XmlNode): boolean {
