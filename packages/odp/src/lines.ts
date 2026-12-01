@@ -130,10 +130,7 @@ export function linePaintOf(
     line === 'dash' && !(stroke.dash && sliderDash(p['draw:stroke-dash']))
       ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
       : undefined;
-  if (dashes === null || (line === 'dash' && !stroke.dash))
-    return refuse(why, 'Strichmuster fremd');
-  // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
-  if (dashes && stroke.width <= 0) return refuse(why, 'Strichmuster auf Haarlinie');
+  // On a hairline (one pixel however the slide is scaled) by Impress's 0.2695 mm (`LineView`).
   const extra =
     (p['draw:shadow'] ?? 'hidden') !== 'hidden'
       ? 'Schatten'
@@ -143,7 +140,7 @@ export function linePaintOf(
           ? 'Glühen'
           : null;
   if (extra) return refuse(why, extra);
-  const cap = lineEndsOf(p)?.cap;
+  const cap = lineEndsOf(p).cap;
   const opacity = p['svg:stroke-opacity'];
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
   if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
@@ -160,8 +157,8 @@ export function linePaintOf(
       Math.abs(size - width) <= 0.002
     );
   });
-  const markers = sliders ? undefined : paintMarkersOf(styles, p);
-  if (markers === null) return refuse(why, 'Pfeilspitze fremd');
+  // Ends neither the file nor Impress knows (`paintMarkersOf`): none, not Slider's heads.
+  const markers = sliders ? undefined : (paintMarkersOf(styles, p) ?? {});
   return {
     outline: 'line',
     radius: 0,

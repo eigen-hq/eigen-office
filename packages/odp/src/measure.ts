@@ -108,12 +108,10 @@ export function measurePaintOf(
   // soft one it blurs into a box behind the label – not drawn.
   if (look?.effects.shadow && look.effects.shadow.blur > 0) return refuse('Schatten weich');
   const markers = paintMarkersOf(styles, props);
-  if (markers === null) return refuse('Linienenden');
   const stroke = look?.stroke ?? null;
   const dashes = stroke?.dash
     ? strokeDashes(styles, props['draw:stroke-dash'], stroke.width)
     : null;
-  if (stroke?.dash && !dashes) return refuse('Strichmuster unlesbar');
 
   const length = (key: string, fallback: number) =>
     (lengthToCm(props[key]) ?? fallback) * PT_PER_CM;

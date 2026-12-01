@@ -11,7 +11,9 @@ import { arcCubics, type PaintMarker } from '@slider/shared';
 
 export type Point = { x: number; y: number };
 /** A part of a path laid flat: its points, and whether it is closed. */
-export type FlatPart = { points: Point[]; closed: boolean };
+/** A part laid flat: its points, closed or not, and where each of its pieces ends (`ends`, its
+ * points' indices – a corner, or the end of a curve). */
+export type FlatPart = { points: Point[]; closed: boolean; ends: number[] };
 
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
 /** How many straight pieces a curve is laid flat in. */
@@ -41,7 +43,7 @@ export function flattenPath(d: string): FlatPart[] | null {
   let previous = '';
   const add = (px: number, py: number) => {
     if (!part) {
-      part = { points: [{ x, y }], closed: false };
+      part = { points: [{ x, y }], closed: false, ends: [] };
       parts.push(part);
     }
     part.points.push({ x: px, y: py });
@@ -68,6 +70,7 @@ export function flattenPath(d: string): FlatPart[] | null {
       if (part) {
         (part as FlatPart).closed = true;
         if (x !== sx || y !== sy) add(sx, sy);
+        (part as FlatPart).ends.push((part as FlatPart).points.length - 1);
       }
       [x, y] = [sx, sy];
       part = null;
@@ -144,6 +147,10 @@ export function flattenPath(d: string): FlatPart[] | null {
         ny,
       );
       [cx, cy, x, y] = [qx, qy, nx, ny];
+    }
+    if (part && upper !== 'M') {
+      const last = (part as FlatPart).points.length - 1;
+      if ((part as FlatPart).ends.at(-1) !== last) (part as FlatPart).ends.push(last);
     }
     previous = upper;
   }
@@ -247,6 +254,23 @@ export function withMarkers(
 }
 
 /** A line of points as SVG path data. */
+/**
+ * A part's pieces one by one (`FlatPart.ends`), each with how far along the part it begins –
+ * stroked each on its own where its corners stay unjoined (`ElementPaint.join` `none`).
+ */
+export function piecesOf(part: FlatPart): { points: Point[]; from: number }[] {
+  const out: { points: Point[]; from: number }[] = [];
+  let [start, from] = [0, 0];
+  for (const end of part.ends) {
+    if (end <= start) continue;
+    const points = part.points.slice(start, end + 1);
+    out.push({ points, from });
+    from += lengthOf(points);
+    start = end;
+  }
+  return out;
+}
+
 export const pointsPath = (points: Point[]) =>
   `M${points.map((p) => `${Number(p.x.toFixed(3))} ${Number(p.y.toFixed(3))}`).join('L')}`;
 

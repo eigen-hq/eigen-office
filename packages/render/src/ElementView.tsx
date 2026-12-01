@@ -11,7 +11,7 @@ import {
   type LiveElement,
 } from '@slider/shared';
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import { flattenPath, pointsPath, withMarkers } from './markers';
+import { flattenPath, piecesOf, pointsPath, withMarkers, type FlatPart } from './markers';
 import { elementTransform } from './tilt-math';
 import { u } from './css';
 import { glowLayers, outsideMask, softEdgeMask } from './effects';
@@ -182,8 +182,8 @@ function OutlineView({
       ? element.look?.fills.find((item) => item.visible && item.opacity > 0)
       : undefined;
   const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
-  // Dashed as the editor writes them: a box from where Impress starts its line.
-  const start = stroke?.dash && stroke.width > 0 && !paint.dashes ? startPath(paint, size) : null;
+  // Dashed: a box from where Impress starts its line, the file's dashes and the editor's alike.
+  const start = stroke?.dash && (stroke.width > 0 || paint.dashes) ? startPath(paint, size) : null;
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
@@ -195,12 +195,14 @@ function OutlineView({
     stroke: stroke?.color ?? 'none',
     strokeOpacity: paint.strokeOpacity,
     strokeWidth: width,
-    ...(stroke && stroke.width > 0
-      ? paint.dashes
-        ? { strokeDasharray: paint.dashes.map(u).join(' ') }
-        : dashes(stroke.dash, stroke.width, paint.outline === 'rect', !!start)
-      : {}),
-    strokeLinejoin: paint.join ?? 'round',
+    // The file's on a hairline too, by Impress's 0.2695 mm (`strokeDashes`), the line a pixel.
+    ...(stroke && paint.dashes
+      ? { strokeDasharray: paint.dashes.map(u).join(' ') }
+      : stroke && stroke.width > 0
+        ? dashes(stroke.dash, stroke.width, paint.outline === 'rect', !!start)
+        : {}),
+    // Unjoined (`none`): each piece stroked on its own (`PointsPath`).
+    strokeLinejoin: paint.join === 'none' ? 'round' : (paint.join ?? 'round'),
     ...(paint.join === 'miter' && { strokeMiterlimit: MITER_LIMIT }),
     ...(paint.cap && { strokeLinecap: paint.cap }),
   };
@@ -779,23 +781,42 @@ function TurnedGradient({
 }
 
 /**
- * A path with the file's own line ends (`markers`), laid out in points over its box: each open
- * part cut back and its ends planted as Impress does (`withMarkers`), a closed one whole.
+ * A path laid out in points over its box, part by part: an open part's ends planted as Impress
+ * does (`withMarkers`, the line cut back), a custom shape's every open part with them (probed
+ * R7); its corners left unjoined (`unjoined`, `join` `none`) each piece stroked on its own,
+ * its ends cut square and the dashes running on along the part. A custom shape's open part with
+ * an area is filled as closed, as Impress fills it.
  */
-function MarkedPath({
+function PointsPath({
   path,
   markers,
+  unjoined,
   size,
   shape,
 }: {
   path: NonNullable<ElementPaint['path']>;
-  markers: NonNullable<ElementPaint['markers']>;
+  markers?: ElementPaint['markers'];
+  unjoined: boolean;
   size: { w: number; h: number };
   shape: CSSProperties;
 }) {
   const [vx, vy, vw, vh] = path.viewBox;
-  const parts = flattenPath(path.d) ?? [];
   const line = { ...shape, fill: 'none' };
+  const area: CSSProperties = { ...shape, stroke: 'none', fillRule: FILL_RULE };
+  const pieces = (part: FlatPart, key: string) =>
+    piecesOf(part).map((piece, j) => (
+      <path
+        key={`${key}-${j}`}
+        d={pointsPath(piece.points)}
+        vectorEffect="non-scaling-stroke"
+        style={{
+          ...line,
+          strokeLinecap: 'butt',
+          ...(shape.strokeDasharray !== undefined && { strokeDashoffset: u(piece.from) }),
+        }}
+      />
+    ));
+  const groups = path.parts ?? [{ d: path.d, fill: path.closed, stroke: true }];
   return (
     <svg
       viewBox={`0 0 ${size.w} ${size.h}`}
@@ -804,42 +825,58 @@ function MarkedPath({
       height="100%"
       overflow="visible"
     >
-      {parts.map((part, i) => {
-        const points = part.points.map((point) => ({
-          x: vw > 0 ? ((point.x - vx) * size.w) / vw : 0,
-          y: vh > 0 ? ((point.y - vy) * size.h) / vh : 0,
-        }));
-        if (part.closed)
+      {groups.map((group, g) =>
+        (flattenPath(group.d) ?? []).map((flat, i) => {
+          const part: FlatPart = {
+            ...flat,
+            points: flat.points.map((point) => ({
+              x: vw > 0 ? ((point.x - vx) * size.w) / vw : 0,
+              y: vh > 0 ? ((point.y - vy) * size.h) / vh : 0,
+            })),
+          };
+          const key = `${g}-${i}`;
+          // A caption's open tail beside its box never (one path, `!path.parts`).
+          const filled = group.fill && shape.fill !== 'none' && (part.closed || !!path.parts);
+          const marked = !part.closed && markers ? withMarkers(part.points, markers) : null;
           return (
-            <path
-              key={i}
-              d={`${pointsPath(points)}Z`}
-              vectorEffect="non-scaling-stroke"
-              style={{ ...shape, ...(!path.closed && { fill: 'none' }), fillRule: FILL_RULE }}
-            />
+            <g key={key}>
+              {filled && <path d={`${pointsPath(part.points)}Z`} style={area} />}
+              {!group.stroke ? null : marked ? (
+                <>
+                  {marked.line && (
+                    <path
+                      d={pointsPath(marked.line)}
+                      vectorEffect="non-scaling-stroke"
+                      style={line}
+                    />
+                  )}
+                  {marked.heads.map((head, j) => (
+                    <path
+                      key={j}
+                      d={head.marker.d}
+                      transform={head.transform}
+                      style={{
+                        fill: shape.stroke,
+                        fillOpacity: shape.strokeOpacity,
+                        fillRule: 'evenodd',
+                        stroke: 'none',
+                      }}
+                    />
+                  ))}
+                </>
+              ) : unjoined ? (
+                pieces(part, key)
+              ) : (
+                <path
+                  d={`${pointsPath(part.points)}${part.closed ? 'Z' : ''}`}
+                  vectorEffect="non-scaling-stroke"
+                  style={line}
+                />
+              )}
+            </g>
           );
-        const marked = withMarkers(points, markers);
-        return (
-          <g key={i}>
-            {marked.line && (
-              <path d={pointsPath(marked.line)} vectorEffect="non-scaling-stroke" style={line} />
-            )}
-            {marked.heads.map((head, j) => (
-              <path
-                key={j}
-                d={head.marker.d}
-                transform={head.transform}
-                style={{
-                  fill: shape.stroke,
-                  fillOpacity: shape.strokeOpacity,
-                  fillRule: 'evenodd',
-                  stroke: 'none',
-                }}
-              />
-            ))}
-          </g>
-        );
-      })}
+        }),
+      )}
     </svg>
   );
 }
@@ -863,6 +900,23 @@ function Outline({
   /** Where it lies: the element's box, or the whole of a box drawn in. */
   box: CSSProperties;
 }) {
+  // Laid out in points: a path with line ends, or any outline with corners left unjoined (a box
+  // from where Impress starts it, a preset by its corners).
+  const unjoined = paint.join === 'none';
+  const pieced: ElementPaint['path'] | null =
+    paint.path && (paint.markers || unjoined)
+      ? paint.path
+      : unjoined && (start || polygon || paint.outline === 'rect')
+        ? {
+            d:
+              start ??
+              (polygon
+                ? `M${polygon.map(([px, py]) => `${px} ${py}`).join('L')}Z`
+                : 'M0 0L1 0L1 1L0 1Z'),
+            viewBox: [0, 0, 1, 1],
+            closed: true,
+          }
+        : null;
   return (
     <svg
       aria-hidden
@@ -873,8 +927,14 @@ function Outline({
     >
       {paint.outline === 'ellipse' ? (
         <ellipse cx="50%" cy="50%" rx="50%" ry="50%" style={shape} />
-      ) : paint.path && paint.markers && size && !paint.path.parts ? (
-        <MarkedPath path={paint.path} markers={paint.markers} size={size} shape={shape} />
+      ) : pieced && size ? (
+        <PointsPath
+          path={pieced}
+          markers={paint.markers}
+          unjoined={paint.join === 'none'}
+          size={size}
+          shape={shape}
+        />
       ) : paint.path ? (
         // Its own outline over its view box, stretched to the box – the line keeps its width.
         <svg
@@ -1156,9 +1216,12 @@ function LineView({
   const [part, gap] = stroke.dash === 'dash' ? [4, 2] : stroke.dash === 'dot' ? [1, 1] : [0, 0];
   // A hairline (0) is one pixel, however the slide is scaled.
   const hair = stroke.width <= 0;
-  // The file's own dashes (in points) – else the editor's, in line widths.
+  // The file's own dashes (in points; on a hairline, stroked in the screen's pixels, of the
+  // slide's points) – else the editor's, in line widths.
   const dashArray = paint.dashes
-    ? paint.dashes.join(' ')
+    ? hair
+      ? paint.dashes.map(u).join(' ')
+      : paint.dashes.join(' ')
     : part && !hair
       ? `${part * stroke.width} ${gap * stroke.width}`
       : undefined;
@@ -1180,7 +1243,7 @@ function LineView({
                 stroke={color}
                 strokeWidth={hair ? 1 : stroke.width}
                 vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-                strokeDasharray={dashArray}
+                style={{ strokeDasharray: dashArray }}
                 strokeLinecap={paint.cap}
               />
             )}
@@ -1205,7 +1268,7 @@ function LineView({
                 stroke={color}
                 strokeWidth={hair ? 1 : stroke.width}
                 vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-                strokeDasharray={dashArray}
+                style={{ strokeDasharray: dashArray }}
                 // Under a head at its start Impress's dashes begin a little earlier (about a
                 // fifth of the line's width, measured by `live-parity --compose`).
                 strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
@@ -1223,26 +1286,28 @@ function LineView({
 
 const JUSTIFY_CELL = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const;
 
-/** Where each side of a cell runs, in shares of its box. */
+type TableCellPaint = NonNullable<ElementPaint['table']>['rows'][number]['cells'][number];
+
+/** Where each side of a cell runs, in shares of its box, and which way is out of it. */
 const CELL_SIDES = {
-  top: ['0', '0', '100%', '0'],
-  right: ['100%', '0', '100%', '100%'],
-  bottom: ['0', '100%', '100%', '100%'],
-  left: ['0', '0', '0', '100%'],
+  top: { at: ['0', '0', '100%', '0'], out: [0, -1] },
+  right: { at: ['100%', '0', '100%', '100%'], out: [1, 0] },
+  bottom: { at: ['0', '100%', '100%', '100%'], out: [0, 1] },
+  left: { at: ['0', '0', '0', '100%'], out: [-1, 0] },
 } as const;
+
+/**
+ * How Impress dashes a cell's line, in its widths: dashes 3.1 long 0.85 apart, dots 0.28 each
+ * (measured at 1.5 pt, job r6).
+ */
+const CELL_DASHES = { dash: [3.1, 0.85], dot: [0.28, 0.28] } as const;
 
 /**
  * A cell's lines, centred on its edges as Impress draws them – over every cell's area, at
  * their own width (a CSS border would snap to whole pixels). Where two cells meet both draw: the
- * wider shows.
+ * wider shows. Dashed or dotted along it; double as two lines, the outer one outside.
  */
-function CellLines({
-  border,
-  area,
-}: {
-  border: NonNullable<ElementPaint['table']>['rows'][number]['cells'][number]['border'];
-  area: CSSProperties;
-}) {
+function CellLines({ border, area }: { border: TableCellPaint['border']; area: CSSProperties }) {
   const sides = (Object.keys(CELL_SIDES) as (keyof typeof CELL_SIDES)[]).filter(
     (side) => border[side],
   );
@@ -1262,40 +1327,124 @@ function CellLines({
       }}
     >
       {sides.map((side) => {
-        const [x1, y1, x2, y2] = CELL_SIDES[side];
+        const { at, out } = CELL_SIDES[side];
+        const [x1, y1, x2, y2] = at;
         const line = border[side]!;
-        return (
+        const pattern = line.dash ? CELL_DASHES[line.dash] : null;
+        // Double: the outer line half the whole width out, the inner one half in.
+        const parts = line.double
+          ? [
+              { width: line.double[2], shift: (line.width - line.double[2]) / 2 },
+              { width: line.double[0], shift: -(line.width - line.double[0]) / 2 },
+            ]
+          : [{ width: line.width, shift: 0 }];
+        return parts.map((part, at) => (
           <line
-            key={side}
+            key={`${side}${at}`}
             x1={x1}
             y1={y1}
             x2={x2}
             y2={y2}
             stroke={line.color}
-            strokeLinecap="square"
-            style={{ strokeWidth: u(line.width) }}
+            strokeLinecap={pattern ? 'butt' : 'square'}
+            strokeDasharray={
+              pattern ? pattern.map((share) => share * line.width).join(' ') : undefined
+            }
+            style={{
+              strokeWidth: u(part.width),
+              ...(part.shift && {
+                transform: `translate(${u(out[0] * part.shift)}, ${u(out[1] * part.shift)})`,
+              }),
+            }}
           />
-        );
+        ));
       })}
     </svg>
   );
 }
 
 /**
- * A table as Impress lays it out (`paint.table`): its columns over the box's width, each row
- * at least its share of the box's height – higher when its text needs it – each cell's area, line
- * per side (between two cells the wider shows, as both collapse into one) and text.
+ * A cell's area other than one colour (`TableCell.area`): a gradient, a hatch, a picture of the
+ * file, see-through and fading as said – under its text, over its colour.
+ */
+function CellArea({
+  cell,
+  w,
+  h,
+  pageWidthPt,
+  pictureOf,
+}: {
+  cell: TableCellPaint;
+  /** Its size in points, as its shares of the frame say. */
+  w: number;
+  h: number;
+  pageWidthPt?: number;
+  pictureOf?: (path: string) => string | undefined;
+}) {
+  const { area } = cell;
+  if (!area && !cell.live.fill) return null;
+  const picture = area?.picture && pictureOf?.(area.picture.picture);
+  const background = area?.gradient
+    ? gradientBackground(area.gradient, w / Math.max(h, 1e-6))
+    : picture && area?.picture
+      ? pictureBackground(picture, area.picture)
+      : undefined;
+  return (
+    <div
+      aria-hidden
+      style={{
+        ...INSIDE,
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        backgroundColor: area?.hatch?.background ?? cell.live.fill ?? undefined,
+        ...(background && { background }),
+        ...(area?.opacity !== undefined && { opacity: area.opacity }),
+        ...(area?.fade && {
+          maskImage: fadeMaskImage(area.fade, w / Math.max(h, 1e-6)),
+          maskSize: '100% 100%',
+        }),
+      }}
+    >
+      {area?.hatch && pageWidthPt && (
+        <HatchLines hatch={area.hatch} w={w} h={h} pageWidthPt={pageWidthPt} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A table as Impress lays it out (`paint.table`): its columns over the box's width (no narrower
+ * than `minWidths`: then running out of it), each row at least its share of the box's height –
+ * higher when its text needs it – each cell's area, line per side (between two cells the wider
+ * shows, as both collapse into one) and text, turned a quarter where said. Turned, slanted and
+ * tilted with its frame.
  */
 function TableView({
   element,
   table,
+  skew,
+  pageWidthPt,
+  pageAspect,
+  pictureOf,
 }: {
   element: EditableElement;
   table: NonNullable<ElementPaint['table']>;
+  skew?: number;
+  pageWidthPt?: number;
+  pageAspect: number;
+  pictureOf?: (path: string) => string | undefined;
 }) {
   const { x, y, w, h } = element.bbox;
-  const transform = elementTransform(element.rotation, element.tilt);
+  const transform = [elementTransform(element.rotation, element.tilt), skew && `skewX(${skew}deg)`]
+    .filter(Boolean)
+    .join(' ');
   const cells = table.rows.flatMap((one, row) => one.cells.map((cell) => ({ cell, row })));
+  const sum = (shares: readonly number[], from: number, count: number) =>
+    shares.slice(from, from + count).reduce((a, b) => a + b, 0);
+  const rowShares = table.rows.map((row) => row.height);
+  const widthPt = (pageWidthPt ?? 960) * w;
+  const heightPt = ((pageWidthPt ?? 960) / pageAspect) * h;
   return (
     <div
       data-live-element={element.id}
@@ -1312,7 +1461,13 @@ function TableView({
         style={{
           position: 'relative',
           display: 'grid',
-          gridTemplateColumns: table.columns.map((share) => `${share * 100}%`).join(' '),
+          gridTemplateColumns: table.columns
+            .map((share, at) =>
+              table.minWidths
+                ? `minmax(${u(table.minWidths[at] ?? 0)}, ${share * 100}fr)`
+                : `${share * 100}%`,
+            )
+            .join(' '),
           // The frame's height by the rows' shares; a row its text makes higher takes it from the
           // others by theirs (Impress keeps the frame), the table higher only once none can give.
           height: `calc(${h} * var(--page-h))`,
@@ -1326,16 +1481,40 @@ function TableView({
             style={{
               gridColumn: `${cell.col + 1} / span ${cell.cols}`,
               gridRow: `${row + 1} / span ${cell.rows}`,
+              position: 'relative',
               minWidth: 0,
               display: 'flex',
-              flexDirection: 'column',
+              // Turned: its lines across the cell, from its left (top), middle or right (bottom).
+              flexDirection: cell.rotate ? 'row' : 'column',
               justifyContent: JUSTIFY_CELL[cell.live.verticalAlign],
               boxSizing: 'border-box',
               padding: `${u(cell.live.padding.top)} ${u(cell.live.padding.right)} ${u(cell.live.padding.bottom)} ${u(cell.live.padding.left)}`,
-              background: cell.live.fill ?? 'transparent',
             }}
           >
-            <TextView live={cell.live} />
+            <CellArea
+              cell={cell}
+              w={sum(table.columns, cell.col, cell.cols) * widthPt}
+              h={sum(rowShares, row, cell.rows) * heightPt}
+              pageWidthPt={pageWidthPt}
+              pictureOf={pictureOf}
+            />
+            {cell.rotate ? (
+              // Read upwards (90) or downwards (270), as long as it runs: its row grows to it.
+              <div
+                style={{
+                  position: 'relative',
+                  writingMode: 'vertical-rl',
+                  minHeight: 'max-content',
+                  ...(cell.rotate === 90 && { transform: 'rotate(180deg)' }),
+                }}
+              >
+                <TextView live={cell.live} />
+              </div>
+            ) : (
+              <div style={{ position: 'relative' }}>
+                <TextView live={cell.live} />
+              </div>
+            )}
           </div>
         ))}
         {/* Over every cell's area: the lines, each centred on its cell's edge. */}
@@ -1393,11 +1572,14 @@ function ElementDrawn({
   pageAspect = 16 / 9,
   pageWidthPt,
   textRef,
+  pictureOf,
 }: {
   element: EditableElement;
   live: LiveElement | null;
   paint: ElementPaint;
   src?: string;
+  /** The address of a picture of the file a table's cells are filled with (`TableCell.area`). */
+  pictureOf?: (path: string) => string | undefined;
   /** The picture under a picture in its frame (`behindPictureOf`). */
   behindSrc?: string;
   typing?: boolean;
@@ -1419,7 +1601,16 @@ function ElementDrawn({
       />
     ) : null;
   if (paint.outline === 'table')
-    return paint.table ? <TableView element={element} table={paint.table} /> : null;
+    return paint.table ? (
+      <TableView
+        element={element}
+        table={paint.table}
+        skew={paint.skew}
+        pageWidthPt={pageWidthPt}
+        pageAspect={pageAspect}
+        pictureOf={pictureOf}
+      />
+    ) : null;
   if (paint.outline === 'object')
     return paint.object ? (
       <ObjectView object={paint.object} src={src} style={boxStyle(element)} id={element.id} />

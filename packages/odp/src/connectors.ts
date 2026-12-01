@@ -316,8 +316,6 @@ export function connectorPaintOf(
     line === 'dash' && stroke
       ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
       : undefined;
-  if (dashes === null) return refuse(why, 'Strichmuster fremd');
-  if (dashes && stroke && stroke.width <= 0) return refuse(why, 'Strichmuster auf Haarlinie');
   const extra =
     (p['draw:shadow'] ?? 'hidden') !== 'hidden'
       ? 'Schatten'
@@ -328,12 +326,10 @@ export function connectorPaintOf(
           : null;
   if (extra) return refuse(why, extra);
   const ends = lineEndsOf(p);
-  if (!ends) return refuse(why, 'Ecken ohne Verbindung');
   const opacity = p['svg:stroke-opacity'];
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
   if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
   const markers = paintMarkersOf(styles, p);
-  if (markers === null) return refuse(why, 'Pfeilspitze fremd');
   return {
     outline: 'path',
     radius: 0,

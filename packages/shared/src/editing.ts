@@ -643,9 +643,12 @@ export const elementPaintSchema = z.object({
    * `draw:transform` with `skewX`): drawn so, never moved – the file's slant has no frame.
    */
   skew: z.number().min(-89).max(89).optional(),
-  /** Its line's ends and corners where not Impress's own (butt ends, round corners). */
+  /**
+   * Its line's ends and corners where not Impress's own (butt ends, round corners); `none` its
+   * pieces stroked each on its own, unjoined.
+   */
   cap: z.enum(['round', 'square']).optional(),
-  join: z.enum(['miter', 'bevel']).optional(),
+  join: z.enum(['miter', 'bevel', 'none']).optional(),
   /**
    * A dash pattern of the file's own, not one the editor writes (`look.stroke.dash`): dash, gap,
    * … in points, as Impress lays it for the line's width.

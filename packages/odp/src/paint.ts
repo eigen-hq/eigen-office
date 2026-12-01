@@ -15,6 +15,7 @@ import { captionPathOf } from './caption';
 import { DRAWN_TAGS, pathOutlineOf } from './outline-path';
 import type { Properties, StyleIndex } from './styles';
 import { readParagraphs } from './text';
+import { STANDARD_DASHES, STANDARD_MARKERS } from './palette';
 import { lengthToCm } from './units';
 import { attr, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
@@ -293,21 +294,17 @@ export function paintOf(
         ? 'Verlauf (Sonderfall)'
         : `Füllung ${odd.type}${pictureWhy.reason ? ` – ${pictureWhy.reason}` : ''}`,
     );
-  // A path's dashes as the file lays them, whichever they are; elsewhere the editor's only.
+  // The file's dashes as Impress lays them, whichever they are, on any outline from where
+  // Impress starts it (`laidFromStart`, `startPath`); the editor's own drawn as it writes them.
+  // Along a curve too: Impress lays them over its flattened curve, the browser over the curve
+  // – the same dashes within a pixel (Candy 12, Grey Elegant 6: ≤ 1.96 %). On a hairline by
+  // Impress's 0.2695 mm, the line one pixel (`OutlineView`).
   const dashes =
-    paint.outline === 'path' && live.stroke?.dash
+    live.stroke?.dash && !sliderDash(styles, props['draw:stroke-dash'])
       ? strokeDashes(styles, props['draw:stroke-dash'], live.stroke.width)
       : undefined;
-  if (dashes === null) return refuse(why, 'Strichmuster unlesbar');
-  // Along a curve too: Impress lays them over its flattened curve, the browser over the curve
-  // – the same dashes within a pixel (Candy 12, Grey Elegant 6: ≤ 1.96 %).
-  // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
-  if (dashes && live.stroke && live.stroke.width <= 0)
-    return refuse(why, 'Strichmuster auf Haarlinie');
-  if (live.stroke?.dash && !dashes && !sliderDash(styles, props['draw:stroke-dash']))
-    return refuse(why, 'Strichmuster fremd');
-  const ends = paint.outline === 'path' ? lineEndsOf(props) : {};
-  if (!ends) return refuse(why, 'Linienecken ohne Verbindung');
+  // Its corners and ends on any outline (a box's bevel, a diamond's corners unjoined).
+  const ends = lineEndsOf(props);
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
@@ -349,8 +346,8 @@ export function paintOf(
     return refuse(why, 'schief mit Verlauf, Schatten, Strichen oder Enden');
   // Line ends on an open path as Impress plants them (`withMarkers`); a closed outline takes
   // none.
+  // A custom shape's every open part takes them (probed R7).
   const markers = paint.outline === 'path' ? paintMarkersOf(styles, props) : undefined;
-  if (markers === null || (markers && paint.path?.parts)) return refuse(why, 'Linienenden');
   // A caption's always through the path of line ends (`MarkedPath`), with none too: its open tail
   // beside its filled box is never filled.
   const planted = tagOf(node) === 'draw:caption' ? (markers ?? {}) : markers;
@@ -535,17 +532,18 @@ function lookOnly(node: XmlNode, look: ElementLook): LiveElement | null {
 }
 
 /**
- * A line's ends and corners where not Impress's own (butt, round): `null` for corners it
- * leaves unjoined (`none`). `middle` (an old name) is Impress's mitre.
+ * A line's ends and corners where not Impress's own (butt, round). `none` leaves its corners
+ * unjoined: each piece stroked on its own, its ends cut square (`B2DLineJoin::NONE`, probed R7).
+ * `middle` (an old name) is Impress's mitre.
  */
-export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'> | null {
+export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'> {
   const cap = props['svg:stroke-linecap'];
   const join = props['draw:stroke-linejoin'];
-  if (join === 'none') return null;
   return {
     ...((cap === 'round' || cap === 'square') && { cap }),
     ...((join === 'miter' || join === 'middle') && { join: 'miter' as const }),
     ...(join === 'bevel' && { join: 'bevel' as const }),
+    ...(join === 'none' && { join: 'none' as const }),
   };
 }
 
@@ -553,75 +551,76 @@ export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'
 const SMALLEST_DASH = (0.2695 / 25.4) * 72;
 
 /**
- * Line ends Impress knows by name though a file may not define them (its `palette/
- * standard.soe`): a style naming one draws it.
- */
-const STANDARD_MARKERS: Record<string, string> = {
-  Circle:
-    'M462 1118l-102-29-102-51-93-72-72-93-51-102-29-102-13-105 13-102 29-106 51-102 72-89 93-72 102-50 102-34 106-9 101 9 106 34 98 50 93 72 72 89 51 102 29 106 13 102-13 105-29 102-51 102-72 93-93 72-98 51-106 29-101 13z',
-};
-
-/**
- * A style's line ends as the browser plants them (`ElementPaint.markers`): `undefined` when it
- * has none, `null` when one is unknown or unreadable (an arc, no width).
+ * A style's line ends as the browser plants them (`ElementPaint.markers`), `undefined` when it
+ * has none. A name neither the file defines nor Impress knows (`STANDARD_MARKERS`, by the name
+ * as written), or a width of 0, plants none on that side, as Impress does (probed R7).
  */
 export function paintMarkersOf(
   styles: StyleIndex,
   props: Properties,
-): ElementPaint['markers'] | null | undefined {
+): ElementPaint['markers'] | undefined {
   const out: NonNullable<ElementPaint['markers']> = {};
   for (const side of ['start', 'end'] as const) {
     const name = props[`draw:marker-${side}`];
     if (!name) continue;
     const node = styles.marker(name);
-    const d = (node && attr(node, 'svg:d')) ?? STANDARD_MARKERS[name];
+    const d = node ? attr(node, 'svg:d') : STANDARD_MARKERS[name];
     // Impress's default width: 0.2 cm.
     const width = (lengthToCm(props[`draw:marker-${side}-width`]) ?? 0.2) * PT_PER_CM;
-    if (!d || d.length > 4_000 || !(width > 0)) return null;
+    if (!d || !(width > 0)) continue;
     out[side] = { d, width, center: props[`draw:marker-${side}-center`] === 'true' };
   }
   return out.start || out.end ? out : undefined;
 }
 
+/** `XDash`'s default, where a style names a pattern nobody knows: rect, a dot and a dash of 0.2 mm. */
+const DEFAULT_DASH: Readonly<Record<string, string>> = {
+  'draw:dots1': '1',
+  'draw:dots1-length': '0.02cm',
+  'draw:dots2': '1',
+  'draw:dots2-length': '0.02cm',
+  'draw:distance': '0.02cm',
+};
+
 /**
  * A dash pattern (`draw:stroke-dash`) as Impress lays it on a line `width` pt wide
- * (`XDash::CreateDotDashArray`): `draw:dots1` dots then `draw:dots2` dashes, each followed by
- * `draw:distance` – lengths in % of the line's width when any is, else absolute; a length left
- * out is the line's width (a dot). `null` when unreadable or of no dashes.
+ * (`XDash::CreateDotDashArray`; a hairline's dashes by 0.2695 mm): `draw:dots1` dots then
+ * `draw:dots2` dashes, each followed by `draw:distance` – lengths in % of the line's width when
+ * any is (an absolute one then read as its hundredths of a millimetre in %, as Impress does),
+ * else absolute and never under 0.2695 mm; a length left out or of 0 is the line's width (a dot).
+ * The file's pattern, else Impress's of that name (`STANDARD_DASHES`), else `DEFAULT_DASH`; no
+ * dots nor dashes is one dot (probed R7).
  */
 export function strokeDashes(
   styles: StyleIndex,
   name: string | undefined,
   width: number,
-): number[] | null {
-  const pattern = styles.dash(name);
-  if (!pattern) return null;
+): number[] {
+  const node = styles.dash(name);
+  const table = (name !== undefined && STANDARD_DASHES[name]) || DEFAULT_DASH;
+  const read = (key: string) => (node ? attr(node, key) : table[key]);
   const lineWidth = width > 0 ? width : SMALLEST_DASH;
-  const lengths = ['draw:dots1-length', 'draw:dots2-length', 'draw:distance'].map((key) =>
-    attr(pattern, key),
-  );
+  const lengths = ['draw:dots1-length', 'draw:dots2-length', 'draw:distance'].map(read);
   const relative = lengths.some((value) => value?.trim().endsWith('%'));
-  // Some in %, some absolute: Impress would read the absolute ones as % too – not drawn.
-  if (relative && lengths.some((value) => value !== undefined && !value.trim().endsWith('%')))
-    return null;
-  const length = (value: string | undefined): number | null => {
+  const length = (value: string | undefined): number => {
     if (value === undefined) return 0;
-    if (relative) {
+    if (value.trim().endsWith('%')) {
       const percent = Number.parseFloat(value);
-      return Number.isFinite(percent) && percent >= 0 ? (percent / 100) * lineWidth : null;
+      return Number.isFinite(percent) && percent > 0 ? (percent / 100) * lineWidth : 0;
     }
     const cm = lengthToCm(value);
-    return cm === null || cm < 0 ? null : (cm / 2.54) * 72;
+    if (cm === null || !(cm > 0)) return 0;
+    return relative ? ((cm * 1000) / 100) * lineWidth : (cm / 2.54) * 72;
   };
-  const [dotLength, dashLength, distance] = lengths.map(length);
-  if (dotLength == null || dashLength == null || distance == null) return null;
+  const [dotLength, dashLength, distance] = lengths.map(length) as [number, number, number];
+  // At most a hundred of each: a pattern no line shows more of.
   const count = (key: string) => {
-    const value = Number(attr(pattern, key) ?? 0);
-    return Number.isInteger(value) && value >= 0 && value <= 8 ? value : null;
+    const value = Math.trunc(Number(read(key) ?? 0));
+    return Number.isFinite(value) && value > 0 ? Math.min(value, 100) : 0;
   };
-  const [dots, dashCount] = [count('draw:dots1'), count('draw:dots2')];
-  if (dots === null || dashCount === null || dots + dashCount === 0) return null;
-  // A length of 0 is a dot (the line's width); an absolute one never shorter than Impress's least.
+  const dashCount = count('draw:dots2');
+  let dots = count('draw:dots1');
+  if (dots + dashCount === 0) dots = 1;
   const sized = (value: number) =>
     value === 0 ? lineWidth : relative ? value : Math.max(value, SMALLEST_DASH);
   const out: number[] = [];
