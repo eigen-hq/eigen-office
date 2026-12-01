@@ -39,7 +39,7 @@ class SlidesChangedError extends Error {}
 /**
  * Draws the slide images of a finished revision (default: the current one) again with the best
  * renderer available – Office's PDF of a linked deck while the file is still the revision's,
- * else LibreOffice's PDF of the stored PPTX (BER-94). For decks imported before that existed.
+ * else LibreOffice's PDF of the stored file (BER-94). For decks imported before that existed.
  *
  * Safe to repeat and to interrupt: the new images are stored under new keys first, then one
  * transaction swaps the keys (only where the slide still shows the image we started from), and

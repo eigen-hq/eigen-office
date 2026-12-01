@@ -288,7 +288,7 @@ export async function keepNodePdfs(
 ): Promise<CloudBatchResult> {
   const userId = viewer.author.id;
   const result: CloudBatchResult = { nodes: [], skipped: [] };
-  // „a.odp“ and „a.pptx“ side by side would both be „a.pdf“: the second its next version.
+  // „a.odp“ and „a.odt“ side by side would both be „a.pdf“: the second its next version.
   const made = new Set<string>();
   let limited: ApiError | null = null;
   for (const id of new Set(ids)) {

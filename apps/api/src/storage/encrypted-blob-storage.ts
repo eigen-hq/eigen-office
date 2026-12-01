@@ -13,7 +13,7 @@ import { putBlobStream, type BlobStorage } from './blob-storage';
  * serves every file), and a final tag that makes a cut-off file fail instead of reading short.
  * On disk: magic `SLS2` | stream header (24 bytes) | chunks of 64 KiB plaintext + 17 bytes.
  *
- * Every chunk carries the blob's key (`decks/…/source.pptx`) as additional data: a file copied
+ * Every chunk carries the blob's key (`decks/…/source-….odp`) as additional data: a file copied
  * or moved to another key does not open there. Nothing in this app moves files between keys –
  * every copy goes through `get` and `put`, which seal anew. Not bound: putting back an older
  * file under the same key (from a backup), and which of the two stores a file lies in.

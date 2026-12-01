@@ -427,7 +427,7 @@ export const deckFolderSchema = z.object({
 });
 export type DeckFolder = z.infer<typeof deckFolderSchema>;
 
-/** A shape found by the PPTX parser, used to attach anchors to objects (BER-93, BER-98). */
+/** A shape found in the deck's file, used to attach anchors to objects (BER-93, BER-98). */
 export const shapeSchema = z.object({
   /** `p:cNvPr/@id` – stable within a slide. */
   id: z.string(),
@@ -674,11 +674,11 @@ export type CommentStatus = z.infer<typeof commentStatusSchema>;
  * `gslides`: imported from Google Slides through Drive's comment API (BER-157) – retired, only on
  * old comments: never imported again, never editable.
  */
-export const commentSourceSchema = z.enum(['app', 'pptx', 'gslides']);
+export const commentSourceSchema = z.enum(['app', 'gslides']);
 export type CommentSource = z.infer<typeof commentSourceSchema>;
 
-/** `removed_in_pptx`: an imported PowerPoint comment that was deleted in the file (BER-114). */
-export const commentSourceStatusSchema = z.enum(['present', 'removed_in_pptx']);
+/** `removed_in_source`: an imported comment that was deleted where it came from (BER-114). */
+export const commentSourceStatusSchema = z.enum(['present', 'removed_in_source']);
 export type CommentSourceStatus = z.infer<typeof commentSourceStatusSchema>;
 
 // ── Voice and video (BER-116) ───────────────────────────────────────────────

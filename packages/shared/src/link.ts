@@ -1,6 +1,6 @@
 /**
  * Recognises the links Slider can import: Nextcloud shares and file links (BER-135), and plain
- * https URLs that point straight at a `.pptx` or PDF file.
+ * https URLs that point straight at an ODP or PDF file.
  * Runs in the browser (instant feedback in the input) and on the server (authoritative check).
  */
 
@@ -52,7 +52,7 @@ function pointsAtDeckFile(url: URL): boolean {
   } catch {
     // Malformed escapes: judge the raw path.
   }
-  return /\.(pptx|pdf)$/i.test(pathname);
+  return /\.(odp|pdf)$/i.test(pathname);
 }
 
 export interface ParseShareLinkOptions {

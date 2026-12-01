@@ -5,7 +5,7 @@ import { blobKeys } from '../../storage/blob-storage';
 import type { BlobDeletion } from '../blob-deletions';
 
 /**
- * A presentation's own file (`blobKeys.pptx`): its file in Cloud points at it instead of holding
+ * A presentation's own file (`blobKeys.deckFile`): its file in Cloud points at it instead of holding
  * a copy (`followDeckFile`). Such bytes are Slider's – Cloud never deletes or counts them.
  */
 export const isDeckKey = (key: string) => key.startsWith('decks/');

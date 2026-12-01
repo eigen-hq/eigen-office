@@ -135,16 +135,12 @@ export const CLOUD_INLINE_IMAGES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp',
 export const CLOUD_INLINE_VIDEO = new Set(['mp4', 'm4v', 'webm', 'mov']);
 export const CLOUD_INLINE_AUDIO = new Set(['mp3', 'm4a', 'wav', 'ogg', 'oga', 'opus', 'flac']);
 /**
- * Office files the server turns into a PDF to show them (with LibreOffice). Word and Excel files
- * are not among them (gone 2026-11-30): they stay files with their icon, to download.
+ * Office files the server turns into a PDF to show them (with LibreOffice). Word, Excel and
+ * PowerPoint files are not among them (gone 2026-11-30): they stay files with their icon, to download.
  */
 export const CLOUD_OFFICE_PREVIEW = new Set([
   'odt',
   'rtf',
-  'ppt',
-  'pptx',
-  'pptm',
-  'ppsx',
   'odp',
   'ods',
 ]);

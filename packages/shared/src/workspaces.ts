@@ -630,9 +630,9 @@ export const workspaceMasterLayoutSchema = z.object({
 export type WorkspaceMasterLayout = z.infer<typeof workspaceMasterLayoutSchema>;
 
 /**
- * A company design the workspace uploaded as a template (`.otp`, `.potx`): its slide masters
- * and their layouts. `fileUrl` loads the file as kept: a template, `fileExtension` its ending
- * (designs uploaded before they were kept so are presentations, `.odp`/`.pptx`).
+ * A company design the workspace uploaded as a template (`.otp`): its slide masters and their
+ * layouts. `fileUrl` loads the file as kept: a template, `fileExtension` its ending (designs
+ * uploaded before they were kept so are presentations, `.odp`).
  */
 export const workspaceMasterSchema = z.object({
   id: z.string(),
@@ -644,7 +644,7 @@ export const workspaceMasterSchema = z.object({
   /** Width / height of its slides. */
   aspectRatio: z.number().positive(),
   fileUrl: z.string(),
-  fileExtension: z.enum(['otp', 'potx', 'odp', 'pptx']),
+  fileExtension: z.enum(['otp', 'odp']),
   layouts: z.array(workspaceMasterLayoutSchema),
   /** Designed in Slider: the template deck it is edited in. Optional for older API versions. */
   draftDeckId: z.string().nullable().optional(),

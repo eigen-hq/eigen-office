@@ -517,16 +517,16 @@ describe('updating and deleting', () => {
       deckId: deck.deckId,
       slideId: slide(0),
       author: externalAuthor('Anna Becker'),
-      body: 'Aus PowerPoint',
+      body: 'Aus Google Präsentationen',
       anchor: { type: 'slide' },
-      source: 'pptx',
+      source: 'gslides',
       externalId: 'guid-1',
     });
-    const pptx = await ctx.request(`/api/comments/${id}`, {
+    const imported = await ctx.request(`/api/comments/${id}`, {
       method: 'PATCH',
       json: { body: 'Neu' },
     });
-    expect(pptx.status).toBe(403);
+    expect(imported.status).toBe(403);
     const resolve = await ctx.request(`/api/comments/${id}`, {
       method: 'PATCH',
       json: { status: 'done' },

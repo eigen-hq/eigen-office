@@ -33,11 +33,7 @@ const OPEN_DOCUMENT = new Set(['odt', 'odp', 'ods']);
 /** Whether an attachment is one whose text is read (by its name). */
 export const readableAttachment = (name: string) => {
   const extension = extensionOf(name);
-  return (
-    TEXT.has(extension) ||
-    OPEN_DOCUMENT.has(extension) ||
-    ['pdf', 'pptx', 'pptm'].includes(extension)
-  );
+  return TEXT.has(extension) || OPEN_DOCUMENT.has(extension) || extension === 'pdf';
 };
 
 const decoded = (text: string) =>
@@ -119,10 +115,6 @@ async function textOf(name: string, bytes: Uint8Array): Promise<string> {
   if (extension === 'pdf') {
     const read = await runPdfTask({ kind: 'text', bytes }, undefined, { background: true });
     return read.pages.map((page, index) => `Seite ${index + 1}:\n${page}`).join('\n\n');
-  }
-  if (extension === 'pptx' || extension === 'pptm') {
-    const slides = await zipParts(bytes, (path) => /^ppt\/slides\/slide\d+\.xml$/.test(path));
-    return slides.map((slide, index) => `Folie ${index + 1}:\n${xmlWords(slide)}`).join('\n\n');
   }
   if (OPEN_DOCUMENT.has(extension)) {
     const [content] = await zipParts(bytes, (path) => path === 'content.xml');

@@ -1235,7 +1235,7 @@ const safeName = (name: string) =>
   name
     .replace(/[^\p{L}\p{N} ._-]/gu, '_')
     .slice(-100)
-    .trim() || 'praesentation.pptx';
+    .trim() || 'praesentation.odp';
 
 const README = `Deine Daten aus Eigen Office
 

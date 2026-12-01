@@ -4,7 +4,7 @@ import { quickLayouts, type QuickLayout } from '../voice/quick-edits';
 import { openFile, readFile } from './target';
 
 /*
- * What a file's slides are, by its blob key – a key never names another file (`blobKeys.pptx`
+ * What a file's slides are, by its blob key – a key never names another file (`blobKeys.deckFile`
  * is new for every step), so each file is read once while it is being edited, not on every
  * step and every look at the edit state.
  */

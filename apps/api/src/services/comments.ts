@@ -63,7 +63,7 @@ export function toCommentDto(
     resolvedBy: row.resolvedBy,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     source: row.source,
-    sourceStatus: row.removedInSourceAt ? 'removed_in_pptx' : 'present',
+    sourceStatus: row.removedInSourceAt ? 'removed_in_source' : 'present',
     aiSummary:
       row.aiSummary && row.aiSummaryAt
         ? { text: row.aiSummary, at: row.aiSummaryAt.toISOString() }

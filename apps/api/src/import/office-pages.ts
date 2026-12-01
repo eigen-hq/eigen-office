@@ -50,7 +50,7 @@ export type EigenPages = (
 export interface SlidePagesDeps {
   /** Where page images go the moment they are drawn. */
   storage: BlobStorage;
-  /** LibreOffice's PDF of any PPTX; `null`/absent when LibreOffice is not installed. */
+  /** LibreOffice's PDF of an ODP; `null`/absent when LibreOffice is not installed. */
   libreOfficePdf?: DeckToPdf | null;
   log: Logger;
   /** With it, LibreOffice draws in the workspace's own fonts. */
@@ -83,7 +83,7 @@ export async function renderSlidePages(
   deps: SlidePagesDeps,
   deck: DeckRow,
   revision: RevisionRow,
-  pptx: Uint8Array,
+  file: Uint8Array,
   slides: readonly ParsedSlide[],
   {
     priority,
@@ -101,17 +101,17 @@ export async function renderSlidePages(
   const { libreOfficePdf } = deps;
   let renderer: PdfRenderer;
   let pdf: Uint8Array | null = null;
-  if (isPdfBytes(pptx)) {
+  if (isPdfBytes(file)) {
     // A review deck that came as a PDF: its own pages are the pictures – one per slide, drawn
     // by whoever made the PDF of a converted file.
     renderer = revision.pdfRenderer ?? 'pdf';
-    pdf = pptx;
+    pdf = file;
   } else if (libreOfficePdf) {
     renderer = 'libreoffice';
-    const odp = isOdpBytes(pptx);
+    const odp = isOdpBytes(file);
     if (deps.adoptFonts && odp) {
       await deps
-        .adoptFonts(deck, pptx)
+        .adoptFonts(deck, file)
         .catch((error: unknown) =>
           deps.log.warn(`Taking the fonts deck ${deck.id} brings along failed`, error),
         );
@@ -119,7 +119,7 @@ export async function renderSlidePages(
     const byChrome =
       deps.eigenPages && odp
         ? await deps
-            .eigenPages(deck, revision, pptx, { priority, onPage })
+            .eigenPages(deck, revision, file, { priority, onPage })
             .catch((error: unknown) => {
               deps.log.warn(`Server Chrome could not draw deck ${deck.id}`, error);
               return new Map<number, StoredPage>();
@@ -139,9 +139,9 @@ export async function renderSlidePages(
       const fonts = deps.db
         ? await (
             await drawingFonts({ ...deps, db: deps.db }, deck.workspaceId)
-          ).faces(await deckFonts(pptx))
+          ).faces(await deckFonts(file))
         : [];
-      pdf = await libreOfficePdf(pptx, { fonts, priority });
+      pdf = await libreOfficePdf(file, { fonts, priority });
     } catch (error) {
       // Shutdown: no SVG fallback – the import or re-render resumes on the next start.
       if (error instanceof ConversionAborted) throw error;
@@ -160,18 +160,18 @@ export async function renderSlidePages(
       });
       return { renderer: pages ? renderer : 'svg', pages: merged };
     }
-  } else if (deps.eigenPages && isOdpBytes(pptx)) {
+  } else if (deps.eigenPages && isOdpBytes(file)) {
     // No LibreOffice: the server Chrome draws what the browser draws whole (an ODP), the other
     // slides keep their SVG preview.
     if (deps.adoptFonts) {
       await deps
-        .adoptFonts(deck, pptx)
+        .adoptFonts(deck, file)
         .catch((error: unknown) =>
           deps.log.warn(`Taking the fonts deck ${deck.id} brings along failed`, error),
         );
     }
     const byChrome = await deps
-      .eigenPages(deck, revision, pptx, { priority, onPage })
+      .eigenPages(deck, revision, file, { priority, onPage })
       .catch((error: unknown) => {
         deps.log.warn(`Server Chrome could not draw deck ${deck.id}`, error);
         return new Map<number, StoredPage>();

@@ -631,4 +631,4 @@ export function previewIcon(comment: Comment): 'mic' | 'cameraVideo' | 'gesture'
 
 /** An imported comment deleted where it came from (PowerPoint, Google Slides) – kept, but shown muted (BER-114). */
 export const isRemovedInSource = (comment: Pick<Comment, 'sourceStatus'>) =>
-  comment.sourceStatus === 'removed_in_pptx';
+  comment.sourceStatus === 'removed_in_source';

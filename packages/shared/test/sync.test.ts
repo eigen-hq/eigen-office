@@ -98,7 +98,7 @@ describe('sync contract', () => {
       id: 'd1',
       workspaceId: 'w1',
       title: 'Q4',
-      fileName: 'Q4.pptx',
+      fileName: 'Q4.odp',
       source: 'nextcloud',
       owner: { id: 'u1', name: 'R', type: 'owner', color: 'red', avatarUrl: null },
       createdAt: '2026-10-08T10:00:00.000Z',

@@ -269,8 +269,8 @@ export async function toDeckDtos(
 
 /**
  * Most recent commenters first, one entry per author id. Never merged by name – too many people
- * share one: a PowerPoint author counts as a member only when the import recognised their account
- * (`import/pptx-authors`).
+ * share one: a file's author counts as a member only when the import recognised their account
+ * (`authors.ts`).
  */
 function groupParticipants(
   rows: readonly { deckId: string; author: Author }[],

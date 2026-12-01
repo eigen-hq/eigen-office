@@ -364,7 +364,7 @@ async function fromDecks(deps: AppDeps, viewer: Viewer, workspaceId: string): Pr
           (root) =>
             !root.parentId &&
             root.status === 'open' &&
-            root.sourceStatus !== 'removed_in_pptx' &&
+            root.sourceStatus !== 'removed_in_source' &&
             // A bare drawing is no open comment (as every count has it).
             (root.body.trim() !== '' ||
               replies.has(root.id) ||

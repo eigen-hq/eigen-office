@@ -56,12 +56,11 @@ import { requireRole } from './workspaces/roles';
  * preview. Everyone sees them; only admins remove them.
  */
 
-const FILE_EXTENSIONS = ['otp', 'potx', 'odp', 'pptx'] as const;
+const FILE_EXTENSIONS = ['otp', 'odp'] as const;
 
 /** A design's file ending, from its key: `design.otp`, or `design.odp` from before. */
 const fileExtensionOf = (row: WorkspaceMasterRow): WorkspaceMaster['fileExtension'] =>
-  FILE_EXTENSIONS.find((extension) => row.fileKey.endsWith(`.${extension}`)) ??
-  (row.format === 'odp' ? 'otp' : 'potx');
+  FILE_EXTENSIONS.find((extension) => row.fileKey.endsWith(`.${extension}`)) ?? 'otp';
 
 export const toWorkspaceMaster = (row: WorkspaceMasterRow): WorkspaceMaster => ({
   id: row.id,
@@ -118,7 +117,7 @@ export async function requireMasterUploader(
 /** The design's name: its file's, without the extension. */
 const designName = (fileName: string) =>
   fileName
-    .replace(/\.(potx|pptx|ppsx|potm|pptm|otp|odp)$/i, '')
+    .replace(/\.(otp|odp)$/i, '')
     .trim()
     .slice(0, 200) || 'Vorlage';
 

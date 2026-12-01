@@ -1334,7 +1334,7 @@ export type DeckNotes = z.infer<typeof deckNotesSchema>;
  * show draw it like Bearbeiten): its step, fonts, size and slides with their elements – hidden
  * slides, variants and notes included, as `GET /decks/:id/slides` and `/notes` show them. Nothing
  * that presumes editing (whether it can be edited, AI, photos, cut-outs, mail). A deck without a
- * model (still being processed, PDF, PPTX) answers 409: its slide pictures stay.
+ * model (still being processed, a PDF) answers 409: its slide pictures stay.
  */
 export const deckViewStateSchema = deckEditStateSchema.pick({
   seq: true,

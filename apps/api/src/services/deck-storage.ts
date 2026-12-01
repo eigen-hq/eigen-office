@@ -137,7 +137,7 @@ function reclaimable(plan: Pick<StoragePlan, 'files' | 'older' | 'kept'>): Store
 
 function isOriginal(file: StoredFile): boolean {
   const name = file.key.slice(file.key.lastIndexOf('/') + 1);
-  return file.revisionId !== null && name.startsWith('source-') && name.endsWith('.pptx');
+  return file.revisionId !== null && /^source-.+\.(odp|pdf)$/.test(name);
 }
 
 function breakdownOf(files: StoredFile[], mediaBytes: number): DeckStorageBreakdown {

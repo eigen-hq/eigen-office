@@ -81,7 +81,7 @@ export function officePreviewable(deps: CloudDeps, name: string): boolean {
  * replacement table and the workspace's fonts – so one opened from Cloud keeps the look of its
  * pictures here (`openingPages`) when LibreOffice's pictures of the deck come.
  */
-const DECK_KINDS: ReadonlySet<string> = new Set(['pptx', 'pptm', 'ppsx', 'odp']);
+const DECK_KINDS: ReadonlySet<string> = new Set(['odp']);
 
 /**
  * What a presentation file's PDF was drawn with (kept in its marker, `cloudPreviewAsDeck`): the

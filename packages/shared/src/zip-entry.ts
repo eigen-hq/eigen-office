@@ -1,5 +1,5 @@
 /**
- * Unpacking one zip entry safely, for the ODP and PPTX archives (both JSZip). Typed structurally:
+ * Unpacking one zip entry safely, for the OpenDocument archives (JSZip). Typed structurally:
  * what is read here is JSZip-internal or missing from its type definitions, and this package
  * stays free of JSZip.
  */

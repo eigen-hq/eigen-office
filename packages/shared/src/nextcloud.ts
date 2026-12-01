@@ -96,7 +96,7 @@ export const nextcloudEntrySchema = z.object({
 });
 export type NextcloudEntry = z.infer<typeof nextcloudEntrySchema>;
 
-/** `GET /nextcloud/:connectionId/files?path=`, `/shared`, `/search?q=` – folders and `.pptx` only. */
+/** `GET /nextcloud/:connectionId/files?path=`, `/shared`, `/search?q=` – folders and presentations (ODP, PDF) only. */
 export const nextcloudListingSchema = z.object({
   /** The folder listed; `null` for "Mit mir geteilt" and search results. */
   path: z.string().nullable(),
@@ -104,7 +104,7 @@ export const nextcloudListingSchema = z.object({
 });
 export type NextcloudListing = z.infer<typeof nextcloudListingSchema>;
 
-/** `POST /decks/nextcloud-item` – a `.pptx` picked in the Nextcloud browser. */
+/** `POST /decks/nextcloud-item` – a presentation picked in the Nextcloud browser. */
 export const importNextcloudItemInputSchema = z.object({
   connectionId: z.string().min(1).max(100),
   fileId: z.string().regex(/^\d+$/).max(30),
