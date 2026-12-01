@@ -1,4 +1,10 @@
-import { coverCrop, type ElementPicture, type PictureFit, type PictureFocus } from '@slider/shared';
+import {
+  coverCrop,
+  isFilePicture,
+  type ElementPicture,
+  type PictureFit,
+  type PictureFocus,
+} from '@slider/shared';
 import type { CmBox } from './geometry';
 import { imageSize } from './image-size';
 import { graphicPropsOf, shapeStyleRef } from './live';
@@ -84,11 +90,37 @@ function readMark(node: XmlNode): PictureMark | null {
   }
 }
 
-/** The picture a frame shows (`Pictures/…`), `null` for none of the file's own. */
+/**
+ * How LibreOffice ranks the versions of one picture a frame holds (`MultiImageImportHelper`,
+ * `getQualityIndex`): any vector format over any raster one, SVG first; unknown ones last.
+ */
+const PICTURE_QUALITY: [RegExp, number][] = [
+  [/\.bmp$/i, 10],
+  [/\.gif$/i, 20],
+  [/\.jpe?g$/i, 30],
+  [/\.png$/i, 40],
+  [/\.svm$/i, 1000],
+  [/\.wmf$/i, 1010],
+  [/\.emf$/i, 1020],
+  [/\.svg$/i, 1040],
+];
+const pictureQuality = (path: string) =>
+  PICTURE_QUALITY.find(([ending]) => ending.test(path))?.[1] ?? 0;
+
+/**
+ * The picture a frame shows: a picture of the file by its path (`Pictures/…`, or a converter's
+ * `media/…` – `isFilePicture`); of several versions the one LibreOffice draws (the best ranked,
+ * the first of equals). `null` for none of the file's own (embedded as data, linked from outside).
+ */
 export function framePicture(node: XmlNode): string | null {
-  const image = childrenOf(node).find((child) => tagOf(child) === 'draw:image');
-  const href = image && attr(image, 'xlink:href');
-  return href && href.startsWith('Pictures/') ? href : null;
+  let best: string | null = null;
+  for (const image of childrenOf(node)) {
+    if (tagOf(image) !== 'draw:image') continue;
+    const href = attr(image, 'xlink:href');
+    if (!href || !isFilePicture(href)) continue;
+    if (best === null || pictureQuality(href) > pictureQuality(best)) best = href;
+  }
+  return best;
 }
 
 /** What has no own size noted yet (`slider:picture`): asked for before a fit is set. */

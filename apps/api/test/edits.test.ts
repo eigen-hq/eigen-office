@@ -1918,6 +1918,23 @@ describe('the layers view', () => {
     );
     expect(viewed.status).toBe(200);
     expect(viewed.headers.get('content-type')).toBe('image/png');
+    // Never the package's XML or a path out of it – nor a picture it lacks (pictures outside
+    // `Pictures/`, a converter's `media/`, are the file's too: odp `document.test`).
+    for (const [path, status] of [
+      ['content.xml', 400],
+      ['META-INF/manifest.xml', 400],
+      ['Pictures/../content.xml', 400],
+      ['media/../styles.xml', 400],
+      ['media\\image1.png', 400],
+      ['https://example.org/a.png', 400],
+      ['media/image1.png', 404],
+    ] as const) {
+      const refused = await ctx.request(
+        `/api/decks/${deckId}/view/pictures?path=${encodeURIComponent(path)}`,
+        { cookie: looker.cookie },
+      );
+      expect([path, refused.status]).toEqual([path, status]);
+    }
     expect(
       (
         await ctx.request(

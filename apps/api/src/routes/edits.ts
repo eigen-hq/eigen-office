@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { ODP_MIME, OTP_MIME } from '@slider/odp';
 import {
+  isFilePicture,
   applyEditInputSchema,
   choosePhotoInputSchema,
   createAiProposalInputSchema,
@@ -192,7 +193,7 @@ export function editsRoutes(deps: AppDeps) {
       // The file's pictures a fill is drawn from (as `/edit/pictures`); no LibreOffice either.
       .get('/decks/:deckId/view/pictures', viewer, views, async (c) => {
         const path = c.req.query('path') ?? '';
-        if (!path.startsWith('Pictures/') || path.length > 300) throw badRequest('Kein Bild.');
+        if (!isFilePicture(path)) throw badRequest('Kein Bild.');
         const { bytes, mediaType } = await viewFilePicture(
           deps,
           c.var.viewer,
@@ -395,7 +396,7 @@ export function editsRoutes(deps: AppDeps) {
       )
       .get('/decks/:deckId/edit/pictures', viewer, backgrounds, async (c) => {
         const path = c.req.query('path') ?? '';
-        if (!path.startsWith('Pictures/') || path.length > 300) throw badRequest('Kein Bild.');
+        if (!isFilePicture(path)) throw badRequest('Kein Bild.');
         const { bytes, mediaType } = await filePicture(
           deps,
           c.var.viewer,

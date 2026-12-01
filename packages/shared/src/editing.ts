@@ -1686,13 +1686,39 @@ export function drawnPictureOf(element: EditableElement): string | undefined {
   return layer?.type === 'image' ? layer.src : undefined;
 }
 
-/** Every picture the browser draws is the file's (`Pictures/…`; one uploaded a moment ago is not yet). */
-export function picturesInFile(elements: readonly EditableElement[]): boolean {
-  return elements.every(
-    (element) =>
-      (drawnPictureOf(element)?.startsWith('Pictures/') ?? true) &&
-      (!element.children || picturesInFile(element.children)),
+/** Endings of pictures a file keeps outside `Pictures/` (a converter's `media/image1.png`). */
+const PICTURE_ENDING = /\.(png|jpe?g|gif|webp|bmp|svg|tiff?|wmf|emf|svm)$/i;
+
+/**
+ * Whether `src` names a picture of the deck's file by its path in the package – `Pictures/…`, or
+ * a picture in another folder a converter wrote (`media/image1.png`) – rather than an upload's id
+ * (`<uuid>.<ending>`, no folder). Only a path inside the package: no scheme, no `.`/`..` or empty
+ * part, not from the root, no backslash or control character, not `META-INF/`. Whether it is in
+ * the package and really a picture the reader decides (`OdpDocument.picture`, `drawnPicture`).
+ */
+export function isFilePicture(src: string): boolean {
+  const parts = src.split('/');
+  return (
+    src.length <= 300 &&
+    parts.length > 1 &&
+    !src.includes('\\') &&
+    ![...src].some((char) => char.charCodeAt(0) < 32) &&
+    !/^[a-z][a-z0-9+.-]*:/i.test(src) &&
+    parts.every((part) => part !== '' && part !== '.' && part !== '..') &&
+    parts[0] !== 'META-INF' &&
+    (parts[0] === 'Pictures' || PICTURE_ENDING.test(src))
   );
+}
+
+/** Every picture the browser draws is the file's ({@link isFilePicture}; one uploaded a moment ago is not yet). */
+export function picturesInFile(elements: readonly EditableElement[]): boolean {
+  return elements.every((element) => {
+    const src = drawnPictureOf(element);
+    return (
+      (src === undefined || isFilePicture(src)) &&
+      (!element.children || picturesInFile(element.children))
+    );
+  });
 }
 
 export const viewSlideLayersSchema = slideLayersSchema.extend({

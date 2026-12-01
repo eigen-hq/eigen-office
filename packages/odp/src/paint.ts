@@ -578,9 +578,17 @@ export function picturePaintOf(
 ): ElementPaint | undefined {
   if (!frame || tilt || tagOf(node) !== 'draw:frame')
     return refuse(why, tilt ? 'gekippt (3D)' : 'Bild ohne Rahmen');
-  const images = childrenOf(node).filter((child) => tagOf(child) === 'draw:image');
+  // Of several versions the one LibreOffice draws (`framePicture`).
   const src = framePicture(node);
-  if (images.length !== 1 || !src) return refuse(why, 'Bild: mehrere oder eingebettete Fassungen');
+  if (!src) {
+    const images = childrenOf(node).filter((child) => tagOf(child) === 'draw:image');
+    return refuse(
+      why,
+      images.some((image) => firstChild(image, 'office:binary-data'))
+        ? 'Bild: eingebettet'
+        : 'Bild: nicht in der Datei',
+    );
+  }
   // An SVG stretched over its frame as LibreOffice draws it (`drawnPicture`), shown whole.
   const svg = /\.svg$/i.test(src);
   if (!RASTER.test(src) && !svg)

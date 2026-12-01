@@ -3,6 +3,7 @@ import { deflateSync } from 'node:zlib';
 import JSZip from 'jszip';
 import {
   elementPaintSchema,
+  picturesInFile,
   shapeAreaSteps,
   shapeOutlinePath,
   zipEntriesAtMost,
@@ -1103,6 +1104,50 @@ describe('slides as XML', () => {
       expect(await document.picture(roadmap?.path ?? '')).toBeInstanceOf(Uint8Array);
       expect(await document.picture('content.xml')).toBeNull();
       expect(await document.picture('Pictures/../content.xml')).toBeNull();
+    }
+    // A converter's pictures outside `Pictures/` (`media/image1.png`) are the file's too – only
+    // pictures the package holds, never its XML or a path out of it; of several versions the one
+    // LibreOffice draws (vector over raster), none of its own when embedded as data.
+    {
+      const archive = await OdpArchive.open(await (await open()).toBytes());
+      archive.write('media/image1.png', png(320, 180), false);
+      const content = (await archive.readText('content.xml')).replace(
+        'Pictures/1000000000000140000000B4BC9E3B02.png',
+        'media/image1.png',
+      );
+      archive.write('content.xml', content);
+      const document = await OdpDocument.open(await archive.toBytes());
+      expect(await document.picture('media/image1.png')).toBeInstanceOf(Uint8Array);
+      expect(
+        await OdpDocument.pictureOf(await archive.toBytes(), 'media/image1.png'),
+      ).not.toBeNull();
+      for (const path of [
+        'META-INF/manifest.xml',
+        'mimetype',
+        'styles.xml',
+        'media/../content.xml',
+        'media\\image1.png',
+        './media/image1.png',
+        'media/missing.png',
+      ])
+        expect(await document.picture(path)).toBeNull();
+      const shown = document.slides()[3]!.elements.find((element) => element.kind === 'image')!;
+      expect(shown.picture?.src).toBe('media/image1.png');
+      expect(shown.paint?.outline).toBe('picture');
+      expect(picturesInFile([shown])).toBe(true);
+      const versions = (inner: string) =>
+        content.replace(/<draw:image xlink:href="media\/image1\.png".*?<\/draw:image>/, (image) =>
+          inner.replace('$', image),
+        );
+      archive.write('content.xml', versions('$<draw:image xlink:href="Pictures/x.svg"/>'));
+      const twin = (await OdpDocument.open(await archive.toBytes())).slides()[3]!.elements;
+      expect(twin.find((element) => element.kind === 'image')?.picture?.src).toBe('Pictures/x.svg');
+      archive.write(
+        'content.xml',
+        versions('<draw:image><office:binary-data>iVBORw0K</office:binary-data></draw:image>'),
+      );
+      const embedded = (await OdpDocument.open(await archive.toBytes())).slides()[3]!.elements;
+      expect(embedded.find((element) => element.kind === 'image')?.paint).toBeUndefined();
     }
     // Adds a picture once, for a slide written to show it.
     {

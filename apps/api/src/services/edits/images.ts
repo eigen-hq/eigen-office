@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { OdpImage } from '@slider/odp';
 import {
+  isFilePicture,
   imageCreditSchema,
   imageSymbolSchema,
   type ImageCredit,
@@ -184,7 +185,7 @@ function imagesOf(operation: SlideOperation): (string | null)[] {
       return [
         operation.composite?.imageId ?? null,
         ...(operation.fills ?? []).map((layer) =>
-          layer.type === 'image' && !layer.src.startsWith('Pictures/') ? layer.src : null,
+          layer.type === 'image' && !isFilePicture(layer.src) ? layer.src : null,
         ),
       ];
     default:

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   hasShapeOutline,
   elementFlowSchema,
+  isFilePicture,
   isPresetPolygon,
   layoutGridSchema,
   drawnWhole,
@@ -512,9 +513,13 @@ function picturePathsIn(...xml: readonly string[]): Set<string> {
 /** Pictures larger than this are listed but not read (shown, measured). */
 const MAX_PICTURE_BYTES = 20 * 1024 * 1024;
 
-/** A picture of the package (`Pictures/…`), `null` for any other part or one too large. */
+/**
+ * A picture of the package by its path (`Pictures/…`, or a converter's folder such as `media/`,
+ * `isFilePicture`) – `null` for any other part (the XML, `META-INF/`, a path out of it), one the
+ * package lacks or one too large. Whether its bytes are a picture `drawnPicture` decides.
+ */
 async function pictureIn(archive: OdpArchive, path: string): Promise<Uint8Array | null> {
-  if (!path.startsWith('Pictures/') || !isPackagePath(path) || !archive.has(path)) return null;
+  if (!isFilePicture(path) || !isPackagePath(path) || !archive.has(path)) return null;
   if (archive.size(path) > MAX_PICTURE_BYTES) return null;
   return archive.readBinary(path, MAX_PICTURE_BYTES);
 }

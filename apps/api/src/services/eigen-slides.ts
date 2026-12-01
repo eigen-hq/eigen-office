@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drawnPicture, imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
 import {
+  isFilePicture,
   composable,
   drawnParts,
   MAX_COMPOSED_PARTS,
@@ -149,7 +150,7 @@ export async function serveRender(
   if (picture) {
     const file = files.get(picture[1] as string);
     const at = url.searchParams.get('path') ?? '';
-    if (!file || !at.startsWith('Pictures/')) return null;
+    if (!file || !isFilePicture(at)) return null;
     const bytes = await OdpDocument.pictureOf(file.bytes, at);
     const drawn = bytes && drawnPicture(bytes, at);
     return drawn ? answer(drawn.bytes, drawn.mediaType) : null;
@@ -246,10 +247,10 @@ async function fullOrSmall(
   return image ?? (withLibreOffice ? null : picture.thumbnail);
 }
 
-/** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
+/** Every picture of the file the slide names (`isFilePicture`: elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {
   if (typeof value === 'string') {
-    if (value.startsWith('Pictures/')) into.add(value);
+    if (isFilePicture(value)) into.add(value);
   } else if (Array.isArray(value)) {
     for (const item of value) picturesOf(item, into);
   } else if (value && typeof value === 'object') {

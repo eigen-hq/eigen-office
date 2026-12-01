@@ -1,4 +1,4 @@
-import { API_PREFIX, coverCrop, type FillLayer } from '@slider/shared';
+import { API_PREFIX, coverCrop, isFilePicture, type FillLayer } from '@slider/shared';
 import { gradientBackground, paintGradient } from '@slider/render';
 
 /*
@@ -46,7 +46,7 @@ export const pictureUrl = (deckId: string, src: string): string => {
     uploaded.set(src, local);
     return local.url;
   }
-  return src.startsWith('Pictures/')
+  return isFilePicture(src)
     ? `${API_PREFIX}/decks/${deckId}/edit/pictures?path=${encodeURIComponent(src)}`
     : `${API_PREFIX}/decks/${deckId}/edit/images/${encodeURIComponent(src)}`;
 };
