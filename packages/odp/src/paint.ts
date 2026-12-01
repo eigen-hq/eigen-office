@@ -217,17 +217,10 @@ export function paintOf(
   const live = typed ?? (look && lookOnly(node, look));
   if (!live || !look || !frame)
     return refuse(why, !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen');
-  // Tilted in depth (`tilt`): the browser tilts it as its text (`elementTransform`, CSS 3D) – in
-  // colours and lines only, nothing drawn over other bounds.
-  if (
-    tilt &&
-    (look.effects.shadow ||
-      look.effects.glow ||
-      look.effects.blur ||
-      look.effects.backdrop ||
-      look.fills.some((layer) => layer.type !== 'solid'))
-  )
-    return refuse(why, 'gekippt (3D) mit Schatten, Effekt, Verlauf oder Bild');
+  // Tilted in depth (`tilt`): the browser tilts it as its text (`elementTransform`, CSS 3D) – its
+  // shadow, glow, soft edge and fill with it, each layer in the tilted box as the picture of it
+  // drawn flat is tilted (`bakeTilt`). Frosted glass not: Chrome blurs no tilted backdrop.
+  if (tilt && look.effects.backdrop) return refuse(why, 'gekippt (3D) mit Hintergrund-Unschärfe');
   const outlineWhy: PaintRefusal = {};
   const paint = laidFromStart(styles, node, look, outlineOf(node, outlineWhy));
   if (!paint)
@@ -254,12 +247,16 @@ export function paintOf(
   // colour over that – the file's fill (the server's baked picture, for LibreOffice) not drawn;
   // its shadow cut to what lies outside it, on a growing box under its letters (`ElementView`).
   const frosted = effects.backdrop ? frostedLayer(look) : undefined;
-  if (effects.backdrop && frosted === undefined)
-    return refuse(why, 'Hintergrund-Unschärfe mit Verlauf, Bild oder mehreren Füllungen');
-  // Its printed picture is cut to a box, an ellipse or a preset's corners (`TurnedGradient`).
-  if (effects.backdrop && paint.outline === 'path')
-    return refuse(why, 'Hintergrund-Unschärfe auf eigenem Pfad');
   const props = graphicPropsOf(styles, node);
+  // Over a gradient, a picture or several layers, or on a path: the server's baked picture (the
+  // slide under it blurred, its layers over that – what LibreOffice shows) as a picture fill, not
+  // blurred live (`bakeBackdrops`).
+  const printed =
+    !!effects.backdrop && (frosted === undefined || paint.outline === 'path')
+      ? (bakedPicture(styles, props) ?? null)
+      : undefined;
+  if (printed === null || (printed && frame.skew))
+    return refuse(why, 'Hintergrund-Unschärfe ohne gebackenes Bild');
   // Layers the client baked into one picture (`composite`): that picture, stretched.
   const composite =
     look.fillAspect !== null && !effects.backdrop ? bakedPicture(styles, props) : undefined;
@@ -271,11 +268,13 @@ export function paintOf(
   if (look.fills.length > 1 && !effects.backdrop && !composite)
     return refuse(why, 'mehrere Füllungen');
   const pictureWhy: PaintRefusal = {};
-  const picture = composite
-    ? frame.skew
-      ? null
-      : { picture: composite }
-    : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
+  const picture = printed
+    ? { picture: printed }
+    : composite
+      ? frame.skew
+        ? null
+        : { picture: composite }
+      : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy);
   const odd =
     !effects.backdrop &&
     !composite &&
@@ -381,7 +380,8 @@ export function paintOf(
   )
     return refuse(why, 'wachsende Box mit Linien-Transparenz, Schraffur oder Transparenzverlauf');
   // The picture the server baked for LibreOffice, stretched over the box: a printed page shows it.
-  const backdropPicture = effects.backdrop ? bakedPicture(styles, props) : undefined;
+  const glass = effects.backdrop && !printed ? effects.backdrop : undefined;
+  const backdropPicture = glass ? bakedPicture(styles, props) : undefined;
   return {
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,
@@ -395,7 +395,7 @@ export function paintOf(
     ...(gradient && { gradient: true }),
     ...(hatch && { hatch }),
     ...(fade && { fade }),
-    ...(effects.backdrop && { backdrop: effects.backdrop }),
+    ...(glass && { backdrop: glass }),
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
     ...(markers && { markers }),
@@ -722,8 +722,8 @@ const RASTER = /\.(jpe?g|png|webp|gif)$/i;
 
 /**
  * How the browser draws a picture whole (`EditableElement.paint`), else `undefined`: a raster
- * picture shown whole or cut as Slider fits it, not see-through, recoloured, bordered, filled behind, shadowed
- * or in depth – turned and mirrored as it is.
+ * picture shown whole or cut as Slider fits it, not see-through, recoloured, bordered, filled behind or
+ * shadowed – turned, mirrored and tilted as it is.
  */
 export function picturePaintOf(
   styles: StyleIndex,
@@ -732,8 +732,8 @@ export function picturePaintOf(
   tilt: ElementTilt | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
-  if (!frame || tilt || tagOf(node) !== 'draw:frame')
-    return refuse(why, tilt ? 'gekippt (3D)' : 'Bild ohne Rahmen');
+  // Tilted in depth: the browser tilts it (`elementTransform`) as the picture of it drawn flat is.
+  if (!frame || tagOf(node) !== 'draw:frame') return refuse(why, 'Bild ohne Rahmen');
   // Of several versions the one LibreOffice draws (`framePicture`).
   const src = framePicture(node);
   if (!src) {

@@ -744,6 +744,37 @@ describe('editing an ODP deck', () => {
     )!.look!;
     expect(frostedLook).toMatchObject({ fill: null, effects: { backdrop: 12 } });
     expect(frostedLook.fillAspect).toBeGreaterThan(0);
+    // Over a gradient too: drawn by the browser from the baked picture (a picture fill, no live
+    // blur) – no refusal without LibreOffice.
+    const frostedGradient = await edit(bare, blank.id, {
+      baseSeq: 10,
+      operations: [
+        {
+          type: 'setShapeStyle',
+          elementId: 'sl-box2',
+          fills: [
+            {
+              type: 'gradient',
+              kind: 'linear',
+              angle: 90,
+              stops: [
+                { color: '#ffffff', at: 0 },
+                { color: '#ff00ff', at: 1 },
+              ],
+              opacity: 0.5,
+              visible: true,
+            },
+          ],
+          effects: { shadow: null, blur: null, glow: null, backdrop: 12 },
+        },
+      ],
+    });
+    expect(frostedGradient.status, await frostedGradient.clone().text()).toBe(200);
+    const printedGlass = (await stateOf(bare, blank.id)).slides[0]!.elements[0]!.children!.find(
+      (item) => item.id === 'sl-box2',
+    )!.paint;
+    expect(printedGlass?.backdrop).toBeUndefined();
+    expect(printedGlass?.fillPicture?.picture).toMatch(/^Pictures\//);
     const scratchDecks = await readdir(path.join(bare.blobsDir, 'decks'));
     expect(scratchDecks.filter((name) => name.startsWith('scratch-'))).toEqual([]);
     const upload = async (bytes: Uint8Array) =>
@@ -758,6 +789,10 @@ describe('editing an ODP deck', () => {
     const whole = await upload(DEMO_ODP);
     await bare.deps.queue.idle();
     expect(await stateOf(bare, whole.id)).toMatchObject({ editable: true, reason: null });
+    // Ready on its SVG previews (as with LibreOffice), the server Chrome's pictures after it as a
+    // `fresh` re-render – viewers reload on its `renderedAt`.
+    expect(bare.deps.rendering?.progress.renderedAt(whole.id)).not.toBeNull();
+    expect(await renderers(whole.id)).toEqual(['eigen', 'eigen', 'eigen', 'eigen', 'svg', 'eigen']);
     const demo = await upload(await demoWithDrawnPart());
     await bare.deps.queue.idle();
     const withPart = await stateOf(bare, demo.id);
