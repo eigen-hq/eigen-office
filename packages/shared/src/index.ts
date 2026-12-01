@@ -25,6 +25,7 @@ export * from './turned-box';
 export * from './text-area';
 export * from './shape-outline';
 export * from './shape-path';
+export * from './svg-arc';
 export * from './connector-route';
 export * from './connector-element';
 export * from './image-fit';

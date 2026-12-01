@@ -1,4 +1,4 @@
-import type { PaintMarker } from '@slider/shared';
+import { arcCubics, type PaintMarker } from '@slider/shared';
 
 /*
  * A file's own line ends (`draw:marker-start`, `-end`) as LibreOffice plants them
@@ -19,7 +19,7 @@ const CURVE_STEPS = 96;
 
 /**
  * SVG path data laid flat into straight pieces, part by part (each from an `M`) – `null` when
- * unreadable or holding an elliptical arc (`A`).
+ * unreadable. An elliptical arc (`A`) is laid flat as its cubics.
  */
 export function flattenPath(d: string): FlatPart[] | null {
   let at = 0;
@@ -74,7 +74,7 @@ export function flattenPath(d: string): FlatPart[] | null {
       previous = upper;
       continue;
     }
-    const count = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2 }[upper];
+    const count = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 }[upper];
     if (!count) return null;
     const values: number[] = [];
     for (let i = 0; i < count; i++) {
@@ -97,6 +97,24 @@ export function flattenPath(d: string): FlatPart[] | null {
     } else if (upper === 'V') {
       add(x, values[0]! + oy);
       y = values[0]! + oy;
+    } else if (upper === 'A') {
+      const [nx, ny] = [values[5]! + ox, values[6]! + oy];
+      const flag = (value: number) => value !== 0;
+      for (const [x1, y1, x2, y2, x3, y3] of arcCubics(
+        x,
+        y,
+        values[0]!,
+        values[1]!,
+        values[2]!,
+        flag(values[3]!),
+        flag(values[4]!),
+        nx,
+        ny,
+      )) {
+        cubic(x1, y1, x2, y2, x3, y3);
+        [x, y] = [x3, y3];
+      }
+      [cx, cy, x, y] = [nx, ny, nx, ny];
     } else if (upper === 'C' || upper === 'S') {
       const [x1, y1] =
         upper === 'C'

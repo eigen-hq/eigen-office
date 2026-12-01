@@ -1,9 +1,9 @@
-import type { ElementPaint } from '@slider/shared';
+import { arcCubics, type ElementPaint } from '@slider/shared';
 import { attr, tagOf, type XmlNode } from './xml';
 
 /*
- * The outlines of LibreOffice's drawn shapes – `draw:path`, `draw:polygon`, `draw:polyline` and an
- * ellipse's arc, pie („section“) or cut – as SVG path data: their geometry is in the file already
+ * The outlines of LibreOffice's drawn shapes – `draw:path`, `draw:polygon`, `draw:polyline`, an
+ * ellipse's arc, pie („section“) or cut, and a regular polygon – as SVG path data: their geometry is in the file already
  * (`svg:d`, `draw:points`, the angles), stretched from `svg:viewBox` over the shape's box.
  */
 
@@ -24,7 +24,11 @@ function degrees(value: string | undefined): number | null {
   return Number.isFinite(number) ? number * factor : null;
 }
 
-/** `svg:viewBox` as four numbers, its width and height above 0 – else `null`. */
+/**
+ * `svg:viewBox` as four numbers – `null` unless its width or height is above 0. One of them 0 (a
+ * rule drawn as a polyline, `0 0 6000 0`) is taken as 1: SVG draws nothing in a view box without
+ * area, LibreOffice draws the line.
+ */
 function viewBoxOf(node: XmlNode): PathOutline['viewBox'] | null {
   const parts = (attr(node, 'svg:viewBox') ?? '')
     .trim()
@@ -32,7 +36,8 @@ function viewBoxOf(node: XmlNode): PathOutline['viewBox'] | null {
     .map(Number);
   if (parts.length !== 4 || !parts.every(Number.isFinite)) return null;
   const [x, y, w, h] = parts as [number, number, number, number];
-  return w > 0 && h > 0 ? [x, y, w, h] : null;
+  if (w < 0 || h < 0 || (w === 0 && h === 0)) return null;
+  return [x, y, w || 1, h || 1];
 }
 
 /**
@@ -70,7 +75,7 @@ const cubicAt = (p0: number, p1: number, p2: number, p3: number, t: number) =>
 
 /**
  * The bounds of SVG path data – of the curves themselves, not their control points – as
- * `[x, y, w, h]`; `null` when unreadable or holding an elliptical arc (`A`, not in any file seen).
+ * `[x, y, w, h]`; `null` when unreadable. An elliptical arc (`A`) counts as its cubics.
  */
 export function pathBounds(d: string): [number, number, number, number] | null {
   let at = 0;
@@ -136,7 +141,7 @@ export function pathBounds(d: string): [number, number, number, number] | null {
       previous = upper;
       continue;
     }
-    const counts: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2 };
+    const counts: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
     const values = counts[upper] === undefined ? null : read(counts[upper]!);
     if (!values) return null;
     if (upper === 'M' || upper === 'L' || upper === 'T') {
@@ -172,6 +177,24 @@ export function pathBounds(d: string): [number, number, number, number] | null {
       else y = values[0]! + oy;
       add(x, y);
       [cx, cy] = [x, y];
+    } else if (upper === 'A') {
+      const [nx, ny] = [values[5]! + ox, values[6]! + oy];
+      add(x, y);
+      for (const [x1, y1, x2, y2, x3, y3] of arcCubics(
+        x,
+        y,
+        values[0]!,
+        values[1]!,
+        values[2]!,
+        values[3] !== 0,
+        values[4] !== 0,
+        nx,
+        ny,
+      )) {
+        cubic(x, y, x1, y1, x2, y2, x3, y3);
+        [x, y] = [x3, y3];
+      }
+      [cx, cy, x, y] = [nx, ny, nx, ny];
     } else if (upper === 'C' || upper === 'S') {
       const smooth = previous === 'C' || previous === 'S';
       const [x1, y1] =
@@ -244,6 +267,37 @@ function ellipsePath(node: XmlNode, kind: string): PathOutline | null {
   return { d, viewBox: [0, 0, 1, 1], closed: kind !== 'arc' };
 }
 
+/** A share of 0…1 from an ODF percent (`50%`), `null` when unreadable. */
+function percentShare(value: string | undefined): number | null {
+  const match = /^\s*(-?\d+(?:\.\d+)?)%\s*$/.exec(value ?? '');
+  return match ? Math.min(1, Math.max(0, Number(match[1]) / 100)) : null;
+}
+
+/**
+ * A regular polygon (`draw:regular-polygon`, ODF 1.3 §10.3.4) over a 1 × 1 box: `draw:corners`
+ * corners evenly on the ellipse filling the box, the first at its top centre, clockwise; concave
+ * (`draw:concave`), a star of as many points whose inner corners lie on an ellipse smaller by
+ * `draw:sharpness` (0 %: on the outer one, 100 %: in the centre). LibreOffice does not read this
+ * element at all (no case in `shapeimport.cxx`), so the schema is the only oracle.
+ */
+function regularPolygonPath(node: XmlNode): PathOutline | null {
+  const corners = Number(attr(node, 'draw:corners'));
+  if (!Number.isInteger(corners) || corners < 3 || corners > 1000) return null;
+  const concave = attr(node, 'draw:concave') === 'true';
+  const sharpness = concave ? percentShare(attr(node, 'draw:sharpness') ?? '0%') : 0;
+  if (sharpness === null) return null;
+  const round = (value: number) => Number(value.toFixed(6));
+  const point = (angle: number, radius: number) =>
+    `${round(0.5 + radius * Math.sin(angle))} ${round(0.5 - radius * Math.cos(angle))}`;
+  const points: string[] = [];
+  for (let i = 0; i < corners; i++) {
+    const angle = (2 * Math.PI * i) / corners;
+    points.push(point(angle, 0.5));
+    if (concave) points.push(point(angle + Math.PI / corners, 0.5 * (1 - sharpness)));
+  }
+  return { d: `M${points.join('L')}Z`, viewBox: [0, 0, 1, 1], closed: true };
+}
+
 /**
  * The outline of a drawn shape the browser draws as a path, else `null`: a path, polygon or
  * polyline with its own geometry, or an ellipse (circle) cut by its angles. LibreOffice scales a
@@ -257,6 +311,7 @@ export function pathOutlineOf(node: XmlNode): PathOutline | null {
     const kind = attr(node, 'draw:kind') ?? 'full';
     return ['arc', 'section', 'cut'].includes(kind) ? ellipsePath(node, kind) : null;
   }
+  if (tag === 'draw:regular-polygon') return regularPolygonPath(node);
   if (tag !== 'draw:path' && tag !== 'draw:polygon' && tag !== 'draw:polyline') return null;
   const box = viewBoxOf(node);
   if (!box) return null;
@@ -283,4 +338,5 @@ export const DRAWN_TAGS = new Set([
   'draw:polyline',
   'draw:ellipse',
   'draw:circle',
+  'draw:regular-polygon',
 ]);

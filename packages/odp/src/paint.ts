@@ -568,7 +568,7 @@ export function paintMarkersOf(
     const d = (node && attr(node, 'svg:d')) ?? STANDARD_MARKERS[name];
     // LibreOffice's default width: 0.2 cm.
     const width = (lengthToCm(props[`draw:marker-${side}-width`]) ?? 0.2) * PT_PER_CM;
-    if (!d || /[aA]/.test(d) || d.length > 4_000 || !(width > 0)) return null;
+    if (!d || d.length > 4_000 || !(width > 0)) return null;
     out[side] = { d, width, center: props[`draw:marker-${side}-center`] === 'true' };
   }
   return out.start || out.end ? out : undefined;
