@@ -153,6 +153,23 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 - On this Mac under load (5–9) a page sometimes stops drawing after many jobs: the capture never
   answers, a new `requestAnimationFrame` neither. Capture has its own 5 s limit (`CaptureHung`):
   the page is replaced and the slide drawn once more. Not seen on Linux (several hundred jobs).
+- **Staged pictures** (`runStaged` in `render/pool.ts`): the 1280 copy is handed over at once, the
+  3840 one is captured after it on the same page. Fails that one (hung, crashed, anything – a
+  broken capture throws `PageSpoiled`, which replaces the page), it is drawn again **alone on a
+  fresh page**, up to `SECOND_STAGE_RETRIES` (2) times, logged; not on `RenderBusy`/
+  `RenderUnavailable`. The file's pictures stay lent (`lend` in `eigen-slides.ts`) until every
+  3840 settled, else a retry could not load them. Fails it still: with LibreOffice its picture
+  stands in (as before); **without, the 1280 picture is stored as the slide's picture**
+  (`fullOrSmall`; `imageKey` = `thumbnailKey`) – a slide is never left without one.
+- **PDF size** (`render/pdf-shrink.ts`): Chrome prints page by page and embeds a picture once per
+  page it is on (a master's 3840 layer + its mask, a background JPEG – byte for byte the same; a
+  small opaque picture on two pages it does share). `shareIdenticalStreams` (pdf-lib, after
+  `printPdf`) keeps one stream per identical content+dictionary and points every page at it,
+  rounds until nothing more merges; any error → the PDF as printed. Measured through the real
+  path: demo deck ×30 1,986,859 → 197,947 bytes (LibreOffice 155 KB; time unchanged, ~4.9 s at
+  load 4–6 either way), 13 distinct slides 2,015,947 → 598,009, 5 fidelity slides 583,398 →
+  312,037; 5–18 ms; pdf.js rasters byte-identical before/after. What is left is distinct pictures
+  (each 3840 layer at full size) – downscaling or JPEG would change what one sees, not done.
 - Network: `context.route('**/*')` answers everything – `serve` in-process, `allow`ed URLs fetched
   by Node (redirects followed there, each hop checked; Chrome does **not** follow a fulfilled
   302), the rest refused. `routeWebSocket` closes sockets, `serviceWorkers: 'block'`. Underneath
@@ -2057,7 +2074,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   if present, else no preview. Search and `read_file` read `OdtDocument.text()` + head/foot in
   parts (`documentTexts`), never a PDF. Gotchas: Chrome breaks the printed flow every **whole**
   CSS px (A4 prints 1122.56 px, pages fall every 1123) – the pitch is `Math.ceil(size.height)`,
-  else 46 pages drift 15 pt; `RenderBusy` is not remembered as `preview: 'failed'`. Versions
+  else 46 pages drift 15 pt. Only a verdict on the file is remembered as `preview: 'failed'`
+  (cannot be read, a picture refused/broken – the same next time); a time limit, a crash, a
+  bundle not built is `DocumentPagesLater`: with LibreOffice it draws instead, without it the
+  version is asked again after 30 s, 60 s, 120 s (`later` in `cloud/pictures.ts`, in memory),
+  failed only after the 4th try; neither the thumbnail nor an attachment's `{pages: 0}` is
+  remembered meanwhile. `RenderBusy` never counts. Versions
   already `ready` keep their LibreOffice PDF. The image needs `packages/render/dist/writer-print.{js,css}`
   (Dockerfile). `OdtDocument.page()` reads the `Standard` master page only: LibreOffice's HTML
   import puts the text on `HTML` (other margins, no head) – such a file is shown with Standard's.
