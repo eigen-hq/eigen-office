@@ -1354,7 +1354,7 @@ export class OdpDocument {
     const layoutGrids = this.layoutGrids();
     const masters = this.masterNodes();
     const masterStyles = this.masterStyleIndex();
-    const decls = this.fieldDecls();
+    const decls = this.fieldDecls(styles);
     const masterCache = new Map<XmlNode, MasterShape>();
     const pages = this.pages();
     const now = new Date();
@@ -1655,7 +1655,7 @@ export class OdpDocument {
     const styles = this.styleIndex();
     const masterStyles = this.masterStyleIndex();
     const masterNodes = this.masterNodes();
-    const decls = this.fieldDecls();
+    const decls = this.fieldDecls(styles);
     const entries: OdpCensusEntry[] = [];
     this.pages().forEach((page, index) => {
       const pictures = this.tiltPicturesOf(page);
@@ -1666,7 +1666,7 @@ export class OdpDocument {
       }
     });
     this.pages().forEach((page, index) => {
-      for (const { node, element } of this.masterShapesOn(
+      for (const { node } of this.masterShapesOn(
         page,
         index,
         masterNodes,
@@ -1678,11 +1678,6 @@ export class OdpDocument {
         this.censusOf(node, `Folie ${index + 1}`, true, masterStyles, null, entries);
         for (const entry of entries.slice(from)) {
           entry.shown = true;
-          // A date of the day: a stand-in (`masterShapesOn`).
-          if (entry.drawnBy === 'browser' && !element.paint && !element.children) {
-            entry.drawnBy = 'stand-in';
-            entry.why = 'Datum des Tages';
-          }
           if (entry.drawnBy === 'browser-text') entry.drawnBy = 'stand-in';
         }
       }
@@ -3380,7 +3375,7 @@ export class OdpDocument {
   }
 
   /** The texts of header, footer and date declarations (`presentation:…-decl`), by kind and name. */
-  private fieldDecls(): Map<string, FieldDecl> {
+  private fieldDecls(styles: StyleIndex): Map<string, FieldDecl> {
     const decls = new Map<string, FieldDecl>();
     for (const node of childrenOf(this.presentation() ?? {})) {
       const kind = /^presentation:(header|footer|date-time)-decl$/.exec(tagOf(node) ?? '')?.[1];
@@ -3391,7 +3386,7 @@ export class OdpDocument {
           .map((child) => textOf(child) ?? '')
           .join(''),
         current: attr(node, 'presentation:source') === 'current',
-        style: attr(node, 'style:data-style-name'),
+        format: styles.dataStyle(attr(node, 'style:data-style-name')),
       });
     }
     return decls;
@@ -3486,12 +3481,7 @@ export class OdpDocument {
       if (kind !== undefined) markFieldFrame(node);
       removeAttr(node, 'presentation:class');
       removeAttr(node, 'presentation:placeholder');
-      let element = untyped(this.describe(node, size, styles, null, ground, true));
-      // A date of the day: a stand-in, neither drawn nor typed by the browser.
-      if (filled?.current) {
-        const { paint: _paint, ...rest } = element;
-        element = { ...rest, live: null };
-      }
+      const element = untyped(this.describe(node, size, styles, null, ground, true));
       const made = { node, element };
       if (!fields) cache.set(shape, made);
       out.push(made);
@@ -5888,7 +5878,7 @@ export class OdpDocument {
           pageIndex,
           this.masterNodes(),
           this.masterStyleIndex(),
-          this.fieldDecls(),
+          this.fieldDecls(index ?? this.styleIndex()),
           new Map(),
         ).flatMap(({ node, element }) =>
           composedParts([element]).map((part) => ({

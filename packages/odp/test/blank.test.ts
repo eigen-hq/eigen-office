@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OdpDocument, blankOdp, isOdpBytes } from '../src';
 import { buildPart, parsePart, spaceRun } from '../src/xml';
 
@@ -58,7 +58,10 @@ describe('blankOdp', () => {
       ],
     });
     // A field frame's automatic text style holds, as Impress draws it – any other shape's not
-    // (probed on Blue Curve's page number).
+    // (probed on Blue Curve's page number). The date of the day drawn as its declaration writes
+    // it (a data style of content.xml under a master's shape, one Impress knows).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 2, 4, 10));
     const numbered = await (async () => {
       const zip = await JSZip.loadAsync(bytes);
       const end =
@@ -67,21 +70,43 @@ describe('blankOdp', () => {
         `<draw:frame ${extra} draw:text-style-name="MPend" ${box}><draw:text-box><text:p>${text}<text:page-number/></text:p></draw:text-box></draw:frame>`;
       zip.file(
         'styles.xml',
-        shapes(frame('presentation:class="page-number"', '') + frame('', 'Seite '))(
-          blankStyles.replace('</office:automatic-styles>', `${end}$&`),
-        ),
+        shapes(
+          frame('presentation:class="page-number"', '') +
+            frame('', 'Seite ') +
+            `<draw:frame presentation:class="date-time" ${box}><draw:text-box><text:p><presentation:date-time/></text:p></draw:text-box></draw:frame>`,
+        )(blankStyles.replace('</office:automatic-styles>', `${end}$&`)),
       );
       const content = await zip.file('content.xml')!.async('string');
       zip.file(
         'content.xml',
-        content.replace('display-page-number="false"', 'display-page-number="true"'),
+        content
+          .replace('display-page-number="false"', 'display-page-number="true"')
+          .replace('display-date-time="false"', 'display-date-time="true"')
+          .replace(
+            '</office:automatic-styles>',
+            '<number:date-style style:name="D1"><number:day number:style="long"/><number:text>.</number:text><number:month number:style="long"/><number:text>.</number:text><number:year number:style="long"/></number:date-style>$&',
+          )
+          .replace(
+            '<draw:page ',
+            '<presentation:date-time-decl presentation:name="dtd1" presentation:source="current" style:data-style-name="D1"/>$&presentation:use-date-time-name="dtd1" ',
+          ),
       );
       return (await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }))).slides()[0];
     })();
-    expect(numbered!.masterElements.map((element) => element.live?.paragraphs[0]?.align)).toEqual([
-      'right',
-      'left',
+    vi.useRealTimers();
+    expect(
+      numbered!.masterElements.map((element) => [
+        element.live?.paragraphs[0]?.align,
+        !!element.paint,
+      ]),
+    ).toEqual([
+      ['right', true],
+      ['left', true],
+      ['left', true],
     ]);
+    expect(numbered!.masterElements[2]!.live?.paragraphs[0]?.runs[0]?.field?.shown).toBe(
+      '04.03.2026',
+    );
     // A master's shape mirrored once and turned stands at the negated turn (Impress mirrors
     // after turning); one mirrored both ways as turned; an empty pill growing without wrap as in
     // the file (Impress grows none without text); boxes casting shadows – all drawn by the

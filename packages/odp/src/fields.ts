@@ -125,8 +125,11 @@ export interface FieldPage {
 export interface FieldDecl {
   text: string;
   current: boolean;
-  /** How the date of the day is written (`style:data-style-name`). */
-  style?: string;
+  /**
+   * How the date of the day is written (`style:data-style-name`, content.xml's automatic
+   * styles – resolved there, as a master's shape reads its own styles from styles.xml).
+   */
+  format?: XmlNode;
 }
 
 /** What a field shows, `null` where it is no field (another inline element). */
@@ -183,7 +186,7 @@ function shownBy(
       if (!page) return content;
       const decl = page.decl(tag.slice('presentation:'.length) as 'header');
       if (!decl?.current) return decl?.text ?? '';
-      return formatWhen(page.now, index.dataStyle(decl.style), 'date', page.lang) ?? '';
+      return formatWhen(page.now, decl.format, 'date', page.lang) ?? '';
     }
     case 'text:author-name':
     case 'text:author-initials':
@@ -229,10 +232,11 @@ const pad = (value: number) => String(value).padStart(2, '0');
  */
 export function formatWhen(
   now: Date,
-  style: XmlNode | undefined,
+  given: XmlNode | undefined,
   kind: 'date' | 'time',
   lang: string,
 ): string | null {
+  const style = impressFormat(given, kind);
   let locale = localeOf(style, lang);
   try {
     new Intl.DateTimeFormat(locale);
@@ -298,6 +302,86 @@ export function formatWhen(
     }
   }
   return out;
+}
+
+/**
+ * The date and time formats Impress knows (xmloff `XMLNumberStyles.cxx`: its fixed data styles,
+ * by their parts in turn, texts as written): a data style of any other parts it reads as none –
+ * the language's short date, its time – and so its „standard“ ones (`auto`: written in automatic
+ * order, `number:automatic-order`).
+ */
+const IMPRESS_FORMATS: Record<'date' | 'time', { auto: boolean; parts: string[] }[]> = {
+  date: [
+    { auto: true, parts: ['day-long', '.', 'month-long', '.', 'year-long'] },
+    { auto: true, parts: ['dow-long', ', ', 'day', '. ', 'month-long-text', ' ', 'year-long'] },
+    { auto: false, parts: ['day-long', '.', 'month-long', '.', 'year'] },
+    { auto: false, parts: ['day-long', '.', 'month-long', '.', 'year-long'] },
+    { auto: false, parts: ['day', '. ', 'month-text', ' ', 'year-long'] },
+    { auto: false, parts: ['day', '. ', 'month-long-text', ' ', 'year-long'] },
+    { auto: false, parts: ['dow', ', ', 'day', '. ', 'month-long-text', ' ', 'year-long'] },
+    { auto: false, parts: ['dow-long', ', ', 'day', '. ', 'month-long-text', ' ', 'year-long'] },
+  ],
+  time: [
+    { auto: true, parts: ['hours', ':', 'minutes', ':', 'seconds', 'am-pm'] },
+    { auto: false, parts: ['hours', ':', 'minutes'] },
+    { auto: false, parts: ['hours', ':', 'minutes', ':', 'seconds'] },
+    { auto: false, parts: ['hours', ':', 'minutes', ':', 'seconds-02'] },
+    { auto: false, parts: ['hours', ':', 'minutes', 'am-pm'] },
+    { auto: false, parts: ['hours', ':', 'minutes', ':', 'seconds', 'am-pm'] },
+    { auto: false, parts: ['hours', ':', 'minutes', ':', 'seconds-02', 'am-pm'] },
+  ],
+};
+
+/** The texts between a date's or time's parts Impress reads – any other it leaves out. */
+const IMPRESS_TEXTS = new Set(['.', ' ', ', ', '. ', ':']);
+
+/** One part of a data style as {@link IMPRESS_FORMATS} names it, `null`: one Impress leaves out. */
+function impressPart(part: XmlNode): string | null {
+  const name = (tagOf(part) ?? '').replace('number:', '');
+  const long = attr(part, 'number:style') === 'long';
+  const textual = attr(part, 'number:textual') === 'true';
+  switch (name) {
+    case 'text': {
+      const text = childrenOf(part)
+        .map((child) => textOf(child) ?? '')
+        .join('');
+      return IMPRESS_TEXTS.has(text) ? text : null;
+    }
+    case 'month':
+      return long || textual ? `month${long ? '-long' : ''}${textual ? '-text' : ''}` : null;
+    case 'day':
+    case 'year':
+      return textual ? null : `${name}${long ? '-long' : ''}`;
+    case 'day-of-week':
+      return `dow${long ? '-long' : ''}`;
+    case 'seconds':
+      return attr(part, 'number:decimal-places') === '2' ? 'seconds-02' : long ? null : name;
+    case 'hours':
+    case 'minutes':
+    case 'am-pm':
+      return long ? null : name;
+    default:
+      return null;
+  }
+}
+
+/**
+ * A data style as Impress shows it: itself where it is one of the formats Impress knows (but a
+ * „standard“ one), `undefined` – the language's own – otherwise (probed: a `D.M.YYYY` style drawn
+ * as the short date „01.12.26“).
+ */
+function impressFormat(style: XmlNode | undefined, kind: 'date' | 'time'): XmlNode | undefined {
+  if (!style) return undefined;
+  const parts = childrenOf(style)
+    .filter((child) => tagOf(child))
+    .map(impressPart)
+    .filter((part): part is string => part !== null)
+    .join('|');
+  const auto = attr(style, 'number:automatic-order') === 'true';
+  const known = IMPRESS_FORMATS[kind].find(
+    (format) => format.auto === auto && format.parts.join('|') === parts,
+  );
+  return known && !known.auto ? style : undefined;
 }
 
 /**

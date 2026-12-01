@@ -424,7 +424,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 - A hatch drawn alone by LibreOffice is in another phase than on the full slide (Vivid 1.5–3.1 %
   per part, not gated per element: LibreOffice's own); the slide stays ≤ 0.15 %.
 - Census: rows with `shown: true` are what slides show of their masters (`masterShapesOn`); the
-  script prints them under „Master auf den Folien“. Date of the day → „Datum des Tages“.
+  script prints them under „Master auf den Folien“. A date of the day is drawn (R11, `formatWhen`:
+  Impress knows only its fixed data styles, any other – and its „standard“ – is the short date).
 - Measuring a master's parts per element on the full slide mixes in what lies over them (Growing
   Liberty 9's master picture 4.8 % under opaque placeholders, alone 0.07 %): empty the slides
   (keep only `presentation:notes`) and run `live-parity --compose` on that copy.
