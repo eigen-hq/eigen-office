@@ -143,3 +143,35 @@ export function GroundCut({ element, clip }: { element: EditableElement; clip: C
     </div>
   );
 }
+
+/**
+ * A shape's fill layers not baked into one picture yet (`ElementPaint.layers`) drawn by the
+ * browser bottom first over its box (`clip`: its turned box and outline), as `bakeFills` paints
+ * them – a picture's by the slide's addresses (`SlideGroundContext`), left out without them.
+ */
+export function LayersCut({
+  fills,
+  aspect,
+  clip,
+}: {
+  fills: readonly FillLayer[];
+  /** The box's width over its height. */
+  aspect: number;
+  clip: CSSProperties;
+}) {
+  const pictureUrl = useContext(SlideGroundContext)?.pictureUrl;
+  return (
+    <div aria-hidden data-compose-gradient="layers" style={clip}>
+      {fills.map((layer, index) =>
+        layer.visible && (layer.type !== 'image' || pictureUrl) ? (
+          <GroundLayer
+            key={index}
+            layer={layer}
+            aspect={aspect}
+            pictureUrl={pictureUrl ?? String}
+          />
+        ) : null,
+      )}
+    </div>
+  );
+}

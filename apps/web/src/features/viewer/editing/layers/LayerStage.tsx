@@ -51,6 +51,7 @@ import {
   type Frame,
   LiveElementView,
   isTilted,
+  SlideGroundContext,
   StaticSlide,
 } from '@slider/render';
 import { useTiltElement } from '../tilt/useTilt';
@@ -1161,8 +1162,15 @@ const LayerPlane = memo(function LayerPlane({
         transformOrigin: `${((bbox.x + bbox.w / 2 - box.x) / box.w) * 100}% ${((bbox.y + bbox.h / 2 - box.y) / box.h) * 100}%`,
       }
     : null;
+  // Drawn alone on its plane: a picture of its layers by the deck's addresses, the slide's ground
+  // white (as Impress's page) – the slide drawn under it on its own plane.
+  const ground = {
+    fills: null,
+    aspect: pageWidthPt / Math.max(1, pageHeightPt),
+    pictureUrl: (src: string) => pictureUrl(deck.id, src),
+  };
   return (
-    <>
+    <SlideGroundContext value={ground}>
       {framed && (picked || hovered) ? (
         <div
           aria-hidden
@@ -1373,7 +1381,7 @@ const LayerPlane = memo(function LayerPlane({
           />
         )}
       </div>
-    </>
+    </SlideGroundContext>
   );
 });
 

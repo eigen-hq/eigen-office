@@ -28,7 +28,7 @@ import { glowLayers, outsideMask, softEdgeMask } from './effects';
 import { fadeMaskImage, gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { PictureTiles } from './PictureTiles';
-import { GroundCut } from './SlideGround';
+import { GroundCut, LayersCut } from './SlideGround';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 import { growsUpwards } from './grow';
@@ -201,7 +201,7 @@ function OutlineView({
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
     fill:
-      paint.backdrop !== undefined || gradient || paint.fillPicture || hatch || fade
+      paint.backdrop !== undefined || gradient || paint.fillPicture || hatch || fade || paint.layers
         ? 'none'
         : (live.fill ?? 'none'),
     fillOpacity: paint.fillOpacity,
@@ -236,7 +236,8 @@ function OutlineView({
     hatch ||
     live.fill ||
     frosted ||
-    paint.slideGround
+    paint.slideGround ||
+    paint.layers
   );
   const lineWidth = stroke && stroke.width > 0 ? stroke.width : 0;
   const twice = !!paint.custom;
@@ -327,6 +328,18 @@ function OutlineView({
       </PathCut>
     );
   };
+  // The slide's ground or layers not baked yet drawn over the box, cut to the outline.
+  const areaClip: CSSProperties = {
+    ...at,
+    ...(paint.path && {
+      maskImage: pathMask(paint.path),
+      maskSize: '100% 100%',
+      maskRepeat: 'no-repeat',
+    }),
+    clipPath: paint.path ? undefined : (cut ?? 'inset(0)'),
+    opacity: paint.fillOpacity,
+    ...maskLayers([fadeImage && fadeImage(aspect)]),
+  };
   const drawn = (
     <>
       {paint.backdrop !== undefined && (
@@ -335,7 +348,7 @@ function OutlineView({
           cut={cut}
           paint={paint}
           color={
-            frosted?.type === 'solid'
+            frosted?.type === 'solid' && !paint.layers
               ? `color-mix(in srgb, ${frosted.color} ${Number((frosted.opacity * 100).toFixed(2))}%, transparent)`
               : null
           }
@@ -358,21 +371,9 @@ function OutlineView({
           fade={fadeImage ? fadeImage(aspect) : undefined}
         />
       )}
-      {paint.slideGround && (
-        <GroundCut
-          element={element}
-          clip={{
-            ...at,
-            ...(paint.path && {
-              maskImage: pathMask(paint.path),
-              maskSize: '100% 100%',
-              maskRepeat: 'no-repeat',
-            }),
-            clipPath: paint.path ? undefined : (cut ?? 'inset(0)'),
-            opacity: paint.fillOpacity,
-            ...maskLayers([fadeImage && fadeImage(aspect)]),
-          }}
-        />
+      {paint.slideGround && <GroundCut element={element} clip={areaClip} />}
+      {paint.layers && element.look && (
+        <LayersCut fills={element.look.fills} aspect={aspect} clip={areaClip} />
       )}
       {background && areaOf(at, background, paint.fillPicture && src ? 'picture' : undefined)}
       <Outline
@@ -1804,6 +1805,8 @@ function ElementDrawn({
         !!live.stroke?.dash ||
         !!paint.gradient ||
         !!paint.fillPicture ||
+        !!paint.slideGround ||
+        !!paint.layers ||
         !!paint.hatch ||
         !!paint.fade ||
         paint.strokeOpacity !== undefined ||

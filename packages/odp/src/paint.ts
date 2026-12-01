@@ -267,33 +267,34 @@ export function paintOf(
   // Over a gradient, a picture or several layers, on a path or tilted: the server's baked picture
   // (the slide under it blurred, its layers over that – what other programs show) as a picture
   // fill, not blurred live (`bakeBackdrops`).
-  const printed =
+  const baked =
     !!effects.backdrop && (frosted === undefined || paint.outline === 'path' || !!tilt)
       ? (bakedPicture(styles, props) ?? null)
       : undefined;
-  if (printed === null || (printed && frame.skew))
-    return refuse(why, 'Hintergrund-Unschärfe ohne gebackenes Bild');
+  const printed = baked && !frame.skew ? baked : undefined;
   // Layers the client baked into one picture (`composite`): that picture, stretched.
-  const composite =
+  const baking =
     look.fillAspect !== null && !effects.backdrop ? bakedPicture(styles, props) : undefined;
-  if (look.fillAspect !== null && !effects.backdrop && !composite)
-    return refuse(why, 'Bildfüllung');
+  const composite = baking && !frame.skew ? baking : undefined;
+  // Not baked yet (a file Slider did not write last, or slanted, which the picture is not): its
+  // layers drawn each by the browser over its area (`paint.layers`, as `bakeFills` paints them),
+  // frosted glass over the blur drawn live – a printed page shows them unblurred.
+  const layered = effects.backdrop
+    ? baked !== undefined && !printed
+    : !composite && (look.fillAspect !== null || look.fills.length > 1);
   // A turned shape's gradient or picture lies over its upright bounds, cut to the turned shape
   // (`TurnedGradient`).
-  const gradient = !effects.backdrop && plainGradient(styles, props, look);
-  if (look.fills.length > 1 && !effects.backdrop && !composite)
-    return refuse(why, 'mehrere Füllungen');
+  const gradient = !effects.backdrop && !layered && plainGradient(styles, props, look);
   const pictureWhy: PaintRefusal = {};
   const picture = printed
     ? { picture: printed }
     : composite
-      ? frame.skew
-        ? null
-        : { picture: composite }
-      : !effects.backdrop && pictureFillOf(props, look, frame, pictureWhy, styles);
+      ? { picture: composite }
+      : !effects.backdrop && !layered && pictureFillOf(props, look, frame, pictureWhy, styles);
   const odd =
     !effects.backdrop &&
     !composite &&
+    !layered &&
     look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
   if (odd)
     return refuse(
@@ -315,13 +316,14 @@ export function paintOf(
   const ends = lineEndsOf(props);
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
-  const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
+  const hatch = !effects.backdrop && !layered && area === 'hatch' ? hatchOf(styles, props) : null;
   const fade = fadeOf(styles, props, area);
   // A hatch fading out: its lines under the fade's mask (`ElementView`). Impress lays them denser,
   // by no rule of its distance (probed 0.1, 0.2, 0.4 cm) – the same lines at the file's distance,
   // fading as Impress's (R8 probe: 0.95 % of the slide).
   if (
     !effects.backdrop &&
+    !layered &&
     !['none', 'solid'].includes(area) &&
     !(area === 'gradient' && gradient) &&
     !(area === 'bitmap' && picture) &&
@@ -352,7 +354,7 @@ export function paintOf(
   const planted = tagOf(node) === 'draw:caption' ? (markers ?? {}) : markers;
   // Its area and line as `live` has them: a fill or line Impress draws but `live` misses
   // would go unseen.
-  if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
+  if (!effects.backdrop && !layered && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
     return refuse(why, 'Füllung, die live fehlt');
   if (line !== 'none' && !live.stroke) return refuse(why, 'Linie, die live fehlt');
   const fillOpacity = frosted ? frosted.opacity : share(props['draw:opacity']);
@@ -381,6 +383,7 @@ export function paintOf(
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),
     ...(slideGround && { slideGround: true as const }),
+    ...(layered && { layers: true as const }),
     ...(planted && { markers: planted }),
     ...(tagOf(node) === 'draw:custom-shape' && { custom: true as const }),
     ...(shadowTwice && { shadowTwice: true as const }),

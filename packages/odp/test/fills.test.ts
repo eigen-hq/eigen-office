@@ -349,6 +349,14 @@ describe('fill layers', () => {
       });
       expect(picture?.type === 'image' && picture.src).toMatch(/^Pictures\//);
       expect(await again.picture((picture as { src: string }).src)).not.toBeNull();
+      // Its picture of them laid otherwise (another program's): each layer drawn by the browser.
+      const zip = await JSZip.loadAsync(await again.toBytes());
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file('content.xml', content.replace(/style:repeat="stretch"/g, 'style:repeat="repeat"'));
+      const recoloured = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      expect(
+        recoloured.slides()[0]!.elements.find((element) => element.id === 'slbox')!.paint?.layers,
+      ).toBe(true);
       // Without its layers: the picture of them, stretched.
       expect(lookOf(await withoutLayers(again)).fills).toEqual([
         {
@@ -374,6 +382,13 @@ describe('fill layers', () => {
         document.slides()[0]!.elements.find((element) => element.id === 'slbox')!.paint;
       expect(paintOf(again)).toMatchObject({ backdrop: 12, fillOpacity: 0.4 });
       expect(paintOf(again)?.backdropPicture).toBeUndefined();
+      // Frosted glass over a gradient not baked yet: its layer drawn by the browser over the blur
+      // drawn live (`paint.layers`).
+      const layered = await withBox();
+      layered.apply([
+        { type: 'setShapeStyle', elementId: 'slbox', fills: [gradient], effects: frost },
+      ]);
+      expect(paintOf(await reopen(layered))).toMatchObject({ backdrop: 12, layers: true });
       const [work, ...more] = again.backdropWork();
       expect(more).toEqual([]);
       expect(work).toMatchObject({ elementId: 'slbox', pageIndex: 0, radius: 12, fills: glass });

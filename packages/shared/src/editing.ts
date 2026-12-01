@@ -800,6 +800,11 @@ export const elementPaintSchema = z.object({
    * own background, else its master's, never turned with it (`GroundCut`).
    */
   slideGround: z.literal(true).optional(),
+  /**
+   * Its area its look's layers drawn each, bottom first (`look.fills`, as `bakeFills` paints them
+   * into one picture) – layers not baked yet, frosted glass's over the blur drawn live.
+   */
+  layers: z.literal(true).optional(),
   /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
   pictureOpacity: z.number().min(0).max(1).optional(),
   /**
@@ -2078,6 +2083,9 @@ export const drawnPicturesOf = (element: EditableElement): string[] => [
     (src): src is string => src !== undefined,
   ),
   ...tablePicturesOf(element),
+  ...(element.paint?.layers
+    ? (element.look?.fills ?? []).flatMap((layer) => (layer.type === 'image' ? [layer.src] : []))
+    : []),
 ];
 
 /** Every picture the browser draws is the file's ({@link isFilePicture}; one uploaded a moment ago is not yet). */
