@@ -20,6 +20,8 @@ import {
   type OdpImage,
 } from '../src';
 import { OdpArchive } from '../src/archive';
+import { pathOutlineOf } from '../src/outline-path';
+import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
 
@@ -1580,6 +1582,17 @@ describe('slides moving', () => {
         viewBox: [0, 0, 1, 1],
         closed: false,
       });
+      // The same angle at both ends sweeps nothing (LibreOffice 26.8): no arc, a pie's radius,
+      // a cut's dot – a progress ring at 100 % (`-270` to `90`) is not a whole ring.
+      const zero = (kind: string) =>
+        pathOutlineOf(
+          element('draw:ellipse', {
+            'draw:kind': kind,
+            'draw:start-angle': '-270',
+            'draw:end-angle': '90',
+          }),
+        )?.d;
+      expect(['arc', 'section', 'cut'].map(zero)).toEqual(['M0.5 0', 'M0.5 0L0.5 0.5Z', 'M0.5 0Z']);
       // 0.1 cm wide: dots of its width, a dash of three, gaps of one and a half (in points).
       expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
       // Dashed along a curve: the file's dashes (`strokeDashes`), laid over the curve.

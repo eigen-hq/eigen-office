@@ -234,15 +234,12 @@ function ellipsePath(node: XmlNode, kind: string): PathOutline | null {
     const round = (value: number) => Number(value.toFixed(6));
     return `${round(0.5 + 0.5 * Math.cos(a))} ${round(0.5 - 0.5 * Math.sin(a))}`;
   };
-  let sweep = (((end - start) % 360) + 360) % 360;
-  // The same angle at both ends: the whole ellipse.
-  if (sweep === 0) sweep = 360;
+  const sweep = (((end - start) % 360) + 360) % 360;
   const arc = (to: number, large: boolean) => `A0.5 0.5 0 ${large ? 1 : 0} 0 ${point(to)}`;
-  // A whole turn as two halves: one arc cannot end where it starts.
+  // The same angle at both ends (0 and 360 too) sweeps nothing in LibreOffice: an arc is not
+  // drawn, a pie is its one radius, a cut a dot of its line's ends (a progress ring at 100 %).
   const curve =
-    sweep >= 360
-      ? `M${point(start)}${arc(start + 180, false)}${arc(start, false)}`
-      : `M${point(start)}${arc(start + sweep, sweep > 180)}`;
+    sweep === 0 ? `M${point(start)}` : `M${point(start)}${arc(start + sweep, sweep > 180)}`;
   const d = kind === 'section' ? `${curve}L0.5 0.5Z` : kind === 'cut' ? `${curve}Z` : curve;
   return { d, viewBox: [0, 0, 1, 1], closed: kind !== 'arc' };
 }
