@@ -529,6 +529,11 @@ export const elementPaintSchema = z.object({
   /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
   gradient: z.boolean().optional(),
   /**
+   * Its area one colour see-through along a transparency gradient (`draw:opacity-name`): that
+   * colour as a gradient layer, its stops' opacity LibreOffice's – drawn as a gradient is.
+   */
+  fade: fillLayerSchema.options[1].optional(),
+  /**
    * Its area a hatch (`draw:fill-hatch-name`): lines of `color` every `distance` pt at `angle`
    * degrees (counter-clockwise, 0 across), a second set turned by 90° (`double`) and a third by
    * 45° (`triple`) – laid upright over the outline's bounds as LibreOffice's PDF export lays them

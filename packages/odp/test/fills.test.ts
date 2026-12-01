@@ -192,8 +192,29 @@ describe('fill layers', () => {
       const read = lookOf(await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' })));
       expect(read.fills).toEqual([{ ...layer, stops }]);
     }
+    // A box whose fill is `fill` (over `draw:fill="solid"`), `named` in styles.xml.
+    const boxFilled = async (named: string, fill: string, shadow = 'hidden') => {
+      const document = await withBox();
+      const zip = await JSZip.loadAsync(await document.toBytes());
+      const styles = await zip.file('styles.xml')!.async('string');
+      zip.file('styles.xml', styles.replace('<office:styles>', `<office:styles>${named}`));
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file(
+        'content.xml',
+        content
+          .replace(
+            /(<style:graphic-properties[^>]*?)draw:fill="solid"([^>]*?)draw:fill-color="#000000"/,
+            `$1${fill}$2draw:fill-color="#123456"`,
+          )
+          .replace('draw:shadow="hidden"', `draw:shadow="${shadow}"`),
+      );
+      const read = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      return read.slides()[0]!.elements.find((element) => element.id === 'slbox')!;
+    };
     // A hatch of the file's: drawn by the browser (`paint.hatch`, in points, over its fill colour
     // when solid); with a shadow, or naming none, LibreOffice's.
+    const lines =
+      '<draw:hatch draw:name="lines" draw:style="double" draw:color="#3465A4" draw:distance="0.15cm" draw:rotation="450"/>';
     for (const [extra, shadow, hatch] of [
       [
         'draw:fill-hatch-name="lines" draw:fill-hatch-solid="true"',
@@ -209,32 +230,39 @@ describe('fill layers', () => {
       ['draw:fill-hatch-name="lines"', 'visible', undefined],
       ['draw:fill-hatch-name="none"', 'hidden', undefined],
     ] as const) {
-      const document = await withBox();
-      const zip = await JSZip.loadAsync(await document.toBytes());
-      const styles = await zip.file('styles.xml')!.async('string');
-      zip.file(
-        'styles.xml',
-        styles.replace(
-          '<office:styles>',
-          '<office:styles><draw:hatch draw:name="lines" draw:style="double" draw:color="#3465A4" draw:distance="0.15cm" draw:rotation="450"/>',
-        ),
-      );
-      const content = await zip.file('content.xml')!.async('string');
-      zip.file(
-        'content.xml',
-        content
-          .replace(
-            /(<style:graphic-properties[^>]*?)draw:fill="solid"([^>]*?)draw:fill-color="#000000"/,
-            `$1draw:fill="hatch" ${extra}$2draw:fill-color="#123456"`,
-          )
-          .replace('draw:shadow="hidden"', `draw:shadow="${shadow}"`),
-      );
-      const read = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
-      const box = read.slides()[0]!.elements.find((element) => element.id === 'slbox')!;
+      const box = await boxFilled(lines, `draw:fill="hatch" ${extra}`, shadow);
       expect(box.paint?.hatch).toEqual(hatch);
       if (hatch) expect(elementPaintSchema.safeParse(box.paint).success).toBe(true);
       else expect(box.paint).toBeUndefined();
     }
+    // A colour see-through along a transparency gradient: drawn as a gradient of it
+    // (`paint.fade`, border and ends LibreOffice's); beside `draw:opacity` below 100 % that alone,
+    // flat; an axial one LibreOffice's.
+    const fades =
+      '<draw:opacity draw:name="fade" draw:style="linear" draw:angle="0deg" draw:start="80%" draw:end="0%" draw:border="25%"/>' +
+      '<draw:opacity draw:name="both" draw:style="axial" draw:angle="0deg" draw:start="0%" draw:end="100%"/>';
+    const faded = await boxFilled(fades, 'draw:fill="solid" draw:opacity-name="fade"');
+    expect(faded.paint?.fade).toEqual({
+      type: 'gradient',
+      kind: 'linear',
+      angle: 180,
+      stops: [
+        { color: '#123456', at: 0, opacity: 0.8 },
+        { color: '#123456', at: 0.25, opacity: 0.8 },
+        { color: '#123456', at: 1, opacity: 0 },
+      ],
+      opacity: 1,
+      visible: true,
+    });
+    expect(elementPaintSchema.safeParse(faded.paint).success).toBe(true);
+    const flat = await boxFilled(
+      fades,
+      'draw:fill="solid" draw:opacity="22%" draw:opacity-name="fade"',
+    );
+    expect([flat.paint?.fade, flat.paint?.fillOpacity]).toEqual([undefined, 0.22]);
+    expect((await boxFilled(fades, 'draw:fill="solid" draw:opacity-name="both"')).paint).toBe(
+      undefined,
+    );
     // Fills nothing without layers shown.
     {
       const document = await withBox();

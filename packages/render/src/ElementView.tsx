@@ -115,7 +115,8 @@ function OutlineView({
 }) {
   const stroke = live.stroke;
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
-  const gradient = layer?.type === 'gradient' ? layer : null;
+  // A colour see-through along a transparency gradient is drawn as a gradient of it.
+  const gradient = paint.fade ?? (layer?.type === 'gradient' ? layer : null);
   const { w, h } = element.bbox;
   const hatch = paint.hatch;
   // Its area a gradient, the file's picture or a hatch, laid over the box and cut to the outline.

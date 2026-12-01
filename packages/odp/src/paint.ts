@@ -6,7 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
-import { degrees, gradientBands } from './fills';
+import { degrees, fadeLayer, gradientBands } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf } from './live';
@@ -248,6 +248,21 @@ export function paintOf(
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
+  // One colour see-through along a transparency gradient: drawn as a gradient of that colour
+  // (`fadeLayer`) – linear, radial or ellipsoid, as probed; with `draw:opacity` below 100 % beside
+  // it LibreOffice draws that alone, flat (`--sample` „fades“).
+  const flat = share(props['draw:opacity']) < 1;
+  const see =
+    area === 'solid' && !effects.backdrop && !flat
+      ? styles.opacity(props['draw:opacity-name'])
+      : undefined;
+  const fade = see && live.fill ? fadeLayer(live.fill.toLowerCase(), see) : null;
+  // An axial one LibreOffice lays otherwise (not worked out); mirrored or casting a shadow: not
+  // measured.
+  if (fade && (fade.kind === 'axial' || fade.kind === 'square' || fade.kind === 'rectangular'))
+    return refuse(why, `Transparenzverlauf ${fade.kind}`);
+  if (fade && (mirrored || effects.shadow))
+    return refuse(why, 'Transparenzverlauf gespiegelt oder mit Schatten');
   if (
     !effects.backdrop &&
     !['none', 'solid'].includes(area) &&
@@ -269,7 +284,7 @@ export function paintOf(
         ? 'weiche Kante'
         : (lengthToCm(props['loext:glow-radius']) ?? 0) > 0
           ? 'Glühen'
-          : props['draw:opacity-name']
+          : props['draw:opacity-name'] && !fade && !(area === 'solid' && flat)
             ? 'Transparenzverlauf'
             : null;
   if (extra) return refuse(why, extra);
@@ -282,6 +297,7 @@ export function paintOf(
       gradient ||
       picture ||
       hatch ||
+      fade ||
       effects.shadow ||
       live.stroke?.dash ||
       paintMarkersOf(styles, props) !== undefined)
@@ -296,7 +312,7 @@ export function paintOf(
   if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
     return refuse(why, 'Füllung, die live fehlt');
   if (line !== 'none' && !live.stroke) return refuse(why, 'Linie, die live fehlt');
-  const fillOpacity = frosted ? frosted.opacity : share(props['draw:opacity']);
+  const fillOpacity = frosted ? frosted.opacity : fade ? 1 : share(props['draw:opacity']);
   const strokeOpacity = share(props['svg:stroke-opacity']);
   // A box growing with its text (or an empty placeholder) is drawn as the live editor draws it
   // (`LiveElementView`): solid lines, colours see-through or not (`fillOpacity`, `boxCss`).
@@ -305,7 +321,7 @@ export function paintOf(
     growing &&
     paint.outline === 'rect' &&
     paint.radius === 0 &&
-    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture || hatch)
+    (live.stroke?.dash || strokeOpacity < 1 || gradient || picture || hatch || fade)
   )
     return refuse(
       why,
@@ -334,6 +350,7 @@ export function paintOf(
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
     ...(hatch && { hatch }),
+    ...(fade && { fade }),
     ...(effects.backdrop && { backdrop: effects.backdrop }),
     ...(backdropPicture && { backdropPicture }),
     ...(picture && { fillPicture: picture }),

@@ -449,6 +449,36 @@ function gradientLayer(
     stops = withOpacity(stops, see);
     opacity = 1;
   }
+  return shapedLayer(gradient, kind, stops, opacity);
+}
+
+/**
+ * A colour see-through along a transparency gradient (`draw:opacity-name` over a solid fill), as
+ * a gradient layer of that colour: the gradient's form, border and opacity at its ends (or stops)
+ * LibreOffice's.
+ */
+export function fadeLayer(color: string, see: XmlNode): GradientLayer {
+  const style = attr(see, 'draw:style') ?? 'linear';
+  const kind = gradientKindSchema.safeParse(style).data ?? 'linear';
+  const stops = bordered(
+    opacityStops(see).map((stop) =>
+      stop.opacity < 0.9995
+        ? { color, at: stop.at, opacity: Math.round(stop.opacity * 1000) / 1000 }
+        : { color, at: stop.at },
+    ),
+    fraction(attr(see, 'draw:border'), 0),
+    kind,
+  );
+  return shapedLayer(see, kind, stops, 1);
+}
+
+/** A layer of `stops` (file order) in the form a `draw:gradient` or `draw:opacity` gives. */
+function shapedLayer(
+  gradient: XmlNode,
+  kind: GradientLayer['kind'],
+  stops: GradientStop[],
+  opacity: number,
+): GradientLayer {
   const turn = degrees(attr(gradient, 'draw:angle'));
   if (!isCentredGradient(kind))
     return { type: 'gradient', kind, angle: normal(180 - turn), stops, opacity, visible: true };
