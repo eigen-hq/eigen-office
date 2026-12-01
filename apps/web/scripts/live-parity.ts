@@ -8,13 +8,16 @@
  *
  * `--sample` instead of a deck draws a deck written with the editor's own operations (mixed
  * runs, alignments, wrapping, boxes with fill and border, see-through letters, a text's shadow)
- * on the slides of `demo.odp`.
+ * on the slides of `demo.odp`, and last a slide of texts without wrap as PowerPoint's and
+ * LibreOffice's files hold them (`noWrapSlide`).
  *
  * Exits non-zero when a slide differs by more than `LIVE_PARITY_MAX` (default 0.015 = 1.5 %).
  *
- * `--compose` also measures each element on its own (its box and a margin for its outline), by
+ * `--compose` also measures each element on its own (its box – joined with its lines where a
+ * text without wrap runs out of it – and a margin for its outline), by
  * kind – the guard of the per-element editor (docs/do-not-break.md): an element whose share of differing
- * pixels passes `LIVE_PARITY_ELEMENT_MAX` (default 0.02) fails the run (`gated`) – a browser-drawn
+ * pixels passes `LIVE_PARITY_ELEMENT_MAX` (default 0.02) fails the run (`gated`, cut out of
+ * LibreOffice's picture, the browser's and the diff into `NN-element-NNN.png`) – a browser-drawn
  * element, and any holding text (its lines sit where LibreOffice's do: `layoutSize`, `lineBox`,
  * `baselineShift` in `live/css.ts`). Listed apart and gated by their slide (`slide`): elements
  * LibreOffice draws without text, and turned text – LibreOffice's turned letters lie about a
@@ -24,6 +27,7 @@
  * browser-drawn elements plug in at `composedAs`.
  *
  *   bun apps/web/scripts/live-parity.ts --sample --compose [out-dir]
+ *   LIVE_PARITY_CHANNEL=chrome … (the installed Chrome instead of Playwright's headless shell)
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -105,7 +109,10 @@ const width = 2400;
 const height = Math.round((width * size.height) / size.width);
 const pageWidthPt = (size.width * 72) / 2.54;
 
-const browser = await chromium.launch();
+// Playwright's headless shell draws glyph edges a touch heavier than Chrome: `LIVE_PARITY_CHANNEL=chrome`.
+const browser = await chromium.launch(
+  process.env.LIVE_PARITY_CHANNEL ? { channel: process.env.LIVE_PARITY_CHANNEL } : {},
+);
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
 let html = '';
 await page.route(`${ORIGIN}/**`, async (route) => {
@@ -176,17 +183,47 @@ for (const [i, slide] of visible.entries()) {
   await page.evaluate(() => document.fonts.ready);
   const shot = await page.screenshot({ type: 'png' });
   const reference = Buffer.from(pictures[i]!).toString('base64');
-  // Each element's box on the picture, a margin around it for its outline (`--compose`).
+  // A text without wrap runs out of its box: where its lines are drawn, by element id.
+  const outside = compose
+    ? await page.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('[data-live-nowrap]')].map((node) => {
+            const r = node.getBoundingClientRect();
+            const id = node.closest('[data-live-element]')?.getAttribute('data-live-element');
+            return [id ?? '', { x: r.left, y: r.top, right: r.right, bottom: r.bottom }];
+          }),
+        ),
+      )
+    : {};
+  // Each element's box on the picture, a margin around it for its outline (`--compose`) – and
+  // around its lines where they run out of it.
   const margin = Math.round(width * 0.006);
   const boxes = compose
     ? partsOf(slide.elements)
         .filter(measurable)
-        .map((element) => ({
-          x: Math.max(0, Math.floor(element.bbox.x * width) - margin),
-          y: Math.max(0, Math.floor(element.bbox.y * height) - margin),
-          right: Math.min(width, Math.ceil((element.bbox.x + element.bbox.w) * width) + margin),
-          bottom: Math.min(height, Math.ceil((element.bbox.y + element.bbox.h) * height) + margin),
-        }))
+        .map((element) => {
+          const lines = outside[element.id];
+          return {
+            x: Math.max(
+              0,
+              Math.floor(Math.min(element.bbox.x * width, lines?.x ?? width)) - margin,
+            ),
+            y: Math.max(
+              0,
+              Math.floor(Math.min(element.bbox.y * height, lines?.y ?? height)) - margin,
+            ),
+            right: Math.min(
+              width,
+              Math.ceil(Math.max((element.bbox.x + element.bbox.w) * width, lines?.right ?? 0)) +
+                margin,
+            ),
+            bottom: Math.min(
+              height,
+              Math.ceil(Math.max((element.bbox.y + element.bbox.h) * height, lines?.bottom ?? 0)) +
+                margin,
+            ),
+          };
+        })
     : [];
   const result = await page.evaluate(
     async ({ shot, reference, width, height, boxes }) => {
@@ -260,6 +297,13 @@ for (const [i, slide] of visible.entries()) {
       const gated = text ? !element.rotation : composedAs(element) === 'browser';
       const what = `${element.name} (${n}, ${composedAs(element)}${text ? ', text' : ''})`;
       if (gated && share > worstElement.share) worstElement = { share, what };
+      // Over the gate: LibreOffice's, the browser's and the difference cut out, one under another.
+      if (gated && share > maxElementDiff) {
+        await writeFile(
+          path.join(out, `${n}-element-${String(j + 1).padStart(3, '0')}.png`),
+          await cutOut(boxes[j]!, [pictures[i]!, shot, Buffer.from(result.diff, 'base64')]),
+        );
+      }
       if (!gated && share > worstUngated.share) worstUngated = { share, what };
       elementRows.push(
         `${n} ${(share * 100).toFixed(3).padStart(7)} %  ${(gated ? 'gated' : 'slide').padEnd(6)} ${composedAs(element).padEnd(10)} ${kindOf(element).padEnd(28)} ${element.name}`,
@@ -282,6 +326,34 @@ if (compose) {
   );
 }
 if (worst > maxDiff || (compose && worstElement.share > maxElementDiff)) process.exit(1);
+
+/** `box` (pixels at `width`) cut out of each picture, one under another, twice as large. */
+async function cutOut(
+  box: { x: number; y: number; right: number; bottom: number },
+  images: Uint8Array[],
+): Promise<Buffer> {
+  const [w, h] = [box.right - box.x, box.bottom - box.y];
+  const canvas = createCanvas(w * 2, (h * 2 + 4) * images.length);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (const [k, bytes] of images.entries()) {
+    const image = await loadImage(Buffer.from(bytes));
+    const scale = image.width / width;
+    ctx.drawImage(
+      image,
+      box.x * scale,
+      box.y * scale,
+      w * scale,
+      h * scale,
+      0,
+      k * (h * 2 + 4),
+      w * 2,
+      h * 2,
+    );
+  }
+  return canvas.toBuffer('image/png');
+}
 
 /** Whether an element is measured on its own: one with a box – a line's may be flat one way. */
 function measurable(element: OdpSlide['elements'][number]): boolean {
@@ -1181,7 +1253,216 @@ async function sampleDeck(): Promise<OdpDocument> {
       ],
     },
   ]);
+  noWrapSlide(document);
+  drawnSlide(document);
   return OdpDocument.open(await document.toBytes());
+}
+
+/**
+ * A slide of texts without wrap, as PowerPoint's and LibreOffice's files hold them (the editor
+ * writes none): one block as wide as its widest line, put by the box's anchor – „Blocksatz“
+ * filling the box and running out of it on its shape's paragraph side –, text frames growing in
+ * width (`noWrap` in `packages/odp/src/live.ts`). Appended last.
+ */
+function noWrapSlide(document: OdpDocument) {
+  const graphic = (
+    name: string,
+    {
+      h = 'justify',
+      v = 'top',
+      wrap = 'no-wrap',
+      growWide = false,
+      fill = 'none',
+      align,
+    }: Partial<Record<'h' | 'v' | 'wrap' | 'fill' | 'align', string>> & {
+      growWide?: boolean;
+    } = {},
+  ) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="${fill}" draw:fill-color="#dbeafe" draw:textarea-horizontal-align="${h}" draw:textarea-vertical-align="${v}" draw:auto-grow-height="false" draw:auto-grow-width="${growWide}" fo:min-height="0cm" fo:padding-top="0cm" fo:padding-bottom="0cm" fo:padding-left="0cm" fo:padding-right="0cm" fo:wrap-option="${wrap}"/>${align ? `<style:paragraph-properties fo:text-align="${align}"/>` : ''}</style:style>`;
+  document.addStyles(
+    [
+      graphic('nowrap-block'),
+      graphic('nowrap-block-centred', { align: 'center' }),
+      graphic('nowrap-center', { h: 'center' }),
+      graphic('nowrap-right', { h: 'right' }),
+      graphic('nowrap-left-middle', { h: 'left', v: 'middle' }),
+      graphic('nowrap-right-filled', { h: 'right', fill: 'solid' }),
+      graphic('nowrap-ellipse', { h: 'center', v: 'middle', fill: 'solid' }),
+      graphic('nowrap-grows', { wrap: 'wrap', growWide: true }),
+      graphic('nowrap-grows-left', { h: 'left', wrap: 'wrap', growWide: true }),
+      ...['left', 'center', 'right'].map(
+        (align) =>
+          `<style:style style:name="nowrap-${align}" style:family="paragraph"><style:paragraph-properties fo:text-align="${align}"/><style:text-properties fo:font-family="Arial" fo:font-size="20pt" fo:color="#1f2937"/></style:style>`,
+      ),
+    ].join(''),
+  );
+  const LONG = 'A line wider than its box';
+  const text = (paragraphs: [string, string][]) =>
+    paragraphs
+      .map(
+        ([align, line]) =>
+          `<text:p text:style-name="nowrap-${align}">${line.split('\n').join('<text:line-break/>')}</text:p>`,
+      )
+      .join('');
+  const geometry = {
+    rect: '<draw:enhanced-geometry draw:text-areas="0 0 ?f3 ?f2" svg:viewBox="0 0 0 0" draw:type="ooxml-rect" draw:enhanced-path="M 0 0 L ?f3 0 ?f3 ?f2 0 ?f2 Z N"><draw:equation draw:name="f0" draw:formula="logwidth/2"/><draw:equation draw:name="f1" draw:formula="logheight/2"/><draw:equation draw:name="f2" draw:formula="logheight"/><draw:equation draw:name="f3" draw:formula="logwidth"/></draw:enhanced-geometry>',
+    ellipse:
+      '<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:text-areas="3163 3163 18437 18437" draw:type="ellipse" draw:enhanced-path="U 10800 10800 10800 10800 0 360 Z N"/>',
+  };
+  const cells: {
+    tag: 'custom' | 'rect' | 'frame';
+    style: string;
+    paragraphs: [string, string][];
+    shape?: keyof typeof geometry;
+    turn?: number;
+  }[] = [
+    { tag: 'custom', style: 'nowrap-block', paragraphs: [['left', LONG]] },
+    {
+      tag: 'custom',
+      style: 'nowrap-block',
+      paragraphs: [
+        ['center', LONG],
+        ['center', 'Short'],
+      ],
+    },
+    { tag: 'custom', style: 'nowrap-block', paragraphs: [['right', 'Short']] },
+    { tag: 'custom', style: 'nowrap-block-centred', paragraphs: [['left', LONG]] },
+    {
+      tag: 'custom',
+      style: 'nowrap-center',
+      paragraphs: [
+        ['left', LONG],
+        ['right', 'Short'],
+      ],
+    },
+    { tag: 'custom', style: 'nowrap-right', paragraphs: [['center', LONG]] },
+    {
+      tag: 'rect',
+      style: 'nowrap-left-middle',
+      paragraphs: [
+        ['center', 'Short'],
+        ['left', 'A break\nand a longer line'],
+      ],
+    },
+    { tag: 'rect', style: 'nowrap-right-filled', paragraphs: [['center', LONG]] },
+    { tag: 'custom', shape: 'ellipse', style: 'nowrap-ellipse', paragraphs: [['center', LONG]] },
+    { tag: 'frame', style: 'nowrap-grows', paragraphs: [['center', LONG]] },
+    {
+      tag: 'frame',
+      style: 'nowrap-grows-left',
+      paragraphs: [
+        ['left', LONG],
+        ['right', 'Short'],
+      ],
+    },
+    { tag: 'frame', style: 'nowrap-grows', paragraphs: [['center', LONG]], turn: 20 },
+  ];
+  const shapes = cells.map((cell, i) => {
+    const [x, y, w, h] = [2.5 + (i % 4) * 7.9, 1.5 + Math.floor(i / 4) * 6, 5, 2];
+    const place = cell.turn
+      ? `draw:transform="rotate (${(cell.turn * Math.PI) / 180}) translate (${x}cm ${y + 2}cm)"`
+      : `svg:x="${x}cm" svg:y="${y}cm"`;
+    const common = `draw:name="nowrap ${i + 1}" draw:style-name="${cell.style}" svg:width="${w}cm" svg:height="${h}cm" ${place} xml:id="slnowrap-${i + 1}" draw:id="slnowrap-${i + 1}"`;
+    const body = text(cell.paragraphs);
+    if (cell.tag === 'frame')
+      return `<draw:frame ${common}><draw:text-box>${body}</draw:text-box></draw:frame>`;
+    if (cell.tag === 'rect') return `<draw:rect ${common}>${body}</draw:rect>`;
+    return `<draw:custom-shape ${common}>${body}${geometry[cell.shape ?? 'rect']}</draw:custom-shape>`;
+  });
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="nowrap" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * A slide of shapes LibreOffice draws from their own geometry (the editor writes none): paths
+ * open and closed (one with a hole), polygons sharp-cornered, turned, with a gradient and with
+ * dashes of their own, a polyline, an ellipse's arc, pie and cut, a whole ellipse without text
+ * and one dashed (LibreOffice's: along a curve its dashes drift from the browser's), a comb of
+ * mitred tips, and lines with round and square ends and dash patterns of the file's own (`path`,
+ * `cap`, `join`, `dashes` of `ElementPaint`). Appended last.
+ */
+function drawnSlide(document: OdpDocument) {
+  const graphic = (
+    name: string,
+    {
+      fill = 'none',
+      stroke = 'solid',
+      width = '0.15cm',
+      cap,
+      join,
+      dash,
+      gradient,
+    }: Partial<
+      Record<'fill' | 'stroke' | 'width' | 'cap' | 'join' | 'dash' | 'gradient', string>
+    > = {},
+  ) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="${stroke}" svg:stroke-width="${width}" svg:stroke-color="#1e3a8a" draw:fill="${fill}" draw:fill-color="#f59e0b" draw:shadow="hidden"${cap ? ` svg:stroke-linecap="${cap}"` : ''}${join ? ` draw:stroke-linejoin="${join}"` : ''}${dash ? ` draw:stroke-dash="${dash}"` : ''}${gradient ? ` draw:fill-gradient-name="${gradient}"` : ''}/></style:style>`;
+  document.addStyles(
+    [
+      '<draw:stroke-dash draw:name="drawn-mixed" draw:style="rect" draw:dots1="2" draw:dots1-length="100%" draw:dots2="1" draw:dots2-length="300%" draw:distance="150%"/>',
+      '<draw:stroke-dash draw:name="drawn-absolute" draw:style="rect" draw:dots1="1" draw:dots1-length="0.5cm" draw:distance="0.25cm"/>',
+      '<draw:stroke-dash draw:name="drawn-round" draw:style="round" draw:dots1="1" draw:dots1-length="200%" draw:distance="200%"/>',
+      '<draw:gradient draw:name="drawn-gradient" draw:style="linear" draw:start-color="#1d4ed8" draw:end-color="#f472b6" draw:start-intensity="100%" draw:end-intensity="100%" draw:angle="30deg" draw:border="0%"/>',
+      graphic('drawn-star', { fill: 'solid', join: 'miter' }),
+      graphic('drawn-hole', { fill: 'solid', stroke: 'none' }),
+      graphic('drawn-open', { fill: 'solid', width: '0.3cm', cap: 'round', join: 'round' }),
+      graphic('drawn-zigzag', { width: '0.25cm', cap: 'square', join: 'bevel' }),
+      graphic('drawn-arc', { fill: 'solid', width: '0.3cm', cap: 'round' }),
+      graphic('drawn-pie', { fill: 'solid', join: 'miter' }),
+      graphic('drawn-filled', { fill: 'solid' }),
+      graphic('drawn-gradient', { fill: 'gradient', stroke: 'none', gradient: 'drawn-gradient' }),
+      graphic('drawn-dashed', {
+        stroke: 'dash',
+        width: '0.1cm',
+        join: 'miter',
+        dash: 'drawn-absolute',
+      }),
+      graphic('drawn-comb', { width: '0.2cm', join: 'miter' }),
+      graphic('drawn-dashed-ellipse', { stroke: 'dash', width: '0.15cm', dash: 'drawn-mixed' }),
+      graphic('drawn-round-cap', { width: '0.4cm', cap: 'round' }),
+      graphic('drawn-square-cap', { width: '0.4cm', cap: 'square' }),
+      graphic('drawn-mixed', { stroke: 'dash', width: '0.15cm', dash: 'drawn-mixed' }),
+      graphic('drawn-absolute', { stroke: 'dash', width: '0.1cm', dash: 'drawn-absolute' }),
+      graphic('drawn-round', { stroke: 'dash', width: '0.2cm', cap: 'round', dash: 'drawn-round' }),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 1 + (i % 5) * 6.5, y: 1.2 + Math.floor(i / 5) * 6 });
+  const box = (i: number, w = 5.5, h = 4.5) =>
+    `svg:x="${cell(i).x}cm" svg:y="${cell(i).y}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+  const named = (i: number, style: string) =>
+    `draw:name="drawn ${i + 1}" draw:style-name="${style}" xml:id="sldrawn-${i + 1}" draw:id="sldrawn-${i + 1}"`;
+  const star = Array.from({ length: 10 }, (_, k) => {
+    const r = k % 2 ? 180 : 500;
+    const a = (k * Math.PI) / 5 - Math.PI / 2;
+    return `${Math.round(500 + r * Math.cos(a))},${Math.round(500 + r * Math.sin(a))}`;
+  }).join(' ');
+  const shapes = [
+    `<draw:polygon ${named(0, 'drawn-star')} ${box(0)} svg:viewBox="0 0 1000 1000" draw:points="${star}"/>`,
+    `<draw:path ${named(1, 'drawn-hole')} ${box(1)} svg:viewBox="0 0 1000 800" svg:d="M100 0h800c55 0 100 45 100 100v600c0 55-45 100-100 100H100C45 800 0 755 0 700V100C0 45 45 0 100 0zM500 200C390 200 300 290 300 400s90 200 200 200 200-90 200-200-90-200-200-200z"/>`,
+    `<draw:path ${named(2, 'drawn-open')} ${box(2)} svg:viewBox="0 0 1000 1000" svg:d="M50 900C200 50 800 50 950 900"/>`,
+    `<draw:polyline ${named(3, 'drawn-zigzag')} ${box(3)} svg:viewBox="0 0 1000 1000" draw:points="0,900 250,100 500,900 750,100 1000,900"/>`,
+    `<draw:ellipse ${named(4, 'drawn-arc')} ${box(4)} draw:kind="arc" draw:start-angle="30" draw:end-angle="250"/>`,
+    `<draw:ellipse ${named(5, 'drawn-pie')} ${box(5)} draw:kind="section" draw:start-angle="45" draw:end-angle="315"/>`,
+    `<draw:ellipse ${named(6, 'drawn-filled')} ${box(6)} draw:kind="cut" draw:start-angle="200" draw:end-angle="20"/>`,
+    `<draw:ellipse ${named(7, 'drawn-filled')} ${box(7)}/>`,
+    `<draw:polygon ${named(8, 'drawn-gradient')} ${box(8)} svg:viewBox="0 0 1000 1000" draw:points="0,1000 500,0 1000,1000 500,700"/>`,
+    `<draw:polygon ${named(9, 'drawn-star')} svg:width="5cm" svg:height="3cm" draw:transform="rotate (${(-25 * Math.PI) / 180}) translate (${cell(9).x + 0.5}cm ${cell(9).y + 0.5}cm)" svg:viewBox="0 0 1000 1000" draw:points="0,0 1000,200 700,1000 100,700"/>`,
+    `<draw:polygon ${named(10, 'drawn-dashed')} ${box(10)} svg:viewBox="0 0 1000 1000" draw:points="0,0 1000,0 600,1000 0,600"/>`,
+    `<draw:line ${named(11, 'drawn-round-cap')} svg:x1="${cell(11).x + 0.5}cm" svg:y1="${cell(11).y + 0.5}cm" svg:x2="${cell(11).x + 5}cm" svg:y2="${cell(11).y + 1.5}cm"/>`,
+    `<draw:line ${named(12, 'drawn-square-cap')} svg:x1="${cell(11).x + 0.5}cm" svg:y1="${cell(11).y + 3.5}cm" svg:x2="${cell(11).x + 5}cm" svg:y2="${cell(11).y + 2.5}cm"/>`,
+    `<draw:line ${named(13, 'drawn-mixed')} svg:x1="${cell(0).x}cm" svg:y1="18.5cm" svg:x2="${cell(1).x + 5.5}cm" svg:y2="18.5cm"/>`,
+    `<draw:line ${named(14, 'drawn-absolute')} svg:x1="${cell(2).x}cm" svg:y1="18.8cm" svg:x2="${cell(2).x + 5.5}cm" svg:y2="18.2cm"/>`,
+    `<draw:line ${named(15, 'drawn-round')} svg:x1="${cell(3).x}cm" svg:y1="18.2cm" svg:x2="${cell(3).x + 5.5}cm" svg:y2="18.8cm"/>`,
+    `<draw:ellipse ${named(17, 'drawn-dashed-ellipse')} ${box(13)}/>`,
+    // Tips of 22°, 26°, 30°, 34° and 40°: LibreOffice bevels the first two, mitres the rest.
+    `<draw:polyline ${named(16, 'drawn-comb')} ${box(12, 6)} svg:viewBox="0 0 600 450" draw:points="5,300 43.9,100 82.8,300 92.8,300 138.9,100 185.1,300 195.1,300 248.7,100 302.3,300 312.3,300 373.4,100 434.6,300 444.6,300 517.4,100 590.2,300"/>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="drawn" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
 }
 
 /**
