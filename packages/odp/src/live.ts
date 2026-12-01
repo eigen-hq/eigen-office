@@ -18,6 +18,7 @@ import { fieldOf, type FieldPage } from './fields';
 import { readFills } from './fills';
 import { frameOf } from './geometry';
 import { propertiesOf as propsOf, type Properties, type StyleIndex, unquote } from './styles';
+import { NOT_DRAWN_CHILDREN } from './not-drawn';
 import { lengthToCm } from './units';
 import {
   attr,
@@ -106,9 +107,10 @@ function isTextShape(node: XmlNode): boolean {
 }
 
 const ONLY_TEXT_BOX = (node: XmlNode) =>
-  elementChildren(node).every((child) =>
-    ['draw:text-box', 'svg:title', 'svg:desc'].includes(tagOf(child) ?? ''),
-  ) && firstChild(node, 'draw:text-box') !== undefined;
+  elementChildren(node).every((child) => {
+    const tag = tagOf(child) ?? '';
+    return tag === 'draw:text-box' || NOT_DRAWN_CHILDREN.has(tag);
+  }) && firstChild(node, 'draw:text-box') !== undefined;
 
 export type LiveShape = 'text' | 'shape';
 
