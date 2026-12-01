@@ -544,6 +544,26 @@ export const measurePaintSchema = z.object({
 });
 export type MeasurePaint = z.infer<typeof measurePaintSchema>;
 
+/**
+ * Letters along a custom shape's paths (Fontwork, `draw:text-path`, `ElementPaint.fontwork`),
+ * laid by the renderer as Impress lays them (`EnhancedCustomShapeFontWork`) along `path`'s parts:
+ * an odd number of them each a line the letters ride on, else pairs the letters are stretched
+ * between. Its text line by line; `scaleX`: kept at its size (shrunk to fit) rather than
+ * stretched along the path (`draw:text-path-scale="shape"`); `sameHeights`: every letter as high
+ * as its line (`draw:text-path-same-letter-heights`); how a line shorter than its path lies on
+ * it (`draw:textarea-horizontal-align`, `block`: left).
+ */
+export const fontworkPaintSchema = z.object({
+  lines: z.array(z.array(liveRunSchema).max(50)).max(50),
+  scaleX: z.boolean(),
+  sameHeights: z.boolean(),
+  align: z.enum(['left', 'center', 'right', 'block']),
+  /** The letters' fill and line – not the shape's `look`: Impress takes no common style's. */
+  fill: colorSchema.nullable(),
+  stroke: z.object({ color: colorSchema, width: z.number().min(0).max(1_000) }).nullable(),
+});
+export type FontworkPaint = z.infer<typeof fontworkPaintSchema>;
+
 /** A cell's line on one side (`ElementPaint.table`): its width in pt and colour. */
 const tableBorderSchema = z.object({
   width: z.number().nonnegative().max(100),
@@ -578,7 +598,8 @@ export const elementPaintSchema = z.object({
   /**
    * A box (corners `radius` pt), an ellipse, one of Impress's preset polygons, a picture, a
    * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`),
-   * a table (`table`), an embedded object (`object`), a dimension line (`measure`).
+   * a table (`table`), an embedded object (`object`), a dimension line (`measure`), letters
+   * along paths (`fontwork`).
    */
   outline: z.enum([
     'rect',
@@ -590,6 +611,7 @@ export const elementPaintSchema = z.object({
     'table',
     'object',
     'measure',
+    'fontwork',
   ]),
   radius: z.number().nonnegative(),
   /** `preset`: which, with its modifiers (`presetPolygon`). */
@@ -756,6 +778,8 @@ export const elementPaintSchema = z.object({
   object: embeddedObjectSchema.optional(),
   /** `measure`: the dimension line, its line the `look`'s stroke, its ends `markers`. */
   measure: measurePaintSchema.optional(),
+  /** `fontwork`: its letters along `path`'s parts, with their own fill and line. */
+  fontwork: fontworkPaintSchema.optional(),
 });
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
 export type PaintMarker = z.infer<typeof paintMarkerSchema>;

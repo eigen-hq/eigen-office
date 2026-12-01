@@ -72,6 +72,7 @@ import {
 import { tablePaintOf } from './table';
 import { elementAltOf, elementLinkOf } from './links';
 import { measurePaintOf } from './measure';
+import { fontworkPaintOf, isFontwork } from './fontwork';
 import {
   embeddedObjectPaint,
   isEmbeddedObject,
@@ -1506,7 +1507,9 @@ export class OdpDocument {
               ? embeddedObjectPaint(node, this.embeddedParts())
               : tagOf(node) === 'draw:measure'
                 ? measurePaintOf(styles, node, look)
-                : paintOf(styles, node, live, look, drawn, tilt);
+                : isFontwork(node)
+                  ? fontworkPaintOf(styles, node, look)
+                  : paintOf(styles, node, live, look, drawn, tilt);
     // Placed by that frame only when the browser draws it so – turned as it draws it.
     const placed = paint && drawn?.mirrorTurned ? drawn : (frame ?? (paint ? drawn : null));
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
@@ -1685,7 +1688,9 @@ export class OdpDocument {
                 ? embeddedObjectPaint(node, this.embeddedParts())
                 : tagOf(node) === 'draw:measure'
                   ? measurePaintOf(styles, node, look, why)
-                  : paintOf(styles, node, live, look, drawn, tilt, why);
+                  : isFontwork(node)
+                    ? fontworkPaintOf(styles, node, look, why)
+                    : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(

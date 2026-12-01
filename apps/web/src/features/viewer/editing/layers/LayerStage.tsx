@@ -1021,6 +1021,7 @@ const drawnBare = (element: EditableElement) =>
   !!element.live ||
   element.paint?.outline === 'line' ||
   element.paint?.outline === 'measure' ||
+  element.paint?.outline === 'fontwork' ||
   element.paint?.outline === 'path' ||
   element.paint?.outline === 'table';
 

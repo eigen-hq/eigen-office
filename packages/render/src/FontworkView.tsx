@@ -1,0 +1,299 @@
+import type { EditableElement, ElementPaint, FontworkPaint, LiveRun } from '@slider/shared';
+import type { CSSProperties } from 'react';
+import { canvasFont, measuring, useFontsLoaded } from './canvas-text';
+import { fontCss } from './fonts';
+import { flattenPath, type Point } from './markers';
+
+/*
+ * Fontwork (`ElementPaint.fontwork`): a custom shape's letters along its paths, laid as Impress
+ * lays them (`EnhancedCustomShapeFontWork.cxx`). An odd number of paths: each a text area whose
+ * letters ride on it, turned along it; else pairs, the letters stretched between the two. Each
+ * text area takes its share of the lines. The letters are measured on a canvas at the size
+ * Impress takes (the font's, shrunk to fit, with `scaleX`; else the box's height per line) and
+ * each drawn on its own, mapped by its ink box's corners – Impress bends every outline point,
+ * the browser keeps a letter straight (no warping within one).
+ */
+
+type Glyph = {
+  char: string;
+  /** Its origin (the baseline's start) in the text area's own space. */
+  x: number;
+  baseline: number;
+  /** Its ink box there, before and after `sameHeights`. */
+  ink: { left: number; right: number; top: number; bottom: number };
+  box: { left: number; right: number; top: number; bottom: number };
+};
+
+type Line = { glyphs: Glyph[]; left: number; right: number; top: number; bottom: number };
+
+/** A path laid flat, with how far along it (0–1) each point lies. */
+type Track = { points: Point[]; at: number[]; length: number };
+
+function track(points: Point[]): Track {
+  const at = [0];
+  for (let i = 1; i < points.length; i++)
+    at.push(
+      at[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y),
+    );
+  const length = at.at(-1)!;
+  return { points, at: length > 0 ? at.map((d) => d / length) : at, length };
+}
+
+/** The point `f` (0–1) along `t` (`GetPoint`): its ends beyond. */
+function pointAt(t: Track, f: number): Point {
+  const { points, at } = t;
+  const i = at.findIndex((d) => d >= f);
+  if (i < 0) return points.at(-1)!;
+  if (i === 0) return points[0]!;
+  const d = (f - at[i - 1]!) / (at[i]! - at[i - 1]! || 1);
+  return {
+    x: points[i - 1]!.x + (points[i]!.x - points[i - 1]!.x) * d,
+    y: points[i - 1]!.y + (points[i]!.y - points[i - 1]!.y) * d,
+  };
+}
+
+const textOf = (line: readonly LiveRun[]) => line.map((run) => run.text).join('');
+
+/**
+ * Lines of `lines` laid in one text area at `size` points (`GetTextAreaOutline`): stacked a
+ * line `lineHeight` apart, half a line down when the area holds fewer than the most.
+ */
+function layArea(
+  ctx: CanvasRenderingContext2D,
+  font: LiveRun,
+  lines: readonly LiveRun[][],
+  size: number,
+  lineHeight: number,
+  offset: number,
+  sameHeights: boolean,
+): Line[] {
+  ctx.font = canvasFont(font, size);
+  const ascent = ctx.measureText('Hg').fontBoundingBoxAscent;
+  return lines.map((line, index) => {
+    const text = textOf(line);
+    const baseline = offset + index * lineHeight + ascent;
+    const glyphs: Glyph[] = [];
+    let at = 0;
+    for (const char of text) {
+      const m = ctx.measureText(char);
+      const x = ctx.measureText(text.slice(0, at)).width;
+      at += char.length;
+      if (m.actualBoundingBoxLeft + m.actualBoundingBoxRight <= 0) continue;
+      const ink = {
+        left: x - m.actualBoundingBoxLeft,
+        right: x + m.actualBoundingBoxRight,
+        top: baseline - m.actualBoundingBoxAscent,
+        bottom: baseline + m.actualBoundingBoxDescent,
+      };
+      glyphs.push({ char, x, baseline, ink, box: { ...ink } });
+    }
+    const bounds = {
+      left: Math.min(...glyphs.map((g) => g.ink.left)),
+      right: Math.max(...glyphs.map((g) => g.ink.right)),
+      top: Math.min(...glyphs.map((g) => g.ink.top)),
+      bottom: Math.max(...glyphs.map((g) => g.ink.bottom)),
+    };
+    // Every letter as high as its line, its top at the line's.
+    if (sameHeights)
+      for (const g of glyphs) g.box = { ...g.box, top: bounds.top, bottom: bounds.bottom };
+    return { glyphs, ...bounds };
+  });
+}
+
+type Placed = { glyph: Glyph; matrix: [number, number, number, number, number, number] };
+
+/** The affine map taking points `a`, `b`, `c` to `A`, `B`, `C`, as SVG's `matrix(…)`. */
+function affine(
+  [a, b, c]: [Point, Point, Point],
+  [A, B, C]: [Point, Point, Point],
+): Placed['matrix'] | null {
+  const det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+  if (Math.abs(det) < 1e-9) return null;
+  const solve = (pa: number, pb: number, pc: number) => {
+    const m = ((pb - pa) * (c.y - a.y) - (pc - pa) * (b.y - a.y)) / det;
+    const n = ((pc - pa) * (b.x - a.x) - (pb - pa) * (c.x - a.x)) / det;
+    return [m, n, pa - m * a.x - n * a.y] as const;
+  };
+  const [ma, mc, me] = solve(A.x, B.x, C.x);
+  const [mb, md, mf] = solve(A.y, B.y, C.y);
+  return [ma, mb, mc, md, me, mf];
+}
+
+/** Fontwork laid in a box `width` × `height` points: each letter and where it goes. */
+function layFontwork(
+  fontwork: FontworkPaint,
+  paths: Point[][],
+  height: number,
+): { placed: Placed[]; font: LiveRun; size: number } | null {
+  const ctx = measuring();
+  const font = fontwork.lines.flat()[0];
+  if (!ctx || !font || paths.length === 0) return null;
+  const tracks = paths.map(track);
+  const single = tracks.length % 2 === 1;
+  const areaCount = single ? tracks.length : tracks.length / 2;
+  // Its lines shared out among the text areas, the first ones taking one more (`Initialize…`).
+  const lines = fontwork.lines;
+  const most = Math.floor((lines.length - 1) / areaCount) + 1;
+  const areas: LiveRun[][][] = [];
+  for (let left = lines.length, n = 0, areasLeft = areaCount; left > 0 && areasLeft > 0;) {
+    const count = Math.floor((left - 1) / areasLeft) + 1;
+    areas.push(lines.slice(n, n + count));
+    n += count;
+    left -= count;
+    areasLeft--;
+  }
+  const lengthOf = (area: number) =>
+    single ? tracks[area]!.length : (tracks[2 * area]!.length + tracks[2 * area + 1]!.length) / 2;
+  // How much wider the path is than the text (`CalculateHorizontalScalingFactor`): at the font's
+  // size shrunk till it fits (`scaleX`), else the box's height per line.
+  let size = fontwork.scaleX ? font.size : height / most;
+  const scaling = (at: number) => {
+    ctx.font = canvasFont(font, at);
+    let factor = Infinity;
+    areas.forEach((area, i) => {
+      for (const line of area) {
+        const width = ctx.measureText(textOf(line)).width;
+        if (width > 0) factor = Math.min(factor, lengthOf(i) / width);
+      }
+    });
+    return Number.isFinite(factor) ? factor : 1;
+  };
+  let factor = scaling(size);
+  if (fontwork.scaleX && factor < 1) {
+    size *= factor;
+    factor = scaling(size);
+  }
+  const lineHeight = fontwork.scaleX ? size : (height / most) * factor;
+
+  const placed: Placed[] = [];
+  areas.forEach((area, i) => {
+    const offset = most > area.length ? lineHeight / 2 : 0;
+    const laid = layArea(ctx, font, area, lineHeight, lineHeight, offset, fontwork.sameHeights);
+    const bound = {
+      left: Math.min(...laid.map((l) => l.left)),
+      right: Math.max(...laid.map((l) => l.right)),
+      top: Math.min(...laid.map((l) => l.top)),
+      bottom: Math.max(...laid.map((l) => l.bottom)),
+    };
+    const areaWidth = bound.right - bound.left;
+    const areaHeight = bound.bottom - bound.top;
+    if (!(areaWidth > 0 && areaHeight > 0)) return;
+    // A line shorter than its area (or its path, `scaleX`) moved along as aligned.
+    for (const line of laid) {
+      const room = (fontwork.scaleX ? factor : 1) * areaWidth - (line.right - line.left);
+      const move = fontwork.align === 'center' ? room / 2 : fontwork.align === 'right' ? room : 0;
+      if (move)
+        for (const g of line.glyphs) {
+          g.x += move;
+          g.box = { ...g.box, left: g.box.left + move, right: g.box.right + move };
+          g.ink = { ...g.ink, left: g.ink.left + move, right: g.ink.right + move };
+        }
+    }
+    const width = areaWidth * (fontwork.scaleX ? factor : 1);
+    const along = (x: number) => (x - bound.left) / width;
+    if (single) {
+      // Each letter turned along its path where its ink lies, its line's middle on the path (a
+      // line above or below the area's middle off it).
+      const path = tracks[i]!;
+      for (const line of laid) {
+        const middle = (line.top + line.bottom) / 2;
+        const off = areaHeight / 2 + bound.top - middle;
+        for (const g of line.glyphs) {
+          const p1 = pointAt(path, along(g.box.left));
+          const p2 = pointAt(path, along(g.box.right));
+          const length = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          if (length === 0) continue;
+          const [cos, sin] = [(p2.x - p1.x) / length, (p2.y - p1.y) / length];
+          const to = { x: (p1.x + p2.x) / 2 + sin * off, y: (p1.y + p2.y) / 2 - cos * off };
+          const cx = (g.box.left + g.box.right) / 2 - g.x;
+          const cy = middle - g.baseline;
+          placed.push({
+            glyph: g,
+            matrix: [cos, sin, -sin, cos, to.x - cos * cx + sin * cy, to.y - sin * cx - cos * cy],
+          });
+        }
+      }
+      return;
+    }
+    // Stretched between the pair: each point a share along both paths and a share down between.
+    const [upper, lower] = [tracks[2 * i]!, tracks[2 * i + 1]!];
+    const bend = (x: number, y: number): Point => {
+      const f = along(x);
+      const top = pointAt(upper, f);
+      const bottom = pointAt(lower, f);
+      const down = (y - bound.top) / areaHeight;
+      return { x: top.x + (bottom.x - top.x) * down, y: top.y + (bottom.y - top.y) * down };
+    };
+    for (const line of laid)
+      for (const g of line.glyphs) {
+        const { ink, box } = g;
+        const local = (x: number, y: number): Point => ({ x: x - g.x, y: y - g.baseline });
+        const matrix = affine(
+          [local(ink.left, ink.top), local(ink.right, ink.top), local(ink.left, ink.bottom)],
+          [bend(box.left, box.top), bend(box.right, box.top), bend(box.left, box.bottom)],
+        );
+        if (matrix) placed.push({ glyph: g, matrix });
+      }
+  });
+  return { placed, font, size: lineHeight };
+}
+
+export function FontworkView({
+  element,
+  paint,
+  pageWidthPt,
+  pageAspect,
+  style,
+}: {
+  element: EditableElement;
+  paint: ElementPaint;
+  pageWidthPt: number;
+  pageAspect: number;
+  /** Where its box lies on the slide, turned. */
+  style: CSSProperties;
+}) {
+  useFontsLoaded();
+  const { fontwork, path } = paint;
+  if (!fontwork || !path) return null;
+  const width = element.bbox.w * pageWidthPt;
+  const height = (element.bbox.h * pageWidthPt) / pageAspect;
+  const [vx, vy, vw, vh] = path.viewBox;
+  const paths = (flattenPath(path.d) ?? []).map((part) =>
+    part.points.map((p) => ({ x: ((p.x - vx) / vw) * width, y: ((p.y - vy) / vh) * height })),
+  );
+  const laid = layFontwork(fontwork, paths, height);
+  if (!laid) return null;
+  const { fill, stroke } = fontwork;
+  return (
+    <svg
+      aria-hidden
+      data-compose-outline="fontwork"
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      style={{ ...style, overflow: 'visible' }}
+    >
+      {laid.placed.map(({ glyph, matrix }, i) => {
+        // The line about as wide on the slide however the letter is stretched (Impress strokes
+        // the bent outline).
+        const scale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
+        return (
+          <text
+            key={i}
+            transform={`matrix(${matrix.join(' ')})`}
+            fontFamily={fontCss(laid.font.font)}
+            fontSize={laid.size}
+            fontWeight={laid.font.bold ? 700 : 400}
+            fontStyle={laid.font.italic ? 'italic' : 'normal'}
+            fill={fill ?? 'none'}
+            stroke={stroke?.color}
+            strokeWidth={stroke ? stroke.width / scale : undefined}
+            strokeLinejoin="round"
+            style={{ whiteSpace: 'pre' }}
+          >
+            {glyph.char}
+          </text>
+        );
+      })}
+    </svg>
+  );
+}

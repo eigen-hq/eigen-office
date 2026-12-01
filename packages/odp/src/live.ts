@@ -22,6 +22,7 @@ import { readFills } from './fills';
 import { frameOf } from './geometry';
 import { propertiesOf as propsOf, type Properties, type StyleIndex, unquote } from './styles';
 import { NOT_DRAWN_CHILDREN } from './not-drawn';
+import { isFontwork } from './fontwork';
 import { lengthToCm } from './units';
 import {
   attr,
@@ -844,6 +845,8 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const { fill, stroke } = lookOf(index, props, shape === 'shape');
   const fit = props['draw:fit-to-size'];
   if (fit && fit !== 'false' && fit !== 'none') notLive('fit to size');
+  // Letters along the shape's paths: drawn as a drawing (`fontwork.ts`), not typed in.
+  if (isFontwork(node)) notLive('Fontwork');
   const noWrap = noWrapOf(index, node, shape, props);
   const writing = props['style:writing-mode'];
   if (writing && !['lr-tb', 'page', 'lr'].includes(writing)) notLive('writing mode');

@@ -20,6 +20,7 @@ import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 import { ObjectView } from './objects/ObjectView';
 import { MeasureView } from './MeasureView';
+import { FontworkView } from './FontworkView';
 
 /*
  * An element the browser draws whole in Bearbeiten (`EditableElement.paint`): plain and
@@ -1351,6 +1352,16 @@ function ElementDrawn({
         paint={paint}
         pageWidthPt={pageWidthPt}
         pageAspect={pageAspect}
+      />
+    ) : null;
+  if (paint.outline === 'fontwork')
+    return pageWidthPt ? (
+      <FontworkView
+        element={element}
+        paint={paint}
+        pageWidthPt={pageWidthPt}
+        pageAspect={pageAspect}
+        style={boxStyle(element)}
       />
     ) : null;
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's

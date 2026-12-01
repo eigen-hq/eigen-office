@@ -269,6 +269,25 @@ export class StyleIndex {
     ];
   }
 
+  /**
+   * Fontwork's letters' properties of one kind, root first: Impress draws them as a drawing of
+   * their own that takes only the custom shape's own properties (its automatic style's) over the
+   * document's default drawing style – the file's „standard“, else its own
+   * (`CreateSdrObjectFromParagraphOutlines` copies no style's; probed, job r4: letters under a
+   * common style's blue drawn in Impress's green, their automatic style's red in red).
+   */
+  apartLayers(family: string, name: string | undefined, kind: PropertyKind): Properties[] {
+    const own = this.chain(family, name).filter((style) => !this.commonStyles.has(style));
+    const fallback = this.defaultStyle('graphic');
+    const standard = this.commonByKey.get('graphic:standard');
+    return [
+      ...(kind === 'graphic' ? [IMPRESS_DEFAULTS] : []),
+      ...(fallback ? [this.propertiesOf(fallback, kind)] : []),
+      standard ? this.propertiesOf(standard, kind) : IMPRESS_STANDARD[kind],
+      ...own.map((style) => this.propertiesOf(style, kind)),
+    ];
+  }
+
   /** A table's look by position (`table:table-template`) by the name a table gives. */
   tableTemplate(name: string | undefined): XmlNode | undefined {
     return name ? this.tableTemplates.get(name) : undefined;
