@@ -206,15 +206,40 @@ je Element gelten für solche Teile nicht mehr.
   Master-Teile vom Browser), Editor ohne LibreOffice (alle 202 Decks öffnen), Server-Chrome-Aufnahme
   hängt (30cbbcdb).
 
+### Renderer fertig (R1–R12, 2026-12-01)
+
+Corpus 4386 von 4386 Elementen vom Browser gezeichnet, 0 Platzhalter; live-parity `--sample` schlechteste
+Folie 0,616 %, `--sample --compose` 0,921 % (Grundlinien gehalten). Je Bereich:
+
+- Text (R1, R9, R11, Q2): Links tippbar als Lauf-Eigenschaft; jeder nicht-live Grund statisch gezeichnet;
+  automatisches Verkleinern in Impress-Stufen (R9-Probe 15,6 → 3,5 %); Einrückung nach Linienbreite
+  (#i25616#, 2,2 → 0,26 %); schräge Formen 6,9 → 2,1 %; Master-Feld „Datum des Tages“; Buchstaben-
+  Durchstreichung X und /; filmplakat 09 Sperrsatz 3,5 → 0,22 %.
+- Zeichenelemente (R2, R7, R10): Legenden, Polygone, Bögen, Klebepunkte, Verbinder, Bemaßung (R4),
+  Strichelung, Linienenden, gespiegelt/gedreht/geschert, Text auf Linien, Linienschatten.
+- Füllungen und Effekte (R5, R8, R12): Bildfüllungen mit Zuschnitt, Transparenzverläufe, doppelter
+  Schatten, 64 Verlaufsstufen; unbekannte Füll-/Linienart wie Impress ignoriert; fehlende Verläufe/
+  Schraffuren als Impress-Standard; Bild über eigener Füllung; Milchglas im PDF gebacken (Datei bleibt).
+- Tabellen (R6, R9, R11): alle Fälle, Zellstil-Kette wie Impress (R9-Probe Linien 8,8 → 6,0 %).
+- Fontwork (R4, R8, R12): alle Zeilen, gestrichelt auf Haarlinie; der Versatz 6–25 % lag am Messwerkzeug
+  (fehlende Office-Schriften), danach 0,3–5,6 % je Element.
+- Objekte (R3): Diagramme aus den Daten, Ersatzbilder, MathML; EMF/WMF/SVM als Ersatzbild.
+- Performance (Q1): Import „bereit“ schneller als mit LibreOffice (CompanyConsulting 7,1 → 1,1 s), PDF 30
+  Folien 0,14 s statt 2–3,9 s.
+
+Abgelehnt bleibt nur, wo Daten fehlen (Bildfüllung außerhalb der Datei, Fontwork ohne Geometrie, über
+1000 Zeilen) sowie drei Fontwork-Sonderfälle, die im Corpus nicht vorkommen (Verlauf unter Slider-Ebenen,
+geschertes/nicht gekacheltes Bild, Nicht-Rasterbild hinter Bild).
+
+Durchgewinkt nach E9 (zusätzlich zu oben): Fontwork-Rest bis 10,8 % (60-Zeilen-Box), Höhe von
+Sonderzeichen-Aufzählungen, Listen unter Verkleinerung bei Impress ohne Einzug („autofit bullets“ 8,2 %),
+mitwachsende schräge Formen über aufrechtem Rahmen, „an Größe anpassen“ (Strecken) 12,9 % in der
+R9-Probe. Bilder: `r11/`, `r12/`.
+
 ### In Arbeit (kein Warten auf den User)
 
-- 3i filmplakat 09 (3,50 %): Chrome setzt Sperrsatz auch hinter den letzten Buchstaben, zentrierter Titel
-  ~14 px links – sichtbar, wird im Text-Satz ausgeglichen.
-- Performance mindestens wie heute (E9): Import „bereit“ später als mit LibreOffices SVG-Vorschau (Candy
-  0,5 → 2,5 s), PDF 30 Folien 3,9 s statt 2,0 s – wird verbessert.
-- 3j Diagramme: R3 zeichnet sie aus den eingebetteten Daten, sonst Ersatzbild (E6).
-- 3l Felder mit Text: R1 baut sie als nicht tippbare Spanne.
-- `18-flicker` „two editors“: im vollen e2e-Lauf unter Last wechselnd rot, allein grün (zuletzt P7b).
+- `18-flicker` im vollen e2e-Lauf: wechselnd 502 („socket hang up“ im Vite-Proxy) auf `…/alone`, allein
+  grün; schon vor R11/R12 (p3k, p7a). Ursache wird gesucht.
 - 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
 ### Offen – echte Produktentscheidungen
