@@ -1,0 +1,257 @@
+import type { Page } from 'playwright-core';
+import type { Logger } from '../logger';
+import { createChrome, type ChromePage } from './chrome';
+import type { RenderNetwork } from './network';
+import { createRenderPool, RenderTimedOut, type RenderPool } from './pool';
+
+export { DEV_CHROME, findRenderChrome } from './chrome';
+export { allowOwn, type RenderNetwork, type RouteEntry } from './network';
+export { RenderBusy, RenderCrashed, RenderTimedOut, RenderUnavailable } from './pool';
+
+/*
+ * Slide images and PDFs from the server Chrome (Phase 2 of docs/plan-eigenes-format.md). A job
+ * names the render bundle (an HTML page, loaded once per page of the pool and reused), the model
+ * and the layer pictures' URLs; the bundle draws them and the page is captured.
+ *
+ * The bundle's side, the whole contract: it defines
+ *
+ *   window.eigenRender(input: RenderInput): void | Promise<void>
+ *
+ * which draws `input.model` into the document at `input.size` (CSS pixels, the slide at the top
+ * left; for `mode: 'pdf'` every slide one after another, one per printed page) and resolves once it
+ * has. The page then waits for `document.fonts.ready` and every `<img>` decoded (a refused or
+ * broken one is listed, not waited for) and is captured.
+ */
+
+/** WebP quality of slide images, as LibreOffice's (`pdf-render.ts`). */
+const WEBP_QUALITY = 90;
+/** Widths of a slide's picture and its small copy, as `slide_versions` keeps them. */
+export const SLIDE_IMAGE_WIDTH = 3840;
+export const SLIDE_THUMBNAIL_WIDTH = 1280;
+
+/** A slide's size in CSS pixels: what the bundle lays one out at. */
+export interface RenderSize {
+  width: number;
+  height: number;
+}
+
+export interface RenderJob {
+  /** The render bundle's entry page: a URL `serve` answers or our own server's. */
+  bundle: string;
+  /** The deck's model (or the part the bundle needs); passed to the page as JSON. */
+  model: unknown;
+  /** Pictures LibreOffice drew for what the bundle cannot draw itself, by the model's ids. */
+  layerUrls: Record<string, string>;
+  size: RenderSize;
+}
+
+/** What the page's `window.eigenRender` gets. */
+export interface RenderInput {
+  model: unknown;
+  layerUrls: Record<string, string>;
+  size: RenderSize;
+  mode: 'image' | 'pdf';
+}
+
+/** What every job reports besides its result. */
+interface Loaded {
+  /** URLs the page asked for and was refused (outside our server, a failed fetch). */
+  refused: string[];
+  /** `<img>` that did not load or decode. */
+  broken: string[];
+}
+
+export interface SlideImages extends Loaded {
+  /** WebP, {@link SLIDE_IMAGE_WIDTH} wide. */
+  image: Uint8Array;
+  /** WebP, {@link SLIDE_THUMBNAIL_WIDTH} wide. */
+  thumbnail: Uint8Array;
+}
+
+export interface SlidePdf extends Loaded {
+  /** One page per slide, the slide's size as the page size, text as text. */
+  pdf: Uint8Array;
+}
+
+export interface RendererOptions {
+  /** Pages kept open at most (`RENDER_WORKERS`). */
+  size: number;
+  /** The headless shell (`findRenderChrome`); `null` → Playwright's own. */
+  executablePath: string | null;
+  network: RenderNetwork;
+  log: Logger;
+  jobTimeoutMs?: number;
+  maxJobsPerPage?: number;
+}
+
+export interface Renderer {
+  /** A slide as WebP, 3840 and 1280 wide. */
+  renderSlide(job: RenderJob): Promise<SlideImages>;
+  /** Slides as one PDF, the slide size as the page size. */
+  renderPdf(job: RenderJob): Promise<SlidePdf>;
+  /** The server Chrome's version, once it was started. */
+  version(): string | null;
+  stats: RenderPool<ChromePage>['stats'];
+  close(): Promise<void>;
+}
+
+/** A pool of server Chrome pages; nothing starts before the first job. */
+export function createRenderer(options: RendererOptions): Renderer {
+  const chrome = createChrome(options);
+  const pool = createRenderPool<ChromePage>({
+    size: options.size,
+    open: () => chrome.open(),
+    log: options.log,
+    jobTimeoutMs: options.jobTimeoutMs,
+    maxJobsPerPage: options.maxJobsPerPage,
+  });
+  const slide = (job: RenderJob) =>
+    pool.run(async (page): Promise<SlideImages> => {
+      const scale = SLIDE_IMAGE_WIDTH / job.size.width;
+      await prepare(page, job.bundle);
+      await setMetrics(page, job.size, scale);
+      const broken = await draw(page.page, { ...job, mode: 'image' });
+      const clip = { x: 0, y: 0, width: job.size.width, height: job.size.height };
+      const image = await capture(page, { ...clip, scale: 1 });
+      const thumbnail = await capture(page, {
+        ...clip,
+        scale: SLIDE_THUMBNAIL_WIDTH / SLIDE_IMAGE_WIDTH,
+      });
+      return {
+        image: Buffer.from(image, 'base64'),
+        thumbnail: Buffer.from(thumbnail, 'base64'),
+        refused: refusedOf(page),
+        broken,
+      };
+    });
+  return {
+    // A page that stopped drawing is replaced; the job gets one more go on the fresh one.
+    renderSlide: (job) =>
+      slide(job).catch((error: unknown) => {
+        if (!(error instanceof CaptureHung)) throw error;
+        options.log.warn('Server Chrome stopped drawing – slide drawn again on a fresh page');
+        return slide(job);
+      }),
+    renderPdf: (job) =>
+      pool.run(async (page) => {
+        await prepare(page, job.bundle);
+        // Printing lays out at the page size; a slide image's emulated metrics would get in the way.
+        if (page.metrics) {
+          await page.cdp.send('Emulation.clearDeviceMetricsOverride');
+          page.metrics = null;
+        }
+        const broken = await draw(page.page, { ...job, mode: 'pdf' });
+        const pdf = await page.page.pdf({
+          width: `${job.size.width}px`,
+          height: `${job.size.height}px`,
+          margin: { top: '0', right: '0', bottom: '0', left: '0' },
+          printBackground: true,
+        });
+        return { pdf: new Uint8Array(pdf), refused: refusedOf(page), broken };
+      }),
+    version: () => chrome.version(),
+    stats: () => pool.stats(),
+    close: () => pool.close(),
+  };
+}
+
+/** Starts a job on `page`: its request log emptied, the bundle loaded unless it is already. */
+async function prepare(page: ChromePage, bundle: string): Promise<void> {
+  page.requests = [];
+  if (page.bundle === bundle) return;
+  page.bundle = null;
+  await page.page.goto(bundle, { waitUntil: 'load' });
+  const ready = await page.page.evaluate(
+    () => typeof (globalThis as unknown as InPage).eigenRender === 'function',
+  );
+  if (!ready) throw new Error(`The render bundle ${bundle} has no window.eigenRender`);
+  page.bundle = bundle;
+}
+
+/** Lays the page out at the slide's size, drawn at `scale` device pixels per CSS pixel. */
+async function setMetrics(page: ChromePage, size: RenderSize, scale: number): Promise<void> {
+  const key = `${size.width}×${size.height}@${scale}`;
+  if (page.metrics === key) return;
+  await page.cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: Math.ceil(size.width),
+    height: Math.ceil(size.height),
+    deviceScaleFactor: scale,
+    mobile: false,
+  });
+  page.metrics = key;
+}
+
+/** How long one capture may take; Chrome answers within half a second. */
+const CAPTURE_TIMEOUT_MS = 5_000;
+
+/** A capture Chrome never answered: the page is replaced and the job runs once more. */
+class CaptureHung extends RenderTimedOut {
+  constructor() {
+    super(CAPTURE_TIMEOUT_MS);
+    this.name = 'CaptureHung';
+  }
+}
+
+/**
+ * Captures the page as WebP. Now and then (seen on macOS under load, after many jobs) a page stops
+ * drawing and never answers – not even a frame asked for again – so it is given up after
+ * {@link CAPTURE_TIMEOUT_MS}, not the job's whole time limit.
+ */
+async function capture(
+  page: ChromePage,
+  clip: { x: number; y: number; width: number; height: number; scale: number },
+): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new CaptureHung()), CAPTURE_TIMEOUT_MS);
+  });
+  const shot = page.cdp.send('Page.captureScreenshot', {
+    format: 'webp',
+    quality: WEBP_QUALITY,
+    clip,
+  });
+  try {
+    return (await Promise.race([shot, late])).data;
+  } finally {
+    clearTimeout(timer);
+    shot.catch(() => {});
+  }
+}
+
+/** What the functions run in the page use of it (the API is compiled without the DOM's types). */
+interface InPage {
+  eigenRender?(input: RenderInput): unknown;
+  document: {
+    fonts: { ready: Promise<unknown> };
+    images: Iterable<{
+      complete: boolean;
+      naturalWidth: number;
+      currentSrc: string;
+      src: string;
+      decode(): Promise<void>;
+    }>;
+  };
+  requestAnimationFrame(callback: () => void): number;
+}
+
+/** Has the bundle draw; waits for its fonts and pictures; gives the pictures that failed. */
+async function draw(page: Page, input: RenderInput): Promise<string[]> {
+  return page.evaluate(async (value) => {
+    const self = globalThis as unknown as InPage;
+    await self.eigenRender!(value);
+    await self.document.fonts.ready;
+    const images = [...self.document.images];
+    await Promise.allSettled(images.map((image) => image.decode()));
+    // Two frames: what was decoded is painted before the capture.
+    await new Promise<void>((resolve) =>
+      self.requestAnimationFrame(() => self.requestAnimationFrame(resolve)),
+    );
+    return images
+      .filter((image) => !image.complete || image.naturalWidth === 0)
+      .map((image) => image.currentSrc || image.src);
+  }, input);
+}
+
+function refusedOf(page: ChromePage): string[] {
+  return page.requests.filter((entry) => entry.outcome === 'refused').map((entry) => entry.url);
+}

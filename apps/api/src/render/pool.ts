@@ -1,0 +1,233 @@
+import type { Logger } from '../logger';
+
+/*
+ * The pool behind the server Chrome (Phase 2 of docs/plan-eigenes-format.md): `size` pages, each
+ * opened on the first job that needs it (nothing starts with the server), jobs wait in one line
+ * and go to the next free page. A page is replaced after `maxJobsPerPage` jobs, after a job that
+ * ran out of time (a page stuck in a loop cannot be reused), and when it or the whole browser
+ * crashed. Knows nothing of Chrome: `open` gives a page (`chrome.ts` – a Playwright page; tests a
+ * fake one), so the line, the recycling and the time limits are tested without a browser.
+ */
+
+/** How long one job may take before its page is replaced. */
+export const RENDER_JOB_TIMEOUT_MS = 30_000;
+/** How long opening a page (and launching the browser for it) may take. */
+export const RENDER_OPEN_TIMEOUT_MS = 30_000;
+/** Jobs before a page is replaced by a fresh one, before the renderer's memory grows. */
+export const MAX_JOBS_PER_PAGE = 100;
+/** Jobs that may wait for a page; more are refused ({@link RenderBusy}). */
+export const MAX_WAITING_JOBS = 200;
+/** How long closing a page may take before the browser behind it is killed. */
+const CLOSE_TIMEOUT_MS = 5_000;
+
+/** One open page: what a job gets, how it ends, how it is closed. */
+export interface OpenedPage<P> {
+  page: P;
+  /** Settles when the page (or its browser) crashed or closed; the pool then replaces it. */
+  gone: Promise<Error>;
+  /** Closes the page; must not hang forever (the pool gives up after a while and calls `kill`). */
+  close(): Promise<void>;
+  /** Last resort when `close` hangs: the browser behind it goes down. */
+  kill(): Promise<void>;
+}
+
+export interface RenderPoolOptions<P> {
+  size: number;
+  open: () => Promise<OpenedPage<P>>;
+  log: Logger;
+  jobTimeoutMs?: number;
+  openTimeoutMs?: number;
+  maxJobsPerPage?: number;
+  maxWaiting?: number;
+}
+
+export interface RenderPool<P> {
+  /** Runs `task` on the next free page. The signal aborts when the job ran out of time. */
+  run<R>(task: (page: P, signal: AbortSignal) => Promise<R>): Promise<R>;
+  /** Closes every page; waiting and later jobs end in {@link RenderUnavailable}. */
+  close(): Promise<void>;
+  /** For tests and logs: pages open, jobs running, jobs waiting, pages opened so far. */
+  stats(): { open: number; busy: number; waiting: number; opened: number };
+}
+
+/** No page could be opened (no Chrome, it did not start in time) or the pool was closed. */
+export class RenderUnavailable extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'RenderUnavailable';
+  }
+}
+
+/** Too many jobs wait already. */
+export class RenderBusy extends Error {
+  constructor() {
+    super('The renderer is busy');
+    this.name = 'RenderBusy';
+  }
+}
+
+/** The job ran longer than allowed; its page was replaced. */
+export class RenderTimedOut extends Error {
+  constructor(ms: number) {
+    super(`Rendering took longer than ${ms} ms`);
+    this.name = 'RenderTimedOut';
+  }
+}
+
+/** The page or its browser crashed while the job ran; the next job gets a fresh one. */
+export class RenderCrashed extends Error {
+  constructor(cause: Error) {
+    super(`The renderer crashed: ${cause.message}`, { cause });
+    this.name = 'RenderCrashed';
+  }
+}
+
+interface Slot<P> {
+  opened: OpenedPage<P> | null;
+  busy: boolean;
+  jobs: number;
+}
+
+interface Waiting<P> {
+  task: (page: P, signal: AbortSignal) => Promise<unknown>;
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+}
+
+export function createRenderPool<P>(options: RenderPoolOptions<P>): RenderPool<P> {
+  const jobTimeoutMs = options.jobTimeoutMs ?? RENDER_JOB_TIMEOUT_MS;
+  const openTimeoutMs = options.openTimeoutMs ?? RENDER_OPEN_TIMEOUT_MS;
+  const maxJobs = options.maxJobsPerPage ?? MAX_JOBS_PER_PAGE;
+  const maxWaiting = options.maxWaiting ?? MAX_WAITING_JOBS;
+  const slots: Slot<P>[] = Array.from({ length: Math.max(1, options.size) }, () => ({
+    opened: null,
+    busy: false,
+    jobs: 0,
+  }));
+  const line: Waiting<P>[] = [];
+  let closed = false;
+  let opened = 0;
+
+  /** Closes a page without waiting on it; a close that hangs kills its browser. */
+  function retire(page: OpenedPage<P>): void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const hung = new Promise<'hung'>((resolve) => {
+      timer = setTimeout(() => resolve('hung'), CLOSE_TIMEOUT_MS);
+    });
+    void Promise.race([page.close().then(() => 'closed' as const), hung])
+      .catch(() => 'hung' as const)
+      .then((how) => {
+        clearTimeout(timer);
+        if (how === 'hung') return page.kill();
+      })
+      .catch((error: unknown) => options.log.warn('Could not close a render page', error));
+  }
+
+  async function openPage(): Promise<OpenedPage<P>> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const opening = options.open();
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new RenderUnavailable(`Chrome did not start within ${openTimeoutMs} ms`)),
+        openTimeoutMs,
+      );
+    });
+    try {
+      const page = await Promise.race([opening, late]);
+      opened++;
+      return page;
+    } catch (error) {
+      // One that opens after all is closed again.
+      void opening.then(retire, () => {});
+      throw error instanceof RenderUnavailable
+        ? error
+        : new RenderUnavailable('Chrome could not be started', { cause: error });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function runOn(slot: Slot<P>, job: Waiting<P>): Promise<void> {
+    try {
+      if (!slot.opened) {
+        const fresh = await openPage();
+        slot.opened = fresh;
+        slot.jobs = 0;
+        // One that crashes between jobs is dropped then, not on the next job.
+        void fresh.gone.then(() => {
+          if (slot.opened !== fresh || slot.busy) return;
+          slot.opened = null;
+          retire(fresh);
+        });
+      }
+      const page = slot.opened;
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new RenderTimedOut(jobTimeoutMs));
+        }, jobTimeoutMs);
+      });
+      const gone = page.gone.then((error) => {
+        throw new RenderCrashed(error);
+      });
+      // Settles again when the page is closed later, after the race is over.
+      gone.catch(() => {});
+      let replace = false;
+      try {
+        job.resolve(await Promise.race([job.task(page.page, controller.signal), late, gone]));
+      } catch (error) {
+        replace = error instanceof RenderTimedOut || error instanceof RenderCrashed;
+        job.reject(error);
+      } finally {
+        clearTimeout(timer);
+      }
+      slot.jobs++;
+      if (replace || slot.jobs >= maxJobs || closed) {
+        slot.opened = null;
+        retire(page);
+      }
+    } catch (error) {
+      job.reject(error);
+    } finally {
+      slot.busy = false;
+      pump();
+    }
+  }
+
+  function pump(): void {
+    while (line.length > 0) {
+      // A page already open first, then one still to open.
+      const slot = slots.find((s) => !s.busy && s.opened) ?? slots.find((s) => !s.busy);
+      if (!slot) return;
+      slot.busy = true;
+      void runOn(slot, line.shift()!);
+    }
+  }
+
+  return {
+    run<R>(task: (page: P, signal: AbortSignal) => Promise<R>): Promise<R> {
+      if (closed) return Promise.reject(new RenderUnavailable('The renderer was closed'));
+      if (line.length >= maxWaiting) return Promise.reject(new RenderBusy());
+      return new Promise<R>((resolve, reject) => {
+        line.push({ task, resolve: resolve as (value: unknown) => void, reject });
+        pump();
+      });
+    },
+    async close() {
+      closed = true;
+      for (const job of line.splice(0))
+        job.reject(new RenderUnavailable('The renderer was closed'));
+      const pages = slots.flatMap((slot) => (slot.opened && !slot.busy ? [slot.opened] : []));
+      for (const slot of slots) if (!slot.busy) slot.opened = null;
+      await Promise.allSettled(pages.map((page) => page.close()));
+    },
+    stats: () => ({
+      open: slots.filter((slot) => slot.opened).length,
+      busy: slots.filter((slot) => slot.busy).length,
+      waiting: line.length,
+      opened,
+    }),
+  };
+}
