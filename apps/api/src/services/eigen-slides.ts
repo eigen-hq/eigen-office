@@ -440,8 +440,9 @@ export async function eigenPdf(
   }
   const size = { width: file.pageSize.width * PX_PER_CM, height: file.pageSize.height * PX_PER_CM };
   try {
-    return await withFile(file.key, file.bytes, async (token) => {
-      const model = await modelOf(deps, target, file, token, indices);
+    const printed = await printedFile(deps, target, file, indices);
+    return await withFile(printed.key, printed.bytes, async (token) => {
+      const model = await modelOf(deps, target, printed, token, indices);
       const result = await renderer.renderPdf({
         bundle: await bundleUrl(),
         model,
@@ -457,6 +458,41 @@ export async function eigenPdf(
   } catch (error) {
     deps.log.warn(`Server Chrome could not draw the PDF of deck ${target.deck.id}`, error);
     return null;
+  }
+}
+
+/** Most frosted glass one PDF bakes: each draws the slide under it in the server Chrome once. */
+const MAX_PRINTED_BAKES = 64;
+
+/**
+ * The file as a PDF prints it: frosted glass whose baked picture is stale – an imported deck's,
+ * which no step has baked yet (`bakeBackdrops` runs with each step) – baked into a copy for the
+ * PDF alone, the stored file left as it is until its next step bakes it. Chrome prints no blur
+ * behind (`FROSTED_MEDIA` in render): a printed page shows the baked picture, else the glass
+ * unblurred. `file` itself when its slides hold no glass or baking fails.
+ */
+async function printedFile(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  file: EigenFile,
+  indices: readonly number[],
+): Promise<EigenFile> {
+  const glassed = (elements: readonly EditableElement[]): boolean =>
+    elements.some((element) => !!element.look?.effects.backdrop || glassed(element.children ?? []));
+  if (!indices.some((index) => glassed(file.slides[index]?.elements ?? []))) return file;
+  try {
+    const { bakeBackdrops } = await import('./edits/backdrops');
+    const baked = await bakeBackdrops(deps, target, file.bytes, undefined, {
+      most: MAX_PRINTED_BAKES,
+      pages: new Set(indices),
+    });
+    if (!baked) return file;
+    const key = `${file.key}#printed-${createHash('sha256').update(baked.bytes).digest('hex').slice(0, 32)}`;
+    const described = await describeFile(baked.document, key);
+    return { key, bytes: baked.bytes, pageSize: described.pageSize, slides: described.slides };
+  } catch (error) {
+    deps.log.warn(`Deck ${target.deck.id}: frosted glass not baked for its PDF`, error);
+    return file;
   }
 }
 

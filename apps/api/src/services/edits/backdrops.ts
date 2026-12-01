@@ -31,22 +31,26 @@ const JPEG_QUALITY = 92;
 
 /**
  * Bakes the backdrop of every element of `bytes` whose picture is stale ({@link
- * OdpDocument.backdropWork}), bottom first. The file and document afterwards, or `null` when
- * nothing was baked.
+ * OdpDocument.backdropWork}), bottom first – at most `most`, only those on `pages` (file
+ * positions) when given. The file and document afterwards, or `null` when nothing was baked.
  */
 export async function bakeBackdrops(
   deps: AppDeps,
-  target: EditTarget,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
   bytes: Uint8Array,
   document?: OdpDocument,
+  { most = MAX_BAKES, pages }: { most?: number; pages?: ReadonlySet<number> } = {},
 ): Promise<{ bytes: Uint8Array; document: OdpDocument } | null> {
   let doc = document ?? (await openFile(bytes));
-  if (doc.backdropWork().length === 0) return null;
   const failed = new Set<string>();
+  const next = () =>
+    doc
+      .backdropWork()
+      .find((item) => !failed.has(item.elementId) && (!pages || pages.has(item.pageIndex)));
   let fonts: string | null = null;
   let changed = false;
-  for (let round = 0; round < MAX_BAKES; round += 1) {
-    const work = doc.backdropWork().find((item) => !failed.has(item.elementId));
+  for (let round = 0; round < most; round += 1) {
+    const work = next();
     if (!work) break;
     try {
       let backdrop: Uint8Array | null = null;
@@ -79,7 +83,7 @@ export async function bakeBackdrops(
  */
 async function drawBackdrop(
   deps: AppDeps,
-  target: EditTarget,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
   bytes: Uint8Array,
   work: BackdropWork,
   fonts: string,

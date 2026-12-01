@@ -1124,6 +1124,15 @@ describe('editing an ODP deck', () => {
       effects: { backdrop: 12 },
     });
     expect((await fileOf()).backdropWork()).toMatchObject([{ elementId: note.id, radius: 12 }]);
+    // Printed while stale (an imported deck's glass, before any step): baked into the PDF's copy
+    // alone (Chrome prints no blur behind), the stored file left for the next step.
+    const printing = vi.spyOn(ctx.deps.renderer!, 'renderPdf');
+    expect((await ctx.request(`/api/decks/${deckId}/edit/pdf`)).status).toBe(200);
+    const printed = printing.mock.calls[0]![0].model as Pick<DeckEditState, 'slides'>;
+    expect(element(printed as DeckEditState, 2, (name) => name === 'Hinweis').look).toMatchObject(
+      { fill: null, fills: glass, effects: { backdrop: 12 } },
+    );
+    expect((await fileOf()).backdropWork()).toMatchObject([{ elementId: note.id, radius: 12 }]);
     await edit(ctx, deckId, { operations });
     expect((await fileOf()).backdropWork()).toEqual([]);
     expect(element(await stateOf(ctx, deckId), 2, (name) => name === 'Hinweis').look!.fill).toBe(
