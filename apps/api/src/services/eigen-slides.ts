@@ -11,7 +11,8 @@ import { renderBundle } from '../render/bundle';
 import type { StagedSlide } from '../render';
 import { verifyFileUrl } from '../storage/file-urls';
 import { slidePartsAt } from './edit-backgrounds';
-import type { EditTarget } from './edits/target';
+import { fileSlides } from './edits/file-slides';
+import { readFile as readDeckFile, type EditTarget } from './edits/target';
 import { workspaceFontsOf } from './workspace-fonts';
 
 /*
@@ -34,6 +35,8 @@ export const RENDER_ORIGIN = 'http://eigen-render.localhost';
 
 /** A slide's width in CSS pixels as the bundle lays it out for a picture (3840 = 3×). */
 const IMAGE_CSS_WIDTH = 1280;
+/** Slides drawn at once by {@link eigenSlideImages}. */
+const AT_ONCE = 3;
 /** CSS pixels per centimetre: a PDF page is the slide's own size, as LibreOffice's. */
 const PX_PER_CM = 96 / 2.54;
 
@@ -43,9 +46,7 @@ const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 function officeFontsDir(deps: Pick<AppDeps, 'config'>): string {
   const dist = deps.config.hosting?.webDistDir;
   const built = dist && path.join(dist, 'fonts/office');
-  return built && existsSync(built)
-    ? built
-    : path.join(REPO_ROOT, 'apps/web/public/fonts/office');
+  return built && existsSync(built) ? built : path.join(REPO_ROOT, 'apps/web/public/fonts/office');
 }
 
 /** The files whose pictures the render pages may read, by token (a hash of the file's key). */
@@ -133,7 +134,10 @@ export async function serveRender(
     const bytes = await deps.storage.get(key);
     const ending = key.split('.').pop()?.toLowerCase() ?? '';
     return bytes
-      ? answer(bytes, MEDIA_TYPES[ending] ?? imageSize(bytes)?.mediaType ?? 'application/octet-stream')
+      ? answer(
+          bytes,
+          MEDIA_TYPES[ending] ?? imageSize(bytes)?.mediaType ?? 'application/octet-stream',
+        )
       : null;
   }
   const font = /^\/fonts\/office\/([A-Za-z0-9_-]+\.woff2)$/.exec(pathname);
@@ -191,6 +195,17 @@ export interface EigenFile {
   bytes: Uint8Array;
   pageSize: { width: number; height: number };
   slides: readonly OdpSlide[];
+}
+
+/** The revision's file as {@link eigenSlideImages} and {@link eigenPdf} draw it. */
+export async function eigenFileOf(
+  deps: Pick<AppDeps, 'storage'>,
+  revision: Pick<EditTarget['revision'], 'pptxKey'>,
+): Promise<EigenFile> {
+  const key = revision.pptxKey;
+  if (key === null) throw new Error('The revision has no file');
+  const [bytes, described] = await Promise.all([readDeckFile(deps, key), fileSlides(deps, key)]);
+  return { key, bytes, pageSize: described.pageSize, slides: described.slides };
 }
 
 /** One slide as the bundle draws it (`EigenSlide` in packages/render). */
@@ -274,23 +289,31 @@ export async function eigenSlideImages(
   const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
   await withFile(file.key, file.bytes, async (token) => {
     const bundle = await bundleUrl();
-    await Promise.all(
-      wanted.map(async (index) => {
-        try {
-          const model = await modelOf(deps, target, file, token, [index], priority);
-          const result = await renderer.renderSlideStaged({ bundle, model, layerUrls: {}, size });
-          if (whole(result)) drawn.set(index, result);
-          else {
-            deps.log.warn(
-              `Server Chrome: slide ${index + 1} of deck ${target.deck.id} not whole – LibreOffice's picture instead`,
-              { refused: result.refused, broken: result.broken },
-            );
-          }
-        } catch (error) {
+    // A few at a time: their layers are asked of LibreOffice, whose line refuses a flood of asks
+    // made ahead (`PoolBusy`).
+    const queue = [...wanted];
+    const draw = async (index: number) => {
+      try {
+        const model = await modelOf(deps, target, file, token, [index], priority);
+        const result = await renderer.renderSlideStaged({ bundle, model, layerUrls: {}, size });
+        if (whole(result)) drawn.set(index, result);
+        else {
           deps.log.warn(
-            `Server Chrome could not draw slide ${index + 1} of deck ${target.deck.id} – LibreOffice's picture instead`,
-            error,
+            `Server Chrome: slide ${index + 1} of deck ${target.deck.id} not whole – LibreOffice's picture instead`,
+            { refused: result.refused, broken: result.broken },
           );
+        }
+      } catch (error) {
+        deps.log.warn(
+          `Server Chrome could not draw slide ${index + 1} of deck ${target.deck.id} – LibreOffice's picture instead`,
+          error,
+        );
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(AT_ONCE, queue.length) }, async () => {
+        for (let index = queue.shift(); index !== undefined; index = queue.shift()) {
+          await draw(index);
         }
       }),
     );
