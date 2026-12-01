@@ -3,24 +3,24 @@
 Each fact was measured (LibreOffice 26.8, macOS); don't build around it without a new measurement.
 Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break.md).
 
-## LibreOffice
+## Impress – the reference
 
-### Pool and rendering
+History (P7b, 2026-12-01): the app runs no LibreOffice any more. Until then a pool of running
+`soffice` drew the editor's layer pictures, every slide picture and PDF (uploads one `soffice`
+each, `office-worker.py` inside its profile, `fontconfigEnv` → `fonts/google`, `smoke-convert` in
+the image, `LIBREOFFICE_*` settings). Now the server Chrome (below) draws all of it and what
+neither it nor the browser draws is a stand-in (`plainParts`); renderer rows LibreOffice made were
+reset by migration `0205_libreoffice_out`. What follows is how Impress lays out – the reference
+`live-parity`, the goldens and the census measure against, with a local LibreOffice (dev tools
+only: `apps/web/scripts/soffice.ts`, `packages/templates/src/build.ts`).
+In the P3 and renderer notes further down, a part that „stays LibreOffice's“ was drawn by
+LibreOffice for the app – today it is a stand-in; a measurement „against LibreOffice“ measured
+Impress, the reference.
 
-- Editor drawings use a pool of running LibreOffices (`LIBREOFFICE_WORKERS`, default 2); uploads
-  and imports use one `soffice` each (isolation from untrusted files).
-- macOS kills LibreOffice's bundled Python started alone („Launch Constraint Violation“), so
-  `office-worker.py` runs _inside_ soffice as a user-profile script over a Unix socket. Docker needs
-  `libreoffice-script-provider-python`. `DisableMacrosExecution=true` blocks that script too: the
-  pool profile sets it false and relies on pruned drawing copies, no `MacroExecutionMode` on load,
-  security level 3.
-- One running LibreOffice = one profile: per-deck font replacements go into the drawing copy
-  (`replaceFonts`), not the profile.
-- The PDF always paints the page white: transparency needs each layer drawn on white _and_ black,
-  then matted.
-- `--convert-to png` drops blur, soft edge and glow; Slider renders via PDF, which has them.
+### Drawing
+
 - Bitmap fills (`style:repeat="stretch"`) stretch over the shape's **upright bounds on the slide**:
-  not turned with a turned shape, not mirrored with a mirrored one. LibreOffice geometry: tight
+  not turned with a turned shape, not mirrored with a mirrored one. Impress geometry: tight
   bounds (quarter pie = its quarter); PowerPoint presets (`ooxml-*`): the turned box.
 - A turned shape's gradient lies over its upright bounds, not turned with it.
 
@@ -122,26 +122,24 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 
 ### Fonts
 
-- Local LibreOffice has no Google fonts: `fontconfigEnv` points every soffice at `fonts/google`
-  with a shared cache dir (`$TMPDIR/slider-fontconfig`; without it +0.7 s per run). Image runs
-  `fc-cache`.
 - Fonts neither side has are mapped by kind to Liberation Sans/Serif/Mono (`officeFontFor`), else
-  macOS LO falls back to serif.
-- LO embeds fonts in **content.xml** (all named, even Asian defaults) and draws them even when the
-  replacement table names the family. PPTX `.fntdata` is ignored when drawing.
-- Test font features with a real LibreOffice-made ODP (`EmbedFonts` in settings.xml).
+  macOS Impress falls back to serif.
+- Impress embeds fonts in **content.xml** (all named, even Asian defaults) and draws them even when
+  the replacement table names the family.
+- Test font features with a real Impress-made ODP (`EmbedFonts` in settings.xml).
 
 ### Gradients and colours
 
-- PDF export draws every gradient as flat bands (≤ 128); `draw:gradient-step-count` changes
-  nothing – don't try LO settings again; `deband.ts` fixes it after.
+- Impress's PDF export draws every gradient as flat bands (≤ 128); `draw:gradient-step-count`
+  changes nothing; `deband.ts` smooths such a PDF's pages when they are drawn.
 - WebP: q100 = lossless with napi-rs (3.7 MB) → stay at q90.
 - See-through stops: `draw:opacity` with `loext:opacity-stop`, via `draw:opacity-name`; LO runs
   colour and opacity apart (not premultiplied) → the editor paints pixel by pixel.
 - Chrome blends see-through layers in the screen's colour space (Display P3 on Macs), LibreOffice
   in sRGB: a 70 % purple over a photo came out ~4–14 levels off. Headless parity (sRGB) can't see
-  it; check with `--force-color-profile=display-p3-d65`. So Bearbeiten lays LibreOffice's slide
-  without elements over the browser's ground once settled (`SlideCompositor` `settledGround`).
+  it; check with `--force-color-profile=display-p3-d65`. So Bearbeiten lays the server's picture of
+  a ground of more than one colour over the browser's once settled (`SlideCompositor`
+  `settledGround`).
 - A slide background is never see-through: opacity on drawing-page properties ignored, alpha PNG
   drawn over white → composite picture.
 - Theme refs (`loext:fill-complex-color` etc.) sit next to a fixed hex; LO draws the hex only, refs
@@ -321,64 +319,57 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   ~25 ms pdf-shrink; at load 4–6 ~4.9 s) and ~13×
   bigger (1.99 MB vs 155 KB – layer pictures embedded as raster, not checked further); importing the demo deck
   3.2 s vs 2.0 s (layers drawn first).
-- **Without LibreOffice** (`services/browser-slides.ts`; P3k, `LIBREOFFICE_LAYERS=off` or none
-  installed): every deck is editable when the server Chrome is there (`withoutOfficeReason` only
-  blocks a server with neither). Every slide is made of `plainParts`: 1×1 PNGs (transparent
-  `background`, `masterGround` its colour, urls `null` for what has `paint`) and a **stand-in**
-  for each composed part without `paint` (`unpaintedParts` = `composedParts` without paint, own
-  and master): a PNG at the element's upright box (turned inside it), its fill as far as solid or
-  gradient (`gradientPixels`, LibreOffice's geometry), else see-through grey, its border, diagonal
-  stripes dark and light over all – keyed `stand-<sha of size, turn, fills, stroke>` per revision.
-  Where its picture fill is why the browser leaves a part (`standInFills`: one picture of the file
-  in PNG/JPEG/GIF/WebP – the editor's „Ausschnitt“, `fillAspect` –, filled, fitted or stretched, on
-  a box or an ellipse, no effects, not mirrored, plain border) the stand-in is that picture as
-  LibreOffice lays it (`coverCrop`/fit/stretch, cut to the ellipse), not striped – read through
-  `plainParts`' `picture`; one that does not read stands in striped. A master background without `masterFills`
-  is a slide-size stand-in in `masterGround` (`masterColor` or grey, striped). Text of a part
-  without `live` is not drawn there. Taken apart („Ebenen“) a group is one layer without picture
-  (its unpainted parts show nothing there), the ground its colour or the server Chrome's picture
-  of the slide without elements (`eigenGround`). A step is refused where it gives a slide a part
-  without `paint` and without such a fill whose id had none before (`refuseNewStandIns` in
-  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`). Since P3n nothing the editor offers
-  is refused (soft edge, glow, effects on a growing box, dashes, mirrored text, layered/tiled/
-  fitted picture fills, the AI's tilt with effects are browser-drawn); left: copying a part without
-  `paint` (a table, Fontwork), frosted glass tilted or without its baked picture, a see-through
-  shadow cast twice (`Schatten doppelt`, P3m). A deck brought along with such parts
-  keeps its stand-ins and stays editable. Import
-  pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
-  (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
-  `LIBREOFFICE_LAYERS=off` only changes `server.ts`: no pool, `libreOfficePdf` null for slides,
-  layout previews and backdrops, and (since P7a) no `documentPdf`/`materialPdf` either – Cloud
-  and uploads take the server Chrome's paths below. `composable` has no
-  part cap any more (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the server compose every
-  slide whose parts have ids.
-- **The rest without LibreOffice (P7a, 2026-12-01)** – every use but drawing slides with
-  `LIBREOFFICE_LAYERS` on has a path through the server Chrome:
+- **Stand-ins** (`services/browser-slides.ts`, P3k; since P7b the only way): every deck is
+  editable when the server Chrome is there. Every slide is made of `plainParts`: 1×1 PNGs
+  (transparent `background`, `masterGround` its colour, urls `null` for what has `paint`) and a
+  **stand-in** for each composed part without `paint` (`unpaintedParts` = `composedParts` without
+  paint, own and master): a PNG at the element's upright box (turned inside it), its fill as far
+  as solid or gradient (`gradientPixels`, Impress's geometry), else see-through grey, its border,
+  diagonal stripes dark and light over all – keyed `stand-<sha of size, turn, fills, stroke>` per
+  revision. Where its picture fill is why the browser leaves a part (`standInFills`: one picture
+  of the file in PNG/JPEG/GIF/WebP – the editor's „Ausschnitt“, `fillAspect` –, filled, fitted or
+  stretched, on a box or an ellipse, no effects, not mirrored, plain border) the stand-in is that
+  picture as Impress lays it (`coverCrop`/fit/stretch, cut to the ellipse), not striped – read
+  through `plainParts`' `picture`; one that does not read stands in striped. A master background
+  without `masterFills` is a slide-size stand-in in `masterGround` (`masterColor` or grey,
+  striped). Text of a part without `live` is not drawn there. Taken apart („Ebenen“) a group is
+  one layer without picture (its unpainted parts show nothing there), the ground its colour or the
+  server Chrome's picture of the slide without elements (`eigenGround`). A step is refused where
+  it gives a slide a part without `paint` and without such a fill whose id had none before
+  (`refuseNewStandIns` in `commitStep` and the AI's draft, 409 `NOT_DRAWN_YET`) – kept by E9.
+  Nothing the editor offers is refused (soft edge, glow, effects on a growing box, dashes,
+  mirrored text, layered/tiled/fitted picture fills, the AI's tilt with effects are
+  browser-drawn); left: copying a part without `paint` (a table, Fontwork), frosted glass tilted
+  or without its baked picture, a see-through shadow cast twice (`Schatten doppelt`, P3m), and a
+  gradient with see-through stops the paint refuses („Transparenzverlauf“ – the AI may still
+  offer one, P7b found it in `ai-proposals.test`). A deck brought along with such parts keeps its
+  stand-ins and stays editable. Import pictures, re-renders and font redraws go through
+  `eigenPages`; a slide Chrome draws nothing of is marked `svg` and not tried again by the
+  backfill. `composable` has no part cap (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the
+  server compose every slide whose parts have ids.
+- **Everything else through the server Chrome (P7a, P7b)**:
   - Writer import: `.txt` read natively (UTF-8 `fatal`, `textOdt` in `packages/odt/blank.ts`:
     a paragraph per line, tabs/space runs as `text:tab`/`text:s`); `.rtf` refused like any
-    non-text file (no corpus, a Microsoft format – decision P7a). `documentOdt` is gone.
-  - Cloud previews (`cloud/pictures.ts` `toPdf`, after the LibreOffice branches): `.odt` by
-    Writer's print (W1), `.odp` by the slide renderer (`eigenFilePdf`: the file prepared like an
-    upload, its stand-ins under a scratch deck `scratch-<uuid>` deleted after,
-    `withScratchTarget`), `.ods` as its tables (`plain-pages.ts` `sheetTables` → `tableOdt` →
-    Writer's print; values as shown, no formula; capped 1000 rows × 30 columns) – else its
-    `Thumbnails/thumbnail.png`; `.txt/.md/.csv` the same way (`plainOdt`). PDF unchanged,
-    Microsoft formats none. Uploading such a file as a deck uses `documentPdfOf` (LibreOffice
-    where on, else `chromeDocumentPdf`; `PdfMaker` `'eigen'`).
+    non-text file (a Microsoft format).
+  - Cloud previews (`cloud/pictures.ts` `toPdf`): `.odt` by Writer's print (W1), `.odp` by the
+    slide renderer (`eigenFilePdf`: the file prepared like an upload, its stand-ins under a
+    scratch deck `scratch-<uuid>` deleted after, `withScratchTarget`), `.ods` as its tables
+    (`plain-pages.ts` `sheetTables` → `tableOdt` → Writer's print; values as shown, no formula;
+    capped 1000 rows × 30 columns) – else its `Thumbnails/thumbnail.png`; `.txt/.md/.csv` the
+    same way (`plainOdt`). PDF unchanged, Microsoft formats none. Uploading such a file as a deck
+    uses `documentPdfOf` (`PdfMaker` `'eigen'`).
   - Workspace masters: `drawLayouts` → `eigenFilePictures` of the layout deck (scratch deck),
     Slider's SVG preview only when Chrome cannot draw every layout.
   - Frosted glass (`edits/backdrops.ts`): the blanked copy's slide drawn by the server Chrome
-    (`eigenSlidePicture`, JPEG, keyed by the copy's bytes), cached with `\neigen` in its id so a
-    LibreOffice picture is never reused; not baked when that slide has a stand-in (its stripes
-    would be blurred in).
-  - An element alone (`elementAlone` → `eigenElementAlone`, the AI's `tilt_element`): Chrome
-    draws no see-through picture, so the element is drawn alone twice (model trimmed to it, own
-    ground white and black, no master) and matted: alpha = 1 − (white − black), colour = black /
-    alpha, alpha within 6/255 of 0 or 1 snapped (q90 WebP noise). Only a part with `paint`.
-    The editor's own tilt still needs LibreOffice's layer picture (`useTilt` `useAlonePictures`).
-  - `materialPdf` is not dead (odt/odp previews in Cloud and Sender with LibreOffice on); it is
-    built only with `LIBREOFFICE_LAYERS` on. `scripts/smoke-render.ts` (in `smoke-image.sh`
-    beside `smoke-convert.ts`) draws the demo deck and prints a document with the server Chrome.
+    (`eigenSlidePicture`, JPEG, keyed by the copy's bytes, `\neigen` in its id); not baked when
+    that slide has a stand-in (its stripes would be blurred in).
+  - An element alone (`elementAlone` → `eigenElementAlone`, the AI's `tilt_element` and the
+    editor's tilt): Chrome draws no see-through picture, so the element is drawn alone twice
+    (model trimmed to it, own ground white and black, no master) and matted: alpha = 1 − (white −
+    black), colour = black / alpha, alpha within 6/255 of 0 or 1 snapped (q90 WebP noise). Only a
+    part with `paint`.
+  - `scripts/smoke-render.ts` (in `smoke-image.sh`) draws the demo deck and prints a document
+    with the server Chrome.
 
 ## Masters per element (P3c, `OdpDocument.readSlides`, `toLayerBytes`)
 
@@ -1236,7 +1227,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   JSON in a text block, ids `presentation:` / `file:` / `note:`. Slide and comment text via
   `searchDecks` for the phrase and each word apart (it matches phrases only).
 - `edit_slides` = a comment on the slide + `createProposal`, as ⌘↵ in a thread; `editTarget` is
-  checked first so a refusal (not ODP, no LibreOffice, still being read) leaves no comment. Waits
+  checked first so a refusal (not ODP, still being read) leaves no comment. Waits
   ≤ 2 min. `create_presentation` waits ≤ 30 s for the blank deck to be read, build/edit ≤ 90 s.
 - Managing over MCP goes through the page's own services: `resolve_comment` = `updateComment`
   status (on the thread's root), `undo_edit` = `revertProposal`/`reapplyProposal` (ids as
@@ -1427,28 +1418,15 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   variants and notes stay in, as `/slides` and `/notes` already give them),
   `GET /view/slides/:slideId/layers[?compose=1]` (`ViewSlideLayers`), `GET /view/pictures?path=`
   (only `Pictures/…` of the file; uploads not yet in the file stay `/edit/images`). Same blockers
-  as editing: no model (processing, PDF, PPTX, no LibreOffice) is a 409 – keep the pictures.
-- Readers' layers are **cache-only**: they never make LibreOffice draw (many readers, or a script
-  with a viewer account, would fill the pool editors wait on). Parts are drawn when someone edits
-  the slide; `missing` (`background`, `master`, `elements`) says what is not there yet, with no URL
-  for it (a `null` url otherwise means "draws nothing"). Each ask still fingerprints the slide
-  (`toLayerBytes`, no LibreOffice): own 600/min window per person (`views`).
-- **Pre-draw** (`services/layer-predraw.ts`, `deps.predraw`): the server warms readers' layers
-  itself – after an import (every slide, not for a rerender), after a step (its slides), and on a
-  reader's miss (that slide; `?compose=1` misses draw the composed parts, plain misses each
-  element alone for the show's morph/entrances). One queue per server, one slide at a time, in
-  the pool's `idle` line (after `interactive` and `background`, never refused with 503).
-  Deduplicated: waiting asks by deck+slide (or `#all`/`#index`), drawn ones by
-  revision:editSeq:slide (4000 kept). Skips a deck whose revision moved or that is blocked
-  (no part cap since P3k).
-  Done, `LiveHub.layersDrawn` sends `{type:'layers', slideId}`; the client invalidates
-  `viewLayers` of that slide (and errored `composedLayers`). The read route stays cache-only.
-  Tests get `new LayerPredraw(false)` (they count LibreOffice calls) and flip `on` where they
-  test it.
+  as editing: no model (processing, PDF) is a 409 – keep the pictures.
+- Readers' layers are what the edit route gives (`plainParts`: stand-ins, 1×1 grounds; the
+  server Chrome only for a ground of more than one colour). Each ask fingerprints the slide
+  (`toLayerBytes`): own 600/min window per person (`views`). Until P7b readers' layers were
+  LibreOffice's pictures, cache-only with a pre-draw queue (`layer-predraw.ts`, a `layers` live
+  event and a `missing` list) – all gone.
 - Readers' web side (`SlideCompositor` → `ReaderSlide`): composes only from a whole pair (view +
-  layers at the same `seq`, nothing `missing`), keeps the last whole pair while the next is drawn,
-  else the picture under it shows. Missing layers are asked again after 4/12/36 s and on the live
-  event – never a tight poll. Who may edit composes from the editor's model in Prüfen too (same
+  layers at the same `seq`), keeps the last whole pair while the next is drawn,
+  else the picture under it shows. Who may edit composes from the editor's model in Prüfen too (same
   component in both modes: no flash on switching). Slides beside the one looked at compose only
   once its picture has loaded (`markFirstPictureShown`, or after 1.5 s): their layer pictures
   took the connections the first picture came over (first slide later than with pictures only).
@@ -1553,7 +1531,7 @@ one setting for all.
   travels inline (`cid:<app>-logo`, PNGs 72 px wide in `mail/logo.ts`, the Cloud/Writer/Reader/
   Sender ones drawn by Chrome from `features/cloud/assets/<app>-mark.svg`) beside its name. The
   From display name is the operator's `MAIL_FROM` (code sets one only for a sent export, „Name
-  (über Slider)“). In code „office“ otherwise means LibreOffice or an office file (`officePreviewable`,
+  (über Slider)“). In code „office“ otherwise means an office file (`officePreviewable`,
   `office-fonts`). Left from before: `/office` still leads to `/cloud` (`router.tsx`, `OLD_START`),
   the usage feature is still `office` (rows in the database).
   Since 2026-11-27 (the user: „eigen office ist jetzt der name also office von eigen. eigen ist das
@@ -1866,7 +1844,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   `desk`): a presentation's first slide (`coversOf`, its person's), else the small picture of
   the file it is about once drawn (`picturesOf`: `cloud_nodes.thumbnail` `ready`, pictures and
   PDFs on asking) – a file the agent made too. The page asks for nothing else (`DeskPicture`),
-  so a text file without LibreOffice shows its symbol and no 404 – but what an answer only
+  so a text file not drawn shows its symbol and no 404 – but what an answer only
   names („Gefunden“, `FoundItem`) has no such word from the server: the page asks for its
   picture itself. A person's message has the copy button an answer has (`ChatMessage` in
   `ChatPanel`, in every chat). A chat's `[[file:…|Name]]`
@@ -2333,8 +2311,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   32 MB, else tus at `/cloud/tus` with a store of its own (`cloud-tus.ts`, 200 open uploads per
   account – a dropped folder is hundreds of files; deck tus keeps 3). A dropped folder's
   structure rides along as `path`.
-- Shown as pages: a PDF, or an office file drawn as one (LibreOffice's `materialPdf` /
-  `documentPdf` where on, else the server Chrome – P7a, „Without LibreOffice“), page by page as JPEGs from the server (`pictures.ts`), kept beside the version.
+- Shown as pages: a PDF, or an office file drawn as one by the server Chrome (P7a), page by page as JPEGs from the server (`pictures.ts`), kept beside the version.
   No PDF in an iframe: the app's CSP forbids frames, and the look stays ours. Uploaded HTML/SVG
   is sent as text or with a sandbox CSP, everything unknown as a download.
 - Deleted = `deleted_at` on the node and everything in it, `deleted_root_id` naming what was
@@ -2351,8 +2328,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   so a kept-both second „X – Folie 2.png“ would be called „X – Folie 3.png“. A presentation's
   file is exported as „Exportieren“ does (workspace fonts) when the caller may edit it, else
   Cloud's preview PDF.
-- Scratch look at it: copy `e2e/playwright.config.ts` with own ports and data dir and the real
-  `soffice`; the dev login is the workspace's admin. Open: a member removed from a workspace
+- Scratch look at it: copy `e2e/playwright.config.ts` with own ports and data dir; the dev login is the workspace's admin. Open: a member removed from a workspace
   leaves their own files behind unreachable (cleared only with the account); content search;
   realtime (lists refetch every 30 s).
 
@@ -2480,7 +2456,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - A document is a Cloud file (`.odt`): its id is the node's, rights are Cloud's (`canEdit` from
   the node's access, `canComment` from the workspace role). The text has no rows of its own: the
   file is the truth. Other text files (`.txt`; Word went 2026-11-30, RTF
-  with P7a) are turned into `.odt` on import (`textOdt`, no LibreOffice), never edited in place.
+  with P7a) are turned into `.odt` on import (`textOdt`), never edited in place.
 - `packages/odt` reads the file into blocks (paragraphs with runs, tables, lone pictures) and
   writes single operations back into the XML (`OdtDocument.apply`); what it does not know stays
   in the file untouched and comes to the editor as a `locked` paragraph. New paragraphs and cells
@@ -2627,26 +2603,24 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the theme's tokens (the formats' inline inks `#37352f`/`#787774` are overruled with
   `!important`), the forced choice resets those tokens on `.writer-stack`. Print undoes both.
 
-- Pages without LibreOffice (W1, 2026-12-01): an .odt's PDF comes from the server Chrome –
+- Pages (W1, 2026-12-01): an .odt's PDF comes from the server Chrome –
   `services/document-pages.ts` `documentPdf` prints `features/writer/print/standalone.ts` (same
   `FlowView` + `paginate`, head/foot/number as `Editor.tsx`) at the page size from `page()`; its
   page, bundle and the file's pictures are answered in-process under `RENDER_ORIGIN/__writer/…`
   (`serveDocumentRender`, chained before `serveRender`, which answers `/fonts/office`). Used by
   `cloud/pictures.ts` `toPdf` (preview, page view, thumbnail, „Als PDF ablegen“) and Writer's
-  `GET /documents/:id/pdf` („Als PDF herunterladen“); no server Chrome (desktop) → LibreOffice
-  if present, else no preview. Search and `read_file` read `OdtDocument.text()` + head/foot in
+  `GET /documents/:id/pdf` („Als PDF herunterladen“); no server Chrome → no preview. Search and `read_file` read `OdtDocument.text()` + head/foot in
   parts (`documentTexts`), never a PDF. Gotchas: Chrome breaks the printed flow every **whole**
   CSS px (A4 prints 1122.56 px, pages fall every 1123) – the pitch is `Math.ceil(size.height)`,
   else 46 pages drift 15 pt. Only a verdict on the file is remembered as `preview: 'failed'`
   (cannot be read, a picture refused/broken – the same next time); a time limit, a crash, a
-  bundle not built is `DocumentPagesLater`: with LibreOffice it draws instead, without it the
-  version is asked again after 30 s, 60 s, 120 s (`later` in `cloud/pictures.ts`, in memory),
+  bundle not built is `DocumentPagesLater`: the version is asked again after 30 s, 60 s, 120 s (`later` in `cloud/pictures.ts`, in memory),
   failed only after the 4th try; neither the thumbnail nor an attachment's `{pages: 0}` is
   remembered meanwhile. `RenderBusy` and `RenderUnavailable` (Chrome did not start, Writer's
   print page not built – the server's state) never count: a broken Chrome must not fail every
   document for good. Versions
-  already `ready` keep their LibreOffice PDF. The image needs `packages/render/dist/writer-print.{js,css}`
-  (Dockerfile). `OdtDocument.page()` reads the `Standard` master page only: LibreOffice's HTML
+  `ready` before W1 keep the PDF LibreOffice made. The image needs `packages/render/dist/writer-print.{js,css}`
+  (Dockerfile). `OdtDocument.page()` reads the `Standard` master page only: Writer's HTML
   import puts the text on `HTML` (other margins, no head) – such a file is shown with Standard's.
   Fixture: `e2e/fixtures/projektbericht.odt`. Check: api `documents.test.ts`, e2e `13-writer`.
 
@@ -3636,12 +3610,12 @@ https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
   `SentAttachments` gets `pages` (Sender's `MessageList`); comments, to-dos and events keep chips.
   An upload: `GET /attachments/:id/pages` (`{ pages, ratio }`, 404 = none → chip alone),
   `/thumbnail`, `/pages/:n` (`services/attachment-pages.ts`): PDF as is, office via Cloud's
-  `toPdf` (LibreOffice, deck fonts), one drawing per file at a time; everything under
+  `toPdf` (the server Chrome, deck fonts), one drawing per file at a time; everything under
   `<key>.pages/` (info, small first page, drawn PDF, page JPEGs), deleted as a prefix by
   `attachmentBlobs`; failed is remembered (`pages: 0`). A Cloud file pointed to uses Cloud's own
   `/cloud/nodes/:id/pages`. Sized by the pages: ≤ 400 px tall, ≤ 512 px wide. `MessageList`
   keeps a list that stood at its end there while previews and cards load (`ResizeObserver`).
-  Checked in a scratch e2e with real LibreOffice (PDF, DOCX, PPTX; dark, light, phone).
+  Checked in a scratch e2e (PDF, DOCX, PPTX; dark, light, phone; 2026-11, with LibreOffice).
 - Link cards (`services/link-previews.ts`): not this instance's own host. `GET
 /workspaces/:ws/link-preview?url=` (204 = none), `/link-preview/image` and `/link-preview/icon`:
   the server reads the page's head through `safeFetch` (≤ 512 KB, HTML only, 200 lookups/h per
@@ -4568,14 +4542,13 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   detached (own process group, log through a file descriptor), it is used by every app of the
   family and outlives the one that started it. Every app carries the whole service and can start
   it; what they share lies in one folder, `sharedFolder` = `<appData>/Slider` – Slider's own data
-  folder, so nothing moved (data, `libreoffice`, `logs`, `port`, `keys.bin`). In it
+  folder, so nothing moved (data, `logs`, `port`, `keys.bin`). In it
   `service/apps/<pid>` names each app using the service, `service/state.json` the service that
-  runs (pid, port, version, its LibreOffice), `service/lock` is held while one app starts or
+  runs (pid, port, version), `service/lock` is held while one app starts or
   stops it, `service/newest` is the newest release that ran on the data. Rules:
   - The newer service wins (`newer`: version; from the repo `0.0.0` and the stage's time): an
     app finding an older one ends it and starts its own on the same port, the others go on with
-    that. One running without LibreOffice makes way for an app that has it, unless that app is
-    the older one (`replaces`). An older _release_ does not open data a newer one worked on
+    that. An older _release_ does not open data a newer one worked on
     (`refuseOlder`, noted once the newer one answered; repo starts are not counted and not
     refused). The version is the service's: the family's apps count on one line of versions.
   - The last app to go ends it (`leaveService`); with no app left it ends itself after three
@@ -4606,9 +4579,8 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
     starting); started anew three times in ten minutes Slider says so and ends. Quitting waits
     up to 10 s for a start under way (it holds the lock).
     Check: `bun run --cwd desktop check:service` (real processes on a folder of its own, the
-    repo's API without LibreOffice, ~2 min, needs `apps/web/dist`) and api `desktop-apps.test.ts`.
-    In the app: start with `OFFICE_USER_DATA=<folder> OFFICE_NO_INSTALLED_LIBREOFFICE=1
-OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (service gone,
+    repo's API, ~2 min, needs `apps/web/dist`) and api `desktop-apps.test.ts`.
+    In the app: start with `OFFICE_USER_DATA=<folder>`, kill the service (back after 15 s), quit (service gone,
     `service/` empty but `apps/`). `service.mjs` is in `build.files` – a file `main.mjs` imports
     and that list lacks only fails in the packed app. Never stage (`bun run desktop`, `app`)
     while a desktop app from the repo runs: its service runs out of `desktop/build/app`.
@@ -4681,9 +4653,7 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   private on its first push – set it public once by hand. `deploy/docker-compose.image.yml`
   (Slider + Postgres, no Caddy) pulls it, for hosts doing HTTPS.
 - Linux: system window frame with the menu bar hidden (Alt shows it, „Datei“ in place of the app
-  menu); LibreOffice is never loaded – found at `/usr/bin/soffice`, `/usr/lib*/libreoffice`,
-  `/opt/libreoffice*`, `/snap/bin/libreoffice`, else a dialog says to install it with the package
-  manager. `slider://` links arrive as an argument (first start or `second-instance`), not
+  menu). `slider://` links arrive as an argument (first start or `second-instance`), not
   `open-url`; the .desktop file registers `x-scheme-handler/slider`. electron-updater updates
   both: the AppImage in place, the deb through `dpkg` behind `pkexec` (asks for the admin
   password; it knows the kind from `resources/package-type`, which electron-builder writes).
@@ -4691,26 +4661,12 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   `app-update.yml`), packaged app only, at start and every 6 h, asks „Neu starten“ once loaded,
   Hilfe → Nach Updates suchen; log in `userData/logs/updates.log`. macOS installs only signed
   updates – unsigned builds just log the refusal.
-- LibreOffice in the Dock (measured 2026-11-18, LibreOffice 26.8.1, through the real pool):
-  `--headless --invisible` does not keep `soffice` out – a fresh worker is in no app list, with the
-  first slide it draws macOS lists it as `Foreground` (Dock icon, app switcher), from
-  `/Applications` and from a plain-folder copy alike. `LSUIElement=true` in its Info.plist makes
-  it `UIElement` (no icon) and it draws as before – but only with the folder signed anew, ad hoc
-  (`codesign --force --sign -`): with the Info.plist changed alone macOS ends `soffice` at launch
-  (exit 137). codesign refuses any file of ours inside `Contents`. So the desktop app only ever
-  starts its own copy in `userData/libreoffice`, hidden this way (`hide`); an installed one is
-  copied there at start (`ownLibreOffice`, ~580 MB slimmed, a few seconds) since it cannot be
-  changed in place, and is used as it is if that fails. The dev server and a self-hosted Mac
-  still show the icons; a server has no Dock. Cloud's app starts no LibreOffice.
-- LibreOffice is not in the app (~620 MB without it): `libreoffice.mjs` uses the one loaded into
-  `userData/libreoffice`, else `/Applications` or `~/Applications/LibreOffice.app`; with none it
-  asks at start and loads a pinned TDF build (version, size and SHA-256 per arch in the file –
-  bump all three together, the checksum from download.documentfoundation.org, not a mirror),
-  mounts the DMG, copies the app, slims it (805 → ~590 MB). „Später“ starts without; asked again
-  next start or Hilfe → LibreOffice laden (relaunches). Its folder is never `*.app`: a copied
-  LibreOffice.app hangs at `_dyld_start` – macOS checks a new app bundle before its first start
-  and the original's seal is broken (`LibreOfficePython.framework`); ad-hoc re-signing doesn't
-  help, a plain folder starts at once. The API's own `findScloud` still finds Homebrew/PATH ones.
+- LibreOffice (until P7b, 2026-12-01): the Mac app loaded a pinned TDF build into
+  `userData/libreoffice` (asked at start, Hilfe → LibreOffice laden), kept as a plain folder (a
+  copied `.app` hangs at `_dyld_start`) and re-signed ad hoc with `LSUIElement` so `soffice` showed
+  no Dock icon; Linux used the system's. All gone (`libreoffice.mjs` removed); a folder left from
+  then is not read. The service draws with the server Chrome – `RENDER_CHROME_PATH`, else the
+  development install (`scripts/render-chrome.sh`); a packaged app carries none yet (open).
 - Window = a `BaseWindow` (`titleBarStyle: hiddenInset`, traffic lights at 16/13, tabs from 88 px)
   with the tab bar as a 40 px `WebContentsView` (`tabbar/`) + one view per tab (`tabs.mjs`). Never
   a BrowserWindow with the bar as its own page: that page spans the window and on macOS it (with
@@ -4738,8 +4694,7 @@ OFFICE_LIBREOFFICE_ANSWER=later`, kill the service (back after 15 s), quit (serv
   curves and logo colours out of `apps/web/src/styles/index.css` into `generated/` – rename its
   markers there and the script fails loudly.
 - e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
-  of the real `~/Library/Application Support/Slider`; `OFFICE_NO_INSTALLED_LIBREOFFICE=1` and
-  `OFFICE_LIBREOFFICE_ANSWER=load|later` drive the LibreOffice question. Its key presses go
+  of the real `~/Library/Application Support/Slider`. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
 - Start screen of the apps without a local server (Cloud, Writer, Sender, Reader `start.html`,
   the iPad's `StartView`, Android's `startView`) – one look, the web login's (2026-11-28): dot
