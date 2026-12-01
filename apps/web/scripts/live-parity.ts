@@ -60,6 +60,8 @@ import {
   rememberPictureAspect,
   holdsText,
   fitAnchored,
+  fitShrunk,
+  fitStretched,
 } from '@slider/render';
 import { FillOverlay } from '../src/features/viewer/editing/fills/FillOverlay';
 import { drawsFillsAtOnce } from '../src/features/viewer/editing/picture-fit';
@@ -192,9 +194,12 @@ for (const [i, slide] of visible.entries()) {
     );
   }
   await page.evaluate(() => document.fonts.ready);
-  // Anchored wrapped texts fitted as `LiveElementView` fits them (its layout effect).
+  // Anchored wrapped, stretched and autofit texts fitted as `LiveElementView` fits them (its
+  // layout effects).
   await page.evaluate(
-    `document.querySelectorAll('[data-live-anchored]').forEach(${fitAnchored.toString()})`,
+    `document.querySelectorAll('[data-live-anchored]').forEach(${fitAnchored.toString()});` +
+      `document.querySelectorAll('[data-live-stretch]').forEach(${fitStretched.toString()});` +
+      `document.querySelectorAll('[data-live-fit]').forEach(${fitShrunk.toString()})`,
   );
   const shot = await page.screenshot({ type: 'png' });
   const reference = Buffer.from(pictures[i]!).toString('base64');

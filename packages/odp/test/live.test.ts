@@ -529,6 +529,55 @@ describe('live elements', () => {
       ['browser', 'numbering restart'],
       ['browser', 'fit to size'],
     ]);
+    // A master's decoration alike: painted on the slides that show it, drawn by the browser.
+    const zip = await JSZip.loadAsync(await document.toBytes());
+    const masterXml = await zip.file('styles.xml')!.async('string');
+    const masterAt =
+      masterXml.indexOf('>', masterXml.indexOf('style:name="Title_20_and_20_Content"')) + 1;
+    zip.file(
+      'styles.xml',
+      masterXml.slice(0, masterAt) +
+        box(
+          'pt-master',
+          '<text:p>Rand<text:ruby><text:ruby-base>漢</text:ruby-base><text:ruby-text>かん</text:ruby-text></text:ruby></text:p>',
+        ) +
+        masterXml.slice(masterAt),
+    );
+    const mastered = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+    const part = mastered
+      .slides()
+      .flatMap((one) => one.masterElements ?? [])
+      .find((one) => one.name === 'pt-master');
+    expect([part?.live, part?.paint?.text?.paragraphs[0]!.runs[1]?.ruby]).toEqual([null, 'かん']);
+    expect(
+      mastered
+        .census()
+        .filter((entry) => entry.master && entry.liveWhy === 'inline text:ruby')
+        .map((entry) => entry.drawnBy),
+    ).toEqual(Array(6).fill('browser'));
+    // Table lines Impress draws as two (a groove's outer half darker) or as dashes and dots.
+    document.addStyles(
+      ['3pt groove #0000ff', '1.5pt dash-dot #ff0000', '3pt double-thin #008000']
+        .map(
+          (border, i) =>
+            `<style:style style:name="pt-cell${i}" style:family="table-cell"><style:paragraph-properties fo:border="${border}"/></style:style>`,
+        )
+        .join(''),
+    );
+    const lined = document.insertSlide(
+      document.slides().length,
+      `<draw:page draw:name="lines" draw:master-page-name="Title_20_and_20_Content"><draw:frame svg:x="1cm" svg:y="1cm" svg:width="9cm" svg:height="2cm"><table:table><table:table-column table:number-columns-repeated="3"/><table:table-row>${[0, 1, 2].map((i) => `<table:table-cell table:style-name="pt-cell${i}"><text:p>${i}</text:p></table:table-cell>`).join('')}</table:table-row></table:table></draw:frame></draw:page>`,
+    );
+    const [groove, dashDot, thin] = document
+      .slides()
+      .find((one) => one.pageId === lined)!
+      .elements[0]!.paint!.table!.rows[0]!.cells.map((cell) => cell.border.top);
+    expect(groove).toMatchObject({
+      shade: 'outer',
+      double: [expect.any(Number), 0, expect.any(Number)],
+    });
+    expect(dashDot?.dash).toBe('dashDot');
+    expect(thin?.double?.[1]).toBeGreaterThan(5 * thin!.double![0]);
   });
 });
 
