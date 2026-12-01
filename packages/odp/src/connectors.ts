@@ -19,7 +19,14 @@ import {
 } from '@slider/shared';
 import { frameOf } from './geometry';
 import { graphicPropsOf, readLook } from './live';
-import { lineEndsOf, paintMarkersOf, refuse, strokeDashes, type PaintRefusal } from './paint';
+import {
+  lineEndsOf,
+  paintMarkersOf,
+  refuse,
+  shownTurn,
+  strokeDashes,
+  type PaintRefusal,
+} from './paint';
 import type { StyleIndex } from './styles';
 import { readParagraphs } from './text';
 import { cm, lengthToCm } from './units';
@@ -171,6 +178,27 @@ function boundOf(target: XmlNode, props: Record<string, string>): [number, numbe
   ];
 }
 
+/** Whether a shape is an ellipse (a circle's arc too, as Impress bounds it). */
+function isOval(target: XmlNode): boolean {
+  const tag = tagOf(target);
+  if (tag === 'draw:ellipse' || tag === 'draw:circle') return true;
+  const geometry = firstChild(target, 'draw:enhanced-geometry');
+  return !!geometry && attr(geometry, 'draw:type') === 'ellipse';
+}
+
+/**
+ * How far a shape's shadow reaches beyond its drawing (`GetCurrentBoundRect` takes it in), left,
+ * top, right, bottom in 1/100 mm: its offset, its blur round it – none without a shadow.
+ */
+function castOf(props: Record<string, string>): { cast?: [number, number, number, number] } {
+  if ((props['draw:shadow'] ?? 'hidden') === 'hidden') return {};
+  const x = mm100(props['draw:shadow-offset-x']) ?? 0;
+  const y = mm100(props['draw:shadow-offset-y']) ?? 0;
+  const blur = mm100(props['loext:shadow-blur']) ?? 0;
+  const out = (by: number) => Math.max(0, blur + by);
+  return { cast: [out(-x), out(-y), out(x), out(y)] };
+}
+
 /** A connector laid: what the editor keeps of it, its way, whether it is glued at all. */
 export interface LaidConnector {
   connector: Connector;
@@ -194,15 +222,15 @@ export function layConnectorNode(
   why?: PaintRefusal,
 ): LaidConnector | undefined {
   if (!page) return refuse(why, 'Verbinder ohne Seite');
-  const kind = TYPES[attr(node, 'draw:type') ?? 'standard'];
-  if (!kind) return refuse(why, `Verbinder ${attr(node, 'draw:type')}`);
+  // A type Impress does not know it lays as its default (`SdrEdgeKind::OrthoLines`).
+  const kind = TYPES[attr(node, 'draw:type') ?? 'standard'] ?? 'standard';
   const p = graphicPropsOf(styles, node);
   const skew = (attr(node, 'draw:line-skew') ?? '')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .map((value) => mm100(value));
-  if (skew.some((value) => value === null)) return refuse(why, 'Verbinder-Versatz unlesbar');
+    // A length it cannot read Impress takes as none.
+    .map((value) => mm100(value) ?? 0);
   const d = attr(node, 'svg:d');
   const stored = d ? parseRoute(d) : null;
   // A curve whose path looks like PowerPoint's is laid as PowerPoint lays it.
@@ -230,11 +258,9 @@ export function layConnectorNode(
       continue;
     }
     const frame = frameOf(target);
-    if (!TARGETS.has(tagOf(target) ?? '') || !frame || frame.rotation !== 0)
-      return refuse(why, 'Verbinder an gedrehter oder fremder Form');
+    if (!TARGETS.has(tagOf(target) ?? '') || !frame)
+      return refuse(why, 'Verbinder an fremder Form');
     const tp = graphicPropsOf(styles, target);
-    if ((tp['draw:shadow'] ?? 'hidden') !== 'hidden')
-      return refuse(why, 'Verbinder an Form mit Schatten');
     const glue = gluePoint(target, attr(node, `draw:${side}-glue-point`));
     if (glue === null) return refuse(why, 'Klebepunkt unlesbar');
     const box = rectOf(frame.box);
@@ -251,13 +277,15 @@ export function layConnectorNode(
           snap.bottom - box.bottom,
         ],
         bound: boundOf(target, tp),
+        ...castOf(tp),
+        ...(isOval(target) && { oval: true }),
         spacing: [
           mm100(p[`draw:${side}-line-spacing-horizontal`]) ?? SPACING,
           mm100(p[`draw:${side}-line-spacing-vertical`]) ?? SPACING,
         ],
       },
     };
-    ends.push({ end, route: routeEndOf(end, box) });
+    ends.push({ end, route: routeEndOf(end, box, shownTurn(target, frame.rotation)) });
     targets.push(target);
   }
   const [start, end] = ends as [(typeof ends)[number], (typeof ends)[number]];

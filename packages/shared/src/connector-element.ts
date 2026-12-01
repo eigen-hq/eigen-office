@@ -1,4 +1,5 @@
 import {
+  ESCAPE,
   routeConnector,
   routePath,
   vertexGlue,
@@ -26,6 +27,9 @@ export interface ConnectorLayout {
   /** Its box as shares of the slide. */
   bbox: ElementBox;
 }
+
+/** The box of a shape a connector is glued to, as shares of the slide, and its turn. */
+export type GlueBox = ElementBox & { rotation?: number };
 
 /** A box as shares of the slide, in 1/100 mm of the page, as Impress counts them. */
 function boxRect(box: ElementBox, page: PageCm): RouteRect {
@@ -101,41 +105,79 @@ export function trackLayout(track: RouteNode[], page: PageCm): ConnectorLayout {
 }
 
 /**
- * One end for the router: glued to a shape whose box is `box` (1/100 mm), else free where it
- * was.
+ * One end for the router: glued to a shape whose box is `box` (1/100 mm), turned by `turn`
+ * degrees (clockwise, round its centre), else free where it was. Turned, its glue points lie
+ * half its line out (on `bound`) turned with it, leaving it by where they lie (`SMART`), its snap
+ * rectangle the upright bounds of the turned one (an ellipse's of its outline, `oval`), its bound
+ * that grown by `bound` – measured against Impress's SVG export (30° box, 75° ellipse, 200° box).
+ * Its shadow (`cast`) widens the bound it keeps off.
  */
-export function routeEndOf(end: ConnectorEnd, box: RouteRect | undefined): RouteEnd {
+export function routeEndOf(end: ConnectorEnd, box: RouteRect | undefined, turn = 0): RouteEnd {
   const point = { x: end.point[0], y: end.point[1] };
   if (!end.shape || !box) return { point };
-  const { glue, snap: s, bound: b, spacing } = end.shape;
-  const snap = {
-    left: box.left - s[0],
-    top: box.top - s[1],
-    right: box.right + s[2],
-    bottom: box.bottom + s[3],
+  const { glue, snap: s, bound: b, cast = [0, 0, 0, 0], oval, spacing } = end.shape;
+  const grown = (rect: RouteRect, by: readonly number[]): RouteRect => ({
+    left: rect.left - by[0]!,
+    top: rect.top - by[1]!,
+    right: rect.right + by[2]!,
+    bottom: rect.bottom + by[3]!,
+  });
+  const snap = grown(box, s);
+  const bound = grown(snap, b);
+  const angle = (((turn % 360) + 360) % 360) * (Math.PI / 180);
+  const turned = angle !== 0;
+  // Glue points on the snap rectangle – turned, on the bound one.
+  const on = turned ? bound : snap;
+  const points =
+    glue === undefined
+      ? vertexGlue(on)
+      : typeof glue === 'number'
+        ? [vertexGlue(on)[glue]!]
+        : [
+            {
+              x: on.left + Math.round(glue.x * (on.right - on.left)),
+              y: on.top + Math.round(glue.y * (on.bottom - on.top)),
+              escape: glue.escape,
+            },
+          ];
+  const [cx, cy] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const spun = (x: number, y: number) => ({
+    x: Math.round(cx + (x - cx) * cos - (y - cy) * sin),
+    y: Math.round(cy + (x - cx) * sin + (y - cy) * cos),
+  });
+  const upright = (rect: RouteRect): RouteRect => {
+    if (oval) {
+      const [rx, ry] = [(rect.right - rect.left) / 2, (rect.bottom - rect.top) / 2];
+      const across = Math.round(Math.hypot(rx * cos, ry * sin));
+      const down = Math.round(Math.hypot(rx * sin, ry * cos));
+      const [x, y] = [Math.round(cx), Math.round(cy)];
+      return { left: x - across, top: y - down, right: x + across, bottom: y + down };
+    }
+    const corners = [
+      spun(rect.left, rect.top),
+      spun(rect.right, rect.top),
+      spun(rect.right, rect.bottom),
+      spun(rect.left, rect.bottom),
+    ];
+    const xs = corners.map((c) => c.x);
+    const ys = corners.map((c) => c.y);
+    return {
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      right: Math.max(...xs),
+      bottom: Math.max(...ys),
+    };
   };
+  const shown = turned ? upright(snap) : snap;
   return {
     point,
     shape: {
-      snap,
-      bound: {
-        left: snap.left - b[0],
-        top: snap.top - b[1],
-        right: snap.right + b[2],
-        bottom: snap.bottom + b[3],
-      },
-      glue:
-        glue === undefined
-          ? vertexGlue(snap)
-          : typeof glue === 'number'
-            ? [vertexGlue(snap)[glue]!]
-            : [
-                {
-                  x: snap.left + Math.round(glue.x * (snap.right - snap.left)),
-                  y: snap.top + Math.round(glue.y * (snap.bottom - snap.top)),
-                  escape: glue.escape,
-                },
-              ],
+      snap: shown,
+      bound: grown(grown(shown, b), cast),
+      glue: turned
+        ? points.map((p) => ({ ...spun(p.x, p.y), escape: ESCAPE.SMART }))
+        : points,
       spacing: { h: spacing[0], v: spacing[1] },
     },
   };
@@ -147,19 +189,19 @@ export function routeEndOf(end: ConnectorEnd, box: RouteRect | undefined): Route
  */
 export function layConnector(
   connector: Connector,
-  boxOf: (id: string) => ElementBox | undefined,
+  boxOf: (id: string) => GlueBox | undefined,
   page: PageCm,
 ): ConnectorLayout | null {
-  const rectOf = (end: ConnectorEnd) => {
+  const endOf = (end: ConnectorEnd) => {
     const box = end.shape && boxOf(end.shape.elementId);
-    return box ? boxRect(box, page) : undefined;
+    return routeEndOf(end, box ? boxRect(box, page) : undefined, box?.rotation ?? 0);
   };
   const track = routeConnector({
     kind: connector.kind,
     ooxml: connector.ooxml,
     skew: connector.skew,
-    start: routeEndOf(connector.start, rectOf(connector.start)),
-    end: routeEndOf(connector.end, rectOf(connector.end)),
+    start: endOf(connector.start),
+    end: endOf(connector.end),
   });
   return track.length >= 2 ? trackLayout(track, page) : null;
 }
@@ -174,7 +216,7 @@ export const gluedTo = (connector: Connector, id: string): boolean =>
  */
 export function relaidConnector(
   element: EditableElement,
-  boxOf: (id: string) => ElementBox | undefined,
+  boxOf: (id: string) => GlueBox | undefined,
   page: PageCm,
 ): EditableElement {
   const connector = element.connector;

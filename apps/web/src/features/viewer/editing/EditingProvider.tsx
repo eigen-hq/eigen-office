@@ -684,7 +684,9 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       for (const element of all)
         if (ids.has(element.id) && element.children)
           for (const part of withChildren(element.children)) ids.add(part.id);
-      const boxes = new Map(all.map((element) => [element.id, element.bbox]));
+      const boxes = new Map(
+        all.map((element) => [element.id, { ...element.bbox, rotation: element.rotation }]),
+      );
       for (const element of shown) {
         const connector = element.connector;
         if (!connector || ![...ids].some((id) => gluedTo(connector, id))) continue;

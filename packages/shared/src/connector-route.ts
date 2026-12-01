@@ -947,6 +947,10 @@ const connectorEndSchema = z.object({
         .optional(),
       snap: sides,
       bound: sides,
+      /** How far its shadow reaches beyond `bound` (offset and blur), left, top, right, bottom. */
+      cast: sides.optional(),
+      /** An ellipse: turned, its snap rectangle is its outline's upright bounds. */
+      oval: z.boolean().optional(),
       spacing: z.tuple([z.number(), z.number()]),
     })
     .optional(),

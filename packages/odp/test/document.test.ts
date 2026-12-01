@@ -582,6 +582,15 @@ describe('operations', () => {
         },
       ]);
       expect(ways().free).toBe('M12000 13000C16000 13000 12000 16500 20000 16500');
+      // Its shape turned: its glue points turn with it, the editor lays it as the file does.
+      const b = last().find((element) => element.id === 'c-b')!;
+      document.apply([{ type: 'setBox', elementId: 'c-b', box: b.bbox, rotation: 330 }]);
+      const turnedAt = (id: string) => {
+        const element = last().find((e) => e.id === id);
+        return element && { ...element.bbox, rotation: element.rotation };
+      };
+      expect(ways().ab).not.toBe('M3500 3200L3500 4800L6500 4800');
+      expect(relaidConnector(ab, turnedAt, page).paint?.path?.d).toBe(ways().ab);
     }
   });
 
