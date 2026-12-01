@@ -229,7 +229,8 @@ describe('live elements', () => {
     }
     // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“
     // filling the box and running out on its shape's paragraph side (its graphic style's) –, a text
-    // frame growing in width (a frame wraps whatever `fo:wrap-option` says), a `draw:rect` always.
+    // frame growing in width (a frame wraps whatever `fo:wrap-option` says), a `draw:rect` and a
+    // `draw:polygon` always (its text typed in its box, drawn by the browser).
     // Not what LibreOffice grows otherwise: a shape growing in height grows in width too, a frame
     // drawn grown. Typed text keeps it.
     {
@@ -252,6 +253,7 @@ describe('live elements', () => {
           graphic('nw-tall', 'fo:wrap-option="no-wrap" draw:auto-grow-height="true"'),
           graphic('nw-rect', 'fo:wrap-option="wrap" draw:textarea-horizontal-align="center"'),
           graphic('nw-wraps', 'fo:wrap-option="wrap"'),
+          graphic('nw-polygon', 'fo:wrap-option="wrap" draw:textarea-horizontal-align="center"'),
         ].join(''),
       );
       const shapes = [
@@ -265,6 +267,7 @@ describe('live elements', () => {
         ['rect', 'nw-tall'],
         ['rect', 'nw-rect'],
         ['custom', 'nw-wraps'],
+        ['polygon', 'nw-polygon'],
       ].map(([tag, name], i) => {
         const common = `draw:name="${name}" draw:style-name="${name}" svg:x="1cm" svg:y="${i * 2}cm" svg:width="4cm" svg:height="1cm"`;
         const text = '<text:p>Eine Zeile, breiter als die Box</text:p>';
@@ -272,7 +275,9 @@ describe('live elements', () => {
           ? `<draw:frame ${common}><draw:text-box>${text}</draw:text-box></draw:frame>`
           : tag === 'rect'
             ? `<draw:rect ${common}>${text}</draw:rect>`
-            : `<draw:custom-shape ${common}>${text}<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>`;
+            : tag === 'polygon'
+              ? `<draw:polygon ${common} svg:viewBox="0 0 4000 1000" draw:points="0,0 4000,0 4000,1000 0,1000">${text}</draw:polygon>`
+              : `<draw:custom-shape ${common}>${text}<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>`;
       });
       document.insertSlide(
         document.slides().length,
@@ -290,8 +295,9 @@ describe('live elements', () => {
         ['nw-tall', undefined],
         ['nw-rect', { fill: false, align: 'center' }],
         ['nw-wraps', undefined],
+        ['nw-polygon', { fill: false, align: 'center' }],
       ]);
-      expect(slide.elements.at(-4)!.live).toBeNull();
+      expect(slide.elements[6]!.live).toBeNull();
       expect(
         document
           .census()
@@ -308,9 +314,10 @@ describe('live elements', () => {
         'no wrap, grows',
         null,
         null,
+        null,
       ]);
       const typed = slide.elements.filter((element) =>
-        ['nw-center', 'nw-grows', 'nw-rect'].includes(element.name),
+        ['nw-center', 'nw-grows', 'nw-rect', 'nw-polygon'].includes(element.name),
       );
       document.apply(
         typed.map((element) => ({
@@ -326,6 +333,7 @@ describe('live elements', () => {
           return [live.noWrap, live.paragraphs[0]!.runs[0]!.text];
         }),
       ).toEqual(typed.map((element) => [element.live!.noWrap, 'Getippt, breiter als die Box']));
+      expect(again.find((element) => element.name === 'nw-polygon')!.paint?.outline).toBe('path');
     }
   });
 });

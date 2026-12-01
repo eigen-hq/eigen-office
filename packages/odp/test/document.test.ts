@@ -1852,7 +1852,11 @@ describe('slides moving', () => {
       expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
       // Dashed along a curve: the file's dashes (`strokeDashes`), laid over the curve.
       expect(dashedCurve?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
-      expect(worded?.paint).toBeUndefined();
+      // A polygon with text: drawn, its text typed in its box (like a `draw:rect`'s).
+      expect([worded?.paint?.outline, worded?.live?.paragraphs[0]?.runs[0]?.text]).toEqual([
+        'path',
+        'Hi',
+      ]);
       expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
       // No view box to scale by, a path past the model's bound: LibreOffice's picture.
       expect([flat?.paint, long?.paint]).toEqual([undefined, undefined]);
@@ -1862,7 +1866,7 @@ describe('slides moving', () => {
         .census()
         .filter((entry) => entry.page === `Folie ${document.slides().length}`);
       expect(ownWhy.some((entry) => entry.why?.endsWith('– Pfad schattiert'))).toBe(true);
-      expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(true);
+      expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(false);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
       // Slanted and turned (`drawnFrameOf`, LibreOffice's mirrored angles): drawn where it lies,
       // never moved; dashed it stays LibreOffice's.

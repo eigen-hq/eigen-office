@@ -82,12 +82,13 @@ const NOT_LIVE_CLASSES = new Set([
 ]);
 
 /**
- * A shape whose text can be typed: a rectangle or a custom shape of any outline (its text laid
- * out in its geometry's text area, {@link shapeTextArea}), unless its text is turned.
+ * A shape whose text can be typed: a rectangle, a polygon (its text in its box, like a
+ * rectangle's) or a custom shape of any outline (its text laid out in its geometry's text area,
+ * {@link shapeTextArea}), unless its text is turned.
  */
 function isTextShape(node: XmlNode): boolean {
   const tag = tagOf(node);
-  if (tag === 'draw:rect') return true;
+  if (tag === 'draw:rect' || tag === 'draw:polygon') return true;
   if (tag !== 'draw:custom-shape') return false;
   const geometry = firstChild(node, 'draw:enhanced-geometry');
   return (geometry ? (attr(geometry, 'draw:text-rotate-angle') ?? '0') : '0') === '0';
@@ -874,8 +875,8 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
  * sample): one block as wide as its widest line, put left, centred or right by the box's
  * horizontal anchor (`draw:textarea-horizontal-align`) – „Blocksatz“ (`justify`, LibreOffice's
  * default) fills the box and runs out of it on the side of the shape's own paragraph alignment
- * (its graphic style's, not its paragraphs': left unless centred or right). A `draw:rect` never
- * wraps, a custom shape only without `fo:wrap-option="no-wrap"`; a text frame wraps
+ * (its graphic style's, not its paragraphs': left unless centred or right). A `draw:rect` or
+ * `draw:polygon` never wraps, a custom shape only without `fo:wrap-option="no-wrap"`; a text frame wraps
  * whatever `fo:wrap-option` says, unless it grows in width (`draw:auto-grow-width`): it grows
  * away from its anchor, a „Blocksatz“ one both ways – its text lies so too; only one neither
  * filled nor outlined (nothing of its box to draw grown). `undefined`: the text wraps.
@@ -889,10 +890,11 @@ function noWrapOf(
   const growsWide = props['draw:auto-grow-width'] === 'true';
   // A shape growing in width: not measured (none in the templates and decks).
   if (growsWide && shape === 'shape') notLive('grows in width');
-  // A `draw:rect` (no custom shape) never wraps in LibreOffice, whatever `fo:wrap-option` says.
+  // A `draw:rect` or `draw:polygon` (no custom shape) never wraps in LibreOffice, whatever
+  // `fo:wrap-option` says.
   const wraps =
     shape === 'shape'
-      ? tagOf(node) !== 'draw:rect' && props['fo:wrap-option'] !== 'no-wrap'
+      ? tagOf(node) === 'draw:custom-shape' && props['fo:wrap-option'] !== 'no-wrap'
       : !growsWide;
   if (wraps) return undefined;
   // Its box drawn grown is LibreOffice's (the picture under a typed text has none to grow by).
