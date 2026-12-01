@@ -161,6 +161,11 @@ Maßstab Slider wie heute mit LibreOffice. Bilder liegen unter `~/.claude/jobs/4
 
 ### Entschieden nach E9 (2026-12-01)
 
+Grundsatz (seit P7b): ein Teil, das der Browser nicht zeichnet, wird ein grau gestreifter
+Platzhalter – sichtbar schlechter als mit LibreOffice. Darum zeichnet der Renderer immer die beste
+Annäherung (Abstand im Bericht), auch ohne exakte Regel; abgelehnt wird nur, was sich wirklich nicht
+zeichnen lässt.
+
 Durchgewinkt – mit bloßem Auge gleich, Folien unter 1,5 %, Abweichung nur Kantenglättung oder
 Kantenlage ≤ 1 px dünner/kleiner Teile; das Erlebnis ändert sich nicht. Die alten Prozent-Gates
 je Element gelten für solche Teile nicht mehr.
