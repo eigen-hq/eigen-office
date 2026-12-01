@@ -608,16 +608,11 @@ describe('editing an ODP deck', () => {
     const pdf = await bare.request(`/api/decks/${blank.id}/edit/pdf`);
     expect(pdf.status).toBe(200);
     expect(pdf.headers.get('content-type')).toBe('application/pdf');
-    // A shadow only LibreOffice draws is refused – nothing would draw it here.
+    // A soft edge only LibreOffice draws is refused – nothing would draw it here (a shadow the
+    // browser casts itself).
     const shadow = await edit(bare, blank.id, {
       baseSeq: 6,
-      operations: [
-        {
-          type: 'setShapeStyle',
-          elementId: 'sl-box',
-          effects: { shadow: { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.5 } },
-        },
-      ],
+      operations: [{ type: 'setShapeStyle', elementId: 'sl-box', effects: { blur: 4 } }],
     });
     expect(shadow.status).toBe(409);
     expect(await shadow.json()).toMatchObject({

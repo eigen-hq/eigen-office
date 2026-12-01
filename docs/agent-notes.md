@@ -371,6 +371,33 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Checked through the server Chrome's bundle too (`bun build` of `standalone.tsx` as
     `render/bundle.ts` does, `window.renderSlide`): Growing Liberty 6 and 9, icons and gradient
     leaves as LibreOffice draws them.
+- Shadows (P3e, `shadowPlace` in `ElementView.tsx`, `shadowRefused` in `paint.ts`): LibreOffice
+  casts a shape's shadow as its **silhouette** (area and line) in the shadow's colour and opacity,
+  opaque however see-through the shape is – so not CSS `drop-shadow` (that takes the shape's alpha:
+  a 50 % fill cast a 50 % shadow, 2.9 % off). Offset along the slide's axes, not turned with the
+  shape (turned back inside the turned box); `loext:shadow-blur` = CSS `blur(blur / 2)` (a
+  deviation of half of it), measured 0.0–0.9 % on the „effects“ slide (12 cases up to 1 cm blur).
+  Still LibreOffice's: a filled or lined box growing with its text or an empty placeholder (the
+  live editor draws it, its letters in the same box) and a turned gradient. A box with neither
+  area nor line: its letters cast it (`letterShadow`, CSS `text-shadow`). Master shadows 366 → 8.
+- Line ends (P3e, `markers.ts`, `paintMarkersOf` in `paint.ts`): any `draw:marker` on a line,
+  polyline or path is `paint.markers` (`d`, width pt, `center`) – Slider's own „Arrow“ at
+  `arrowHeadWidth` stays `line.heads`. Planted as `createAreaGeometryForLineStartEnd`: the
+  marker's **tight** bounds (not its view box) scaled to the width, the middle of their top on
+  the end (`center`: their middle), turned along the line from the point a marker's length in
+  (`atan2 + 90°`); the line cut back by that length (half when centred) **less width / 15**
+  (overlap). Filled with the line colour, even-odd, open subpaths only. A marker a style names
+  but the file never defines (Candy, Yellow Idea: „Circle“) is LibreOffice's built-in one
+  (`palette/standard.soe`, `STANDARD_MARKERS`). A path with markers is laid out in points over
+  its box (`MarkedPath`, curves flattened at 96 steps) – needs `pageWidthPt`, else drawn without
+  them. Measured 0.000–1.379 % on the „markers“ slide (11 cases).
+- Found on the way (path route, not markers): a cubic or quadratic curve with a big bulge lies
+  ~2 % lower at its top than LibreOffice's (ends equal) – with or without markers (1.9 % / 3.0 %
+  for `M0 4000C1000 0 6000 0 7000 3000` / `M0 2000Q3000 -2000 6000 2000` in a 7 × 4 cm box). Gentle
+  curves match. Not chased.
+- Index race: another agent's `git commit` took this slice's staged markers files under its own
+  message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
+  commit`), never leave the shared index staged across tool calls.
 - `SlideCompositor`, `useComposed`, layer queries, `SwapImage`, the editing layers stay in the
   app: they hold state, queries and the editing context.
 - Tests: `packages/render/test` (vitest project `render`). `LayerStage.test.tsx` mocks
