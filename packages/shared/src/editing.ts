@@ -45,15 +45,14 @@ export type EditableElementKind = z.infer<typeof editableElementKindSchema>;
 
 /*
  * Texts the browser draws itself while they are typed in or formatted (the live editor): their
- * look read from the file's styles, resolved, so the editor shows a change at once – over
- * LibreOffice's picture of the slide with that one text left out. Everything else is always
- * LibreOffice's picture. Lengths are points, sizes of text too.
+ * look read from the file's styles, resolved, so the editor shows a change at once. Lengths are
+ * points, sizes of text too.
  */
 
 export const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i, 'Farbe als #rrggbb.');
 
 export const liveTextStyleSchema = z.object({
-  /** The font as the file names it (`Calibri`); the browser maps it like LibreOffice does. */
+  /** The font as the file names it (`Calibri`); the browser maps it like Impress does. */
   font: z.string().min(1).max(100),
   size: z.number().min(1).max(999),
   color: colorSchema,
@@ -67,13 +66,13 @@ export const liveTextStyleSchema = z.object({
   /** Extra room between letters, points. */
   letterSpacing: z.number().min(-50).max(200).optional(),
   /**
-   * `false`: letters not kerned in pairs – LibreOffice's `style:letter-kerning` off, which it is
+   * `false`: letters not kerned in pairs – Impress's `style:letter-kerning` off, which it is
    * where a file says nothing (decks started blank before 2026-11-03). Left out: kerned.
    */
   kerning: z.literal(false).optional(),
-  /** How opaque the letters are (0–1, LibreOffice's text transparency); left out: fully. */
+  /** How opaque the letters are (0–1, Impress's text transparency); left out: fully. */
   opacity: z.number().min(0).max(1).optional(),
-  /** With LibreOffice's letter shadow (`fo:text-shadow`): a grey copy below right; left out: none. */
+  /** With Impress's letter shadow (`fo:text-shadow`): a grey copy below right; left out: none. */
   shadow: z.literal(true).optional(),
 });
 export type LiveTextStyle = z.infer<typeof liveTextStyleSchema>;
@@ -89,7 +88,7 @@ const fieldAttributeName =
  * A text field (`text:page-number`, `text:date`, `presentation:footer`, …) in a run of its own:
  * no character of the typed text – one unit (`FIELD_CHAR`) the caret steps over, typed around,
  * deleted whole. Its element as the file has it (`tag`, `attributes`, the text it holds:
- * `content`), written back so; `shown`: what LibreOffice draws for it there (a slide's number,
+ * `content`), written back so; `shown`: what Impress draws for it there (a slide's number,
  * the date of the day, nothing).
  */
 export const liveFieldSchema = z.object({
@@ -183,7 +182,7 @@ export const liveParagraphSchema = z.object({
   mark: liveTextStyleSchema,
   align: textAlignSchema,
   /**
-   * Lines as high as 1.2 × the font size, not as the font's own metrics say (LibreOffice's
+   * Lines as high as 1.2 × the font size, not as the font's own metrics say (Impress's
    * „font-independent line spacing“, which presentation placeholders use).
    */
   fontIndependent: z.boolean(),
@@ -255,9 +254,9 @@ export const elementGlowSchema = z.object({
 export type ElementGlow = z.infer<typeof elementGlowSchema>;
 
 /**
- * Effects on a shape or text frame as LibreOffice draws them: a shadow, its edges blurred inwards
+ * Effects on a shape or text frame as Impress draws them: a shadow, its edges blurred inwards
  * by `blur` points (soft edge), a glow. `null`: none of that kind. `backdrop`: what lies behind it
- * shows through its fill blurred by that many points (frosted glass) – LibreOffice has no such
+ * shows through its fill blurred by that many points (frosted glass) – Impress has no such
  * effect, so the server bakes it into the fill as a picture (`slider:fills`, see `fills.ts`).
  */
 export const elementEffectsSchema = z.object({
@@ -346,7 +345,7 @@ export const imageFitSchema = z.enum(['fill', 'fit', 'stretch', 'tile']);
 export type ImageFit = z.infer<typeof imageFitSchema>;
 
 /**
- * The forms of gradient LibreOffice draws: along a line (`linear`), along it and back
+ * The forms of gradient Impress draws: along a line (`linear`), along it and back
  * (`axial`), and out from a centre – a circle (`radial`), an ellipse of the shape's proportions
  * (`ellipsoid`), a square or a rectangle of them.
  */
@@ -413,7 +412,7 @@ export const fillLayersSchema = z.array(fillLayerSchema).max(10);
 /**
  * The one layer of `fills` a file draws as it is – a colour or a gradient, the only layer shown;
  * `null`: none shown; `composite`: ones only a picture of them all draws. A slide's background
- * (`page`) is never see-through in LibreOffice: one there that is goes as a picture too, drawn on
+ * (`page`) is never see-through in Impress: one there that is goes as a picture too, drawn on
  * white.
  */
 export function nativeFill(
@@ -466,28 +465,28 @@ export const liveElementSchema = z.object({
     .optional(),
   verticalAlign: verticalAlignSchema,
   /**
-   * The box grows with its text (LibreOffice's „Höhe an Text anpassen“), never lower than its own
-   * height: LibreOffice takes the box's height as its least – a `fo:min-height` in the file not.
+   * The box grows with its text (Impress's „Höhe an Text anpassen“), never lower than its own
+   * height: Impress takes the box's height as its least – a `fo:min-height` in the file not.
    */
   autoGrow: z.boolean(),
   /**
    * Lines break only where the text breaks them (`fo:wrap-option="no-wrap"` on a shape, a text
    * frame growing in width): laid out as one block as wide as its widest line – `fill`: at least as
-   * wide as the box (LibreOffice's „Blocksatz“ anchor). `align`: where the block lies in the box,
+   * wide as the box (Impress's „Blocksatz“ anchor). `align`: where the block lies in the box,
    * and where it runs out of it when wider (a filled block wider than its box only).
    */
   noWrap: z.object({ fill: z.boolean(), align: z.enum(['left', 'center', 'right']) }).optional(),
   /**
    * A wrapped text in a box anchored left, centred or right (`draw:textarea-horizontal-align`, not
-   * „Blocksatz“): LibreOffice lays it out as one block as wide as its longest wrapped line and puts
+   * „Blocksatz“): Impress lays it out as one block as wide as its longest wrapped line and puts
    * that block by the anchor – its lines aligned within it. The browser measures the lines.
    */
   anchored: z.enum(['left', 'center', 'right']).optional(),
-  /** Empty placeholder: LibreOffice draws nothing, the editor its prompt. */
+  /** Empty placeholder: Impress draws nothing, the editor its prompt. */
   placeholder: z.boolean(),
   /** What an empty placeholder asks for, when its layout says (typed in a Slider template). */
   prompt: z.string().max(5_000).optional(),
-  /** The text shrinks to fit the box (autofit); the browser does so as LibreOffice roughly does. */
+  /** The text shrinks to fit the box (autofit); the browser does so as Impress roughly does. */
   shrink: z.boolean().optional(),
   paragraphs: z.array(liveParagraphSchema),
 });
@@ -577,7 +576,7 @@ export type TableCell = z.infer<typeof tableCellSchema>;
  */
 export const elementPaintSchema = z.object({
   /**
-   * A box (corners `radius` pt), an ellipse, one of LibreOffice's preset polygons, a picture, a
+   * A box (corners `radius` pt), an ellipse, one of Impress's preset polygons, a picture, a
    * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`),
    * a table (`table`), an embedded object (`object`), a dimension line (`measure`).
    */
@@ -607,7 +606,7 @@ export const elementPaintSchema = z.object({
       viewBox: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
       closed: z.boolean(),
       /**
-       * A custom shape's parts LibreOffice draws one after another (`draw:enhanced-path`, between
+       * A custom shape's parts Impress draws one after another (`draw:enhanced-path`, between
        * `N`s), each with or without area (`F`) and line (`S`): then drawn instead of `d`, which
        * holds the filled ones (a gradient's mask).
        */
@@ -622,16 +621,16 @@ export const elementPaintSchema = z.object({
    * `draw:transform` with `skewX`): drawn so, never moved – the file's slant has no frame.
    */
   skew: z.number().min(-89).max(89).optional(),
-  /** Its line's ends and corners where not LibreOffice's own (butt ends, round corners). */
+  /** Its line's ends and corners where not Impress's own (butt ends, round corners). */
   cap: z.enum(['round', 'square']).optional(),
   join: z.enum(['miter', 'bevel']).optional(),
   /**
    * A dash pattern of the file's own, not one the editor writes (`look.stroke.dash`): dash, gap,
-   * … in points, as LibreOffice lays it for the line's width.
+   * … in points, as Impress lays it for the line's width.
    */
   dashes: z.array(z.number().nonnegative()).max(32).optional(),
   /**
-   * A custom shape (`draw:custom-shape`): LibreOffice lays its soft edge twice (squared) and a
+   * A custom shape (`draw:custom-shape`): Impress lays its soft edge twice (squared) and a
    * plain box's glow twice (`effects.tsx`), and a rounded box's dashes from its top left round to
    * the left (its preset's path) – probed, `live-parity --sample` „editor effects“.
    */
@@ -639,17 +638,17 @@ export const elementPaintSchema = z.object({
   /** Its area and line see-through (`draw:opacity`, `svg:stroke-opacity`): 1 when left out. */
   fillOpacity: z.number().min(0).max(1).optional(),
   strokeOpacity: z.number().min(0).max(1).optional(),
-  /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
+  /** Its area one gradient (`look.fills`), drawn by the browser as Impress does. */
   gradient: z.boolean().optional(),
   /**
    * Its area one colour see-through along a transparency gradient (`draw:opacity-name`): that
-   * colour as a gradient layer, its stops' opacity LibreOffice's – drawn as a gradient is.
+   * colour as a gradient layer, its stops' opacity Impress's – drawn as a gradient is.
    */
   fade: fillLayerSchema.options[1].optional(),
   /**
    * Its area a hatch (`draw:fill-hatch-name`): lines of `color` every `distance` pt at `angle`
    * degrees (counter-clockwise, 0 across), a second set turned by 90° (`double`) and a third by
-   * 45° (`triple`) – laid upright over the outline's bounds as LibreOffice's PDF export lays them
+   * 45° (`triple`) – laid upright over the outline's bounds as Impress's PDF export lays them
    * (`hatchPath`), over `background` (`draw:fill-hatch-solid`, the fill colour) or nothing.
    */
   hatch: z
@@ -669,18 +668,18 @@ export const elementPaintSchema = z.object({
   backdrop: z.number().positive().max(200).optional(),
   /**
    * `backdrop`: the server's baked picture of it in the file (`Pictures/…`, stretched over its
-   * upright bounds, as LibreOffice shows it) – what a printed page shows, Chrome printing no
+   * upright bounds, as Impress shows it) – what a printed page shows, Chrome printing no
    * `backdrop-filter`.
    */
   backdropPicture: z.string().max(300).optional(),
   /**
    * Its area the picture of `look.fills` (one `image` layer of the file's, `Pictures/…`): over its
    * box, stretched – or tiled, each tile `w` × `h` pt, laid as CSS lays a background at `at`
-   * (0 left/top … 1 right/bottom of the box, LibreOffice's reference point) and moved by `shift`
+   * (0 left/top … 1 right/bottom of the box, Impress's reference point) and moved by `shift`
    * of a tile (`draw:fill-image-ref-point-x`, `-y`).
    */
   /**
-   * `picture`: its colours as LibreOffice adjusts them (`draw:luminance`, `-contrast`, `-red`,
+   * `picture`: its colours as Impress adjusts them (`draw:luminance`, `-contrast`, `-red`,
    * `-green`, `-blue` as shares −1…1, `draw:gamma` as a factor) – each channel stretched by the
    * contrast round its middle, moved by the brightness and its own share, then raised to 1/gamma.
    */
@@ -697,7 +696,7 @@ export const elementPaintSchema = z.object({
   /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
   pictureOpacity: z.number().min(0).max(1).optional(),
   /**
-   * `picture`: what LibreOffice draws under it in its frame (the frame's `draw:fill`): one colour,
+   * `picture`: what Impress draws under it in its frame (the frame's `draw:fill`): one colour,
    * or a picture of the file's (`behindPictureOf`) stretched over the frame – `opacity` see-through
    * (`draw:opacity`), the picture over it not.
    */
@@ -727,7 +726,7 @@ export const elementPaintSchema = z.object({
     })
     .optional(),
   /**
-   * `table`: its cells as LibreOffice lays them out (`table:table` in its frame) – columns and
+   * `table`: its cells as Impress lays them out (`table:table` in its frame) – columns and
    * rows as shares of the box's width and height (a row as high at least: it grows with its
    * text), each row's cells left to right without those a merged cell covers.
    */
@@ -761,7 +760,7 @@ export const elementPaintSchema = z.object({
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
 export type PaintMarker = z.infer<typeof paintMarkerSchema>;
 
-/** Which ends of a line carry an arrow head (LibreOffice's „Arrow“ marker). */
+/** Which ends of a line carry an arrow head (Impress's „Arrow“ marker). */
 export const lineHeadsSchema = z.enum(['none', 'start', 'end', 'both']);
 export type LineHeads = z.infer<typeof lineHeadsSchema>;
 
@@ -832,7 +831,7 @@ export function turnedLine(
 
 /**
  * How wide an arrow head is (pt) on a line `width` pt wide: three times the line, at least as on a
- * line of 0.07 cm – as LibreOffice takes PowerPoint's medium heads, so they go back as medium.
+ * line of 0.07 cm – as Impress takes PowerPoint's medium heads, so they go back as medium.
  */
 export const arrowHeadWidth = (width: number): number => 3 * Math.max(width, (0.07 * 72) / 2.54);
 
@@ -853,7 +852,7 @@ export type ElementFlow = z.infer<typeof elementFlowSchema>;
 
 /**
  * How an element comes in when its slide is presented – each one after the one before (the first
- * as the slide comes), or together with it; the file's entrance effects, which LibreOffice and
+ * as the slide comes), or together with it; the file's entrance effects, which Impress and
  * PowerPoint play alike. `rise`: fades in moving up a little; `fly`: from outside the slide, from
  * `from`; `zoom`: grows from its middle; `wipe`: uncovered from the left.
  */
@@ -916,7 +915,7 @@ export const editableElementSchema = z.object({
   /** Mirrored (`setBox`); `null`: it cannot be (a text frame, a group, …). */
   flip: elementFlipSchema.nullable().default(null),
   /**
-   * Locked in place (`setLocked`, LibreOffice's „Position und Größe schützen“): the editor's slide
+   * Locked in place (`setLocked`, Impress's „Position und Größe schützen“): the editor's slide
    * neither picks nor moves it – what lies on it can be drawn there. Left out: not locked.
    */
   locked: z.boolean().optional(),
@@ -959,7 +958,8 @@ export const editableElementSchema = z.object({
   picture: elementPictureSchema.optional(),
   /**
    * Drawn by the browser in Bearbeiten (the per-element editor, docs/do-not-break.md): its outline, its
-   * fill and line from `live`. Left out: LibreOffice draws it (a picture of it alone).
+   * fill and line from `live`. Left out: neither the browser nor the server Chrome draws it – a
+   * stand-in picture shows where it is (`plainParts` in the API).
    */
   paint: elementPaintSchema.optional(),
   /**
@@ -1117,14 +1117,14 @@ export const editableSlideSchema = z.object({
   elements: z.array(editableElementSchema),
   /**
    * What its master shows on it, bottom first, drawn under its elements like them (`paint` by the
-   * browser, else LibreOffice's picture of each – `SlideLayers.masterLayers`): the master's shapes
+   * browser, else a stand-in picture of each – `SlideLayers.masterLayers`): the master's shapes
    * without a placeholder role, and a footer, date or page number the slide shows – their text as
    * on this slide. Ids made up (`m…`, not in the file); never picked, never edited here.
    */
   masterElements: z.array(editableElementSchema).default([]),
   /**
-   * The master's background as fill layers when the browser draws it as LibreOffice does (none:
-   * white – also when the slide hides it); `null`: only LibreOffice's picture of it
+   * The master's background as fill layers when the browser draws it as Impress does (none:
+   * white – also when the slide hides it); `null`: the browser does not draw it – a stand-in
    * (`SlideLayers.masterGround`).
    */
   masterFills: fillLayersSchema.nullable().default(null),
@@ -1236,7 +1236,7 @@ export const setShapeStyleOperationSchema = z.object({
   heads: lineHeadsSchema.optional(),
 });
 
-/** Outlines a new box can take – LibreOffice's preset shapes (`draw:type`) – and their names. */
+/** Outlines a new box can take – Impress's preset shapes (`draw:type`) – and their names. */
 export const NEW_SHAPES = {
   rectangle: 'Rechteck',
   'round-rectangle': 'Abgerundetes Rechteck',
@@ -1792,7 +1792,7 @@ export type RevertEditInput = z.infer<typeof revertEditInputSchema>;
  * is under every element (page and master background, master shapes) and each element drawn
  * alone, see-through around it, bottom first – in the order of the slide's `elements`.
  */
-/** One part of a slide as LibreOffice drew it alone (`SlideLayers.layers`, `masterLayers`). */
+/** One part of a slide as a stand-in picture of its own (`SlideLayers.layers`, `masterLayers`). */
 const layerPictureSchema = z.object({
   elementId: z.string(),
   /**
@@ -1824,9 +1824,9 @@ export const slideLayersSchema = z.object({
    */
   masterGround: z.string().optional(),
   /**
-   * Composed: the slide's `masterElements` as composed (a group by its parts), each drawn alone by
-   * LibreOffice where the browser does not draw it (`url` `null`: it does, or it draws nothing) –
-   * as `layers`, in their order. Present: `background` is the slide's ground alone (its own or its
+   * Composed: the slide's `masterElements` as composed (a group by its parts), each a stand-in
+   * where the browser does not draw it (`url` `null`: it does, or it draws nothing) – as
+   * `layers`, in their order. Present: `background` is the slide's ground alone (its own or its
    * master's background, no master shape) and `masterShapes` is not sent.
    */
   masterLayers: z.array(layerPictureSchema).optional(),
@@ -1835,13 +1835,9 @@ export const slideLayersSchema = z.object({
 export type SlideLayers = z.infer<typeof slideLayersSchema>;
 
 /**
- * `GET /decks/:id/view/slides/:slideId/layers` – a slide's layers for everyone who may open the
- * deck, but only those already drawn (by someone editing it): reading never makes LibreOffice
- * draw. `missing` names what is not drawn yet; it has no URL here (`background` `null`,
- * `masterShapes`/a layer `url` and `box` `null`, no `masterGround`) – the slide's picture stands
- * in for it until it is.
+ * Every part the browser does not draw below these (a group's parts, all the way down) has an id,
+ * none twice.
  */
-/** Every part LibreOffice draws below these (a group's parts, all the way down) has an id, none twice. */
 function partIdsOwn(elements: readonly EditableElement[], seen: Set<string>): boolean {
   return elements.every((element) => {
     if (element.children) return partIdsOwn(element.children, seen);
@@ -1853,11 +1849,11 @@ function partIdsOwn(elements: readonly EditableElement[], seen: Set<string>): bo
 }
 
 /**
- * A group composed as one picture of LibreOffice's under its own id, not from its parts: some part
- * LibreOffice draws has no id of its own (a file LibreOffice saved and nobody edited in Slider –
- * its templates; groups made in Slider keep their parts' ids). Parts' pictures are found by id;
- * one picture stood in for all of them, the others missing. The server's layers
- * (`toLayerBytes`), Bearbeiten, Prüfen and the server Chrome all go by this.
+ * A group composed as one part under its own id, not from its parts: some part the browser does
+ * not draw has no id of its own (a file Impress saved and nobody edited in Slider – its
+ * templates; groups made in Slider keep their parts' ids). Parts' stand-ins are found by id; one
+ * stands in for the whole group. The server's parts (`plainParts`), Bearbeiten, Prüfen and the
+ * server Chrome all go by this.
  */
 export const drawnWhole = (element: EditableElement): boolean =>
   !!element.children && !partIdsOwn(element.children, new Set());
@@ -1869,7 +1865,7 @@ export function composedParts(elements: readonly EditableElement[]): EditableEle
   );
 }
 
-/** The pictures LibreOffice draws for these elements composed ({@link composedParts}). */
+/** The parts the browser does not draw among these composed ({@link composedParts}). */
 export const drawnParts = (elements: readonly EditableElement[]): number =>
   composedParts(elements).filter((element) => !element.paint).length;
 
@@ -1883,7 +1879,7 @@ export const slideParts = (slide: {
   masterElements?: readonly EditableElement[];
 }): EditableElement[] => [...(slide.masterElements ?? []), ...slide.elements];
 
-/** Every picture LibreOffice draws for the slide composed is found by an id of its own. */
+/** Every part the browser does not draw on the slide composed is found by an id of its own. */
 export function partsIdentified(elements: readonly EditableElement[]): boolean {
   const seen = new Set<string>();
   return composedParts(elements).every((element) => {
@@ -1896,9 +1892,9 @@ export function partsIdentified(elements: readonly EditableElement[]): boolean {
 
 /**
  * Whether a slide is composed from its parts where nobody edits it – Prüfen, the slide show, a
- * reader – and drawn so by the server Chrome; else the slide's LibreOffice picture is shown. One
- * rule for all of them, so they never draw a slide differently. However many parts LibreOffice
- * draws (P3k: no limit any more – every slide composed, the show morphs every slide).
+ * reader – and drawn so by the server Chrome; else the slide's picture is shown. One rule for all
+ * of them, so they never draw a slide differently (P3k: no limit on parts any more – every slide
+ * composed, the show morphs every slide).
  */
 export const composable = (elements: readonly EditableElement[]): boolean =>
   partsIdentified(elements);
@@ -1958,6 +1954,10 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
   });
 }
 
+/**
+ * `GET /decks/:id/view/slides/:slideId/layers` – a slide's layers for everyone who may open the
+ * deck, as for the editor.
+ */
 export const viewSlideLayersSchema = slideLayersSchema.extend({
   background: z.string().nullable(),
 });

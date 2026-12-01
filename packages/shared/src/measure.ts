@@ -1,7 +1,7 @@
 import type { MeasurePaint } from './editing';
 
 /*
- * A dimension line (`draw:measure`) laid out as LibreOffice lays it
+ * A dimension line (`draw:measure`) laid out as Impress lays it
  * (`SdrMeasurePrimitive2D::create2DDecomposition`): in the line's own frame – x along it from its
  * start, y across (up negative) – the main line `lineDistance` off it, the help lines from near
  * the measured points past the main line, arrows inside or out, the label beside or in the line.
@@ -15,7 +15,7 @@ export type MeasureHead = { width: number; length: number; center: boolean };
 
 /**
  * The label's ink round its origin (the baseline's start), as the canvas measures it
- * (`actualBoundingBox…`): left of it, right of it, above and below the baseline. LibreOffice
+ * (`actualBoundingBox…`): left of it, right of it, above and below the baseline. Impress
  * places the text by those bounds, not its advance or line height.
  */
 export type MeasureInk = { left: number; right: number; ascent: number; descent: number };
@@ -49,7 +49,7 @@ export function layMeasure(
   const angle = Math.atan2(dy, dx);
   const textW = ink.left + ink.right;
   const textH = ink.ascent + ink.descent;
-  // Text turned upside down by more than a quarter turn: LibreOffice turns it the right way up.
+  // Text turned upside down by more than a quarter turn: Impress turns it the right way up.
   const upsideDown = angle > Math.PI / 4 || angle < -Math.PI * 0.75;
 
   const sW = heads.start?.width ?? 0;
