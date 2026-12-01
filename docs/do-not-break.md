@@ -168,10 +168,12 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
 - **Entrances play by themselves and survive LibreOffice** – `setEntrance` writes LibreOffice's
   presets (`ooo-entrance-*`) into the page's main sequence, the first group `smil:begin="next"`,
   each after the one before or with it (no clicks; foreign effects kept); copied with the slide,
-  gone with the element. The show plays them after the transition from the slide's layers (edit
-  rights; else the plain picture), the morph leaving new entrance elements to them. Where:
-  `odp/src/entrance.ts`, `presentation/EntranceStage.tsx`, `lib/entrances.ts`,
-  `editing/EntranceControls.tsx`. Check: odp `document.test.ts`, web `morph.test.ts`.
+  gone with the element. The show plays them after the transition on the composed slide itself
+  (`SlideCompositor` `entrance`: each element in its own wrapper, never a picture of LibreOffice's;
+  a slide not composed shows them at once), the morph – from the composed slides' pieces,
+  `MorphStage` – leaving new entrance elements to them. Where: `odp/src/entrance.ts`,
+  `compose/SlideCompositor.tsx`, `lib/entrances.ts`, `editing/EntranceControls.tsx`. Check: odp
+  `document.test.ts`, web `morph.test.ts`.
 - **A sticker is a comment, also for the AI** – sent alone its text is the body (counted, listed,
   but no card under the slide until it has a comment of its own, a reply or the AI's answer –
   `isBareSticker`, `useCommentThreads`);

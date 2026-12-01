@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import type { EditableElement, Slide, SlideLayers } from '@slider/shared';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { isWhole, slideLayersQuery, useDeckView, viewLayersQuery } from '@/lib/api';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import type { EditableElement, Slide } from '@slider/shared';
+import { useDeckView } from '@/lib/api';
 import { cn, IconButton } from '@/ui';
-import { SlideCompositor } from '../editing/compose/SlideCompositor';
+import { SlideCompositor, type EntrancePlaying } from '../editing/compose/SlideCompositor';
 import { useEditing } from '../editing/editing-context';
 import { useTransitionOf } from '../editing/transition/picked-transitions';
 import { playTransition } from '../editing/transition/transition-frames';
@@ -11,10 +10,9 @@ import { useRestoreFocus } from '../hooks/useRestoreFocus';
 import { slideSrcSet } from '../stage/lib/slide-image';
 import { useViewerData } from '../state/viewer-data';
 import { entrancePlan, type EntrancePlan } from './lib/entrances';
-import { morphPictures, morphPlan, type MorphPlan } from './lib/morph';
+import { morphPlan, type MorphPlan } from './lib/morph';
 import { presentationStart, presentedSlides } from './lib/presentation';
 import { atIndex, atMessage, FULLSCREEN_MESSAGE } from './lib/show-sync';
-import { EntranceStage } from './EntranceStage';
 import { MorphStage } from './MorphStage';
 import { useBoxColor, useShowBoxes } from './show-boxes';
 import { ShowBoxLayer } from './ShowBoxLayer';
@@ -81,12 +79,10 @@ export function PresentationMode({
   const morph = useMorph(slides, index, transitionFor);
   // The morph playing (it stands for the transition then).
   const [morphing, setMorphing] = useState<MorphPlan | null>(null);
-  // The slide's elements coming in (after the transition): stepped on to it, its pictures there.
-  const [entering, setEntering] = useState<{
-    slideId: string;
-    plan: EntrancePlan;
-    after: number;
-  } | null>(null);
+  // The next morph laid out ahead with every piece composed (`MorphStage`): its plan.
+  const [morphReady, setMorphReady] = useState<MorphPlan | null>(null);
+  // The slide's elements coming in (after the transition): stepped on to it, composed.
+  const [entering, setEntering] = useState<(EntrancePlaying & { slideId: string }) | null>(null);
   // When the mouse last moved: the controls and the pointer show until it rests.
   const [movedAt, setMovedAt] = useState<number | null>(null);
   const controlsShown = movedAt !== null;
@@ -113,20 +109,28 @@ export function PresentationMode({
     const to = Math.max(0, next);
     const incoming = slides[to];
     const transition = incoming && to === index + 1 && !black ? transitionFor(incoming) : null;
-    // Its pictures not there yet (or no edit rights to take slides apart): a crossfade.
+    // Its pieces not composed yet (or a slide not composed at all): a crossfade.
     const plan =
-      transition === 'morph' && incoming && slides[index]
-        ? morph.plan(slides[index].id, incoming.id)
+      transition === 'morph' &&
+      incoming &&
+      morph.prepared?.to === incoming.id &&
+      morphReady === morph.prepared
+        ? morph.prepared
         : null;
     setMorphing(plan);
     setLeaving(transition && transition !== 'none' && !plan ? (slides[index]?.id ?? null) : null);
-    const entrances = incoming && to === index + 1 ? morph.entrances(incoming.id) : null;
+    // On its composed slide only: on LibreOffice's picture of it they would show from the start.
+    const composed =
+      !!incoming && !!pictures.current.get(incoming.id)?.querySelector('[data-compose-shown]');
+    const entrances =
+      incoming && to === index + 1 && composed ? morph.entrances(incoming.id) : null;
     setEntering(
       incoming && entrances
         ? {
             slideId: incoming.id,
             plan: entrances,
             after: plan ? MORPH_MS : transition && transition !== 'none' ? TRANSITION_MS : 0,
+            onDone: () => setEntering(null),
           }
         : null,
     );
@@ -357,25 +361,25 @@ export function PresentationMode({
               containerType: 'inline-size',
             }}
           >
-            <SlideCompositor slideId={slide.id} rounded="" still />
-          </div>
-          {at === index && entering?.slideId === slide.id && (
-            <EntranceStage
-              plan={entering.plan}
-              aspect={morph.aspect}
-              after={entering.after}
-              onDone={() => setEntering(null)}
+            <SlideCompositor
+              slideId={slide.id}
+              rounded=""
+              still
+              entrance={at === index && entering?.slideId === slide.id ? entering : null}
             />
-          )}
+          </div>
         </div>
       ))}
 
-      {morphing && !black && (
+      {/* The next morph laid out ahead, hidden: a step plays the same one. */}
+      {(morphing ?? morph.prepared) && !black && (
         <MorphStage
-          key={`${morphing.from}>${morphing.to}`}
-          plan={morphing}
+          key={`${(morphing ?? morph.prepared)!.from}>${(morphing ?? morph.prepared)!.to}`}
+          plan={(morphing ?? morph.prepared)!}
           aspect={morph.aspect}
           duration={MORPH_MS}
+          playing={!!morphing}
+          onReady={() => setMorphReady(morph.prepared)}
           onDone={() => setMorphing(null)}
         />
       )}
@@ -449,18 +453,10 @@ export function PresentationMode({
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function decode(url: string): Promise<void> {
-  const image = new Image();
-  image.src = url;
-  return image.decode().catch(() => undefined);
-}
-
 /**
- * The morph's pictures, taken apart ahead (`morph.ts`): the slide shown and the next one when it
- * comes in with a morph, asked for and decoded while the slide is on screen. Gives the plan from
- * one slide to the next once both are in – `null` before, or with reduced motion. Who may edit has
- * them drawn on asking; whoever only sees the deck gets what is drawn (`GET …/view/…/layers`, the
- * server draws what is missing ahead and the live stream says when): a part missing, a crossfade.
+ * The morph to the next slide when it comes in with one (`morph.ts`), laid out ahead from both
+ * slides' elements – `null` without, or with reduced motion; its pieces are the composed slides'
+ * own (`MorphStage`). The entrances of a slide (`entrances.ts`), played on its composed slide.
  */
 function useMorph(
   slides: readonly Slide[],
@@ -468,90 +464,35 @@ function useMorph(
   transitionFor: (slide: Slide) => string,
 ) {
   const editing = useEditing();
-  const queryClient = useQueryClient();
   const { deck, canEdit } = useViewerData();
-  const deckId = deck.id;
-  const view = useDeckView(deckId, !canEdit).data;
+  const view = useDeckView(deck.id, !canEdit).data;
   const seq = canEdit ? editing.state?.seq : view?.seq;
   const elementsOf = (slideId: string): readonly EditableElement[] =>
     canEdit
       ? editing.elementsOf(slideId)
       : (view?.slides.find((slide) => slide.slideId === slideId)?.elements ?? NO_ELEMENTS);
-  const ready = useRef(new Map<string, SlideLayers>());
+  const shown = slides[index];
   const next = slides[index + 1];
-  const comesIn = (slide: Slide) => elementsOf(slide.id).some((element) => element.entrance);
-  const wanted =
-    seq === undefined || !next || reducedMotion()
-      ? []
-      : transitionFor(next) === 'morph'
-        ? [slides[index]!.id, next.id]
-        : comesIn(next)
-          ? [next.id]
-          : [];
-  const key = wanted.join(' ');
-  // A reader's: each element alone, as far as drawn – asked again when the server has drawn them.
-  const viewed = useQueries({
-    queries: (canEdit ? [] : wanted).map((slideId) => viewLayersQuery(deckId, slideId, seq, false)),
-  });
-  const drawn = (canEdit ? [] : wanted)
-    .filter((_, at) => {
-      const data = viewed[at]?.data;
-      return isWhole(data) && data!.seq === seq;
-    })
-    .join(' ');
-  useEffect(() => {
-    if (seq === undefined || !key) return;
-    let cancelled = false;
-    const take = async (slideId: string, layers: SlideLayers) => {
-      await Promise.all(
-        [layers.background, ...layers.layers.map((layer) => layer.url)]
-          .filter((url): url is string => !!url)
-          .map(decode),
-      );
-      if (!cancelled) ready.current.set(`${slideId}@${seq}`, layers);
-    };
-    for (const slideId of key.split(' ')) {
-      if (ready.current.has(`${slideId}@${seq}`)) continue;
-      if (!canEdit) {
-        if (!drawn.split(' ').includes(slideId)) continue;
-        const layers = queryClient.getQueryData(
-          viewLayersQuery(deckId, slideId, seq, false).queryKey,
-        );
-        if (layers) void take(slideId, layers as SlideLayers);
-        continue;
-      }
-      void queryClient
-        .fetchQuery(slideLayersQuery(deckId, slideId, seq, 'interactive'))
-        .then((layers) => take(slideId, layers))
-        .catch(() => undefined);
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [canEdit, deckId, drawn, key, queryClient, seq]);
-
-  const plan = (fromId: string, toId: string): MorphPlan | null => {
-    if (seq === undefined || reducedMotion()) return null;
-    const from = ready.current.get(`${fromId}@${seq}`);
-    const to = ready.current.get(`${toId}@${seq}`);
-    if (!from || !to) return null;
-    const toElements = elementsOf(toId);
-    const made = morphPlan(from, elementsOf(fromId), to, toElements);
+  const morphing = seq !== undefined && !!shown && !!next && transitionFor(next) === 'morph';
+  const fromElements = morphing ? elementsOf(shown.id) : NO_ELEMENTS;
+  const toElements = morphing ? elementsOf(next.id) : NO_ELEMENTS;
+  const fromId = morphing ? shown.id : null;
+  const toId = morphing ? next.id : null;
+  const prepared = useMemo(() => {
+    if (!fromId || !toId || reducedMotion()) return null;
+    const made = morphPlan(fromId, fromElements, toId, toElements);
     // What comes in by an entrance waits for it instead of fading in with the morph.
     const later = new Set(
       toElements.flatMap((element) => (element.entrance ? [element.morphKey ?? element.id] : [])),
     );
     made.coming = made.coming.filter((part) => part.from || !later.has(part.key));
-    return morphPictures(made).length > 0 ? made : null;
-  };
-  /** The slide's entrances, once its pictures are in – `null` before, or with reduced motion. */
-  const entrances = (slideId: string): EntrancePlan | null => {
-    if (seq === undefined || reducedMotion()) return null;
-    const layers = ready.current.get(`${slideId}@${seq}`);
-    return layers ? entrancePlan(layers, elementsOf(slideId)) : null;
-  };
+    return made;
+  }, [fromId, toId, fromElements, toElements]);
+  /** The slide's entrances – `null` with reduced motion or none on it. */
+  const entrances = (slideId: string): EntrancePlan | null =>
+    seq === undefined || reducedMotion() ? null : entrancePlan(elementsOf(slideId));
   const { width, height } = canEdit ? editing.pageSize : (view?.pageSize ?? editing.pageSize);
-  return { plan, entrances, aspect: height > 0 ? width / height : 16 / 9 };
+  return { prepared, entrances, aspect: height > 0 ? width / height : 16 / 9 };
 }
 
 const NO_ELEMENTS: readonly EditableElement[] = [];

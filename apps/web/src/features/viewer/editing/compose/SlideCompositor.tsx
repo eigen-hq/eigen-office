@@ -1,4 +1,5 @@
 import {
+  ENTRANCE_SECONDS,
   composable,
   composedParts,
   drawnPictureOf,
@@ -20,6 +21,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -46,6 +48,7 @@ import { backgroundPreviews, useBackgroundPreview } from '../fills/background-pr
 import { markComposed } from './composed';
 import { useCroppedGround } from '../picture-fit';
 import { moved } from '../live/model';
+import { entranceFrames, type EntrancePlan } from '../../presentation/lib/entrances';
 
 /*
  * Bearbeiten composed per element (docs/do-not-break.md): LibreOffice's slide without its elements, then
@@ -61,6 +64,8 @@ export function SlideCompositor({
   open = false,
   after = true,
   still = false,
+  part,
+  entrance = null,
 }: {
   slideId: string;
   rounded: string;
@@ -77,14 +82,28 @@ export function SlideCompositor({
    * and Bearbeiten's handles do not wait for it (`markComposed` is the stage's).
    */
   still?: boolean;
+  /**
+   * One piece of the composed slide alone, for the show's morph (`MorphStage`): its ground with its
+   * master's parts (`'ground'`), or one element (a group with its parts) by its id.
+   */
+  part?: ComposedPart;
+  /** The show's slide: its elements' entrances playing (`entrances.ts`), hidden until their turn. */
+  entrance?: EntrancePlaying | null;
 }) {
   // Who may edit draws from the editor's model in Prüfen too: Bearbeiten only adds its handles,
   // the same composed slide stays – switching never shows anything else for a frame.
-  return useViewerData().canEdit ? (
-    <EditorSlide slideId={slideId} rounded={rounded} open={open} after={after} still={still} />
-  ) : (
-    <ReaderSlide slideId={slideId} rounded={rounded} open={open} after={after} still={still} />
-  );
+  const props = { slideId, rounded, open, after, still, part, entrance };
+  return useViewerData().canEdit ? <EditorSlide {...props} /> : <ReaderSlide {...props} />;
+}
+
+/** A piece of the composed slide alone: its ground (master parts on it), or one element by id. */
+export type ComposedPart = 'ground' | { elementId: string };
+
+/** Entrances playing on the show's slide: after `after` ms (the transition first). */
+export interface EntrancePlaying {
+  plan: EntrancePlan;
+  after: number;
+  onDone: () => void;
 }
 
 interface SlideProps {
@@ -93,10 +112,12 @@ interface SlideProps {
   open: boolean;
   after: boolean;
   still: boolean;
+  part: ComposedPart | undefined;
+  entrance: EntrancePlaying | null;
 }
 
 /** The editor's slide: its model with own edits on their way and others' steps applied. */
-function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
+function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: SlideProps) {
   const editing = useEditing();
   const { deck } = useViewerData();
   const elements = editing.elementsOf(slideId);
@@ -134,6 +155,8 @@ function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
       parts={parts}
       source={source}
       mark={!still}
+      part={part}
+      entrance={still ? entrance : null}
     />
   );
 }
@@ -143,7 +166,7 @@ function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
  * part missing, the slide's picture stays. The last complete slide stays while the next one is
  * drawn; no model (409), a picture not in the file yet or very many parts: the picture.
  */
-function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
+function ReaderSlide({ slideId, rounded, open, after, still, part, entrance }: SlideProps) {
   const { deck } = useViewerData();
   const view = useDeckView(deck.id, after).data;
   const slide = view?.slides.find((item) => item.slideId === slideId);
@@ -173,6 +196,8 @@ function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
       parts={shown.layers as SlideLayers}
       source={source}
       mark={!still}
+      part={part}
+      entrance={still ? entrance : null}
     />
   );
 }
@@ -203,6 +228,8 @@ function Composed({
   parts,
   source,
   mark,
+  part,
+  entrance,
 }: {
   slideId: string;
   rounded: string;
@@ -211,6 +238,8 @@ function Composed({
   source: ComposeSource;
   /** Bearbeiten waits for this slide (`markComposed`) – not for the slide show's. */
   mark: boolean;
+  part?: ComposedPart;
+  entrance?: EntrancePlaying | null;
 }) {
   // A picture of these parts that failed to load (offline and never kept, gone, not decodable):
   // drawn from the last whole composition of the slide instead, its pictures all decoded – none
@@ -232,7 +261,14 @@ function Composed({
   }, [failing]);
   // What the painted items need of the source – the same object while it does not change.
   const draw = useDraw(source.pageSize, source.pictureUrl);
-  const shownElements = source.elements;
+  // A piece alone (the morph's): its ground without elements, or one element without the ground.
+  const shownElements =
+    part === undefined
+      ? source.elements
+      : part === 'ground'
+        ? NO_ELEMENTS
+        : source.elements.filter((element) => element.id === part.elementId);
+  const withGround = part === undefined || part === 'ground';
   const everyId = withChildren(shownElements).map((item) => item.id);
   const preview = usePreviewAmong(everyId);
   // What the others drag right now (no step yet) and have picked.
@@ -258,7 +294,7 @@ function Composed({
   // Its master's shapes as parts of their own (`masterLayers`): under the elements, never edited
   // here. Else they are in LibreOffice's slide without its elements (`background`).
   const apartMaster = !!shownParts.masterLayers;
-  const masterParts = apartMaster ? composedParts(slide?.masterElements ?? []) : [];
+  const masterParts = apartMaster && withGround ? composedParts(slide?.masterElements ?? []) : [];
   const byId = new Map(
     [...(shownParts.masterLayers ?? []), ...shownParts.layers].map((layer) => [
       layer.elementId,
@@ -302,7 +338,7 @@ function Composed({
     setDrawnFrom({ url: shownParts.background, fills: own });
   }
   // Decoded on the side: the slide never waits for it, the browser's ground shows till then.
-  const groundDecoded = useDecodedOne(drawsGround ? shownParts.background : null);
+  const groundDecoded = useDecodedOne(drawsGround && withGround ? shownParts.background : null);
   const settledGround =
     drawsGround &&
     !draft &&
@@ -310,9 +346,13 @@ function Composed({
     sameFills(drawnFrom.fills, ground) &&
     groundDecoded;
   const pictures = [
-    drawsGround ? masterShapes?.url : shownParts.background,
-    // The master's ground decoded ahead: „Wie im Master“ shows it in the same frame.
-    masterShapes || apartMaster ? shownParts.masterGround : null,
+    ...(withGround
+      ? [
+          drawsGround ? masterShapes?.url : shownParts.background,
+          // The master's ground decoded ahead: „Wie im Master“ shows it in the same frame.
+          masterShapes || apartMaster ? shownParts.masterGround : null,
+        ]
+      : []),
     ...[...masterParts, ...elements].flatMap((element) => {
       const url = element.paint ? null : byId.get(element.id)?.url;
       return url ? [url] : [];
@@ -323,7 +363,8 @@ function Composed({
   // Failed, with no whole composition of the slide before: not shown – its picture shows.
   const blocked = failing && !fallback;
   const fonts = useFontsReady();
-  if (complete && whole && fonts && !failed) lastWhole.set(slideId, shownParts);
+  if (part === undefined && complete && whole && fonts && !failed)
+    lastWhole.set(slideId, shownParts);
   // Shown once all it needs is in, then for good: an element whose picture comes later (one just
   // added, one LibreOffice draws now) shows its last look meanwhile, never the slide as before.
   const [ready, setReady] = useState(false);
@@ -364,12 +405,141 @@ function Composed({
     }
   }
   const standingIn = new Set<string>();
+  // The show's slide: an element that comes in by an entrance (a group's each part) is wrapped
+  // all along, the same tree whether it plays or not – its entrance moves the wrapper.
+  const topOf = new Map<string, string>();
+  for (const top of shownElements) {
+    if (!mark && top.entrance) for (const item of withChildren([top])) topOf.set(item.id, top.id);
+  }
+  const layerRef = useRef<HTMLDivElement>(null);
+  const entranceDone = useRef(entrance?.onDone);
+  useLayoutEffect(() => {
+    entranceDone.current = entrance?.onDone;
+  });
+  const playing = entrance ? { plan: entrance.plan, after: entrance.after } : null;
+  const playingPlan = playing?.plan;
+  const playingAfter = playing?.after ?? 0;
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    if (!playingPlan || !layer) return;
+    const byId = new Map(playingPlan.items.map((item) => [item.id, item]));
+    const animations: Animation[] = [];
+    for (const node of layer.querySelectorAll<HTMLElement>('[data-entrance]')) {
+      const item = byId.get(node.dataset.entrance ?? '');
+      if (!item) continue;
+      animations.push(
+        node.animate(entranceFrames(item.entrance, item.box), {
+          duration: ENTRANCE_SECONDS * 1000,
+          delay: playingAfter + item.entrance.delay * 1000,
+          easing: ENTRANCE_EASING,
+          fill: 'both',
+        }),
+      );
+    }
+    const timer = window.setTimeout(
+      () => entranceDone.current?.(),
+      playingAfter + playingPlan.seconds * 1000,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      for (const animation of animations) animation.cancel();
+    };
+  }, [playingPlan, playingAfter]);
+  const comingIn = (element: EditableElement, node: ReactNode) => {
+    const top = topOf.get(element.id);
+    return top ? (
+      <div key={`entrance-${element.id}`} data-entrance={top} className="absolute inset-0">
+        {node}
+      </div>
+    ) : (
+      node
+    );
+  };
+
+  /** One of the slide's elements as it shows now. */
+  const drawElement = (element: EditableElement): ReactNode => {
+    const frame = shownFrame(element, preview, peers.drags.get(element.id));
+    const typing = source.textEditing === element.id;
+    const group = apart.get(element.id);
+    if (group) {
+      // Once, for the first of its elements: the group as it was drawn.
+      if (standingIn.has(group.element.id)) return null;
+      standingIn.add(group.element.id);
+      return (
+        <LayerItem
+          key={group.element.id}
+          element={group.element}
+          layer={group.layer}
+          from={group.element}
+          to={group.element}
+          tilt={null}
+          typing={false}
+          stand={undefined}
+          draw={draw}
+        />
+      );
+    }
+    if (element.members && !showsOwn(element)) {
+      // A new group: its elements as they were drawn, moved with it.
+      const dx = frame.bbox.x - element.bbox.x;
+      const dy = frame.bbox.y - element.bbox.y;
+      return element.members.map((id) => {
+        const painted = lastPainted.get(id);
+        const layered = lastLayered.get(id);
+        const was = painted ?? layered?.element;
+        if (!was) return null;
+        const to = {
+          ...was,
+          bbox: { ...was.bbox, x: was.bbox.x + dx, y: was.bbox.y + dy },
+        };
+        return painted ? (
+          <PaintedItem key={id} element={painted} frame={to} typing={false} draw={draw} />
+        ) : (
+          <LayerItem
+            key={id}
+            element={layered!.element}
+            layer={layered!.layer}
+            from={layered!.element}
+            to={to}
+            tilt={null}
+            typing={false}
+            stand={undefined}
+            draw={draw}
+          />
+        );
+      });
+    }
+    if (element.paint) {
+      return (
+        <PaintedItem key={element.id} element={element} frame={frame} typing={typing} draw={draw} />
+      );
+    }
+    const layer = byId.get(element.id);
+    return (
+      <LayerItem
+        key={element.id}
+        element={element}
+        layer={layer}
+        from={drawnAt?.get(element.id) ?? element}
+        to={frame}
+        tilt={
+          preview?.elementId === element.id && preview.tilt !== undefined
+            ? preview.tilt
+            : element.tilt
+        }
+        typing={typing}
+        stand={lastPainted.get(element.id)}
+        draw={draw}
+      />
+    );
+  };
 
   const { pageSize } = source;
   const pageStyle = liveLayerStyle(pageSize.width * PT_PER_CM, pageSize.height * PT_PER_CM);
   return (
     <>
       <div
+        ref={layerRef}
         data-compose-layer={slideId}
         data-compose-shown={shown || undefined}
         aria-hidden
@@ -380,52 +550,54 @@ function Composed({
         )}
         style={{ ...pageStyle, visibility: shown ? undefined : 'hidden' }}
       >
-        <div className={cn('absolute inset-0 overflow-hidden', rounded)}>
-          {drawsGround && (masterShapes || apartMaster) ? (
-            <>
-              {/* The master's ground lies under the slide's own all along: „Wie im Master“ just
+        {withGround && (
+          <div className={cn('absolute inset-0 overflow-hidden', rounded)}>
+            {drawsGround && (masterShapes || apartMaster) ? (
+              <>
+                {/* The master's ground lies under the slide's own all along: „Wie im Master“ just
                   drops the own one over it. Put in only then, its `<img>` took a few frames to
                   load (decoded ahead or not), the slide's own showing meanwhile. */}
-              {shownParts.masterGround && (
-                <SwapImage src={shownParts.masterGround} alt="" draggable={false} keepOnError />
-              )}
-              {!masterGround && (
-                <SlideGround
-                  fills={ground}
-                  aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
-                  pictureUrl={source.pictureUrl}
-                />
-              )}
-              {apartMaster && !ownGround && !!slide?.masterFills?.length && (
-                <SlideGround
-                  fills={slide.masterFills}
-                  aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
-                  pictureUrl={source.pictureUrl}
-                />
-              )}
-              {masterShapes?.url && masterShapes.box && (
-                <SwapImage
-                  src={masterShapes.url}
-                  alt=""
-                  draggable={false}
-                  keepOnError
-                  className="absolute max-w-none"
-                  style={{
-                    left: `${masterShapes.box.x * 100}%`,
-                    top: `${masterShapes.box.y * 100}%`,
-                    width: `${masterShapes.box.w * 100}%`,
-                    height: `${masterShapes.box.h * 100}%`,
-                  }}
-                />
-              )}
-              {settledGround && (
-                <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
-              )}
-            </>
-          ) : (
-            <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
-          )}
-        </div>
+                {shownParts.masterGround && (
+                  <SwapImage src={shownParts.masterGround} alt="" draggable={false} keepOnError />
+                )}
+                {!masterGround && (
+                  <SlideGround
+                    fills={ground}
+                    aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+                    pictureUrl={source.pictureUrl}
+                  />
+                )}
+                {apartMaster && !ownGround && !!slide?.masterFills?.length && (
+                  <SlideGround
+                    fills={slide.masterFills}
+                    aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+                    pictureUrl={source.pictureUrl}
+                  />
+                )}
+                {masterShapes?.url && masterShapes.box && (
+                  <SwapImage
+                    src={masterShapes.url}
+                    alt=""
+                    draggable={false}
+                    keepOnError
+                    className="absolute max-w-none"
+                    style={{
+                      left: `${masterShapes.box.x * 100}%`,
+                      top: `${masterShapes.box.y * 100}%`,
+                      width: `${masterShapes.box.w * 100}%`,
+                      height: `${masterShapes.box.h * 100}%`,
+                    }}
+                  />
+                )}
+                {settledGround && (
+                  <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
+                )}
+              </>
+            ) : (
+              <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
+            )}
+          </div>
+        )}
         {masterParts.map((element) =>
           element.paint ? (
             <ElementView
@@ -443,85 +615,7 @@ function Composed({
             <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
           ),
         )}
-        {elements.map((element) => {
-          const frame = shownFrame(element, preview, peers.drags.get(element.id));
-          const typing = source.textEditing === element.id;
-          const group = apart.get(element.id);
-          if (group) {
-            // Once, for the first of its elements: the group as it was drawn.
-            if (standingIn.has(group.element.id)) return null;
-            standingIn.add(group.element.id);
-            return (
-              <LayerItem
-                key={group.element.id}
-                element={group.element}
-                layer={group.layer}
-                from={group.element}
-                to={group.element}
-                tilt={null}
-                typing={false}
-                stand={undefined}
-                draw={draw}
-              />
-            );
-          }
-          if (element.members && !showsOwn(element)) {
-            // A new group: its elements as they were drawn, moved with it.
-            const dx = frame.bbox.x - element.bbox.x;
-            const dy = frame.bbox.y - element.bbox.y;
-            return element.members.map((id) => {
-              const painted = lastPainted.get(id);
-              const layered = lastLayered.get(id);
-              const was = painted ?? layered?.element;
-              if (!was) return null;
-              const to = { ...was, bbox: { ...was.bbox, x: was.bbox.x + dx, y: was.bbox.y + dy } };
-              return painted ? (
-                <PaintedItem key={id} element={painted} frame={to} typing={false} draw={draw} />
-              ) : (
-                <LayerItem
-                  key={id}
-                  element={layered!.element}
-                  layer={layered!.layer}
-                  from={layered!.element}
-                  to={to}
-                  tilt={null}
-                  typing={false}
-                  stand={undefined}
-                  draw={draw}
-                />
-              );
-            });
-          }
-          if (element.paint) {
-            return (
-              <PaintedItem
-                key={element.id}
-                element={element}
-                frame={frame}
-                typing={typing}
-                draw={draw}
-              />
-            );
-          }
-          const layer = byId.get(element.id);
-          return (
-            <LayerItem
-              key={element.id}
-              element={element}
-              layer={layer}
-              from={drawnAt?.get(element.id) ?? element}
-              to={frame}
-              tilt={
-                preview?.elementId === element.id && preview.tilt !== undefined
-                  ? preview.tilt
-                  : element.tilt
-              }
-              typing={typing}
-              stand={lastPainted.get(element.id)}
-              draw={draw}
-            />
-          );
-        })}
+        {elements.map((element) => comingIn(element, drawElement(element)))}
         {open && rounded && CORNERS.map((corner) => <CornerCover key={corner} corner={corner} />)}
         {peers.picks.map((pick) => {
           // A group picked: framed round its parts.
@@ -600,6 +694,8 @@ function PeerPickFrame({ pick, frame }: { pick: PeerPick; frame: Frame }) {
 }
 
 const NO_FILLS: readonly FillLayer[] = [];
+const NO_ELEMENTS: readonly EditableElement[] = [];
+const ENTRANCE_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const NO_IDS: readonly string[] = [];
 const NO_PICKS: readonly PeerPick[] = [];
 

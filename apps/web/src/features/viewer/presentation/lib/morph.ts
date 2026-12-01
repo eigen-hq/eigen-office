@@ -1,28 +1,30 @@
-import type { EditableElement, SlideLayers } from '@slider/shared';
+import type { EditableElement } from '@slider/shared';
 
 /*
  * The morph transition (Slider's own, in the file a crossfade): the slide left and the one coming
- * in, each taken apart by LibreOffice (its page without elements, each element alone – the layers
- * view's pictures); an element on both glides from where it was to where it is now, changing its
- * look on the way, one only on the slide left fades out, one only on the new slide fades in. Who
- * is who across slides: `morphKey` (an element copied with its slide keeps the first one's id).
+ * in, each taken apart as composed (`SlideCompositor`: its ground with its master's parts, each
+ * element alone – `MorphStage`); an element on both glides from where it was to where it is now,
+ * changing its look on the way, one only on the slide left fades out, one only on the new slide
+ * fades in. Who is who across slides: `morphKey` (an element copied with its slide keeps the first
+ * one's id).
  */
 
 type Box = { x: number; y: number; w: number; h: number };
 
-/** One element's picture and where it lies on its slide (0–1). */
-export interface MorphPicture {
-  url: string;
+/** One element (a slide's own, top level) and where it lies on its slide (0–1). */
+export interface MorphPiece {
+  id: string;
   box: Box;
 }
 
 export interface MorphPart {
   key: string;
-  from: MorphPicture | null;
-  to: MorphPicture | null;
+  from: MorphPiece | null;
+  to: MorphPiece | null;
 }
 
 export interface MorphPlan {
+  /** The slide left and the one coming in (ids). */
   from: string;
   to: string;
   /** On the slide left only, bottom first: they fade out. */
@@ -31,7 +33,7 @@ export interface MorphPlan {
   coming: MorphPart[];
 }
 
-type MorphElement = Pick<EditableElement, 'id' | 'morphKey'> &
+type MorphElement = Pick<EditableElement, 'id' | 'morphKey' | 'bbox'> &
   Partial<Pick<EditableElement, 'name' | 'kind' | 'paragraphs'>>;
 
 const keyOf = (element: MorphElement) => element.morphKey ?? element.id;
@@ -44,21 +46,14 @@ const textOf = (element: MorphElement | undefined) => {
 const nameOf = (element: MorphElement | undefined) =>
   element?.name ? `${element.kind}:${element.name}` : null;
 
-function pictures(layers: SlideLayers, elements: readonly MorphElement[]) {
-  const byId = new Map(elements.map((element) => [element.id, element]));
-  return layers.layers.flatMap((layer) => {
-    if (!layer.url || !layer.box) return [];
-    const element = byId.get(layer.elementId);
-    return [
-      {
-        key: element ? keyOf(element) : layer.elementId,
-        text: textOf(element),
-        name: nameOf(element),
-        url: layer.url,
-        box: layer.box,
-      },
-    ];
-  });
+function pieces(elements: readonly MorphElement[]) {
+  return elements.map((element) => ({
+    key: keyOf(element),
+    text: textOf(element),
+    name: nameOf(element),
+    id: element.id,
+    box: element.bbox,
+  }));
 }
 
 /**
@@ -67,13 +62,13 @@ function pictures(layers: SlideLayers, elements: readonly MorphElement[]) {
  * same text in the same kind of element, then by the same name in the same kind.
  */
 export function morphPlan(
-  from: SlideLayers,
+  from: string,
   fromElements: readonly MorphElement[],
-  to: SlideLayers,
+  to: string,
   toElements: readonly MorphElement[],
 ): MorphPlan {
-  const before = pictures(from, fromElements);
-  const after = pictures(to, toElements);
+  const before = pieces(fromElements);
+  const after = pieces(toElements);
   const met = new Set<number>();
   const match = new Map<number, number>();
   for (const field of ['key', 'text', 'name'] as const) {
@@ -85,21 +80,12 @@ export function morphPlan(
       match.set(j, at);
     });
   }
-  const coming = after.map(({ key, url, box }, j) => {
+  const coming = after.map(({ key, id, box }, j) => {
     const was = before[match.get(j) ?? -1];
-    return { key, from: was ? { url: was.url, box: was.box } : null, to: { url, box } };
+    return { key, from: was ? { id: was.id, box: was.box } : null, to: { id, box } };
   });
   const leaving = before
     .filter((_, i) => !met.has(i))
-    .map(({ key, url, box }) => ({ key, from: { url, box }, to: null }));
-  return { from: from.background, to: to.background, leaving, coming };
+    .map(({ key, id, box }) => ({ key, from: { id, box }, to: null }));
+  return { from, to, leaving, coming };
 }
-
-/** Every picture the plan shows – decoded before it plays. */
-export const morphPictures = (plan: MorphPlan): string[] => [
-  plan.from,
-  plan.to,
-  ...[...plan.leaving, ...plan.coming].flatMap((part) =>
-    [part.from?.url, part.to?.url].filter((url): url is string => !!url),
-  ),
-];
