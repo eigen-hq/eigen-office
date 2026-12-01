@@ -808,6 +808,19 @@ export const editableSlideSchema = z.object({
   /** Its layout's grid, from a template designed in Slider; `null`: none (the deck's, else the standard one). */
   layoutGrid: layoutGridSchema.nullable().default(null),
   elements: z.array(editableElementSchema),
+  /**
+   * What its master shows on it, bottom first, drawn under its elements like them (`paint` by the
+   * browser, else LibreOffice's picture of each – `SlideLayers.masterLayers`): the master's shapes
+   * without a placeholder role, and a footer, date or page number the slide shows – their text as
+   * on this slide. Ids made up (`m…`, not in the file); never picked, never edited here.
+   */
+  masterElements: z.array(editableElementSchema).default([]),
+  /**
+   * The master's background as fill layers when the browser draws it as LibreOffice does (none:
+   * white – also when the slide hides it); `null`: only LibreOffice's picture of it
+   * (`SlideLayers.masterGround`).
+   */
+  masterFills: fillLayersSchema.nullable().default(null),
 });
 export type EditableSlide = z.infer<typeof editableSlideSchema>;
 
@@ -1472,6 +1485,17 @@ export type RevertEditInput = z.infer<typeof revertEditInputSchema>;
  * is under every element (page and master background, master shapes) and each element drawn
  * alone, see-through around it, bottom first – in the order of the slide's `elements`.
  */
+/** One part of a slide as LibreOffice drew it alone (`SlideLayers.layers`, `masterLayers`). */
+const layerPictureSchema = z.object({
+  elementId: z.string(),
+  /**
+   * PNG cut to `box` (of the slide: 0–1 on it – beyond for an element reaching off it, drawn
+   * whole); `null` when the element draws nothing.
+   */
+  url: z.string().nullable(),
+  box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable(),
+});
+
 export const slideLayersSchema = z.object({
   /** The edit step they were drawn from. */
   seq: z.number().int().nonnegative(),
@@ -1492,17 +1516,14 @@ export const slideLayersSchema = z.object({
    * the master's shapes where the slide has no background of its own („Wie Master“ at once).
    */
   masterGround: z.string().optional(),
-  layers: z.array(
-    z.object({
-      elementId: z.string(),
-      /**
-       * PNG cut to `box` (of the slide: 0–1 on it – beyond for an element reaching off it, drawn
-       * whole); `null` when the element draws nothing.
-       */
-      url: z.string().nullable(),
-      box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable(),
-    }),
-  ),
+  /**
+   * Composed: the slide's `masterElements` as composed (a group by its parts), each drawn alone by
+   * LibreOffice where the browser does not draw it (`url` `null`: it does, or it draws nothing) –
+   * as `layers`, in their order. Present: `background` is the slide's ground alone (its own or its
+   * master's background, no master shape) and `masterShapes` is not sent.
+   */
+  masterLayers: z.array(layerPictureSchema).optional(),
+  layers: z.array(layerPictureSchema),
 });
 export type SlideLayers = z.infer<typeof slideLayersSchema>;
 
@@ -1551,6 +1572,16 @@ export function composedParts(elements: readonly EditableElement[]): EditableEle
 /** The pictures LibreOffice draws for these elements composed ({@link composedParts}). */
 export const drawnParts = (elements: readonly EditableElement[]): number =>
   composedParts(elements).filter((element) => !element.paint).length;
+
+/**
+ * Everything composed on a slide, bottom first: what its master shows on it (`masterElements`),
+ * then its elements – the parts counted and checked for `composable`, `picturesInFile`,
+ * `drawnParts` wherever the whole slide is meant.
+ */
+export const slideParts = (slide: {
+  elements: readonly EditableElement[];
+  masterElements?: readonly EditableElement[];
+}): EditableElement[] => [...(slide.masterElements ?? []), ...slide.elements];
 
 /** Every picture LibreOffice draws for the slide composed is found by an id of its own. */
 export function partsIdentified(elements: readonly EditableElement[]): boolean {

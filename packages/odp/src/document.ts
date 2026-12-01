@@ -5,6 +5,8 @@ import {
   isPresetPolygon,
   layoutGridSchema,
   drawnWhole,
+  drawnParts,
+  composedParts,
   nativeFill,
   notesText,
   NEW_LINES,
@@ -104,6 +106,8 @@ import {
   removeChild,
   setAttr,
   tagOf,
+  textNode,
+  textOf,
   type XmlNode,
   type XmlPart,
 } from './xml';
@@ -170,9 +174,9 @@ export interface OdpSlide extends EditableSlide {
   /** The page's `xml:id`, which stays with the slide when it moves (see {@link OdpDocument.ensureIds}). */
   pageId: string | null;
   /**
-   * Its master shows more on it than a background of one colour: shapes (decoration; a header,
-   * footer, date or page number the slide does not switch off) or a background of another kind –
-   * only LibreOffice's pictures of it draw that (`toLayerBytes` `compose`).
+   * LibreOffice draws something of its master on it: a part of `masterElements` without `paint`
+   * (drawn alone, `toLayerBytes` `compose`), or a background the browser does not draw as it does
+   * (`masterFills` `null`) – derived from those two, never apart from them.
    */
   masterDrawn: boolean;
   /** The master's background on it when that is one colour (`#rrggbb`); `null`: none (white). */
@@ -205,6 +209,38 @@ const SHAPE_TAGS = new Set([
 
 /** A master's frames slides show as fields, each unless the slide switches it off (`display-…`). */
 const MASTER_FIELDS = new Set(['header', 'footer', 'date-time', 'page-number']);
+
+/** The fields a master's text shows as each slide fills them (`masterShapesOn`). */
+const FIELD_TAGS = new Set([
+  'presentation:header',
+  'presentation:footer',
+  'presentation:date-time',
+  'text:page-number',
+]);
+
+/** A master's element as a slide shows it: a copy, its fields filled, its ids made up. */
+interface MasterShape {
+  node: XmlNode;
+  element: EditableElement;
+}
+
+/** Gives a master's element copy its made-up id, a group's parts `id.k` (never written). */
+function nameMasterShape(node: XmlNode, id: string): void {
+  setAttr(node, 'xml:id', id);
+  if (tagOf(node) === 'draw:g') {
+    groupShapes(node).forEach((part, k) => nameMasterShape(part, `${id}.${k}`));
+  }
+}
+
+/**
+ * A master's element LibreOffice draws (no `paint`) draws its text too: nothing typed over its
+ * picture – a group's parts each.
+ */
+const untyped = (element: EditableElement): EditableElement => ({
+  ...element,
+  ...(!element.paint && !element.children && { live: null }),
+  ...(element.children && { children: element.children.map(untyped) }),
+});
 
 /** Shapes that carry their text themselves (no `draw:text-box`). */
 const TEXT_SHAPES = new Set([
@@ -283,8 +319,13 @@ export type OdpCensusEntry = {
   /** A custom shape's `draw:type`. */
   shapeType: string | null;
   role: string | null;
-  /** On a master page: who would draw it by the same rules (today its slides' picture holds it). */
+  /** On a master page: who would draw it by the same rules (its slides compose it so). */
   drawnBy: 'browser' | 'browser-text' | 'libreoffice';
+  /**
+   * A part of its master as slide `page` shows it composed (`masterElements`, fields filled) –
+   * not text typed over LibreOffice's picture: that draws all of it.
+   */
+  shown?: boolean;
   /** Why the browser does not draw it whole, `null` when it does. */
   why: string | null;
   /** Why its text is not typed live (`explainLive`), `null` when it is or it has none to type. */
@@ -864,6 +905,26 @@ const masterGroundStyle = (sink: StyleSink): string =>
     ]),
   );
 
+/**
+ * A page style of one colour showing its master's shapes, footer, date and page number (a master
+ * part alone on a master of its own – layers).
+ */
+const solidOverMaster = (sink: StyleSink, color: string): string =>
+  sink.add(
+    element('style:style', { 'style:family': 'drawing-page' }, [
+      element('style:drawing-page-properties', {
+        'draw:fill': 'solid',
+        'draw:fill-color': color,
+        'presentation:background-visible': 'true',
+        'presentation:background-objects-visible': 'true',
+        'presentation:display-header': 'true',
+        'presentation:display-footer': 'true',
+        'presentation:display-page-number': 'true',
+        'presentation:display-date-time': 'true',
+      }),
+    ]),
+  );
+
 /** A page style of one colour, without the master's background and shapes (layers). */
 const solidPage = (sink: StyleSink, color: string): string =>
   sink.add(
@@ -1210,6 +1271,9 @@ export class OdpDocument {
     const variants = this.variantLinks();
     const layoutGrids = this.layoutGrids();
     const masters = this.masterNodes();
+    const masterStyles = this.masterStyleIndex();
+    const decls = this.fieldDecls();
+    const masterCache = new Map<XmlNode, MasterShape>();
     return this.pages().map((page, index) => {
       const pictures = this.tiltPicturesOf(page);
       const asked = prompts.get(attr(page, 'draw:master-page-name') ?? '');
@@ -1235,6 +1299,15 @@ export class OdpDocument {
         .find((item) => item.role === 'title')
         ?.paragraphs?.join(' ')
         .trim();
+      const masterElements = this.masterShapesOn(
+        page,
+        index,
+        masters,
+        masterStyles,
+        decls,
+        masterCache,
+      ).map((shape) => shape.element);
+      const masterFills = this.masterFillsOf(page, masters, masterStyles);
       return {
         index,
         name: attr(page, 'draw:name') ?? `Folie ${index + 1}`,
@@ -1253,7 +1326,10 @@ export class OdpDocument {
         title: title || attr(page, 'draw:name') || `Folie ${index + 1}`,
         fingerprint: fingerprints[index] ?? '',
         pageId: attr(page, 'xml:id') ?? null,
+        masterElements,
+        masterFills,
         ...this.masterOnPage(page, masters),
+        masterDrawn: masterFills === null || drawnParts(masterElements) > 0,
       };
     });
   }
@@ -1369,12 +1445,15 @@ export class OdpDocument {
   }
 
   /**
-   * Who draws each element and why not the browser – the slides' elements, then the master
-   * pages' (groups by their parts). For `apps/web/scripts/census.ts`, not the product: it
-   * decides as {@link describe} does.
+   * Who draws each element and why not the browser – the slides' elements, then what of their
+   * masters each shows (`shown`), then the master pages' (groups by their parts). For
+   * `apps/web/scripts/census.ts`, not the product: it decides as {@link describe} does.
    */
   census(): OdpCensusEntry[] {
     const styles = this.styleIndex();
+    const masterStyles = this.masterStyleIndex();
+    const masterNodes = this.masterNodes();
+    const decls = this.fieldDecls();
     const entries: OdpCensusEntry[] = [];
     this.pages().forEach((page, index) => {
       const pictures = this.tiltPicturesOf(page);
@@ -1384,6 +1463,28 @@ export class OdpDocument {
         this.censusOf(node, `Folie ${index + 1}`, false, styles, tilt, entries);
       }
     });
+    this.pages().forEach((page, index) => {
+      for (const { node, element } of this.masterShapesOn(
+        page,
+        index,
+        masterNodes,
+        masterStyles,
+        decls,
+        new Map(),
+      )) {
+        const from = entries.length;
+        this.censusOf(node, `Folie ${index + 1}`, true, masterStyles, null, entries);
+        for (const entry of entries.slice(from)) {
+          entry.shown = true;
+          // A date of the day: LibreOffice's (`masterShapesOn`).
+          if (entry.drawnBy === 'browser' && !element.paint && !element.children) {
+            entry.drawnBy = 'libreoffice';
+            entry.why = 'Datum des Tages';
+          }
+          if (entry.drawnBy === 'browser-text') entry.drawnBy = 'libreoffice';
+        }
+      }
+    });
     const root = this.root(this.styles, 'office:document-styles');
     const masters = root && firstChild(root, 'office:master-styles');
     for (const master of masters ? childrenOf(masters) : []) {
@@ -1391,7 +1492,7 @@ export class OdpDocument {
       const page = `Master ${attr(master, 'style:name') ?? '?'}`;
       for (const node of childrenOf(master))
         if (SHAPE_TAGS.has(tagOf(node) ?? ''))
-          this.censusOf(node, page, true, styles, null, entries);
+          this.censusOf(node, page, true, masterStyles, null, entries);
     }
     return entries;
   }
@@ -2953,6 +3054,167 @@ export class OdpDocument {
     const style = this.pageStyle(attr(page, 'draw:style-name'));
     const properties = style && firstChild(style, 'style:drawing-page-properties');
     return !!properties && attr(properties, 'presentation:background-objects-visible') === 'false';
+  }
+
+  /**
+   * The styles a master's elements name: styles.xml's own (its automatic ones first – a name
+   * content.xml uses too is another style there), the fonts as LibreOffice resolves them there.
+   */
+  private masterStyleIndex(): StyleIndex {
+    const content = this.root(this.content, 'office:document-content');
+    const styles = this.root(this.styles, 'office:document-styles');
+    const automatic = styles && firstChild(styles, 'office:automatic-styles');
+    const containers = [automatic, styles && firstChild(styles, 'office:styles')].filter(
+      (node): node is XmlNode => node !== undefined,
+    );
+    const fonts = [styles, content]
+      .map((root) => root && firstChild(root, 'office:font-face-decls'))
+      .filter((node): node is XmlNode => node !== undefined);
+    return new StyleIndex(containers, fonts, styles && firstChild(styles, 'office:styles'), {
+      styles: automatic,
+      fonts: styles && firstChild(styles, 'office:font-face-decls'),
+    });
+  }
+
+  /** The texts of header, footer and date declarations (`presentation:…-decl`), by kind and name. */
+  private fieldDecls(): Map<string, { text: string; current: boolean }> {
+    const decls = new Map<string, { text: string; current: boolean }>();
+    for (const node of childrenOf(this.presentation() ?? {})) {
+      const kind = /^presentation:(header|footer|date-time)-decl$/.exec(tagOf(node) ?? '')?.[1];
+      const name = attr(node, 'presentation:name');
+      if (!kind || !name) continue;
+      decls.set(`${kind}\u0000${name}`, {
+        text: childrenOf(node)
+          .map((child) => textOf(child) ?? '')
+          .join(''),
+        current: attr(node, 'presentation:source') === 'current',
+      });
+    }
+    return decls;
+  }
+
+  /**
+   * Fills the fields in `node` (a copy) as slide `pageIndex` shows them: its footer's and header's
+   * text, a fixed date's, its number. A date of the day stays a field (LibreOffice's picture of it
+   * – `current`). Whether any text is left.
+   */
+  private fillFields(
+    node: XmlNode,
+    page: XmlNode,
+    pageIndex: number,
+    decls: ReadonlyMap<string, { text: string; current: boolean }>,
+  ): { current: boolean; text: boolean } {
+    let current = false;
+    let text = false;
+    const declOf = (kind: string) =>
+      decls.get(`${kind}\u0000${attr(page, `presentation:use-${kind}-name`) ?? ''}`);
+    const walk = (at: XmlNode) => {
+      const children = childrenOf(at);
+      children.forEach((child, i) => {
+        const tag = tagOf(child);
+        if (tag === null) {
+          if (textOf(child)?.trim()) text = true;
+          return;
+        }
+        if (!FIELD_TAGS.has(tag)) {
+          walk(child);
+          return;
+        }
+        const kind = tag.slice(tag.indexOf(':') + 1);
+        const decl = kind === 'page-number' ? null : declOf(kind);
+        if (decl?.current) {
+          current = true;
+          text = true;
+          return;
+        }
+        const filled = kind === 'page-number' ? String(pageIndex + 1) : (decl?.text ?? '');
+        if (filled.trim()) text = true;
+        children[i] = textNode(filled);
+      });
+    };
+    walk(node);
+    return { current, text };
+  }
+
+  /**
+   * What `page` shows of its master's shapes, bottom first ({@link EditableSlide.masterElements}):
+   * those without a placeholder role, and a header, footer, date or page number the page shows –
+   * none where the page hides its master's shapes. Each a copy, its fields filled for this page,
+   * its id made up from the master's name and its place there. One without fields is described
+   * once per master (`cache`).
+   */
+  private masterShapesOn(
+    page: XmlNode,
+    pageIndex: number,
+    masters: ReadonlyMap<string, XmlNode>,
+    styles: StyleIndex,
+    decls: ReadonlyMap<string, { text: string; current: boolean }>,
+    cache: Map<XmlNode, MasterShape>,
+  ): MasterShape[] {
+    const name = attr(page, 'draw:master-page-name') ?? '';
+    const master = masters.get(name);
+    if (!master || this.hidesMasterShapes(page)) return [];
+    const style = this.pageStyle(attr(page, 'draw:style-name'));
+    const own = style && firstChild(style, 'style:drawing-page-properties');
+    const shown = (kind: string) => !own || attr(own, `presentation:display-${kind}`) !== 'false';
+    const base = `m${createHash('sha256').update(name).digest('hex').slice(0, 8)}`;
+    const size = this.pageSize();
+    const out: MasterShape[] = [];
+    childrenOf(master)
+      .filter((child) => SHAPE_TAGS.has(tagOf(child) ?? ''))
+      .forEach((shape, n) => {
+        const kind = attr(shape, 'presentation:class');
+        if (kind !== undefined && !(MASTER_FIELDS.has(kind) && shown(kind))) return;
+        const known = cache.get(shape);
+        if (known) {
+          out.push(known);
+          return;
+        }
+        const node = structuredClone(shape);
+        nameMasterShape(node, `${base}-${n}`);
+        const fields = [...descendants(shape)].some((at) => FIELD_TAGS.has(tagOf(at) ?? ''));
+        const filled = fields ? this.fillFields(node, page, pageIndex, decls) : null;
+        // A field frame left without text shows nothing (its frame has no look of its own).
+        if (kind !== undefined && filled && !filled.text) return;
+        // Filled, a field frame is a text frame like any: no placeholder to fill on the slide.
+        removeAttr(node, 'presentation:class');
+        removeAttr(node, 'presentation:placeholder');
+        let element = untyped(this.describe(node, size, styles));
+        // A date of the day: LibreOffice's, as it draws it today.
+        if (filled?.current) {
+          const { paint: _paint, ...rest } = element;
+          element = { ...rest, live: null };
+        }
+        const made = { node, element };
+        if (!fields) cache.set(shape, made);
+        out.push(made);
+      });
+    return out;
+  }
+
+  /**
+   * The master's background on `page` as fill layers ({@link EditableSlide.masterFills}): none
+   * where it has none or the page hides it, `null` where the browser does not draw it as
+   * LibreOffice does (the rule of a slide's own background, {@link groundDrawn}).
+   */
+  private masterFillsOf(
+    page: XmlNode,
+    masters: ReadonlyMap<string, XmlNode>,
+    styles: StyleIndex,
+  ): FillLayer[] | null {
+    const master = masters.get(attr(page, 'draw:master-page-name') ?? '');
+    if (!master) return [];
+    const style = this.pageStyle(attr(page, 'draw:style-name'));
+    const own = style && firstChild(style, 'style:drawing-page-properties');
+    if (own && attr(own, 'presentation:background-visible') === 'false') return [];
+    const ground = this.pageStyle(attr(master, 'draw:style-name'));
+    const properties = ground && firstChild(ground, 'style:drawing-page-properties');
+    const fill = properties && attr(properties, 'draw:fill');
+    if (!properties || !fill || fill === 'none') return [];
+    const props: Properties = {};
+    for (const at of attributeNames(properties)) props[at] = attr(properties, at) ?? '';
+    const fills = readFills(styles, master, props, 'none').fills;
+    return this.fillsDrawnHere(props, styles, fills) ? fills : null;
   }
 
   /**
@@ -4789,19 +5051,24 @@ export class OdpDocument {
     if (!properties) return false;
     const props: Properties = {};
     for (const name of attributeNames(properties)) props[name] = attr(properties, name) ?? '';
-    if (props['draw:opacity-name'] || (props['draw:opacity'] ?? '100%') !== '100%') return true;
+    return !this.fillsDrawnHere(props, styles, this.pageFills(page, styles));
+  }
+
+  /** Whether the browser draws a page's background of these properties as LibreOffice does. */
+  private fillsDrawnHere(props: Properties, styles: StyleIndex, fills: FillLayer[]): boolean {
+    if (props['draw:opacity-name'] || (props['draw:opacity'] ?? '100%') !== '100%') return false;
     switch (props['draw:fill']) {
       case 'solid':
-        return false;
+        return true;
       case 'gradient':
-        return !plainGradient(styles, props, { fills: this.pageFills(page, styles) });
+        return plainGradient(styles, props, { fills });
       case 'bitmap': {
         // A picture of the file stretched over the slide (an editor's own picture of layers too).
         const href = attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
-        return !href?.startsWith('Pictures/') || props['style:repeat'] !== 'stretch';
+        return !!href?.startsWith('Pictures/') && props['style:repeat'] === 'stretch';
       }
       default:
-        return true;
+        return false;
     }
   }
 
@@ -5213,16 +5480,24 @@ export class OdpDocument {
     { compose = false }: { compose?: boolean } = {},
   ): Promise<{
     bytes: Uint8Array;
-    /** The slide's page, then two for each element drawn (its layer not `null`), in order. */
-    pages: number[];
-    elementIds: string[];
-    background: string;
     /**
-     * Composed: what lies over the slide's background of its own – its master's shapes, footer and
-     * page number as the slide shows them, see-through elsewhere – drawn as the two pages after the
-     * slide's and the master's background (on white and on black); the same whatever the slide's background, which
-     * the browser draws. `null` when not composed.
+     * The slide's page, then (composed) its master's background alone, then two for each part
+     * drawn (its layer not `null`), in order.
      */
+    pages: number[];
+    /**
+     * The parts' ids, bottom first: composed, first the `masterParts` of its master
+     * (`masterElements` as composed), then the slide's elements.
+     */
+    elementIds: string[];
+    /**
+     * The slide without its elements; composed, its ground alone – its own background or its
+     * master's, no master shape (each of those is a part).
+     */
+    background: string;
+    /** How many of `elementIds` (and `layers`, `placements`) are its master's – the first. */
+    masterParts: number;
+    /** Never drawn any more (composed, the master's shapes are parts of their own): `null`. */
     masterShapes: string | null;
     /**
      * Composed: the master's background alone – no own background of the slide, no shapes – drawn
@@ -5235,6 +5510,26 @@ export class OdpDocument {
   }> {
     const page = this.page(pageIndex);
     const index = compose ? this.styleIndex() : null;
+    // Composed: what the master shows on it, as `masterElements` – each part (a group's each) a
+    // copy of its own, drawn alone by LibreOffice where the browser does not draw it.
+    const masterLeaves = compose
+      ? this.masterShapesOn(
+          page,
+          pageIndex,
+          this.masterNodes(),
+          this.masterStyleIndex(),
+          this.fieldDecls(),
+          new Map(),
+        ).flatMap(({ node, element }) =>
+          composedParts([element]).map((part) => ({
+            part,
+            node:
+              part.id === element.id
+                ? node
+                : (findShape(groupShapes(node), node, part.id)?.node ?? node),
+          })),
+        )
+      : [];
     // Composed, a group is drawn from its parts (each alone, as any element): edited in it (a
     // double click enters it), a part shows so at once – drawn by the browser or as its own
     // picture. Their stack is the group's, a group adds nothing of its own to how they look.
@@ -5296,7 +5591,7 @@ export class OdpDocument {
       at < 0 || size > page ? -at : at + size > page ? page - at - size : 0;
     // Each as it is drawn: smaller around its middle c by `scale` (a shape only, its turn kept),
     // moved by `move` (cm) onto the page – a point p drawn at scale · p + c · (1 − scale) + move.
-    const placements = shapes.map((shape) => {
+    const placeOf = (shape: XmlNode) => {
       const box = boxOf(shape);
       const frame = frameOf(shape);
       if (!box)
@@ -5347,7 +5642,8 @@ export class OdpDocument {
           y: (cy * (1 - scale.y) + move.y) / pageSize.height,
         },
       };
-    });
+    };
+    const placements = [...masterLeaves.map(({ node }) => node), ...shapes].map(placeOf);
     const added: XmlNode[] = [];
     const unnamed = (xml: string) =>
       xml.replace(/ (?:xml:id|draw:id|style:name|[a-z]+:style-name)="[^"]*"/g, '');
@@ -5365,11 +5661,9 @@ export class OdpDocument {
       for (const more of also) hash.update(`\0${more}`);
       return hash.digest('hex').slice(0, 32);
     };
-    let masterShapes: string | null = null;
     let masterGround: string | null = null;
     if (compose) {
-      // The master's background alone (`masterGround`), then the slide without its elements on a
-      // ground of one colour each: its master's shapes alone.
+      // The master's background alone (`masterGround`).
       // Nothing of the slide but its master: the same page for every slide of that master.
       const ground = element('draw:page', {
         'draw:name': 'ground',
@@ -5381,31 +5675,18 @@ export class OdpDocument {
         'master ground 1',
         attr(page, 'draw:master-page-name') ?? '',
       );
-      const pair = ['#ffffff', '#000000'].map((color) => {
-        const grounded = structuredClone(page);
-        removeIds(grounded);
-        this.groundPage(grounded, color);
-        return grounded;
-      });
-      added.push(ground, ...pair);
-      masterShapes = fingerprintOf(
-        pair,
-        'master shapes 1',
-        attr(page, 'draw:master-page-name') ?? '',
+      added.push(ground);
+      // The slide's own page its ground alone: the master's shapes are parts of their own.
+      this.restylePage(page, (properties) =>
+        setAttr(properties, 'presentation:background-objects-visible', 'false'),
       );
     }
-    const layers: (string | null)[] = [];
-    for (const [at, shape] of shapes.entries()) {
-      const { scale, move, centred } = placements[at] as (typeof placements)[number];
-      if (composed[at]?.painted) {
-        layers.push(null);
-        continue;
-      }
+    // Moved and sized as `placements` say, ready to be drawn alone.
+    const placedCopy = (shape: XmlNode, placement: (typeof placements)[number]) => {
+      const { scale, move, centred } = placement;
       const placed = structuredClone(shape);
       // A tilted element is unseen on its slide; alone it is drawn flat.
       removeAttr(placed, 'draw:display');
-      // Its text typed live is drawn by the browser over it.
-      if (composed[at]?.typed) blankText(sink, placed);
       // A group or a line is moved there, its parts with it (written anew, a group's would not).
       const whole = tagOf(placed) === 'draw:g' || attr(placed, 'svg:x1') != null;
       const frame = !whole && (centred || scale.x < 1 || scale.y < 1) ? frameOf(placed) : null;
@@ -5431,6 +5712,52 @@ export class OdpDocument {
         });
       }
       if (!(frame && centred) && (move.x || move.y)) moveBy(placed, move.x, move.y);
+      return placed;
+    };
+    const layers: (string | null)[] = [];
+    // A master's part alone: on a master of its own holding only it (its styles are the master
+    // part's, styles.xml's), under a page of one colour that shows its master's shapes.
+    const overMaster = {
+      white: solidOverMaster(this.styleSink(), '#ffffff'),
+      black: solidOverMaster(this.styleSink(), '#000000'),
+    };
+    for (const [at, { part, node }] of masterLeaves.entries()) {
+      if (part.paint || !masterStyles || !master) {
+        layers.push(null);
+        continue;
+      }
+      const placed = placedCopy(node, placements[at] as (typeof placements)[number]);
+      removeIds(placed);
+      const holder = structuredClone(master);
+      childrenOf(holder).splice(0, childrenOf(holder).length, placed);
+      removeAttr(holder, 'draw:style-name');
+      removeAttr(holder, 'style:display-name');
+      const taken = new Set(childrenOf(masterStyles).map((child) => attr(child, 'style:name')));
+      let name = `${this.idPrefix}Part`;
+      for (let n = 2; taken.has(name); n += 1) name = `${this.idPrefix}Part${n}`;
+      setAttr(holder, 'style:name', name);
+      childrenOf(masterStyles).push(holder);
+      for (const style of [overMaster.white, overMaster.black]) {
+        const alone = structuredClone(page);
+        childrenOf(alone).length = 0;
+        removeIds(alone);
+        setAttr(alone, 'draw:style-name', style);
+        setAttr(alone, 'draw:master-page-name', name);
+        added.push(alone);
+      }
+      // A date of the day: as the slide declares it.
+      const day = attr(page, 'presentation:use-date-time-name') ?? '';
+      layers.push(fingerprintOf([placed], 'master part 1', day));
+    }
+    for (const [at, shape] of shapes.entries()) {
+      const placement = placements[masterLeaves.length + at] as (typeof placements)[number];
+      if (composed[at]?.painted) {
+        layers.push(null);
+        continue;
+      }
+      const placed = placedCopy(shape, placement);
+      // Its text typed live is drawn by the browser over it.
+      if (composed[at]?.typed) blankText(sink, placed);
       for (const style of [styles.white, styles.black]) {
         const alone = structuredClone(page);
         const drawn = structuredClone(placed);
@@ -5446,6 +5773,7 @@ export class OdpDocument {
       [page],
       attr(page, 'draw:master-page-name') ?? '',
       attr(page, 'draw:style-name') ?? '',
+      ...(compose ? ['ground alone 1'] : []),
     );
     const list = childrenOf(this.presentation() ?? {});
     list.splice(list.indexOf(page) + 1, 0, ...added);
@@ -5453,35 +5781,14 @@ export class OdpDocument {
     return {
       bytes: await this.drawingBytes(substitute),
       pages: [page, ...added].map((_, i) => pageIndex + 1 + i),
-      elementIds,
+      elementIds: [...masterLeaves.map(({ part }) => part.id), ...elementIds],
       background,
-      masterShapes,
+      masterParts: masterLeaves.length,
+      masterShapes: null,
       masterGround,
       layers,
       placements: placements.map(({ scale, shift }) => ({ scale, shift })),
     };
-  }
-
-  /**
-   * A page's own style – master shapes, footer and page number shown or not – filled with one
-   * colour (that also hides the master's background), shown even on a hidden slide.
-   */
-  private groundPage(at: XmlNode, color: string): void {
-    writeFillsMark(at, null, {});
-    this.restylePage(at, (properties) => {
-      for (const name of attributeNames(properties)) {
-        if (
-          /^(?:draw|loext):(?:fill|gradient|opacity)/.test(name) ||
-          name === 'style:repeat' ||
-          name === 'draw:background-size' ||
-          name === 'presentation:visibility'
-        )
-          removeAttr(properties, name);
-      }
-      setAttr(properties, 'draw:fill', 'solid');
-      setAttr(properties, 'draw:fill-color', color);
-      setAttr(properties, 'presentation:background-visible', 'true');
-    });
   }
 
   /** Empties every page but `pages` and drops what only those emptied showed (masters, styles). */

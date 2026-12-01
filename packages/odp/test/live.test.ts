@@ -886,11 +886,11 @@ describe('layers of a slide', () => {
       const drawing = await document.toLayerBytes(2, () => null, { compose: true });
       const drawn = drawing.layers.filter((layer) => layer !== null);
       expect(drawing.layers[drawing.elementIds.indexOf(title.id)]).toBeNull();
-      // The master's background alone, its shapes alone (on white and on black), then each
-      // element drawn.
-      expect(drawing.masterShapes).toEqual(expect.any(String));
+      // The master's background alone, then each element drawn (its master shows no shape).
+      expect(drawing.masterShapes).toBeNull();
+      expect(drawing.masterParts).toBe(0);
       expect(drawing.masterGround).toEqual(expect.any(String));
-      expect(drawing.pages).toHaveLength(1 + 1 + 2 + 2 * drawn.length);
+      expect(drawing.pages).toHaveLength(1 + 1 + 2 * drawn.length);
       const content = await (await OdpArchive.open(drawing.bytes)).readText('content.xml');
       expect(content).not.toContain('Planwerte');
       expect(content).toContain('presentation:background-objects-visible="false"');
@@ -906,11 +906,26 @@ describe('layers of a slide', () => {
       if (id !== before.title) expect(boxed.byId.get(id)).toBe(part);
     }
 
-    // Composed, the master's shapes over the slide's own background (the browser draws that
-    // beneath them): the slide without its elements on white and on black, named the same
-    // whatever its own background and wherever its elements lie.
-    const masterShapes = async (change?: 'background' | 'box') => {
-      const document = await open();
+    // Composed, the master's shapes are parts of their own (`masterElements`) under the slide's
+    // elements: one the browser draws without a picture, one only LibreOffice draws alone on a
+    // master of its own (white and black), named the same whatever the slide's background and
+    // wherever its elements lie; the slide's own page its ground alone.
+    const zip = await JSZip.loadAsync(DEMO);
+    const masterXml = await zip.file('styles.xml')!.async('string');
+    const decoration =
+      '<draw:rect svg:x="1cm" svg:y="1cm" svg:width="3cm" svg:height="1cm"/>' +
+      '<draw:connector svg:x1="1cm" svg:y1="3cm" svg:x2="6cm" svg:y2="4cm"/>';
+    zip.file(
+      'styles.xml',
+      masterXml.replace(
+        /(<style:master-page style:name="Title_20_and_20_Content"[^>]*>)/,
+        `$1${decoration}`,
+      ),
+    );
+    const decorated = await zip.generateAsync({ type: 'uint8array' });
+    const masterParts = async (change?: 'background' | 'box') => {
+      const document = await OdpDocument.open(decorated);
+      document.ensureIds();
       const slide = document.slides()[2]!;
       const title = byName(document, 2, 'Title 1');
       if (change === 'background') {
@@ -939,15 +954,26 @@ describe('layers of a slide', () => {
           { type: 'setBox', elementId: title.id, box: { ...title.bbox, x: title.bbox.x + 0.05 } },
         ]);
       }
-      return document.toLayerBytes(2, () => null, { compose: true });
+      return { slide, drawing: await document.toLayerBytes(2, () => null, { compose: true }) };
     };
-    const plain = await masterShapes();
-    expect(plain.pages.slice(1, 3)).toEqual([4, 5]);
-    const drawnXml = await (await OdpArchive.open(plain.bytes)).readText('content.xml');
-    expect(drawnXml).toContain('draw:fill-color="#ffffff"');
-    expect(drawnXml).toContain('draw:fill-color="#000000"');
-    expect((await masterShapes('background')).masterShapes).toBe(plain.masterShapes);
-    expect((await masterShapes('box')).masterShapes).toBe(plain.masterShapes);
+    const { slide: shown, drawing: plain } = await masterParts();
+    expect(shown.masterElements.map((element) => [element.kind, !!element.paint])).toEqual([
+      ['shape', true],
+      ['other', false],
+    ]);
+    expect(shown.masterDrawn).toBe(true);
+    expect(plain.masterParts).toBe(2);
+    expect(plain.elementIds.slice(0, 2)).toEqual(shown.masterElements.map((element) => element.id));
+    expect(plain.layers[0]).toBeNull();
+    expect(plain.layers[1]).toEqual(expect.any(String));
+    // The slide's page, the master's background, the connector's two, then the elements'.
+    expect(plain.pages.slice(1, 4)).toEqual([4, 5, 6]);
+    const drawnStyles = await (await OdpArchive.open(plain.bytes)).readText('styles.xml');
+    expect(drawnStyles).toMatch(/<style:master-page style:name="[^"]*Part"[^>]*><draw:connector/);
+    const changed = await masterParts('background');
+    expect(changed.drawing.layers[1]).toBe(plain.layers[1]);
+    expect(changed.drawing.background).not.toBe(plain.background);
+    expect((await masterParts('box')).drawing.layers[1]).toBe(plain.layers[1]);
     // Not composed: none.
     expect((await (await open()).toLayerBytes(2, () => null)).masterShapes).toBeNull();
   });

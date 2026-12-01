@@ -21,8 +21,10 @@ describe('blankOdp', () => {
     expect(slides).toHaveLength(1);
     expect(slides[0]).toMatchObject({ hidden: false, elements: [] });
     // Of its master it shows a background of one colour – the browser draws that without
-    // LibreOffice; a footer the slide switches off is not drawn, a shape of the master is, and a
-    // master's gradient too.
+    // LibreOffice; a footer without text and a title are not drawn, a shape of the master is
+    // (`masterElements`, by the browser where it can) – a number frame the slide switches off not,
+    // a page number in a text of the master filled for the slide –, a master's gradient
+    // LibreOffice draws.
     expect(slides[0]).toMatchObject({ masterDrawn: false, masterColor: '#ffffff' });
     const blankStyles = await (await JSZip.loadAsync(bytes)).file('styles.xml')!.async('string');
     const withMaster = async (master: (xml: string) => string) => {
@@ -40,13 +42,32 @@ describe('blankOdp', () => {
             `<draw:frame presentation:class="title" ${box}><draw:text-box/></draw:frame>`,
         ),
       ),
-    ).toMatchObject({ masterDrawn: false, masterColor: '#ffffff' });
-    expect(await withMaster(shapes(`<draw:rect ${box}/>`))).toMatchObject({ masterDrawn: true });
+    ).toMatchObject({ masterDrawn: false, masterColor: '#ffffff', masterElements: [] });
+    const decorated = await withMaster(
+      shapes(
+        `<draw:rect ${box}/>` +
+          `<draw:frame presentation:class="page-number" ${box}><draw:text-box><text:p><text:page-number/></text:p></draw:text-box></draw:frame>` +
+          `<draw:frame ${box}><draw:text-box><text:p>Seite <text:page-number/></text:p></draw:text-box></draw:frame>`,
+      ),
+    );
+    expect(decorated).toMatchObject({
+      masterDrawn: false,
+      masterFills: [{ type: 'solid', color: '#ffffff' }],
+      masterElements: [
+        { kind: 'shape', paint: expect.anything() },
+        { role: null, paragraphs: ['Seite 1'], paint: expect.anything() },
+      ],
+    });
+    // Made-up ids of their own, never the slide's elements'.
+    expect(decorated!.masterElements.map((element) => element.id)).toEqual([
+      expect.stringMatching(/^m[0-9a-f]{8}-0$/),
+      expect.stringMatching(/^m[0-9a-f]{8}-2$/),
+    ]);
     expect(
       await withMaster((xml) =>
         xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
       ),
-    ).toMatchObject({ masterDrawn: true, masterColor: null });
+    ).toMatchObject({ masterDrawn: true, masterColor: null, masterFills: null });
     // Its own background: one colour the browser draws, a hatch only LibreOffice.
     const ownGround = async (fill: string) => {
       const zip = await JSZip.loadAsync(bytes);
