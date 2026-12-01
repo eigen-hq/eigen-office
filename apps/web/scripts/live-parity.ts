@@ -1256,7 +1256,35 @@ async function sampleDeck(): Promise<OdpDocument> {
   hatchSlide(document);
   fadeSlide(document);
   editorEffectsSlide(document);
+  measuresSlide(document);
   return OdpDocument.open(await document.toBytes());
+}
+
+/**
+ * Dimension lines as LibreOffice draws them (`MeasureView`): one with a `draw:transform` (left
+ * out, laid by its points), one with `draw:parallel="false"` (laid parallel all the same), one
+ * casting a shadow (lines, ends and label moved, in its colour). Fontwork is not here: its letters
+ * stay straight where LibreOffice bends them (10–20 % each), past this deck's gate.
+ */
+function measuresSlide(document: OdpDocument) {
+  document.addStyles(
+    [
+      '<style:style style:name="sl-measure" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0cm" svg:stroke-color="#000000" draw:shadow="hidden"/></style:style>',
+      '<style:style style:name="sl-measure-shadow" style:family="graphic" style:parent-style-name="sl-measure"><style:graphic-properties draw:shadow="visible" draw:shadow-offset-x="0.1cm" draw:shadow-offset-y="0.1cm" draw:shadow-color="#c9211e"/></style:style>',
+      '<style:style style:name="sl-measure-label" style:family="paragraph"><style:text-properties fo:color="#000000"/></style:style>',
+    ].join(''),
+  );
+  const measure = (i: number, style: string, [x1, y1, x2, y2]: number[], extra = '') =>
+    `<draw:measure draw:name="measure ${i + 1}" draw:style-name="${style}" xml:id="slms-${i + 1}" draw:id="slms-${i + 1}" svg:x1="${x1}cm" svg:y1="${y1}cm" svg:x2="${x2}cm" svg:y2="${y2}cm" ${extra}><text:p text:style-name="sl-measure-label"><text:measure text:kind="value">0</text:measure></text:p></draw:measure>`;
+  const shapes = [
+    measure(0, 'sl-measure', [2, 4, 12, 4], 'draw:transform="rotate (0.3) translate (1cm 1cm)"'),
+    measure(1, 'sl-measure', [15, 3, 20, 8], 'draw:parallel="false"'),
+    measure(2, 'sl-measure-shadow', [23, 8, 31, 4]),
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="measures" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
 }
 
 /**
