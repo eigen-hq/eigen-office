@@ -8,7 +8,8 @@
 # checks what only shows up at runtime: the API answers /api/health, the built web app is served,
 # the first start prints the setup link, tini is PID 1, @napi-rs/canvas and LibreOffice load, the
 # sample deck goes through the default slide renderer (LibreOffice → PDF → WebP, on Bun, as user
-# `bun`; scripts/smoke-convert.ts), saving the setup page restarts the server in the container
+# `bun`; scripts/smoke-convert.ts) and through the server Chrome (slides and a document drawn
+# without LibreOffice; scripts/smoke-render.ts), saving the setup page restarts the server in the container
 # (exit 75 → supervisor) with the saved login, and `docker stop` shuts down cleanly (exit code 0).
 #
 # SMOKE_PLATFORM=linux/arm64 runs an image of another platform (CI: under QEMU); SMOKE_WAIT
@@ -82,6 +83,13 @@ docker cp "${root}/scripts/smoke-convert.ts" "${name}:/tmp/smoke-convert.ts"
 converted=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-convert.ts /tmp/smoke-deck.odp) ||
   fail "the sample deck did not convert to slide images (LibreOffice → PDF → WebP)"
 echo "ok   slide images: ${converted}"
+
+# The server Chrome (what draws slides and documents without LibreOffice): the same deck drawn by
+# the render bundle, a text document printed as Writer prints it (scripts/smoke-render.ts).
+docker cp "${root}/scripts/smoke-render.ts" "${name}:/tmp/smoke-render.ts"
+rendered=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-render.ts /tmp/smoke-deck.odp) ||
+  fail "the server Chrome did not draw the sample deck and a document"
+echo "ok   server Chrome: ${rendered##*$'\n'}"
 
 # Saving the setup page restarts the server to build the login clients: server.ts exits with 75,
 # the supervisor (CMD) starts it again – inside the same container, which keeps running.
