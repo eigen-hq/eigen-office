@@ -949,7 +949,7 @@ describe('layers of a slide', () => {
     const masterXml = await zip.file('styles.xml')!.async('string');
     const decoration =
       '<draw:rect svg:x="1cm" svg:y="1cm" svg:width="3cm" svg:height="1cm"/>' +
-      '<draw:connector svg:x1="1cm" svg:y1="3cm" svg:x2="6cm" svg:y2="4cm"/>';
+      '<draw:measure svg:x1="1cm" svg:y1="3cm" svg:x2="6cm" svg:y2="4cm"/>';
     zip.file(
       'styles.xml',
       masterXml.replace(
@@ -1001,10 +1001,10 @@ describe('layers of a slide', () => {
     expect(plain.elementIds.slice(0, 2)).toEqual(shown.masterElements.map((element) => element.id));
     expect(plain.layers[0]).toBeNull();
     expect(plain.layers[1]).toEqual(expect.any(String));
-    // The slide's page, the master's background, the connector's two, then the elements'.
+    // The slide's page, the master's background, the dimension line's two, then the elements'.
     expect(plain.pages.slice(1, 4)).toEqual([4, 5, 6]);
     const drawnStyles = await (await OdpArchive.open(plain.bytes)).readText('styles.xml');
-    expect(drawnStyles).toMatch(/<style:master-page style:name="[^"]*Part"[^>]*><draw:connector/);
+    expect(drawnStyles).toMatch(/<style:master-page style:name="[^"]*Part"[^>]*><draw:measure/);
     const changed = await masterParts('background');
     expect(changed.drawing.layers[1]).toBe(plain.layers[1]);
     expect(changed.drawing.background).not.toBe(plain.background);

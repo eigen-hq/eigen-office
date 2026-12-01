@@ -1,3 +1,4 @@
+import { parseRoute, routePath } from '@slider/shared';
 import { cm, lengthToCm } from './units';
 import { attr, childrenOf, removeAttr, setAttr, tagOf, type XmlNode } from './xml';
 
@@ -125,6 +126,21 @@ export function shift(node: XmlNode, dx: number, dy: number): void {
     shiftLength(node, 'svg:x2', dx);
     shiftLength(node, 'svg:y1', dy);
     shiftLength(node, 'svg:y2', dy);
+    // A connector's path is in the page's 1/100 mm.
+    const d = tag === 'draw:connector' ? attr(node, 'svg:d') : undefined;
+    const track = d ? parseRoute(d) : null;
+    if (track)
+      setAttr(
+        node,
+        'svg:d',
+        routePath(
+          track.map((p) => ({
+            ...p,
+            x: p.x + Math.round(dx * 1000),
+            y: p.y + Math.round(dy * 1000),
+          })),
+        ),
+      );
     return;
   }
   shiftLength(node, 'svg:x', dx);

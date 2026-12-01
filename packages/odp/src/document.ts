@@ -33,6 +33,14 @@ import { ODP_MIME, OTP_MIME, OdpArchive } from './archive';
 import { framesShowing, readCredit, readSymbol, writeCredit } from './credit';
 import { OdpError } from './errors';
 import { imageSize } from './image-size';
+import {
+  connectorElement,
+  connectorMove,
+  drawConnector,
+  markCopy,
+  pageHolding,
+  relayConnectors,
+} from './connectors';
 import { boxOf, drawnFrameOf, frameOf, moveBy, setFrame, type CmBox } from './geometry';
 import { explainLive, graphicPropsOf, liveShapeOf, readLook } from './live';
 import {
@@ -1418,7 +1426,7 @@ export class OdpDocument {
     const placed = frame ?? (paint ? drawn : null);
     const box = placed?.box ?? boxOf(node) ?? { x: 0, y: 0, w: 0, h: 0 };
     const flow = kind === 'group' ? readFlow(node) : null;
-    return {
+    const element: EditableElement = {
       id: attr(node, 'xml:id') ?? '',
       kind,
       name: attr(node, 'draw:name') ?? '',
@@ -1455,6 +1463,31 @@ export class OdpDocument {
       ...(kind === 'image' && { picture: readPicture(styles, node) }),
       ...(paint && { paint }),
     };
+    return tagOf(node) === 'draw:connector'
+      ? this.connectorOf(element, node, size, styles)
+      : element;
+  }
+
+  /** A connector laid on its page – a master's copy on its master (`connectors.ts`). */
+  private drawnConnector(
+    node: XmlNode,
+    size: { width: number; height: number },
+    styles: StyleIndex,
+    why?: PaintRefusal,
+  ) {
+    const page = pageHolding(node, [...this.pages(), ...this.masterNodes().values()]);
+    return drawConnector(node, page, styles, size, why);
+  }
+
+  /** Element `base` of connector `node`: its box round its way, drawn by the browser where it can. */
+  private connectorOf(
+    base: EditableElement,
+    node: XmlNode,
+    size: { width: number; height: number },
+    styles: StyleIndex,
+  ): EditableElement {
+    const { laid, look, paint } = this.drawnConnector(node, size, styles);
+    return connectorElement({ ...base, look }, laid, paint);
   }
 
   /**
@@ -1538,7 +1571,9 @@ export class OdpDocument {
           ? tablePaintOf(styles, node, frame, tilt, why)
           : line
             ? linePaintOf(styles, node, look, frame, tilt, (name) => sliderDash(styles, name), why)
-            : paintOf(styles, node, live, look, drawn, tilt, why);
+            : tagOf(node) === 'draw:connector'
+              ? this.drawnConnector(node, this.pageSize(), styles, why).paint
+              : paintOf(styles, node, live, look, drawn, tilt, why);
     // Text not typed live: why not – an outline the live editor does not know names that.
     if (!paint && why.reason === 'Text nicht live')
       refuse(
@@ -1549,7 +1584,7 @@ export class OdpDocument {
             ? `Form nicht live: ${shapeName(node)}`
             : `Text nicht live: ${explained?.why ?? '?'}`,
       );
-    if (!paint && kind === 'other') {
+    if (!paint && kind === 'other' && tagOf(node) !== 'draw:connector') {
       const inner = elementChildren(node).map(tagOf).filter(Boolean).join('+');
       refuse(why, `Objekt ${tagOf(node)}${inner ? ` (${inner})` : ''}`);
     }
@@ -2027,6 +2062,8 @@ export class OdpDocument {
     // after anything else – it may have written styles.
     let lockIndex: StyleIndex | null = null;
     let previous: SlideOperation['type'] | null = null;
+    // Shapes moved, by page: the connectors glued to them follow (`relayConnectors`).
+    const moved = new Map<XmlNode, Set<XmlNode>>();
     for (const operation of operations) {
       if (previous !== 'setBox') lockIndex = null;
       previous = operation.type;
@@ -2202,6 +2239,7 @@ export class OdpDocument {
         }
         case 'setBox':
           this.setBoxOf(target, toCm(operation.box, size), operation.rotation, operation.flip);
+          moved.set(target.page, (moved.get(target.page) ?? new Set()).add(target.node));
           break;
         case 'replaceImage': {
           const image = images.get(operation.imageId);
@@ -2269,6 +2307,7 @@ export class OdpDocument {
       }
       this.dirty.content = true;
     }
+    for (const [page, shapes] of moved) relayConnectors(page, this.styleIndex(), size, shapes);
   }
 
   /**
@@ -2608,6 +2647,13 @@ export class OdpDocument {
   ): void {
     const current = frameOf(node);
     if (!current) throw new OdpError('operation', 'Dieses Element lässt sich nicht verschieben.');
+    if (tagOf(node) === 'draw:connector') {
+      // Glued, it follows its shapes; else its way moves whole (its size stays).
+      const by = connectorMove(node, page, this.styleIndex(), this.pageSize(), box);
+      if (!by) throw new OdpError('operation', 'Ein angeklebter Verbinder folgt seinen Formen.');
+      moveBy(node, by.dx, by.dy);
+      return;
+    }
     if (tagOf(node) === 'draw:line') {
       // Its ends the box's corners, the way it runs as said; turned, they turn round its centre.
       placeLine(node, box, flip, rotation ?? 0);
@@ -3188,6 +3234,7 @@ export class OdpDocument {
           return;
         }
         const node = structuredClone(shape);
+        markCopy(node, shape);
         nameMasterShape(node, `${base}-${n}`);
         const fields = [...descendants(shape)].some((at) => FIELD_TAGS.has(tagOf(at) ?? ''));
         const filled = fields ? this.fillFields(node, page, pageIndex, decls) : null;
