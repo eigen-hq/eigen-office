@@ -69,7 +69,7 @@ import { drawLayerPages } from '../../api/src/import/pdf-render';
 import { rasterizePdf } from '../../api/src/import/pdf-pages';
 import { requireSoffice, sofficePdf } from './soffice';
 // The API's canvas (Skia): the script runs beside it, not in the browser.
-import { createCanvas, loadImage } from '../../api/node_modules/@napi-rs/canvas';
+import { createCanvas, GlobalFonts, loadImage } from '../../api/node_modules/@napi-rs/canvas';
 
 const args = process.argv.slice(2);
 const compose = args.includes('--compose');
@@ -116,6 +116,12 @@ await mkdir(out, { recursive: true });
 // Served from a made-up origin: a page set from a string may not load `file:` fonts.
 const ORIGIN = 'http://live-parity.local';
 const fonts = officeFontFaces(`${ORIGIN}/fonts/office`);
+// The same fonts for the canvas the parts are measured on here (Fontwork's letters,
+// `withCanvas`) – else it measures a fallback and the browser draws another font's letters.
+for (const [, family, file] of fonts.matchAll(
+  /font-family:'([^']+)';src:url\('[^']*\/([^'/]+)'\)/g,
+))
+  GlobalFonts.registerFromPath(path.join(root, 'apps/web/public/fonts/office', file!), family);
 const width = 2400;
 const height = Math.round((width * size.height) / size.width);
 const pageWidthPt = (size.width * 72) / 2.54;
