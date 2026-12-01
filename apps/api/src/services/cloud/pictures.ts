@@ -31,7 +31,12 @@ import { isOdpKey } from '../../import/odp-deck';
 import { deckOfNode } from '../deck-places';
 import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
 import { RenderBusy } from '../../render/pool';
-import { documentPagesAvailable, documentPdf, documentTexts } from '../document-pages';
+import {
+  DocumentPagesLater,
+  documentPagesAvailable,
+  documentPdf,
+  documentTexts,
+} from '../document-pages';
 import { drawingFonts } from '../workspace-fonts';
 import { isDeckKey } from './blobs';
 import type { CloudDeps } from './context';
@@ -141,8 +146,9 @@ export async function toPdf(
   if (isTextDocument(node.name)) {
     const byChrome = await documentPdf({ ...rendererOf(deps), log: deps.log }, bytes).catch(
       (error: unknown) => {
-        // The server Chrome's line full: LibreOffice where there is one, else asked again later.
-        if (error instanceof RenderBusy && deps.materialPdf) return null;
+        // The server Chrome cannot just now (busy, a time limit, a crash): LibreOffice where there
+        // is one, else asked again later.
+        if (error instanceof DocumentPagesLater && deps.materialPdf) return null;
         throw error;
       },
     );
@@ -215,6 +221,23 @@ async function stillKept(deps: CloudDeps, versionId: string): Promise<boolean> {
 const converting = new Map<string, Promise<string | null>>();
 
 /**
+ * Versions the server Chrome could not draw just now ({@link DocumentPagesLater}, not its line
+ * full): how often, and before when they are not asked again. Past {@link LATER_TRIES} goes the
+ * version is remembered as failed after all – a document that hangs the page every time must not
+ * cost a page and its time limit on every look.
+ */
+const later = new Map<string, { tries: number; until: number }>();
+const LATER_TRIES = 4;
+/** The first wait after a failed go; doubled after each. */
+const LATER_WAIT_MS = 30_000;
+
+/**
+ * Whether the version's PDF could not be drawn just now and is asked for again later (by the next
+ * look, or {@link healThumbnails}) – nothing about it is remembered as failed.
+ */
+export const previewComesLater = (versionId: string): boolean => later.has(versionId);
+
+/**
  * The key of the version drawn as a PDF, made now if it is not there yet; `null` when it
  * cannot be (no LibreOffice, a format it does not read, a broken file – remembered as failed).
  * `background`: nobody waits for it.
@@ -231,6 +254,8 @@ export async function previewPdfKey(
   if (version.sizeBytes > MAX_DOCUMENT_BYTES) return null;
   const running = converting.get(version.id);
   if (running) return running;
+  const waiting = later.get(version.id);
+  if (waiting && waiting.until > Date.now()) return null;
   const work = (async () => {
     let state: 'ready' | 'failed' = 'failed';
     try {
@@ -250,8 +275,20 @@ export async function previewPdfKey(
     } catch (error) {
       // The server Chrome's line full: asked again next time, not remembered as failed.
       if (error instanceof RenderBusy) return null;
-      deps.log.warn(`Could not draw cloud file ${node.id} as a PDF`, error);
+      if (error instanceof DocumentPagesLater) {
+        if (error.cause instanceof RenderBusy) return null;
+        const tries = (later.get(version.id)?.tries ?? 0) + 1;
+        if (tries < LATER_TRIES) {
+          if (later.size >= MAX_REMEMBERED) later.clear();
+          later.set(version.id, { tries, until: Date.now() + LATER_WAIT_MS * 2 ** (tries - 1) });
+          return null;
+        }
+        deps.log.warn(
+          `Cloud file ${node.id}: the server Chrome failed ${tries} times on it – remembered as failed`,
+        );
+      } else deps.log.warn(`Could not draw cloud file ${node.id} as a PDF`, error);
     }
+    later.delete(version.id);
     await deps.db
       .update(cloudVersions)
       .set({ preview: state })
@@ -461,6 +498,8 @@ export async function makeThumbnail(deps: CloudDeps, nodeId: string): Promise<bo
     if (error instanceof RenderBusy) return false;
     deps.log.warn(`Could not draw a small picture of cloud file ${node.id}`, error);
   }
+  // Its PDF comes later (the server Chrome could not just now): neither is remembered as failed.
+  if (!picture && previewComesLater(version.id)) return false;
   if (picture && !(await stillKept(deps, version.id))) return false;
   if (picture) {
     await deps.storage.put(blobKeys.cloudThumbnail(node.workspaceId, node.id, version.id), picture);
@@ -665,6 +704,8 @@ export function healThumbnails(deps: CloudDeps, rows: readonly CloudNodeRow[]): 
         .finally(() => {
           drawing.delete(row.id);
           healing--;
+          // Its PDF comes later: asked again with a later list.
+          if (previewComesLater(version)) healed.delete(version);
         });
     });
   }

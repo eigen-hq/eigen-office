@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { blankOdt, OdtDocument } from '@slider/odt';
 import {
@@ -28,7 +28,7 @@ import {
 } from '@slider/shared/page';
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
+import { cloudNodes, cloudVersions, documentAiProposals, workspaceMembers } from '../src/db/schema';
 import { closeOpenPages } from '../src/routes/documents';
 import { DocumentLive } from '../src/services/documents';
 import { PageLive } from '../src/services/page-live';
@@ -37,6 +37,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { WriterPage } from '@slider/shared';
 import type { Renderer, RenderJob } from '../src/render';
+import { RenderTimedOut } from '../src/render/pool';
 import { serveDocumentRender } from '../src/services/document-pages';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { makeSlidesPdf } from './pdf';
@@ -536,10 +537,15 @@ describe('Writer – text documents', () => {
     const jobs: RenderJob[] = [];
     const served: (string | null)[] = [];
     const pdf = makeSlidesPdf([{ texts: [] }, { texts: [] }, { texts: [] }]);
+    /** Drawings still to run out of time: no verdict on the document, asked again later. */
+    let timingOut = 1;
+    let whole = true;
     const renderer: Renderer = {
       renderSlide: () => Promise.reject(new Error('no slides here')),
       renderSlideStaged: () => Promise.reject(new Error('no slides here')),
       renderPdf: async (job) => {
+        if (timingOut-- > 0) throw new RenderTimedOut(30_000);
+        if (!whole) return { pdf, refused: [], broken: ['http://eigen-render.localhost/x.png'] };
         jobs.push(job);
         const model = job.model as { pictures: Record<string, string> };
         for (const url of [job.bundle, ...Object.values(model.pictures)]) {
@@ -560,8 +566,31 @@ describe('Writer – text documents', () => {
         { method: 'POST', body: report, headers: { 'Content-Length': String(report.length) } },
       );
       const reportDocument = writerDocumentSchema.parse(await brought.json());
-      const pages = await chrome.request(`/api/cloud/nodes/${reportDocument.id}/pages`);
+      // Its first drawing ran out of time: neither its PDF nor its small picture is remembered
+      // as failed (without LibreOffice that was for good) – asked again a while later.
+      const pagesOf = () => chrome.request(`/api/cloud/nodes/${reportDocument.id}/pages`);
+      expect((await pagesOf()).status).toBe(404);
+      await chrome.deps.queue.idle();
+      const stateOf = async () => {
+        const [node] = await chrome.deps.db
+          .select()
+          .from(cloudNodes)
+          .where(eq(cloudNodes.id, reportDocument.id));
+        const [version] = await chrome.deps.db
+          .select()
+          .from(cloudVersions)
+          .where(eq(cloudVersions.id, node!.currentVersionId!));
+        return { preview: version!.preview, thumbnail: node!.thumbnail };
+      };
+      expect((await stateOf()).preview).toBe('none');
+      expect((await stateOf()).thumbnail).not.toBe('failed');
+      expect(jobs).toHaveLength(0);
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 31_000);
+      const pages = await pagesOf();
+      clock.mockRestore();
       expect(await pages.json()).toEqual({ pages: 3 });
+      expect((await stateOf()).preview).toBe('ready');
       expect(jobs).toHaveLength(1);
       const job = jobs[0] as RenderJob;
       expect(job.bundle).toMatch(
@@ -599,6 +628,26 @@ describe('Writer – text documents', () => {
       ).json()) as { nodes: { id: string }[] };
       expect(said.nodes.map((node) => node.id)).toEqual([reportDocument.id]);
       expect(jobs).toHaveLength(1);
+
+      // A drawing that comes back not whole (a picture did not load) says the same next time:
+      // remembered as failed, not asked again.
+      whole = false;
+      const broken = await chrome.request(
+        `/api/workspaces/${chrome.workspaceId}/documents/import?name=Kaputt.odt`,
+        { method: 'POST', body: report, headers: { 'Content-Length': String(report.length) } },
+      );
+      const brokenId = writerDocumentSchema.parse(await broken.json()).id;
+      expect((await chrome.request(`/api/cloud/nodes/${brokenId}/pages`)).status).toBe(404);
+      await chrome.deps.queue.idle();
+      const [brokenNode] = await chrome.deps.db
+        .select()
+        .from(cloudNodes)
+        .where(eq(cloudNodes.id, brokenId));
+      const [brokenVersion] = await chrome.deps.db
+        .select()
+        .from(cloudVersions)
+        .where(eq(cloudVersions.id, brokenNode!.currentVersionId!));
+      expect(brokenVersion!.preview).toBe('failed');
     } finally {
       await chrome.cleanup();
     }

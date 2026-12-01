@@ -116,9 +116,27 @@ export const documentPagesAvailable = (deps: Partial<Pick<AppDeps, 'renderer'>>)
   !!deps.renderer;
 
 /**
+ * The server Chrome could not draw a document just now – its line full, it ran out of time or
+ * crashed, it or its bundle did not start: no verdict on the document. Its PDF is asked for again
+ * later, never remembered as failed for that.
+ */
+export class DocumentPagesLater extends Error {
+  constructor(cause: unknown) {
+    super(
+      `The server Chrome could not draw the document just now: ${
+        cause instanceof Error ? cause.message : String(cause)
+      }`,
+      { cause },
+    );
+    this.name = 'DocumentPagesLater';
+  }
+}
+
+/**
  * A text document (.odt) as a PDF from the server Chrome, a page a sheet at the document's page
- * size – or `null` without one, for a file it cannot read, or when a picture did not load: the
- * caller draws it as before.
+ * size – or `null` without one, for a file it cannot read, or when a picture did not load (the
+ * same next time): the caller draws it as before. Anything else the drawing ends in – the line
+ * full, a time limit, a crash, the bundle not built – is {@link DocumentPagesLater}.
  */
 export async function documentPdf(
   deps: Partial<Pick<AppDeps, 'renderer'>> & { log: Logger },
@@ -126,10 +144,18 @@ export async function documentPdf(
 ): Promise<Uint8Array | null> {
   const renderer = deps.renderer;
   if (!renderer) return null;
+  let document: OdtDocument;
+  let blocks: WriterBlock[];
+  let page: WriterPage;
   try {
-    const document = await OdtDocument.open(bytes);
-    const blocks = document.blocks();
-    const page = document.page();
+    document = await OdtDocument.open(bytes);
+    blocks = document.blocks();
+    page = document.page();
+  } catch (error) {
+    deps.log.warn('Server Chrome: a text document that cannot be read – drawn as before', error);
+    return null;
+  }
+  try {
     return await withDocument(bytes, document, async (token) => {
       const pictures = Object.fromEntries(
         [...picturePaths(blocks)].map((at) => [
@@ -151,10 +177,11 @@ export async function documentPdf(
       return null;
     });
   } catch (error) {
-    // Busy is no verdict on the document: the caller asks again later.
-    if (error instanceof RenderBusy) throw error;
-    deps.log.warn('Server Chrome could not draw a text document', error);
-    return null;
+    // Whatever the drawing ended in is no verdict on the document: asked again later.
+    if (!(error instanceof RenderBusy)) {
+      deps.log.warn('Server Chrome could not draw a text document now – asked again later', error);
+    }
+    throw new DocumentPagesLater(error);
   }
 }
 

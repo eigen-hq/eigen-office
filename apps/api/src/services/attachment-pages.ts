@@ -6,6 +6,7 @@ import { imageSize } from '../import/any-file';
 import { runPdfTask } from '../import/pdf-jobs';
 import { attachmentRow, pagesPrefix } from './attachments';
 import { officePreviewable, PAGE_WIDTH, toPdf } from './cloud/pictures';
+import { DocumentPagesLater } from './document-pages';
 
 /*
  * A document sent in a conversation as its pages – the preview Cloud shows of a file
@@ -101,6 +102,8 @@ export async function attachmentPages(
         }
       }
     } catch (error) {
+      // The server Chrome could not just now: nothing kept, the next look draws it.
+      if (error instanceof DocumentPagesLater) return null;
       deps.log.warn(`Could not draw the pages of sent file ${id}`, error);
     }
     await deps.storage.put(
