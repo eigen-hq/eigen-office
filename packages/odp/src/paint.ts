@@ -8,7 +8,9 @@ import {
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf } from './live';
-import type { StyleIndex } from './styles';
+import { DRAWN_TAGS, pathOutlineOf } from './outline-path';
+import type { Properties, StyleIndex } from './styles';
+import { readParagraphs } from './text';
 import { lengthToCm } from './units';
 import { attr, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
@@ -34,9 +36,14 @@ function outlineOf(node: XmlNode): ElementPaint | null {
     const radius = lengthToCm(attr(node, 'draw:corner-radius')) ?? 0;
     return { outline: 'rect', radius: radius * PT_PER_CM };
   }
-  if (tag === 'draw:ellipse') {
+  if (tag === 'draw:ellipse' || tag === 'draw:circle') {
     const kind = attr(node, 'draw:kind');
-    return !kind || kind === 'full' ? { outline: 'ellipse', radius: 0 } : null;
+    if (!kind || kind === 'full') return { outline: 'ellipse', radius: 0 };
+  }
+  // A shape drawn from its own geometry (a path, polygon, polyline, an ellipse's arc, pie or cut).
+  if (tag && DRAWN_TAGS.has(tag)) {
+    const path = pathOutlineOf(node);
+    return path && { outline: 'path', radius: 0, path };
   }
   if (tag !== 'draw:custom-shape') return null;
   const geometry = firstChild(node, 'draw:enhanced-geometry');
@@ -127,12 +134,14 @@ const share = (value: string | undefined) => {
 export function paintOf(
   styles: StyleIndex,
   node: XmlNode,
-  live: LiveElement | null,
+  typed: LiveElement | null,
   look: ElementLook | null,
   frame: { rotation: number } | null,
   tilt: ElementTilt | null,
   why?: PaintRefusal,
 ): ElementPaint | undefined {
+  // A drawn shape without text has nothing to type: drawn from its look alone.
+  const live = typed ?? (look && lookOnly(node, look));
   if (!live || !look || !frame || tilt)
     return refuse(
       why,
@@ -164,14 +173,30 @@ export function paintOf(
   // only – a turned ellipse or rounded box is cut otherwise.
   const turnedRound =
     !!frame.rotation &&
-    (paint.outline === 'ellipse' || (paint.outline === 'rect' && paint.radius > 0));
+    (paint.outline === 'ellipse' ||
+      paint.outline === 'path' ||
+      (paint.outline === 'rect' && paint.radius > 0));
   const gradient = !turnedRound && plainGradient(styles, props, look);
   if (look.fills.length > 1) return refuse(why, 'mehrere Füllungen');
   const odd = look.fills.find((layer) => layer.type !== 'solid' && !gradient);
   if (odd)
     return refuse(why, odd.type === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllung ${odd.type}`);
-  if (live.stroke?.dash && !sliderDash(styles, props['draw:stroke-dash']))
+  // A path's dashes as the file lays them, whichever they are; elsewhere the editor's only.
+  const dashes =
+    paint.outline === 'path' && live.stroke?.dash
+      ? strokeDashes(styles, props['draw:stroke-dash'], live.stroke.width)
+      : undefined;
+  if (dashes === null) return refuse(why, 'Strichmuster unlesbar');
+  // Along a curve LibreOffice's dashes drift from the browser's (a dashed ellipse 4 %).
+  if (dashes && paint.path && /[ACQSTacqst]/.test(paint.path.d))
+    return refuse(why, 'Strichmuster auf Kurve');
+  // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
+  if (dashes && live.stroke && live.stroke.width <= 0)
+    return refuse(why, 'Strichmuster auf Haarlinie');
+  if (live.stroke?.dash && !dashes && !sliderDash(styles, props['draw:stroke-dash']))
     return refuse(why, 'Strichmuster fremd');
+  const ends = paint.outline === 'path' ? lineEndsOf(props) : {};
+  if (!ends) return refuse(why, 'Linienecken ohne Verbindung');
   // Dashes the browser lays as LibreOffice does (`live-parity --compose`): not a star's many short
   // sides, a box's dots or a rounded box's – LibreOffice spaces those per side.
   if (
@@ -223,10 +248,96 @@ export function paintOf(
     outline: paint.outline,
     radius: Math.round(paint.radius * 100) / 100,
     ...(paint.preset && { preset: paint.preset }),
+    ...(paint.path && { path: paint.path }),
+    ...ends,
+    ...(dashes && { dashes }),
     ...(fillOpacity < 1 && { fillOpacity }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
   };
+}
+
+/**
+ * A drawn shape (a path, polygon, ellipse …) without text as the browser draws it: its look's
+ * area and line, nothing to type – `null` for anything else.
+ */
+function lookOnly(node: XmlNode, look: ElementLook): LiveElement | null {
+  const tag = tagOf(node);
+  if (!tag || !DRAWN_TAGS.has(tag) || readParagraphs(node).some((line) => line.trim())) return null;
+  return {
+    fill: look.fill,
+    stroke: look.stroke,
+    padding: { top: 0, right: 0, bottom: 0, left: 0 },
+    verticalAlign: 'middle',
+    autoGrow: false,
+    placeholder: false,
+    paragraphs: [],
+  };
+}
+
+/**
+ * A line's ends and corners where not LibreOffice's own (butt, round): `null` for corners it
+ * leaves unjoined (`none`). `middle` (an old name) is LibreOffice's mitre.
+ */
+export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'> | null {
+  const cap = props['svg:stroke-linecap'];
+  const join = props['draw:stroke-linejoin'];
+  if (join === 'none') return null;
+  return {
+    ...((cap === 'round' || cap === 'square') && { cap }),
+    ...((join === 'miter' || join === 'middle') && { join: 'miter' as const }),
+    ...(join === 'bevel' && { join: 'bevel' as const }),
+  };
+}
+
+/** The width LibreOffice dashes a hairline by, and its shortest dash (0.2695 mm, in pt). */
+const SMALLEST_DASH = (0.2695 / 25.4) * 72;
+
+/**
+ * A dash pattern (`draw:stroke-dash`) as LibreOffice lays it on a line `width` pt wide
+ * (`XDash::CreateDotDashArray`): `draw:dots1` dots then `draw:dots2` dashes, each followed by
+ * `draw:distance` – lengths in % of the line's width when any is, else absolute; a length left
+ * out is the line's width (a dot). `null` when unreadable or of no dashes.
+ */
+export function strokeDashes(
+  styles: StyleIndex,
+  name: string | undefined,
+  width: number,
+): number[] | null {
+  const pattern = styles.dash(name);
+  if (!pattern) return null;
+  const lineWidth = width > 0 ? width : SMALLEST_DASH;
+  const lengths = ['draw:dots1-length', 'draw:dots2-length', 'draw:distance'].map((key) =>
+    attr(pattern, key),
+  );
+  const relative = lengths.some((value) => value?.trim().endsWith('%'));
+  // Some in %, some absolute: LibreOffice would read the absolute ones as % too – not drawn.
+  if (relative && lengths.some((value) => value !== undefined && !value.trim().endsWith('%')))
+    return null;
+  const length = (value: string | undefined): number | null => {
+    if (value === undefined) return 0;
+    if (relative) {
+      const percent = Number.parseFloat(value);
+      return Number.isFinite(percent) && percent >= 0 ? (percent / 100) * lineWidth : null;
+    }
+    const cm = lengthToCm(value);
+    return cm === null || cm < 0 ? null : (cm / 2.54) * 72;
+  };
+  const [dotLength, dashLength, distance] = lengths.map(length);
+  if (dotLength == null || dashLength == null || distance == null) return null;
+  const count = (key: string) => {
+    const value = Number(attr(pattern, key) ?? 0);
+    return Number.isInteger(value) && value >= 0 && value <= 8 ? value : null;
+  };
+  const [dots, dashCount] = [count('draw:dots1'), count('draw:dots2')];
+  if (dots === null || dashCount === null || dots + dashCount === 0) return null;
+  // A length of 0 is a dot (the line's width); an absolute one never shorter than LibreOffice's least.
+  const sized = (value: number) =>
+    value === 0 ? lineWidth : relative ? value : Math.max(value, SMALLEST_DASH);
+  const out: number[] = [];
+  for (let i = 0; i < dots; i++) out.push(sized(dotLength), sized(distance));
+  for (let i = 0; i < dashCount; i++) out.push(sized(dashLength), sized(distance));
+  return out.map((value) => Math.round(value * 1000) / 1000);
 }
 
 /** The gradient kinds the browser draws as LibreOffice does (`live-parity --compose`). */

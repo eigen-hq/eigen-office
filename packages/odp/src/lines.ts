@@ -12,7 +12,7 @@ import {
 } from '@slider/shared';
 import type { CmBox } from './geometry';
 import { graphicPropsOf } from './live';
-import { refuse, type PaintRefusal } from './paint';
+import { lineEndsOf, refuse, strokeDashes, type PaintRefusal } from './paint';
 import type { Properties, StyleIndex } from './styles';
 import { cm, lengthToCm } from './units';
 import { readParagraphs } from './text';
@@ -104,8 +104,8 @@ export const HEAD_PROPERTIES = ['start', 'end'].flatMap((side) => [
 
 /**
  * How the browser draws a line whole (`EditableElement.paint`), else `undefined`: a plain line,
- * solid or dashed as the editor writes it, not see-through, without shadow, glow or soft edge,
- * butt ends, no text on it – its heads none or Slider's (LibreOffice's „Arrow“ as wide as
+ * solid or dashed (the editor's dashes or the file's own), its ends butt, round or square,
+ * without shadow, glow or soft edge, no text on it – its heads none or Slider's (LibreOffice's „Arrow“ as wide as
  * `arrowHeadWidth`, its tip at the end).
  */
 export function linePaintOf(
@@ -124,8 +124,16 @@ export function linePaintOf(
     return refuse(why, 'Text auf der Linie');
   const p = props(styles, node);
   const line = p['draw:stroke'] ?? 'solid';
-  if (line === 'dash' ? !stroke.dash || !sliderDash(p['draw:stroke-dash']) : line !== 'solid')
-    return refuse(why, line === 'dash' ? 'Strichmuster fremd' : `Linienart ${line}`);
+  if (line !== 'solid' && line !== 'dash') return refuse(why, `Linienart ${line}`);
+  // Dashes the editor writes as it draws them; any other pattern as LibreOffice lays it.
+  const dashes =
+    line === 'dash' && !(stroke.dash && sliderDash(p['draw:stroke-dash']))
+      ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
+      : undefined;
+  if (dashes === null || (line === 'dash' && !stroke.dash))
+    return refuse(why, 'Strichmuster fremd');
+  // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
+  if (dashes && stroke.width <= 0) return refuse(why, 'Strichmuster auf Haarlinie');
   const extra =
     (p['draw:shadow'] ?? 'hidden') !== 'hidden'
       ? 'Schatten'
@@ -133,10 +141,9 @@ export function linePaintOf(
         ? 'weiche Kante'
         : (lengthToCm(p['loext:glow-radius']) ?? 0) > 0
           ? 'Glühen'
-          : (p['svg:stroke-linecap'] ?? 'butt') !== 'butt'
-            ? 'Linienende rund/eckig'
-            : null;
+          : null;
   if (extra) return refuse(why, extra);
+  const cap = lineEndsOf(p)?.cap;
   const opacity = p['svg:stroke-opacity'];
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
   if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
@@ -153,5 +160,11 @@ export function linePaintOf(
     )
       return refuse(why, 'Pfeilspitze fremd');
   }
-  return { outline: 'line', radius: 0, ...(strokeOpacity < 1 && { strokeOpacity }) };
+  return {
+    outline: 'line',
+    radius: 0,
+    ...(cap && { cap }),
+    ...(dashes && { dashes }),
+    ...(strokeOpacity < 1 && { strokeOpacity }),
+  };
 }

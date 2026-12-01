@@ -442,10 +442,30 @@ export const elementPaintSchema = z.object({
    * A box (corners `radius` pt), an ellipse, one of LibreOffice's preset polygons, a picture, a
    * straight line (its ends `lineEnds`, its heads the element's `line`, its look `look.stroke`).
    */
-  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line']),
+  outline: z.enum(['rect', 'ellipse', 'preset', 'picture', 'line', 'path']),
   radius: z.number().nonnegative(),
   /** `preset`: which, with its modifiers (`presetPolygon`). */
   preset: shapeOutlineSchema.optional(),
+  /**
+   * `path`: a drawn shape's own outline (`draw:path`, `draw:polygon`, `draw:polyline`, an
+   * ellipse's arc, pie or cut) as SVG path data over `viewBox`, which lies on its box; its area
+   * filled only when every part is `closed`. Its fill and line are its `look`'s (it has no text).
+   */
+  path: z
+    .object({
+      d: z.string().max(20_000),
+      viewBox: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
+      closed: z.boolean(),
+    })
+    .optional(),
+  /** Its line's ends and corners where not LibreOffice's own (butt ends, round corners). */
+  cap: z.enum(['round', 'square']).optional(),
+  join: z.enum(['miter', 'bevel']).optional(),
+  /**
+   * A dash pattern of the file's own, not one the editor writes (`look.stroke.dash`): dash, gap,
+   * … in points, as LibreOffice lays it for the line's width.
+   */
+  dashes: z.array(z.number().nonnegative()).max(32).optional(),
   /** Its area and line see-through (`draw:opacity`, `svg:stroke-opacity`): 1 when left out. */
   fillOpacity: z.number().min(0).max(1).optional(),
   strokeOpacity: z.number().min(0).max(1).optional(),

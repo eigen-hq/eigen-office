@@ -76,7 +76,7 @@ function OutlineView({
   pageAspect,
 }: {
   element: EditableElement;
-  live: LiveElement;
+  live: Pick<LiveElement, 'fill' | 'stroke'>;
   paint: ElementPaint;
   pageAspect: number;
 }) {
@@ -92,9 +92,13 @@ function OutlineView({
     strokeOpacity: paint.strokeOpacity,
     strokeWidth: width,
     ...(stroke && stroke.width > 0
-      ? dashes(stroke.dash, stroke.width, paint.outline === 'rect')
+      ? paint.dashes
+        ? { strokeDasharray: paint.dashes.map(u).join(' ') }
+        : dashes(stroke.dash, stroke.width, paint.outline === 'rect')
       : {}),
-    strokeLinejoin: 'round',
+    strokeLinejoin: paint.join ?? 'round',
+    ...(paint.join === 'miter' && { strokeMiterlimit: MITER_LIMIT }),
+    ...(paint.cap && { strokeLinecap: paint.cap }),
   };
   const flip = element.flip;
   const polygon = paint.outline === 'preset' && paint.preset ? presetPolygon(paint.preset) : null;
@@ -125,8 +129,15 @@ function OutlineView({
               ...boxStyle(element),
               background: gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1),
               opacity: paint.fillOpacity,
-              clipPath:
-                paint.outline === 'ellipse'
+              // A path's own outline cuts it as a mask stretched over the box (no id to share).
+              ...(paint.path && {
+                maskImage: pathMask(paint.path),
+                maskSize: '100% 100%',
+                maskRepeat: 'no-repeat',
+              }),
+              clipPath: paint.path
+                ? undefined
+                : paint.outline === 'ellipse'
                   ? 'ellipse(50% 50% at 50% 50%)'
                   : corners
                     ? `polygon(${corners.map(([px, py]) => `${px * 100}% ${py * 100}%`).join(', ')})`
@@ -141,6 +152,21 @@ function OutlineView({
     </>
   );
 }
+
+/**
+ * LibreOffice's pictures (its PDF) mitre a corner down to about 29° and bevel sharper ones – SVG's
+ * limit of 4 (measured with `live-parity --sample`, the comb on the last slide).
+ */
+const MITER_LIMIT = 4;
+
+/** How LibreOffice fills a path whose parts overlap or lie in one another. */
+const FILL_RULE = 'evenodd';
+
+/** A path as a picture to mask with: its area over its view box, stretched to the box. */
+const pathMask = (path: NonNullable<ElementPaint['path']>) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${path.viewBox.join(' ')}" preserveAspectRatio="none"><path d="${path.d}" fill-rule="${FILL_RULE}"/></svg>`,
+  )}")`;
 
 const BOX_CORNERS: readonly (readonly [number, number])[] = [
   [0, 0],
@@ -213,6 +239,25 @@ function Outline({
     <svg aria-hidden data-compose-outline={paint.outline} style={boxStyle(element)}>
       {paint.outline === 'ellipse' ? (
         <ellipse cx="50%" cy="50%" rx="50%" ry="50%" style={shape} />
+      ) : paint.path ? (
+        // Its own outline over its view box, stretched to the box – the line keeps its width.
+        <svg
+          viewBox={paint.path.viewBox.join(' ')}
+          preserveAspectRatio="none"
+          width="100%"
+          height="100%"
+          overflow="visible"
+        >
+          <path
+            d={paint.path.d}
+            vectorEffect="non-scaling-stroke"
+            style={{
+              ...shape,
+              ...(!paint.path.closed && { fill: 'none' }),
+              fillRule: FILL_RULE,
+            }}
+          />
+        </svg>
       ) : polygon ? (
         // Its corners as shares of the box, the box's own size by the viewBox – the line kept
         // its width however the box is stretched.
@@ -350,6 +395,12 @@ function LineView({
   const [part, gap] = stroke.dash === 'dash' ? [4, 2] : stroke.dash === 'dot' ? [1, 1] : [0, 0];
   // A hairline (0) is one pixel, however the slide is scaled.
   const hair = stroke.width <= 0;
+  // The file's own dashes (in points) – else the editor's, in line widths.
+  const dashArray = paint.dashes
+    ? paint.dashes.join(' ')
+    : part && !hair
+      ? `${part * stroke.width} ${gap * stroke.width}`
+      : undefined;
   return (
     <svg
       aria-hidden
@@ -368,12 +419,11 @@ function LineView({
             stroke={color}
             strokeWidth={hair ? 1 : stroke.width}
             vectorEffect={hair ? 'non-scaling-stroke' : undefined}
-            strokeDasharray={
-              part && !hair ? `${part * stroke.width} ${gap * stroke.width}` : undefined
-            }
+            strokeDasharray={dashArray}
             // Under a head at its start LibreOffice's dashes begin a little earlier (about a
             // fifth of the line's width, measured by `live-parity --compose`).
-            strokeDashoffset={part && !hair && atStart ? DASH_LEAD * stroke.width : undefined}
+            strokeDashoffset={dashArray && atStart ? DASH_LEAD * stroke.width : undefined}
+            strokeLinecap={paint.cap}
           />
         )}
         {atStart && <polygon points={triangle(from, -dx, -dy)} fill={color} />}
@@ -416,7 +466,11 @@ export function ElementView({
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />
     ) : null;
-  if (!live) return null;
+  // A drawn shape without text (a path, polygon, ellipse): its look's area and line alone.
+  if (!live)
+    return element.look && paint.outline !== 'rect' && paint.outline !== 'preset' ? (
+      <OutlineView element={element} live={element.look} paint={paint} pageAspect={pageAspect} />
+    ) : null;
   const unseen = typing ? <UnseenText live={live} /> : undefined;
   // A box growing with its text is as high as the text lays out (`LiveElementView`), an empty
   // placeholder drawn as the live editor draws it; any other outline exactly on its box – its

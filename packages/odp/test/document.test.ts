@@ -1471,6 +1471,58 @@ describe('slides moving', () => {
       expect(
         counted.some((entry) => entry.why === 'Strichmuster auf Stern, Punkte oder runden Ecken'),
       ).toBe(true);
+      // Shapes of their own geometry are drawn by the browser as paths (`paint.path`): over their
+      // view box's size from their curves' corner (LibreOffice's), an arc against the clock, an
+      // open path unfilled, with the file's ends, corners and dashes – a dashed curve stays
+      // LibreOffice's, as does a polygon holding text.
+      document.addStyles(
+        '<draw:stroke-dash draw:name="own-dash" draw:style="rect" draw:dots1="2" draw:dots1-length="100%" draw:dots2="1" draw:dots2-length="300%" draw:distance="150%"/>' +
+          '<style:style style:name="own-shape" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="solid" draw:fill-color="#ffcc00" svg:stroke-linecap="round" draw:stroke-linejoin="bevel"/></style:style>' +
+          '<style:style style:name="own-dashed" style:family="graphic"><style:graphic-properties draw:stroke="dash" draw:stroke-dash="own-dash" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="none"/></style:style>',
+      );
+      const ownBox = 'svg:x="1cm" svg:y="1cm" svg:width="4cm" svg:height="2cm"';
+      const own = document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
+          `<draw:polygon draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" draw:points="10,20 100,20 50,100"/>` +
+          `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100C20 0 80 0 100 100"/>` +
+          `<draw:ellipse draw:style-name="own-shape" ${ownBox} draw:kind="arc" draw:start-angle="0" draw:end-angle="90"/>` +
+          `<draw:polyline draw:style-name="own-dashed" ${ownBox} svg:viewBox="0 0 100 100" draw:points="0,0 100,50 0,100"/>` +
+          `<draw:path draw:style-name="own-dashed" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 100Q50 0 100 100"/>` +
+          `<draw:polygon draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" draw:points="0,0 100,0 50,100"><text:p>Hi</text:p></draw:polygon>` +
+          `<draw:line draw:style-name="own-shape" svg:x1="1cm" svg:y1="5cm" svg:x2="5cm" svg:y2="6cm"/>` +
+          '</draw:page>',
+      );
+      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped] = document
+        .slides()
+        .find((item) => item.pageId === own)!.elements;
+      expect(polygon?.paint).toMatchObject({
+        outline: 'path',
+        path: { d: 'M10 20L100 20L50 100Z', viewBox: [10, 20, 100, 100], closed: true },
+        cap: 'round',
+        join: 'bevel',
+      });
+      expect(curve?.paint?.path).toEqual({
+        d: 'M0 100C20 0 80 0 100 100',
+        viewBox: [0, 25, 100, 100],
+        closed: false,
+      });
+      expect(arc?.paint?.path).toEqual({
+        d: 'M1 0.5A0.5 0.5 0 0 0 0.5 0',
+        viewBox: [0, 0, 1, 1],
+        closed: false,
+      });
+      // 0.1 cm wide: dots of its width, a dash of three, gaps of one and a half (in points).
+      expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
+      expect(dashedCurve?.paint).toBeUndefined();
+      expect(worded?.paint).toBeUndefined();
+      expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
+      const ownWhy = document
+        .census()
+        .filter((entry) => entry.page === `Folie ${document.slides().length}`);
+      expect(ownWhy.some((entry) => entry.why === 'Strichmuster auf Kurve')).toBe(true);
+      expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(true);
+      document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({
