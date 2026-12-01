@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
@@ -6,6 +7,20 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const apiTarget = process.env.OFFICE_API_URL ?? 'http://localhost:8787';
+
+/**
+ * How the dev server forwards to the API. Without an agent Vite's proxy (http-proxy-3) opens a
+ * new connection per request and asks for `Connection: close` – an editor's burst is a hundred
+ * connections a second, and the API under Bun now and then drops one natively with a request in
+ * flight (its handler answers, the JS side never hears of the close): a 502 „socket hang up“
+ * (docs/agent-notes.md). Kept-alive connections avoid that churn; Bun's server never closes an
+ * idle one, so no request lands on a socket being closed.
+ */
+const apiProxy = {
+  target: apiTarget,
+  changeOrigin: true,
+  agent: new http.Agent({ keepAlive: true }),
+};
 
 /** Where speaking to the AI finds the pause detector's files (`VAD_BASE` in `voice/lib/vad`). */
 const VAD_BASE = '/vad/';
@@ -114,10 +129,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': apiTarget,
-      '/files': apiTarget,
+      '/api': apiProxy,
+      '/files': apiProxy,
       // AI apps find how to sign in at the origin's root (MCP, OAuth).
-      '/.well-known': apiTarget,
+      '/.well-known': apiProxy,
     },
   },
 });
