@@ -39,10 +39,10 @@ import {
 /*
  * Which texts of a slide can be typed on it (the live editor), and how they look: a text frame
  * or a shape, upright, its text in runs of font, size, colour, bold, italic, underline, strike,
- * capitals and letter spacing, with bullets and numbers. The browser draws only the text, over
- * LibreOffice's picture of the slide with that text left out – the shape itself stays
- * LibreOffice's. Text the browser could not draw like LibreOffice does (numbering of several
- * levels, symbol fonts, rotated text, …) is not typed on the slide.
+ * capitals and letter spacing, with bullets and numbers. The browser types only the text, over
+ * the shape drawn without it (by the browser, else a stand-in). Text the browser could not draw
+ * like Impress does (numbering of several levels, symbol fonts, rotated text, …) is not typed on
+ * the slide.
  */
 
 export const PT_PER_CM = 72 / 2.54;
@@ -72,7 +72,7 @@ export function markFieldFrame(node: XmlNode): void {
   FIELD_FRAMES.add(node);
 }
 
-/** Placeholders whose text LibreOffice fills in or that are no slide content. */
+/** Placeholders whose text Impress fills in or that are no slide content. */
 const NOT_LIVE_CLASSES = new Set([
   'page-number',
   'footer',
@@ -98,7 +98,7 @@ const BOX_TEXT_SHAPES = new Set([
 
 /**
  * A shape whose text can be typed: a rectangle, a polygon, a regular polygon or a caption (its
- * text in its box, like a rectangle's – LibreOffice's caption is a rectangle with a tail) or a
+ * text in its box, like a rectangle's – Impress's caption is a rectangle with a tail) or a
  * custom shape of any outline (its text laid out in its geometry's text area,
  * {@link shapeTextArea}), unless its text is turned.
  */
@@ -140,7 +140,7 @@ export function shapeStyleRef(node: XmlNode): {
 
 // ── Text style ───────────────────────────────────────────────────────────
 
-/** Text properties LibreOffice would draw differently than the browser does from our runs. */
+/** Text properties Impress would draw differently than the browser does from our runs. */
 function checkText(props: Properties): void {
   const position = props['style:text-position'];
   if (position && !/^0%?( 100%)?$/.test(position.trim())) notLive('super-/subscript');
@@ -205,7 +205,7 @@ export function applyText(
   const kerning = props['style:letter-kerning'];
   if (kerning === 'true') delete next.kerning;
   else if (kerning === 'false') next.kerning = false;
-  // LibreOffice writes 0% for „not set“ in default styles; only a real transparency counts.
+  // Impress writes 0% for „not set“ in default styles; only a real transparency counts.
   const opacity = props['loext:opacity'];
   if (opacity && opacity !== '0%') {
     const share = Number.parseFloat(opacity) / 100;
@@ -307,7 +307,7 @@ function levelChain(
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 /**
- * Whether LibreOffice counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
+ * Whether Impress counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
  * most 87 of 255 – its own default shape blue by the plain luminance, at most 62.
  */
 export function darkColor(color: string): boolean {
@@ -325,11 +325,11 @@ export function darkColor(color: string): boolean {
 
 /**
  * `typing`: for an empty placeholder – what typing starts from takes the automatic styles' text
- * too (a layout's own look for it, `OdpMasterPage.look`): LibreOffice draws nothing there, and
+ * too (a layout's own look for it, `OdpMasterPage.look`): Impress draws nothing there, and
  * the text typed carries that look in styles of its own, which it draws.
  */
 /**
- * `ground`: the colour LibreOffice takes the background under the shape for (`textGround`), which
+ * `ground`: the colour Impress takes the background under the shape for (`textGround`), which
  * texts of automatic colour over no fill of their own are drawn against – `null`: light.
  */
 export function textContext(
@@ -341,7 +341,7 @@ export function textContext(
   const { family, name } = shapeStyleRef(node);
   const fallback = index.defaultStyle('graphic');
   const of = (kind: 'text' | 'paragraph') => (level: number) => {
-    // Of an automatic style LibreOffice gives the text only its font-independent line spacing
+    // Of an automatic style Impress gives the text only its font-independent line spacing
     // (probed: colour, size and alignment there are not drawn, its fill is; the spacing is, the
     // goldens show) – the common ones' all (`StyleIndex.isCommon`).
     const honoured = (style: XmlNode): Properties => {
@@ -351,7 +351,7 @@ export function textContext(
       return spacing === undefined ? {} : { 'style:font-independent-line-spacing': spacing };
     };
     const own = levelChain(index, family, name, level);
-    // Under a chain of no common style the file's „standard“ or LibreOffice's (`standardUnder`),
+    // Under a chain of no common style the file's „standard“ or Impress's (`standardUnder`),
     // its text decks started blank name Inter in (the family default only in older ones).
     const standard = index.standardProps(family, own, kind);
     const props: Properties[] = [
@@ -369,7 +369,7 @@ export function textContext(
     );
     return props;
   };
-  // Automatic text over its own solid area: white over a dark one, as LibreOffice; over none, the
+  // Automatic text over its own solid area: white over a dark one, as Impress; over none, the
   // background's colour decides (`ground`).
   const graphic = graphicPropsOf(index, node);
   // A placeholder's style may say nothing of it: its frame unfilled.
@@ -393,7 +393,7 @@ const DEFAULT_TEXT: LiveTextStyle = {
   bold: false,
   italic: false,
   underline: false,
-  // LibreOffice kerns only where a style says so.
+  // Impress kerns only where a style says so.
   kerning: false,
 };
 
@@ -468,7 +468,7 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
       else if (tag === 'text:span') walk(child, styled(child, style));
       else if (tag === 'text:a' && !link) {
         // Its text typed like any, the link a property of its runs; one the editor could not
-        // carry as it is (an attribute of another namespace, too long) stays LibreOffice's.
+        // carry as it is (an attribute of another namespace, too long) leaves it a stand-in.
         const { 'xlink:href': href = '', ...rest } = Object.fromEntries(
           attributeNames(child).map((name) => [name, attr(child, name) ?? '']),
         );
@@ -511,7 +511,7 @@ export function paragraphPlaces(ctx: TextContext, container: XmlNode): Paragraph
         for (const item of childrenOf(child)) {
           const itemTag = tagOf(item);
           if (itemTag === 'text:list-item' || itemTag === 'text:list-header') {
-            // Counting anew from a number: LibreOffice's own rules, not followed here.
+            // Counting anew from a number: Impress's own rules, not followed here.
             if (attr(item, 'text:start-value') !== undefined) notLive('numbering restart');
             walk(item, level + 1, style, itemTag === 'text:list-header');
           }
@@ -625,7 +625,7 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
     ...ctx.shapeText(level),
     ...paragraphChain.map((s) => ctx.index.propertiesOf(s, 'text')),
   ];
-  // The defaults of the family hold „not set“ values LibreOffice never draws (see `checkText`).
+  // The defaults of the family hold „not set“ values Impress never draws (see `checkText`).
   const base = textProps.reduce(
     (style, props, i) => applyText(ctx.index, style, props, { check: i > 0, auto: ctx.auto }),
     { ...DEFAULT_TEXT, color: ctx.auto },
@@ -633,7 +633,7 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
   const shapeParagraph = ctx.shapeParagraph(level);
   const paragraphProps = [...shapeParagraph, ...paragraphChain.map((s) => propsOf(s, 'paragraph'))];
   const look = paragraphProps.reduce(applyParagraph, DEFAULT_PARAGRAPH);
-  // Read from the shape only: LibreOffice ignores it in a paragraph's own style.
+  // Read from the shape only: Impress ignores it in a paragraph's own style.
   const fontIndependent =
     shapeParagraph.reduce<string | undefined>(
       (value, props) => props['style:font-independent-line-spacing'] ?? value,
@@ -673,7 +673,7 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
 // ── Box ──────────────────────────────────────────────────────────────────
 
 /**
- * The graphic properties a shape is drawn with, as LibreOffice resolves them
+ * The graphic properties a shape is drawn with, as Impress resolves them
  * (`StyleIndex.shapeLayers`): its item defaults, the default style's, the „standard“ style's
  * under a chain of no common style, its own chain's.
  */
@@ -690,7 +690,7 @@ export function graphicPropsOf(index: StyleIndex, node: XmlNode): Properties {
 }
 
 /**
- * A picture's area and line before its style's: none – LibreOffice sets them so on every picture
+ * A picture's area and line before its style's: none – Impress sets them so on every picture
  * it reads (old files' pictures had neither), not from „standard“ (probed: a picture of no style
  * drawn without the line „standard“ gives shapes).
  */
@@ -730,7 +730,7 @@ export function readLook(index: StyleIndex, node: XmlNode, shape: boolean): Elem
 }
 
 /**
- * Whether LibreOffice casts a custom shape's shadow twice – at its offset and at twice that: when
+ * Whether Impress casts a custom shape's shadow twice – at its offset and at twice that: when
  * its common graphic styles already cast one (probed: cast in the automatic style alone, or by a
  * rect, ellipse, polygon or text frame, once – Vivid's and Blue Curve's masters cast theirs so).
  * Opaque and sharp (`opaqueSharp`), that is one shadow twice as far: `readLook` reads it so and
@@ -755,7 +755,7 @@ function share(value: string | undefined, fallback: number): number {
   return Number.isFinite(number) ? Math.min(1, Math.max(0, number / 100)) : fallback;
 }
 
-/** Shadow, soft edge and glow from the shape's graphic properties (LibreOffice's defaults). */
+/** Shadow, soft edge and glow from the shape's graphic properties (Impress's defaults). */
 export function effectsOf(props: Properties): ElementEffects {
   const color = (value: string | undefined, fallback: string) =>
     /^#[0-9a-f]{6}$/i.test(value ?? '') ? (value as string).toLowerCase() : fallback;
@@ -779,7 +779,7 @@ export function effectsOf(props: Properties): ElementEffects {
           opacity: 1 - share(props['loext:glow-transparency'], 0),
         }
       : null;
-  // The backdrop blur is no property of LibreOffice's: `readLook` takes it from Slider's mark.
+  // The backdrop blur is no property of Impress's: `readLook` takes it from Slider's mark.
   return { shadow, blur: blur > 0 ? blur : null, glow, backdrop: null };
 }
 
@@ -839,8 +839,8 @@ function shapeTextArea(node: XmlNode, w: number, h: number): TextAreaInset | und
 
 function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const props = graphicPropsOf(index, node);
-  // The shape stays LibreOffice's picture: its fill and outline are read for the editor's
-  // controls only.
+  // The shape is not drawn from this (`paint`, else a stand-in): its fill and outline are read
+  // for the editor's controls only.
   const { fill, stroke } = lookOf(index, props, shape === 'shape');
   const fit = props['draw:fit-to-size'];
   if (fit && fit !== 'false' && fit !== 'none') notLive('fit to size');
@@ -864,12 +864,12 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const grow = props['draw:auto-grow-height'];
   const autoGrow = grow === undefined ? shape === 'text' : grow === 'true';
   const shrink = props['style:shrink-to-fit'] === 'true';
-  // A shape without wrap growing with its text grows in width too (LibreOffice), shrunk text is
+  // A shape without wrap growing with its text grows in width too (Impress), shrunk text is
   // not measured without wrap.
   if (noWrap && shape === 'shape' && autoGrow) notLive('no wrap, grows');
   if (noWrap && shrink) notLive('no wrap, shrinks');
   // Wrapped in a box not „Blocksatz“: one block as wide as its longest line, by the anchor
-  // (LibreOffice's text decomposition: no least paper width then). Shrunk text keeps the whole
+  // (Impress's text decomposition: no least paper width then). Shrunk text keeps the whole
   // width (autofit scales it apart, `useShrinkToFit`).
   const across = props['draw:textarea-horizontal-align'];
   const anchored: LiveElement['anchored'] =
@@ -889,9 +889,9 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
 }
 
 /**
- * How a text without wrap lies in its box, as LibreOffice lays it out (measured, `live-parity`'s
+ * How a text without wrap lies in its box, as Impress lays it out (measured, `live-parity`'s
  * sample): one block as wide as its widest line, put left, centred or right by the box's
- * horizontal anchor (`draw:textarea-horizontal-align`) – „Blocksatz“ (`justify`, LibreOffice's
+ * horizontal anchor (`draw:textarea-horizontal-align`) – „Blocksatz“ (`justify`, Impress's
  * default) fills the box and runs out of it on the side of the shape's own paragraph alignment
  * (its graphic style's, not its paragraphs': left unless centred or right). A `draw:rect` or
  * `draw:polygon` never wraps, a custom shape only without `fo:wrap-option="no-wrap"`; a text frame wraps
@@ -908,14 +908,14 @@ function noWrapOf(
   const growsWide = props['draw:auto-grow-width'] === 'true';
   // A shape growing in width: not measured (none in the templates and decks).
   if (growsWide && shape === 'shape') notLive('grows in width');
-  // A `draw:rect` or `draw:polygon` (no custom shape) never wraps in LibreOffice, whatever
+  // A `draw:rect` or `draw:polygon` (no custom shape) never wraps in Impress, whatever
   // `fo:wrap-option` says.
   const wraps =
     shape === 'shape'
       ? tagOf(node) === 'draw:custom-shape' && props['fo:wrap-option'] !== 'no-wrap'
       : !growsWide;
   if (wraps) return undefined;
-  // Its box drawn grown is LibreOffice's (the picture under a typed text has none to grow by).
+  // Its box drawn grown in width: not typed (a box drawn under a typed text has none to grow by).
   if (
     shape === 'text' &&
     ['draw:fill', 'draw:stroke'].some((key) => (props[key] ?? 'none') !== 'none')
@@ -934,10 +934,10 @@ function noWrapOf(
 }
 
 /**
- * LibreOffice's own bullets, drawn for a list in a table cell whose style names no levels (a
+ * Impress's own bullets, drawn for a list in a table cell whose style names no levels (a
  * converter's `<text:list-style style:name="…"/>`): `●` at 45 % of the text, the text 0.6 cm in.
  */
-const LIBREOFFICE_BULLETS = element(
+const IMPRESS_BULLETS = element(
   'text:list-style',
   {},
   Array.from({ length: 9 }, (_, i) =>
@@ -972,7 +972,7 @@ export function cellParagraphs(
     shapeText: () => [...text],
     shapeParagraph: () => [...paragraph],
     shapeList: undefined,
-    emptyList: LIBREOFFICE_BULLETS,
+    emptyList: IMPRESS_BULLETS,
   };
   try {
     return {

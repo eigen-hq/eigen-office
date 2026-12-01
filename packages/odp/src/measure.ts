@@ -7,22 +7,22 @@ import { attr, childrenOf, element, tagOf, textNode, type XmlNode } from './xml'
 
 /*
  * A dimension line (`draw:measure`) for the browser to draw (`ElementPaint.measure`,
- * `layMeasure`): its points, LibreOffice's distances and placing, its label with the value
- * filled in as LibreOffice fills it (`SdrMeasureObj::TakeRepresentation`).
+ * `layMeasure`): its points, Impress's distances and placing, its label with the value
+ * filled in as Impress fills it (`SdrMeasureObj::TakeRepresentation`).
  */
 
 const PT_PER_CM = 72 / 2.54;
 
 /**
- * LibreOffice's item defaults for what a style leaves unset (`SdrMeasure…Item`, probed): the
+ * Impress's item defaults for what a style leaves unset (`SdrMeasure…Item`, probed): the
  * main line 0.8 cm off the measured points, the help lines 0.2 cm past it and 0.1 cm short of
  * the points, two decimals.
  */
 const DEFAULTS = { lineDistance: 0.8, overhang: 0.2, guideDistance: 0.1, decimals: 2 };
 
 /**
- * Centimetres per unit (`draw:unit`) and how LibreOffice writes it. Left out or `automatic`: its
- * user interface's unit – the server's English LibreOffice measured in inches (probed).
+ * Centimetres per unit (`draw:unit`) and how Impress writes it. Left out or `automatic`: its
+ * user interface's unit – an English Impress measured in inches (probed).
  */
 const UNITS: Record<string, { cm: number; label: string }> = {
   mm: { cm: 0.1, label: 'mm' },
@@ -51,7 +51,7 @@ const VERTICAL: Record<string, MeasurePaint['vertical']> = {
 };
 
 /**
- * The measured length as LibreOffice writes it: rounded to `decimals`, trailing zeros (and a bare
+ * The measured length as Impress writes it: rounded to `decimals`, trailing zeros (and a bare
  * point) cut – its „automatic decimal places“.
  */
 export function measureValue(lengthCm: number, unit: string | undefined, decimals: number): string {
@@ -128,7 +128,7 @@ export function measurePaintOf(
     props['draw:show-unit'] === 'true'
       ? (UNITS[unitName && unitName !== 'automatic' ? unitName : UI_UNIT]?.label ?? '')
       : '';
-  // Its own paragraphs with the fields filled in; none: LibreOffice's – value, space, unit.
+  // Its own paragraphs with the fields filled in; none: Impress's – value, space, unit.
   const own = childrenOf(node).filter((child) => tagOf(child) === 'text:p');
   const paragraphs = own.length
     ? own.map((paragraph) => filled(paragraph, value, unit))
