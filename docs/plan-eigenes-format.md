@@ -474,8 +474,14 @@ Anhänge: ODP/ODT-Vorschau über Import + Server-Chrome, andere Formate ein Symb
 
 Gate:
 
-- `grep -ri "soffice\|libreoffice"` in `apps/`, `packages/`, `desktop/`, `Dockerfile` findet nur die
-  Messlatten-Skripte.
+- **Endzustand (User, 2026-12-01): LibreOffice ist raus – kein Rückfall, kein Schalter.**
+  `LIBREOFFICE_LAYERS` und alle anderen `LIBREOFFICE_*`-Einstellungen gibt es nicht mehr: nicht in
+  Config, `.env.example`, `docs/self-hosting.md`, Code, Tests oder Docker-Image – kein toter Schalter,
+  kein „off“ als Standard, sondern weg. Bis dahin bleibt der Schalter (Standard `on`) nur als Übergang.
+  Ein optionaler LibreOffice-Wandler für PPTX ist nicht beauftragt.
+- `grep -ri "soffice\|libreoffice"` in `apps/`, `packages/`, `desktop/`, `Dockerfile`, `deploy/`,
+  `.env.example`, `docs/self-hosting.md` findet nur die Messlatten-Skripte (Entwickler-Werkzeug, nicht
+  Laufzeit) und einen kurzen Historie-Hinweis in `agent-notes.md`.
 - Docker-Image baut und startet ohne LibreOffice, Image-Smoke grün auf amd64/arm64.
 - Ganze Suite (`bun run test`, `bun run e2e`, `e2e:bundle`) grün; Desktop-App startet ohne
   LibreOffice-Download.
