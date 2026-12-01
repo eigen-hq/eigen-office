@@ -563,6 +563,18 @@ export const elementPaintSchema = z.object({
     .optional(),
   /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
   pictureOpacity: z.number().min(0).max(1).optional(),
+  /**
+   * `picture`: what LibreOffice draws under it in its frame (the frame's `draw:fill`): one colour,
+   * or a picture of the file's (`behindPictureOf`) stretched over the frame – `opacity` see-through
+   * (`draw:opacity`), the picture over it not.
+   */
+  behind: z
+    .object({
+      color: z.string().max(32).optional(),
+      picture: z.string().max(300).optional(),
+      opacity: z.number().min(0).max(1).optional(),
+    })
+    .optional(),
   fillPicture: z
     .object({
       tile: z
@@ -1750,6 +1762,10 @@ export function drawnPictureOf(element: EditableElement): string | undefined {
   return layer?.type === 'image' ? layer.src : undefined;
 }
 
+/** The picture the browser draws under a picture, in its frame (`paint.behind`). */
+export const behindPictureOf = (element: EditableElement): string | undefined =>
+  element.paint?.behind?.picture;
+
 /** Endings of pictures a file keeps outside `Pictures/` (a converter's `media/image1.png`). */
 const PICTURE_ENDING = /\.(png|jpe?g|gif|webp|bmp|svg|tiff?|wmf|emf|svm)$/i;
 
@@ -1778,8 +1794,10 @@ export function isFilePicture(src: string): boolean {
 export function picturesInFile(elements: readonly EditableElement[]): boolean {
   return elements.every((element) => {
     const src = drawnPictureOf(element);
+    const behind = behindPictureOf(element);
     return (
       (src === undefined || isFilePicture(src)) &&
+      (behind === undefined || isFilePicture(behind)) &&
       (!element.children || picturesInFile(element.children))
     );
   });

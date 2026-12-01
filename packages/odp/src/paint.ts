@@ -601,6 +601,35 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
   return (length === '400%' && distance === '200%') || (length === '100%' && distance === '100%');
 }
 
+/**
+ * What LibreOffice draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): one
+ * colour, or a picture of the file's stretched over the frame, see-through by `draw:opacity` (the
+ * picture itself not – probed, `--sample` „behind“); `undefined` without a fill, `null` for one
+ * the browser does not draw so (a gradient, a hatch, tiles, a transparency gradient, turned).
+ */
+function pictureBehindOf(
+  styles: StyleIndex,
+  props: Properties,
+  frame: { rotation: number },
+  why: PaintRefusal,
+): ElementPaint['behind'] | null {
+  const area = props['draw:fill'] ?? 'none';
+  if (area === 'none') return undefined;
+  const no = (reason: string) => ((why.reason = reason), null);
+  if (area !== 'solid' && area !== 'bitmap') return no(area);
+  if (props['draw:opacity-name']) return no('Transparenzverlauf');
+  // Laid over the frame's upright bounds when turned (as a shape's picture fill): not drawn so.
+  if (Math.abs((((frame.rotation % 360) + 540) % 360) - 180) > 0.05) return no('gedreht');
+  const opacity = share(props['draw:opacity']);
+  const seen = opacity < 1 ? { opacity: Math.max(0, Math.round(opacity * 1000) / 1000) } : {};
+  if (area === 'solid')
+    return { color: (props['draw:fill-color'] ?? '#729fcf').toLowerCase(), ...seen };
+  if ((props['style:repeat'] ?? 'repeat') !== 'stretch') return no('Kacheln');
+  const href = attr(styles.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');
+  if (!href || !isFilePicture(href) || !RASTER.test(href)) return no('kein Bild der Datei');
+  return { picture: href, ...seen };
+}
+
 /** Raster pictures the browser draws as LibreOffice does (no metafile formats). */
 const RASTER = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -669,9 +698,7 @@ export function picturePaintOf(
       ? 'Bild unsichtbar'
       : !plain('draw:stroke', 'none')
         ? 'Bild mit Rahmenlinie'
-        : !plain('draw:fill', 'none')
-          ? 'Bild mit Füllung dahinter'
-          : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
+        : (props['draw:shadow'] ?? 'hidden') !== 'hidden'
             ? 'Schatten'
             : (lengthToCm(props['loext:softedge-radius']) ?? 0) > 0
               ? 'weiche Kante'
@@ -679,9 +706,13 @@ export function picturePaintOf(
                 ? 'Glühen'
                 : null;
   if (extra) return refuse(why, extra);
+  const behindWhy: PaintRefusal = {};
+  const behind = pictureBehindOf(styles, props, frame, behindWhy);
+  if (behind === null) return refuse(why, `Bild mit Füllung dahinter – ${behindWhy.reason}`);
   return {
     outline: 'picture',
     radius: 0,
+    ...(behind && { behind }),
     ...(adjust && { adjust }),
     ...(opacity < 1 && { pictureOpacity: Math.round(opacity * 1000) / 1000 }),
   };

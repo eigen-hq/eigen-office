@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import JSZip from 'jszip';
 import {
+  behindPictureOf,
   elementPaintSchema,
   picturesInFile,
   relaidConnector,
@@ -1904,7 +1905,9 @@ describe('slides moving', () => {
             )
             .join('') +
           '<style:style style:name="own-adjusted" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:luminance="4%" draw:gamma="110%" draw:blue="-7%" draw:image-opacity="99%"/></style:style>' +
-          '<style:style style:name="own-greyed" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:color-mode="greyscale"/></style:style>',
+          '<style:style style:name="own-greyed" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:color-mode="greyscale"/></style:style>' +
+          '<style:style style:name="own-behind" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="stretch" draw:opacity="60%"/></style:style>' +
+          '<style:style style:name="own-behind-tiled" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="repeat"/></style:style>',
       );
       const filled = document.insertSlide(
         document.slides().length,
@@ -1915,7 +1918,7 @@ describe('slides moving', () => {
                 `<draw:custom-shape draw:style-name="${style}" ${ownBox}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="ellipse"/></draw:custom-shape>`,
             )
             .join('') +
-          ['own-adjusted', 'own-greyed']
+          ['own-adjusted', 'own-greyed', 'own-behind', 'own-behind-tiled']
             .map(
               (style) =>
                 `<draw:frame draw:style-name="${style}" ${ownBox}><draw:image xlink:href="${ownPicture}"/></draw:frame>`,
@@ -1925,7 +1928,7 @@ describe('slides moving', () => {
       );
       const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
       const fillsOf = ownFilled.slice(0, 4);
-      const [adjusted, greyed] = ownFilled.slice(4);
+      const [adjusted, greyed, behind, behindTiled] = ownFilled.slice(4);
       // A picture's colours adjusted as LibreOffice does, see-through: drawn by the browser
       // (`adjust`, `pictureOpacity`); greyed it stays LibreOffice's.
       expect([adjusted?.paint, greyed?.paint]).toEqual([
@@ -1938,6 +1941,13 @@ describe('slides moving', () => {
         undefined,
       ]);
       expect(elementPaintSchema.safeParse(adjusted?.paint).success).toBe(true);
+      // A fill behind a picture in its frame: drawn under it, a picture stretched over the frame
+      // see-through by `draw:opacity` (`behindPictureOf`); tiles stay LibreOffice's.
+      expect([behind?.paint?.behind, behindTiled?.paint]).toEqual([
+        { picture: ownPicture, opacity: 0.6 },
+        undefined,
+      ]);
+      expect(behindPictureOf(behind!)).toBe(ownPicture);
       expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
@@ -1954,6 +1964,9 @@ describe('slides moving', () => {
               entry.why === 'Füllung image – einmal',
           ),
       ).toBe(true);
+      expect(
+        document.census().filter((entry) => entry.why === 'Bild mit Füllung dahinter – Kacheln'),
+      ).toHaveLength(1);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.

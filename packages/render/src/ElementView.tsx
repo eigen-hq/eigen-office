@@ -570,6 +570,48 @@ function Outline({
 function PictureView({
   element,
   src,
+  behindSrc,
+  pageAspect,
+  paint,
+}: {
+  element: EditableElement;
+  src: string;
+  behindSrc?: string;
+  pageAspect: number;
+  paint?: ElementPaint;
+}) {
+  // What LibreOffice draws under it in its frame (`paint.behind`): a colour or a picture stretched
+  // over the frame, see-through by its own share – never mirrored with the picture.
+  const behind = paint?.behind;
+  const under =
+    behind && (behind.color || (behind.picture && behindSrc)) ? (
+      <div
+        aria-hidden
+        data-compose-behind
+        style={{
+          ...boxStyle(element),
+          background: behind.color ?? `url("${behindSrc}") center / 100% 100% no-repeat`,
+          ...(behind.opacity !== undefined && { opacity: behind.opacity }),
+        }}
+      />
+    ) : null;
+  const drawn = (
+    <PictureOnly element={element} src={src} pageAspect={pageAspect} paint={paint} />
+  );
+  return under ? (
+    <>
+      {under}
+      {drawn}
+    </>
+  ) : (
+    drawn
+  );
+}
+
+/** The picture alone over its frame (`PictureView` without what lies under it). */
+function PictureOnly({
+  element,
+  src,
   pageAspect,
   paint,
 }: {
@@ -929,6 +971,7 @@ export function ElementView({
   live,
   paint,
   src,
+  behindSrc,
   typing = false,
   pageAspect = 16 / 9,
   pageWidthPt,
@@ -938,6 +981,8 @@ export function ElementView({
   live: LiveElement | null;
   paint: ElementPaint;
   src?: string;
+  /** The picture under a picture in its frame (`behindPictureOf`). */
+  behindSrc?: string;
   typing?: boolean;
   /** The slide's width over its height: a gradient out from a centre is sized by the box. */
   pageAspect?: number;
@@ -948,7 +993,13 @@ export function ElementView({
 }) {
   if (paint.outline === 'picture')
     return src ? (
-      <PictureView element={element} src={src} pageAspect={pageAspect} paint={paint} />
+      <PictureView
+        element={element}
+        src={src}
+        behindSrc={behindSrc}
+        pageAspect={pageAspect}
+        paint={paint}
+      />
     ) : null;
   if (paint.outline === 'table')
     return paint.table ? <TableView element={element} table={paint.table} /> : null;

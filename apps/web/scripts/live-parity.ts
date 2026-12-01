@@ -36,6 +36,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from '@playwright/test';
 import {
+  behindPictureOf,
   composedParts,
   coverCrop,
   drawnPictureOf,
@@ -424,8 +425,9 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   const composed = partsOf(slideParts(slide));
   // The pictures the browser draws, as data addresses.
   const pictures = new Map<string, string>();
-  for (const element of composed) {
-    const path = element.paint ? drawnPictureOf(element) : null;
+  for (const path of composed.flatMap((element) =>
+    element.paint ? [drawnPictureOf(element), behindPictureOf(element)] : [],
+  )) {
     if (!path || pictures.has(path)) continue;
     // From the whole file: the drawing copy keeps only what LibreOffice draws.
     // As the server hands it to the browser: an SVG stretched over its frame (`drawnPicture`).
@@ -455,6 +457,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
     if (drawing.layers[at] === null && element.paint) {
       const drawnSrc = drawnPictureOf(element);
       const src = drawnSrc ? pictures.get(drawnSrc) : undefined;
+      const behindSrc = behindPictureOf(element);
       return withCanvas(() =>
         renderToStaticMarkup(
           createElement(ElementView, {
@@ -462,6 +465,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
             live: element.live,
             paint: element.paint!,
             src,
+            behindSrc: behindSrc ? pictures.get(behindSrc) : undefined,
             pageAspect: size.width / size.height,
             pageWidthPt,
           }),
@@ -1245,6 +1249,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   effectsSlide(document);
   markersSlide(document);
   pictureFillSlide(document);
+  behindSlide(document);
   tableSlide(document);
   connectorsSlide(document);
   return OdpDocument.open(await document.toBytes());
@@ -1906,6 +1911,58 @@ async function bakedCrop(
 }
 
 /** A small picture of colour blocks and a gradient, its edges sharp: a PNG or a JPEG. */
+/**
+ * Pictures with a fill behind them in their frame (`ElementPaint.behind`), see-through PNGs so it
+ * shows: over one colour, over a colour at 60 % (`draw:opacity`, the picture stays opaque), over
+ * a picture stretched over the frame at 60 % (as a converter writes picture placeholders), and an
+ * opaque picture over a fill, mirrored.
+ */
+function behindSlide(document: OdpDocument) {
+  const see = document.addPicture(seeThroughPicture(), 'image/png');
+  const opaque = testPicture('image/png');
+  const filler = document.addPicture(opaque.bytes, opaque.mediaType);
+  const style = (name: string, fill: string) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" ${fill}/></style:style>`;
+  document.addStyles(
+    [
+      `<draw:fill-image draw:name="sl-behind-picture" xlink:href="${filler}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`,
+      style('behind-solid', 'draw:fill="solid" draw:fill-color="#c2410c"'),
+      style('behind-faint', 'draw:fill="solid" draw:fill-color="#1d4ed8" draw:opacity="60%"'),
+      style(
+        'behind-picture',
+        'draw:fill="bitmap" draw:fill-image-name="sl-behind-picture" style:repeat="stretch" draw:opacity="60%"',
+      ),
+      style('behind-mirrored', 'draw:fill="solid" draw:fill-color="#15803d" style:mirror="horizontal"'),
+    ].join(''),
+  );
+  const frame = (i: number, name: string, href: string, x: number, y: number) =>
+    `<draw:frame draw:name="behind ${i}" draw:style-name="${name}" xml:id="slbehind-${i}" draw:id="slbehind-${i}" svg:x="${x}cm" svg:y="${y}cm" svg:width="9cm" svg:height="6.5cm"><draw:image xlink:href="${href}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame>`;
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="behind" draw:master-page-name="Title_20_and_20_Content">${[
+      frame(1, 'behind-solid', see, 1.5, 1.5),
+      frame(2, 'behind-faint', see, 12, 1.5),
+      frame(3, 'behind-picture', see, 1.5, 10),
+      frame(4, 'behind-mirrored', filler, 12, 10),
+    ].join('')}</draw:page>`,
+  );
+}
+
+/** A PNG with see-through parts: a clear field, a half-clear band, an opaque disc. */
+function seeThroughPicture(): Uint8Array {
+  const canvas = createCanvas(300, 220);
+  const g = canvas.getContext('2d');
+  g.fillStyle = 'rgba(17, 24, 39, 0.5)';
+  g.fillRect(0, 150, 300, 40);
+  g.fillStyle = '#facc15';
+  g.beginPath();
+  g.arc(110, 90, 60, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#111827';
+  g.fillRect(200, 20, 80, 50);
+  return new Uint8Array(canvas.toBuffer('image/png'));
+}
+
 function testPicture(type: 'image/png' | 'image/jpeg') {
   const [width, height] = [320, 240];
   const canvas = createCanvas(width, height);

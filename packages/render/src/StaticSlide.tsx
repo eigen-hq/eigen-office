@@ -1,5 +1,6 @@
 import {
   composedParts,
+  behindPictureOf,
   drawnPictureOf,
   type EditableElement,
   type FillLayer,
@@ -132,6 +133,9 @@ export function StaticSlide({
               live={element.live}
               paint={element.paint}
               src={drawnPictureOf(element) ? pictureUrl(drawnPictureOf(element)!) : undefined}
+              behindSrc={
+                behindPictureOf(element) ? pictureUrl(behindPictureOf(element)!) : undefined
+              }
             />
           );
         }

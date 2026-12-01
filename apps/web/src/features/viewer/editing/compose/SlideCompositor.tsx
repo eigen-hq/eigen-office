@@ -2,6 +2,7 @@ import {
   ENTRANCE_SECONDS,
   composable,
   composedParts,
+  behindPictureOf,
   drawnPictureOf,
   drawnWhole,
   picturesInFile,
@@ -610,6 +611,9 @@ function Composed({
               src={
                 drawnPictureOf(element) ? source.pictureUrl(drawnPictureOf(element)!) : undefined
               }
+              behindSrc={
+                behindPictureOf(element) ? source.pictureUrl(behindPictureOf(element)!) : undefined
+              }
             />
           ) : (
             <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
@@ -755,6 +759,7 @@ const PaintedItem = memo(function PaintedItem({
       : { ...element, bbox: frame.bbox, rotation: frame.rotation, flip: frame.flip ?? null };
   const drawnSrc = drawnPictureOf(element);
   const src = drawnSrc ? draw.pictureUrl(drawnSrc) : undefined;
+  const behindSrc = behindPictureOf(element);
   const { pageSize } = draw;
   const textRef = useGrowMeasure(element.id, !!element.live?.autoGrow);
   return (
@@ -766,6 +771,7 @@ const PaintedItem = memo(function PaintedItem({
       live={element.live}
       paint={element.paint!}
       src={src}
+      behindSrc={behindSrc ? draw.pictureUrl(behindSrc) : undefined}
       typing={typing}
     />
   );
@@ -1010,6 +1016,7 @@ export function ElementThumb({
   const width = height * aspect;
   const paintedSrc = painted && drawnPictureOf(painted);
   const src = paintedSrc ? pictureUrl(deck.id, paintedSrc) : undefined;
+  const behindSrc = painted && behindPictureOf(painted);
   return (
     <span
       aria-hidden
@@ -1034,6 +1041,7 @@ export function ElementThumb({
             live={painted.live}
             paint={painted.paint!}
             src={src}
+            behindSrc={behindSrc ? pictureUrl(deck.id, behindSrc) : undefined}
             typing={false}
           />
         ) : (

@@ -4,6 +4,7 @@ import {
   turnedCorners,
   clampPoint,
   distance,
+  behindPictureOf,
   drawnPictureOf,
   findElement,
   MIN_DRAG_DISTANCE,
@@ -1244,6 +1245,11 @@ const LayerPlane = memo(function LayerPlane({
                 live={null}
                 paint={element.paint!}
                 src={fileSrc}
+                behindSrc={
+                  behindPictureOf(element)
+                    ? pictureUrl(deck.id, behindPictureOf(element)!)
+                    : undefined
+                }
                 pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                 pageWidthPt={pageWidthPt}
               />
@@ -1287,6 +1293,9 @@ const LayerPlane = memo(function LayerPlane({
                   typing={false}
                   src={
                     drawnPictureOf(part) ? pictureUrl(deck.id, drawnPictureOf(part)!) : undefined
+                  }
+                  behindSrc={
+                    behindPictureOf(part) ? pictureUrl(deck.id, behindPictureOf(part)!) : undefined
                   }
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                   pageWidthPt={pageWidthPt}
