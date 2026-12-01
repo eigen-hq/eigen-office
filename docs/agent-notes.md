@@ -427,6 +427,35 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 - Parity: route point-for-point equal, but LibreOffice's thin horizontal lines sit ≈ 1 px lower
   (same for its rects) – a short horizontal connector's crop is a few px high, so it fails 2 %.
 
+## ODF drawing elements – schema sweep (R2, 2026-12-01)
+
+ODF 1.3/1.4 `shape-instance` (draw:rect line polyline polygon regular-polygon path circle ellipse
+g page-thumbnail frame measure caption connector control custom-shape, dr3d:scene) plus `draw:a`
+around any of them, against what `packages/odp` reads and `packages/render` draws. Corpus
+(templates, LibreOffice's, fixtures, decks): none of measure, caption, regular-polygon, control,
+`draw:a` on a slide; `draw:page-thumbnail` only on notes pages; `svg:title`/`svg:desc` in 3 decks.
+Probe deck and LibreOffice's SVG of it: job tmp `r2/probe/`.
+
+Gaps found (before R2):
+- `draw:a` around a shape: not in `SHAPE_TAGS` – the shape was no element at all (not drawn,
+  not editable); structural ops `splice(indexOf)` would hit the wrong sibling.
+- `draw:regular-polygon`: no paint. LibreOffice does not import it at all (no case in
+  `shapeimport.cxx`, draws nothing) – ODF 1.3 §10.3.4 is the only oracle.
+- `draw:caption`, `draw:measure`: no paint (LibreOffice's pictures only).
+- `draw:path` with `A` (arcs): `pathBounds`/`flattenPath` gave up; `draw:polyline` with a view
+  box of no height (a rule): refused.
+- `draw:frame` with `draw:glue-point` beside its text box: not live, no paint.
+- `svg:title`/`svg:desc`: read nowhere as alt text (credits/tilt marks use `svg:desc`).
+- `draw:page-thumbnail`: no element (notes pages only, which are not drawn as slides).
+- `draw:control`: needs `office:forms` + a form control model – not drawn (LibreOffice draws
+  nothing for it either without the form), left in the file.
+- `draw:g` has no own transform/clip in the schema; `dr3d:scene` stays LibreOffice's.
+- loext in the corpus: `loext:decorative`, `complex-color`, `transformation`, `color-lum-*`,
+  `paragraph-composer`, `tab-stop-distance`, `font-optical-sizing`, `hyphenation-no-caps`,
+  `loext:section*` – none of them changes a drawn shape (themes/colours are read elsewhere).
+- presentation:class handled for placeholders: title outline subtitle text graphic object chart
+  table orgchart page notes handout header footer date-time page-number – nothing missing.
+
 ## Slide renderer (`packages/render`, `@slider/render`)
 
 - What draws a slide from the model and LibreOffice's layer pictures, React only: `css.ts`,
