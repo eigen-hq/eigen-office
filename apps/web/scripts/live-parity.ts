@@ -1458,6 +1458,13 @@ function customSlide(document: OdpDocument) {
   document.addStyles(
     '<style:style style:name="custom-shape" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#1e3a8a" draw:fill="solid" draw:fill-color="#f59e0b" draw:shadow="hidden" draw:textarea-vertical-align="middle"/></style:style>',
   );
+  // Automatic text colour (`settleAutoColor`): black over the light slide, white over a dark fill.
+  document.addStyles(
+    '<style:style style:name="custom-auto-none" style:family="graphic" style:parent-style-name="custom-shape"><style:graphic-properties draw:fill="none" draw:auto-grow-height="false"/><style:text-properties style:use-window-font-color="true"/></style:style>',
+  );
+  document.addStyles(
+    '<style:style style:name="custom-auto-dark" style:family="graphic" style:parent-style-name="custom-shape"><style:graphic-properties draw:fill-color="#1e3a8a" draw:auto-grow-height="false"/><style:text-properties style:use-window-font-color="true"/></style:style>',
+  );
   const cell = (i: number) => ({ x: 1 + (i % 5) * 6.5, y: 1.2 + Math.floor(i / 5) * 6 });
   const shapes: {
     path: string;
@@ -1468,17 +1475,26 @@ function customSlide(document: OdpDocument) {
     extra?: string;
     equations?: Record<string, string>;
     turn?: number;
+    style?: string;
+    text?: string;
   }[] = [
     // B then W: a half ring.
-    { path: 'B 0 0 21600 21600 21600 10800 0 10800 W 5400 5400 16200 16200 0 10800 21600 10800 Z N' },
+    {
+      path: 'B 0 0 21600 21600 21600 10800 0 10800 W 5400 5400 16200 16200 0 10800 21600 10800 Z N',
+    },
     // T: a pie from its centre, U: a whole ellipse of its own.
     { path: 'M 10800 10800 T 10800 10800 10800 10800 30 300 Z N U 17000 4000 3000 3000 0 360 Z N' },
     // X and Y: quarter ellipses turning in turn.
-    { path: 'M 0 10800 Y 10800 0 X 21600 10800 Y 10800 21600 X 0 10800 Z N M 5000 10800 L 16600 10800 F N' },
+    {
+      path: 'M 0 10800 Y 10800 0 X 21600 10800 Y 10800 21600 X 0 10800 Z N M 5000 10800 L 16600 10800 F N',
+    },
     // Q: two quadratic curves.
     { path: 'M 0 21600 Q 5400 0 10800 10800 16200 21600 21600 0 L 21600 21600 Z N' },
     // G: an arc by its radii and angles (`drawooo:enhanced-path` only).
-    { path: 'M 0 10800 L 21600 10800 Z N', ooo: 'M 0 10800 G 10800 10800 180 180 L 10800 21600 Z N' },
+    {
+      path: 'M 0 10800 L 21600 10800 Z N',
+      ooo: 'M 0 10800 G 10800 10800 180 180 L 10800 21600 Z N',
+    },
     // Stretch points: its rounded corners kept round on a wide box.
     {
       path: 'M 3600 0 L 18000 0 X 21600 3600 L 21600 18000 Y 18000 21600 L 3600 21600 X 0 18000 L 0 3600 Y 3600 0 Z N',
@@ -1518,6 +1534,27 @@ function customSlide(document: OdpDocument) {
       path: 'M left top L right ?f0 right bottom ?f1 bottom Z N',
       equations: { f0: 'logheight/logheight*5400', f1: 'width/4' },
     },
+    // Automatic text colour, typed live: black on none, white on a dark area.
+    {
+      path: 'M 0 0 L 21600 0 21600 21600 0 21600 Z N',
+      h: 2,
+      style: 'custom-auto-none',
+      text: 'Auto',
+    },
+    {
+      path: 'M 0 0 L 21600 0 21600 21600 0 21600 Z N',
+      h: 2,
+      style: 'custom-auto-dark',
+      text: 'Auto',
+    },
+    // Not typed live (a field): LibreOffice's picture, drawn alone on white and on black – its
+    // automatic colour still as over the slide (`settleAutoColor`).
+    {
+      path: 'M 0 0 L 21600 0 21600 21600 0 21600 Z N',
+      h: 2,
+      style: 'custom-auto-none',
+      text: 'Auto <text:author-name>A</text:author-name>',
+    },
   ];
   const nodes = shapes.map((shape, i) => {
     const [w, h] = [shape.w ?? 5.5, shape.h ?? 4.5];
@@ -1528,7 +1565,7 @@ function customSlide(document: OdpDocument) {
     const equations = Object.entries(shape.equations ?? {})
       .map(([name, formula]) => `<draw:equation draw:name="${name}" draw:formula="${formula}"/>`)
       .join('');
-    return `<draw:custom-shape draw:name="custom ${i + 1}" draw:style-name="custom-shape" svg:width="${w}cm" svg:height="${h}cm" ${place} xml:id="slcustom-${i + 1}" draw:id="slcustom-${i + 1}"><draw:enhanced-geometry svg:viewBox="${shape.viewBox ?? '0 0 21600 21600'}" draw:type="non-primitive" draw:enhanced-path="${shape.path}"${shape.ooo ? ` drawooo:enhanced-path="${shape.ooo}"` : ''} ${shape.extra ?? ''}>${equations}</draw:enhanced-geometry></draw:custom-shape>`;
+    return `<draw:custom-shape draw:name="custom ${i + 1}" draw:style-name="${shape.style ?? 'custom-shape'}" svg:width="${w}cm" svg:height="${h}cm" ${place} xml:id="slcustom-${i + 1}" draw:id="slcustom-${i + 1}">${shape.text ? `<text:p>${shape.text}</text:p>` : ''}<draw:enhanced-geometry svg:viewBox="${shape.viewBox ?? '0 0 21600 21600'}" draw:type="non-primitive" draw:enhanced-path="${shape.path}"${shape.ooo ? ` drawooo:enhanced-path="${shape.ooo}"` : ''} ${shape.extra ?? ''}>${equations}</draw:enhanced-geometry></draw:custom-shape>`;
   });
   document.insertSlide(
     document.slides().length,
