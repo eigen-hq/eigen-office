@@ -408,29 +408,49 @@ export async function eigenImportPages(
   return pages;
 }
 
-/** Where the blank slide's layers are stored: it has no deck – one place for all, drawn once. */
-const BLANK_TARGET = {
-  deck: { id: 'ready-blank', workspaceId: '' },
-  revision: { id: 'blank' },
-} as unknown as Pick<EditTarget, 'deck' | 'revision'>;
+/**
+ * Every slide of an ODP that is no deck's revision (the blank slide, a design's layouts) as the
+ * server Chrome draws it, in order – `null` unless it draws them all whole (LibreOffice's then).
+ * `target` says where their layers are stored and whose fonts they take.
+ */
+export async function eigenFilePictures(
+  deps: AppDeps,
+  target: { deck: { id: string; workspaceId: string }; revision: { id: string } },
+  odp: Uint8Array,
+  { priority = 'interactive' }: { priority?: PoolPriority } = {},
+): Promise<{ image: Uint8Array; thumbnail: Uint8Array }[] | null> {
+  if (!eigenAvailable(deps)) return null;
+  const key = `${target.deck.id}:${createHash('sha256').update(odp).digest('hex').slice(0, 32)}`;
+  const described = await describeFile(await openFile(odp), key);
+  const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
+  const all = described.slides.map((slide) => slide.index);
+  const pictures = await eigenSlideImages(
+    deps,
+    target as Pick<EditTarget, 'deck' | 'revision'>,
+    file,
+    all,
+    { priority },
+  );
+  const drawn: { image: Uint8Array; thumbnail: Uint8Array }[] = [];
+  for (const index of all) {
+    const picture = pictures.get(index);
+    const image = picture && (await picture.image.catch(() => null));
+    if (!picture || !image) return null;
+    drawn.push({ image, thumbnail: picture.thumbnail });
+  }
+  return drawn;
+}
 
 /**
  * „Neue Präsentation“'s blank slide (`BlankDecksDeps.eigenBlank`) as the server Chrome draws it –
- * `null` when it cannot draw it whole (LibreOffice's picture then). No workspace's fonts: the
- * blank file names none.
+ * `null` when it cannot draw it whole (LibreOffice's picture then). It has no deck: its layers
+ * lie in one place for all blank decks; no workspace's fonts, the blank file names none.
  */
 export async function eigenBlankPicture(
   deps: AppDeps,
   odp: Uint8Array,
 ): Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null> {
-  if (!eigenAvailable(deps)) return null;
-  const key = `ready-blank:${createHash('sha256').update(odp).digest('hex').slice(0, 16)}`;
-  const described = await describeFile(await openFile(odp), key);
-  const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
-  const pictures = await eigenSlideImages(deps, BLANK_TARGET, file, [0], {
-    priority: 'background',
-  });
-  const picture = pictures.get(0);
-  const image = picture && (await picture.image.catch(() => null));
-  return picture && image ? { image, thumbnail: picture.thumbnail } : null;
+  const target = { deck: { id: 'ready-blank', workspaceId: '' }, revision: { id: 'blank' } };
+  const [picture] = (await eigenFilePictures(deps, target, odp, { priority: 'background' })) ?? [];
+  return picture ?? null;
 }
