@@ -305,8 +305,9 @@ export function FontworkView({
       }
     : null;
   const id = `fontwork-${element.id.replace(/[^\w-]/g, '_')}`;
-  // Each letter, painted by `look` – mirrored each, as a clip path holds no group (its line about as wide on the slide however the letter is
-  // stretched – Impress strokes the bent outline – and dashed so).
+  // Each letter, painted by `look`, mirrored on its own (a clip path holds no group): its line
+  // about as wide on the slide however the letter is stretched – Impress strokes the bent
+  // outline – and dashed so.
   const letters = (look: (scale: number) => SVGProps<SVGTextElement>) => (
     <>
       {laid.placed.map(({ glyph, matrix }, i) => {
