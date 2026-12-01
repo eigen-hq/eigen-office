@@ -113,276 +113,65 @@ Aufräumen B am Ende von P2. Neu: „Editor ohne LibreOffice“ Teil 1 in P2, Te
 
 ## Offen für den User
 
-Verfehlte Gates (mit Messwert) und Produktfragen, die nur der User entscheiden kann. Die Arbeit geht
-an Unabhängigem weiter.
+Seit 2026-12-01 gilt Regel E9 (`plan-eigenes-format.md`): kleine Abweichungen entscheide ich selbst,
+Maßstab Slider wie heute mit LibreOffice. Bilder liegen unter `~/.claude/jobs/4e3983d9/tmp/<schnitt>/`.
 
-- **Phase 3a, Text ohne Umbruch – Parität auf CompanyConsulting verfehlt (wartet auf dich):** seit 00a288fa
-  zeichnet der Browser die 2509 Texte ohne Umbruch dieses Decks. Mit bloßem Auge gleich, gemessen 6 von 29
-  Folien über 1,5 % (höchstens 2,340 %) und 932 Elemente über 2 % (höchstens 13,27 %): kleine dichte
-  Arial-Schrift weicht nur in der Kantenglättung ab. Das gilt schon für bisher live gezeichneten Text desselben
-  Decks (56 Elemente über 2 %) und ist mit Umbruch gleich – kein Fehler der Anordnung. Bilder in
-  `~/.claude/jobs/4e3983d9/tmp/p3a/exceptions/`: `cc13-textbox156-13.3pct.png` (schlechtestes Element: LibreOffice,
-  Browser, Differenz), `cc25-row-lo-oben-live-unten.png`, `cc25-zoom-lo-oben-live-unten.png`,
-  `cc25-slide-diff-2.34pct.png` (schlechteste Folie). Folge: 24 dieser 29 Folien haben jetzt ≤ 40 Teile von
-  LibreOffice und werden in Prüfen, Show, vom Server-Chrome und im PDF zusammengesetzt statt als LibreOffice-
-  Bild gezeigt (P2.2-PDF-Größe und -Treue für sie nicht neu gemessen). Entscheidung: so lassen (Gate für kleine
-  Schrift anders messen), oder Texte ohne Umbruch unter einer Schriftgröße wieder LibreOffice geben (dann auch
-  gleich große Texte mit Umbruch – sonst eine Sonderregel)?
-- Phase 3a, gefülltes `draw:rect` mit Rahmen ohne Umbruch (Element über 2 %): mit 1,417-pt-Rahmen, Text rechts
-  hinausragend, misst es 2,409–2,558 % (zwei Läufe). Lage und Zeilen stimmen; die Differenz liegt auf der unteren
-  Rahmenkante (halber Pixel) und der Kantenglättung der Schrift. In der Probefolie „nowrap“ (Zelle 8) deshalb ohne
-  Rahmen gemessen (1,566 %). Bilder in `~/.claude/jobs/4e3983d9/tmp/p3a/`: `sample-compose2/14-element-008.png`
-  (2,558 %), `twin3/14-element-008.png` (2,409 %; je LibreOffice, Browser, Differenz). Entscheidung: so lassen
-  oder Rahmen-Gate eigens messen?
+### Entschieden nach E9 (2026-12-01)
 
-- **Phase 3b, gezeichnete Formen – Parität auf winzigen Icon-Teilen verfehlt (wartet auf dich):** seit
-  cc6b9ebf zeichnet der Browser Pfade, Polygone, Linienzüge und Ellipsen-Bögen selbst. Folien alle unter 1,5 %,
-  aber 11 Icon-Teile von wenigen Pixeln über 2 % je Element: Growing Liberty Folien 5–8 (2,149–5,909 %, Drucker-
-  und Film-Icon), Yellow Idea Folie 7 (2,404–4,485 %, Glühbirne). Mit bloßem Auge gleich; nur Kantenglättung
-  (Browser-Tinte 4–5 % mehr, Schwerpunkt ±0,5 px in wechselnde Richtungen). Bilder (LibreOffice | Browser |
-  Differenz) in `~/.claude/jobs/4e3983d9/tmp/p3b/exceptions/`: `growing-liberty-06-printer.png`, `growing-liberty-06-film.png`,
-  `yellow-idea-07-bulb.png`. Entscheidung: so lassen (Gate für Teile unter ~20 px anders messen), oder solche
-  Teile wieder LibreOffice geben?
+Durchgewinkt – mit bloßem Auge gleich, Folien unter 1,5 %, Abweichung nur Kantenglättung oder
+Kantenlage ≤ 1 px dünner/kleiner Teile; das Erlebnis ändert sich nicht. Die alten Prozent-Gates
+je Element gelten für solche Teile nicht mehr.
 
-- **Phase 3d, eigene Formen – Parität auf kleinen Teilen verfehlt (wartet auf dich):** seit b915a659 zeichnet
-  der Browser `draw:custom-shape` mit eigener Geometrie. Folien unter 1,5 % (außer CompanyConsulting, wie
-  vorher, und Growing Liberty 9 mit 1,507 % durch ein Master-Bild aus P3c, s. Nebenbefund), aber Elemente über 2 %: Yellow Idea Master-Teile 2,0–4,8 % (schmale Balken und Icon-Linien; Tinte
-  0,97–1,02, Versatz ≤ 0,6 px), Candy 11 Lupe 2,833 %, Grey Elegant 7 Puzzle mit Bildfüllung 2,098–2,271 %
-  (Phase des Musters, Haarlinie), Probe „custom 13“ 2,210 % (Rahmen 1 px tiefer). Yellow 8 Ring 5,298 % /
-  Ellipse 4,476 %: die Formen sind sauber, die Differenz in ihrem Rahmen sind die gedrehten Beschriftungen
-  (Browser-Text, 1,4 px versetzt) – bisher zeichnete LibreOffice die ganze Gruppe, jetzt Teil für Teil. Mit bloßem
-  Auge gleich. Bilder (LibreOffice | Browser | Differenz) in `~/.claude/jobs/4e3983d9/tmp/p3d/exceptions/`:
-  `yellow-01-master-balken-4.8pct.png`, `yellow-08-ring-gedrehte-texte-5.3pct.png`, `candy-11-lupe-2.8pct.png`,
-  `grey-07-puzzle-bildfuellung-2.3pct.png`, `sample-custom13-rahmen-2.2pct.png`, `cc-20-linie-haarlinie-7.3pct.png` (CompanyConsulting: 29 eigene Formen 2,0–7,3 %, meist dünne Linien; vor der Pixel-Regel zeichnete Chrome sie gar nicht, `cc-13-regel-vorher-16pct.png`). Die Bildfüllung des Grey-Puzzles kommt aus 43d52291 (anderer Agent) auf dieser Geometrie. Entscheidung: so lassen
-  (wie 3b: Gate für kleine Teile/Kanten anders messen), oder solche Teile wieder LibreOffice geben?
-- **Phase 3g, Tabellen vom Browser – `--compose` Folie 3 über der Grundlinie (wartet auf dich):** seit 65f9f0df
-  zeichnet der Browser Tabellen. Die demo-Folie 3 („Umsatz nach Region“) misst in `--sample --compose` 0,904 %
-  statt 0,619 % (Grundlinie, als LibreOffice die Tabelle zeichnete) – unter 1,5 %, aber schlechter als vorher;
-  das Element „Tabelle Umsatz“ 1,939 % liegt 0,06 unter der 2-%-Grenze. Lage, Zeilen und Text stimmen; die
-  Differenz liegt auf den Kanten der 0,85-pt-Linien (halber Pixel) und der Kantenglättung der Schrift. Bild
-  (LibreOffice | Browser | Differenz): `~/.claude/jobs/4e3983d9/tmp/p3g/table-demo-03-lo-live-diff.png`.
-  Entscheidung: so lassen (Grundlinie für Folie 3 neu setzen) oder Tabellen wieder LibreOffice geben?
-- **Phase 3g, Hintergrund-Unschärfe – Backen im Schritt nicht entfernt (wartet auf dich):** Bearbeiten,
-  Prüfen, Show und Bilder des Server-Chrome zeigen die Unschärfe jetzt live (`backdrop-filter`, 3cf87155).
-  Das Backen im Schritt (`edits/backdrops.ts`) habe ich bewusst gelassen. Ohne gebackenes Bild wären an
-  diesen Stellen nur Farbe ohne Unschärfe: im gedruckten Server-PDF (Chrome druckt kein `backdrop-filter`,
-  geprobt), auf LibreOffices Bildern (Folienbilder von LibreOffice, Ebenenbilder, Folien über
-  `MAX_COMPOSED_PARTS`, ganz gezeichnete Gruppen) und in der heruntergeladenen ODP-Datei. Es aus dem Schritt
-  in den Export zu verschieben, hieße: ein PDF-Weg ohne Druck (Bildschirmfoto je Folie) und ein Backen mit dem
-  Server-Chrome beim Export. Vorschlag für `do-not-break.md` (nicht von mir geändert): „**Hintergrund-Unschärfe
-  zeichnet der Browser live** (`backdrop-filter`, `paint.backdrop`); gedruckt und auf LibreOffices Bildern
-  zeigt sie das vom Server gebackene Bild – gebacken im Schritt, der es veraltet macht (…wie bisher…). Where:
-  `paint.ts` `frostedLayer`, `ElementView` `Frosted`, `OdpDocument.backdropWork`/`bakeBackdrop`,
-  `services/edits/backdrops.ts`. Check: odp fills + api edits tests; live-parity Neue Präsentation;
-  gedrucktes PDF angesehen.“ Bekannt: während ein Auftritt einblendet (Deckkraft am Wrapper), fehlt
-  die Unschärfe, bis er ganz da ist. Entscheidung: so lassen, oder das Backen in den Export verschieben?
-- **Phase 3d, `e2e:live` flicker nicht stabil grün (wartet auf dich):** fünf Läufe, drei rot, jedes Mal an anderer
-  Stelle – Schritt 18 „master's background not at once“, Schritt 15 „picture part chosen: gone again in frame 7 of
-  34“, „two editors“ `slideRect` ohne `[role="group"]`; jeder Test mindestens einmal grün, der Schritt mit der
-  eigenen Form (Dreieck, 5) nie rot. Last 5–6, im Arbeitsbaum P3cs ungesicherte Master-Arbeit. Nicht von mir
-  abgehakt: bei niedriger Last und ohne fremde Änderungen erneut laufen lassen.
-- **Phase 3c, Master je Element – Parität auf Kanten dünner und kleiner Teile verfehlt (wartet auf dich):** seit
-  a657a029/12a270b9 zeichnen Bearbeiten, Prüfen, Show, Server-Chrome und Ebenen den Master Teil für Teil (95,3 % vom
-  Browser). Master allein: alle Folien ≤ 0,847 %, aber 793 von 12525 Teilen über 2 % (höchstens 11,684 %): dünne
-  Linien/Ringe und schmale oder kleine Flächen, Kante 0,6–1 px versetzt – Folien-Elemente gleicher Form genauso
-  (3b/3d). Bilder (LibreOffice | Browser | Differenz) in `~/.claude/jobs/4e3983d9/tmp/p3c/crops/`:
-  `op-art-05-master-stripe-8.0pct-lo-live-diff.png`, `zirkus-01-master-rule-7.4pct-lo-live-diff.png`,
-  `bauhaus-05-master-bar-3.6pct-lo-live-diff.png`, `beratung-10-master-small-square-3.7pct-lo-live-diff.png`,
-  `art-deco-01-master-line-lo-live-diff.png`, `blaupause-01-master-line-element.png`, `blaupause-01-master-ring-element.png`,
-  `blaupause-01-thin-stroke-live-top-golden-bottom.png`, `Portfolio-03-master-gradient-rule-3.5pct-lo-live-diff.png`
-  (Rechteck unter 1 px hoch mit Verlauf: LibreOffice zeichnet es dicker und heller). Vivid: LibreOffices eigene
-  Schraffur-Teile allein 1,5–3,1 % (Musterphase), Folie ≤ 0,15 %. Entscheidung: so lassen (wie 3b/3d: Gate für
-  Kanten kleiner Teile anders messen), oder solche Master-Teile wieder LibreOffice geben?
-- Phase 3c, Folien über 1,5 % aus anderen Ursachen (nicht dieser Schnitt, vorher genauso): Slider-Vorlagen gegen
-  ihre Layout-Goldbilder – Platzhalter-Text grau (`#8c8c8c` aus `SliderPlaceholderN`) statt dunkel wie bei
-  LibreOffice, 51 von 73 Vorlagen (Layout 06 und große Titel), `typo-plakat-01-placeholder-text.png` (Browser |
-  Goldbild); leere Platzhalter mit Fläche zeichnet der Browser, LibreOffices PDF nicht: Lights 2 (33,9 %),
-  Nature Illustration 2 (1,8 %), `Lights-02-empty-outline-fill.png`, `Nature_Illustration-02.png` (Browser |
-  Goldbild). Entscheidung: Platzhalter-Text im Layout-Deck dunkel schreiben? Leere Platzhalter in Prüfen/Show
-  ohne Fläche zeigen? **Erledigt in 3i:** Platzhalter-Text wie LibreOffice (das Grau war tot), leere
-  Platzhalter waren nur zu deckend (64a1bd42) – Lights 0,031 %, Nature 0,030 %.
-- **Phase 3f, Bildfüllungen – Parität auf drei Teilen verfehlt (wartet auf dich):** seit 43d52291 zeichnet der
-  Browser Bildfüllungen (gestreckt oder gekachelt). Grey Elegant: Puzzle `m2197e79a-1.14` 2,271 %, `m2197e79a-1.1`
-  2,098 %, Rechteck `m2de70c75-0.2` 2,160 % – Phase des Kachelmusters und Kantenglättung an der Haarlinie, Folien
-  unter 1,5 %. Mit bloßem Auge gleich. Bilder (LibreOffice | Browser | Differenz) in
-  `~/.claude/jobs/4e3983d9/tmp/p3f/`: `exc-fill-puzzle-07-007.png`, `exc-fill-puzzle-07-020.png`,
-  `exc-fill-rect-03-003.png`. Entscheidung: so lassen oder solche Füllungen wieder LibreOffice geben?
-- **Phase 3h, Verbinder – Parität auf dünnen waagrechten Verbindern verfehlt (wartet auf dich):** seit aecc2b4b
-  zeichnet der Browser Verbinder, ihr Weg punktgleich mit LibreOffices SVG-Export. Folien alle unter 1,5 %, aber
-  Elemente über 2 %: Freshes 8 ein kurzer waagrechter Verbinder (2,835 pt) 6,882 %, DNA 5 von 27 Master-Verbindern
-  (1,417 pt) 2,897–3,665 %, Probe i3j 2,336 %. Ursache: die Linie liegt ≈ 1 px höher als bei LibreOffice, ihre
-  Kanten weicher bei LibreOffice; der Ausschnitt einer waagrechten Linie ist nur wenige px hoch, so wird 1 px viel.
-  Dasselbe Maß zeigen LibreOffice-gezeichnete Rechtecke daneben (Kantenlage wie 3b/3c), kein Fehler des Wegs.
-  Dazu in der Probefolie das Rechteck „n“ 2,562 % (Haarlinie auf halbem Pixel, Form-Code, nicht dieser Schnitt).
-  Bilder (LibreOffice | Browser | Differenz) in `~/.claude/jobs/4e3983d9/tmp/p3h/`: `crop-freshes-08-connector.png`,
-  `crop-dna-master-5.{1,6,15,20,22}.png`, `crop-sample-i3j.png`, `crop-sample-rect-n.png`. Entscheidung: so lassen
-  (Gate für Linien unter ~3 px Höhe anders messen), oder dünne waagrechte Verbinder wieder LibreOffice geben?
-- Phase 3d, Nebenbefund (nicht dieser Schnitt): beim Zusammensetzen der Master-Teile (`toLayerBytes`, Schleife
-  `masterLeaves`, P3c) wird die automatische Textfarbe nicht gesetzt (`settleAutoColor` nur für Folien-Elemente)
-  – ein Master-Teil mit Text automatischer Farbe ohne Fläche stünde dort weiß. Live-Text automatischer Farbe
-  ohne eigene Fläche bleibt schwarz, auch auf dunklem Folienhintergrund (der Hintergrund ist beim Lesen nicht
-  bekannt). **Erledigt in 3i** (e467cfbe): beides gegen den richtigen Grund. Growing Liberty Folie 9 1,507 % (über 1,5 %): das Master-Bild `m08fb2f6e-0` (180°) misst 4,780 % –
-  LibreOffice zeigt zwei Balken darin hellblau durchscheinend, der Browser deckend weiß; schon in P3cs Lauf vor
-  3d (1,511 %), die Folien-Elemente wie in 3b. Bild `~/.claude/jobs/4e3983d9/tmp/p3d/exceptions/growing-09-master-bild-180-4.8pct-p3c.png`.
+- 3a Text ohne Umbruch, CompanyConsulting: 6 von 29 Folien 1,5–2,34 %, Elemente bis 13,3 % (kleine dichte
+  Arial-Schrift, Kantenglättung; `p3a/exceptions/cc25-zoom-lo-oben-live-unten.png`).
+- 3a gefülltes `draw:rect` mit Rahmen ohne Umbruch: 2,41–2,56 % (untere Rahmenkante, halber Pixel).
+- 3b Icon-Teile von wenigen Pixeln: 2,1–5,9 % (`p3b/exceptions/growing-liberty-06-printer.png`).
+- 3c dünne und kleine Master-Teile: 793 von 12525 über 2 %, bis 11,7 %, Folien ≤ 0,85 % (`p3c/crops/`).
+- 3d kleine eigene Formen und Haarlinien: 2,0–7,3 % (`p3d/exceptions/`).
+- 3f Bildfüllungen Grey Elegant: 2,10–2,27 % (Kachelphase, Haarlinie).
+- 3g Tabelle demo Folie 3: `--compose` 0,904 % statt 0,619 % – neue Grundlinie 0,904 %.
+- 3g Milchglas: live per `backdrop-filter`, gedruckt und in der Datei das vom Server-Chrome gebackene Bild
+  (P7a df5d50a9) – Backen im Schritt bleibt, Chrome druckt kein `backdrop-filter`.
+- 3h dünne waagrechte Verbinder: 2,3–6,9 % (Linie ≈ 1 px versetzt, Weg punktgleich); Verbinder folgen der
+  Form beim Loslassen.
+- 3l Schraffuren: Elemente 3,3–7,3 %, Linien konstant 0,5–0,8 px versetzt, Folien ≤ 1,0 %.
+- 3m Vivid 3 Band 5,6 %, Yellow Idea 3 Teile 2,1–3,2 % (eine Kantenzeile, LibreOffices eigenes Bild maß
+  dort mehr), blaupause dünne Linien 3,4–3,7 %.
+- 3i graue Platzhalter-Beschriftung: bleibt nicht grau – LibreOffice hat sie nie grau gezeichnet, also wie
+  heute. Die graue Aufforderung im leeren Platzhalter bleibt reine Editor-Hilfe.
+- 3i Show ohne Morph für nicht zusammengesetzte Folien: erledigt, seit P3k wird jede Folie zusammengesetzt.
+- 3i Vorlagen-Looks weiterer Platzhalter: wie LibreOffice, nur zur Kenntnis.
+- 7a `.rtf` in Writer entfällt (Microsoft-Formate raus, E2).
+- Erledigt in späteren Schnitten: 3i Platzhalter-Text und leere Platzhalter (Lights 0,03 %), 3d
+  automatische Textfarbe (e467cfbe), Growing Liberty 9 (0,035 %), 3k gestreifte Platzhalter (3m: alle
+  Master-Teile vom Browser), Editor ohne LibreOffice (alle 202 Decks öffnen), Server-Chrome-Aufnahme
+  hängt (30cbbcdb).
 
-- **Phase 3i, Slider-Vorlagen – eine Folie über 1,5 % (wartet auf dich):** filmplakat 09 („Titel“) 3,502 %
-  gegen das Layout-Goldbild (P3c 3,867 %). Farbe jetzt richtig; übrig ist der gesperrte Titel
-  (`fo:letter-spacing="34pt"`): Chrome setzt den Abstand auch hinter den letzten Buchstaben, zentrierter Text
-  steht so um den halben Abstand zu weit links (~14 px bei 960 breit), LibreOffice nicht. Allgemeiner
-  Text-Satz, nicht die vier Lücken dieses Schnitts. Bilder `~/.claude/jobs/4e3983d9/tmp/p3i/exceptions/`:
-  `filmplakat-09-titel-sperrsatz-versatz-3.5pct.png` (Browser | Goldbild | Differenz),
-  `filmplakat-09-p3c-vorher-p3i-nachher-goldbild.png`. Entscheidung: Sperrsatz hinter dem letzten Buchstaben
-  ausgleichen (Text-Satz, betrifft auch Editor und Tippen) oder so lassen?
-- **Phase 3i, graue Platzhalter-Beschriftung (Frage):** das Layout-Deck schrieb die Art („Titel“, „Text“) grau
-  (`#8c8c8c`) in einen automatischen Stil – LibreOffice hat das nie gezeichnet, Layout-Bilder zeigen die
-  Beschriftung in den Buchstaben des Masters; das tote Grau ist entfernt (b868579f), Browser und LibreOffice
-  gleich. Grau wirklich zeigen ginge nur über Absatz-/Span-Stile im Layout-Deck (dann neue Goldbilder). Die
-  graue Aufforderung im Editor (leerer Platzhalter) bleibt reine Editor-Hilfe. Entscheidung: so lassen oder grau?
-- Phase 3i, Show: eine Folie, die (noch) nicht zusammengesetzt gezeigt wird, morpht nicht, sondern überblendet,
-  und ihre Einblendungen sind sofort da (kein LibreOffice-Bild mehr dafür). Entscheidung nur, falls das anders
-  sein soll.
-- Phase 3i, Vorlagen-Looks: ein weiterer Platzhalter gleicher Art einer in Slider gestalteten Vorlage trägt
-  seinen eigenen Look in einem automatischen Stil (`OdpMasterPage.look`) – LibreOffice zeichnet Text ohne eigene
-  Stile darin im Look des ersten. Getippter Text trägt den Look selbst (so wie vorher), nur fremder Text ohne
-  Stile fiele auf den ersten zurück; ein gemeinsamer Stil mit eigenem Namen hilft nicht (LibreOffice verwirft
-  ihn, geprüft). Nur zur Kenntnis.
+### In Arbeit (kein Warten auf den User)
 
-- **Phase 3j, Diagramme ohne Ersatzbild (Frage):** Freshes 6 und 7 haben je ein Diagramm (`draw:object`, Balken
-  2016–2019) ohne Bild davon in der Datei. Slider lässt LibreOffice ohne OLE laufen (`DisableActiveContent`):
-  dessen Bild, das Goldbild und jetzt auch der Browser zeigen dort **nichts**; ein gewöhnliches LibreOffice
-  zeichnet die Balken. Bild `~/.claude/jobs/4e3983d9/tmp/p3j/exceptions/freshes-06-diagramm-goldbild-browser-soffice.png`
-  (Goldbild | Browser | LibreOffice mit OLE). Entscheidung: so lassen (gleich wie Slider bisher), oder Diagramme
-  aus ihren eingebetteten Daten zeichnen (eigener Zeichner, dann neue Goldbilder)?
+- 3i filmplakat 09 (3,50 %): Chrome setzt Sperrsatz auch hinter den letzten Buchstaben, zentrierter Titel
+  ~14 px links – sichtbar, wird im Text-Satz ausgeglichen.
+- Performance mindestens wie heute (E9): Import „bereit“ später als mit LibreOffices SVG-Vorschau (Candy
+  0,5 → 2,5 s), PDF 30 Folien 3,9 s statt 2,0 s – wird verbessert.
+- 3j Diagramme: R3 zeichnet sie aus den eingebetteten Daten, sonst Ersatzbild (E6).
+- 3l Felder mit Text: R1 baut sie als nicht tippbare Spanne.
+- 3k Ablehnungen ohne LibreOffice (Unschärfe, Leuchten, Strichmuster, gespiegelter Text, Kachelfüllung …):
+  P3n zeichnet sie im Browser.
+- 7a Kippen im Editor (`useTilt`) ohne LibreOffice, Standard ohne LibreOffice, `do-not-break.md`-Zeilen zu
+  LibreOffice und `e2e:live`, Phase-1/P2.2-Vorschläge dort: P7b (LibreOffice raus).
+- `18-flicker` „two editors“: in P7a rot, in P3m grün – wird am Ende auf ruhigem Baum geprüft.
+- 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
-- **Phase 3l, Schraffuren und Bildfüllung – Parität je Element verfehlt (wartet auf dich):** der Browser
-  zeichnet Schraffuren jetzt selbst. Folien alle ≤ 1,004 %, aber je Element: extrablatt Schraffur-Band
-  6,320 % (`~/.claude/jobs/4e3983d9/tmp/p3l/exceptions/extrablatt-09-schraffur-band-6.3pct.png`), extrablatt 5 3,3–3,6 %
-  (`extrablatt-05-schraffur-3.5pct.png`), Grey Elegant 7 Schraffur 4,582 % (`grey-elegant-07-schraffur-4.6pct.png`)
-  und gedrehtes Puzzle mit Bildfüllung 2,993 % (`grey-elegant-07-puzzle-gedreht-bildfuellung-3.0pct.png`,
-  Kachelphase), strichzeichnung 8 Blatt 7,307 % (`strichzeichnung-08-blatt-schraffur-7.3pct-nachbarlinien.png`:
-  Schraffur gleich, Differenz die Umrisslinien daneben; vorher LibreOffice 9,037 %), Proben in `--sample`
-  schwarz 37° mit Linie 7,057 % (`sample-26-schraffur-schwarz-37grad-mit-linie-7.1pct.png`), fein 0,02 cm
-  3,425 % (`sample-26-schraffur-fein-3.4pct.png`), Ellipse mit gekacheltem Bild 270° gespiegelt 3,107 %
-  (`sample-25-bild-gedreht-gespiegelt-kacheln-3.1pct.png`). Gemessen auf extrablatt: Linienabstand gleich
-  (234 Linien gepaart), alle um konstant 0,52–0,78 px versetzt – Kantenglättung und Phase dünner Linien, keine
-  Drift; das Moiré in der Differenz kommt daher (die `--sample`-Proben nicht so gemessen). Der schraffierte Ring
-  auf extrablatt 6 liegt in den Ausschnitten der Zacken darum, daher dort 2,0–4,4 %
-  (`extrablatt-06-schraffierter-ring-lo-oben-browser-unten.png`; Schraffur abgelehnt: wieder wie vorher). Entscheidung: so lassen, oder Schraffuren wieder LibreOffice geben?
-- **Phase 3l, Rest der Master-Teile nur LibreOffice (zur Kenntnis; in 3m erledigt, 0 übrig):** 23 Teile auf Folien, 21 im Schmuck, je
-  mit Ausschnitt (oben LibreOffices Bild, unten der zusammengesetzte Browser-Stand, in dem dieser Teil als
-  LibreOffice-Bild liegt) in `~/.claude/jobs/4e3983d9/tmp/p3l/exceptions/`:
-  gespiegelt und gedreht 6 (`rest-grey-elegant-05-parallelogramme-gespiegelt-gedreht.png`, Probe
-  `probe-gespiegelt-gedreht-libreoffice-oben-browser-unten.png`: ein Spiegel – LibreOffice negiert die Drehung um
-  dieselbe Mitte; nicht gebaut, weil Rahmen, Auswahl und Schreiben im Editor dann −θ bräuchten), ohne Umbruch wachsend 5 (`rest-candy-01-pille-punkte-ohne-umbruch-wachsend.png`, LibreOffices Wachsen in die Breite), Polygon
-  mit Text 4 (`rest-yellow-idea-03-polygone-01-04.png`, `draw:polygon` nicht live), Schraffur mit Schatten 4
-  (`vivid-schraffur-mit-schatten-lo-browser.png`, oben LibreOffice: Schattenband im Browser halb so breit, Ursache nicht gefunden),
-  Strichmuster fremd 3 (`rest-blaupause-01-ellipse-strichmuster.png`, `rest-schreibmaschine-01-stempel-ring-gepunktet.png`,
-  `rest-skeuomorph-01-naht-abgerundet-gestrichelt.png`: Striche auf Ellipsen probiert, Phase auf der Kurve
-  anders, Ringe 2–7 %, zurückgenommen; die Naht ist ein abgerundetes Rechteck, nicht probiert), eigener Pfad ohne Rahmen 1
-  (`rest-growth-04-eigener-pfad-links.png`).
-- **Phase 3m, Parität je Element verfehlt (wartet auf dich):** alle Master-Teile zeichnet jetzt der Browser,
-  Folien alle ≤ 0,985 %. Je Element über 2 % (Bilder in `~/.claude/jobs/4e3983d9/tmp/p3m/exceptions/`, oben Browser,
-  Mitte LibreOffice, unten Differenz): Vivid 3 Band `md9499e9b-6` 5,556 % (`vivid-3-master-band-5.6pct.png`; ein
-  0,25 cm hohes Schraffur-Band, Differenz eine Kantenzeile oben und unten – Profil Spalte 1200: Browser ab Zeile
-  1317, LibreOffice ab 1316, sonst gleich; vorher LibreOffices Bild 3,125 %), Yellow Idea 3 Polygone und Rahmen
-  `m437aea62-3.0` 2,308 %, `-3.1` 3,172 %, `-4.0` 2,062 %, `-4.1` 2,357 % (`yellow-idea-03-*.png`; Kanten um
-  ≤ 0,5 px versetzt, LibreOffices eigenes Bild maß hier 2,9–4,2 %). blaupause bleibt wie bekannt (dünne Linien
-  3,4–3,7 %, vor 3m genauso). Entscheidung: so lassen?
-- **Phase 3l, Felder mit Text (Frage):** Felder, die Text zeigen (Autorname fest oder ohne Angabe), sind nicht
-  als nicht tippbare Inline-Spanne gebaut – im Korpus gibt es keins (nur nicht feste Autornamen, die nichts
-  zeigen, und `text:title`, das nichts zeigt – beide live). Bauen braucht Editor-Arbeit (Spanne
-  `contentEditable=false`, Läufe, Yjs-Stilschlüssel). Bauen oder lassen, bis ein Deck es braucht?
-- **Aufräumen B, Schema-Teil (wartet auf dich):** Patch `~/.claude/jobs/4e3983d9/tmp/b/gated-powerpoint-schema.patch`
-  (50 Dateien) plus `apps/api/drizzle/0205_powerpoint_out.sql` (liegt ungetrackt im Baum, wirkungslos
-  ohne Journal-Eintrag): `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id` und
-  `deleted_pptx_comments` weg, Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7),
-  `pptx`-Kommentare und -Designs. Verhaltensänderung: Sync ordnet Folien nur noch nach Inhalt zu (ODP hat
-  keine stabile Folien-Id) – eine bis zur Unkenntlichkeit umgeschriebene Folie wird neu + gelöscht, ihre
-  Kommentare gehen mit der gelöschten. In einer Kopie geprüft (Typecheck, api 212 grün, drizzle „No
-  schema changes“). Braucht `schema.ts`-Änderung → Dev-Server vorher stoppen (CLAUDE.md), dann
-  `git apply` des Patches. Bis dahin findet das Grep-Gate noch `pptxKey`.
-- ~~Server-Chrome: eine Aufnahme, die nach dem Vorschaubild hängt, wird nicht neu gezeichnet.~~
-  Erledigt (30cbbcdb): das 3840-Bild wird bis zu zweimal allein auf frischer Seite neu gezeichnet
-  (geloggt); scheitert es weiter, steht mit LibreOffice dessen Bild da, ohne LibreOffice das
-  1280-Bild – keine Folie bleibt ohne Bild.
-- Der KI-Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über Material). Das
-  Panel zeigt nur noch, was die KI tut, und den Anruf. Soll es wieder einen Chat über die Folien geben?
-- P2.2 (Server-Chrome): PDFs ~~etwa 13× größer als die von LibreOffice (30 Folien 1,99 MB statt 155 KB)~~
-  seit 053cc500 1,3× (198 KB statt 155 KB; gleiche Bilder nur noch einmal im PDF, kein Pixel anders;
-  der Rest sind verschiedene Bilder in voller Größe – verkleinern oder JPEG änderte das Bild, nicht gemacht)
-  und 1,9× so lang (3,8 s statt 1,96 s; bei Last < 4 nachgemessen Mitte 3,89 s, P2.2-Stand gleich
-  gemessen 3,94 s – nichts langsamer geworden, unter Last 4–6 Mitte 4,9 s; ~3 s davon ist Chromes
-  `page.pdf` selbst); Import des Demo-Decks 3,2 s statt 2,0 s (die Ebenen werden
-  zuerst gezeichnet). Layout- und Master-Vorschauen bleiben LibreOffice (schneller, Platzhalter-Texte
-  schwarz). Folien über 40 Teile bleiben LibreOffice. Folien mit Gruppenteilen ohne Id (LibreOffice-
-  Vorlagen) zeigt der Server seit 4606f9e7 eigen statt LibreOffices Bild: bis 0,67 % davon entfernt,
-  Growing Liberty 9 1,5 % (halbdurchsichtige leere Textfelder deckend gezeichnet, unabhängig von Gruppen).
-- `do-not-break.md` nach P2.2 (zusätzlich zum Vorschlag unten): „Exports stay LibreOffice“ → „Exports
-  and slide pictures come from the server Chrome (`renderer` `'eigen'`), LibreOffice per slide where it
-  cannot draw one whole.“
-- `do-not-break.md` nach Phase 1 (Plan: „erst nach deiner Freigabe eintragen“). Vorschlag:
-  - Zeilen 12–14 (veraltet: „Prüfen and exports are always LibreOffice“) → „Bearbeiten and Prüfen draw
-    with the same SlideCompositor for everyone with view rights. Prüfen shows the LibreOffice picture
-    only past `MAX_COMPOSED_PARTS` or while layers are missing. Exports stay LibreOffice.“
-  - „Instant fill/stroke/move/delete“: + „also in Prüfen and for viewers, once the server has pre-drawn
-    the layers.“
-  - „No flicker“: + „in Prüfen and the show too; switching Bearbeiten ↔ Besprechen never drops the layer.“
-  - „Slide background changes draw live“: + „in Prüfen too.“
-- Editor ohne LibreOffice (P2, Teil 1): Heute öffnet sich ohne LibreOffice nur eine neue, leere
-  Präsentation – jede LibreOffice-Vorlage hat im Master Rahmen ohne `presentation:class`, und die
-  zeichnet nur LibreOffice. Offen: in „Ebenen“ antworten Folien mit Gruppe weiter 409 (eine Gruppe ist
-  dort ein Bild); von Hand kippen sagt bei vom Browser gezeichneten Elementen „wird noch vorbereitet“
-  (wie mit LibreOffice). `CLAUDE.md` Zeile „e2e runs with LibreOffice disabled, so the editor never opens
-  there“ ist veraltet (eine leere Präsentation öffnet sich) – nicht angefasst, Vorschlag: „… the editor
-  opens only for a blank deck there“.
+### Offen – echte Produktentscheidungen
 
-- **Phase 3k, Standard von `LIBREOFFICE_LAYERS` bleibt `on` (wartet auf dich):** mit `off` sind e2e,
-  live-parity und die Tests grün, der ganze Korpus öffnet im Editor – drei Dinge kann nur du abnehmen:
-  (1) und (2) hier, (3) die Ablehnungen im nächsten Punkt. (1) 13 Korpus-Folien zeigen gestreifte Platzhalter statt
-  Master-Teilen, die nur LibreOffice zeichnet (Verlauf-Sonderfall, Schraffur mit Schatten, Transparenzverlauf,
-  gespiegelt und gedreht …, Liste in der 3k-Zeile); ihr Text, wo nicht live, fehlt dort. Bilder
-  `~/.claude/jobs/4e3983d9/tmp/p3k/standin-yellow-idea-3.png` (Yellow Idea 3: Polygone mit Text), `standin-candy-1.png` (Candy 1:
-  wachsende Textfelder), `crop-grey8-corner.png`, je Prüfen/Editor/Ebenen/Show/PDF in `shots/`. (2) Beim
-  Import ist die Präsentation später „bereit“: mit LibreOffice steht zuerst ein SVG-Vorschaubild da (Candy
-  494 ms, bauhaus 178 ms, CompanyConsulting 7,1 s), ohne wartet der Import auf die Bilder des Server-Chrome
-  (2,5 s / 1,4 s / 8,4 s) – dafür sind die echten Bilder viel früher da (4,3 → 2,5 s, 2,2 → 1,4 s,
-  29,2 → 8,4 s). Entscheidung: Standard auf `off` (dann in `config.ts` `?? 'on'` → `?? 'off'`, `.env.example`,
-  `docs/self-hosting.md`; Desktop-App und `RENDER_WORKERS=0` brauchen `on`, dort zeichnet kein
-  Server-Chrome), oder erst nach weiteren Zeichnern für diese Master-Teile?
-- **Phase 3k, Bearbeiten ohne LibreOffice lehnt ab (wartet auf dich):** ein Schritt, der einer Folie einen
-  Teil gibt, den nur LibreOffice zeichnet, antwortet mit `off` 409 „Auf diesem Server fehlt LibreOffice …“
-  (`refuseNewStandIns`) – sonst stünde er nur gestreift da. Was der Editor davon anbietet (`refuse`-Gründe in
-  `packages/odp/src/paint.ts`): Unschärfe (weiche Kante), Leuchten, Schatten auf einer mit dem Text wachsenden
-  Box, Strichmuster auf Stern/runden Ecken oder gepunktet, gespiegelter Text, gekachelte Bildfüllung, mehrere
-  Füllungen, Bildfüllung auf anderer Form oder mit Effekt; das Kippen der KI. Eine Bildfüllung mit Ausschnitt
-  auf Rechteck oder Ellipse geht durch (Platzhalter = das Bild, 8610a965/984eb4cb). Darum prüft
-  `18-flicker` (Schritt 10 und „two editors“) seit e02a0b82 eine Form mit Schatten statt mit weicher Kante;
-  die alte Fassung läuft mit LibreOffice weiter grün (Scratch, 3k-Zeile). Entscheidung: so lassen (ohne
-  LibreOffice geht es erst mit Zeichnern dafür), oder solche Schritte zulassen und gestreift zeigen?
-- Phase 3k, die zusammengelegte e2e prüft nur den Weg ohne LibreOffice; LibreOffices Bilder (Standard `on`)
-  vergleicht nur noch eine Scratch-Konfiguration (docs/testing.md) und live-parity. `CLAUDE.md` (deine Datei,
-  nicht angefasst) – Vorschlag für die Zeile „e2e runs with LibreOffice disabled, so the editor never opens
-  there – see docs/testing.md for the scratch-config recipe, or `bun run e2e:live`.“: „e2e runs without
-  LibreOffice (`LIBREOFFICE_LAYERS=off`): the server Chrome draws every slide, so the editor opens on every
-  deck. LibreOffice's pictures only in a scratch config (docs/testing.md); `e2e:live` is gone.“ Ersetzt
-  damit auch den Vorschlag zu Teil 1 oben.
-- Phase 3k, `do-not-break.md` (Vorschlag, nicht eingetragen): `bun run e2e:live` → `bun run e2e`
-  (`18-flicker`) in den Zeilen 43, 47, 53, 60, 73, 86, 94, 99, 103; `bun run e2e:live:bundle` → `bun run
-  e2e:bundle` (`19-editor-offline`) in Zeile 94.
-
-- **Phase 7a, `.rtf` in Writer entfällt (entschieden, zur Kenntnis):** ohne LibreOffice liest Writer nur
-  noch `.txt` (nativ, `textOdt`); eine `.rtf` bekommt dieselbe Ablehnung wie Word/Excel. Grund: deine
-  Entscheidung „Microsoft-Formate ganz raus, keine Nutzer“ – RTF ist eins davon, ein eigener RTF-Leser
-  lohnt nicht. Zurück wäre: RTF nur mit `LIBREOFFICE_LAYERS=on` wieder annehmen.
-- **Phase 7a, Kippen ohne LibreOffice nur für vom Browser gezeichnete Elemente (wartet auf dich):** die KI
-  kippt ein Element ohne LibreOffice nur, wenn der Browser es selbst zeichnet (`paint`); sonst lehnt das
-  Werkzeug ab („cannot be tilted on this server“). Das eigene Kippen im Editor (`useTilt`) braucht das
-  LibreOffice-Ebenenbild des Elements und wird ohne LibreOffice nicht angeboten; ein gekipptes Element wird
-  ohne LibreOffice beim erneuten Kippen im Editor nie „frisch“ (schon vor P7a so). Bilder:
-  `~/.claude/jobs/4e3983d9/tmp/p7a/tilt-alone.png` (Element allein, freigestellt), `tilt-baked.png`
-  (gekippt auf der Folie). Entscheidung: so lassen bis zur LibreOffice-Entfernung, oder `useTilt` auf
-  `elementAlone` umstellen (eigener Schritt)?
-- Phase 7a, `smoke-render.ts` lief nur lokal gegen den Mac-Chrome, nicht im gebauten Image (kein Docker-
-  Daemon hier); CI führt `smoke-image.sh` beim nächsten Image-Bau aus.
-- Phase 7a, nicht aus P7a: e2e `18-flicker` „two editors see each other at once“ war schon vor P7a rot
-  (Baseline) und ist es mit `off` und `on` weiter (mal „moved box … gone again“, mal die Vorschaubilder).
+- **KI-Chat:** der Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über
+  Material). Das Panel zeigt nur noch, was die KI tut, und den Anruf. Wieder einen Chat über die Folien?
+- **Aufräumen B, Schema-Teil:** Patch `~/.claude/jobs/4e3983d9/tmp/b/gated-powerpoint-schema.patch` (50
+  Dateien) plus `apps/api/drizzle/0205_powerpoint_out.sql` (ungetrackt, ohne Journal wirkungslos):
+  `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id` und `deleted_pptx_comments` weg,
+  Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7). Sync ordnet Folien dann nur nach
+  Inhalt zu. Die Sicherheitsprüfung hat dem Agenten das Anwenden verweigert, darum nicht von mir
+  angewandt: braucht deine Freigabe (Dev-Server stoppen, dann `git apply`).
+- **`CLAUDE.md` (deine Datei):** die Zeile „e2e runs with LibreOffice disabled, so the editor never opens
+  there …“ ist veraltet. Vorschlag nach P7b: „e2e runs as the app does – the server Chrome draws every
+  slide, the editor opens on every deck.“
