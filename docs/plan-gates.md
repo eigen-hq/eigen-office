@@ -208,7 +208,9 @@ je Element gelten für solche Teile nicht mehr.
   e2e:live`.“ – `e2e:live` gibt es nicht mehr. Vorschlag: „e2e runs as the app does – the server
   Chrome draws every slide, the editor opens on every deck (docs/testing.md).“ In der Einleitung
   „Gotchas (LibreOffice, fonts, …)“ → „Gotchas (Impress as the reference, fonts, …)“.
-- **Desktop-App ohne Server-Chrome:** `findRenderChrome` nimmt `RENDER_CHROME_PATH` oder die
-  Dev-Installation; die gepackte App hat keines von beiden, zeichnet also keine Folienbilder und PDFs.
-  Bisher half dort LibreOffice. Chrome mitliefern (Größe) oder den System-Chrome suchen?
+- **Desktop-App ohne Server-Chrome – entschieden vom User 2026-12-01:** der lokale Modus bleibt und
+  nutzt das Chromium, das Electron mitbringt (kein Download, keine Abhängigkeit von installiertem
+  Chrome/Edge, offline ab dem ersten Start). Die lokale API startet das Electron-Binary als
+  unsichtbaren Render-Helfer, gesteuert ohne offenen Debugging-Port; PDF notfalls per
+  `printToPDF`. Rückfall nur, wenn die PDF-Prüfung scheitert. In Arbeit: P7c.
 - **Deine `.env`:** enthält noch `LIBREOFFICE_LAYERS` – wirkungslos, kann raus.
