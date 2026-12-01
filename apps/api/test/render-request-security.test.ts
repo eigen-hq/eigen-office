@@ -5,6 +5,7 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { expect, it } from 'vitest';
 import { MAX_JSON_BODY_BYTES } from '../src/http/validate';
+import { rasterizePdf } from '../src/import/pdf-pages';
 import { silentLogger } from '../src/logger';
 import { allowOwn, createRenderer, findRenderChrome, RenderTimedOut } from '../src/render';
 import { createTestContext } from './helpers';
@@ -126,7 +127,10 @@ it.skipIf(!renderChrome)(
         for (let n = 0; n < count; n++) {
           const slide = document.createElement('div');
           slide.id = 'slide';
-          slide.style.breakAfter = 'page';
+          if (n < count - 1) slide.style.breakAfter = 'page';
+          if (input.model.fill) {
+            Object.assign(slide.style, { width: input.size.width + 'px', height: input.size.height + 'px', background: '#f00', overflow: 'hidden' });
+          }
           slide.innerHTML = '<img src="' + input.layerUrls.red +
             '" style="position:absolute;left:0;top:0;width:640px;height:720px">' +
             '<p style="position:absolute;left:700px;font:40px Test">Folie ' + (n + 1) + '</p>';
@@ -203,6 +207,21 @@ it.skipIf(!renderChrome)(
         { width: 960, height: 540 },
         { width: 960, height: 540 },
       ]);
+      // A size Chrome rounds up (28 × 15.75 cm): the slide still fills its page to the edges.
+      const odd = await renderer.renderPdf({
+        ...job,
+        size: { width: 1058.27, height: 595.28 },
+        model: { slides: 1, fill: true },
+      });
+      const corners: number[][] = [];
+      await rasterizePdf(odd.pdf, async ({ image }) => {
+        const drawn = await loadImage(Buffer.from(image));
+        const look = createCanvas(drawn.width, drawn.height).getContext('2d');
+        look.drawImage(drawn, 0, 0);
+        corners.push([...look.getImageData(drawn.width - 2, drawn.height - 2, 1, 1).data]);
+      });
+      expect(corners).toHaveLength(1);
+      expect(corners[0]![0]! > 200 && corners[0]![1]! < 60).toBe(true);
 
       // A page stuck in a loop runs out of time and is replaced; the next job draws.
       await expect(renderer.renderSlide({ ...job, model: { loop: true } })).rejects.toBeInstanceOf(

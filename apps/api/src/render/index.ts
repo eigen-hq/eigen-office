@@ -177,19 +177,46 @@ export function createRenderer(options: RendererOptions): Renderer {
           await page.cdp.send('Emulation.clearDeviceMetricsOverride');
           page.metrics = null;
         }
-        const broken = await draw(page.page, { ...job, mode: 'pdf' });
-        const pdf = await page.page.pdf({
-          width: `${job.size.width}px`,
-          height: `${job.size.height}px`,
-          margin: { top: '0', right: '0', bottom: '0', left: '0' },
-          printBackground: true,
-        });
+        // Laid out at the page Chrome prints for that size: it rounds a page's size up in steps
+        // of its own – at the size asked, a strip of the page's white showed at the right and
+        // bottom.
+        const printed = await printedSize(page.page, job.size);
+        const broken = await draw(page.page, { ...job, size: printed, mode: 'pdf' });
+        const pdf = await printPdf(page.page, job.size);
         return { pdf: new Uint8Array(pdf), refused: refusedOf(page), broken };
       }),
     version: () => chrome.version(),
     stats: () => pool.stats(),
     close: () => pool.close(),
   };
+}
+
+const printPdf = async (page: Page, size: RenderSize) =>
+  page.pdf({
+    width: `${size.width}px`,
+    height: `${size.height}px`,
+    margin: { top: '0', right: '0', bottom: '0', left: '0' },
+    printBackground: true,
+  });
+
+/** The size (CSS pixels) of the page Chrome prints for `size`, found once per size. */
+const printedSizes = new Map<string, Promise<RenderSize>>();
+
+function printedSize(page: Page, size: RenderSize): Promise<RenderSize> {
+  const key = `${size.width}×${size.height}`;
+  let found = printedSizes.get(key);
+  if (!found) {
+    found = printPdf(page, size).then((pdf) => {
+      const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(
+        Buffer.from(pdf).toString('latin1'),
+      );
+      // Points to CSS pixels; no box read: the size asked.
+      return box ? { width: Number(box[1]) / 0.75, height: Number(box[2]) / 0.75 } : size;
+    });
+    found.catch(() => printedSizes.delete(key));
+    printedSizes.set(key, found);
+  }
+  return found;
 }
 
 /** Does the page still show a bundle (it may have navigated away, or a job failed in it)? */
