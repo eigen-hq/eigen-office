@@ -238,10 +238,17 @@ R9-Probe. Bilder: `r11/`, `r12/`.
 
 e2e-Flake `18-flicker` (502 „socket hang up“ im vollen Lauf, seit p3k): Vites Proxy öffnete je Anfrage eine
 neue Verbindung (~100/s), Bun schloss einzelne davon nativ ohne Antwort. Behoben mit Keep-alive-Agent im
-Proxy (b7283ce0); 2 volle Läufe grün.
+Proxy (b7283ce0); 2 volle Läufe grün. Danach zwei weitere e2e-Ursachen behoben: Begleiter lud ersetzte SVG-Vorschauen
+als 404 (Neu-Zeichnen löschte sie sofort; jetzt erst nach 65 Min, 12f886e7) und „two editors“ verlor
+einen Zug durch Vite-Hot-Update aus fremdem Commit (e2e-Vite ohne Datei-Beobachtung, 6a1fa4c1). Danach
+2 volle e2e-Läufe grün (20 bestanden, 3 nur im Bundle).
 
 ### In Arbeit (kein Warten auf den User)
 
+- `cloud.test` „opens an area to its people…“: allein 7,9 s (nur Datenbank, kein Zeichnen), im vollen
+  `bun run test` unter Last zeitweise über 20 s. Nicht aus diesem Plan, gemeldet.
+- Begleiter und Listen folgen `renderedAt` nicht (zeigen die SVG-Vorschau bis zum stündlichen Neuladen,
+  jetzt ohne 404); der Viewer übergeht das erste `renderedAt`. Klein, kein Bild kaputt.
 - 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
 ### Offen – echte Produktentscheidungen
