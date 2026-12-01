@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core';
 import type { Logger } from '../logger';
 import { createChrome, type ChromePage } from './chrome';
 import type { RenderNetwork } from './network';
+import { shareIdenticalStreams } from './pdf-shrink';
 import {
   createRenderPool,
   PageSpoiled,
@@ -197,21 +198,27 @@ export function createRenderer(options: RendererOptions): Renderer {
       return { ...rest, image: await image };
     },
     renderPdf: (job) =>
-      pool.run(async (page) => {
-        await prepare(page, job.bundle);
-        // Printing lays out at the page size; a slide image's emulated metrics would get in the way.
-        if (page.metrics) {
-          await page.cdp.send('Emulation.clearDeviceMetricsOverride');
-          page.metrics = null;
-        }
-        // Laid out at the page Chrome prints for that size: it rounds a page's size up in steps
-        // of its own – at the size asked, a strip of the page's white showed at the right and
-        // bottom.
-        const printed = await printedSize(page.page, job.size);
-        const broken = await draw(page.page, { ...job, size: printed, mode: 'pdf' });
-        const pdf = await printPdf(page.page, job.size);
-        return { pdf: new Uint8Array(pdf), refused: refusedOf(page), broken };
-      }),
+      pool
+        .run(async (page) => {
+          await prepare(page, job.bundle);
+          // Printing lays out at the page size; a slide image's emulated metrics would get in the way.
+          if (page.metrics) {
+            await page.cdp.send('Emulation.clearDeviceMetricsOverride');
+            page.metrics = null;
+          }
+          // Laid out at the page Chrome prints for that size: it rounds a page's size up in steps
+          // of its own – at the size asked, a strip of the page's white showed at the right and
+          // bottom.
+          const printed = await printedSize(page.page, job.size);
+          const broken = await draw(page.page, { ...job, size: printed, mode: 'pdf' });
+          const pdf = await printPdf(page.page, job.size);
+          return { pdf: new Uint8Array(pdf), refused: refusedOf(page), broken };
+        })
+        .then(async (result) => ({
+          ...result,
+          // Chrome embeds a picture once per page it is on: once is enough (not a pixel changes).
+          pdf: await shareIdenticalStreams(result.pdf),
+        })),
     version: () => chrome.version(),
     stats: () => pool.stats(),
     close: () => pool.close(),

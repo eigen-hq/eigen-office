@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { PDFDocument } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream } from '@cantoo/pdf-lib';
+import { shareIdenticalStreams } from '../src/render/pdf-shrink';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { expect, it } from 'vitest';
 import { MAX_JSON_BODY_BYTES } from '../src/http/validate';
@@ -83,6 +84,8 @@ it.skipIf(!renderChrome)(
     const paint = canvas.getContext('2d');
     paint.fillStyle = '#ff0000';
     paint.fillRect(0, 0, 40, 40);
+    // A see-through corner: such a picture Chrome embeds on every page it prints it on.
+    paint.clearRect(0, 0, 2, 2);
     const red = await canvas.encode('png');
     const font = readFileSync(
       new URL('../../web/public/fonts/office/AbrilFatface-Regular.woff2', import.meta.url),
@@ -207,6 +210,28 @@ it.skipIf(!renderChrome)(
         { width: 960, height: 540 },
         { width: 960, height: 540 },
       ]);
+      // A picture Chrome embedded once per page it is on (it does so for a deck's layers) is
+      // kept once, every page pointing at it, nothing else changed (pdf-shrink.ts).
+      const twice = await PDFDocument.create();
+      for (let n = 0; n < 2; n++) {
+        const image = await twice.embedPng(red);
+        twice.addPage([960, 540]).drawImage(image, { x: 0, y: 0, width: 960, height: 540 });
+      }
+      const images = (document: PDFDocument) =>
+        document.context
+          .enumerateIndirectObjects()
+          .filter(
+            ([, object]) =>
+              object instanceof PDFRawStream &&
+              object.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'),
+          ).length;
+      const twiceBytes = await twice.save();
+      expect(images(await PDFDocument.load(twiceBytes))).toBe(4); // the picture and its mask, per page
+      const shared = await PDFDocument.load(await shareIdenticalStreams(twiceBytes));
+      expect([images(shared), shared.getPageCount()]).toEqual([2, 2]);
+      const unchanged = printed.pdf.slice();
+      // Nothing left to share: the same bytes back.
+      expect(await shareIdenticalStreams(unchanged)).toBe(unchanged);
       // A size Chrome rounds up (28 × 15.75 cm): the slide still fills its page to the edges.
       const odd = await renderer.renderPdf({
         ...job,
