@@ -24,6 +24,7 @@ import {
 } from '../src';
 import { OdpArchive } from '../src/archive';
 import { pathOutlineOf } from '../src/outline-path';
+import { objectPaintOf } from '../src/paint';
 import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
@@ -1948,6 +1949,14 @@ describe('slides moving', () => {
         undefined,
       ]);
       expect(behindPictureOf(behind!)).toBe(ownPicture);
+      // An embedded object (a chart) without its picture: LibreOffice without OLE draws nothing,
+      // nor does the browser – an outline without area, line or text.
+      expect(
+        [
+          [element('draw:object', { 'xlink:href': './Object_9' })],
+          [element('draw:object'), element('draw:image', { 'xlink:href': ownPicture })],
+        ].map((inner) => objectPaintOf(element('draw:frame', {}, inner))),
+      ).toEqual([{ outline: 'rect', radius: 0 }, undefined]);
       expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
         { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
         { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
