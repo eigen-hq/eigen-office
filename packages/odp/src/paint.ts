@@ -220,9 +220,8 @@ export function paintOf(
       ? strokeDashes(styles, props['draw:stroke-dash'], live.stroke.width)
       : undefined;
   if (dashes === null) return refuse(why, 'Strichmuster unlesbar');
-  // Along a curve LibreOffice's dashes drift from the browser's (a dashed ellipse 4 %).
-  if (dashes && paint.path && /[ACQSTacqst]/.test(paint.path.d))
-    return refuse(why, 'Strichmuster auf Kurve');
+  // Along a curve too: LibreOffice lays them over its flattened curve, the browser over the curve
+  // – the same dashes within a pixel (Candy 12, Grey Elegant 6: ≤ 1.96 %).
   // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
   if (dashes && live.stroke && live.stroke.width <= 0)
     return refuse(why, 'Strichmuster auf Haarlinie');

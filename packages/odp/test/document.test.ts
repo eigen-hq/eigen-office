@@ -1509,8 +1509,8 @@ describe('slides moving', () => {
       ).toBe(true);
       // Shapes of their own geometry are drawn by the browser as paths (`paint.path`): over their
       // view box's size from their curves' corner (LibreOffice's), an arc against the clock, an
-      // open path unfilled, with the file's ends, corners and dashes – a dashed curve stays
-      // LibreOffice's, as does a polygon holding text.
+      // open path unfilled, with the file's ends, corners and dashes (on curves too) – a polygon
+      // holding text stays LibreOffice's.
       document.addStyles(
         '<draw:stroke-dash draw:name="own-dash" draw:style="rect" draw:dots1="2" draw:dots1-length="100%" draw:dots2="1" draw:dots2-length="300%" draw:distance="150%"/>' +
           '<style:style style:name="own-shape" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="solid" draw:fill-color="#ffcc00" svg:stroke-linecap="round" draw:stroke-linejoin="bevel"/></style:style>' +
@@ -1581,17 +1581,17 @@ describe('slides moving', () => {
       });
       // 0.1 cm wide: dots of its width, a dash of three, gaps of one and a half (in points).
       expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
-      expect(dashedCurve?.paint).toBeUndefined();
+      // Dashed along a curve: the file's dashes (`strokeDashes`), laid over the curve.
+      expect(dashedCurve?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
       expect(worded?.paint).toBeUndefined();
       expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
       // No view box to scale by, a path past the model's bound: LibreOffice's picture.
       expect([flat?.paint, long?.paint]).toEqual([undefined, undefined]);
-      for (const drawn of [polygon, curve, arc, zigzag, capped])
+      for (const drawn of [polygon, curve, arc, zigzag, dashedCurve, capped])
         expect(elementPaintSchema.safeParse(drawn?.paint).success).toBe(true);
       const ownWhy = document
         .census()
         .filter((entry) => entry.page === `Folie ${document.slides().length}`);
-      expect(ownWhy.some((entry) => entry.why === 'Strichmuster auf Kurve')).toBe(true);
       expect(ownWhy.some((entry) => entry.why?.endsWith('– Pfad schattiert'))).toBe(true);
       expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(true);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
