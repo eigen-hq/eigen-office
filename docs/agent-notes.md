@@ -41,6 +41,16 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - LO binds a master's presentation styles by the master's **display name**
   (`<display-name>-title`), not `style:name`. A property left out of the style takes LO's default
   (blue fill, line). LO ignores text properties of an automatic presentation style.
+- More general (P3i, probed): a shape's text takes **nothing** of its automatic style – graphic or
+  presentation, content.xml's or (a master's shape) styles.xml's – nor of an automatic
+  `draw:text-style-name`: colour, size, alignment there are not drawn; their area and line are.
+  Only exception seen: `style:font-independent-line-spacing` of the automatic `draw:text-style-name`
+  holds (goldens: the demo's agenda). Common styles (styles.xml `office:styles`) reach the text, and
+  paragraph/span styles on `text:p`/`text:span` hold. Model: `StyleIndex.isCommon`, used by
+  `textContext` and `settleAutoColor`. An empty placeholder still starts typing in its automatic
+  look (a layout's own one, `OdpMasterPage.look`): LO draws nothing there, the typed runs carry it.
+  A common presentation style named other than `<master display name>-<kind>` is dropped by LO
+  (probe: a layout look copied to `…-shown` in `office:styles` was not drawn).
 - Effects: `draw:shadow` + offsets, `loext:shadow-blur`, `loext:softedge-radius` (shrinks inward),
   `loext:glow-*`. An undeclared `loext:` prefix is silently ignored (`declareLoext`;
   `authoredProblems` must declare it too, else „Unknown namespace“). No backdrop blur in LO
@@ -335,8 +345,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   date-time declaration.
 - Drawn the same in Bearbeiten (`SlideCompositor` `Composed`: master parts first, `ElementView`
   or the picture as `MasterLayer`), Prüfen and the show (`ReaderSlide`), the server Chrome
-  (`StaticSlide`/`standalone`, `MasterGround`) and Ebenen (`LayerStage` base plane). Morph and
-  entrance animations in the show still take the slide's non-composed LibreOffice picture.
+  (`StaticSlide`/`standalone`, `MasterGround`) and Ebenen (`LayerStage` base plane). The show's
+  morph and entrances (P3i) take the composed slide's own pieces: `SlideCompositor` `part`
+  (`'ground'` – background and master parts – or one element alone, the size of the slide) for
+  `MorphStage`, `entrance` (each element in a slide-sized wrapper, `entranceFrames`) on the shown
+  slide itself. A slide not composed (yet): morph → crossfade, entrances → shown at once.
 - A hatch drawn alone by LibreOffice is in another phase than on the full slide (Vivid 1.5–3.1 %
   per part, not gated per element: LibreOffice's own); the slide stays ≤ 0.15 %.
 - Census: rows with `shown: true` are what slides show of their masters (`masterShapesOn`); the
@@ -453,7 +466,12 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   a colour set only in the shape's graphic style for a paragraph without one of its own (probe:
   `fo:color="#ff0000"` there still drew white on black; on the paragraph it held). Live text
   takes it the same over its shape's own solid area (`TextContext.auto`: white over a dark one);
-  over no area it stays black (the slide's background is not known there).
+  over no area against `textGround` too (`describe(…, ground)` → `explainLive`), a master's
+  shapes – live and its parts drawn by LO (`toLayerBytes`, `masterLeaves`) – against the
+  **master's** background even on a slide with one of its own (`masterTextGround`; probed: dark
+  master text stays white on a light slide). A gradient counts as its start and end colour halved
+  (`groundColor`, LO's `GetDraftFillColor`; white→black dark, white→#a0a0a0 light); a hatch or
+  picture: `null` (light). Probe deck `p3i/probe4/autocolor.odp`, all 6 slides like LO.
 - An outline path in a box under a pixel high or wide (a rule, `svg:height` 0.001 cm): Chrome
   paints nothing in an `<svg>` viewport that small – `Outline` keeps it at least 1 px.
 - Wrapped text in a box anchored left, centred or right (`live.anchored`, not „Blocksatz“):
