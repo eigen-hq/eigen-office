@@ -83,10 +83,19 @@ const ptOf = (value: string | undefined): number | null => {
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
+/** Border styles Impress draws as two lines: inner, gap and outer as shares of the width. */
+const SHARES: Record<string, { three: number[]; shade?: 'inner' | 'outer' }> = {
+  'double-thin': { three: [0.13, 0.74, 0.13] },
+  groove: { three: [0.5, 0, 0.5], shade: 'outer' },
+  ridge: { three: [0.5, 0, 0.5], shade: 'inner' },
+  inset: { three: [0.17, 0.39, 0.44], shade: 'inner' },
+  outset: { three: [0.17, 0.39, 0.44], shade: 'outer' },
+};
+
 /**
- * `0.48pt solid #000000` as Impress draws it: its width and colour, dashed or dotted, or double
- * (`style:border-line-width`: inner, gap and outer; else thirds) – `null` none. Grooves, ridges
- * and the like as one solid line.
+ * `0.48pt solid #000000` as Impress draws it: its width and colour, dashed, dotted or both, or
+ * double (`style:border-line-width`: inner, gap and outer; else thirds) – grooves, ridges, inset
+ * and outset as two lines (`SHARES`) – `null` none.
  */
 function borderOf(value: string, lineWidths: string | undefined): Border {
   const parts = value.trim().toLowerCase().split(/\s+/);
@@ -96,16 +105,33 @@ function borderOf(value: string, lineWidths: string | undefined): Border {
   const style = parts.find((part) => /^[a-z-]+$/.test(part));
   if (!width || width <= 0) return null;
   const drawn = (pt: number) => round3(Math.min(pt * LINE_AS_DRAWN, 100));
+  const two = (three: number[], shade?: 'inner' | 'outer'): Border => {
+    const double = three.map(drawn) as [number, number, number];
+    const sum = round3(Math.min(double[0] + double[1] + double[2], 100));
+    return { width: sum, color, double, ...(shade && { shade }) };
+  };
   if (style === 'double') {
     const read = (lineWidths ?? '').trim().split(/\s+/).map(ptOf);
-    const three =
+    return two(
       read.length === 3 && read.every((pt): pt is number => pt !== null && pt > 0)
         ? read
-        : [width / 3, width / 3, width / 3];
-    const double = three.map(drawn) as [number, number, number];
-    return { width: round3(Math.min(double[0] + double[1] + double[2], 100)), color, double };
+        : [width / 3, width / 3, width / 3],
+    );
   }
-  const dash = style === 'dashed' ? 'dash' : style === 'dotted' ? 'dot' : undefined;
+  // Drawn by Impress as two lines (probed R9): thin ones far apart; a 3D one's halves, or a
+  // thin line inside a wide one, the inner or the outer darker.
+  const share = SHARES[style ?? ''];
+  if (share) return two(share.three.map((part) => part * width), share.shade);
+  const dash =
+    style === 'dashed'
+      ? 'dash'
+      : style === 'dotted' || style === 'fine-dashed'
+        ? 'dot'
+        : style === 'dash-dot'
+          ? 'dashDot'
+          : style === 'dash-dot-dot'
+            ? 'dashDotDot'
+            : undefined;
   return { width: drawn(width), color, ...(dash && { dash }) };
 }
 

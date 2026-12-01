@@ -1425,12 +1425,29 @@ const CELL_SIDES = {
  * How Impress dashes a cell's line, in its widths: dashes 3.1 long 0.85 apart, dots 0.28 each
  * (measured at 1.5 pt, job r6).
  */
-const CELL_DASHES = { dash: [3.1, 0.85], dot: [0.28, 0.28] } as const;
+const CELL_DASHES = {
+  dash: [3.1, 0.85],
+  dot: [0.28, 0.28],
+  // Dash and dot (and dot) as Impress draws them, its dots about as long as the line is wide (R9).
+  dashDot: [3.1, 0.85, 0.85, 0.85],
+  dashDotDot: [3.1, 0.85, 0.85, 0.85, 0.85, 0.85],
+} as const;
+
+/** A 3D line's darker half: the colour at 40 % (as Impress shades groove, ridge, inset, outset). */
+const darker = (color: string) =>
+  `#${[1, 3, 5]
+    .map((at) =>
+      Math.round(Number.parseInt(color.slice(at, at + 2), 16) * 0.4)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 
 /**
  * A cell's lines, centred on its edges as Impress draws them – over every cell's area, at
  * their own width (a CSS border would snap to whole pixels). Where two cells meet both draw: the
- * wider shows. Dashed or dotted along it; double as two lines, the outer one outside.
+ * wider shows. Dashed, dotted or both along it; double as two lines, the outer one outside, one
+ * of them darker where said (`shade`: groove, ridge, inset, outset).
  */
 function CellLines({ border, area }: { border: TableCellPaint['border']; area: CSSProperties }) {
   const sides = (Object.keys(CELL_SIDES) as (keyof typeof CELL_SIDES)[]).filter(
@@ -1463,6 +1480,8 @@ function CellLines({ border, area }: { border: TableCellPaint['border']; area: C
               { width: line.double[0], shift: -(line.width - line.double[0]) / 2 },
             ]
           : [{ width: line.width, shift: 0 }];
+        // A 3D style's darker line (`shade`): the outer or the inner.
+        const dark = line.shade === 'outer' ? 0 : line.shade === 'inner' ? 1 : -1;
         return parts.map((part, at) => (
           <line
             key={`${side}${at}`}
@@ -1470,7 +1489,7 @@ function CellLines({ border, area }: { border: TableCellPaint['border']; area: C
             y1={y1}
             x2={x2}
             y2={y2}
-            stroke={line.color}
+            stroke={at === dark ? darker(line.color) : line.color}
             strokeLinecap={pattern ? 'butt' : 'square'}
             style={{
               strokeWidth: u(part.width),

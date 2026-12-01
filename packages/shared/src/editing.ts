@@ -620,14 +620,18 @@ export const MAX_SLIDE_TABLE_COLUMNS = 256;
 
 /**
  * A cell's line on one side (`ElementPaint.table`): its width in pt and colour, drawn as Impress
- * draws its style – one solid line, dashes or dots along it (`dash`, Impress's), or two
+ * draws its style – one solid line, dashes, dots or both along it (`dash`, Impress's), or two
  * lines (`double`: inner, gap and outer in pt, together `width`).
  */
 const tableBorderSchema = z.object({
   width: z.number().nonnegative().max(100),
   color: colorSchema,
-  dash: z.enum(['dash', 'dot']).optional(),
-  double: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).optional(),
+  dash: z.enum(['dash', 'dot', 'dashDot', 'dashDotDot']).optional(),
+  double: z
+    .tuple([z.number().positive(), z.number().nonnegative(), z.number().positive()])
+    .optional(),
+  /** Of a double line, the one drawn darker (a 3D style's: groove, ridge, inset, outset). */
+  shade: z.enum(['inner', 'outer']).optional(),
 });
 
 /**
