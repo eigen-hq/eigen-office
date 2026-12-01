@@ -309,11 +309,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   and master): a PNG at the element's upright box (turned inside it), its fill as far as solid or
   gradient (`gradientPixels`, LibreOffice's geometry), else see-through grey, its border, diagonal
   stripes dark and light over all – keyed `stand-<sha of size, turn, fills, stroke>` per revision.
-  Where the fill is why the browser leaves a part (`standInFills`: a picture fill of the file –
-  the editor's „Ausschnitt“, `fillAspect` – or several layers, on a box or an ellipse, no effects,
-  not mirrored, plain border) the stand-in is that fill as LibreOffice lays it (colours,
-  `gradientPixels`, pictures by `coverCrop`/fit/stretch, cut to the ellipse), not striped – the
-  file's pictures read through `plainParts`' `picture`. A master background without `masterFills`
+  Where its picture fill is why the browser leaves a part (`standInFills`: one picture of the file
+  in PNG/JPEG/GIF/WebP – the editor's „Ausschnitt“, `fillAspect` –, filled, fitted or stretched, on
+  a box or an ellipse, no effects, not mirrored, plain border) the stand-in is that picture as
+  LibreOffice lays it (`coverCrop`/fit/stretch, cut to the ellipse), not striped – read through
+  `plainParts`' `picture`; one that does not read stands in striped. A master background without `masterFills`
   is a slide-size stand-in in `masterGround` (`masterColor` or grey, striped). Text of a part
   without `live` is not drawn there. Taken apart („Ebenen“) a group is one layer without picture
   (its unpainted parts show nothing there), the ground its colour or the server Chrome's picture
@@ -322,7 +322,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`) – of what the editor offers (the
   `refuse` reasons in `packages/odp/src/paint.ts`): blur, glow, a shadow on a box growing with its
   text, dashes on a star/rounded corners or dotted, mirrored text, a tiled picture fill, several
-  fills or a picture fill on another outline; the AI's tilt. A deck brought along with such parts
+  fills, a picture fill on another outline or with effects; the AI's tilt. A deck brought along with such parts
   keeps its stand-ins and stays editable. Import
   pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
   (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
