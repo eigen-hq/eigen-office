@@ -699,7 +699,18 @@ describe('the picture typed over', () => {
       true,
       false,
       true,
-    ]);
+    ]);    // Typed live the same over its own area: white on a dark one.
+    {
+      const document = await open();
+      document.addStyles(
+        '<style:style style:name="dark-auto" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#1f2937"/><style:text-properties style:use-window-font-color="true"/></style:style>',
+      );
+      document.insertSlide(
+        0,
+        '<draw:page draw:name="auto" draw:master-page-name="Title_20_and_20_Content"><draw:custom-shape draw:name="Dunkel" draw:style-name="dark-auto" svg:width="6cm" svg:height="2cm" svg:x="1cm" svg:y="1cm"><text:p>Weiß</text:p><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 Z N"/></draw:custom-shape></draw:page>',
+      );
+      expect(byName(document, 0, 'Dunkel').live?.paragraphs[0]?.runs[0]?.color).toBe('#ffffff');
+    }
   });
 });
 

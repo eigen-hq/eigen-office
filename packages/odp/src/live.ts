@@ -137,7 +137,7 @@ export function applyText(
   index: StyleIndex,
   base: LiveTextStyle,
   props: Properties,
-  { check = true }: { check?: boolean } = {},
+  { check = true, auto = '#000000' }: { check?: boolean; auto?: string } = {},
 ): LiveTextStyle {
   if (check) checkText(props);
   const next = { ...base };
@@ -152,7 +152,7 @@ export function applyText(
   if (props['fo:color'] && /^#[0-9a-f]{6}$/i.test(props['fo:color'])) {
     next.color = props['fo:color'].toLowerCase();
   } else if (props['style:use-window-font-color'] === 'true') {
-    next.color = '#000000';
+    next.color = auto;
   }
   const weight = props['fo:font-weight'];
   if (weight) next.bold = weight === 'bold' || Number(weight) >= 600;
@@ -247,6 +247,8 @@ export interface TextContext {
   /** The family default's and shape style's text and paragraph properties. */
   shapeText: (level: number) => Properties[];
   shapeParagraph: (level: number) => Properties[];
+  /** What automatic text colour (`style:use-window-font-color`) draws in: `#000000` or `#ffffff`. */
+  auto: string;
   /** The list style of the shape (presentation outline styles carry one). */
   shapeList: XmlNode | undefined;
 }
@@ -292,6 +294,26 @@ function standardUnder(
   return index.style('graphic', 'standard') ?? 'builtin';
 }
 
+/** sRGB's share of light for one channel (0–1). */
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/**
+ * Whether LibreOffice counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
+ * most 87 of 255 – its own default shape blue by the plain luminance, at most 62.
+ */
+export function darkColor(color: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  if (color.toLowerCase() === '#729fcf') return (b * 29 + g * 151 + r * 76) >> 8 <= 62;
+  const wcag = Math.trunc(
+    (linear(r / 255) * 0.2126 + linear(g / 255) * 0.7152 + linear(b / 255) * 0.0722) * 255,
+  );
+  return wcag <= 87;
+}
+
 export function textContext(index: StyleIndex, node: XmlNode): TextContext {
   const { family, name } = shapeStyleRef(node);
   const fallback = index.defaultStyle('graphic');
@@ -316,8 +338,17 @@ export function textContext(index: StyleIndex, node: XmlNode): TextContext {
     );
     return props;
   };
+  // Automatic text over its own solid area: white over a dark one, as LibreOffice (over none,
+  // the slide's background decides – taken as light here).
+  const graphic: Properties = {};
+  for (const style of [...(fallback ? [fallback] : []), ...index.chain(family, name)])
+    Object.assign(graphic, index.propertiesOf(style, 'graphic'));
+  const fill = graphic['draw:fill'] ?? (tagOf(node) === 'draw:frame' ? 'none' : 'solid');
+  const area = fill === 'solid' ? (graphic['draw:fill-color'] ?? '#729fcf') : null;
+  const auto = area && /^#[0-9a-f]{6}$/i.test(area) && darkColor(area) ? '#ffffff' : '#000000';
   return {
     index,
+    auto,
     shapeText: of('text'),
     shapeParagraph: of('paragraph'),
     shapeList: index.listStyleOf(family, name),
@@ -392,7 +423,7 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
         const props = ctx.index.chain('text', name).map((s) => ctx.index.propertiesOf(s, 'text'));
         walk(
           child,
-          props.reduce((current, p) => applyText(ctx.index, current, p), style),
+          props.reduce((current, p) => applyText(ctx.index, current, p, { auto: ctx.auto }), style),
         );
       } else if (tag === 'text:a') walk(child, style);
       else if (tag === 'text:s') push(spaceRun(attr(child, 'text:c')), style);
@@ -543,8 +574,8 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
   ];
   // The defaults of the family hold „not set“ values LibreOffice never draws (see `checkText`).
   const base = textProps.reduce(
-    (style, props, i) => applyText(ctx.index, style, props, { check: i > 0 }),
-    DEFAULT_TEXT,
+    (style, props, i) => applyText(ctx.index, style, props, { check: i > 0, auto: ctx.auto }),
+    { ...DEFAULT_TEXT, color: ctx.auto },
   );
   const shapeParagraph = ctx.shapeParagraph(level);
   const paragraphProps = [...shapeParagraph, ...paragraphChain.map((s) => propsOf(s, 'paragraph'))];

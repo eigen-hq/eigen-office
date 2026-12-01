@@ -19,6 +19,7 @@ import {
 import { OdpError } from './errors';
 import type { CmBox } from './geometry';
 import {
+  darkColor,
   explainLive,
   levelStyle,
   liveShapeOf,
@@ -27,6 +28,7 @@ import {
   shapeStyleRef,
   textContext,
 } from './live';
+export { darkColor } from './live';
 import { HEAD_PROPERTIES, headProperties, placeLine, readHeads } from './lines';
 import { propertiesOf, type Properties, type StyleIndex } from './styles';
 import { inlineNodes, rewriteParagraphs } from './text';
@@ -632,25 +634,6 @@ const protectTokens = (protect: string): string[] =>
 export const readLocked = (index: StyleIndex, node: XmlNode): boolean =>
   protectTokens(protectOf(index, node)).includes('position');
 
-/** sRGB's share of light for one channel (0–1). */
-const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-
-/**
- * Whether LibreOffice counts a colour (`#rrggbb`) dark (`Color::IsDark`): its WCAG luminance at
- * most 87 of 255 – its own default shape blue by the plain luminance, at most 62.
- */
-export function darkColor(color: string): boolean {
-  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
-    number,
-    number,
-    number,
-  ];
-  if (color.toLowerCase() === '#729fcf') return (b * 29 + g * 151 + r * 76) >> 8 <= 62;
-  const wcag = Math.trunc(
-    (linear(r / 255) * 0.2126 + linear(g / 255) * 0.7152 + linear(b / 255) * 0.0722) * 255,
-  );
-  return wcag <= 87;
-}
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -686,28 +669,31 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
   const auto = { 'fo:color': color, 'style:use-window-font-color': 'false' };
   const isAuto = (props: Properties) =>
     props['style:use-window-font-color'] === 'true' || !props['fo:color'];
-  if (isAuto(text)) {
+  const shapeAuto = isAuto(text);
+  if (shapeAuto) {
     const style = derivedStyle(sink, ref.family, ref.name);
     setProperties(style, 'style:text-properties', auto);
     setAttr(node, ref.attribute, sink.add(style));
   }
-  // A paragraph's or a run's own style saying „automatic“ again.
+  // Each paragraph too: LibreOffice draws a paragraph without a colour of its own in the automatic
+  // one even where the shape's style now names it (seen on the layers' black page) – set on the
+  // paragraph, it holds. A paragraph's or a run's own style saying „automatic“ the same.
   const visit = (at: XmlNode) => {
     for (const child of childrenOf(at)) {
       const tag = tagOf(child);
       if (!['text:p', 'text:h', 'text:span', 'text:list', 'text:list-item'].includes(tag ?? ''))
         continue;
       const name = attr(child, 'text:style-name');
-      const family = tag === 'text:span' ? 'text' : 'paragraph';
-      if (name && (tag === 'text:p' || tag === 'text:h' || tag === 'text:span')) {
+      const paragraph = tag === 'text:p' || tag === 'text:h';
+      if (paragraph || (tag === 'text:span' && name)) {
+        const family = paragraph ? 'paragraph' : 'text';
         const own = index.chain(family, name).map((style) => index.propertiesOf(style, 'text'));
-        if (own.some((props) => props['style:use-window-font-color'] === 'true')) {
-          const merged = Object.assign({}, ...own) as Properties;
-          if (merged['style:use-window-font-color'] === 'true') {
-            const style = derivedStyle(sink, family, name);
-            setProperties(style, 'style:text-properties', auto);
-            setAttr(child, 'text:style-name', sink.add(style));
-          }
+        const merged = Object.assign({}, ...own) as Properties;
+        const says = merged['style:use-window-font-color'] === 'true';
+        if (says || (paragraph && shapeAuto && !merged['fo:color'])) {
+          const style = derivedStyle(sink, family, name);
+          setProperties(style, 'style:text-properties', auto);
+          setAttr(child, 'text:style-name', sink.add(style));
         }
       }
       visit(child);
