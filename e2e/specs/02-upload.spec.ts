@@ -1,6 +1,6 @@
 import { expect, sampleDeckFile, SAMPLE_SLIDES, shot, test } from '../support';
 
-test('uploading a PPTX imports it and opens the viewer and lists it on the home page', async ({
+test('uploading a PPTX imports it and opens the viewer and lists it on the home page – a new presentation opens in the editor without LibreOffice', async ({
   page,
 }) => {
   await page.goto('/slider');
@@ -74,4 +74,59 @@ test('uploading a PPTX imports it and opens the viewer and lists it on the home 
   await expect(page.getByRole('menuitem', { name: 'Material' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem', { name: 'Anpinnen' })).toHaveCount(0);
+
+  // Without LibreOffice (this run has none) a new presentation – an ODP the browser draws whole,
+  // its pictures from the server Chrome – opens in the editor and takes an edit.
+  const created = await page.request.post('/api/decks/blank', { data: {} });
+  expect(created.status()).toBe(201);
+  const blank = (await created.json()) as { id: string };
+  const editState = async () =>
+    (await (await page.request.get(`/api/decks/${blank.id}/edit`)).json()) as {
+      editable: boolean;
+      seq: number;
+      slides: { pageId: string; elements: { id: string; bbox: { x: number } }[] }[];
+    };
+  const opened = await editState();
+  expect(opened.editable).toBe(true);
+  const added = await page.request.post(`/api/decks/${blank.id}/edit/operations`, {
+    data: {
+      baseSeq: opened.seq,
+      operations: [
+        {
+          type: 'addElement',
+          pageId: opened.slides[0]!.pageId,
+          elementId: 'slnolo01',
+          kind: 'rect',
+          box: { x: 0.1, y: 0.3, w: 0.25, h: 0.3 },
+          fill: '#e5484d',
+          stroke: null,
+          paragraphs: [],
+        },
+      ],
+    },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
+  await page.goto(`/d/${blank.id}`);
+  await page.getByRole('radio', { name: 'Bearbeiten' }).click();
+  await expect(page.locator('[data-compose-shown]')).toBeVisible({ timeout: 30_000 });
+  // The overview's picture of the slide, as drawn at the step.
+  const thumbnail = page
+    .getByRole('navigation', { name: 'Folienübersicht' })
+    .locator('img')
+    .first();
+  const drawnBefore = await thumbnail.getAttribute('src');
+  // Dragged to the right on the slide: the step goes in.
+  const slide = (await page.getByRole('group').first().boundingBox())!;
+  const from = { x: slide.x + slide.width * 0.225, y: slide.y + slide.height * 0.45 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + slide.width * 0.04 * i, from.y);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await editState()).slides[0]!.elements[0]?.bbox.x ?? 0, { timeout: 15_000 })
+    .toBeGreaterThan(0.4);
+  await page.keyboard.press('Escape');
+  // Its picture drawn anew by the server Chrome, shown in the overview.
+  await expect(thumbnail).not.toHaveAttribute('src', drawnBefore ?? '');
+  await shot(page, 'editor-without-libreoffice');
 });
