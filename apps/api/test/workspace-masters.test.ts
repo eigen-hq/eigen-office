@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { createCanvas } from '@napi-rs/canvas';
 import { eq } from 'drizzle-orm';
 import JSZip from 'jszip';
 import { expect, it } from 'vitest';
@@ -20,6 +22,7 @@ import {
   workspaces,
 } from '../src/db/schema';
 import type { DeckToPdf } from '../src/import/libreoffice';
+import type { Renderer } from '../src/render';
 import { odpLayoutName, themeTemplateColors } from '../src/import/master-deck';
 import { deckDesign } from '../src/services/ai-context';
 import { backfillMasterColors } from '../src/services/workspace-masters';
@@ -126,6 +129,45 @@ it('reads a template’s layouts under their own names, draws master pages with 
       expect(((await listed.json()) as WorkspaceMaster[]).map((item) => item.id)).toEqual([
         master!.id,
       ]);
+    } finally {
+      await ctx.cleanup();
+    }
+  }
+  {
+    // Without LibreOffice but with the server Chrome (P7): its pictures of every layout, drawn
+    // by the slide renderer – stand-ins under a scratch deck, gone after.
+    const webp = new Uint8Array(await createCanvas(4, 3).encode('webp'));
+    const bundles: string[] = [];
+    const renderer: Renderer = {
+      renderSlide: () => Promise.reject(new Error('staged only')),
+      renderSlideStaged: async (job) => {
+        bundles.push(job.bundle);
+        return { image: Promise.resolve(webp), thumbnail: webp, refused: [], broken: [] };
+      },
+      renderPdf: () => Promise.reject(new Error('no PDF here')),
+      version: () => 'fake',
+      stats: () => ({}) as ReturnType<Renderer['stats']>,
+      close: async () => {},
+    };
+    const ctx = await createTestContext({ renderer });
+    try {
+      const response = await ctx.request(`/api/workspaces/${ctx.workspaceId}/masters`, {
+        method: 'POST',
+        body: form(await odpTemplate(), 'Firmendesign 2026.otp'),
+      });
+      expect(response.status).toBe(200);
+      const [row] = await ctx.deps.db.select().from(workspaceMasters);
+      expect(row!.layouts.map((layout) => [layout.imageKey, layout.thumbnailKey])).toEqual(
+        row!.layouts.map(() => [
+          expect.stringMatching(/\.webp$/),
+          expect.stringMatching(/\.webp$/),
+        ]),
+      );
+      expect(await ctx.deps.storage.get(row!.layouts[1]!.imageKey)).toEqual(webp);
+      expect(bundles).toHaveLength(2);
+      expect(bundles.every((bundle) => bundle.includes('/__render/page-'))).toBe(true);
+      const decks = await readdir(path.join(ctx.blobsDir, 'decks')).catch(() => []);
+      expect(decks.filter((name) => name.startsWith('scratch-'))).toEqual([]);
     } finally {
       await ctx.cleanup();
     }

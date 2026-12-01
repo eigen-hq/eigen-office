@@ -38,12 +38,13 @@ import {
   readMasterFile,
   type MasterFile,
 } from '../import/master-deck';
-import { openOdpDeck } from '../import/odp-deck';
+import { openOdpDeck, prepareOdp } from '../import/odp-deck';
 import { PAGE_IMAGE_WIDTH, rasterizePdf } from '../import/pdf-pages';
 import { svgThumbnail } from '../import/svg-thumbnail';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { createDeckFromFile, deleteDeck, EMPTY_TEMPLATE } from './decks';
+import { eigenAvailable, eigenFilePictures, withScratchTarget } from './eigen-slides';
 import { currentRevision } from './edits/target';
 import { assertStorageFor } from './plans';
 import { drawingFonts } from './workspace-fonts';
@@ -133,8 +134,9 @@ const lookOf = (thumbnail: Uint8Array | string) =>
 
 /**
  * The layouts' pictures, stored at the keys `keyOf` makes (by extension): LibreOffice's PDF of
- * the deck with a slide per layout, in the workspace's fonts – or, without LibreOffice or when it
- * fails, Slider's own preview of each slide. `what` names them in the log. `lean`: a file Slider
+ * the deck with a slide per layout, in the workspace's fonts – without LibreOffice or when it
+ * fails the server Chrome's pictures of them (stand-ins under a scratch deck, gone after), else
+ * Slider's own preview of each slide. `what` names them in the log. `lean`: a file Slider
  * keeps already (a deck's own layouts), drawn by the LibreOffices kept running from a lean copy,
  * its large picture a JPEG – what someone waits for with the panel open; a design uploaded just
  * now is drawn by a LibreOffice of its own, as every upload is.
@@ -203,6 +205,36 @@ async function drawLayouts(
       if (error instanceof ConversionAborted) throw error;
       deps.log.warn(`LibreOffice could not draw ${what}; using the preview`, error);
     }
+  }
+  // Without LibreOffice (or when it failed): the server Chrome's pictures, every layout whole –
+  // else Slider's own preview below.
+  if (eigenAvailable(deps)) {
+    try {
+      const prepared = await prepareOdp(read.deck);
+      const pictures = await withScratchTarget(deps, workspaceId, (target) =>
+        eigenFilePictures(deps, target, prepared),
+      );
+      if (pictures && pictures.length >= read.layouts.length) {
+        const looks: string[] = [];
+        const layouts: WorkspaceMasterLayoutRow[] = [];
+        for (const [index, layout] of read.layouts.entries()) {
+          const picture = pictures[index]!;
+          const imageKey = keyOf('webp');
+          const thumbnailKey = keyOf('webp');
+          bytes += await put(imageKey, picture.image);
+          bytes += await put(thumbnailKey, picture.thumbnail);
+          layouts.push({ ...layout, imageKey, thumbnailKey });
+          looks.push(lookOf(picture.thumbnail));
+        }
+        return { layouts, looks, bytes };
+      }
+      deps.log.info(`Server Chrome could not draw every layout of ${what}; using the preview`);
+    } catch (error) {
+      deps.log.warn(`Server Chrome could not draw ${what}; using the preview`, error);
+    }
+    await Promise.all(stored.map((key) => deps.storage.delete(key).catch(() => undefined)));
+    stored.length = 0;
+    bytes = 0;
   }
   const document = await openOdpDeck(read.deck);
   const layouts: WorkspaceMasterLayoutRow[] = [];
