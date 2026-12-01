@@ -38,6 +38,8 @@ export class StyleIndex {
   private readonly byKey = new Map<string, XmlNode>();
   /** styles.xml's common styles: the only ones a style can have as its parent. */
   private readonly commonByKey = new Map<string, XmlNode>();
+  /** The same, as nodes (`isCommon`). */
+  private readonly commonStyles = new Set<XmlNode>();
   /** content.xml's automatic styles and the faces content.xml declares (`content`). */
   private readonly contentStyles = new Set<XmlNode>();
   private readonly contentFonts: Set<string> | null = null;
@@ -79,6 +81,7 @@ export class StyleIndex {
       const name = attr(node, 'style:name');
       if (tagOf(node) === 'style:style' && name) {
         this.commonByKey.set(`${attr(node, 'style:family')}:${name}`, node);
+        this.commonStyles.add(node);
       }
     }
     for (const container of containers) {
@@ -132,6 +135,16 @@ export class StyleIndex {
 
   has(family: string, name: string): boolean {
     return this.byKey.has(`${family}:${name}`);
+  }
+
+  /**
+   * Whether `style` is a common one (styles.xml's `office:styles`), not an automatic one. A
+   * shape's text takes only those: LibreOffice never gives it the text or paragraph properties of
+   * the shape's automatic style (content.xml's or, for a master's shape, styles.xml's), nor of an
+   * automatic `draw:text-style-name` – only their area and line (`textContext`).
+   */
+  isCommon(style: XmlNode): boolean {
+    return this.commonStyles.has(style);
   }
 
   /** The style and its parents (common styles only, as LibreOffice reads them), root first. */

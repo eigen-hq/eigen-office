@@ -318,10 +318,24 @@ export function darkColor(color: string): boolean {
   return wcag <= 87;
 }
 
-export function textContext(index: StyleIndex, node: XmlNode): TextContext {
+/**
+ * `typing`: for an empty placeholder – what typing starts from takes the automatic styles' text
+ * too (a layout's own look for it, `OdpMasterPage.look`): LibreOffice draws nothing there, and
+ * the text typed carries that look in styles of its own, which it draws.
+ */
+export function textContext(index: StyleIndex, node: XmlNode, typing = false): TextContext {
   const { family, name } = shapeStyleRef(node);
   const fallback = index.defaultStyle('graphic');
   const of = (kind: 'text' | 'paragraph') => (level: number) => {
+    // Of an automatic style LibreOffice gives the text only its font-independent line spacing
+    // (probed: colour, size and alignment there are not drawn, its fill is; the spacing is, the
+    // goldens show) – the common ones' all (`StyleIndex.isCommon`).
+    const honoured = (style: XmlNode): Properties => {
+      const props = index.propertiesOf(style, kind);
+      if (typing || index.isCommon(style)) return props;
+      const spacing = props['style:font-independent-line-spacing'];
+      return spacing === undefined ? {} : { 'style:font-independent-line-spacing': spacing };
+    };
     const own = levelChain(index, family, name, level);
     const standard = standardUnder(index, family, own);
     const props: Properties[] = [
@@ -333,13 +347,10 @@ export function textContext(index: StyleIndex, node: XmlNode): TextContext {
         : standard
           ? [index.propertiesOf(standard, kind)]
           : []),
-      ...own.map((style) => index.propertiesOf(style, kind)),
+      ...own.map(honoured),
     ];
-    // The frame's default paragraph style (`draw:text-style-name`).
-    const textStyle = attr(node, 'draw:text-style-name');
-    props.push(
-      ...index.chain('paragraph', textStyle).map((style) => index.propertiesOf(style, kind)),
-    );
+    // The frame's default paragraph style (`draw:text-style-name`), alike.
+    props.push(...index.chain('paragraph', attr(node, 'draw:text-style-name')).map(honoured));
     return props;
   };
   // Automatic text over its own solid area: white over a dark one, as LibreOffice (over none,
@@ -941,11 +952,12 @@ export function explainLive(
     const box = readBox(index, node, shape);
     const textArea = shapeTextArea(node, frame.box.w, frame.box.h);
     const container = shape === 'text' ? (firstChild(node, 'draw:text-box') as XmlNode) : node;
-    const ctx = textContext(index, node);
+    let ctx = textContext(index, node);
     const places = paragraphPlaces(ctx, container);
     // An empty placeholder: one empty paragraph in its layout's look, which typing starts from.
     if (places.length === 0 && role) {
       places.push({ paragraph: element('text:p'), level: 0, list: undefined, header: false });
+      ctx = textContext(index, node, true);
     }
     const paragraphs = places.map((place) => readParagraph(ctx, place));
     const empty = paragraphs.every((paragraph) => paragraph.runs.every((run) => !run.text.trim()));

@@ -99,6 +99,35 @@ describe('live elements', () => {
       expect(hint).toMatchObject({ fill: '#f1f5f9', stroke: null, verticalAlign: 'middle' });
       expect(hint.paragraphs[0]?.runs[0]).toMatchObject({ italic: true, color: '#334155' });
     }
+    // A shape's automatic style and its automatic `draw:text-style-name` give its text nothing –
+    // but the font-independent line spacing – as in LibreOffice; a common style gives it all.
+    {
+      const zip = await JSZip.loadAsync(DEMO);
+      const content = (await zip.file('content.xml')!.async('string'))
+        .replace(
+          /(<style:style style:name="gr3"[^>]*>.*?)(<\/style:style>)/,
+          '$1<style:text-properties fo:font-family="Courier New"/>$2',
+        )
+        .replace(
+          /(<style:style style:name="P12"[^>]*>.*?)(<\/style:style>)/,
+          '$1<style:text-properties fo:font-family="Courier New"/>$2',
+        );
+      zip.file('content.xml', content);
+      const hint = async () => {
+        const document = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+        document.ensureIds();
+        return byName(document, 2, 'Hinweis').live!.paragraphs[0]!;
+      };
+      expect(await hint()).toMatchObject({ fontIndependent: true });
+      expect((await hint()).runs[0]?.font).not.toBe('Courier New');
+      const styles = (await zip.file('styles.xml')!.async('string')).replace(
+        '</office:styles>',
+        '<style:style style:name="Mono" style:family="graphic" style:parent-style-name="standard"><style:text-properties fo:font-family="Courier New"/></style:style></office:styles>',
+      );
+      zip.file('styles.xml', styles);
+      zip.file('content.xml', content.replace(/(style:name="gr3"[^>]*)standard"/, '$1Mono"'));
+      expect((await hint()).runs[0]?.font).toBe('Courier New');
+    }
     // Where no style sets the text's distance from the box: LibreOffice's standard for frames,
     // none for placeholders (their text otherwise jumped when typing began).
     {
