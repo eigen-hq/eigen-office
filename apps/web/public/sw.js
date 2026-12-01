@@ -66,6 +66,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.method === 'POST' && EDIT_PICTURES.test(url.pathname)) {
+    if (url.pathname.endsWith('/layers')) {
+      event.respondWith(slideLayers(request, url));
+      return;
+    }
     // Cache Storage keeps GETs only: kept under the URL as one.
     event.respondWith(networkFirst(request, API, new Request(url.href)));
     return;
@@ -189,6 +193,61 @@ async function networkFirst(request, cacheName, key, { me = false, html = false 
     const kept = await caches.match(key, { cacheName });
     if (kept) return fromStore(kept);
     throw error;
+  }
+}
+
+/**
+ * A slide taken apart (`…/edit/slides/:id/layers`): the composed slide (`compose`, Bearbeiten
+ * and Prüfen) and the plain one (3D layers, drawn ahead after each edit) are two answers to one
+ * URL – each kept under its own key, or the plain one drawn ahead replaced the composed one and
+ * the slide reopened offline was composed from pictures never loaded. An answer is kept only once
+ * every picture it names is kept too (the page loads them at once); till then the one before
+ * stays – offline, a slide is composed from pictures that are there, never with holes.
+ */
+async function slideLayers(request, url) {
+  const body = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  const key = new Request(`${url.href}${body?.compose ? '?compose=1' : ''}`);
+  try {
+    const response = await fetch(request);
+    if (storable(response)) void keepWithPictures(key, response.clone()).catch(() => {});
+    return response;
+  } catch (error) {
+    const kept = await caches.match(key, { cacheName: API });
+    if (kept) return fromStore(kept);
+    throw error;
+  }
+}
+
+/** Waits for the pictures a while (the worker may be stopped meanwhile: the old answer stays). */
+const PICTURES_KEPT_WITHIN_MS = [0, 500, 2000, 8000, 30000];
+
+async function keepWithPictures(key, response) {
+  const layers = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  if (!layers) return;
+  const paths = [
+    layers.background,
+    layers.masterShapes?.url,
+    layers.masterGround,
+    ...(layers.layers ?? []).map((layer) => layer.url),
+  ]
+    .filter((src) => typeof src === 'string' && src)
+    .map((src) => new URL(src, self.location.origin))
+    // Kept by path alone (`/files/` in `fetch`).
+    .map((at) => new Request(at.origin + at.pathname));
+  const files = await caches.open(FILES);
+  for (const wait of PICTURES_KEPT_WITHIN_MS) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    const kept = await Promise.all(paths.map((path) => files.match(path)));
+    if (kept.every(Boolean)) {
+      await store(API, key, response);
+      return;
+    }
   }
 }
 

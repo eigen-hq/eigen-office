@@ -25,20 +25,30 @@ export function SwapImage({
   initialSrc,
   className,
   onError,
+  keepOnError = false,
   ...props
 }: ImgProps &
   Source & {
     /** Already available preview, kept on the first mount until the full picture is decoded. */
     initialSrc?: string;
     onError?: (src: string) => void;
+    /**
+     * A new picture that fails goes, the one before stays (a composed slide's part: never a hole
+     * where it had a picture) – not asked for again until `src` is another one and then it again.
+     */
+    keepOnError?: boolean;
   }) {
   // Oldest first; the first is on screen, those after it are coming in under it.
   const [stack, setStack] = useState<Source[]>(() => [
     ...(initialSrc && initialSrc !== src ? [{ src: initialSrc }] : []),
     { src, srcSet },
   ]);
+  // The one asked for that failed and went (`keepOnError`), while it is asked for.
+  const [failed, setFailed] = useState<string | null>(null);
+  const wanted = keyOf({ src, srcSet });
+  if (failed !== null && failed !== wanted) setFailed(null);
   const latest = stack[stack.length - 1]!;
-  if (keyOf(latest) !== keyOf({ src, srcSet })) {
+  if (keyOf(latest) !== wanted && failed !== wanted) {
     // Back to one still there (A → B → A before B came in): those after it go, it stays.
     const at = stack.findIndex((item) => keyOf(item) === keyOf({ src, srcSet }));
     setStack(at >= 0 ? stack.slice(0, at + 1) : [...stack, { src, srcSet }]);
@@ -81,6 +91,12 @@ export function SwapImage({
           // A failed optional preview must neither cover the full picture nor fail the slide.
           if (item.src === initialSrc && item.src !== src) {
             setStack((current) => current.filter((source) => source !== item));
+            return;
+          }
+          if (keepOnError && index > 0) {
+            setFailed(keyOf(item));
+            setStack((current) => current.filter((source) => source !== item));
+            onError?.(item.src);
             return;
           }
           // A new one that fails takes over too: the error shows as it did.

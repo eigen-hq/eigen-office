@@ -80,6 +80,21 @@ it('keeps the initial preview until decode and two frames, then preserves ordina
     expect(
       [...single.container.querySelectorAll('img')].map((img) => img.getAttribute('src')),
     ).toEqual(['/same.webp']);
+
+    // A composed slide's part: a new one that fails goes, the one before stays – no hole.
+    const srcs = (view: ReturnType<typeof render>) =>
+      [...view.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    const kept = render(<SwapImage src="/old.webp" keepOnError />);
+    kept.rerender(<SwapImage src="/gone.webp" keepOnError />);
+    expect(srcs(kept)).toEqual(['/gone.webp', '/old.webp']);
+    fireEvent.error(kept.container.querySelector('img[src="/gone.webp"]')!);
+    expect(srcs(kept)).toEqual(['/old.webp']);
+    kept.rerender(<SwapImage src="/gone.webp" keepOnError />);
+    expect(srcs(kept)).toEqual(['/old.webp']);
+    // Asked for anew later (back online): tried again.
+    kept.rerender(<SwapImage src="/old.webp" keepOnError />);
+    kept.rerender(<SwapImage src="/gone.webp" keepOnError />);
+    expect(srcs(kept)).toEqual(['/gone.webp', '/old.webp']);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

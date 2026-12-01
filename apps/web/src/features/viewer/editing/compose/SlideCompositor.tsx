@@ -219,6 +219,24 @@ function Composed({
   /** Bearbeiten waits for this slide (`markComposed`) – not for the slide show's. */
   mark: boolean;
 }) {
+  // A picture of these parts that failed to load (offline and never kept, gone, not decodable):
+  // drawn from the last whole composition of the slide instead, its pictures all decoded – none
+  // of the slide's: its picture under it shows (as while parts are missing), never a hole.
+  const [failedOf, setFailedOf] = useState<SlideLayers | null>(null);
+  const failing = failedOf === parts;
+  const fallback = failing ? lastWhole.get(slideId) : undefined;
+  const shownParts = fallback ?? parts;
+  // Tried again a while later, and at once back online.
+  useEffect(() => {
+    if (!failing) return;
+    const retry = () => setFailedOf(null);
+    const timer = window.setTimeout(retry, RETRY_FAILED_MS);
+    window.addEventListener('online', retry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, [failing]);
   // What the painted items need of the source – the same object while it does not change.
   const draw = useDraw(source.pageSize, source.pictureUrl);
   const shownElements = source.elements;
@@ -240,8 +258,8 @@ function Composed({
       );
     });
   const elements = partsOf(shownElements);
-  const drawnAt = layerFrames(parts, source.state, slideId);
-  const byId = new Map(parts.layers.map((layer) => [layer.elementId, layer]));
+  const drawnAt = layerFrames(shownParts, source.state, slideId);
+  const byId = new Map(shownParts.layers.map((layer) => [layer.elementId, layer]));
   // Every element LibreOffice draws needs its picture (one added a moment ago has none yet).
   const complete = elements.every((element) => element.paint || byId.has(element.id));
   // The slide's own background drawn by the browser over white, its master's shapes over it (as
@@ -253,9 +271,9 @@ function Composed({
   const draft = useBackgroundPreview(slideId);
   // Its picture's part being chosen on the slide: drawn with the part chosen so far.
   const ground = useCroppedGround(slideId, draft ? draft.fills : own);
-  const masterShapes = parts.masterShapes;
+  const masterShapes = shownParts.masterShapes;
   const ownGround = ground.some((layer) => layer.visible);
-  const masterGround = !ownGround ? parts.masterGround : undefined;
+  const masterGround = !ownGround ? shownParts.masterGround : undefined;
   const drawsGround = !!masterShapes && (ownGround || !!masterGround);
   const draftKey = draft?.key;
   const draftDone =
@@ -271,35 +289,40 @@ function Composed({
   if (
     drawsGround &&
     !draft &&
-    parts.seq === source.state?.seq &&
-    drawnFrom?.url !== parts.background
+    shownParts.seq === source.state?.seq &&
+    drawnFrom?.url !== shownParts.background
   ) {
-    setDrawnFrom({ url: parts.background, fills: own });
+    setDrawnFrom({ url: shownParts.background, fills: own });
   }
   // Decoded on the side: the slide never waits for it, the browser's ground shows till then.
-  const groundDecoded = useDecodedOne(drawsGround ? parts.background : null);
+  const groundDecoded = useDecodedOne(drawsGround ? shownParts.background : null);
   const settledGround =
     drawsGround &&
     !draft &&
-    drawnFrom?.url === parts.background &&
+    drawnFrom?.url === shownParts.background &&
     sameFills(drawnFrom.fills, ground) &&
     groundDecoded;
   const pictures = [
-    drawsGround ? masterShapes?.url : parts.background,
+    drawsGround ? masterShapes?.url : shownParts.background,
     // The master's ground decoded ahead: „Wie im Master“ shows it in the same frame.
-    masterShapes ? parts.masterGround : null,
+    masterShapes ? shownParts.masterGround : null,
     ...elements.flatMap((element) => {
       const url = element.paint ? null : byId.get(element.id)?.url;
       return url ? [url] : [];
     }),
   ].filter((url): url is string => !!url);
-  const decoded = useDecoded(pictures);
+  const { decoded, whole, failed } = useDecoded(pictures);
+  if (failed && !failing && shownParts === parts) setFailedOf(parts);
+  // Failed, with no whole composition of the slide before: not shown – its picture shows.
+  const blocked = failing && !fallback;
   const fonts = useFontsReady();
+  if (complete && whole && fonts && !failed) lastWhole.set(slideId, shownParts);
   // Shown once all it needs is in, then for good: an element whose picture comes later (one just
   // added, one LibreOffice draws now) shows its last look meanwhile, never the slide as before.
   const [ready, setReady] = useState(false);
-  if (complete && decoded && fonts && !ready) setReady(true);
-  const shown = ready || (complete && decoded && fonts);
+  const allIn = complete && decoded && !failed && fonts;
+  if (allIn && !blocked && !ready) setReady(true);
+  const shown = !blocked && (ready || allIn);
   useEffect(() => {
     if (!mark) return;
     markComposed(slideId, shown);
@@ -356,8 +379,8 @@ function Composed({
               {/* The master's ground lies under the slide's own all along: „Wie im Master“ just
                   drops the own one over it. Put in only then, its `<img>` took a few frames to
                   load (decoded ahead or not), the slide's own showing meanwhile. */}
-              {parts.masterGround && (
-                <SwapImage src={parts.masterGround} alt="" draggable={false} />
+              {shownParts.masterGround && (
+                <SwapImage src={shownParts.masterGround} alt="" draggable={false} keepOnError />
               )}
               {!masterGround && (
                 <SlideGround
@@ -371,6 +394,7 @@ function Composed({
                   src={masterShapes.url}
                   alt=""
                   draggable={false}
+                  keepOnError
                   className="absolute max-w-none"
                   style={{
                     left: `${masterShapes.box.x * 100}%`,
@@ -380,10 +404,12 @@ function Composed({
                   }}
                 />
               )}
-              {settledGround && <SwapImage src={parts.background} alt="" draggable={false} />}
+              {settledGround && (
+                <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
+              )}
             </>
           ) : (
-            <SwapImage src={parts.background} alt="" draggable={false} />
+            <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
           )}
         </div>
         {elements.map((element) => {
@@ -699,51 +725,74 @@ const lastLayered = new Map<
   { element: EditableElement; layer: SlideLayers['layers'][number] }
 >();
 
-/** Element pictures decoded once: shown at once from then on. */
+/** Element pictures decoded once: shown at once from then on. Failed ones never are. */
 const decodedLayers = new Set<string>();
 
-/** Whether every one of `urls` has been decoded (failed ones count: they draw nothing anyway). */
-function useDecoded(urls: readonly string[]): boolean {
+/**
+ * The last composition of each slide (by id) whose pictures were all decoded: drawn instead of
+ * parts with a picture that failed to load – placed from where its elements were drawn.
+ */
+const lastWhole = new Map<string, SlideLayers>();
+
+/** A failed picture is tried again after this long (and at once back online). */
+const RETRY_FAILED_MS = 15_000;
+
+/** Decodes `url` – whether it could be (failed to load or not a picture: no). */
+function decodeOne(url: string): Promise<boolean> {
+  if (decodedLayers.has(url)) return Promise.resolve(true);
+  const image = new Image();
+  image.src = url;
+  return image.decode().then(
+    () => {
+      decodedLayers.add(url);
+      return true;
+    },
+    () => false,
+  );
+}
+
+/**
+ * Whether every one of `urls` has been decoded: `whole` for this set, `decoded` also while a new
+ * set comes in once one was (what is there keeps showing), `failed` when one of them could not be.
+ */
+function useDecoded(urls: readonly string[]): {
+  decoded: boolean;
+  whole: boolean;
+  failed: boolean;
+} {
   const key = urls.join('\n');
-  const [decoded, setDecoded] = useState<string | null>(null);
+  const [done, setDone] = useState<{ key: string; failed: boolean } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(
-      key.split('\n').map((url) => {
-        const image = new Image();
-        image.src = url;
-        return image.decode().then(
-          () => decodedLayers.add(url),
-          () => decodedLayers.add(url),
-        );
-      }),
-    ).then(() => {
-      if (!cancelled) requestAnimationFrame(() => !cancelled && setDecoded(key));
+    void Promise.all(key.split('\n').map((url) => (url ? decodeOne(url) : true))).then((each) => {
+      const failed = each.includes(false);
+      if (!cancelled) requestAnimationFrame(() => !cancelled && setDone({ key, failed }));
     });
     return () => {
       cancelled = true;
     };
   }, [key]);
+  const whole = done?.key === key && !done.failed;
+  const failed = done?.key === key && done.failed;
   // Once all were decoded, a new set keeps showing what is there while it comes in.
   const [seen, setSeen] = useState(false);
-  if (decoded === key && !seen) setSeen(true);
-  return seen || decoded === key;
+  if (whole && !seen) setSeen(true);
+  return { decoded: seen || whole, whole, failed };
 }
 
-/** Whether `url` has been decoded – decoding it if not, rendered anew once it is. */
+/**
+ * Whether `url` has been decoded – decoding it if not, rendered anew once it is. One that failed
+ * is not (tried again when `url` comes anew).
+ */
 function useDecodedOne(url: string | null): boolean {
   const ready = !url || decodedLayers.has(url);
   const [, decodedOne] = useState(0);
   useEffect(() => {
     if (!url || ready) return;
     let cancelled = false;
-    const image = new Image();
-    image.src = url;
-    const done = () => {
-      decodedLayers.add(url);
-      if (!cancelled) decodedOne((n) => n + 1);
-    };
-    image.decode().then(done, done);
+    void decodeOne(url).then((ok) => {
+      if (ok && !cancelled) decodedOne((n) => n + 1);
+    });
     return () => {
       cancelled = true;
     };
