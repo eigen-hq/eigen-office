@@ -9,10 +9,10 @@ import {
   type LiveElement,
 } from '@slider/shared';
 import type { CSSProperties, Ref } from 'react';
-import { elementTransform } from '../tilt/tilt-math';
-import { u } from '../live/css';
-import { gradientBackground } from '../fills/gradient';
-import { LiveElementView, TextView } from '../live/render';
+import { elementTransform } from './tilt-math';
+import { u } from './css';
+import { gradientBackground } from './gradient';
+import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
 
 /*

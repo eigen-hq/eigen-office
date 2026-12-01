@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { useMemo } from 'react';
 import { useEditing } from '../../editing/editing-context';
-import { grownBox } from '../../editing/live/grow';
+import { grownBox } from '@slider/render';
 
 /** A box on the slide that box mode outlines and a comment can attach to. */
 export interface SlideBox extends TurnedBox {

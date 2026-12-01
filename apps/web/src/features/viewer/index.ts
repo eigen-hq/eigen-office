@@ -10,12 +10,7 @@ export {
   type Thread,
 } from './comments/lib/comment-selectors';
 export { CommentPreview } from './comments/CommentPreview';
-export {
-  cssFamily,
-  editorFonts,
-  officeFontStyles,
-  registerOfficeFonts,
-} from './editing/live/fonts';
+export { cssFamily, editorFonts, officeFontStyles, registerOfficeFonts } from '@slider/render';
 // The font and size fields of the format panel, for a document's text too.
 export { FontField } from './editing/FontField';
 export { PickField, SizeField } from './editing/StyleControls';

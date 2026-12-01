@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router';
 import { isSignedOutError } from '@/features/auth';
 import { usePageCommands } from '@/features/commands';
 import { useStoredChoice } from '@/features/reviews';
-import { registerOfficeFonts } from '@/features/viewer';
+import { registerOfficeFonts } from '@slider/render';
 import { useDocument, useMe } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { WRITER_START } from '@/lib/apps';

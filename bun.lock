@@ -81,6 +81,7 @@
         "@lexical/utils": "0.52.0",
         "@ricky0123/vad-web": "0.0.31",
         "@simplewebauthn/browser": "^14.0.0",
+        "@slider/render": "workspace:*",
         "@slider/shared": "workspace:*",
         "@tanstack/react-query": "^5.104.1",
         "@tiptap/core": "3.35.1",
@@ -149,6 +150,23 @@
         "@slider/shared": "workspace:*",
         "fast-xml-parser": "^5.11.2",
         "jszip": "^3.10.2",
+      },
+    },
+    "packages/render": {
+      "name": "@slider/render",
+      "version": "0.1.0",
+      "dependencies": {
+        "@slider/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
       },
     },
     "packages/shared": {
@@ -558,6 +576,8 @@
     "@slider/odt": ["@slider/odt@workspace:packages/odt"],
 
     "@slider/pptx": ["@slider/pptx@workspace:packages/pptx"],
+
+    "@slider/render": ["@slider/render@workspace:packages/render"],
 
     "@slider/shared": ["@slider/shared@workspace:packages/shared"],
 

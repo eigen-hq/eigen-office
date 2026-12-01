@@ -4,6 +4,7 @@ import type { EditableElement, Shape } from '@slider/shared';
 import { LayerStage } from './LayerStage';
 import type * as LayersModule from './layers-context';
 import { useStartComment } from '../../hooks/useStartComment';
+import type * as Render from '@slider/render';
 
 const mocks = vi.hoisted(() => ({
   elements: [] as EditableElement[],
@@ -69,7 +70,16 @@ vi.mock('../../state/viewer-toast', () => ({ useViewerToast: () => vi.fn() }));
 vi.mock('../../connectors/hooks/useConnectorLayout', () => ({ followConnectors: vi.fn() }));
 vi.mock('../tilt/useTilt', () => ({ useTiltElement: () => vi.fn() }));
 vi.mock('../live/InlineTextEditor', () => ({ InlineTextEditor: () => null }));
-vi.mock('../live/render', () => ({
+vi.mock('@slider/render', async (importOriginal) => ({
+  ...(await importOriginal<typeof Render>()),
+  LiveElementView: (props: { textOnly?: boolean }) => {
+    mocks.liveViews.push(props);
+    return null;
+  },
+}));
+// ElementView draws its text with the package's own `LiveElementView`: that one too.
+vi.mock('../../../../../../../packages/render/src/render', async (importOriginal) => ({
+  ...(await importOriginal<typeof Render>()),
   LiveElementView: (props: { textOnly?: boolean }) => {
     mocks.liveViews.push(props);
     return null;

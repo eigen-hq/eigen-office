@@ -1,5 +1,5 @@
 import type { ElementFlip, ElementTilt, Rect } from '@slider/shared';
-import { projected, TILT_DEPTH } from './tilt-math';
+import { projected, TILT_DEPTH } from '@slider/render';
 
 /** Largest side of a tilted picture, in pixels. */
 const MAX_SIDE = 4096;

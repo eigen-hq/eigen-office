@@ -7,7 +7,7 @@ import {
   type WriterRun,
   type WriterTableBlock,
 } from '@slider/shared';
-import { cssFamily } from '@/features/viewer';
+import { cssFamily } from '@slider/render';
 import { alignOf, baseMarks, normalize, type Marks, type Point, type Sel } from './model';
 
 /*

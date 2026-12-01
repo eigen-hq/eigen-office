@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { folded, overTheEdge, unfolded } from '../../editing/tilt/tilt-math';
+import { folded, overTheEdge, unfolded } from '@slider/render';
 import {
   axisLocked,
   LINE_SNAP_PX,

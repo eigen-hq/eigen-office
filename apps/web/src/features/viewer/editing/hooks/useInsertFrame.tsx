@@ -51,7 +51,7 @@ import { newEditId } from '../new-id';
 import { typedAhead } from '../typed-ahead';
 import { usePlaceAiBox } from '../../voice/hooks/usePlaceAiBox';
 import { slideRoom, toSlidePoint } from '../../lib/geometry';
-import { grownBox } from '../live/grow';
+import { grownBox } from '@slider/render';
 
 /** The preview's element (`FramePanelPreview`): never on the server. */
 const DRAFT_ID = 'frame-draft';

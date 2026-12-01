@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTilted, mirroredOnScreen, overTheEdge, projected } from './tilt-math';
+import { isTilted, mirroredOnScreen, overTheEdge, projected } from '../src/tilt-math';
 
 describe('projected', () => {
   it('shows the side tilted away smaller, the near one larger, and counts what tilts', () => {

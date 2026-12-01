@@ -26,6 +26,7 @@
     "@lexical/utils": "0.52.0",
     "@ricky0123/vad-web": "0.0.31",
     "@simplewebauthn/browser": "^14.0.0",
+    "@slider/render": "workspace:*",
     "@slider/shared": "workspace:*",
     "@tanstack/react-query": "^5.104.1",
     "@tiptap/core": "3.35.1",

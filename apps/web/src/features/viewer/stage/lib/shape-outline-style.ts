@@ -1,6 +1,6 @@
 import type { TurnedBox } from '@slider/shared';
 import type { CSSProperties } from 'react';
-import { elementTransform } from '../../editing/tilt/tilt-math';
+import { elementTransform } from '@slider/render';
 import { coversSlide } from './covers-slide';
 
 /**

@@ -2,7 +2,7 @@ import type { ElementTilt, Rect } from '@slider/shared';
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/ui';
 import { frameHalo } from './lib/mark-chrome';
-import { elementTransform } from '../editing/tilt/tilt-math';
+import { elementTransform } from '@slider/render';
 
 interface RectFrameProps {
   rect: Rect;

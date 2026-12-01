@@ -37,17 +37,17 @@ import { useEditing } from '../editing-context';
 import { usePreviewAmong } from '../preview-store';
 import { elementLabel } from '../lib/element-label';
 import { InlineTextEditor } from '../live/InlineTextEditor';
-import { ElementView } from '../compose/ElementView';
 import {
+  ElementView,
   frameTransform,
   liveLayerStyle,
   PT_PER_CM,
   stretched,
   turnedCss,
   type Frame,
-} from '../live/css';
-import { LiveElementView } from '../live/render';
-import { isTilted } from '../tilt/tilt-math';
+  LiveElementView,
+  isTilted,
+} from '@slider/render';
 import { useTiltElement } from '../tilt/useTilt';
 import { useViewerToast } from '../../state/viewer-toast';
 import { useStageRegistry } from '../../state/stage-registry';

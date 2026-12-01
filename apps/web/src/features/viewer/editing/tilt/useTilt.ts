@@ -11,7 +11,7 @@ import { useViewerData } from '../../state/viewer-data';
 import { useOutboxSending } from '../edit-outbox-app';
 import { useEditing } from '../editing-context';
 import { bakeTilt } from './bake-tilt';
-import { isTilted, mirroredOnScreen } from './tilt-math';
+import { isTilted, mirroredOnScreen } from '@slider/render';
 
 /** A picture's address without its query (signed links change, the picture does not). */
 const sourceOf = (url: string) => url.split('?')[0] ?? url;

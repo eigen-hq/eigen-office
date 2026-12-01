@@ -20,15 +20,17 @@ import { drawsFillsAtOnce, fillArea, pictureFit } from '../picture-fit';
 import { PhotoCredit } from '../photos/PhotoCredit';
 import { ColorField, ColorPalette, HexField, PercentField } from '../colors/ColorPalette';
 import { layerBackground, pictureUrl } from './bake-fills';
-import { cropBackground, squareOfCrop, usePictureAspect } from './picture-aspect';
 import {
+  cropBackground,
+  squareOfCrop,
+  usePictureAspect,
   defaultGradient,
   makeStop,
   sortedStops,
   stopAt,
   stopCss,
   type GradientLayer,
-} from './gradient';
+} from '@slider/render';
 import { useShowGradientHandles, type GradientPlace } from './gradient-target';
 import { useFillDraft, useUploadLayerPicture } from './useFills';
 

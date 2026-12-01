@@ -11,7 +11,7 @@ import {
 } from '@slider/shared';
 import type { CSSProperties } from 'react';
 import { fontCss, metricsFor } from './fonts';
-import { elementTransform } from '../tilt/tilt-math';
+import { elementTransform } from './tilt-math';
 import { growsUpwards } from './grow';
 
 /*

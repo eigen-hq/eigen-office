@@ -32,12 +32,17 @@ import { GroupSelection } from './GroupSelection';
 import { LineFrame } from './LineFrame';
 import { useInsertFrame } from './hooks/useInsertFrame';
 import { InlineTextEditor } from './live/InlineTextEditor';
-import { liveLayerStyle, PT_PER_CM } from './live/css';
-import { LiveElementView, PromptText } from './live/render';
+import {
+  liveLayerStyle,
+  PT_PER_CM,
+  LiveElementView,
+  PromptText,
+  elementTransform,
+  grownBox,
+} from '@slider/render';
 import { measureTextSize } from './live/text-size';
 import { TextSizeMeasure } from './live/TextSizeMeasure';
 import { elementLabel } from './lib/element-label';
-import { elementTransform } from './tilt/tilt-math';
 import { useAlonePictures, useTiltElement } from './tilt/useTilt';
 import { useViewerToast } from '../state/viewer-toast';
 import { useSnapLines } from '../template/useSnapLines';
@@ -45,7 +50,6 @@ import { canFrame, canMove } from './live/model';
 import { pictureFit } from './picture-fit';
 import { fillToCrop, useCropFill } from './fills/useCropFill';
 import { PictureFitLayer } from './PictureFitLayer';
-import { grownBox } from './live/grow';
 
 const area = (element: EditableElement) => element.bbox.w * element.bbox.h;
 /** How close (screen pixels) a resized text box is caught at its text's own size. */

@@ -32,9 +32,7 @@ import {
 } from './model';
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
-import { boxCss, linedText } from './css';
-import { grownBox } from './grow';
-import { editorFonts } from './fonts';
+import { boxCss, linedText, grownBox, editorFonts } from '@slider/render';
 
 const style = (over: Partial<LiveTextStyle> = {}): LiveTextStyle => ({
   font: 'Calibri',

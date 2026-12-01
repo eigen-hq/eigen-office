@@ -6,7 +6,7 @@ import {
   type OfficeFont,
   type WorkspaceFont,
 } from '@slider/shared';
-import { loadWorkspaceFonts, workspaceCssFamily } from '@/lib/workspace-fonts';
+import { loadWorkspaceFonts, workspaceCssFamily } from './workspace-fonts';
 
 /*
  * The fonts live elements are drawn in: the ones Slider's LibreOffice draws with (Carlito,

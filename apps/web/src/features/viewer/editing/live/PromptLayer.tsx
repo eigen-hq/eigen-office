@@ -3,8 +3,7 @@ import { memo } from 'react';
 import { cn } from '@/ui';
 import { groupFrameOf, useEditing } from '../editing-context';
 import { usePreviewSelector } from '../preview-store';
-import { liveLayerStyle, PT_PER_CM } from './css';
-import { LiveElementView } from './render';
+import { liveLayerStyle, PT_PER_CM, LiveElementView } from '@slider/render';
 
 /**
  * While editing (Bearbeiten, a template being designed): what each empty placeholder of the

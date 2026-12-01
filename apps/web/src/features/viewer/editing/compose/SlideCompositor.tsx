@@ -25,14 +25,18 @@ import { useViewerData } from '../../state/viewer-data';
 import { groupFrameOf, useEditing, type ElementPreview } from '../editing-context';
 import { usePreviewAmong } from '../preview-store';
 import { usePeersOn, type PeerPick } from './peers';
-import { liveLayerStyle, PT_PER_CM, type Frame } from '../live/css';
+import {
+  liveLayerStyle,
+  PT_PER_CM,
+  type Frame,
+  RasterItem,
+  LiveElementView,
+  ElementView,
+  SlideGround,
+} from '@slider/render';
 import { layerFrames } from '../live/layer-frames';
-import { RasterItem } from './RasterItem';
-import { LiveElementView } from '../live/render';
-import '../live/office-fonts.css';
+import '@slider/render/office-fonts.css';
 import { pictureUrl } from '../fills/bake-fills';
-import { ElementView } from './ElementView';
-import { SlideGround } from './SlideGround';
 import { backgroundPreviews, useBackgroundPreview } from '../fills/background-previews';
 import { markComposed } from './composed';
 import { useCroppedGround } from '../picture-fit';

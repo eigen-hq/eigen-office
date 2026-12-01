@@ -1,7 +1,7 @@
 import type { EditableElement, ElementTilt, Rect, SlideLayers } from '@slider/shared';
 import { memo, type CSSProperties } from 'react';
-import { stretched, turnedCss, type Frame } from '../live/css';
-import { isTilted, tiltCss } from '../tilt/tilt-math';
+import { stretched, turnedCss, type Frame } from './css';
+import { isTilted, tiltCss } from './tilt-math';
 
 const boxCss = ({ x, y, w, h }: Rect): CSSProperties => ({
   left: `${x * 100}%`,
@@ -43,6 +43,11 @@ export const RasterItem = memo(function RasterItem({
     };
   }
   return (
-    <img src={layer.url} alt="" draggable={false} className="absolute max-w-none" style={style} />
+    <img
+      src={layer.url}
+      alt=""
+      draggable={false}
+      style={{ position: 'absolute', maxWidth: 'none', ...style }}
+    />
   );
 });

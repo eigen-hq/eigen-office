@@ -22,8 +22,7 @@ import { useViewerData } from '../state/viewer-data';
 import { useEditing } from './editing-context';
 import { pictureUrl } from './fills/bake-fills';
 import { FillOverlay } from './fills/FillOverlay';
-import { holdsText } from './compose/text';
-import { LiveElementView } from './live/render';
+import { holdsText, LiveElementView } from '@slider/render';
 import { cropKey, groundCrop, pictureFit, useFitPicture, usePictureFit } from './picture-fit';
 
 /** How long the browser draws a changed picture at most, should LibreOffice's never come. */

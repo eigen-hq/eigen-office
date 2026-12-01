@@ -2,7 +2,7 @@ import type { EditableElement, Rect, SlideOperation } from '@slider/shared';
 import { useEditing } from '../editing-context';
 import type { GroupMoves } from '../lib/group-layout';
 import { canFrame, canMove, canSize } from '../live/model';
-import { grownBox } from '../live/grow';
+import { grownBox } from '@slider/render';
 
 /** Where an element shows: a box growing with its text as high as it is drawn live. */
 export function useShownBox() {

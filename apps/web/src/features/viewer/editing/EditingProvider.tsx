@@ -55,7 +55,7 @@ import { inverseOf, slidePartOf, snapshotOf, touchedElements, type UndoContext }
 import { flowed, inferredFlow } from './lib/flow';
 import { shownRect } from './lib/group-layout';
 import { useSlidePicturesReady } from './hooks/useSlidePicturesReady';
-import { setWorkspaceFonts } from './live/fonts';
+import { setWorkspaceFonts } from '@slider/render';
 import { imageBox, imageFilesOf, insertEach, readClipboard, shownImage } from './insert-image';
 import {
   loadPastedFont,

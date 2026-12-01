@@ -1,9 +1,8 @@
 import { coverCrop, isTilted, type EditableElement, type FillLayer } from '@slider/shared';
 import type { CSSProperties } from 'react';
-import { tiltCss } from '../tilt/tilt-math';
+import { tiltCss, usePictureAspect } from '@slider/render';
 import { fillArea } from '../picture-fit';
 import { layerBackground } from './bake-fills';
-import { usePictureAspect } from './picture-aspect';
 
 /** The whole picture placed around its box so that `crop` of it fills the box. */
 const placed = (crop: { x: number; y: number; w: number; h: number }): CSSProperties => ({

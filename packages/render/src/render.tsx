@@ -1,9 +1,8 @@
 import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slider/shared';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { listLabels } from '@slider/shared/live-text';
+import { DEFAULT_STYLE, listLabels, plainParagraph } from '@slider/shared/live-text';
 import { boxCss, layoutSize, linedText, paragraphCss, strutOf, textCss, u } from './css';
 import { fontCss } from './fonts';
-import { DEFAULT_STYLE, plainParagraph } from './model';
 
 /*
  * Live elements as the browser draws them (the live editor): plain, context-free components,

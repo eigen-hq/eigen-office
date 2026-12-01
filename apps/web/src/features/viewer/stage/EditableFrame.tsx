@@ -18,7 +18,7 @@ import { FRAME_ATTR, useRectEdit, type RectCorner } from './hooks/useRectEdit';
 import type { SnapLines } from './lib/rect-edit';
 import type { FrameHandle } from './lib/frame-outline';
 import { frameHalo, HANDLE_CLASS, handleRing } from './lib/mark-chrome';
-import { elementTransform } from '../editing/tilt/tilt-math';
+import { elementTransform } from '@slider/render';
 
 interface EditableFrameProps {
   rect: Rect;

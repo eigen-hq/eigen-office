@@ -1,5 +1,5 @@
 import { API_PREFIX, coverCrop, type FillLayer } from '@slider/shared';
-import { gradientBackground, paintGradient } from './gradient';
+import { gradientBackground, paintGradient } from '@slider/render';
 
 /*
  * A fill's layers drawn as one picture of the element's proportions – what the file shows when a

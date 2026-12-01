@@ -1,6 +1,6 @@
 import type { FillLayer } from '@slider/shared';
-import { gradientBackground } from '../fills/gradient';
-import { filledBackground, usePictureAspect } from '../fills/picture-aspect';
+import { gradientBackground } from './gradient';
+import { filledBackground, usePictureAspect } from './picture-aspect';
 
 /** How a picture layer fills the slide, as CSS. */
 const FIT: Record<string, string> = {

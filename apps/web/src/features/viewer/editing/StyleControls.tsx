@@ -36,8 +36,7 @@ import { useEditing } from './editing-context';
 import { FontField } from './FontField';
 import { useTryList } from './TryList';
 import { TextAlignGrid, type Across } from './TextAlignGrid';
-import { isFilled } from './live/css';
-import { editorFonts } from './live/fonts';
+import { isFilled, editorFonts } from '@slider/render';
 import {
   commonLineSpacing,
   commonList,

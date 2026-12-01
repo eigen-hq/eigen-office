@@ -15,7 +15,7 @@ import {
   stopsBetween,
   stopsOnLine,
   type GradientLayer,
-} from '../editing/fills/gradient';
+} from '@slider/render';
 import { useGradientTarget, type GradientTarget } from '../editing/fills/gradient-target';
 import { useSnapLines } from '../template/useSnapLines';
 import { DOME_RADIUS } from './lib/frame-outline';

@@ -8,7 +8,7 @@ import {
   type RichParagraph,
 } from '@slider/shared';
 import { centredBox, CM_PER_PX } from './insert-image';
-import { fontCss } from './live/fonts';
+import { fontCss } from '@slider/render';
 import { DEFAULT_STYLE } from './live/model';
 
 /*

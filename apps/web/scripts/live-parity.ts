@@ -32,15 +32,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from '@playwright/test';
 import { coverCrop, type LiveTextStyle, type NewShape, type SlideOperation } from '@slider/shared';
 import { OdpDocument, placedBox, type OdpSlide } from '../../../packages/odp/src/index';
-import { officeFontFaces } from '../src/features/viewer/editing/live/fonts';
-import { liveLayerStyle } from '../src/features/viewer/editing/live/css';
-import { LiveElementView } from '../src/features/viewer/editing/live/render';
-import { ElementView } from '../src/features/viewer/editing/compose/ElementView';
-import { SlideGround } from '../src/features/viewer/editing/compose/SlideGround';
+import {
+  officeFontFaces,
+  liveLayerStyle,
+  LiveElementView,
+  ElementView,
+  SlideGround,
+  rememberPictureAspect,
+  holdsText,
+} from '@slider/render';
 import { FillOverlay } from '../src/features/viewer/editing/fills/FillOverlay';
 import { drawsFillsAtOnce } from '../src/features/viewer/editing/picture-fit';
-import { rememberPictureAspect } from '../src/features/viewer/editing/fills/picture-aspect';
-import { holdsText } from '../src/features/viewer/editing/compose/text';
 import { drawLayerPages } from '../../api/src/import/pdf-render';
 import { createLibreOfficePdf, findSoffice } from '../../api/src/import/libreoffice';
 import { rasterizePdf } from '../../api/src/import/pdf-pages';

@@ -1,10 +1,8 @@
 import type { EditableElement, LiveElement } from '@slider/shared';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/ui';
-import { liveLayerStyle, PT_PER_CM } from '../editing/live/css';
-import { loadFonts } from '../editing/live/fonts';
-import { LiveElementView } from '../editing/live/render';
-import '../editing/live/office-fonts.css';
+import { liveLayerStyle, PT_PER_CM, loadFonts, LiveElementView } from '@slider/render';
+import '@slider/render/office-fonts.css';
 import { MISSPELT_AT_ATTR, MISSPELT_ELEMENT_ATTR, MISSPELT_WORD_ATTR } from './underlinable';
 import { misspeltAt, type KnowsWord } from './words';
 

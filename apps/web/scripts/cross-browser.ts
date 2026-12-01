@@ -24,9 +24,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium, firefox, webkit, type Browser } from '@playwright/test';
 import { OdpDocument } from '../../../packages/odp/src/index';
-import { officeFontFaces } from '../src/features/viewer/editing/live/fonts';
-import { liveLayerStyle } from '../src/features/viewer/editing/live/css';
-import { LiveElementView } from '../src/features/viewer/editing/live/render';
+import { officeFontFaces, liveLayerStyle, LiveElementView } from '@slider/render';
 import { loadCorpus } from './corpus';
 
 const out = path.resolve(process.argv[2] ?? 'cross-browser');

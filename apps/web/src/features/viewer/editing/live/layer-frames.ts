@@ -1,5 +1,5 @@
 import type { SlideLayers } from '@slider/shared';
-import type { Frame } from './css';
+import type { Frame } from '@slider/render';
 
 // The query result outlives either rendering surface. Keep its original geometry with it so
 // switching between flat/layer mode during a pending move cannot adopt the new box as origin.

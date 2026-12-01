@@ -1,0 +1,29 @@
+{
+  "name": "@slider/render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Draws a slide from the model and its layer pictures – the editor, Prüfen and the server's Chrome alike. React, nothing of the app.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./standalone": "./src/standalone.tsx",
+    "./office-fonts.css": "./src/office-fonts.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build:standalone": "bun build src/standalone.tsx --outdir dist --target browser --minify"
+  },
+  "dependencies": {
+    "@slider/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

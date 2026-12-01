@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameTransform, turnedCss } from './css';
+import { frameTransform, turnedCss } from '../src/css';
 
 const bbox = { x: 0.1, y: 0.1, w: 0.2, h: 0.2 };
 

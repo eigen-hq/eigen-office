@@ -1,9 +1,8 @@
 import type { EditableElement, LiveElement } from '@slider/shared';
 import type { TextFit } from '../editing-context';
 import { useLayoutEffect, useMemo, type RefObject } from 'react';
-import { loadFonts } from './fonts';
+import { loadFonts, LiveElementView } from '@slider/render';
 import { measureTextSize } from './text-size';
-import { LiveElementView } from './render';
 
 /**
  * The picked text drawn unseen, to read its own size: as wide as its longest line, and how high

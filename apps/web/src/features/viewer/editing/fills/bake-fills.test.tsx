@@ -137,7 +137,7 @@ it('evicts local images and decoded pictures, falling back to the server URL', a
 });
 
 it('lays the colours between dragged handles onto the file’s line, cut where it ends', async () => {
-  const { stopsBetween, stopsOnLine, colorAt } = await import('./gradient');
+  const { stopsBetween, stopsOnLine, colorAt } = await import('@slider/render');
   const stops = [
     { color: '#000000', at: 0 },
     { color: '#ff0000', at: 0.5 },

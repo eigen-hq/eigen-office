@@ -4,7 +4,7 @@ import type { FillLayer } from '@slider/shared';
 import { expect, it, vi } from 'vitest';
 import { FillLayers } from './FillControls';
 import { pictureUrl } from './bake-fills';
-import { rememberPictureAspect } from './picture-aspect';
+import { rememberPictureAspect } from '@slider/render';
 import type * as DeckColors from '../colors/useDeckColors';
 
 vi.mock('../../state/viewer-data', () => ({

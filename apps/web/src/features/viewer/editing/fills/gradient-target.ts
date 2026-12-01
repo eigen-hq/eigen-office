@@ -1,6 +1,6 @@
 import type { FillLayer } from '@slider/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { GradientLayer } from './gradient';
+import type { GradientLayer } from '@slider/render';
 
 /*
  * The gradient being changed in a panel – a slide's background, an element's fill – and where it

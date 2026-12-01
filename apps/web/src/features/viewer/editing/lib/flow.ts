@@ -1,7 +1,7 @@
 import type { EditableElement, ElementFlow, Rect, SlideOperation } from '@slider/shared';
 import { applyToElement, groupedElement } from '../live/model';
 import { shownRect, unionRect } from './group-layout';
-import { grownBox } from '../live/grow';
+import { grownBox } from '@slider/render';
 
 /** What laying out a flow needs of the editor (`flowed`). */
 export interface FlowContext {

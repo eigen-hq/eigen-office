@@ -36,15 +36,12 @@ import {
   type TextRange,
   type TextStylePatch,
 } from './model';
-import { paragraphCss, textCss } from './css';
-import { fontsLoaded, loadFonts } from './fonts';
-import { Bullet } from './render';
+import { paragraphCss, textCss, fontsLoaded, loadFonts, Bullet, grownBox } from '@slider/render';
 import { SharedText } from './shared-text';
 import { useClicksReachText } from './useClicksReachText';
 import { RemoteCarets } from './RemoteCarets';
 import { typedAhead } from '../typed-ahead';
 import { caretAt, directedRangeOf, ordered, parse, rangeOf, select } from './editor-dom';
-import { grownBox } from './grow';
 
 /*
  * Typing in a live element on its slide (the live editor). The text is the browser's while one

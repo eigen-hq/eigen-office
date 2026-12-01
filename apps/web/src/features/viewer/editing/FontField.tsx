@@ -1,5 +1,5 @@
 import { Icon } from '@/ui';
-import { fontCss } from './live/fonts';
+import { fontCss } from '@slider/render';
 import { useTryList } from './TryList';
 
 /**
