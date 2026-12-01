@@ -58,6 +58,7 @@ import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { LayerPredraw, predrawLayers } from './services/layer-predraw';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
+import { serveDocumentRender } from './services/document-pages';
 import { eigenBlankPicture, eigenImportPages, serveRender } from './services/eigen-slides';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
@@ -201,8 +202,10 @@ async function main(): Promise<void> {
           executablePath: findRenderChrome(config.renderChromePath),
           network: {
             allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']),
-            // Set below once the server's deps exist.
-            serve: (url) => (serveDeps ? serveRender(serveDeps, url) : Promise.resolve(null)),
+            // Set below once the server's deps exist. Writer's print pages first (their own
+            // paths), the slides' and the office fonts after.
+            serve: async (url) =>
+              (await serveDocumentRender(url)) ?? (serveDeps ? serveRender(serveDeps, url) : null),
           },
           log,
         })

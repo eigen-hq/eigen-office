@@ -30,6 +30,8 @@ import type { AppDeps } from '../../deps';
 import { isOdpKey } from '../../import/odp-deck';
 import { deckOfNode } from '../deck-places';
 import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
+import { RenderBusy } from '../../render/pool';
+import { documentPagesAvailable, documentPdf, documentTexts } from '../document-pages';
 import { drawingFonts } from '../workspace-fonts';
 import { isDeckKey } from './blobs';
 import type { CloudDeps } from './context';
@@ -67,10 +69,21 @@ async function imageThumbnail(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
-/** Whether this server can draw the file as a PDF: LibreOffice is there and reads its format. */
+/** A text document Writer draws: its pages from the server Chrome, its words from the file. */
+const isTextDocument = (name: string) => cloudExtension(name) === 'odt';
+
+/** Cloud's deps are the server's (`AppDeps`) wherever a server Chrome runs. */
+const rendererOf = (deps: CloudDeps): Pick<AppDeps, 'renderer'> =>
+  'renderer' in deps ? { renderer: (deps as AppDeps).renderer } : {};
+
+/**
+ * Whether this server can draw the file as a PDF: a text document with the server Chrome, else
+ * LibreOffice is there and reads its format.
+ */
 export function officePreviewable(deps: CloudDeps, name: string): boolean {
   const extension = cloudExtension(name);
   return (
+    (isTextDocument(name) && documentPagesAvailable(rendererOf(deps))) ||
     (Boolean(deps.materialPdf) && extension in MATERIAL_PDF_FILTERS) ||
     (Boolean(deps.documentPdf) && extension in DOCUMENT_IMPORT_FILTERS)
   );
@@ -111,9 +124,10 @@ function facesNamed(rows: FontRows, names: readonly string[]): string {
 }
 
 /**
- * An office file drawn as a PDF by LibreOffice (presentations with the workspace's fonts);
- * `null` when this server cannot draw its format. Also for files sent in Sender
- * (`services/attachment-pages.ts`), which are no Cloud file.
+ * An office file drawn as a PDF – a text document by the server Chrome as Writer reads it, else
+ * by LibreOffice (presentations with the workspace's fonts); `null` when this server cannot draw
+ * its format. Also for files sent in Sender (`services/attachment-pages.ts`), which are no Cloud
+ * file.
  */
 export async function toPdf(
   deps: CloudDeps,
@@ -124,6 +138,16 @@ export async function toPdf(
   version?: { nodeId: string; storageKey: string },
 ): Promise<{ pdf: Uint8Array; drawnWith?: DrawnWith } | null> {
   const extension = cloudExtension(node.name);
+  if (isTextDocument(node.name)) {
+    const byChrome = await documentPdf({ ...rendererOf(deps), log: deps.log }, bytes).catch(
+      (error: unknown) => {
+        // The server Chrome's line full: LibreOffice where there is one, else asked again later.
+        if (error instanceof RenderBusy && deps.materialPdf) return null;
+        throw error;
+      },
+    );
+    if (byChrome) return { pdf: byChrome };
+  }
   if (deps.materialPdf && extension in MATERIAL_PDF_FILTERS) {
     if (!DECK_KINDS.has(extension)) {
       return { pdf: await deps.materialPdf(bytes, extension as MaterialPdfKind) };
@@ -224,6 +248,8 @@ export async function previewPdfKey(
         state = 'ready';
       }
     } catch (error) {
+      // The server Chrome's line full: asked again next time, not remembered as failed.
+      if (error instanceof RenderBusy) return null;
       deps.log.warn(`Could not draw cloud file ${node.id} as a PDF`, error);
     }
     await deps.db
@@ -281,14 +307,20 @@ async function pdfOf(
 }
 
 /**
- * The version's text, page by page (a PDF's, or an office file's as drawn); `null` when it
- * cannot be read that way. For the AI in Cloud (`services/cloud-chat.ts`).
+ * The version's text, page by page (a PDF's, or an office file's as drawn – a text document's
+ * straight from the file, in parts); `null` when it cannot be read that way. For the AI in Cloud
+ * (`services/cloud-chat.ts`) and the search.
  */
 export async function pageTexts(
   deps: CloudDeps,
   node: CloudNodeRow,
   version: CloudVersionRow,
 ): Promise<string[] | null> {
+  if (isTextDocument(node.name)) {
+    if (version.sizeBytes > MAX_DOCUMENT_BYTES) return null;
+    const bytes = await deps.storage.get(version.storageKey);
+    return bytes ? documentTexts(bytes) : null;
+  }
   const pdf = await pdfOf(deps, node, version);
   if (!pdf) return null;
   try {
@@ -425,6 +457,8 @@ export async function makeThumbnail(deps: CloudDeps, nodeId: string): Promise<bo
       }
     }
   } catch (error) {
+    // The server Chrome's line full: drawn with a later list, not remembered as failed.
+    if (error instanceof RenderBusy) return false;
     deps.log.warn(`Could not draw a small picture of cloud file ${node.id}`, error);
   }
   if (picture && !(await stillKept(deps, version.id))) return false;
