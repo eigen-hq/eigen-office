@@ -45,7 +45,10 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   presentation, content.xml's or (a master's shape) styles.xml's – nor of an automatic
   `draw:text-style-name`: colour, size, alignment there are not drawn; their area and line are.
   Only exception seen: `style:font-independent-line-spacing` of the automatic `draw:text-style-name`
-  holds (goldens: the demo's agenda). Common styles (styles.xml `office:styles`) reach the text, and
+  holds (goldens: the demo's agenda). Second: a master's header/footer/date/page-number frame
+  (`presentation:class`) takes its automatic `draw:text-style-name` whole – probed on Blue Curve's
+  page number (MP4 made red 40pt: drawn so; the class removed: ignored). Its copy filled for a slide
+  loses the class, so `masterShapesOn` marks it (`markFieldFrame`, read in `textContext`). Common styles (styles.xml `office:styles`) reach the text, and
   paragraph/span styles on `text:p`/`text:span` hold. Model: `StyleIndex.isCommon`, used by
   `textContext` and `settleAutoColor`. An empty placeholder still starts typing in its automatic
   look (a layout's own one, `OdpMasterPage.look`): LO draws nothing there, the typed runs carry it.
