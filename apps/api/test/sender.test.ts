@@ -906,6 +906,7 @@ describe('Sender – the workspace’s messages', () => {
       201,
     );
     expect(aiQuestion).toMatchObject({ author: { name: 'Robert Hofmann' } });
+    expect((await home()).aiReady).toBe(true);
     await vi.waitFor(async () =>
       expect((await page(salesChannel.id, vera.cookie)).messages.at(-1)).toMatchObject({
         ai: true,
@@ -929,14 +930,15 @@ describe('Sender – the workspace’s messages', () => {
     expect(String(sentTo?.system)).not.toContain('Geheim');
     expect(JSON.stringify(sentTo?.messages[0]?.content)).toContain('Hallo @anna');
     expect(toolsSaid[0]).toContain('Nothing found');
-    expect(toolsSaid.slice(1, 4).every((each) => each.startsWith('ERROR'))).toBe(true);
+    for (const refused of toolsSaid.slice(1, 4)) expect(refused).toMatch(/^ERROR .*Not open here/);
     expect(toolsSaid[4]).toContain('4.200 Euro');
     expect(toolsSaid[5]).toMatch(/^ERROR/);
     expect(toolsSaid.join('\n')).not.toMatch(/Matte|Geheime Zahlen/);
     await ctx.deps.db
       .delete(integrationKeys)
       .where(eq(integrationKeys.workspaceId, ctx.workspaceId));
-    // No AI set up: refused aiBefore it goes – the words stay in the field.
+    expect((await home()).aiReady).toBe(false);
+    // No AI set up: refused before it goes – the words stay in the field.
     const aiBefore = (await page(salesChannel.id)).messages.length;
     expect(
       (

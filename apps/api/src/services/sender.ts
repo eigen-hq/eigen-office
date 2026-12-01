@@ -68,6 +68,7 @@ import {
   makeConversationAgent,
   messageCloudAgent,
 } from './cloud-agents';
+import { workspaceAiConnection } from './integration-keys';
 import { pinnedAtOf } from './sender-pins';
 import { pushTo } from './web-push';
 
@@ -668,6 +669,7 @@ export async function searchMessages(
   const ids = [...inAreas, ...own].map((row) => row.id);
   if (ids.length === 0) return [];
   const people = await peopleOf(deps.db, workspaceId);
+  let aiName: string | null = null;
   const hits: SenderMessageHit[] = [];
   const batch = 500;
   for (let scanned = 0; scanned < SEARCH_SCAN && hits.length < SEARCH_HITS; scanned += batch) {
@@ -688,11 +690,13 @@ export async function searchMessages(
       hits.push({
         channelId: row.channelId,
         messageId: row.id,
-        name: row.agentId
-          ? (agents.get(row.agentId) ?? 'Agent')
-          : row.userId
-            ? (people.get(row.userId)?.name ?? null)
-            : null,
+        name: row.ai
+          ? (aiName ??= await aiNameOfChannel(deps.db, row.channelId))
+          : row.agentId
+            ? (agents.get(row.agentId) ?? 'Agent')
+            : row.userId
+              ? (people.get(row.userId)?.name ?? null)
+              : null,
         text: `${from > 0 ? '…' : ''}${flat.slice(from, to).trim()}${to < flat.length ? '…' : ''}`,
         createdAt: row.createdAt.toISOString(),
       });
@@ -711,7 +715,7 @@ export async function senderHome(
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   const { areas, inAreas, own } = await visibleChannels(deps, ctx, userId, workspaceId);
   const all = [...inAreas, ...own];
-  const [people, members, unread, tagged, pins, muted] = await Promise.all([
+  const [people, members, unread, tagged, pins, muted, ai] = await Promise.all([
     peopleOf(deps.db, workspaceId),
     membersOf(
       deps.db,
@@ -735,6 +739,7 @@ export async function senderHome(
       userId,
       all.map((row) => row.id),
     ),
+    workspaceAiConnection(deps, workspaceId),
   ]);
   const look = { people, members, unread, agents: tagged, pins, muted };
   const latest = (a: SenderChannelRow, b: SenderChannelRow) =>
@@ -808,6 +813,7 @@ export async function senderHome(
       .map((row) => channelDto(ctx, userId, row, look)),
     agents: senderAgents,
     people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    aiReady: !!ai.connection,
   };
 }
 
@@ -911,6 +917,16 @@ async function reactionsOf(
   return result;
 }
 
+/** What the workspace of this conversation calls its AI – the name its messages stand under. */
+async function aiNameOfChannel(db: Executor, channelId: string) {
+  const [found] = await db
+    .select({ aiName: workspaces.aiName })
+    .from(senderChannels)
+    .innerJoin(workspaces, eq(workspaces.id, senderChannels.workspaceId))
+    .where(eq(senderChannels.id, channelId));
+  return aiNameOf(found?.aiName);
+}
+
 /** The messages they answer, as quoted above them – by the answering message's reply id. */
 async function quotesOf(
   db: Executor,
@@ -922,12 +938,16 @@ async function quotesOf(
   if (ids.length === 0) return result;
   const answered = await db.select().from(senderMessages).where(inArray(senderMessages.id, ids));
   const agents = await agentTitles(db, answered);
+  const byAi = answered.find((each) => each.ai);
+  const aiName = byAi ? await aiNameOfChannel(db, byAi.channelId) : '';
   for (const each of answered) {
-    const name = each.agentId
-      ? (agents.get(each.agentId) ?? 'Agent')
-      : each.userId
-        ? (people.get(each.userId)?.name ?? null)
-        : null;
+    const name = each.ai
+      ? aiName
+      : each.agentId
+        ? (agents.get(each.agentId) ?? 'Agent')
+        : each.userId
+          ? (people.get(each.userId)?.name ?? null)
+          : null;
     const deleted = Boolean(each.deletedAt);
     const text = deleted ? '' : each.text.replace(/\s+/g, ' ').trim();
     result.set(each.id, {
@@ -1051,7 +1071,8 @@ async function append(
   id: string = crypto.randomUUID(),
 ): Promise<{ message: SenderMessageRow; people: Map<string, AccountAuthor> }> {
   const people = await peopleOf(deps.db, row.workspaceId);
-  const mentions = await mentionsHere(deps.db, row, text, people, author.userId);
+  // The AI's words name no one: an „@alle“ it was talked into pings nobody.
+  const mentions = author.ai ? [] : await mentionsHere(deps.db, row, text, people, author.userId);
   const now = deps.clock.now();
   const message = await deps.db.transaction(async (tx) => {
     const [bumped] = await tx
@@ -1120,14 +1141,7 @@ async function pushNew(
   const muted = inArea(row) ? new Set<string>() : await mutedBy(deps.db, row.id, candidates);
   const told = candidates.filter((id) => named.has(id) || !muted.has(id));
   const who = message.ai
-    ? aiNameOf(
-        (
-          await deps.db
-            .select({ aiName: workspaces.aiName })
-            .from(workspaces)
-            .where(eq(workspaces.id, row.workspaceId))
-        )[0]?.aiName,
-      )
+    ? await aiNameOfChannel(deps.db, row.id)
     : (message.agent?.title ?? message.author?.name ?? 'Jemand');
   let where = row.name || 'Gruppe';
   if (row.kind === 'channel') where = `#${row.name}`;

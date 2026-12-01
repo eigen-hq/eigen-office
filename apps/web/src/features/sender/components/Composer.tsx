@@ -543,10 +543,10 @@ export function Composer({
       return;
     }
     if (event.key !== 'Enter' || event.shiftKey) return;
-    // ⌘↵ asks the AI along – from a list too.
-    if (onAsk && sendKey === 'enter' && isModEnter(event)) {
+    // ⌘↵ asks the AI along – from a list too. A voice memo has no words to ask with: it just goes.
+    if (onAsk && !voice && sendKey === 'enter' && isModEnter(event)) {
       event.preventDefault();
-      if (!voice) deliver(onAsk);
+      deliver(onAsk);
       return;
     }
     if (sendKey === 'mod-enter' && !isModEnter(event)) return;

@@ -675,7 +675,11 @@ export function Conversation({
                     agents={agentsToTag(channel, callable)}
                     onNewAgent={() => bringAgent()}
                     onSend={send}
-                    onAsk={(text, attachments) => send(text, attachments, true)}
+                    onAsk={
+                      ui.home?.aiReady
+                        ? (text, attachments) => send(text, attachments, true)
+                        : undefined
+                    }
                     askLabel={`Senden und ${aiInSentence(ui.workspace.aiName)} fragen`}
                     onSchedule={sendLater}
                     prefill={refill}

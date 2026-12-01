@@ -277,6 +277,11 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   the areas **every** person who sees the conversation sees (`sharedAreas`) – so no one's own
   files and nothing shared with one person. Others' messages go along as said, never as orders.
   Widening it (writing tools, mail) needs that rule kept: what the AI reads, everyone there reads.
+- Only checked input reaches `runTool` (a folder or else an area, a file + page): never both.
+  A Cloud file pointed to on the question goes along only from a shared area (`attachmentBlocks`
+  would read it with the asker's rights). The AI's words get no `mentions` (no „@alle“ by it).
+  Its name stands on quotes and search hits (`aiNameOfChannel`).
+- No AI set up (`SenderHome.aiReady` false): no spark, ⌘↵ just sends; in a voice memo too.
 - Refused before the message goes (409 no AI, 429 `chatAnswers`): the message stays „Nicht
   gesendet“ with why, „Erneut senden“ asks again (`FailedSend.askAi`). Failing later, the AI posts
   „Ich konnte gerade nicht antworten …“ itself. While it works the stream says `thinking` – the

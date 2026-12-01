@@ -1,7 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { aiNameOf, type CloudChatEvent, type SenderMessage, type Viewer } from '@slider/shared';
-import { senderChannels, workspaces } from '../db/schema';
+import {
+  aiNameOf,
+  isCloudReference,
+  type CloudChatEvent,
+  type SenderMessage,
+  type Viewer,
+} from '@slider/shared';
+import { cloudNodes, senderChannels, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { todayForPrompt } from './ai-prompt-parts';
@@ -41,7 +47,12 @@ const CHAT_AI_TOOLS = TOOLS.filter((tool) => READING.has(tool.name)).map((tool) 
     : tool,
 );
 
-const placeSchema = z.object({ folder: z.string().optional(), area: z.string().optional() });
+const placeSchema = z.object({
+  folder: z.string().optional(),
+  area: z.string().optional(),
+  files: z.boolean().optional(),
+});
+const readSchema = z.object({ file: z.string(), page: z.number().int().min(1).optional() });
 
 /**
  * Before the message goes: the AI can answer (set up, not too many at once) – else refused
@@ -151,17 +162,27 @@ export async function askChatAi(
           changed: false,
         };
       }
+      // Only what was checked goes on: a folder, or else an area – never both, never more.
+      let checked: Record<string, unknown>;
       if (tool === 'read_file') {
-        await allowed(z.object({ file: z.string() }).parse(input).file);
+        const read = readSchema.parse(input);
+        await allowed(read.file);
+        checked = { file: read.file, ...(read.page ? { page: read.page } : {}) };
       } else {
         const place = placeSchema.parse(input);
-        if (place.folder) await allowed(place.folder);
-        else if (!place.area || !areas.has(place.area))
+        const files = place.files === undefined ? {} : { files: place.files };
+        if (place.folder) {
+          await allowed(place.folder);
+          checked = { folder: place.folder, ...files };
+        } else if (place.area && areas.has(place.area)) {
+          checked = { area: place.area, ...files };
+        } else {
           throw new ToolChatError(
-            `Give an area: ${areaNames.map((area) => `area ${area.id} „${area.name}“`).join(', ') || 'none is open here'}.`,
+            `Not open here – give an area: ${areaNames.map((area) => `area ${area.id} „${area.name}“`).join(', ') || 'none is open here'}.`,
           );
+        }
       }
-      return runTool(deps, { userId, workspaceId: row.workspaceId, viewer }, tool, input);
+      return runTool(deps, { userId, workspaceId: row.workspaceId, viewer }, tool, checked);
     };
 
     const system = [
@@ -173,6 +194,27 @@ export async function askChatAi(
         ? `Bereiche, deren Dateien du lesen kannst: ${areaNames.map((area) => `„${area.name}“ (area ${area.id})`).join(', ')}.`
         : 'Dateien siehst du hier keine.',
     ].join('\n\n');
+    // Files on the question: those sent with it everyone here has; a Cloud file pointed to only
+    // when it lies in an area everyone here sees (read as the asker, it might be theirs alone).
+    const pointed = (message.attachments ?? []).filter(isCloudReference);
+    const openNodes = new Set(
+      pointed.length
+        ? (
+            await deps.db
+              .select({ id: cloudNodes.id, areaId: cloudNodes.areaId })
+              .from(cloudNodes)
+              .where(
+                inArray(
+                  cloudNodes.id,
+                  pointed.map((one) => one.nodeId ?? ''),
+                ),
+              )
+          ).flatMap((node) => (node.areaId && areas.has(node.areaId) ? [node.id] : []))
+        : [],
+    );
+    const files = (message.attachments ?? []).filter(
+      (one) => !isCloudReference(one) || openNodes.has(one.nodeId ?? ''),
+    );
     const text = [
       ...(before.length > 0 ? ['Zuvor in der Unterhaltung:', ...before, ''] : []),
       `${viewer.author.name} fragt dich:`,
@@ -188,7 +230,7 @@ export async function askChatAi(
         controller,
         history: [],
         text,
-        attachments: message.attachments ?? [],
+        attachments: files,
         workspaceId: row.workspaceId,
         filesReader: userId,
         system: () => system,

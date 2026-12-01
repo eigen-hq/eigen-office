@@ -161,6 +161,8 @@ export interface SenderHome {
   agents: SenderAgent[];
   /** Everyone of the workspace, to start a conversation or a group with. */
   people: AccountAuthor[];
+  /** The workspace has an AI set up: ⌘↵ asks it in a conversation (else ⌘↵ just sends). */
+  aiReady?: boolean;
 }
 
 export interface SenderMessage {
