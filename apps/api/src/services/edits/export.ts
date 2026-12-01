@@ -23,6 +23,7 @@ import { previewPdfKey } from '../cloud/pictures';
 import { deckOfNode } from '../deck-places';
 import { fontSubstituteFor } from '../../import/libreoffice';
 import { inviteMail } from '../../mail/mailer';
+import { libreOfficeFor } from '../browser-slides';
 import { eigenAvailable, eigenFileOf, eigenPdf, eigenSlideImages } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { maskEmail } from '../workspaces/invites';
@@ -84,8 +85,8 @@ export async function editedSlidePdf(
     const bytes = await eigenPdf(deps, target, file, [slide.index]);
     if (bytes) return { bytes, fileName: `${slide.base}.pdf`, contentType: 'application/pdf' };
   }
-  // `editTarget` refuses a deck without LibreOffice drawing pages, so it is there.
-  const toPdf = deps.rendering!.renderers.libreOfficePdf!;
+  // Without LibreOffice `editTarget` lets only a deck through the server Chrome draws whole.
+  const toPdf = libreOfficeFor(deps);
   const fonts = await drawingFonts(deps, target.deck.workspaceId);
   const document = await openFile(await readFile(deps, target.revision.pptxKey));
   // LibreOffice leaves hidden pages out of a PDF.

@@ -22,6 +22,7 @@ import {
   type DeckEditState,
   type LiveEvent,
   type Slide,
+  type SlideLayers,
 } from '@slider/shared';
 import {
   applyLiveChange,
@@ -31,7 +32,16 @@ import {
   toBase64,
 } from '@slider/shared/live-text';
 import * as Y from 'yjs';
-import { aiUsage, deckEdits, decks, revisions, workspaceMembers } from '../src/db/schema';
+import { createCanvas } from '@napi-rs/canvas';
+import {
+  aiUsage,
+  deckEdits,
+  decks,
+  revisions,
+  slideVersions,
+  workspaceMembers,
+} from '../src/db/schema';
+import type { Renderer, RenderJob } from '../src/render';
 import { fromAddress, RecordingMailer, type Mailer } from '../src/mail/mailer';
 import { LiveHub } from '../src/realtime/live-hub';
 import { sweepOldEditImages } from '../src/services/old-edit-images';
@@ -114,6 +124,37 @@ const NEW_EDITOR = {
 
 async function edit(context: TestContext, deckId: string, body: unknown) {
   return context.request(`/api/decks/${deckId}/edit/operations`, { method: 'POST', json: body });
+}
+
+/** What the server Chrome is given to draw (`modelOf` in services/eigen-slides.ts). */
+interface BundleModel {
+  slides: { layers: SlideLayers }[];
+}
+
+/**
+ * A server without LibreOffice but with a server Chrome – a fake one: a 1 × 1 WebP for every
+ * slide, an empty PDF; the models it was given in `models`.
+ */
+async function chromeOnly(models: BundleModel[]): Promise<TestContext> {
+  const webp = new Uint8Array(await createCanvas(1, 1).encode('webp'));
+  const pdf = makeSlidesPdf([{ texts: [] }]);
+  const seen = (job: RenderJob) => models.push(job.model as BundleModel);
+  const renderer: Renderer = {
+    renderSlide: async (job) => (
+      seen(job),
+      { image: webp, thumbnail: webp, refused: [], broken: [] }
+    ),
+    renderSlideStaged: async (job) => (
+      seen(job),
+      { image: Promise.resolve(webp), thumbnail: webp, refused: [], broken: [] }
+    ),
+    renderPdf: async (job) => (seen(job), { pdf, refused: [], broken: [] }),
+    version: () => 'fake',
+    stats: () => ({}) as ReturnType<Renderer['stats']>,
+    close: async () => {},
+  };
+  ctx = await createTestContext({ renderer });
+  return ctx;
 }
 
 /** Takes back one own step (undo; redo takes the undo's step back). */
@@ -459,6 +500,122 @@ describe('editing an ODP deck', () => {
       await ctx.deps.db.select().from(revisions).where(eq(revisions.deckId, deckId)),
     ).toHaveLength(1);
     expect((await stateOf(ctx, deckId)).seq).toBe(3);
+
+    // Without LibreOffice, the server Chrome there: a deck the browser draws whole opens and takes
+    // edits – moved, recoloured, typed, a slide added, undone –, each slide drawn by the server
+    // Chrome; one with an element only LibreOffice draws is refused, saying why.
+    await ctx.cleanup();
+    const models: BundleModel[] = [];
+    const bare = await chromeOnly(models);
+    const blank = deckSchema.parse(
+      await (await bare.request('/api/decks/blank', { method: 'POST', json: {} })).json(),
+    );
+    const renderers = async (id: string) => {
+      const [deck] = await bare.deps.db.select().from(decks).where(eq(decks.id, id));
+      return (
+        await bare.deps.db
+          .select({ renderer: slideVersions.renderer })
+          .from(slideVersions)
+          .where(eq(slideVersions.revisionId, deck!.currentRevisionId!))
+          .orderBy(slideVersions.position)
+      ).map((row) => row.renderer);
+    };
+    expect(await renderers(blank.id)).toEqual(['eigen']);
+    const open = await stateOf(bare, blank.id);
+    expect(open).toMatchObject({ editable: true, seq: 0 });
+    const page = open.slides[0]!.pageId!;
+    const box = { x: 0.1, y: 0.2, w: 0.3, h: 0.25 };
+    const steps = [
+      [
+        {
+          type: 'addElement',
+          pageId: page,
+          elementId: 'sl-box',
+          kind: 'rect',
+          box,
+          fill: '#ff0000',
+          stroke: null,
+          paragraphs: [],
+        },
+      ],
+      [{ type: 'setShapeStyle', elementId: 'sl-box', fill: '#0055ff' }],
+      [{ type: 'setBox', elementId: 'sl-box', box: { ...box, x: 0.5 } }],
+      [{ type: 'setText', elementId: 'sl-box', paragraphs: ['Ohne LibreOffice'] }],
+      [{ type: 'addSlide', like: page, newPageId: 'sl-page2', after: page }],
+    ];
+    for (const [at, operations] of steps.entries()) {
+      const step = await edit(bare, blank.id, { baseSeq: at, operations });
+      expect(step.status, JSON.stringify(operations)).toBe(200);
+    }
+    const edited = await stateOf(bare, blank.id);
+    expect(edited.slides).toHaveLength(2);
+    expect(edited.slides[0]!.elements[0]).toMatchObject({
+      paragraphs: ['Ohne LibreOffice'],
+      paint: expect.anything(),
+    });
+    expect(await renderers(blank.id)).toEqual(['eigen', 'eigen']);
+    // Composed of the browser's own parts: no picture of an element or of the master's shapes,
+    // the master's background its one colour, nothing of LibreOffice's over the browser's.
+    const drawn = models.at(-1)!.slides[0]!.layers;
+    expect(drawn).toMatchObject({ masterShapes: { url: null, box: null } });
+    expect(drawn.layers.every((layer) => layer.url === null)).toBe(true);
+    expect(drawn.masterGround).toMatch(/plain-ffffff/);
+    const layers = slideLayersSchema.parse(
+      await (
+        await bare.request(
+          `/api/decks/${blank.id}/edit/slides/${edited.slides[0]!.slideId}/layers`,
+          {
+            method: 'POST',
+            json: { compose: true },
+          },
+        )
+      ).json(),
+    );
+    expect(layers.layers.map((layer) => layer.url)).toEqual([null]);
+    // Prüfen composes it so too, nothing missing.
+    expect((await bare.request(`/api/decks/${blank.id}/view`)).status).toBe(200);
+    const read = viewSlideLayersSchema.parse(
+      await (
+        await bare.request(
+          `/api/decks/${blank.id}/view/slides/${edited.slides[0]!.slideId}/layers?compose=1`,
+        )
+      ).json(),
+    );
+    expect(read.missing).toEqual({ background: false, master: false, elements: [] });
+    expect((await bare.request(drawn.background.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
+    // Undo, and the exports drawn by the server Chrome.
+    expect((await revert(bare, blank.id, 5)).status).toBe(200);
+    expect((await stateOf(bare, blank.id)).slides).toHaveLength(1);
+    const pdf = await bare.request(`/api/decks/${blank.id}/edit/pdf`);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers.get('content-type')).toBe('application/pdf');
+    // A shadow only LibreOffice draws is refused – nothing would draw it here.
+    const shadow = await edit(bare, blank.id, {
+      baseSeq: 6,
+      operations: [
+        {
+          type: 'setShapeStyle',
+          elementId: 'sl-box',
+          effects: { shadow: { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.5 } },
+        },
+      ],
+    });
+    expect(shadow.status).toBe(409);
+    expect(await shadow.json()).toMatchObject({
+      error: { message: expect.stringContaining('der Browser noch nicht selbst zeichnen') },
+    });
+    expect((await stateOf(bare, blank.id)).seq).toBe(6);
+    const demo = deckSchema.parse(
+      await (
+        await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) })
+      ).json(),
+    );
+    await bare.deps.queue.idle();
+    expect(await stateOf(bare, demo.id)).toMatchObject({
+      editable: false,
+      reason: expect.stringContaining('das der Browser noch nicht selbst zeichnen kann'),
+    });
+    expect((await bare.request(`/api/decks/${demo.id}/view`)).status).toBe(409);
   });
 
   it('applies an edit made on an older step to the deck as it is now, leaving no trace of what is left out', async () => {

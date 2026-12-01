@@ -9,6 +9,7 @@ import { cutOutSource } from '../cut-outs';
 import { photoSource } from '../stock-photos';
 import { workspaceAiConnection, workspaceImageConnection } from '../integration-keys';
 import { takesImageReferences } from '../ai-providers';
+import { libreOfficeFor } from '../browser-slides';
 import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
 import { drawingFonts, workspaceFontsOf } from '../workspace-fonts';
 import { templateFile } from '../workspace-masters';
@@ -32,7 +33,7 @@ export async function getEditState(
 ): Promise<DeckEditState> {
   const deck = await requireDeckAccess(deps, viewer, deckId, 'edit');
   const revision = await currentRevision(deps.db, deck);
-  const reason = blocker(deps, deck, revision);
+  const reason = await blocker(deps, deck, revision);
   if (reason || !revision) {
     return {
       editable: false,
@@ -213,8 +214,8 @@ export async function editedPdf(
     if (bytes) return { bytes, fileName };
   }
   const odp = await readFile(deps, revision.pptxKey);
-  // `editTarget` refuses a deck without LibreOffice, so it is there.
-  const toPdf = deps.rendering!.renderers.libreOfficePdf!;
+  // Without LibreOffice `editTarget` lets only a deck through the server Chrome draws whole.
+  const toPdf = libreOfficeFor(deps);
   const fonts = await (await drawingFonts(deps, deck.workspaceId)).faces(await deckFonts(odp));
   return { bytes: await toPdf(odp, { fonts }), fileName };
 }

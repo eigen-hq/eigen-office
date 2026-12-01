@@ -96,7 +96,7 @@ async function drawDeck(
     const [deck] = await deps.db.select().from(decks).where(eq(decks.id, deckId));
     if (!deck) return;
     const revision = await currentRevision(deps.db, deck);
-    if (!revision || blocker(deps, deck, revision)) return;
+    if (!revision || (await blocker(deps, deck, revision))) return;
     const all = await slideIdsOf(deps.db, revision.id);
     const ids =
       slides === 'all'

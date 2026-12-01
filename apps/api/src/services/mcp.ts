@@ -831,7 +831,7 @@ async function getPresentation(
     );
 
   if (deck.permissions.canManage && !creation?.prompt) {
-    const reason = blocker(deps, row, await currentRevision(deps.db, row));
+    const reason = await blocker(deps, row, await currentRevision(deps.db, row));
     out.push(
       reason
         ? `Slider's AI cannot change its slides now (edit_slides): ${reason}`

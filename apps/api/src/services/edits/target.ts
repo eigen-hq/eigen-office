@@ -7,6 +7,8 @@ import { revisions, slideVersions, type DeckRow, type RevisionRow } from '../../
 import type { AppDeps } from '../../deps';
 import { ApiError, badRequest } from '../../http/errors';
 import { isOdpKey } from '../../import/odp-deck';
+import { withoutOfficeReason } from '../browser-slides';
+import { fileSlides } from './file-slides';
 
 /*
  * The deck being edited and its file: who may, whether it can be edited now, and reading the
@@ -22,22 +24,22 @@ export interface EditTarget {
   revision: RevisionRow;
 }
 
-/** Why the deck cannot be edited now, or `null`. */
-export function blocker(
+/**
+ * Why the deck cannot be edited now, or `null`. Without LibreOffice only a deck whose every slide
+ * the browser draws whole (`withoutOfficeReason`) – its file read for that (once, `fileSlides`).
+ */
+export async function blocker(
   deps: AppDeps,
   deck: DeckRow,
   revision: RevisionRow | undefined,
-): string | null {
+): Promise<string | null> {
   if (!revision || deck.importState.status !== 'ready' || revision.status !== 'ready') {
     return 'Die Präsentation wird gerade noch verarbeitet.';
   }
   if (!isOdpKey(revision.pptxKey)) {
     return 'Bearbeiten geht bisher nur bei ODP-Präsentationen (LibreOffice, Nextcloud Office).';
   }
-  if (!deps.rendering?.renderers.libreOfficePdf?.pages) {
-    return 'Auf diesem Server fehlt LibreOffice – ohne lassen sich Folien nicht neu zeichnen.';
-  }
-  return null;
+  return withoutOfficeReason(deps, async () => (await fileSlides(deps, revision.pptxKey)).slides);
 }
 
 export async function currentRevision(
@@ -60,7 +62,7 @@ export async function editTarget(
 ): Promise<EditTarget> {
   const deck = await requireDeckAccess(deps, viewer, deckId, 'edit');
   const revision = await currentRevision(deps.db, deck);
-  const reason = blocker(deps, deck, revision);
+  const reason = await blocker(deps, deck, revision);
   if (reason || !revision)
     throw notEditable(reason ?? 'Die Präsentation lässt sich nicht bearbeiten.');
   return { deck, revision };
@@ -69,7 +71,7 @@ export async function editTarget(
 /**
  * The deck to draw from its model, for everyone who may open it (Prüfen, the slide show) – the
  * same blockers as {@link editTarget}: while it has no model to draw (still being processed, not
- * an ODP, no LibreOffice for the parts the browser cannot draw) a 409, and its slide pictures stay.
+ * an ODP, no LibreOffice for parts the browser cannot draw) a 409, and its slide pictures stay.
  */
 export async function viewTarget(
   deps: AppDeps,
@@ -78,7 +80,7 @@ export async function viewTarget(
 ): Promise<EditTarget> {
   const deck = await requireDeckAccess(deps, viewer, deckId, 'view');
   const revision = await currentRevision(deps.db, deck);
-  if (!revision || blocker(deps, deck, revision)) {
+  if (!revision || (await blocker(deps, deck, revision))) {
     throw new ApiError(409, 'bad_request', 'Diese Präsentation zeigt ihre Folienbilder.');
   }
   return { deck, revision };

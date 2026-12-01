@@ -13,7 +13,9 @@ import { fontSubstituteFor } from '../import/libreoffice';
 import { PoolBusy, type PoolPriority } from '../import/office-pool';
 import { drawLayers, PAGE_IMAGE_WIDTH } from '../import/pdf-pages';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
+import { browserDrawsWhole, plainParts } from './browser-slides';
 import { editTarget, openFile, readFile, slideIdsOf, viewTarget, type EditTarget } from './edits';
+import { fileSlides, knownFileSlides } from './edits/file-slides';
 import { drawingFonts, type DrawingFonts } from './workspace-fonts';
 
 /** A layer drawn where it lies (`toLayerBytes` placements). */
@@ -251,9 +253,22 @@ async function partsOf(
   { key: fileKey, index, bytes }: { key: string; index: number; bytes?: Uint8Array },
   { priority, compose, draw }: PartsOptions,
 ): Promise<{ layers: SlideLayers; missing: MissingLayers }> {
-  const fonts = await drawingFonts(deps, deck.workspaceId);
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
+  if (!toPdf?.pages) {
+    // Without LibreOffice: a slide the browser draws whole is made of its own parts and plain
+    // pictures (`plainParts`) – any other stays its slide picture.
+    const slide = (knownFileSlides(fileKey)?.slides ??
+      (bytes ? (await openFile(bytes)).slides() : (await fileSlides(deps, fileKey)).slides))[index];
+    const plain =
+      slide && browserDrawsWhole(slide)
+        ? await plainParts(deps, { deck, revision }, slide, compose)
+        : null;
+    if (plain) {
+      return { layers: plain, missing: { background: false, master: false, elements: [] } };
+    }
+    throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
+  }
+  const fonts = await drawingFonts(deps, deck.workspaceId);
   const document = await openFile(await pageCopy(deps, fileKey, index, fonts, bytes));
   const drawing = await document.toLayerBytes(index, fontSubstituteFor(fonts.families), {
     compose,

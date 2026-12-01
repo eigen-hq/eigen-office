@@ -11,6 +11,7 @@ import {
   type SlideLayers,
 } from '@slider/shared';
 import type { AppDeps } from '../deps';
+import { browserDrawsWhole, hasLibreOffice } from './browser-slides';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import type { StoredPage } from '../import/office-pages';
 import type { PoolPriority } from '../import/office-pool';
@@ -158,9 +159,11 @@ export async function serveRender(
   return null;
 }
 
-/** The server Chrome and LibreOffice for the layers are both there. */
-export const eigenAvailable = (deps: AppDeps): boolean =>
-  !!deps.renderer && !!deps.rendering?.renderers.libreOfficePdf?.pages;
+/**
+ * The server Chrome is there – which slides it draws says `drawsHere` (with LibreOffice for the
+ * layers, or without it only what the browser draws whole).
+ */
+export const eigenAvailable = (deps: AppDeps): boolean => !!deps.renderer;
 
 /**
  * Whether the server Chrome draws this slide whole – else its LibreOffice picture stays. The rule
@@ -168,6 +171,13 @@ export const eigenAvailable = (deps: AppDeps): boolean =>
  */
 export const eigenDraws = (slide: OdpSlide): boolean =>
   composable(slide.elements) && picturesInFile(slide.elements);
+
+/**
+ * Whether the server Chrome draws this slide here: with LibreOffice by {@link eigenDraws} (it
+ * draws the layers), without only a slide the browser draws whole (`browserDrawsWhole`).
+ */
+const drawsHere = (deps: AppDeps, slide: OdpSlide): boolean =>
+  hasLibreOffice(deps) ? eigenDraws(slide) : browserDrawsWhole(slide);
 
 /** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {
@@ -274,7 +284,7 @@ export async function eigenSlideImages(
   if (!renderer || !eigenAvailable(deps)) return drawn;
   const wanted = [...indices].filter((index) => {
     const slide = file.slides[index];
-    return !!slide && eigenDraws(slide);
+    return !!slide && drawsHere(deps, slide);
   });
   if (wanted.length === 0) return drawn;
   const { width, height } = file.pageSize;
@@ -327,7 +337,9 @@ export async function eigenPdf(
 ): Promise<Uint8Array | null> {
   const renderer = deps.renderer;
   if (!renderer || !eigenAvailable(deps) || indices.length === 0) return null;
-  if (!indices.every((index) => file.slides[index] && eigenDraws(file.slides[index]))) return null;
+  if (!indices.every((index) => file.slides[index] && drawsHere(deps, file.slides[index]))) {
+    return null;
+  }
   const size = { width: file.pageSize.width * PX_PER_CM, height: file.pageSize.height * PX_PER_CM };
   try {
     return await withFile(file.key, file.bytes, async (token) => {

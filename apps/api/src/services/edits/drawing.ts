@@ -7,6 +7,7 @@ import { ApiError } from '../../http/errors';
 import { ConversionAborted, fontSubstituteFor } from '../../import/libreoffice';
 import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
+import { browserDrawsWhole, hasLibreOffice, NEEDS_LIBREOFFICE } from '../browser-slides';
 import { eigenSlideImages, type EigenFile } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { notEditable, openFile, type EditTarget } from './target';
@@ -69,13 +70,23 @@ export async function drawSlides(
   eigen?: EigenTarget,
 ): Promise<Map<number, DrawnSlide>> {
   const drawn = new Map<number, DrawnSlide>();
+  const changed = [...indices];
+  // Without LibreOffice a slide the browser cannot draw whole – hidden too – refuses the step:
+  // nothing would draw it, and the deck could not be opened again here.
+  if (
+    !hasLibreOffice(deps) &&
+    !changed.every((index) => !slides[index] || browserDrawsWhole(slides[index]))
+  ) {
+    throw notEditable(NEEDS_LIBREOFFICE);
+  }
   // Hidden slides are not drawn – variants are: they show above their slide.
-  let visible = [...indices].filter((index) => {
+  let visible = changed.filter((index) => {
     const slide = slides[index];
     return slide && (!slide.hidden || slide.variantOf !== null);
   });
   if (visible.length === 0) return drawn;
-  if (eigen && quick && visible.length > CHROME_WHILE_WAITING) {
+  // Without LibreOffice the server Chrome draws them all now – nothing would draw them meanwhile.
+  if (eigen && quick && hasLibreOffice(deps) && visible.length > CHROME_WHILE_WAITING) {
     quick.upgrade = {
       file: { key: eigen.key, bytes, pageSize: eigen.pageSize, slides },
       indices: visible,
@@ -87,7 +98,15 @@ export async function drawSlides(
     if (visible.length === 0) return drawn;
   }
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) throw notEditable('Auf diesem Server fehlt LibreOffice.');
+  if (!toPdf?.pages) {
+    // Without LibreOffice: the server Chrome did not draw a slide it can now – tried again.
+    if (!eigen || !deps.renderer) throw notEditable('Auf diesem Server fehlt LibreOffice.');
+    throw new ApiError(
+      503,
+      'internal',
+      'Die Folie ließ sich gerade nicht zeichnen. Bitte versuch es gleich noch einmal.',
+    );
+  }
   // LibreOffice's page range counts every slide, hidden ones too (it draws only the others).
   const pages = visible.map((index) => index + 1);
   let pdf: Uint8Array;
