@@ -236,10 +236,12 @@ Sonderzeichen-Aufzählungen, Listen unter Verkleinerung bei Impress ohne Einzug 
 mitwachsende schräge Formen über aufrechtem Rahmen, „an Größe anpassen“ (Strecken) 12,9 % in der
 R9-Probe. Bilder: `r11/`, `r12/`.
 
+e2e-Flake `18-flicker` (502 „socket hang up“ im vollen Lauf, seit p3k): Vites Proxy öffnete je Anfrage eine
+neue Verbindung (~100/s), Bun schloss einzelne davon nativ ohne Antwort. Behoben mit Keep-alive-Agent im
+Proxy (b7283ce0); 2 volle Läufe grün.
+
 ### In Arbeit (kein Warten auf den User)
 
-- `18-flicker` im vollen e2e-Lauf: wechselnd 502 („socket hang up“ im Vite-Proxy) auf `…/alone`, allein
-  grün; schon vor R11/R12 (p3k, p7a). Ursache wird gesucht.
 - 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
 ### Offen – echte Produktentscheidungen
