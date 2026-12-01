@@ -500,6 +500,17 @@ nur bei Bedarf geladen.
    Blickwinkel im eigenen Namensraum gespeichert, für alle gleich; in der Präsentation frei drehbar
    oder als Animation). LibreOffice, PDF und Druck nehmen das Ersatzbild, neu erzeugt aus dem
    gespeicherten Blickwinkel.
+   **Formate** (Ergänzung des Users): nicht nur Blender/glTF, auch 3D-Druck und Maschinenbau.
+   - Kernformat GLB: Slider rendert nur glTF; alles andere wird beim Einfügen einmal im Browser nach
+     GLB gewandelt.
+   - In der ODP: GLB (gerendert) + Originaldatei daneben (wieder herunterladbar, später neu wandelbar)
+     + Ersatzbild.
+   - three.js-Loader: OBJ (+MTL), FBX, DAE, PLY, USDZ (teilweise). 3D-Druck: STL (ohne Farbe und
+     Einheit → Bauteilfarbe), 3MF. CAD: STEP/IGES über OpenCascade-WASM (`occt-import-js`, LGPL,
+     ~7 MB, nur bei Bedarf geladen), Baugruppen und Farben erhalten, Detailstufe begrenzt.
+   - Nicht: `.blend` (Hinweis „in Blender als glTF exportieren“), proprietäre CAD-Formate (Hinweis
+     „als STEP exportieren“).
+   - Einheiten: immer in den Rahmen einpassen.
 
 Technik: Live-WebGL nur auf der aktiven Folie und beim Bearbeiten, sonst ein einmal gerendertes,
 zwischengespeichertes Bild (WebGL-Kontext-Limit; der Server-Chrome rendert per CPU).
