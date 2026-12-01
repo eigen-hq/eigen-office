@@ -153,6 +153,38 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   first need like LibreOffice (`desktop/libreoffice.mjs`) into userData and passed as
   `RENDER_CHROME_PATH`. Until then a desktop API has no server Chrome (`RenderUnavailable`).
 
+- Parity check (scratch, not kept): upload the corpus, show each deck with `reducedMotion: 'reduce'`
+  (else entrances are caught half-way), hide the slide's `<img>`, screenshot at 3× and compare with
+  the stored WebP – a 1-px neighbourhood tolerance separates glyph-edge noise from real misses.
+- **What it draws (P2.2, `services/eigen-slides.ts`)**: slide pictures after each step
+  (`edits/commit.ts` – a step touching many slides gets LibreOffice's pictures while someone
+  waits, the server Chrome's after; rerender, font redraw – `renderSlidePages` with `eigenPages`), imports
+  (`eigenImportPages`), exports (deck PDF, slide PDF/PNG, `/edit/send`, `/edit/keep`), the blank
+  slide (`eigenBlankPicture`), the Cloud preview of a deck's own file. `slide_versions.renderer`
+  `'eigen'`; the chip „Gerendert mit LibreOffice“ shows only for `'libreoffice'`. The bundle
+  (`packages/render/dist/standalone.js`, built like the API builds it) and everything it loads
+  come from `serveRender` at `RENDER_ORIGIN` – the file's pictures lent by token while the job
+  runs, layers and workspace fonts by their signed `/files/…` URL, office fonts from disk. Missing
+  layers are drawn by LibreOffice first (`slideLayers`, the same as Prüfen's).
+- **Falls back to LibreOffice, per slide, never a broken picture**: more than
+  `MAX_COMPOSED_PARTS` parts, a picture not in the file or not loaded (`eigenRender` rejects), an
+  element or group member without its own id (one layer stood in for all – LibreOffice templates
+  never edited – Prüfen's compositor draws those wrong too), no server Chrome or no LibreOffice for
+  the layers (desktop). A PDF is eigen only
+  when every slide is. Stays LibreOffice by design: the layers themselves, the AI's unstored draft
+  (`ai-proposals.ts`), frosted backdrops baked into the file, layout/master previews (eigen 1.06 s
+  vs 0.34 s for two layouts – LibreOffice draws the per-element layers first – and empty-placeholder
+  prompts came out grey), uploaded workspace masters (no deck for their layers), other Cloud files.
+- **Chrome PDF page sizes**: `page.pdf` rounds a page's size up in steps of its own (widths in
+  0.96 pt, heights irregular: 595 px → 446.88 pt) and still lays out at the size asked – a white
+  strip of 0.3–0.6 px showed at the right and bottom. `printedSize` prints one empty page per size
+  once, reads its `/MediaBox`, and the slides are laid out at that size (`render-request-security`
+  checks one page per slide and a red corner).
+- Costs (Mac, load 4–5): 1280 picture ~0.10–0.13 s, 3840 ~0.27–0.29 s; step commit on a 30-slide
+  deck 0.17–0.19 s (LibreOffice 0.88–0.9 s); 30-slide PDF 3.8 s (LibreOffice 1.96 s) and ~13×
+  bigger (1.99 MB vs 155 KB – layer pictures embedded as raster, not checked further); importing the demo deck
+  3.2 s vs 2.0 s (layers drawn first).
+
 ## Slide renderer (`packages/render`, `@slider/render`)
 
 - What draws a slide from the model and LibreOffice's layer pictures, React only: `css.ts`,
@@ -172,7 +204,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   workspaceFonts?})` resolves `{failed, unmount}` once fonts are in and every picture – `<img>`
   and CSS background, and what their load re-renders – is decoded and painted; also set as
   `window.renderSlide` for `page.evaluate` (`pictureUrl` then as a map `src` → URL, functions do
-  not cross). Not yet measured against `SlideCompositor` on real slides (Phase 2 gate). `failed` non-empty: the slide is
+  not cross). Against `SlideCompositor` over the corpus (P2.2): ≤ 0.29 % per slide with a 1-px edge
+  tolerance, strict up to 1.1 % (the headless shell draws glyph edges a touch heavier). `failed` non-empty: the slide is
   not whole – take the slide picture instead. The bundle holds React, `@slider/shared` (with zod
   and dagre through its barrel, ~1 MB minified) and the package, no `apps/web` module (checked
   with `--metafile`).
