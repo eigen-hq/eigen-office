@@ -167,15 +167,21 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
  */
 const END_ON_PARAGRAPH = '--live-end-on-paragraph';
 
-/** For a block as wide as its text (no wrap, anchored): see `END_ON_PARAGRAPH`. */
+/**
+ * For a block as wide as its text (no wrap; anchored, set by `fitAnchored` where no paragraph
+ * wraps): see `END_ON_PARAGRAPH`.
+ */
 export const asWideAsText = { [END_ON_PARAGRAPH]: 1 } as CSSProperties;
 
 type Spaced = Pick<LiveTextStyle, 'letterSpacing'> & { text?: string };
 
-/** Positive spacing behind the paragraph's last character, if any (see `runEnd`). */
+/**
+ * Positive spacing behind the paragraph's last character, if any (see `runEnd`) – an empty one's
+ * mark's, for what is typed into it.
+ */
 function lastSpacing(paragraph: LiveParagraph): number {
-  const last = paragraph.runs.findLast((run) => run.text);
-  return last && !last.text.endsWith('\n') ? Math.max(0, last.letterSpacing ?? 0) : 0;
+  const last: Spaced = paragraph.runs.findLast((run) => run.text) ?? paragraph.mark;
+  return last.text?.endsWith('\n') ? 0 : Math.max(0, last.letterSpacing ?? 0);
 }
 
 /**

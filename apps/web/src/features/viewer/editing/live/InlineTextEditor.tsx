@@ -142,7 +142,13 @@ function EditableParagraph({
       {runs.length === 0 ? (
         <span
           data-style={JSON.stringify(paragraph.mark)}
-          style={textCss(paragraph.mark, paragraph)}
+          // What is typed into the empty line comes into this run.
+          style={
+            {
+              ...textCss(paragraph.mark, paragraph),
+              '--paragraph-end': runEnd(paragraph.mark, true),
+            } as CSSProperties
+          }
         >
           <br />
         </span>

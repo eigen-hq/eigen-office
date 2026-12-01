@@ -2,7 +2,6 @@ import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slid
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { DEFAULT_STYLE, listLabels, plainParagraph, shownText } from '@slider/shared/live-text';
 import {
-  asWideAsText,
   boxCss,
   layoutSize,
   linedText,
@@ -201,35 +200,56 @@ export function TextView({ live }: { live: LiveElement }) {
 export function fitAnchored(block: HTMLElement): void {
   const element = block.parentElement;
   if (!element) return;
-  // Measured upright and at the whole width: the element's own turn put aside for the moment.
+  const END_ON_PARAGRAPH = '--live-end-on-paragraph'; // `asWideAsText`, here self-contained
+  // Measured upright and at the whole width (not the content's: narrower by the spacing a run
+  // takes back, `runEnd`, it would wrap the line it measures), the element's turn put aside.
   const turn = element.style.transform;
   element.style.transform = 'none';
-  block.style.width = '';
+  block.style.width = '100%';
+  block.style.removeProperty(END_ON_PARAGRAPH);
   const frame = block.getBoundingClientRect();
   const scale = block.offsetWidth > 0 ? frame.width / block.offsetWidth : 1;
-  // Each line's inked extent (spaces hanging at its end not), from its characters.
-  const lines: { mid: number; half: number; left: number; right: number }[] = [];
+  // Each line's inked extent (spaces hanging at its end not), from its characters: as the browser
+  // spaces them (`right`) and as LibreOffice does (`spaced`: a run's last character without the
+  // spacing its run takes back).
+  type Line = { mid: number; half: number; left: number; right: number; spaced: number };
+  const lines: (Line & { paragraph: Element | null })[] = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent ?? '';
+    const run = node.parentElement;
+    const end = run && node === run.lastChild ? parseFloat(getComputedStyle(run).marginRight) : 0;
+    const paragraph = run?.closest('p') ?? null;
     for (let i = 0; i < text.length; i += 1) {
       if (/\s|\u200b/.test(text[i]!)) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
       const r = range.getBoundingClientRect();
       if (r.width <= 0 && r.height <= 0) continue;
+      const spaced = r.right + (i === text.length - 1 ? end * scale : 0);
       const mid = (r.top + r.bottom) / 2;
       const line = lines.find((one) => Math.abs(one.mid - mid) < one.half);
       if (line) {
         line.left = Math.min(line.left, r.left);
         line.right = Math.max(line.right, r.right);
-      } else lines.push({ mid, half: r.height / 2, left: r.left, right: r.right });
+        line.spaced = Math.max(line.spaced, spaced);
+      } else
+        lines.push({ mid, half: r.height / 2, left: r.left, right: r.right, spaced, paragraph });
     }
   }
-  const widest = Math.max(0, ...lines.map((line) => line.right - line.left)) / scale;
+  // No paragraph wrapped: the block as wide as LibreOffice's, the spacing behind a paragraph's
+  // last character taken back by the paragraph (`asWideAsText`) – the browser breaks a line before
+  // its run's end margin, so the line would wrap. Wrapped: that would move the lines kept spaced,
+  // so as wide as the browser's longest line (LibreOffice's or one spacing wider).
+  const single = new Set(lines.map((line) => line.paragraph)).size === lines.length;
+  const widest =
+    Math.max(0, ...lines.map((line) => (single ? line.spaced : line.right) - line.left)) / scale;
   // A hair over: the longest line must not wrap anew.
-  if (widest > 0 && widest < block.offsetWidth) block.style.width = `${widest + 0.5}px`;
+  if (widest > 0 && widest < block.offsetWidth) {
+    block.style.width = `${widest + 0.5}px`;
+    if (single) block.style.setProperty(END_ON_PARAGRAPH, '1');
+  }
   element.style.transform = turn;
 }
 
@@ -347,7 +367,7 @@ export function LiveElementView({
     <div
       ref={anchorRef}
       data-live-anchored=""
-      style={{ ...asWideAsText, alignSelf: ACROSS[live.anchored], maxWidth: '100%', flexShrink: 0 }}
+      style={{ alignSelf: ACROSS[live.anchored], maxWidth: '100%', flexShrink: 0 }}
     >
       {content}
     </div>
