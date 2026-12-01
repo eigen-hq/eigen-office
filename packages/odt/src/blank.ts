@@ -181,3 +181,90 @@ export async function blankOdt(
   zip.file('meta.xml', meta(created, title));
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: ODT_MIME });
 }
+
+/** What `textOdt`/`tableOdt` write as their date: the same text gives the same file. */
+const PLAIN_CREATED = new Date(0);
+
+/** A line of plain text as paragraph content: runs of spaces and tabs kept, as typed. */
+const plainRun = (line: string) =>
+  escape(line)
+    .replace(/\t/g, '<text:tab/>')
+    .replace(/^ +| {2,}/g, (spaces) =>
+      spaces.length === 1 ? '<text:s/>' : `<text:s text:c="${spaces.length}"/>`,
+    );
+
+async function packed(body: string, automatic = '', page = { width: 21.001, height: 29.7 }) {
+  const zip = new JSZip();
+  zip.file('mimetype', ODT_MIME, { compression: 'STORE' });
+  zip.file('META-INF/manifest.xml', MANIFEST);
+  zip.file(
+    'styles.xml',
+    STYLES.replace(
+      'fo:page-width="21.001cm" fo:page-height="29.7cm" style:num-format="1" style:print-orientation="portrait"',
+      `fo:page-width="${page.width}cm" fo:page-height="${page.height}cm" style:num-format="1" style:print-orientation="${page.width > page.height ? 'landscape' : 'portrait'}"`,
+    ),
+  );
+  zip.file(
+    'content.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content ${NAMESPACES}>
+ <office:font-face-decls>
+  <style:font-face style:name="${DOCUMENT_FONT}" svg:font-family="${DOCUMENT_FONT}" style:font-family-generic="roman" style:font-pitch="variable"/>
+ </office:font-face-decls>
+ <office:automatic-styles>${automatic}</office:automatic-styles>
+ <office:body>
+  <office:text>
+   ${body}
+  </office:text>
+ </office:body>
+</office:document-content>`,
+  );
+  zip.file('meta.xml', meta(PLAIN_CREATED, ''));
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: ODT_MIME });
+}
+
+/**
+ * Plain text (a .txt or .md file's) as a text document: a paragraph a line in „Standard“, empty
+ * lines kept, spaces and tabs as typed – what LibreOffice's text import made of it.
+ */
+export function textOdt(text: string): Promise<Uint8Array> {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  if (lines.length > 1 && lines.at(-1) === '') lines.pop();
+  return packed(
+    lines
+      .map((line) => `<text:p text:style-name="Standard">${plainRun(line)}</text:p>`)
+      .join('\n   '),
+  );
+}
+
+/**
+ * Tables (a .csv file's, a sheet's) as a text document: each under its name, cells with lines as
+ * Writer's own tables have them; the page turned across from more than five columns.
+ */
+export function tableOdt(
+  tables: readonly { name?: string; rows: readonly (readonly string[])[] }[],
+): Promise<Uint8Array> {
+  const widest = Math.max(1, ...tables.flatMap((table) => table.rows.map((row) => row.length)));
+  const body = tables
+    .map(({ name, rows }, index) => {
+      const columns = Math.max(1, ...rows.map((row) => row.length));
+      const title = name
+        ? `<text:h text:style-name="Heading_20_2" text:outline-level="2">${escape(name)}</text:h>`
+        : '';
+      const cells = (row: readonly string[]) =>
+        Array.from(
+          { length: columns },
+          (_, column) =>
+            `<table:table-cell table:style-name="WCell" office:value-type="string"><text:p text:style-name="Standard">${plainRun(row[column] ?? '').replace(/\n/g, '<text:line-break/>')}</text:p></table:table-cell>`,
+        ).join('');
+      return `${title}<table:table table:name="Tabelle${index + 1}" table:style-name="WTable"><table:table-column table:number-columns-repeated="${columns}"/>${rows
+        .map((row) => `<table:table-row>${cells(row)}</table:table-row>`)
+        .join('')}</table:table>`;
+    })
+    .join('\n   ');
+  return packed(
+    body || '<text:p text:style-name="Standard"/>',
+    `<style:style style:name="WTable" style:family="table"><style:table-properties style:width="100%" table:align="margins" fo:margin-top="0.2cm" fo:margin-bottom="0.3cm"/></style:style><style:style style:name="WCell" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" fo:border="0.5pt solid #808080"/></style:style>`,
+    widest > 5 ? { width: 29.7, height: 21.001 } : undefined,
+  );
+}

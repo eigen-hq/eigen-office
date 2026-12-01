@@ -142,8 +142,8 @@ export interface Config {
    * `LIBREOFFICE_LAYERS` (`on`/`off`): whether LibreOffice draws anything of a slide that is shown
    * – its layers (elements, master parts, grounds), slide pictures, PDFs, layout previews. Off:
    * the server Chrome and the browser draw every slide, what neither can draw shows a stand-in
-   * (`services/browser-slides.ts`), and no LibreOffice pool is started; LibreOffice (when found)
-   * still converts what is not a slide – Writer's RTF/text imports, Cloud's document previews.
+   * (`services/browser-slides.ts`), and no LibreOffice runs at all: Cloud's previews, text files
+   * as decks and the workspace masters' previews are the server Chrome's too.
    * Unset: on (the switch to off waits for its gates, docs/plan-gates.md 3k).
    */
   libreOfficeLayers?: boolean;

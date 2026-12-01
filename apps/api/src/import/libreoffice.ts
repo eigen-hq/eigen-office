@@ -496,7 +496,6 @@ export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): Docum
  */
 export const MATERIAL_PDF_FILTERS = {
   odt: ['writer8', 'writer_pdf_Export'],
-  rtf: ['Rich Text Format', 'writer_pdf_Export'],
   odp: [ODP_IMPORT_FILTER, 'impress_pdf_Export'],
 } as const;
 export type MaterialPdfKind = keyof typeof MATERIAL_PDF_FILTERS;
@@ -537,33 +536,6 @@ export function createMaterialPdf(options: LibreOfficeOptions): MaterialToPdf {
       }
     }
     return convert(safe, kind, importFilter, 'pdf', [], 'background');
-  };
-}
-
-/**
- * What Writer takes in by making a text document (.odt) of it, with the one import filter each
- * is read with.
- */
-export const TEXT_DOCUMENT_FILTERS = {
-  rtf: 'Rich Text Format',
-  txt: 'Text (encoded):UTF8',
-  md: 'Text (encoded):UTF8',
-} as const;
-export type TextDocumentKind = keyof typeof TEXT_DOCUMENT_FILTERS;
-export type DocumentToOdt = (bytes: Uint8Array, kind: TextDocumentKind) => Promise<Uint8Array>;
-
-/** An RTF or text file as a text document (Word went 2026-11-30). */
-export function createTextDocumentOdt(options: LibreOfficeOptions): DocumentToOdt {
-  const convert = converter(options);
-  return async (bytes, kind) => {
-    try {
-      return await convert(bytes, kind, TEXT_DOCUMENT_FILTERS[kind], 'odt:writer8');
-    } catch (error) {
-      if (!(error instanceof ConversionAborted)) {
-        options.log.warn(`LibreOffice could not make a text document of a .${kind} file`, error);
-      }
-      throw error;
-    }
   };
 }
 

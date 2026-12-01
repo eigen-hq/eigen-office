@@ -12,7 +12,7 @@ import {
 } from './libreoffice';
 import { prepareOdp } from './odp-deck';
 import { DeckFileError } from './parsed';
-import { markPdfMaker } from './pdf-maker';
+import { markPdfMaker, pdfMakerOf } from './pdf-maker';
 
 /*
  * Any file picked in a cloud as a review deck: an ODP or a PDF stays what it is, everything else
@@ -111,9 +111,9 @@ export async function toDeckBytes(
 }
 
 /**
- * A document as a PDF through LibreOffice. A file LibreOffice cannot read is "broken or locked";
- * a timeout or a LibreOffice that does not start is the server's problem – worth another try.
- * The cause is logged by the converter.
+ * A document as a PDF through LibreOffice or the server Chrome (`documentPdfOf`). A file it cannot
+ * read is "broken or locked"; a timeout or a converter that does not start is the server's
+ * problem – worth another try. The cause is logged by the converter.
  */
 async function documentToDeck(
   bytes: Uint8Array,
@@ -122,7 +122,8 @@ async function documentToDeck(
 ): Promise<Uint8Array> {
   if (!documentPdf) throw notAPowerPoint(NO_LIBREOFFICE_MESSAGE);
   try {
-    return markPdfMaker(await documentPdf(bytes, kind), 'libreoffice');
+    const pdf = await documentPdf(bytes, kind);
+    return pdfMakerOf(pdf) ? pdf : markPdfMaker(pdf, 'libreoffice');
   } catch (error) {
     if (error instanceof ConversionAborted) throw error;
     if (error instanceof ConversionFailed || error instanceof DeckFileError) {

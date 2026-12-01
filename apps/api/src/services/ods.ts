@@ -24,7 +24,7 @@ function separatorOf(text: string): string {
 }
 
 /** A CSV's rows of cells – quoted cells may hold separators, quotes (`""`) and line breaks. */
-function csvRows(text: string): string[][] {
+export function csvRows(text: string): string[][] {
   const separator = separatorOf(text);
   const rows: string[][] = [];
   let row: string[] = [];

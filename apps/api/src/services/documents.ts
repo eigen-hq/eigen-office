@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { and, asc, eq, inArray, isNotNull, lt, max, or } from 'drizzle-orm';
-import { blankOdt, MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
+import { blankOdt, MarkdownDocument, OdtDocument, OdtError, textOdt } from '@slider/odt';
 import {
   cloudAccessAtLeast,
   cloudExtension,
@@ -52,9 +52,9 @@ import {
   type DocumentCommentRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
+import { cleanText } from './plain-pages';
 import { ApiError, badRequest, fileTooLarge, forbidden, notFound } from '../http/errors';
 import { claimAttachments, deleteAttachments } from './attachments';
-import type { TextDocumentKind } from '../import/libreoffice';
 import { blobKeys } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { isDeckKey } from './cloud/blobs';
@@ -101,7 +101,7 @@ import { atLeast } from './workspaces/roles';
  * version, not one per keystroke), its pictures, and the comments on it.
  */
 
-export type DocumentDeps = CloudDeps & Pick<AppDeps, 'documentOdt'>;
+export type DocumentDeps = CloudDeps;
 
 const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).');
 /** The largest text file Writer opens: it is read whole for every step. */
@@ -435,7 +435,7 @@ export async function createDocument(
   return store(deps, userId, input.workspaceId, `${title}.${WRITER_EXTENSION}`, bytes, place);
 }
 
-/** A file brought to Writer: a text document as it is, an RTF or text file made into one. */
+/** A file brought to Writer: a text document as it is, a text file made into one. */
 export async function importDocument(
   deps: DocumentDeps,
   userId: string,
@@ -458,17 +458,16 @@ export async function importDocument(
     }
     return store(deps, userId, workspaceId, fileName, bytes, place, WRITER_MARKDOWN_MIME);
   }
-  let odt: Uint8Array;
-  if (extension === 'odt' || extension === 'ott') odt = bytes;
-  else {
-    if (!deps.documentOdt) {
-      throw badRequest('Dieses Format lässt sich auf diesem Server nicht öffnen.');
-    }
+  let odt = bytes;
+  // A text file: a paragraph a line (RTF went 2026-12-01 with Microsoft's formats).
+  if (extension === 'txt') {
+    let text: string;
     try {
-      odt = await deps.documentOdt(bytes, extension as TextDocumentKind);
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
-      throw badRequest('Die Datei lässt sich nicht lesen. Sie ist beschädigt oder geschützt.');
+      throw badRequest('Die Datei lässt sich nicht lesen. Sie ist kein Text in UTF-8.');
     }
+    odt = await textOdt(cleanText(text));
   }
   try {
     const document = await OdtDocument.open(odt);

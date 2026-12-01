@@ -6,6 +6,7 @@ import { deckAccess, requireDeckAccess } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { toDeckBytes } from '../import/any-file';
+import { documentPdfOf } from '../services/plain-pages';
 import { sha256Hex } from '../import/common';
 import { badRequest, fileTooLarge, forbidden } from '../http/errors';
 import { deckUploadSlot, importLimit } from '../http/import-limit';
@@ -43,7 +44,7 @@ export async function importNewVersion(
   deckId: string,
   file: { fileName: string; original: Uint8Array },
 ) {
-  const bytes = await toDeckBytes(file.fileName, file.original, deps.documentPdf);
+  const bytes = await toDeckBytes(file.fileName, file.original, documentPdfOf(deps));
   return deps.sync.importUpload(deckId, bytes, sha256Hex(file.original));
 }
 

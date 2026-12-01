@@ -15,7 +15,7 @@ import {
   type CloudNodeRow,
   type CloudVersionRow,
 } from '../../db/schema';
-import { imageSize } from '../../import/any-file';
+import { imageSize, imageToPdf } from '../../import/any-file';
 import {
   DOCUMENT_IMPORT_FILTERS,
   MATERIAL_PDF_FILTERS,
@@ -29,7 +29,8 @@ import { blobKeys } from '../../storage/blob-storage';
 import type { AppDeps } from '../../deps';
 import { isOdpKey } from '../../import/odp-deck';
 import { deckOfNode } from '../deck-places';
-import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
+import { eigenAvailable, eigenFileOf, eigenFilePdf, eigenPdf } from '../eigen-slides';
+import { plainOdt, sheetOdt, zipPart } from '../plain-pages';
 import { RenderBusy, RenderUnavailable } from '../../render/pool';
 import {
   DocumentPagesLater,
@@ -43,7 +44,8 @@ import type { CloudDeps } from './context';
 
 /**
  * What a file looks like without loading it: a small picture for its tile (pictures, PDFs and –
- * with LibreOffice – office files), and an office file drawn as a PDF to read it in the browser.
+ * with the server Chrome or LibreOffice – office files), and an office file drawn as a PDF to read
+ * it in the browser.
  * Both are made once per version, after the upload or when first asked for, and kept beside it.
  */
 
@@ -81,17 +83,36 @@ const isTextDocument = (name: string) => cloudExtension(name) === 'odt';
 const rendererOf = (deps: CloudDeps): Pick<AppDeps, 'renderer'> =>
   'renderer' in deps ? { renderer: (deps as AppDeps).renderer } : {};
 
+/** What the server Chrome draws as a PDF besides text documents: presentations, sheets, text. */
+const CHROME_KINDS: ReadonlySet<string> = new Set([
+  'odp',
+  'ods',
+  ...Object.keys(DOCUMENT_IMPORT_FILTERS),
+]);
+
 /**
- * Whether this server can draw the file as a PDF: a text document with the server Chrome, else
- * LibreOffice is there and reads its format.
+ * Whether this server can draw the file as a PDF: with the server Chrome a text document, a
+ * presentation, a sheet (its tables) or a text file; else LibreOffice is there and reads its
+ * format.
  */
 export function officePreviewable(deps: CloudDeps, name: string): boolean {
   const extension = cloudExtension(name);
+  const chrome = documentPagesAvailable(rendererOf(deps));
   return (
-    (isTextDocument(name) && documentPagesAvailable(rendererOf(deps))) ||
+    (chrome && (isTextDocument(name) || CHROME_KINDS.has(extension))) ||
     (Boolean(deps.materialPdf) && extension in MATERIAL_PDF_FILTERS) ||
     (Boolean(deps.documentPdf) && extension in DOCUMENT_IMPORT_FILTERS)
   );
+}
+
+/**
+ * The picture an OpenDocument file carries of its first page (`Thumbnails/thumbnail.png`, what
+ * its program drew when it saved) as a one-page PDF – a presentation or sheet the server Chrome
+ * cannot draw at least looks like itself; `null` without one.
+ */
+async function embeddedThumbnailPdf(bytes: Uint8Array): Promise<Uint8Array | null> {
+  const picture = await zipPart(bytes, 'Thumbnails/thumbnail.png');
+  return picture ? imageToPdf(picture) : null;
 }
 
 /**
@@ -130,9 +151,9 @@ function facesNamed(rows: FontRows, names: readonly string[]): string {
 
 /**
  * An office file drawn as a PDF – a text document by the server Chrome as Writer reads it, else
- * by LibreOffice (presentations with the workspace's fonts); `null` when this server cannot draw
- * its format. Also for files sent in Sender (`services/attachment-pages.ts`), which are no Cloud
- * file.
+ * by LibreOffice (presentations with the workspace's fonts); without LibreOffice a presentation,
+ * a sheet (its tables) and text by the server Chrome too. `null` when this server cannot draw its
+ * format. Also for files sent in Sender (`services/attachment-pages.ts`), which are no Cloud file.
  */
 export async function toPdf(
   deps: CloudDeps,
@@ -170,6 +191,35 @@ export async function toPdf(
   }
   if (deps.documentPdf && extension in DOCUMENT_IMPORT_FILTERS) {
     return { pdf: await deps.documentPdf(bytes, extension as OfficeDocumentKind, priority) };
+  }
+  // Without LibreOffice (or a sheet, which it never drew here): the server Chrome's. A busy or
+  // failed Chrome is `DocumentPagesLater` – asked again later, as for a text document.
+  const chrome = { ...rendererOf(deps), log: deps.log };
+  if (!chrome.renderer) return null;
+  if (extension === 'odp') {
+    const names = (await deckFonts(bytes)).map((name) => name.toLowerCase());
+    const drawnWith = { names, faces: facesNamed(await fontRowsOf(deps, node.workspaceId), names) };
+    const app = deps as AppDeps;
+    const pdf =
+      (version && (await presentationPdf(deps, version, priority))) ||
+      (await eigenFilePdf(app, node.workspaceId, bytes, { priority }).catch((error: unknown) => {
+        deps.log.warn('Server Chrome could not draw a presentation file of Cloud', error);
+        return null;
+      }));
+    if (pdf) return { pdf, drawnWith };
+    const picture = await embeddedThumbnailPdf(bytes);
+    return picture ? { pdf: picture } : null;
+  }
+  if (extension === 'ods') {
+    const odt = await sheetOdt(bytes);
+    const pdf = odt && (await documentPdf(chrome, odt));
+    return pdf
+      ? { pdf }
+      : await embeddedThumbnailPdf(bytes).then((picture) => picture && { pdf: picture });
+  }
+  if (extension in DOCUMENT_IMPORT_FILTERS) {
+    const pdf = await documentPdf(chrome, await plainOdt(bytes, extension as OfficeDocumentKind));
+    return pdf ? { pdf } : null;
   }
   return null;
 }
@@ -670,7 +720,9 @@ export function healThumbnails(deps: CloudDeps, rows: readonly CloudNodeRow[]): 
       row.thumbnail === 'ready' &&
       DECK_KINDS.has(cloudExtension(row.name)),
   );
-  if (deps.materialPdf && decks.length > 0) {
+  // Whoever draws them (LibreOffice, else the server Chrome) draws in the workspace's fonts.
+  const draws = Boolean(deps.materialPdf) || documentPagesAvailable(rendererOf(deps));
+  if (draws && decks.length > 0) {
     // One look at the workspace's fonts per list; the files one after another.
     runInBackground(deps, async () => {
       const fonts = new Map<string, FontRows>();

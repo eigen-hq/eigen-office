@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -18,6 +18,7 @@ import type { AppDeps } from '../deps';
 import { hasLibreOffice } from './browser-slides';
 import type { DeckRow, RevisionRow } from '../db/schema';
 import type { StoredPage } from '../import/office-pages';
+import { prepareOdp } from '../import/odp-deck';
 import type { PoolPriority } from '../import/office-pool';
 import { blobKeys } from '../storage/blob-storage';
 import { renderBundle } from '../render/bundle';
@@ -558,6 +559,51 @@ export async function eigenFilePictures(
     drawn.push({ image, thumbnail: picture.thumbnail });
   }
   return drawn;
+}
+
+/**
+ * `work` with a target for a file that is no deck's (a Cloud file, a design's layouts): its
+ * stand-ins (`plainParts`) stored under a deck of its own for the while, all deleted after – never
+ * a real deck's place.
+ */
+export async function withScratchTarget<T>(
+  deps: Pick<AppDeps, 'storage'>,
+  workspaceId: string,
+  work: (target: {
+    deck: { id: string; workspaceId: string };
+    revision: { id: string };
+  }) => Promise<T>,
+): Promise<T> {
+  const id = `scratch-${randomUUID()}`;
+  try {
+    return await work({ deck: { id, workspaceId }, revision: { id: 'file' } });
+  } finally {
+    await deps.storage.deletePrefix(blobKeys.deckPrefix(id)).catch(() => {});
+  }
+}
+
+/**
+ * The visible slides of an ODP that is no deck's (a Cloud file) as one PDF from the server
+ * Chrome – `null` unless it draws every one whole. Taken in as an upload is (`prepareOdp`), in
+ * the workspace's fonts.
+ */
+export async function eigenFilePdf(
+  deps: AppDeps,
+  workspaceId: string,
+  odp: Uint8Array,
+  { priority = 'interactive' }: { priority?: PoolPriority } = {},
+): Promise<Uint8Array | null> {
+  if (!eigenAvailable(deps)) return null;
+  const prepared = await prepareOdp(odp);
+  return withScratchTarget(deps, workspaceId, async (target) => {
+    const key = `${target.deck.id}:${createHash('sha256').update(prepared).digest('hex').slice(0, 32)}`;
+    const described = await describeFile(await openFile(prepared), key);
+    const file = { key, bytes: prepared, pageSize: described.pageSize, slides: described.slides };
+    const shown = described.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
+    return eigenPdf(deps, target as Pick<EditTarget, 'deck' | 'revision'>, file, shown, {
+      priority,
+    });
+  });
 }
 
 /**

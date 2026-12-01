@@ -21,7 +21,6 @@ import { configurePdfJobs, stopPdfJobs, warmPdfWorker } from './import/pdf-jobs'
 import {
   createLibreOfficeDocumentPdf,
   createMaterialPdf,
-  createTextDocumentOdt,
   createLibreOfficePdf,
   findSoffice,
   stopRunningConversions,
@@ -49,6 +48,7 @@ import { upsertUser } from './services/users';
 import { retireFileConnections } from './services/retired-connections';
 import { backfillPageNodes } from './services/cloud/pages-backfill';
 import { backfillMasterColors } from './services/workspace-masters';
+import { documentPdfOf } from './services/plain-pages';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
 import { ensurePersonalWorkspace } from './services/workspaces';
@@ -139,13 +139,12 @@ async function main(): Promise<void> {
   });
   const sources = createSourceAdapters({ config, log, nextcloud });
   const soffice = await findSoffice({ configured: config.libreOfficePath });
-  // `LIBREOFFICE_LAYERS=off`: LibreOffice draws nothing of a slide – no pool, no slide PDFs; the
-  // server Chrome and the browser draw them all (stand-ins where neither can). It still converts
-  // Writer's and Cloud's documents.
+  // `LIBREOFFICE_LAYERS=off`: LibreOffice runs for nothing – no pool, no slide PDFs, no documents;
+  // the server Chrome and the browser draw them all (stand-ins where neither can).
   const slideOffice = soffice && config.libreOfficeLayers !== false ? soffice : null;
   if (slideOffice) log.info(`Slide images of uploads are rendered by LibreOffice (${soffice}).`);
   else if (soffice) {
-    log.info(`LIBREOFFICE_LAYERS=off: LibreOffice (${soffice}) draws no slides, only documents.`);
+    log.info(`LIBREOFFICE_LAYERS=off: LibreOffice (${soffice}) is not used.`);
   } else if (config.libreOfficePath) {
     log.warn(
       `LIBREOFFICE_PATH=${config.libreOfficePath} is not executable – uploads get SVG previews.`,
@@ -168,22 +167,24 @@ async function main(): Promise<void> {
         pool: officePool,
       })
     : null;
-  // PowerPoint variants and text files picked in a cloud become PDF decks through it, too.
-  const documentPdf = soffice
-    ? createLibreOfficeDocumentPdf({ binary: soffice, log, timeoutMs: config.libreOfficeTimeoutMs })
+  // Text files picked in a cloud become PDF decks through it, too (else the server Chrome's,
+  // `documentPdfOf`).
+  const libreOfficeDocumentPdf = slideOffice
+    ? createLibreOfficeDocumentPdf({
+        binary: slideOffice,
+        log,
+        timeoutMs: config.libreOfficeTimeoutMs,
+      })
     : null;
-  // Text documents and presentations in Cloud: shown page by page from a PDF of them.
-  const materialPdf = soffice
+  // Text documents and presentations in Cloud: shown page by page from a PDF of them (else the
+  // server Chrome's, `cloud/pictures.ts`).
+  const materialPdf = slideOffice
     ? createMaterialPdf({
-        binary: soffice,
+        binary: slideOffice,
         log,
         timeoutMs: config.libreOfficeTimeoutMs,
         pool: officePool,
       })
-    : null;
-  // Writer: RTF and text files become text documents.
-  const documentOdt = soffice
-    ? createTextDocumentOdt({ binary: soffice, log, timeoutMs: config.libreOfficeTimeoutMs })
     : null;
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
@@ -297,6 +298,7 @@ async function main(): Promise<void> {
     log.error('Encrypting content stored before encryption at rest failed', error),
   );
 
+  const documentPdf = documentPdfOf({ documentPdf: libreOfficeDocumentPdf, renderer, log });
   const sync = new SyncService({
     db,
     storage,
@@ -329,9 +331,8 @@ async function main(): Promise<void> {
     sync,
     rendering: { renderers: { libreOfficePdf }, progress: renderProgress },
     blankDecks,
-    documentPdf,
+    documentPdf: libreOfficeDocumentPdf,
     materialPdf,
-    documentOdt,
     oidc,
     google,
     billing: config.billing ? new StripeBilling(config.billing) : null,

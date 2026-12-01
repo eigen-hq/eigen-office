@@ -15,6 +15,7 @@ import { ApiError, badRequest, notFound } from '../http/errors';
 import { readJson } from '../http/validate';
 import { requireDeckAccess } from '../auth/access';
 import { toDeckBytes } from '../import/any-file';
+import { documentPdfOf } from '../services/plain-pages';
 import { isOdpKey } from '../import/odp-deck';
 import { createDeckFromFile } from '../services/decks';
 import { LocalFilesSync } from '../services/local-files';
@@ -77,7 +78,7 @@ export function desktopFilesRoutes(deps: AppDeps) {
             { ownerId: c.var.viewer.author.id, workspaceId: deck.workspaceId },
             {
               fileName,
-              bytes: await toDeckBytes(fileName, original, deps.documentPdf),
+              bytes: await toDeckBytes(fileName, original, documentPdfOf(deps)),
               source: 'upload',
             },
           );

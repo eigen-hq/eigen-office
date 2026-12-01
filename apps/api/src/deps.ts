@@ -13,7 +13,7 @@ import type { Database } from './db/client';
 import type { ImportJob, JobQueue } from './import/queue';
 import type { RenderProgress } from './import/render-progress';
 import type { SlideRenderers } from './import/rerender';
-import type { DocumentToOdt, DocumentToPdf, MaterialToPdf } from './import/libreoffice';
+import type { DocumentToPdf, MaterialToPdf } from './import/libreoffice';
 import type { Logger } from './logger';
 import type { Mailer } from './mail/mailer';
 import type { LiveHub } from './realtime/live-hub';
@@ -84,15 +84,17 @@ export interface AppDeps {
   rendering?: { renderers: SlideRenderers; progress: RenderProgress };
   /** The blank slide drawn ahead: „Neue Präsentation“ is ready at once. Absent → imported. */
   blankDecks?: BlankDecks;
-  /** LibreOffice for text files picked in a cloud; absent → none of those. */
+  /**
+   * LibreOffice for text files picked in a cloud (only with `LIBREOFFICE_LAYERS` on); absent →
+   * the server Chrome prints them (`documentPdfOf`), without it none of those.
+   */
   documentPdf?: DocumentToPdf | null;
   /**
-   * LibreOffice (its pool when running) for text documents and presentations in Cloud, page by
-   * page from the PDF; absent → they are not shown so.
+   * LibreOffice (its pool when running, only with `LIBREOFFICE_LAYERS` on) for text documents and
+   * presentations in Cloud, page by page from the PDF; absent → the server Chrome draws them
+   * (`cloud/pictures.ts`), without it they are not shown so.
    */
   materialPdf?: MaterialToPdf | null;
-  /** LibreOffice making a text document of an RTF or text file (Writer); absent → only .odt. */
-  documentOdt?: DocumentToOdt | null;
   /** Generic OpenID Connect login (BER-129); `null` when OIDC_ISSUER is not set. */
   oidc: OidcClient | null;
   /** "Weiter mit Google" – the OIDC client against accounts.google.com; `null` without GOOGLE_*. */

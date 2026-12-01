@@ -32,6 +32,7 @@ import {
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { decks, revisions, type DeckRow } from '../db/schema';
 import { toDeckBytes } from '../import/any-file';
+import { documentPdfOf } from '../services/plain-pages';
 import { sha256Hex } from '../import/common';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
@@ -192,7 +193,7 @@ async function importRemote(
     readContributors(adapter, remote, context, deps.log),
   ]);
   // An ODP or a PDF as it is; any other file becomes a PDF (PowerPoint is refused).
-  const bytes = await toDeckBytes(remote.fileName, file, deps.documentPdf);
+  const bytes = await toDeckBytes(remote.fileName, file, documentPdfOf(deps));
   const sourceSha256 = sha256Hex(file);
   const same = await findDeckWithContent(deps, viewer, workspaceId, sourceSha256, {
     linkedOnly: true,
@@ -231,7 +232,7 @@ export async function createUploadedDeck(
   place = true,
 ): Promise<{ deck: Deck; created: boolean }> {
   const workspaceId = await resolveUploadWorkspace(deps, viewer.author.id, requestedWorkspaceId);
-  const bytes = await toDeckBytes(file.fileName, file.original, deps.documentPdf);
+  const bytes = await toDeckBytes(file.fileName, file.original, documentPdfOf(deps));
   const sourceSha256 = sha256Hex(file.original);
   const same = await findDeckWithContent(deps, viewer, workspaceId, sourceSha256, {
     linkedOnly: false,

@@ -85,11 +85,11 @@ export interface CloudTarget extends UploadTarget {
 }
 
 /**
- * The presentations and text documents of which the server's LibreOffice makes a PDF
- * (`MATERIAL_PDF_FILTERS`, `DOCUMENT_IMPORT_FILTERS`) – „Als PDF ablegen“. PowerPoint files are
- * not among them (gone 2026-12-01): they stay files with their icon, to download.
+ * The presentations and text documents of which the server makes a PDF (`cloud/pictures.ts`
+ * `toPdf`) – „Als PDF ablegen“. PowerPoint and RTF files are not among them (gone 2026-12-01):
+ * they stay files with their icon, to download.
  */
-const PDF_ABLE = new Set(['odp', 'odt', 'rtf']);
+const PDF_ABLE = new Set(['odp', 'odt']);
 const pdfAble = (node: CloudNode) => PDF_ABLE.has(cloudExtension(node.name));
 
 type DialogState =

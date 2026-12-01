@@ -33,17 +33,22 @@ import { closeOpenPages } from '../src/routes/documents';
 import { DocumentLive } from '../src/services/documents';
 import { PageLive } from '../src/services/page-live';
 import { documentAiIdle, keepInkWithItsText, planChanges } from '../src/services/document-ai';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { createCanvas } from '@napi-rs/canvas';
 import { fileURLToPath } from 'node:url';
 import type { WriterPage } from '@slider/shared';
 import type { Renderer, RenderJob } from '../src/render';
 import { RenderTimedOut, RenderUnavailable } from '../src/render/pool';
 import { serveDocumentRender } from '../src/services/document-pages';
+import { odsFromCsv } from '../src/services/ods';
+import JSZip from 'jszip';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { makeSlidesPdf } from './pdf';
 
 /** A text document LibreOffice wrote: head, foot, page numbers, lists, a table, a picture. */
 const REPORT = fileURLToPath(new URL('../../../e2e/fixtures/projektbericht.odt', import.meta.url));
+const DEMO = fileURLToPath(new URL('../../../e2e/fixtures/slider-demo.odp', import.meta.url));
 
 /** The AI as far as a document uses it: scripted answers, the requests recorded. */
 const ai = {
@@ -507,6 +512,39 @@ describe('Writer – text documents', () => {
       { method: 'POST', body: brought, headers: { 'Content-Length': String(brought.length) } },
     );
     expect(refused.status).toBe(400);
+    // A text file becomes one without LibreOffice (P7): a paragraph a line, tabs and runs of
+    // spaces as typed. RTF went with Microsoft's formats; text not in UTF-8 is refused.
+    const importText = (name: string, body: Uint8Array) =>
+      ctx.request(`/api/workspaces/${ctx.workspaceId}/documents/import?name=${name}`, {
+        method: 'POST',
+        body,
+        headers: { 'Content-Length': String(body.length) },
+      });
+    const typed = new TextEncoder().encode('\uFEFFTitel\r\n\r\nA\tB  zwei\n');
+    const fromText = await importText('Notiz.txt', typed);
+    expect(fromText.status).toBe(201);
+    const noteDocument = writerDocumentSchema.parse(await fromText.json());
+    expect(noteDocument.fileName).toBe('Notiz.odt');
+    const noteContent = (await (await ctx.request(`/api/documents/${noteDocument.id}`)).json()) as {
+      content: { blocks: { runs: { text: string }[] }[] };
+    };
+    expect(
+      noteContent.content.blocks.map((block) => block.runs.map((run) => run.text).join('')),
+    ).toEqual(['Titel', '', 'A\tB  zwei']);
+    for (const [name, body] of [
+      ['Brief.rtf', new TextEncoder().encode('{\\rtf1 Hallo}')],
+      ['Latin.txt', new Uint8Array([0x47, 0x72, 0xfc, 0xdf, 0x65])],
+    ] as const) {
+      const response = await importText(name, body);
+      expect(response.status).toBe(400);
+      expect(await response.text()).toContain(
+        name.endsWith('.rtf') ? 'kein Textdokument' : 'kein Text in UTF-8',
+      );
+    }
+    await ctx.request('/api/cloud/nodes/trash', {
+      method: 'POST',
+      json: { ids: [noteDocument.id] },
+    });
     const list = async (scope = '') =>
       (
         (await (
@@ -516,7 +554,7 @@ describe('Writer – text documents', () => {
     expect((await list()).sort()).toEqual(['Bericht', 'Brief']);
     await ctx.request('/api/cloud/nodes/trash', { method: 'POST', json: { ids: [letter.id] } });
     expect(await list()).toEqual(['Bericht']);
-    expect((await list('?scope=trash')).sort()).toEqual(['Brief', 'Neues Dokument']);
+    expect((await list('?scope=trash')).sort()).toEqual(['Brief', 'Neues Dokument', 'Notiz']);
     const lost = await ctx.request(`/api/documents/${letter.id}`);
     expect(lost.status).toBe(404);
 
@@ -549,7 +587,11 @@ describe('Writer – text documents', () => {
         if (!whole) return { pdf, refused: [], broken: ['http://eigen-render.localhost/x.png'] };
         jobs.push(job);
         const model = job.model as { pictures: Record<string, string> };
-        for (const url of [job.bundle, ...Object.values(model.pictures)]) {
+        // Writer's print page and its pictures; a slide's (`/__render/`) are another server's.
+        const urls = job.bundle.includes('/__writer/')
+          ? [job.bundle, ...Object.values(model.pictures)]
+          : [];
+        for (const url of urls) {
           const response = await serveDocumentRender(new URL(url));
           served.push(response && `${response.headers.get('content-type')}`);
         }
@@ -687,6 +729,52 @@ describe('Writer – text documents', () => {
           () => new RenderUnavailable('Chrome could not be started'),
         ),
       ).toBe('none');
+
+      // Without LibreOffice (P7) Cloud shows a sheet's tables, a text file and a presentation
+      // that is no deck through the server Chrome: tables and text printed as Writer prints, the
+      // presentation by the slide renderer – its stand-ins under a scratch deck, gone after. A
+      // sheet it cannot draw whole shows the picture the file carries of itself.
+      const cloudFile = async (name: string, body: Uint8Array) => {
+        const response = await chrome.request(
+          `/api/workspaces/${chrome.workspaceId}/cloud/files?name=${encodeURIComponent(name)}`,
+          {
+            method: 'POST',
+            body,
+            headers: {
+              'Content-Type': 'application/octet-stream',
+              'Content-Length': String(body.length),
+            },
+          },
+        );
+        expect(response.status, await response.clone().text()).toBeLessThan(300);
+        const id = ((await response.json()) as { node: { id: string } }).node.id;
+        await chrome.deps.queue.idle();
+        return id;
+      };
+      const pagesOfFile = async (id: string) =>
+        (await chrome.request(`/api/cloud/nodes/${id}/pages`)).json();
+      const sheet = await odsFromCsv('Posten,Q1\nMiete,12000\n');
+      jobs.length = 0;
+      expect(await pagesOfFile(await cloudFile('Budget.ods', sheet))).toEqual({ pages: 3 });
+      const sheetJob = jobs.at(-1) as RenderJob;
+      expect(sheetJob.bundle).toContain('/__writer/page-');
+      expect(JSON.stringify(sheetJob.model)).toContain('Miete');
+      expect(sheetJob.size.width).toBeCloseTo(793.7, 1);
+      const text = new TextEncoder().encode('Erste Zeile\nZweite Zeile\n');
+      expect(await pagesOfFile(await cloudFile('Notiz.txt', text))).toEqual({ pages: 3 });
+      expect(JSON.stringify((jobs.at(-1) as RenderJob).model)).toContain('Zweite Zeile');
+      const demo = new Uint8Array(await readFile(DEMO));
+      const before = jobs.length;
+      expect(await pagesOfFile(await cloudFile('Fremd.odp', demo))).toEqual({ pages: 3 });
+      expect(jobs).toHaveLength(before + 1);
+      expect((jobs.at(-1) as RenderJob).bundle).toContain('/__render/page-');
+      const decksDir = await readdir(path.join(chrome.blobsDir, 'decks')).catch(() => []);
+      expect(decksDir.filter((name) => name.startsWith('scratch-'))).toEqual([]);
+      whole = false;
+      const zip = await JSZip.loadAsync(sheet);
+      zip.file('Thumbnails/thumbnail.png', await createCanvas(8, 6).encode('png'));
+      const withPicture = await zip.generateAsync({ type: 'uint8array' });
+      expect(await pagesOfFile(await cloudFile('Bild.ods', withPicture))).toEqual({ pages: 1 });
     } finally {
       await chrome.cleanup();
     }
