@@ -484,7 +484,22 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   numbers as floats, formulas stay text). `.ods` has no Cloud preview and no `read_file` text
   (it never had: not in the filter tables); mail attachments read an `.ods`'s cells from its
   `content.xml` (`mail-attachment-text.ts` `sheetText`).
-- PPTX stays until „Aufräumen B“ (`packages/pptx`, PPTX import/sync, the e2e fixture).
+- PPTX is gone too (Aufräumen B, 2026-12-01): a deck is an ODP or a PDF (`openDeckFile`,
+  `import/parsed.ts` holds the shared types). A `.pptx`/`.ppt`/`.potx` … uploaded as a
+  presentation, linked or opened from Cloud is refused with what to do (`any-file.ts`
+  `MICROSOFT_DECK_MESSAGE`: save as ODP or PDF); in Cloud it stays a plain file with its icon, no
+  preview (`CLOUD_OFFICE_PREVIEW` has `odp` only), no mail-attachment text. Designs are `.otp`
+  only. Sync matches slides by what they show – an ODP's slides have no stable id, so a slide
+  rewritten beyond recognition is a new one, its comments with the deleted slide. The e2e fixture
+  is `e2e/fixtures/slider-demo.odp` (`packages/odp/scripts/write-slider-demo.ts`). Test decks:
+  `fakeDeck()` (PDF-looking bytes the default test opener stubs) or `testOdp()` (a real blank ODP).
+- Migration `0205_powerpoint_out` deletes PPTX decks (no ODP/PDF revision; trashed ones too)
+  with their invites and Cloud files, `comments.source = 'pptx'`, `pptx` designs, the tombstone
+  table, `pptx_sld_id`, and renames `revisions.pptx_key` → `file_key`. Blobs of the deleted decks
+  stay in storage (SQL cannot reach them).
+- Outboxes (`lib/outbox.ts`): a 503 is tried again at most `BUSY_TRIES` (8) times with the usual
+  back-off, then taken as a refusal – a slide the server Chrome keeps failing on toasts why and
+  keeps its last picture (the step is drawn before it is committed).
 
 ## KI-Apps over MCP (`services/mcp.ts`, `services/app-connections.ts`)
 
