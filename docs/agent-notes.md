@@ -347,6 +347,31 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
 - An ellipse arc whose start and end angle meet (`-270`/`90`, `0`/`360`) sweeps nothing in
   LibreOffice: no arc, a pie's radius, a cut's dot (`outline-path.ts`, checked against 26.8).
 
+## Connectors (P3h, `shared/connector-route.ts`, `connector-element.ts`, `odp/connectors.ts`)
+
+- LibreOffice lays a glued connector anew on loading (`SdrEdgeObj::ImpCalcEdgeTrack`); the file's
+  `svg:d` and `svg:x1..y2` are often stale (DNA's master). So: glued → always routed by our port,
+  `svg:d` used only when glued to nothing. Curve without `svg:d` → OOXML's curve method, with one
+  → `likelyOoxmlCurve` decides (LibreOffice's own flag is not in the file).
+- Oracle: LibreOffice's SVG export only (`--convert-to 'svg:impress_svg_Export'`, own
+  `-env:UserInstallation`), path of `class="com.sun.star.drawing.ConnectorShape"`. The export
+  shortens the path at arrow heads – compare a copy without markers. The PDF and the model disagree.
+- Measured, not guessed: a shape's snap rect right/bottom = left/top + width/height in 1/100 mm
+  (`Math.round(cm*1000)`), `draw:path`/`polygon`/`polyline` + 1. Bound rect = snap ± ceil(half
+  line); a custom shape `draw:type="ellipse"` + 1 more at right/bottom (left/top when mirrored),
+  frames/rects/`draw:ellipse` not. Vertex glue points 0–3 from the snap rect, centre truncated.
+  `draw:glue-point` without `draw:align`: its length in mm100 is 1/10000 of the size off the centre
+  (`share = 0.5 + cm/10`), a percent reads as the centre; with `draw:align` refused. Default spacing
+  500. Group parts hold absolute coordinates – connectors in groups route like any.
+- Editing: glued → `movable: false`, `setBox` refused; a moved shape (or group) → `relayConnectors`
+  writes x1..y2, d, viewBox (`0 0 w+1 h(+1)` like LibreOffice) for every connector glued under it;
+  the editor reroutes at once with `relaidConnector` (`EditingProvider.show`). Glued to nothing →
+  moves whole (`geometry.shift` moves `svg:d`). Not done: following while dragging.
+- Master copies: `markCopy` maps a structuredClone's nodes to the master's, so a connector on a
+  master copy finds its page (`pageHolding`).
+- Parity: route point-for-point equal, but LibreOffice's thin horizontal lines sit ≈ 1 px lower
+  (same for its rects) – a short horizontal connector's crop is a few px high, so it fails 2 %.
+
 ## Slide renderer (`packages/render`, `@slider/render`)
 
 - What draws a slide from the model and LibreOffice's layer pictures, React only: `css.ts`,
