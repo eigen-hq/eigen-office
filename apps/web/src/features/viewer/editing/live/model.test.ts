@@ -32,7 +32,7 @@ import {
 } from './model';
 import { insertEach } from '../insert-image';
 import { pastedOf, pastedParagraphs, pastedTextBox } from '../paste';
-import { boxCss, linedText, grownBox, editorFonts } from '@slider/render';
+import { boxCss, linedText, grownBox, editorFonts, runEnd } from '@slider/render';
 
 const style = (over: Partial<LiveTextStyle> = {}): LiveTextStyle => ({
   font: 'Calibri',
@@ -325,6 +325,16 @@ describe('the editor’s changes before the server answers', () => {
     // of each run of them collapsing where the line breaks; a paragraph's leading ones all kept.
     expect(linedText('was öffentliche  Bauherren', false)).toBe('was öffentliche\u00a0 Bauherren');
     expect(linedText('  eingerückt', true)).toBe('\u00a0\u00a0eingerückt');
+    // LibreOffice leaves out positive letter spacing behind a paragraph's last character only
+    // (in a block as wide as its text taken back by the paragraph), negative behind every run,
+    // none behind a closing line break.
+    expect(runEnd({ letterSpacing: 2 }, true)).toBe(
+      'calc(calc(-2 * var(--pt)) * (1 - var(--live-end-on-paragraph, 0)))',
+    );
+    expect(runEnd({ letterSpacing: 2 }, false)).toBeUndefined();
+    expect(runEnd({ letterSpacing: -1 }, false)).toBe('calc(1 * var(--pt))');
+    expect(runEnd({ letterSpacing: 2, text: 'Titel\n' }, true)).toBeUndefined();
+    expect(runEnd({}, true)).toBeUndefined();
     // Pasted from outside (BER-202): a picture wins, but text an office app put beside its own
     // picture of it is meant as text; text alone becomes a text box.
     const png = new File([''], 'a.png', { type: 'image/png' });

@@ -1,7 +1,18 @@
 import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slider/shared';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { DEFAULT_STYLE, listLabels, plainParagraph } from '@slider/shared/live-text';
-import { boxCss, layoutSize, linedText, noWrapCss, paragraphCss, strutOf, textCss, u } from './css';
+import {
+  asWideAsText,
+  boxCss,
+  layoutSize,
+  linedText,
+  noWrapCss,
+  paragraphCss,
+  runEnd,
+  strutOf,
+  textCss,
+  u,
+} from './css';
 import { fontCss } from './fonts';
 
 /** Where an anchored block lies across its box (`LiveElement.anchored`). */
@@ -50,22 +61,25 @@ export function RunView({
   run,
   paragraph,
   first = false,
+  last = false,
 }: {
   run: LiveRun;
   paragraph: LiveParagraph;
   /** First in its paragraph or after a space: its leading spaces are all kept. */
   first?: boolean;
+  /** The paragraph's last run. */
+  last?: boolean;
 }) {
   // A tab keeps its stop only where spaces are kept as they are.
   const lined = (run.underline || run.strike) && !run.text.includes('\t');
   return (
     <span
       data-live-run=""
-      style={
-        lined
-          ? { ...textCss(run, paragraph), whiteSpaceCollapse: 'preserve-breaks' }
-          : textCss(run, paragraph)
-      }
+      style={{
+        ...textCss(run, paragraph),
+        marginInlineEnd: runEnd(run, last),
+        ...(lined ? { whiteSpaceCollapse: 'preserve-breaks' } : {}),
+      }}
     >
       {lined ? linedText(run.text, first) : run.text}
     </span>
@@ -101,6 +115,7 @@ export function ParagraphView({
           run={run}
           paragraph={paragraph}
           first={i === 0 || runs[i - 1]!.text.endsWith(' ')}
+          last={run === last}
         />
       ))}
       {/* A line break at the end opens a line CSS would not show. */}
@@ -156,7 +171,9 @@ export function PromptText({
     >
       {lines.map((line, i) => (
         <p key={i} style={paragraphCss(paragraph, i === 0)}>
-          {line || '\u200b'}
+          <span style={{ marginInlineEnd: runEnd(strutOf(paragraph), true) }}>
+            {line || '\u200b'}
+          </span>
         </p>
       ))}
     </div>
@@ -329,7 +346,7 @@ export function LiveElementView({
     <div
       ref={anchorRef}
       data-live-anchored=""
-      style={{ alignSelf: ACROSS[live.anchored], maxWidth: '100%', flexShrink: 0 }}
+      style={{ ...asWideAsText, alignSelf: ACROSS[live.anchored], maxWidth: '100%', flexShrink: 0 }}
     >
       {content}
     </div>

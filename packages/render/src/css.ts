@@ -160,6 +160,46 @@ export function textCss(style: LiveTextStyle, paragraph: LiveParagraph): CSSProp
 }
 
 /**
+ * 1 inside a block as wide as its text (`asWideAsText`), else 0: there the spacing behind a
+ * paragraph's last character is taken back by the paragraph (`paragraphEnd`), not by its run –
+ * the browser breaks a line by its width before the run's end margin, so a block shrunk by that
+ * margin would break the line it holds.
+ */
+const END_ON_PARAGRAPH = '--live-end-on-paragraph';
+
+/** For a block as wide as its text (no wrap, anchored): see `END_ON_PARAGRAPH`. */
+export const asWideAsText = { [END_ON_PARAGRAPH]: 1 } as CSSProperties;
+
+type Spaced = Pick<LiveTextStyle, 'letterSpacing'> & { text?: string };
+
+/** Positive spacing behind the paragraph's last character, if any (see `runEnd`). */
+function lastSpacing(paragraph: LiveParagraph): number {
+  const last = paragraph.runs.findLast((run) => run.text);
+  return last && !last.text.endsWith('\n') ? Math.max(0, last.letterSpacing ?? 0) : 0;
+}
+
+/**
+ * The letter spacing LibreOffice leaves out behind a run, as the end margin that takes it back
+ * (the browser spaces every character, the last one too): positive spacing only behind a
+ * paragraph's last character (`last`), negative spacing behind every run (where its portion ends).
+ * A line ending at a wrap or a line break keeps positive spacing, as in the browser. So a centred
+ * or right-aligned last line sits where LibreOffice's does (a last line within one spacing of the
+ * edge still wraps: the browser breaks before it sees the margin). Not behind a line break: the
+ * run ends on the next, empty line.
+ */
+export function runEnd(style: Spaced, last: boolean): string | undefined {
+  const spacing = style.letterSpacing ?? 0;
+  if (spacing === 0 || (spacing > 0 && !last) || style.text?.endsWith('\n')) return undefined;
+  return spacing < 0 ? u(-spacing) : `calc(${u(-spacing)} * (1 - var(${END_ON_PARAGRAPH}, 0)))`;
+}
+
+/** The paragraph's own share of `runEnd`: inside a block as wide as its text. */
+const paragraphEnd = (paragraph: LiveParagraph): string => {
+  const spacing = lastSpacing(paragraph);
+  return spacing > 0 ? `calc(${u(-spacing)} * var(${END_ON_PARAGRAPH}, 0))` : '0px';
+};
+
+/**
  * A run's text as LibreOffice lines it: its under- or strike-line stops at a line's last letter,
  * the space where the line breaks not lined (the browser lines a space it hangs at the break).
  * So the run's spaces collapse where a line breaks – each run of spaces kept as wide by
@@ -182,6 +222,7 @@ export function paragraphCss(paragraph: LiveParagraph, first = false): CSSProper
   return {
     ...textCss(strut, paragraph),
     margin: 0,
+    marginInlineEnd: paragraphEnd(paragraph),
     paddingTop: u(first ? 0 : paragraph.spaceBefore),
     paddingBottom: u(paragraph.spaceAfter),
     paddingLeft: u(paragraph.marginLeft),
@@ -206,6 +247,7 @@ const ACROSS = { left: 'flex-start', center: 'center', right: 'flex-end' } as co
  * than the block, they do not wrap, and a space at a line's end hangs as in LibreOffice.
  */
 export const noWrapCss = (noWrap: NonNullable<LiveElement['noWrap']>): CSSProperties => ({
+  ...asWideAsText,
   width: 'max-content',
   ...(noWrap.fill ? { minWidth: '100%' } : {}),
   alignSelf: ACROSS[noWrap.align],

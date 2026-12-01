@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -36,7 +37,15 @@ import {
   type TextRange,
   type TextStylePatch,
 } from './model';
-import { paragraphCss, textCss, fontsLoaded, loadFonts, Bullet, grownBox } from '@slider/render';
+import {
+  paragraphCss,
+  textCss,
+  runEnd,
+  fontsLoaded,
+  loadFonts,
+  Bullet,
+  grownBox,
+} from '@slider/render';
 import { SharedText } from './shared-text';
 import { useClicksReachText } from './useClicksReachText';
 import { RemoteCarets } from './RemoteCarets';
@@ -67,6 +76,18 @@ const TOO_LONG = 'Mehr Text passt nicht in ein Element.';
 const textLength = (paragraphs: readonly LiveParagraph[]) =>
   paragraphs.reduce((n, p) => n + p.runs.reduce((m, run) => m + run.text.length, 0), 0);
 
+/**
+ * The spacing LibreOffice leaves out behind a paragraph's last character (`runEnd`), taken back on
+ * whichever run ends a paragraph as it is typed – the browser moves, splits and joins runs without
+ * a redraw (joined, it wraps them in spans of its own). Not on an empty line's run (its `<br>`)
+ * or a run before the closing line break.
+ */
+const PARAGRAPH_END_CSS = `
+[data-live-text] > p > [data-style]:last-child:not(:has(> br)),
+[data-live-text] > p > :not([data-style]):last-child [data-style]:last-child:not(:has(> br)) {
+  margin-inline-end: var(--paragraph-end, 0px);
+}`;
+
 function EditableParagraph({
   paragraph,
   index,
@@ -87,7 +108,17 @@ function EditableParagraph({
     >
       <Bullet paragraph={paragraph} label={label} />
       {runs.map((run, i) => (
-        <span key={i} data-style={JSON.stringify(styleOf(run))} style={textCss(run, paragraph)}>
+        <span
+          key={i}
+          data-style={JSON.stringify(styleOf(run))}
+          style={
+            {
+              ...textCss(run, paragraph),
+              marginInlineEnd: runEnd(run, false),
+              '--paragraph-end': runEnd(run, true),
+            } as CSSProperties
+          }
+        >
           {run.text}
         </span>
       ))}
@@ -577,6 +608,9 @@ export function InlineTextEditor({
           : { position: 'relative' }
       }
     >
+      <style href="live-paragraph-end" precedence="default">
+        {PARAGRAPH_END_CSS}
+      </style>
       {prompt && (
         <div
           ref={promptRef}

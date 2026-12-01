@@ -67,6 +67,15 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   down. Editor mirrors both (`layoutSize`, `lineBox`, `baselineShift` in `live/css.ts`).
 - Kerning only where `style:letter-kerning="true"`; files saying nothing are not kerned (CSS
   `font-kerning: none`).
+- Letter spacing (probed, LO 26.8): LO leaves positive `fo:letter-spacing` out only behind a
+  paragraph's last character (centred/right, and in the wrap fit); lines ending at a wrap or a
+  line break keep it, justified lines too – as Chrome. Negative spacing is left out behind every
+  run and line break. `runEnd` takes it back as the run's end margin; in a block as wide as its
+  text (no wrap, anchored: `asWideAsText`) the paragraph's margin does (such a block shrinks by a
+  run's end margin, but Chrome breaks a line before it sees it). The editor's last run by CSS
+  (`PARAGRAPH_END_CSS`). Open: a last line within one spacing of the edge still wraps in Chrome;
+  no wrap + line break: the line before the break sits half a spacing off; negative spacing
+  before a line break inside a run is kept.
 - Turned text in LO's PDF is ~0.9 px off across the baseline (open; ~2.4 % in parity).
 - `draw:auto-grow-height="true"` → drawn `max(svg:height, text)`; `fo:min-height` is ignored.
   It grows away from its text's anchor: top → down, bottom → up (foot stays), middle → both
