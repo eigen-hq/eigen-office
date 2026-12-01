@@ -430,6 +430,47 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   ~2 % lower at its top than LibreOffice's (ends equal) – with or without markers (1.9 % / 3.0 %
   for `M0 4000C1000 0 6000 0 7000 3000` / `M0 2000Q3000 -2000 6000 2000` in a 7 × 4 cm box). Gentle
   curves match. Not chased.
+- P3f (rest reasons, `paint.ts`, `ElementView.tsx`, `css.ts`):
+  - Slanted shapes (`draw:transform` with `skewX`, or turns between moves): `drawnFrameOf`
+    reads the matrix as a turn after a slant along x (`paint.skew`, CSS `skewX` inside the
+    turned box; LibreOffice's angles mirrored: `rotate(r)` turns by −r, `skewX(s)` slants by
+    −tan s). Drawn where they lie, never moved (`setFrame` would drop the slant): `movable`
+    false. Dashed, gradient, shadowed or with ends: LibreOffice's.
+  - Picture fills (`paint.fillPicture`, `pictureFillOf`): stretched over the box, or tiled at
+    the file's size placed like CSS `background-position` – the reference point is share 0 /
+    0.5 / 1 (default **centre**, not top left), `draw:fill-image-ref-point-x/-y` move the tiles
+    by that share of a tile. Under a turned shape LibreOffice lays the picture **upright** over
+    the shape's upright bounds (as gradients: `TurnedGradient`, ellipse as a 96-gon); turning
+    the tile with the shape was 7 % off. `image-rendering: pixelated` was worse (6 %):
+    LibreOffice smooths. Refused: no-repeat, offset rows, size in %, non-`Pictures/` or SVG,
+    and a truly turned (> 0.05°) picture fill with a shadow (the turned layer sits in the shadow
+    wrapper's coordinates – 16 Grey Elegant puzzle pieces now count under „Schatten“).
+    `drawnPictureOf` names the picture a painted element draws (picture or fill) for every
+    caller (`StaticSlide`, compositor, layers, `picturesInFile`).
+  - SVG pictures: LibreOffice stretches an SVG over its frame (one without a view box over its
+    width × height); the browser keeps proportions – so `drawnPicture` serves it rewritten with
+    a view box (from width/height in px) and `preserveAspectRatio="none"`, with `SVG_CSP` on
+    every picture route. A cut SVG stays LibreOffice's.
+  - A box growing with its text or an empty placeholder, see-through (`draw:opacity`):
+    `boxCss` blends `live.fill` by `paint.fillOpacity` (`color-mix`) – everywhere the box is
+    drawn, the editor too. Growing Liberty 9 1.507 → 0.035 %.
+  - The file's dashes along curves: the same as LibreOffice's within a pixel (it dashes its
+    flattened curve) – Candy 12, Grey Elegant 6 ≤ 1.96 %. Dashes on a hairline: none in the
+    corpus, still refused.
+  - Letter shadow (`fo:text-shadow`, `LiveTextStyle.shadow`): LibreOffice ignores the offset in
+    the file; it draws a copy **light grey #c0c0c0 under black letters** (luminance < 8), black
+    under any other, down and right by about a 24th of the font's line (ascent + descent; 17 px
+    at 60 pt on 3840). Written back as `1pt 1pt` / `none` on every run style.
+  - Picture colour adjustment (`paint.adjust`, `pictureOpacity`): per channel
+    `clamp(v·m + channel + luminance + (128 − 128m)/255)` with `m = 128/(128 − 127c)` (c ≥ 0, else
+    `(128 + 127c)/128`), then `^(1/gamma)` – an SVG `feComponentTransfer` table (256 steps, sRGB),
+    the filter named by its values. Greyscale/mono/watermark (`draw:color-mode`): LibreOffice's.
+  - Slider's 3D tilt on a shape in plain colours: drawn whole with `elementTransform` (CSS 3D),
+    as its text was already.
+  - Left with a reason: pictures under `media/` (a converter's package, not `Pictures/` – every
+    picture route and `picturesInFile` allow `Pictures/` only), tables, `draw:object` without a
+    replacement picture (charts), `text:author-name` (a field would become typable), live
+    backdrop blur.
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
