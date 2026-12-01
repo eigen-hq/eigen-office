@@ -639,8 +639,10 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Hatches (`draw:hatch`, `hatchPath`): VCL's `DrawHatch` at 720 dpi – distance rounded to
     whole 720-dpi pixels, every set of lines started from the outline's grown corner, lines
     upright over a turned outline (not turned with it), hairlines; over the fill colour when
-    `draw:fill-hatch-solid`. A hatch casting a shadow stays LibreOffice's (Vivid's band came
-    out twice as wide, unexplained).
+    `draw:fill-hatch-solid`. A hatch casting a shadow stays LibreOffice's (Vivid: LibreOffice's
+    shadow band twice as wide as the browser's, unexplained). On extrablatt the lines lie at the
+    same distance as LibreOffice's, all shifted by a constant 0.5–0.8 px (2400 px wide) – no drift,
+    yet thin hatches measure 3–7 % per element.
   - Transparency gradient over a solid fill (`draw:opacity-name`, `fadeLayer`): drawn as a
     gradient of the fill colour with opacity stops (border, angle, centre as a gradient). Beside
     `draw:opacity` below 100 % LibreOffice draws that flat opacity alone and ignores the
@@ -652,6 +654,11 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     before 7, degrees in ODF 1.3 (tdf#89475). `fills.degrees()` always reads tenths – fine for
     the corpus (Slider writes `deg`); a foreign ODF 1.3 file without unit would turn wrong. A
     hatch's `draw:rotation` is always tenths.
+  - Mirrored and turned (probed in all four states, parallelogram and an uneven triangle):
+    LibreOffice mirrors **after** turning – mirrored once (horizontally or vertically) the shape
+    stands at the negated turn around the same centre, mirrored both ways as turned. Not built:
+    the shape's box then stands at −θ while the frame, selection and writes use +θ; stays
+    LibreOffice's (`gespiegelt und gedreht`).
   - `text:title` draws nothing (as the author's name not fixed): its frame live, field kept.
   - File dashes on an ellipse outline stay LibreOffice's: tried, the browser's dash phase on the
     curve differed (blaupause, schreibmaschine master rings 2–7 %).
