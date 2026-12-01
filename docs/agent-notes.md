@@ -361,8 +361,13 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     React root of its own (`useId` repeats; `live-parity` renders each element alone).
   - Tiny parts of icons (a few px) fail the 2 % per element on anti-aliasing alone (browser ink
     4–5 % heavier, ±0.5 px), slides far under 1.5 %.
-  - „Ebenen“ shows them by their own picture (every element gets one). Master shapes stay one
-    picture (`masterShapes`); the census counts them as „could draw“.
+  - „Ebenen“: with LibreOffice by their own picture (every element gets one); without it (no
+    picture) `LayerStage` draws a line or drawn shape without text from its look, also as a
+    group's part (`drawnBare`). Master shapes stay one picture (`masterShapes`); the census
+    counts them as „could draw“.
+  - Checked through the server Chrome's bundle too (`bun build` of `standalone.tsx` as
+    `render/bundle.ts` does, `window.renderSlide`): Growing Liberty 6 and 9, icons and gradient
+    leaves as LibreOffice draws them.
 - `SlideCompositor`, `useComposed`, layer queries, `SwapImage`, the editing layers stay in the
   app: they hold state, queries and the editing context.
 - Tests: `packages/render/test` (vitest project `render`). `LayerStage.test.tsx` mocks
