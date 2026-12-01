@@ -315,7 +315,10 @@ export function paintOf(
   // Its corners and ends on any outline (a box's bevel, a diamond's corners unjoined).
   const ends = lineEndsOf(props);
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
-  const area = props['draw:fill'] ?? shapeKind;
+  // A picture fill naming none of the file's: Impress's own is empty – nothing drawn (probed).
+  const filled = props['draw:fill'] ?? shapeKind;
+  const area =
+    filled === 'bitmap' && !styles.fillImage(props['draw:fill-image-name']) ? 'none' : filled;
   const hatch = !effects.backdrop && !layered && area === 'hatch' ? hatchOf(styles, props) : null;
   const fade = fadeOf(styles, props, area);
   // A hatch fading out: its lines under the fade's mask (`ElementView`). Impress lays them denser,
@@ -329,7 +332,7 @@ export function paintOf(
     !(area === 'bitmap' && picture) &&
     !hatch
   )
-    return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
+    return refuse(why, area === 'bitmap' ? 'Bildfüllung nicht in der Datei' : `Füllart ${area}`);
   // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); over nothing
   // its lines' alone (`ElementView`).
   // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
@@ -412,19 +415,17 @@ function bakedPicture(styles: StyleIndex, props: Properties): string | undefined
 }
 
 /**
- * A hatch the browser draws as Impress does (`paint.hatch`): one of the file's, its lines
- * however fine (Impress draws them at their distance, probed down to 0.02 cm). `null`: a fill
- * naming none or an unreadable one – Impress falls back to a default hatch then.
+ * A hatch the browser draws as Impress does (`paint.hatch`): the file's, else Impress's own
+ * (`areaHatch`), its lines however fine (Impress draws them at their distance, probed down to
+ * 0.02 cm). What the file's leaves unread is Impress's own's: lines of its kind 0.2 mm apart, one
+ * set (`XHatch`'s defaults).
  */
-export function hatchOf(
-  styles: StyleIndex,
-  props: Properties,
-): NonNullable<ElementPaint['hatch']> | null {
-  const hatch = styles.hatch(props['draw:fill-hatch-name']);
-  const distance = lengthToCm(attr(hatch ?? {}, 'draw:distance'));
-  const style = attr(hatch ?? {}, 'draw:style') ?? 'single';
-  if (!hatch || !distance || distance <= 0) return null;
-  if (style !== 'single' && style !== 'double' && style !== 'triple') return null;
+export function hatchOf(styles: StyleIndex, props: Properties): NonNullable<ElementPaint['hatch']> {
+  const hatch = styles.areaHatch(props['draw:fill-hatch-name']);
+  const read = lengthToCm(attr(hatch, 'draw:distance'));
+  const distance = read && read > 0 ? read : 0.02;
+  const kind = attr(hatch, 'draw:style');
+  const style = kind === 'double' || kind === 'triple' ? kind : 'single';
   const angle = degrees(attr(hatch, 'draw:rotation')) % 360;
   return {
     color: (attr(hatch, 'draw:color') ?? '#000000').toLowerCase(),
@@ -674,8 +675,6 @@ export function plainGradient(
   const [layer] = look.fills;
   if (look.fills.length !== 1 || layer?.type !== 'gradient' || !layer.visible) return false;
   if (!GRADIENT_KINDS.has(layer.kind)) return false;
-  const gradient = styles.gradient(props['draw:fill-gradient-name']);
-  if (!gradient) return false;
   // Any number of colours, an ellipsoid's on ellipses set in alike as Impress's (`gradientPixels`);
   // bands beyond the layer's stops smooth (`gradientBands`).
   return true;

@@ -242,12 +242,16 @@ describe('fill layers', () => {
         'visible',
         { color: '#3465a4', distance: 4.252, angle: 45, style: 'double' },
       ],
-      ['draw:fill-hatch-name="none"', 'hidden', undefined],
+      // One the file does not define: Impress's own, lines across 0.2 mm apart (`areaHatch`).
+      [
+        'draw:fill-hatch-name="none"',
+        'hidden',
+        { color: '#3465a4', distance: 0.567, angle: 0, style: 'single' },
+      ],
     ] as const) {
       const box = await boxFilled(lines, `draw:fill="hatch" ${extra}`, shadow);
       expect(box.paint?.hatch).toEqual(hatch);
-      if (hatch) expect(elementPaintSchema.safeParse(box.paint).success).toBe(true);
-      else expect(box.paint).toBeUndefined();
+      expect(elementPaintSchema.safeParse(box.paint).success).toBe(true);
     }
     // See-through along a transparency gradient: its mask (`paint.fade`, black, border and ends
     // Impress's) over whatever fills the area, an axial one too; beside `draw:opacity` below

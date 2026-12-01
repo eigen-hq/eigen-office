@@ -1,4 +1,4 @@
-import { attr, attributeNames, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
+import { attr, attributeNames, childrenOf, element, firstChild, tagOf, type XmlNode } from './xml';
 
 /*
  * ODF styles resolved the way Impress reads them: a style's properties are its own over its
@@ -70,12 +70,47 @@ const IMPRESS_STANDARD: Record<PropertyKind, Properties> = {
   text: { 'fo:font-family': 'Liberation Sans', 'fo:font-size': '18pt' },
 };
 
+/**
+ * The values Impress reads of a property that takes one of a few: any other it ignores as if the
+ * style did not set it – what lies under the style shows (probed, R12 probe: an area or a line
+ * `weird` over a style of none draws none, over one solid the colour; tiles `weird` tiled).
+ */
+const KNOWN_VALUES: Readonly<Record<string, ReadonlySet<string>>> = {
+  'draw:fill': new Set(['none', 'solid', 'bitmap', 'gradient', 'hatch']),
+  'draw:stroke': new Set(['none', 'solid', 'dash']),
+  'style:repeat': new Set(['no-repeat', 'repeat', 'stretch']),
+};
+
+/**
+ * What Impress draws for an area whose gradient or hatch the file does not define (none named, or
+ * a name it lacks): its own defaults (svx `xpool.cxx`: `aNullGrad`, `aNullHatch`), in the default
+ * line colour – a gradient from it to white, top to bottom, and its lines across 0.2 mm apart
+ * (probed, R12 probe: the gradient's colours to the pixel).
+ */
+export const IMPRESS_GRADIENT: XmlNode = element('draw:gradient', {
+  'draw:style': 'linear',
+  'draw:start-color': '#3465a4',
+  'draw:end-color': '#ffffff',
+  'draw:angle': '0',
+  'draw:border': '0%',
+});
+export const IMPRESS_HATCH: XmlNode = element('draw:hatch', {
+  'draw:style': 'single',
+  'draw:color': '#3465a4',
+  'draw:distance': '0.02cm',
+  'draw:rotation': '0',
+});
+
 export const propertiesOf = (style: XmlNode, kind: PropertyKind): Properties => {
   const out: Properties = {};
   for (const tag of [PROPERTY_TAG[kind], ALSO_TAG[kind]]) {
     const node = tag && firstChild(style, tag);
     if (!node) continue;
-    for (const name of attributeNames(node)) out[name] = attr(node, name) ?? '';
+    for (const name of attributeNames(node)) {
+      const value = attr(node, name) ?? '';
+      if (KNOWN_VALUES[name]?.has(value) === false) continue;
+      out[name] = value;
+    }
   }
   return out;
 };
@@ -364,6 +399,11 @@ export class StyleIndex {
     return name ? this.gradients.get(name) : undefined;
   }
 
+  /** The gradient an area of `draw:fill-gradient-name` `name` shows ({@link IMPRESS_GRADIENT}). */
+  areaGradient(name: string | undefined): XmlNode {
+    return this.gradient(name) ?? IMPRESS_GRADIENT;
+  }
+
   /** A see-through gradient (`draw:opacity`) by its `draw:name`. */
   opacity(name: string | undefined): XmlNode | undefined {
     return name ? this.opacities.get(name) : undefined;
@@ -372,6 +412,11 @@ export class StyleIndex {
   /** A hatch (`draw:hatch`) by its `draw:name`. */
   hatch(name: string | undefined): XmlNode | undefined {
     return name ? this.hatches.get(name) : undefined;
+  }
+
+  /** The hatch an area of `draw:fill-hatch-name` `name` shows ({@link IMPRESS_HATCH}). */
+  areaHatch(name: string | undefined): XmlNode {
+    return this.hatch(name) ?? IMPRESS_HATCH;
   }
 
   /** A fill picture (`draw:fill-image`) by its `draw:name`. */

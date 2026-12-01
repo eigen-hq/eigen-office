@@ -555,11 +555,10 @@ function fileFills(index: StyleIndex, props: Properties, fill: string): FillLaye
         },
       ];
     case 'gradient': {
-      const gradient = index.gradient(props['draw:fill-gradient-name']);
+      // One the file does not define: Impress's own (`areaGradient`).
+      const gradient = index.areaGradient(props['draw:fill-gradient-name']);
       const see = index.opacity(props['draw:opacity-name']);
-      return gradient
-        ? [gradientLayer(gradient, opacity, see, props['draw:gradient-step-count'])]
-        : [];
+      return [gradientLayer(gradient, opacity, see, props['draw:gradient-step-count'])];
     }
     case 'bitmap': {
       const href = attr(index.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');

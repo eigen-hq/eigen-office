@@ -32,23 +32,6 @@ const ALIGN: Record<string, FontworkPaint['align']> = {
   right: 'right',
 };
 
-/** What a fill of each kind reads, beside its kind. */
-const FILL_KEYS: Record<string, readonly string[]> = {
-  gradient: ['draw:fill', 'draw:fill-gradient-name', 'draw:gradient-step-count'],
-  bitmap: [
-    'draw:fill',
-    'draw:fill-image-name',
-    'style:repeat',
-    'draw:fill-image-width',
-    'draw:fill-image-height',
-    'draw:fill-image-ref-point',
-    'draw:fill-image-ref-point-x',
-    'draw:fill-image-ref-point-y',
-    'draw:tile-repeat-offset',
-  ],
-  hatch: ['draw:fill', 'draw:fill-hatch-name', 'draw:fill-hatch-solid', 'draw:fill-color'],
-};
-
 /**
  * How the browser draws Fontwork `node` (`ElementPaint.fontwork`), its look `look`; or
  * `undefined` with the reason in `why`.
@@ -82,13 +65,14 @@ export function fontworkPaintOf(
     string | undefined
   >;
   const props = graphicPropsOf(styles, node);
-  const fillKind = letters['draw:fill'] ?? 'none';
+  // A picture fill naming none of the file's: Impress's own is empty – no area (as `paintOf`).
+  const filled = letters['draw:fill'] ?? 'none';
+  const fillKind =
+    filled === 'bitmap' && !styles.fillImage(props['draw:fill-image-name']) ? 'none' : filled;
   // A gradient, a picture or a hatch over the letters' bounds, as over a shape's (`paint`): the
   // look's layer, so only one the whole chain of styles fills alike.
   const area: Partial<ElementPaint> = {};
   if (fillKind !== 'solid' && fillKind !== 'none') {
-    const keys = FILL_KEYS[fillKind];
-    if (!keys) return refuse(`Fontwork-Füllung ${fillKind}`);
     // A fill's parts from a common style, which Impress's letters do not take: drawn as the
     // shape's look has them (not measured).
     if (fillKind === 'gradient') {
@@ -101,9 +85,7 @@ export function fontworkPaintOf(
       // Tiled from its reference point of the letters' bounds (`FontworkView`).
       area.fillPicture = picture;
     } else {
-      const hatch = hatchOf(styles, props);
-      if (!hatch) return refuse('Fontwork-Schraffur unlesbar');
-      area.hatch = hatch;
+      area.hatch = hatchOf(styles, props);
     }
   }
   // See-through: its area alone, flat (`draw:opacity`) or along a transparency gradient – a flat
@@ -119,8 +101,6 @@ export function fontworkPaintOf(
   // bounds turned with them (probe, turned by 20°: gradient 18.0 %, picture 21.9 %, hatch 3.8 %,
   // fade 24.8 %; tiled 25.1 %, a hatch fading out 21.0 %).
   const strokeKind = letters['draw:stroke'] ?? 'none';
-  if (strokeKind !== 'solid' && strokeKind !== 'none' && strokeKind !== 'dash')
-    return refuse(`Fontwork-Linie ${strokeKind}`);
   const fill =
     fillKind === 'solid' ? (letters['draw:fill-color'] ?? '#729fcf').toLowerCase() : null;
   const stroke =

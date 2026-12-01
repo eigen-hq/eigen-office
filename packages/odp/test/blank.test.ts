@@ -151,11 +151,26 @@ describe('blankOdp', () => {
       expect.stringMatching(/^m[0-9a-f]{8}-0$/),
       expect.stringMatching(/^m[0-9a-f]{8}-2$/),
     ]);
+    // A gradient naming none: Impress's own, its line colour to white (`areaGradient`).
     expect(
       await withMaster((xml) =>
         xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
       ),
-    ).toMatchObject({ masterDrawn: true, masterColor: null, masterFills: null });
+    ).toMatchObject({
+      masterDrawn: false,
+      masterColor: null,
+      masterFills: [
+        {
+          type: 'gradient',
+          kind: 'linear',
+          angle: 180,
+          stops: [
+            { at: 0, color: '#3465a4' },
+            { at: 1, color: '#ffffff' },
+          ],
+        },
+      ],
+    });
     // A picture fill naming a picture the file does not define: Impress draws nothing.
     expect(
       await withMaster((xml) =>

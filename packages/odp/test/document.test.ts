@@ -31,14 +31,14 @@ import { element } from '../src/xml';
 
 const DEMO = new Uint8Array(readFileSync(new URL('./fixtures/demo.odp', import.meta.url)));
 /**
- * The demo's note („Hinweis“) filled with a picture the file lacks: a fill the browser does not
+ * The demo's note („Hinweis“) filled with a picture outside the file: a fill the browser does not
  * draw, the shape a stand-in.
  */
 const unpaintedNote = (content: string) =>
   content
     .replace(
       '</office:automatic-styles>',
-      '<style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
+      '<draw:fill-image draw:name="lost" xlink:href="https://example.invalid/lost.png"/><style:style style:name="gr-lost" style:family="graphic" style:parent-style-name="gr3"><style:graphic-properties draw:fill="bitmap" draw:fill-image-name="lost"/></style:style></office:automatic-styles>',
     )
     .replace(/(draw:name="Hinweis"[^>]*?draw:style-name=)"[^"]*"/g, '$1"gr-lost"');
 
