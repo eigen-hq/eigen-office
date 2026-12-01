@@ -357,7 +357,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   browser-drawn). The refusal hangs on `paint` alone: what is left is what `paint.ts`,
   `table.ts`, `lines.ts`, `connectors.ts`, `fontwork.ts` refuse (census P7c: the corpus 100 %
   browser) – frosted glass without its baked picture, a hatch fading out, odd
-  tables (turned, vertical text) and Fontwork (mirrored, effects, see-through). Tables and
+  tables (turned, vertical text) and Fontwork (a soft edge, mirrored and turned). Tables and
   Fontwork as such are drawn (Fontwork since 117e2df8), transparency gradients too (7071ee16). A deck brought along with
   such parts keeps its stand-ins and stays editable. Import pictures, re-renders and font
   redraws go through `eigenPages`; a slide Chrome draws nothing of by its rule is marked `svg`.
@@ -520,7 +520,13 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   `start − guide-distance` to `line + overhang`, the label's ink (canvas `actualBoundingBox*`)
   placing it, turned with the line and kept upright; value recomputed from the points (`draw:unit`,
   `decimal-places`, trailing zeros cut, unit only with `show-unit`; left out: an English Impress's
-  inch, `"`). Refused (stand-in): a `draw:transform`, `draw:parallel="false"`, a shadow.
+  inch, `"`). R5 (probed, job tmp `r5/fw/`): Impress leaves a `draw:transform` out (lays it by
+  its points, turned and moved alike) and lays `draw:parallel="false"` as parallel in every
+  direction; a hard shadow is the whole measure (lines, ends, label) moved in the shadow's colour.
+  The label is turned upright past 45° of the line's angle rounded to hundredths of a degree
+  (a 45° line keeps it). Refused: a soft shadow (Impress blurs a box behind the label). Gotcha: a
+  graphic style's `style:text-properties` (colour, size) do not reach the label live – give the
+  paragraph a text style.
 - Fontwork (custom shape with `draw:text-path`, `fontwork.ts`, `FontworkView`): not typable;
   laid as `EnhancedCustomShapeFontWork` – odd number of paths: one text area each, letters
   turned along it; even: pairs, letters stretched between upper and lower; lines shared out over
@@ -530,8 +536,19 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   Gotcha: the letters' fill and line are NOT the shape's look. Impress makes them an
   `SdrPathObj` via `SetMergedItemSet`, which keeps only hard (automatic-style) items over the
   default style – common styles are skipped (`StyleIndex.apartLayers`; a shape on a blue common
-  style draws green `standard` letters). The font still comes from the whole chain. Refused: a
-  mirrored geometry, effects, non-solid fill, transparency, dashes.
+  style draws green `standard` letters). The font still comes from the whole chain.
+  R5 (probed, job tmp `r5/fw/`): mirrored, Impress mirrors letters and paths whole around the
+  box's middle lines (laid unmirrored, then flipped); a shadow is the letters moved along the
+  slide's axes in its colour (soft: blurred); a glow the letters grown by half its radius and
+  blurred. A gradient, a stretched picture and a transparency gradient lie over the letters'
+  bounds, not the box's (a vertical one on a flat line of text spans the letters only), not
+  mirrored with them; a hatch's lines inside the letters; `draw:opacity` the area flat (it wins
+  over `opacity-name`); dashes along each letter's outline. Done with an SVG `clipPath` of the
+  glyph `<text>`s over a `foreignObject` (a clip path holds no `<g>`: each text mirrored on its
+  own). Refused: a soft edge or frosted glass, mirrored once and turned, turned with a gradient,
+  picture, hatch or fade, tiled pictures, a fill whose layer the common styles change. Each
+  letter stays straight where Impress bends it: 10–20 % per element however it is painted, so
+  Fontwork is not on the `--sample` deck (its gate).
 - Probe quirks seen, not R2's: a rect without `draw:textarea-vertical-align` lays its text centred
   live, LibreOffice at the top (ODF default); a frame without `draw:style-name` gets LibreOffice's
   default style look (filled), live none.
