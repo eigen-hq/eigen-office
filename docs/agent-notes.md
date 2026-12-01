@@ -227,6 +227,15 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   come from `serveRender` at `RENDER_ORIGIN` – the file's pictures lent by token while the job
   runs, layers and workspace fonts by their signed `/files/…` URL, office fonts from disk. Missing
   layers are drawn by LibreOffice first (`slideLayers`, the same as Prüfen's).
+- **An import is ready on its SVG previews, without LibreOffice too (Q1, 2026-12-01)**:
+  `import-deck.ts` `later` – an ODP with `eigenPages` opens on `storeSlideRender`'s previews and
+  the server Chrome's pictures follow as the `fresh` re-render (viewers reload on `renderedAt`;
+  `SwapImage` keeps every Folienleiste box filled across the swap, checked). Measured (no
+  LibreOffice, load ~3–5): ready Candy 2.5 → 0.3 s, bauhaus 1.3 → 0.1 s, CompanyConsulting 9.5 →
+  1.1 s; the pictures in at about the old ready (2.8 / 1.4 / 9.2 s). LibreOffice's were 0.49 /
+  0.18 / 7.1 s. Deck PDF (`/edit/pdf`, demo deck at 30 slides): 0.13–0.14 s median without
+  LibreOffice vs 3.9 s with it – that time was LibreOffice's 3840 layer pictures and
+  `toLayerBytes`, not `page.pdf`; without LibreOffice the layers are `plainParts`.
 - **Falls back to LibreOffice, per slide, never a broken picture**: a picture not in the file or
   not loaded (`eigenRender` rejects), a
   top-level element without its own id, no server Chrome or no LibreOffice for the layers

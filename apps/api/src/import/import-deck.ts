@@ -1,5 +1,6 @@
 import type { LiveTexts } from '../realtime/live-texts';
 import { and, eq, inArray } from 'drizzle-orm';
+import { isOdpBytes } from '@slider/odp';
 import type { ImportState } from '@slider/shared';
 import type { Clock } from '../clock';
 import type { Database, Executor } from '../db/client';
@@ -215,10 +216,15 @@ async function runImport(deps: ImportDeps, { deckId, revisionId }: ImportJob): P
   };
   await progress(0);
   const parsedSlides = planned.map(({ parsed }) => parsed);
-  // A deck LibreOffice would draw opens at once on its SVG previews – or on Cloud's pictures of
-  // the same file (`openingPages`) – and LibreOffice's pictures follow (`fresh` re-render, below).
-  // A PDF's own pages need no LibreOffice: drawn right here.
-  const later = deps.queue !== undefined && hasPdfRenderer(deps) && !isPdfBytes(bytes);
+  // A deck LibreOffice or the server Chrome would draw opens at once on its SVG previews – or on
+  // Cloud's pictures of the same file (`openingPages`) – and their pictures follow (`fresh`
+  // re-render, below): waiting for the server Chrome's kept Candy from opening 2.5 s instead of
+  // 0.3 s, CompanyConsulting 9.5 s instead of 1.1 s (measured). A PDF's own pages need neither:
+  // drawn right here.
+  const later =
+    deps.queue !== undefined &&
+    !isPdfBytes(bytes) &&
+    (hasPdfRenderer(deps) || (deps.eigenPages !== undefined && isOdpBytes(bytes)));
   // The SVGs' hashes (what slide matching compares, BER-108) are worked out meanwhile: the PDF
   // is drawn by LibreOffice and the PDF worker, not on this thread.
   const hashing = { stopped: false };

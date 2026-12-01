@@ -203,7 +203,7 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   already drew (≤ 8 slides) on those pictures (`openingPages`; Cloud draws presentation files as
   their deck is – `materialPdf` with `fonts`, a single run with the replacement table and the
   workspace's fonts, never the pool; without LibreOffice the server Chrome's pictures – so the swap
-  keeps the fonts) – and LibreOffice's pictures
+  keeps the fonts) – and the server Chrome's (or LibreOffice's) pictures
   follow as a `fresh` re-render (viewer reloads on `renderedAt`); no import
   animation, an upload is a small toast (`UploadToast`). Where: `import/ready-blank.ts`,
   `import-deck.ts` (`later`), `DeckPage`. Check: api `odp.test.ts`, `import.test.ts`; e2e `02-upload`.
