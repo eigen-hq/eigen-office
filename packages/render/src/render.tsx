@@ -4,6 +4,9 @@ import { DEFAULT_STYLE, listLabels, plainParagraph } from '@slider/shared/live-t
 import { boxCss, layoutSize, linedText, noWrapCss, paragraphCss, strutOf, textCss, u } from './css';
 import { fontCss } from './fonts';
 
+/** Where an anchored block lies across its box (`LiveElement.anchored`). */
+const ACROSS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+
 /*
  * Live elements as the browser draws them (the live editor): plain, context-free components,
  * so the parity check (`scripts/live-parity.ts`) draws exactly what the editor does.
@@ -172,6 +175,68 @@ export function TextView({ live }: { live: LiveElement }) {
   );
 }
 
+/**
+ * A wrapped text anchored left, centred or right (`LiveElement.anchored`): its block set as wide
+ * as its longest line wrapped at the whole width, as LibreOffice lays it out. Self-contained (no
+ * imports): `live-parity` runs it in its page by its source.
+ */
+export function fitAnchored(block: HTMLElement): void {
+  const element = block.parentElement;
+  if (!element) return;
+  // Measured upright and at the whole width: the element's own turn put aside for the moment.
+  const turn = element.style.transform;
+  element.style.transform = 'none';
+  block.style.width = '';
+  const frame = block.getBoundingClientRect();
+  const scale = block.offsetWidth > 0 ? frame.width / block.offsetWidth : 1;
+  // Each line's inked extent (spaces hanging at its end not), from its characters.
+  const lines: { mid: number; half: number; left: number; right: number }[] = [];
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent ?? '';
+    for (let i = 0; i < text.length; i += 1) {
+      if (/\s|\u200b/.test(text[i]!)) continue;
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      if (r.width <= 0 && r.height <= 0) continue;
+      const mid = (r.top + r.bottom) / 2;
+      const line = lines.find((one) => Math.abs(one.mid - mid) < one.half);
+      if (line) {
+        line.left = Math.min(line.left, r.left);
+        line.right = Math.max(line.right, r.right);
+      } else lines.push({ mid, half: r.height / 2, left: r.left, right: r.right });
+    }
+  }
+  const widest = Math.max(0, ...lines.map((line) => line.right - line.left)) / scale;
+  // A hair over: the longest line must not wrap anew.
+  if (widest > 0 && widest < block.offsetWidth) block.style.width = `${widest + 0.5}px`;
+  element.style.transform = turn;
+}
+
+/** Keeps an anchored block fitted (`fitAnchored`) as its box or text changes (typing). */
+function useAnchoredFit(enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const block = ref.current;
+    if (!enabled || !block) return;
+    const fit = () => fitAnchored(block);
+    fit();
+    const resize = new ResizeObserver(fit);
+    if (block.parentElement) resize.observe(block.parentElement);
+    const mutation = new MutationObserver(fit);
+    mutation.observe(block, { subtree: true, childList: true, characterData: true });
+    document.fonts?.addEventListener('loadingdone', fit);
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+      document.fonts?.removeEventListener('loadingdone', fit);
+    };
+  }, [enabled]);
+  return ref;
+}
+
 /** LibreOffice shrinks text no further than this (autofit). */
 const MIN_FIT = 0.25;
 
@@ -252,8 +317,17 @@ export function LiveElementView({
     ? prompt && <PromptText element={element} live={live} hidden={prompt === 'room'} />
     : (children ?? <TextView live={live} />);
   const shapeShown = prompt !== 'alone' && (!textOnly || live.placeholder);
+  const anchorRef = useAnchoredFit(!!live.anchored && !shrink);
   const laid = live.noWrap ? (
     <div data-live-nowrap="" style={noWrapCss(live.noWrap)}>
+      {content}
+    </div>
+  ) : live.anchored ? (
+    <div
+      ref={anchorRef}
+      data-live-anchored=""
+      style={{ alignSelf: ACROSS[live.anchored], maxWidth: '100%', flexShrink: 0 }}
+    >
       {content}
     </div>
   ) : (

@@ -406,6 +406,12 @@ export const liveElementSchema = z.object({
    * and where it runs out of it when wider (a filled block wider than its box only).
    */
   noWrap: z.object({ fill: z.boolean(), align: z.enum(['left', 'center', 'right']) }).optional(),
+  /**
+   * A wrapped text in a box anchored left, centred or right (`draw:textarea-horizontal-align`, not
+   * „Blocksatz“): LibreOffice lays it out as one block as wide as its longest wrapped line and puts
+   * that block by the anchor – its lines aligned within it. The browser measures the lines.
+   */
+  anchored: z.enum(['left', 'center', 'right']).optional(),
   /** Empty placeholder: LibreOffice draws nothing, the editor its prompt. */
   placeholder: z.boolean(),
   /** What an empty placeholder asks for, when its layout says (typed in a Slider template). */

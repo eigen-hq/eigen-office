@@ -51,6 +51,7 @@ import {
   ElementView,
   rememberPictureAspect,
   holdsText,
+  fitAnchored,
 } from '@slider/render';
 import { FillOverlay } from '../src/features/viewer/editing/fills/FillOverlay';
 import { drawsFillsAtOnce } from '../src/features/viewer/editing/picture-fit';
@@ -184,6 +185,10 @@ for (const [i, slide] of visible.entries()) {
     );
   }
   await page.evaluate(() => document.fonts.ready);
+  // Anchored wrapped texts fitted as `LiveElementView` fits them (its layout effect).
+  await page.evaluate(
+    `document.querySelectorAll('[data-live-anchored]').forEach(${fitAnchored.toString()})`,
+  );
   const shot = await page.screenshot({ type: 'png' });
   const reference = Buffer.from(pictures[i]!).toString('base64');
   // A text without wrap runs out of its box: where its lines are drawn, by element id.
@@ -1227,6 +1232,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   ]);
   noWrapSlide(document);
   drawnSlide(document);
+  anchoredSlide(document);
   effectsSlide(document);
   markersSlide(document);
   return OdpDocument.open(await document.toBytes());
@@ -1436,6 +1442,61 @@ function drawnSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="drawn" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * A slide of wrapped texts in boxes anchored left, centred or right (`LiveElement.anchored`):
+ * LibreOffice lays each out as one block as wide as its longest wrapped line, put by the anchor,
+ * its lines aligned within it. Appended last.
+ */
+function anchoredSlide(document: OdpDocument) {
+  const graphic = (name: string, h: string, fill = 'none', stroke = 'none') =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="${stroke}" svg:stroke-width="0.05cm" svg:stroke-color="#1e3a8a" draw:fill="${fill}" draw:fill-color="#dbeafe" draw:textarea-horizontal-align="${h}" draw:textarea-vertical-align="top" draw:auto-grow-height="false" fo:min-height="0cm" fo:padding-top="0.1cm" fo:padding-bottom="0.1cm" fo:padding-left="0.2cm" fo:padding-right="0.2cm" fo:wrap-option="wrap"/></style:style>`;
+  document.addStyles(
+    [
+      graphic('anchored-left', 'left'),
+      graphic('anchored-center', 'center'),
+      graphic('anchored-right', 'right'),
+      graphic('anchored-right-filled', 'right', 'solid', 'solid'),
+      ...['left', 'center', 'right'].map(
+        (align) =>
+          `<style:style style:name="anchored-${align}-p" style:family="paragraph"><style:paragraph-properties fo:text-align="${align}"/><style:text-properties fo:font-family="Arial" fo:font-size="20pt" fo:color="#1f2937"/></style:style>`,
+      ),
+    ].join(''),
+  );
+  const LONG = 'Lines wrapped in a box not as wide';
+  const cells: { style: string; paragraphs: [string, string][]; frame?: boolean }[] = [
+    { style: 'anchored-right', paragraphs: [['center', LONG]] },
+    { style: 'anchored-right', paragraphs: [['left', LONG]] },
+    { style: 'anchored-center', paragraphs: [['left', LONG]] },
+    { style: 'anchored-left', paragraphs: [['right', LONG]] },
+    {
+      style: 'anchored-center',
+      paragraphs: [
+        ['center', LONG],
+        ['right', 'Short'],
+      ],
+    },
+    { style: 'anchored-right-filled', paragraphs: [['center', LONG]] },
+    { style: 'anchored-right', paragraphs: [['left', 'Short']] },
+    { style: 'anchored-center', paragraphs: [['left', LONG]], frame: true },
+  ];
+  const rect =
+    '<draw:enhanced-geometry draw:text-areas="0 0 ?f3 ?f2" svg:viewBox="0 0 0 0" draw:type="ooxml-rect" draw:enhanced-path="M 0 0 L ?f3 0 ?f3 ?f2 0 ?f2 Z N"><draw:equation draw:name="f0" draw:formula="logwidth/2"/><draw:equation draw:name="f1" draw:formula="logheight/2"/><draw:equation draw:name="f2" draw:formula="logheight"/><draw:equation draw:name="f3" draw:formula="logwidth"/></draw:enhanced-geometry>';
+  const nodes = cells.map((cell, i) => {
+    const [x, y] = [1.5 + (i % 4) * 8, 2 + Math.floor(i / 4) * 7];
+    const common = `draw:name="anchored ${i + 1}" draw:style-name="${cell.style}" svg:width="7cm" svg:height="5cm" svg:x="${x}cm" svg:y="${y}cm" xml:id="slanchored-${i + 1}" draw:id="slanchored-${i + 1}"`;
+    const body = cell.paragraphs
+      .map(([align, line]) => `<text:p text:style-name="anchored-${align}-p">${line}</text:p>`)
+      .join('');
+    return cell.frame
+      ? `<draw:frame ${common}><draw:text-box>${body}</draw:text-box></draw:frame>`
+      : `<draw:custom-shape ${common}>${body}${rect}</draw:custom-shape>`;
+  });
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="anchored" draw:master-page-name="Title_20_and_20_Content">${nodes.join('')}</draw:page>`,
   );
 }
 
