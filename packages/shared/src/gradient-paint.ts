@@ -8,7 +8,7 @@ import { isCentredGradient, stopOpacity, type FillLayer, type GradientStop } fro
  *  - radial: a circle of half the shape's diagonal around its centre;
  *  - ellipsoid: an ellipse of the shape's proportions, √2 as large, turned;
  *  - square / rectangular: a square of the longer side / a rectangle of the shape, turned and
- *    grown to still cover the shape.
+ *    grown to still cover the shape – each colour as far from all its sides.
  */
 
 export type GradientLayer = Extract<FillLayer, { type: 'gradient' }>;
@@ -154,7 +154,10 @@ export function gradientPixels(
         // Into the form's own axes (it is turned clockwise on screen).
         const u = (dx * cos + dy * sin) / hx;
         const v = (-dx * sin + dy * cos) / hy;
-        t = round ? Math.hypot(u, v) : Math.max(Math.abs(u), Math.abs(v));
+        // A rectangle's colours run the same way from each side (Impress's): from its edges in.
+        t = round
+          ? Math.hypot(u, v)
+          : 1 - Math.min((1 - Math.abs(u)) * hx, (1 - Math.abs(v)) * hy) / Math.min(hx, hy);
       }
       const index = Math.min(255, Math.max(0, Math.round(t * 255))) * 4;
       const at = (y * width + x) * 4;
