@@ -1,8 +1,8 @@
-import { MAX_SLIDES, PptxError } from '@slider/pptx';
 import { parseNextcloudLink, type SyncError, type SyncErrorCode } from '@slider/shared';
 import type { DeckRow } from '../db/schema';
 import { ApiError } from '../http/errors';
 import { ImportCrashLoop } from '../import/attempts';
+import { DeckFileError, MAX_SLIDES } from '../import/parsed';
 import { PdfTimedOut } from '../import/pdf-jobs';
 
 /**
@@ -17,7 +17,7 @@ export const SYNC_MESSAGES = {
     'Slider hat keinen Zugriff mehr auf die Datei – die Freigabe wurde vermutlich entfernt. Es bleibt die letzte Version sichtbar.',
   not_found: 'Die Datei wurde gelöscht oder verschoben. Slider zeigt weiter die letzte Version.',
   unreachable: 'Die Quelle ist gerade nicht erreichbar. Versuche es später noch einmal.',
-  not_a_powerpoint: 'Unter dem Link liegt keine PowerPoint-Datei und kein PDF mehr.',
+  not_a_powerpoint: 'Unter dem Link liegt keine Präsentation (ODP) und kein PDF mehr.',
   internal: 'Die neue Version konnte nicht geholt werden. Versuche es später noch einmal.',
 } satisfies Partial<Record<SyncErrorCode | 'nextcloud_auth_required', string>>;
 
@@ -50,13 +50,13 @@ export const storageFullMessage = (deck: Pick<DeckRow, 'source'>) =>
 export const ownerLeftMessage = (deck: Pick<DeckRow, 'source'>) =>
   deck.source === 'nextcloud' ? NEXTCLOUD_OWNER_LEFT_MESSAGE : OWNER_LEFT_MESSAGE;
 
-const PARSE_MESSAGES: Record<PptxError['code'], string> = {
+const PARSE_MESSAGES: Record<DeckFileError['code'], string> = {
   corrupt:
     'Die neue Version ist beschädigt und konnte nicht gelesen werden. Es bleibt die letzte Version sichtbar.',
   encrypted:
     'Die neue Version ist passwortgeschützt und kann nicht gelesen werden. Es bleibt die letzte Version sichtbar.',
-  not_pptx:
-    'Die neue Version ist keine PowerPoint-Datei (.pptx). Es bleibt die letzte Version sichtbar.',
+  not_a_deck:
+    'Die neue Version ist keine Präsentation (ODP) und kein PDF. Es bleibt die letzte Version sichtbar.',
   too_many_slides: `Die neue Version hat mehr als ${MAX_SLIDES} Folien – so große Decks können wir nicht übernehmen. Es bleibt die letzte Version sichtbar.`,
 };
 
@@ -82,7 +82,7 @@ export function loginUrlOfDeck(
 
 /** `null` means "unexpected" – the caller logs it. */
 function mapCode(error: unknown): { code: SyncErrorCode; message: string } | null {
-  if (error instanceof PptxError) {
+  if (error instanceof DeckFileError) {
     return { code: 'parse_failed', message: PARSE_MESSAGES[error.code] };
   }
   if (!(error instanceof ApiError)) return null;
@@ -136,7 +136,7 @@ export function toSyncError(
 
 /** The banner text for a new file that cannot be parsed. */
 export const parseFailedMessage = (error: unknown): string =>
-  error instanceof PptxError
+  error instanceof DeckFileError
     ? PARSE_MESSAGES[error.code]
     : error instanceof ImportCrashLoop
       ? CRASH_LOOP_MESSAGE

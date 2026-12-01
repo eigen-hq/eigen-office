@@ -52,7 +52,7 @@ export interface SyncServiceDeps {
   clock: Clock;
   log: Logger;
   config: Pick<Config, 'plans'>;
-  /** LibreOffice for PowerPoint variants and text (see `toDeckBytes`); absent → none of those. */
+  /** LibreOffice for text files (see `toDeckBytes`); absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /** How long a pull waits for its import; {@link SYNC_MANUAL_WAIT_MS} unless a test says. */
   waitMs?: number;
@@ -112,9 +112,7 @@ export class SyncService {
             'not_a_powerpoint',
             kind === 'pdf'
               ? 'Diese Präsentation kam als PDF – bitte auch die neue Version als PDF hochladen.'
-              : kind === 'odp'
-                ? 'Diese Präsentation kam als ODP – bitte auch die neue Version als .odp hochladen.'
-                : 'Diese Präsentation kam als PowerPoint – bitte auch die neue Version als .pptx hochladen.',
+              : 'Diese Präsentation kam als ODP – bitte auch die neue Version als .odp hochladen.',
           );
         }
         if (current && sourceSha === (await this.revisionSha(current))) {
@@ -157,7 +155,7 @@ export class SyncService {
   }
 
   /**
-   * The source's file as the deck it becomes – any file but a PPTX or PDF turned into a PDF – and
+   * The source's file as the deck it becomes – any file but an ODP or PDF turned into a PDF – and
    * the SHA-256 of the file as it came: a conversion differs byte by byte on every run, so
    * versions are told apart by the original.
    */
@@ -305,7 +303,7 @@ export class SyncService {
   ): Promise<SyncResult> {
     const { db, storage, clock, queue } = this.deps;
     const revisionId = crypto.randomUUID();
-    const pptxKey = blobKeys.pptx(deck.id, revisionId, deckFileExtension(bytes));
+    const pptxKey = blobKeys.deckFile(deck.id, revisionId, deckFileExtension(bytes));
     const now = clock.now();
     await storage.put(pptxKey, bytes);
     let stale: SyncResult | null = null;

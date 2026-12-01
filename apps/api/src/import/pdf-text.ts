@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { PptxError } from '@slider/pptx';
+import { DeckFileError } from './parsed';
 import { getDocument, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { MAX_PAGE_HEIGHT, MAX_PDF_IMAGE_PIXELS, STANDARD_FONTS } from './pdf-pages';
 
@@ -34,8 +34,8 @@ const open = (bytes: Uint8Array) =>
 async function openDocument(loading: ReturnType<typeof open>) {
   return loading.promise.catch((error: unknown) => {
     throw (error as { name?: string } | null)?.name === 'PasswordException'
-      ? new PptxError('encrypted', 'PDF is password protected')
-      : new PptxError('corrupt', 'PDF could not be read');
+      ? new DeckFileError('encrypted', 'PDF is password protected')
+      : new DeckFileError('corrupt', 'PDF could not be read');
   });
 }
 

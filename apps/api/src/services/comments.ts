@@ -23,14 +23,12 @@ import type { Executor } from '../db/client';
 import {
   commentReactions,
   comments,
-  deletedPptxComments,
   media as mediaRows,
   type CommentRow,
   type DeckRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
-import { pptxTombstone } from '../import/pptx-comments';
 import { touchDeck } from './decks';
 import { assertWithinLimits } from './plans';
 import {
@@ -334,8 +332,6 @@ export async function loadComment(deps: AppDeps, commentId: string): Promise<Com
 
 /** Text, marks and recording: only the author changes them, and never on imported comments. */
 export function assertMayEditText(comment: CommentRow, viewer: Viewer): void {
-  if (comment.source === 'pptx')
-    throw forbidden('Kommentare aus PowerPoint können nicht bearbeitet werden.');
   if (comment.source === 'gslides')
     throw forbidden('Kommentare aus Google Präsentationen können nicht bearbeitet werden.');
   if (comment.author.id !== viewer.author.id)
@@ -568,18 +564,6 @@ export async function deleteComment(
       .where(or(eq(comments.id, commentId), replies))
       .for('update');
     const keys = await mediaKeysOfThread(tx, commentId);
-    // PowerPoint comments in the thread stay deleted: the next import skips them. (Google
-    // Slides' are never imported again.)
-    const fromPptx = await tx
-      .select()
-      .from(comments)
-      .where(and(deleted, eq(comments.source, 'pptx'), isNotNull(comments.externalId)));
-    if (fromPptx.length > 0) {
-      await tx
-        .insert(deletedPptxComments)
-        .values(fromPptx.map((row) => pptxTombstone(comment.deckId, row, now)))
-        .onConflictDoNothing();
-    }
     if (keepDrawing) {
       await tx.delete(comments).where(replies);
       await tx.delete(mediaRows).where(eq(mediaRows.commentId, commentId));

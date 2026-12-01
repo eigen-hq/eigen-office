@@ -1,17 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm';
 import {
-  fingerprintFromShapes,
-  matchSlides,
-  PptxError,
-  relinkDeletedSlides,
-  svgForRenderHash,
-  trackBoxes,
-  type BoxTarget,
-  type ParsedSlide,
-  type SlideFingerprint,
-  type SlideMatchResult,
-} from '@slider/pptx';
-import {
   refShape,
   toSyncSummary,
   type Anchor,
@@ -45,11 +33,20 @@ import {
   type SlidePages,
 } from '../import/office-pages';
 import type { ImportDeps } from '../import/import-deck';
-import { upsertPptxComments, type ImportedSlide } from '../import/pptx-comments';
+import { DeckFileError, type ParsedSlide } from '../import/parsed';
 import type { ImportJob } from '../import/queue';
 import { deleteBlobs, storageBlobs } from '../services/blob-deletions';
 import { blobKeys } from '../storage/blob-storage';
 import { parseFailedMessage } from './errors';
+import {
+  fingerprintFromShapes,
+  matchSlides,
+  relinkDeletedSlides,
+  trackBoxes,
+  type BoxTarget,
+  type SlideFingerprint,
+  type SlideMatchResult,
+} from './matching';
 import { carryShapeIds } from '../import/pdf-boxes';
 import { isPdfPage, openDeckFile } from '../import/pdf-deck';
 import { PdfTimedOut } from '../import/pdf-jobs';
@@ -108,7 +105,7 @@ async function currentFingerprints(
   const bytes = revision?.pptxKey ? await deps.storage.get(revision.pptxKey) : null;
   if (!bytes) return null;
   try {
-    const document = await openDeckFile(deps.openPptx, bytes);
+    const document = await (deps.openDeck ?? openDeckFile)(bytes);
     const parsed = document.presentation.slides;
     const sameSlides =
       parsed.length === rows.length &&
@@ -126,7 +123,7 @@ async function currentFingerprints(
           key: row.slideId,
           position: row.position,
           shapes: slide.shapes.map(toShape),
-          renderHash: sha256Hex(svgForRenderHash(svg)),
+          renderHash: sha256Hex(svg),
         }),
       );
     }
@@ -181,7 +178,7 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
       : null;
     const bytes = revision.pptxKey ? await storage.get(revision.pptxKey) : null;
     if (!bytes) throw new Error(`Original file of revision ${revisionId} is missing`);
-    const document = await openDeckFile(deps.openPptx, bytes);
+    const document = await (deps.openDeck ?? openDeckFile)(bytes);
     const { presentation } = document;
     const aspectRatio = presentation.size.cx / presentation.size.cy;
 
@@ -193,16 +190,13 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
     // images are stored only after matching, so unchanged slides can keep the ones they have.
     for (const [position, parsed] of presentation.slides.entries()) {
       const svg = await document.renderSlideSvg(parsed);
-      const hashed = svgForRenderHash(svg);
       planned.push({
         parsed,
         position,
         imageKey: '',
         thumbnailKey: '',
         shapes: parsed.shapes.map(toShape),
-        renderHash: sha256Hex(hashed),
-        // Slide numbers and dates are left out of the hash: their old image may show stale ones.
-        volatileFields: hashed !== svg,
+        renderHash: sha256Hex(svg),
         renderer: null,
       });
     }
@@ -326,23 +320,6 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
     };
 
     const now = clock.now();
-    // PowerPoint comments follow the sldId. With duplicate sldIds in the new file the matched
-    // slide (the original) keeps them, otherwise the first one – never a later copy.
-    const slidesBySldId = new Map<number, ImportedSlide>();
-    const sldIdOwner = new Map<number, number>();
-    for (const slide of planned) {
-      const owner = sldIdOwner.get(slide.parsed.sldId);
-      const takeOver =
-        owner === undefined ||
-        (!matchedPositions.has(owner) && matchedPositions.has(slide.position));
-      if (!takeOver) continue;
-      sldIdOwner.set(slide.parsed.sldId, slide.position);
-      slidesBySldId.set(slide.parsed.sldId, {
-        slideId: slideIdAt(slide.position),
-        shapes: slide.shapes,
-      });
-    }
-
     await db.transaction(async (tx) => {
       if (newSlideIds.length > 0) {
         await tx.insert(slides).values(newSlideIds.map((id) => ({ id, deckId, createdAt: now })));
@@ -372,13 +349,6 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
           })),
         );
       }
-      const commentCounts = await upsertPptxComments(
-        tx,
-        deckId,
-        presentation.comments,
-        slidesBySldId,
-        now,
-      );
       await carryBoxComments(tx, {
         deckId,
         previous: prevFingerprints,
@@ -391,9 +361,10 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
         slidesNew: diff.slides.filter((s) => s.status === 'new').length,
         slidesDeleted: diff.deleted.length,
         slidesMoved: diff.slides.filter((s) => s.status === 'moved').length,
-        commentsNew: commentCounts.inserted + commentCounts.restored,
-        commentsUpdated: commentCounts.updated,
-        commentsRemoved: commentCounts.removed,
+        // A deck file brings no comments: they are all written in Slider.
+        commentsNew: 0,
+        commentsUpdated: 0,
+        commentsRemoved: 0,
       });
       await tx
         .update(revisions)
@@ -435,7 +406,7 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
       deps.log.info(`Sync import of deck ${deckId} stopped by shutdown; resumes on the next start`);
       return;
     }
-    if (!(error instanceof PptxError)) {
+    if (!(error instanceof DeckFileError)) {
       deps.log.error(`Sync import of deck ${deckId} revision ${revisionId} failed`, error);
     }
     await discardRevision(deps, deckId, revisionId).catch((cleanupError: unknown) =>
@@ -444,7 +415,7 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
     const now = clock.now();
     // The deck keeps its current revision; the error shows until the next pull succeeds.
     const parseFailed =
-      error instanceof PptxError ||
+      error instanceof DeckFileError ||
       error instanceof ImportCrashLoop ||
       error instanceof PdfTimedOut;
     await mergeSyncState(db, deckId, {
@@ -516,16 +487,13 @@ type PlannedSlide = {
   thumbnailKey: string;
   shapes: Shape[];
   renderHash: string;
-  /** Its SVG has slide-number or date fields, which the render hash leaves out. */
-  volatileFields: boolean;
   renderer: SlideRenderer | null;
 };
 
 /**
  * Whether a matched slide may keep the previous version's image files instead of new copies:
  * it looks exactly the same (the *stored* hash – the one of the code that drew an SVG preview –
- * equals the new one, nothing the render cannot see changed, same slide size, no slide-number or
- * date field the hash leaves out), and its picture
+ * equals the new one, nothing the render cannot see changed, same slide size), and its picture
  * is as good as a new one would be (a PDF renderer drew it, the slide is hidden and gets the
  * preview anyway, or there is nothing better than the preview to try).
  */
@@ -536,9 +504,6 @@ function keepsImages(
   canRenderBetter: boolean,
 ): boolean {
   if (!row.imageKey || !row.thumbnailKey || row.renderHash !== slide.renderHash) return false;
-  // The hash ignores slide numbers and dates; the stored picture shows the old ones (an insert
-  // above renumbers every later slide without changing its hash).
-  if (slide.volatileFields) return false;
   if (row.contentHash !== slide.parsed.contentHash) return false;
   if (Math.abs(row.aspectRatio - aspectRatio) > 1e-9) return false;
   return (
@@ -623,9 +588,8 @@ async function storeImages(
  * Comments bound to a box follow the box (BER-111): when {@link trackBoxes} found it on another
  * slide (cut and pasted, or its old slide was deleted) or under another id, the thread moves
  * there and its reference points at the shape's new id. A box that is gone leaves its comment
- * where it is – on a deleted slide that is "Gelöschte Folien". Slider comments only: PowerPoint
- * comments follow what the file says (`upsertPptxComments`). The stored point or box stays as it
- * was; the viewer places it on the shape (and shifts drawings along with it).
+ * where it is – on a deleted slide that is "Gelöschte Folien". The stored point or box stays as
+ * it was; the viewer places it on the shape (and shifts drawings along with it).
  */
 async function carryBoxComments(
   tx: Executor,

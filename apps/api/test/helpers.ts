@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { inject } from 'vitest';
 import { DESKTOP_PAGE_COOKIE, type CreateCommentInput, type Shape } from '@slider/shared';
-import type { ParsedPresentation, ParsedSlide } from '@slider/pptx';
+import { blankOdp } from '@slider/odp';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
@@ -38,8 +38,8 @@ import {
 import type { BillingProvider } from '../src/billing/stripe-billing';
 import type { AppDeps, InstanceControl } from '../src/deps';
 import { importDeck } from '../src/import/import-deck';
-import type { DocumentToPdf, MaterialToPdf, PptxToPdf } from '../src/import/libreoffice';
-import type { OpenPptx } from '../src/import/pptx';
+import type { DocumentToPdf, MaterialToPdf, DeckToPdf } from '../src/import/libreoffice';
+import type { OpenDeck, ParsedPresentation, ParsedSlide } from '../src/import/parsed';
 import { BlankDecks } from '../src/import/ready-blank';
 import {
   importJobKey,
@@ -109,13 +109,19 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   ...overrides,
 });
 
-/** A parser stub: `slideCount` slides with one title shape each, no comments. */
-export function stubPptx(presentation: Partial<ParsedPresentation> = {}, slideCount = 2): OpenPptx {
+/**
+ * A real, empty ODP – a different file each time (its date), so an upload never opens the deck
+ * of an earlier one. What it holds is read by {@link stubDeck}, not by the file.
+ */
+let odps = 0;
+export const testOdp = (): Promise<Uint8Array> =>
+  blankOdp(new Date(Date.UTC(2026, 0, 1) + ++odps * 1000));
+
+/** A reader stub: `slideCount` slides with one title shape each, whatever the file holds. */
+export function stubDeck(presentation: Partial<ParsedPresentation> = {}, slideCount = 2): OpenDeck {
   const parsed: ParsedPresentation = {
     size: { cx: 12_192_000, cy: 6_858_000 },
     slides: Array.from({ length: slideCount }, (_, i) => parsedSlide(256 + i, i)),
-    sections: [],
-    comments: [],
     author: null,
     ...presentation,
   };
@@ -130,7 +136,7 @@ export function parsedSlide(sldId: number, index: number): ParsedSlide {
   return {
     sldId,
     index,
-    path: `ppt/slides/slide${index + 1}.xml`,
+    path: `content.xml#slide${index + 1}`,
     hidden: false,
     guides: [],
     contentHash: '',
@@ -243,9 +249,10 @@ export async function openTestDatabase(
 
 export async function createTestContext(
   options: {
-    openPptx?: OpenPptx;
-    /** LibreOffice's PDF of a PPTX (BER-94); a fake – LibreOffice is not needed for tests. */
-    libreOfficePdf?: PptxToPdf;
+    /** Reads a revision's file; a stub ({@link stubDeck}) – tests upload empty ODPs. */
+    openDeck?: OpenDeck;
+    /** LibreOffice's PDF of an ODP (BER-94); a fake – LibreOffice is not needed for tests. */
+    libreOfficePdf?: DeckToPdf;
     /** The server Chrome (a real one, where a test draws with it); without it none. */
     renderer?: AppDeps['renderer'];
     /** LibreOffice's PDF of a Word, Excel or text file; a fake too. Without it those are refused. */
@@ -313,7 +320,7 @@ export async function createTestContext(
     await db.update(users).set({ isInstanceAdmin: true }).where(eq(users.id, owner.id));
   }
   const workspaceId = await ensurePersonalWorkspace(db, owner.id);
-  const openPptx = options.openPptx ?? stubPptx();
+  const openDeck = options.openDeck ?? stubDeck();
   const renderers = { libreOfficePdf: options.libreOfficePdf };
   const renderProgress = new RenderProgress();
   const config = testConfig(options.config);
@@ -323,7 +330,7 @@ export async function createTestContext(
         {
           db,
           storage,
-          openPptx,
+          openDeck,
           clock,
           log: silentLogger,
           ...renderers,
@@ -391,7 +398,6 @@ export async function createTestContext(
     sync,
     rendering: { renderers, progress: renderProgress },
     blankDecks: new BlankDecks({
-      openPptx,
       clock,
       log: silentLogger,
       ...renderers,
@@ -487,7 +493,7 @@ export async function createReadyDeck(
     linkedById: ctx.ownerId,
     workspaceId: ctx.workspaceId,
     title,
-    fileName: `${title}.pptx`,
+    fileName: `${title}.odp`,
     source: 'upload',
     importState: { status: 'ready' },
   });

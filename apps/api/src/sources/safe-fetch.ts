@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import { checkServerIdentity } from 'node:tls';
 import { ApiError, fileTooLarge } from '../http/errors';
 import { sourceNotFound, sourceUnreachable } from './errors';
+import { isOdpBytes } from '@slider/odp';
 
 /**
  * Fetching URLs that users paste is a server-side request on their behalf (SSRF). Every hop
@@ -375,14 +376,6 @@ export function streamBodyCapped(
   });
 }
 
-/** A PPTX is a ZIP archive: it starts with the local file header `PK\x03\x04`. */
-export const isPptxBytes = (bytes: Uint8Array): boolean =>
-  bytes.length >= 4 &&
-  bytes[0] === 0x50 &&
-  bytes[1] === 0x4b &&
-  bytes[2] === 0x03 &&
-  bytes[3] === 0x04;
-
 /**
  * A PDF, by its header `%PDF-` – the one check for every PDF the server takes: downloads, Office
  * and Google exports, LibreOffice's output and stored originals.
@@ -395,20 +388,19 @@ export const isPdfBytes = (bytes: Uint8Array): boolean =>
   bytes[3] === 0x46 &&
   bytes[4] === 0x2d;
 
-/** What a linked deck may be: a PowerPoint or a PDF (Keynote, Canva, Google exports). */
-export const isDeckBytes = (bytes: Uint8Array): boolean => isPptxBytes(bytes) || isPdfBytes(bytes);
+/** What a linked deck may be: an ODP or a PDF (Keynote, Canva, Google exports). */
+export const isDeckBytes = (bytes: Uint8Array): boolean => isOdpBytes(bytes) || isPdfBytes(bytes);
 
 /** Media types of the two deck files, as cloud sources name them. */
-export const PPTX_MIME =
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+export const ODP_MIME = 'application/vnd.oasis.opendocument.presentation';
 export const PDF_MIME = 'application/pdf';
 
-/** A deck file by its name: `.pptx` or `.pdf`. */
-export const isDeckName = (name: string): boolean => /\.(pptx|pdf)$/i.test(name);
+/** A deck file by its name: `.odp` or `.pdf`. */
+export const isDeckName = (name: string): boolean => /\.(odp|pdf)$/i.test(name);
 
-/** A deck's file name ending in what it is – `.pdf` for a PDF, else `.pptx`. */
+/** A deck's file name ending in what it is – `.pdf` for a PDF, else `.odp`. */
 export function deckFileName(name: string, pdf: boolean): string {
-  const extension = pdf ? '.pdf' : '.pptx';
+  const extension = pdf ? '.pdf' : '.odp';
   if (name.toLowerCase().endsWith(extension)) return name;
   return `${isDeckName(name) ? name.replace(/\.[^.]*$/, '') : name}${extension}`;
 }
@@ -436,7 +428,7 @@ export function parseContentDispositionFileName(header: string | null): string |
 
 /**
  * File name for a downloaded deck: header, then last path segment, always ending in what it is
- * (`.pdf` for a PDF, else `.pptx`). Any other file keeps its name: it tells the import what it is.
+ * (`.pdf` for a PDF, else `.odp`). Any other file keeps its name: it tells the import what it is.
  */
 export function fileNameFor(response: Response, url: URL, bytes?: Uint8Array): string {
   const fromHeader = parseContentDispositionFileName(response.headers.get('content-disposition'));
@@ -449,6 +441,6 @@ export function fileNameFor(response: Response, url: URL, bytes?: Uint8Array): s
   const name = (fromHeader ?? fromPath).replace(/[\\/]/g, '').trim() || 'Präsentation';
   if (bytes && !isDeckBytes(bytes)) return name;
   const pdf = bytes ? isPdfBytes(bytes) : /\.pdf$/i.test(name);
-  if (!pdf && /\.pptx$/i.test(name)) return name;
+  if (!pdf && /\.odp$/i.test(name)) return name;
   return deckFileName(pdf ? name : name.replace(/\.[^.]*$/, ''), pdf);
 }

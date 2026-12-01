@@ -9,7 +9,7 @@ import {
   slideVersions,
   workspaceFonts,
 } from '../src/db/schema';
-import { createLibreOfficePdf, findSoffice, type PptxToPdf } from '../src/import/libreoffice';
+import { createLibreOfficePdf, findSoffice, type DeckToPdf } from '../src/import/libreoffice';
 import { blobKeys } from '../src/storage/blob-storage';
 import { createTestContext, type TestContext } from './helpers';
 import { DEMO_ODP, fakeOdpPdf, odpForm } from './odp-helpers';
@@ -145,7 +145,7 @@ describe('an ODP deck', () => {
       const drawn: { kind: string; fonts: unknown; priority?: string }[] = [];
       let unreadable = false;
       ctx = await createTestContext({
-        libreOfficePdf: Object.assign(broken, { pages: broken }) as PptxToPdf,
+        libreOfficePdf: Object.assign(broken, { pages: broken }) as DeckToPdf,
         materialPdf: async (_bytes, kind, options) => {
           drawn.push({ kind, fonts: options?.fonts, priority: options?.priority });
           return unreadable ? new Uint8Array([1, 2, 3]) : pdfOf(cloudPages);

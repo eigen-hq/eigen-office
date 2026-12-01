@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
+import type { Shape } from '@slider/shared';
+import { getDocument, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { deband } from './deband';
 import {
+  DeckFileError,
   MAX_SLIDES,
-  PptxError,
   textHash,
   type ParsedShape,
   type ParsedShapeKind,
   type ParsedSlide,
-} from '@slider/pptx';
-import type { Shape } from '@slider/shared';
-import { getDocument, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { deband } from './deband';
+} from './parsed';
 import { pageBoxes, RECORD_BOXES } from './pdf-boxes';
 import {
   MAX_PAGE_HEIGHT,
@@ -87,11 +87,11 @@ export async function readPdfDeck(
   try {
     const document = await loading.promise.catch((error: unknown) => {
       throw (error as { name?: string } | null)?.name === 'PasswordException'
-        ? new PptxError('encrypted', 'PDF is password protected')
-        : new PptxError('corrupt', 'PDF could not be read');
+        ? new DeckFileError('encrypted', 'PDF is password protected')
+        : new DeckFileError('corrupt', 'PDF could not be read');
     });
     if (document.numPages > MAX_SLIDES) {
-      throw new PptxError('too_many_slides', `PDF has ${document.numPages} pages`);
+      throw new DeckFileError('too_many_slides', `PDF has ${document.numPages} pages`);
     }
     onOpened(document.numPages);
     const info = (await document.getMetadata().catch(() => null))?.info as

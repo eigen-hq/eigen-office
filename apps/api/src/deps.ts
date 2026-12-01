@@ -84,7 +84,7 @@ export interface AppDeps {
   rendering?: { renderers: SlideRenderers; progress: RenderProgress };
   /** The blank slide drawn ahead: „Neue Präsentation“ is ready at once. Absent → imported. */
   blankDecks?: BlankDecks;
-  /** LibreOffice for PowerPoint variants and text picked in a cloud; absent → none of those. */
+  /** LibreOffice for text files picked in a cloud; absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /**
    * LibreOffice (its pool when running) for text documents and presentations in Cloud, page by

@@ -27,7 +27,7 @@ export const badRequest = (message: string) => new ApiError(400, 'bad_request', 
 export const notFound = (message = 'Nicht gefunden.') => new ApiError(404, 'not_found', message);
 export const forbidden = (message = 'Dafür fehlt dir die Berechtigung.') =>
   new ApiError(403, 'forbidden', message);
-export const notAPowerPoint = (message = 'Die Datei ist keine PowerPoint (.pptx).') =>
+export const notAPowerPoint = (message = 'Die Datei ist keine Präsentation (ODP) und kein PDF.') =>
   new ApiError(400, 'not_a_powerpoint', message);
 export const fileTooLarge = (maxBytes: number) =>
   new ApiError(

@@ -1,16 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { blankOdp } from '@slider/odp';
-import { svgForRenderHash, type ParsedSlide } from '@slider/pptx';
 import type { Clock } from '../clock';
 import type { Executor } from '../db/client';
 import { revisions, slides, slideVersions, type SlideRenderer } from '../db/schema';
 import type { Logger } from '../logger';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
 import { FINGERPRINT_VERSION, sha256Hex, toShape } from './common';
-import type { PptxToPdf } from './libreoffice';
+import type { DeckToPdf } from './libreoffice';
 import { isPdfPage, openDeckFile } from './pdf-deck';
 import { PAGE_IMAGE_WIDTH, rasterizePdf } from './pdf-pages';
-import type { OpenPptx } from './pptx';
+import type { ParsedSlide } from './parsed';
 import { svgThumbnail } from './svg-thumbnail';
 
 /** A slide's picture as an import would store it. */
@@ -30,10 +29,9 @@ export interface ReadyImport {
 }
 
 export interface BlankDecksDeps {
-  openPptx: OpenPptx;
   clock: Clock;
   log: Logger;
-  libreOfficePdf?: PptxToPdf | null;
+  libreOfficePdf?: DeckToPdf | null;
   /** The blank slide as the server Chrome draws it – `null` where it cannot (LibreOffice then). */
   eigenBlank?: (odp: Uint8Array) => Promise<{ image: Uint8Array; thumbnail: Uint8Array } | null>;
 }
@@ -59,12 +57,12 @@ export class BlankDecks {
     const picture = await this.drawn().catch(() => null);
     if (!picture) return null;
     const bytes = await blankOdp(this.deps.clock.now());
-    const document = await openDeckFile(this.deps.openPptx, bytes);
+    const document = await openDeckFile(bytes);
     const { presentation } = document;
     const slides = [];
     for (const parsed of presentation.slides) {
       const svg = await document.renderSlideSvg(parsed);
-      slides.push({ parsed, renderHash: sha256Hex(svgForRenderHash(svg)), picture });
+      slides.push({ parsed, renderHash: sha256Hex(svg), picture });
     }
     return {
       bytes,
@@ -108,7 +106,7 @@ export class BlankDecks {
       });
       if (page) return page;
     }
-    const document = await openDeckFile(this.deps.openPptx, bytes);
+    const document = await openDeckFile(bytes);
     const slide = document.presentation.slides[0];
     if (!slide) throw new Error('The blank deck has no slide');
     const full = await svgThumbnail(await document.renderSlideSvg(slide), PAGE_IMAGE_WIDTH);
@@ -123,7 +121,7 @@ export class BlankDecks {
   }
 
   private async drawnByLibreOffice(
-    libreOfficePdf: PptxToPdf,
+    libreOfficePdf: DeckToPdf,
     bytes: Uint8Array,
   ): Promise<SlidePicture> {
     const pdf = await libreOfficePdf(bytes);

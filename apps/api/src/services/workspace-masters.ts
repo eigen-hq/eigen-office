@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { OdpDocument, blankOdp, isOdpBytes, type OdpDesign } from '@slider/odp';
-import { openPptx } from '@slider/pptx';
 import {
   SLIDER_TEMPLATE_PREFIX,
   WORKSPACE_MASTER_MAX_SETS,
@@ -206,8 +205,7 @@ async function drawLayouts(
       deps.log.warn(`LibreOffice could not draw ${what}; using the preview`, error);
     }
   }
-  const document =
-    read.format === 'pptx' ? await openPptx(read.deck) : await openOdpDeck(read.deck);
+  const document = await openOdpDeck(read.deck);
   const layouts: WorkspaceMasterLayoutRow[] = [];
   const looks: string[] = [];
   try {
@@ -231,7 +229,7 @@ async function drawLayouts(
 }
 
 /**
- * Members and admins. Takes one design, a template (`.otp`, `.potx`), reads its masters and
+ * Members and admins. Takes one design, a template (`.otp`), reads its masters and
  * layouts, draws them and keeps it. Returns the workspace's slide masters now.
  */
 export async function uploadWorkspaceMaster(
@@ -255,11 +253,7 @@ export async function uploadWorkspaceMaster(
   );
 
   const id = crypto.randomUUID();
-  const fileKey = blobKeys.workspaceMasterFile(
-    workspaceId,
-    id,
-    read.format === 'odp' ? 'otp' : 'potx',
-  );
+  const fileKey = blobKeys.workspaceMasterFile(workspaceId, id, 'otp');
   await deps.storage.put(fileKey, read.file);
   let drawn: DrawnLayouts | null = null;
   try {

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { PptxToPdf } from '../src/import/libreoffice';
+import type { DeckToPdf } from '../src/import/libreoffice';
 import { makeSlidesPdf, type PdfPage } from './pdf';
 
 /** Helpers for tests of ODP decks (BER-177). */
@@ -11,8 +11,8 @@ export const DEMO_ODP = new Uint8Array(
 const page = (text: string): PdfPage => ({ texts: [{ text, x: 80, y: 60, size: 40 }] });
 
 /** A stand-in for LibreOffice: one page per visible slide (5 of the demo's 6), or the pages asked for. */
-export function fakeOdpPdf(calls: { pages: readonly number[] | null }[] = []): PptxToPdf {
-  const toPdf: PptxToPdf = async () => {
+export function fakeOdpPdf(calls: { pages: readonly number[] | null }[] = []): DeckToPdf {
+  const toPdf: DeckToPdf = async () => {
     calls.push({ pages: null });
     return makeSlidesPdf([1, 2, 3, 4, 5].map((n) => page(`Seite ${n}`)));
   };

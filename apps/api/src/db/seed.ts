@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { eq } from 'drizzle-orm';
 import type { Anchor, Author } from '@slider/shared';
-import { externalAuthor, ownerAuthor } from '../authors';
+import { ownerAuthor } from '../authors';
 import type { Clock } from '../clock';
 import { dataPaths, loadConfig } from '../config';
 import { upsertUser } from '../services/users';
@@ -102,7 +102,7 @@ async function seedDeck(ctx: SeedContext, seed: DeckSeed): Promise<void> {
       ownerId: ctx.ownerId,
       workspaceId: ctx.workspaceId,
       title: seed.title,
-      fileName: `${seed.title}.pptx`,
+      fileName: `${seed.title}.odp`,
       source: seed.source,
       createdAt,
       updatedAt,
@@ -166,13 +166,7 @@ async function seedComment(
   const rootId = crypto.randomUUID();
   const slideId = seed.slide === null ? null : slideAt(seed.slide);
   const createdAt = at(seed.ago);
-  const author = seed.pptxId
-    ? {
-        ...ctx.authors[seed.author],
-        id: externalAuthor(ctx.authors[seed.author].name).id,
-        type: 'external' as const,
-      }
-    : ctx.authors[seed.author];
+  const author = ctx.authors[seed.author];
 
   await tx.insert(comments).values({
     id: rootId,
@@ -186,8 +180,8 @@ async function seedComment(
     status: seed.resolvedBy ? 'done' : 'open',
     resolvedBy: seed.resolvedBy ? ctx.authors[seed.resolvedBy].id : null,
     resolvedAt: seed.resolvedBy ? new Date(createdAt.getTime() + 20 * 60 * 1000) : null,
-    source: seed.pptxId ? 'pptx' : 'app',
-    externalId: seed.pptxId ?? null,
+    source: 'app',
+    externalId: null,
     createdAt,
     updatedAt: createdAt,
   });

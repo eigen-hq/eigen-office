@@ -1,34 +1,37 @@
-import type { ParsedSlide } from '@slider/pptx';
 import { isOdpBytes } from '@slider/odp';
 import { isPdfBytes } from '../sources/safe-fetch';
 import { openOdpDeck } from './odp-deck';
 import { runPdfTask } from './pdf-jobs';
+import { DeckFileError, type DeckDocument, type ParsedSlide } from './parsed';
 import { PAGE_PATH } from './pdf-pages';
-import type { OpenPptx, PptxDocument } from './pptx';
 
 /*
- * A review deck that came as a PDF – exported from Keynote, Canva, Google Slides, PowerPoint or
- * LaTeX – read like a PowerPoint: every page a slide, its boxes (`pdf-boxes.ts`) its shapes. The
- * import, new versions with slide matching, box comments that follow their box, and the pictures
- * (`renderSlidePages` draws the PDF itself) all run as for a PPTX. What a PDF lacks stays empty:
+ * A review deck that came as a PDF – exported from Keynote, Canva, Google Slides or LaTeX – read
+ * like an ODP: every page a slide, its boxes (`pdf-boxes.ts`) its shapes. The import, new
+ * versions with slide matching, box comments that follow their box, and the pictures
+ * (`renderSlidePages` draws the PDF itself) all run as for an ODP. What a PDF lacks stays empty:
  * no slide ids (slides are matched by what they show), no layouts, no comments, no hidden slides.
  */
 
 /** 1 PDF point in EMU – the slide size is stored in EMU. */
 const EMU_PER_POINT = 12_700;
 
-/** Whether a parsed slide is a page of a PDF – it has no PowerPoint slide id. */
+/** Whether a parsed slide is a page – of a PDF or an ODP: it has no slide id. */
 export const isPdfPage = (slide: Pick<ParsedSlide, 'path'>) => slide.path.startsWith(PAGE_PATH);
 
-/** The original of a revision opened for the import: a PPTX by `openPptx`, a PDF or ODP here. */
-export const openDeckFile = (openPptx: OpenPptx, bytes: Uint8Array): Promise<PptxDocument> =>
-  isPdfBytes(bytes) ? openPdfDeck(bytes) : isOdpBytes(bytes) ? openOdpDeck(bytes) : openPptx(bytes);
+/** The original of a revision opened for the import: a PDF or an ODP – nothing else is a deck. */
+export const openDeckFile = (bytes: Uint8Array): Promise<DeckDocument> =>
+  isPdfBytes(bytes)
+    ? openPdfDeck(bytes)
+    : isOdpBytes(bytes)
+      ? openOdpDeck(bytes)
+      : Promise.reject(new DeckFileError('not_a_deck', 'neither a PDF nor an ODP'));
 
 /**
- * A PDF as the import reads a PowerPoint: its pages as slides with their boxes. Read in a worker
+ * A PDF as the import reads a deck: its pages as slides with their boxes. Read in a worker
  * thread with a deadline (`pdf-jobs.ts`): a PDF that takes too long ends in `PdfTimedOut`.
  */
-export async function openPdfDeck(bytes: Uint8Array): Promise<PptxDocument> {
+export async function openPdfDeck(bytes: Uint8Array): Promise<DeckDocument> {
   const { size, author, slides, looks } = await runPdfTask({ kind: 'deck', bytes });
   return {
     presentation: {
@@ -37,11 +40,9 @@ export async function openPdfDeck(bytes: Uint8Array): Promise<PptxDocument> {
         cy: Math.round(size.height * EMU_PER_POINT),
       },
       slides,
-      sections: [],
-      comments: [],
       author,
     },
-    // The page's look in place of PowerPoint's preview: its hash says when it changed. Its
+    // The page's look in place of a drawn preview: its hash says when it changed. Its
     // picture is the drawn PDF page; this stands in only if drawing it failed.
     renderSlideSvg: async (slide) => {
       const look = looks[slide.index] ?? '';

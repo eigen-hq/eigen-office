@@ -130,8 +130,6 @@ export interface CommentSeed {
   anchor: SeedAnchor;
   strokes?: Stroke[];
   resolvedBy?: PersonKey;
-  /** Set for comments that came from the PowerPoint file. */
-  pptxId?: string;
   replies?: ReplySeed[];
 }
 
@@ -193,7 +191,6 @@ const Q4_COMMENTS = (now: Date): CommentSeed[] => [
     body: 'Bildquelle fehlt – bitte im Footer ergänzen.',
     ago: thirdOfOctober(now),
     anchor: pin(0.03, 0.05),
-    pptxId: '{6A1F9C3E-2B7D-4E0A-9F51-3C8E2D7B4A10}',
   },
   {
     slide: 1,

@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import { PptxError } from '@slider/pptx';
+import { DeckFileError } from './parsed';
 import { ConversionAborted } from './libreoffice';
 import {
   PageCountMismatch,
@@ -81,7 +81,7 @@ export type OnPdfPage = (page: PageImages, index: number) => Promise<void>;
 export interface WorkerError {
   name: string;
   message: string;
-  code?: PptxError['code'];
+  code?: DeckFileError['code'];
   pages?: number;
   expected?: number;
 }
@@ -113,7 +113,7 @@ export type FromPdfWorker =
   | { type: 'error'; error: WorkerError };
 
 export const toWorkerError = (error: unknown): WorkerError => {
-  if (error instanceof PptxError)
+  if (error instanceof DeckFileError)
     return { name: error.name, message: error.message, code: error.code };
   if (error instanceof PageCountMismatch) {
     return {
@@ -129,7 +129,7 @@ export const toWorkerError = (error: unknown): WorkerError => {
 };
 
 function fromWorkerError(error: WorkerError): Error {
-  if (error.name === 'PptxError' && error.code) return new PptxError(error.code, error.message);
+  if (error.name === 'DeckFileError' && error.code) return new DeckFileError(error.code, error.message);
   if (error.name === 'PageCountMismatch' && error.pages !== undefined) {
     return new PageCountMismatch(error.pages, error.expected ?? 0);
   }
@@ -260,7 +260,7 @@ export function warmPdfWorker(): void {
 /**
  * Reads a PDF in a worker: `deck` → its pages as slides ({@link PdfDeckData}), `pages` → every
  * page drawn, each handed to `onPage` before the next is drawn (resolves to the page count).
- * Errors of the PDF come back as what they are ({@link PptxError}, {@link PageCountMismatch});
+ * Errors of the PDF come back as what they are ({@link DeckFileError}, {@link PageCountMismatch});
  * a PDF that takes longer than its deadline (`PDF_TIMEOUT_MS` plus its pages' allowance) ends
  * in {@link PdfTimedOut}.
  */

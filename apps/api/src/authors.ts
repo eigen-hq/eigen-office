@@ -8,17 +8,17 @@ export const ownerAuthor = (user: UserRow): AccountAuthor => ({
   color: user.color,
 });
 
-/** Someone who commented in PowerPoint without a matching Slider account; identified by name only. */
+/** Someone who commented outside Slider (Google Slides) without an account; identified by name only. */
 export const externalAuthor = (name: string): Author => ({
-  id: `pptx:${name.trim().toLowerCase()}`,
+  id: `external:${name.trim().toLowerCase()}`,
   name: name.trim() || 'Unbekannt',
   type: 'external',
   color: 'powerpoint',
 });
 
 /**
- * An author snapshot as shown: PowerPoint authors are always orange. Older imports stored them
- * with a colour hashed from the name.
+ * An author snapshot as shown: outside authors are always orange (the colour is still named
+ * `powerpoint`). Older imports stored them with a colour hashed from the name.
  */
 export const displayAuthor = (author: Author): Author =>
   author.type === 'external' && author.color !== 'powerpoint'

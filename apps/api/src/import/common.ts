@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, notExists } from 'drizzle-orm';
 import { clampRect, type Shape } from '@slider/shared';
-import type { ParsedShape } from '@slider/pptx';
+import type { ParsedShape } from './parsed';
 import type { Executor } from '../db/client';
 import { comments, slides, slideVersions } from '../db/schema';
 
@@ -11,7 +11,7 @@ export const sha256Hex = (data: Uint8Array | string): string =>
 
 /**
  * Version of the slide fingerprints (`textHash`, `contentHash`, `renderHash`, shapes) that
- * `@slider/pptx` and the SVG renderer produce. Bump it with any change there that alters them
+ * the deck readers (`odp-deck.ts`, `pdf-deck.ts`) and their SVG previews produce. Bump it with any change there that alters them
  * for the same file (e.g. leaving slide-number fields out of the text hash): the next sync of
  * every deck then rebuilds the previous revision's hashes once from its file, instead of
  * seeing every slide as modified (sync-import.ts).

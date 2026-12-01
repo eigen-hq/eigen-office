@@ -25,11 +25,10 @@ import {
   createLinkDeck,
   deckRow,
   FakeSource,
-  pptComment,
-  pptxBytes,
+  deckBytes,
   presentation,
   revisionRows,
-  versionedPptx,
+  versionedDeck,
   type SlideDef,
 } from './sync-helpers';
 
@@ -55,9 +54,9 @@ async function setup(
   config: Parameters<typeof createTestContext>[0] = {},
 ) {
   const source = new FakeSource();
-  const pptx = versionedPptx({ v1: presentation(BASE_SLIDES), ...versions });
+  const pptx = versionedDeck({ v1: presentation(BASE_SLIDES), ...versions });
   ctx = await createTestContext({
-    openPptx: pptx.open,
+    openDeck: pptx.open,
     sources: { url: source },
     ...config,
     // Sync is not about plans: no deck limit (BER-130).
@@ -113,7 +112,7 @@ describe('manual check', () => {
     expect(await revisionRows(ctx, deckId)).toHaveLength(1);
 
     source.token = 'c3';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     const result = await sync(ctx, deckId);
     expect(result).toMatchObject({
       status: 'updated',
@@ -149,7 +148,7 @@ describe('manual check', () => {
     source.download.mockClear();
     expect(await sync(ctx, deckId)).toEqual({ status: 'unchanged' });
     expect(source.download).toHaveBeenCalledTimes(1);
-    source.bytes = pptxBytes('v1');
+    source.bytes = deckBytes('v1');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     const rows = await revisionRows(ctx, deckId);
     expect(rows).toHaveLength(3);
@@ -189,7 +188,7 @@ describe('manual check', () => {
     expect(source.listContributors).toHaveBeenCalledTimes(1);
 
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     expect((await deckRow(ctx, deckId)).sourceContributors).toEqual([
       'Paula Partner',
@@ -200,7 +199,7 @@ describe('manual check', () => {
     // A source that stops telling keeps the names known so far.
     source.contributors = new Error('history closed');
     source.token = 'c3';
-    source.bytes = pptxBytes('v1');
+    source.bytes = deckBytes('v1');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     expect((await deckRow(ctx, deckId)).sourceContributors).toHaveLength(3);
   });
@@ -229,7 +228,7 @@ describe('pulling by hand', () => {
     // Full to the byte: the change is not downloaded.
     storageLimit(stored);
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     source.download.mockClear();
     expect(await sync(ctx, deckId)).toMatchObject({
       status: 'error',
@@ -244,7 +243,7 @@ describe('pulling by hand', () => {
     const since = (await deckOf(ctx, deckId)).sync?.lastSyncError?.at;
 
     // Some room, but not enough for this file: downloaded, measured, still not imported.
-    storageLimit(stored + Math.floor(pptxBytes('v2').byteLength / 2));
+    storageLimit(stored + Math.floor(deckBytes('v2').byteLength / 2));
     ctx.clock.advance(60_000);
     await sync(ctx, deckId);
     expect(source.download).toHaveBeenCalledTimes(1);
@@ -305,7 +304,7 @@ describe('errors keep the last revision', () => {
 
     // A new file that cannot be parsed leaves the deck as it was.
     source.token = 'c2';
-    source.bytes = pptxBytes('corrupt-v2');
+    source.bytes = deckBytes('corrupt-v2');
     const corrupt = await sync(ctx, deckId);
     expect(corrupt).toMatchObject({ status: 'error', error: { code: 'parse_failed' } });
     expect(corrupt.error?.message).toBe(
@@ -316,9 +315,9 @@ describe('errors keep the last revision', () => {
     expect(after.currentRevisionId).toBe(before.currentRevisionId);
     expect(after.importState).toEqual({ status: 'ready' });
 
-    // An import that fails otherwise (`versionedPptx` throws a plain Error) is internal.
+    // An import that fails otherwise (`versionedDeck` throws a plain Error) is internal.
     source.token = 'c3';
-    source.bytes = pptxBytes('renderer-bug');
+    source.bytes = deckBytes('renderer-bug');
     expect((await sync(ctx, deckId)).status).toBe('error');
     expect((await deckRow(ctx, deckId)).syncState).toMatchObject({
       lastSyncError: { code: 'internal' },
@@ -326,7 +325,7 @@ describe('errors keep the last revision', () => {
     expect(await revisionRows(ctx, deckId)).toHaveLength(1);
 
     // A newer file is tried.
-    source.bytes = pptxBytes('v3');
+    source.bytes = deckBytes('v3');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     expect((await deckOf(ctx, deckId)).sync?.lastSyncError).toBeNull();
   });
@@ -341,7 +340,7 @@ describe('revisions and diffs', () => {
     const deletedImage = deletedV1.imageUrl;
 
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     const result = await sync(ctx, deckId);
 
     const list = await getJson(ctx, `/api/decks/${deckId}/revisions`, revisionSchema.array());
@@ -450,7 +449,7 @@ describe('revisions and diffs', () => {
     );
 
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect((await sync(ctx, deckId)).status).toBe('updated');
 
     const all = await getJson(ctx, `/api/decks/${deckId}/comments`, commentSchema.array());
@@ -478,7 +477,7 @@ describe('revisions and diffs', () => {
     // An import retry never deletes commented slides.
     const { currentRevisionId } = await deckRow(ctx, deckId);
     await importDeck(
-      { ...ctx.deps, openPptx: pptx.open, log: silentLogger },
+      { ...ctx.deps, openDeck: pptx.open, log: silentLogger },
       { deckId, revisionId: currentRevisionId! },
     );
     expect(await commentRows(ctx, deckId)).toHaveLength(3);
@@ -494,7 +493,7 @@ describe('robustness', () => {
     );
     const release = pptx.gate('v2');
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     const queued = await ctx.deps.sync.checkDeck(deckId);
     expect(queued).toMatchObject({ status: 'queued', revisionId: expect.any(String) });
     const revisionId = (queued as { revisionId: string }).revisionId;
@@ -530,7 +529,7 @@ describe('robustness', () => {
     );
     const release = pptx.gate('v2');
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     const queued = await ctx.deps.sync.checkDeck(deckId);
     expect(queued).toMatchObject({ status: 'queued', revisionId: expect.any(String) });
     const revisionId = (queued as { revisionId: string }).revisionId;
@@ -547,7 +546,7 @@ describe('robustness', () => {
       .where(eq(revisions.id, revisionId));
     const [job] = await findInterruptedImports(ctx.deps.db);
     expect(job).toEqual({ deckId, revisionId, kind: 'sync' });
-    await importDeck({ ...ctx.deps, openPptx: pptx.open, log: silentLogger }, job!);
+    await importDeck({ ...ctx.deps, openDeck: pptx.open, log: silentLogger }, job!);
     expect(await revisionRows(ctx, deckId)).toHaveLength(1);
     expect((await deckRow(ctx, deckId)).syncState).toMatchObject({
       lastSyncError: {
@@ -577,7 +576,7 @@ describe('robustness', () => {
       .where(eq(revisions.id, currentRevisionId ?? ''));
 
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     const after = await slidesOf(ctx, deckId);
     expect(after.map((slide) => slide.id)).toEqual(before.map((slide) => slide.id));
@@ -587,9 +586,9 @@ describe('robustness', () => {
   });
 
   it('uses the stored hashes of the current code without the previous file', async () => {
-    const pptx = versionedPptx({ v1: presentation(BASE_SLIDES), v2: presentation(EDITED) });
+    const pptx = versionedDeck({ v1: presentation(BASE_SLIDES), v2: presentation(EDITED) });
     const open = vi.fn(pptx.open);
-    const { ctx, source, deckId } = await setup({}, { openPptx: open });
+    const { ctx, source, deckId } = await setup({}, { openDeck: open });
     const [first] = await revisionRows(ctx, deckId);
     expect(first?.fingerprintVersion).toBe(FINGERPRINT_VERSION);
     const before = await slidesOf(ctx, deckId);
@@ -598,7 +597,7 @@ describe('robustness', () => {
     open.mockClear();
 
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     // Only the new file: the previous revision's hashes were already this code's.
     expect(open).toHaveBeenCalledTimes(1);
@@ -613,15 +612,15 @@ describe('robustness', () => {
     const third: SlideDef[] = EDITED.map((s) =>
       s.sldId === 260 ? { ...s, body: 'Budget Personal Lieferketten Wettbewerb Zinsen' } : s,
     );
-    const pptx = versionedPptx({
+    const pptx = versionedDeck({
       v1: presentation(BASE_SLIDES),
       v2: presentation(EDITED),
       v3: presentation(third),
     });
-    ctx = await createTestContext({ openPptx: pptx.open });
+    ctx = await createTestContext({ openDeck: pptx.open });
     const form = (version: string) => {
       const body = new FormData();
-      body.append('file', new File([pptxBytes(version)], 'Deck.pptx'));
+      body.append('file', new File([deckBytes(version)], 'Deck.pptx'));
       return body;
     };
     const created = await ctx.request('/api/decks/upload', { method: 'POST', body: form('v1') });
@@ -663,8 +662,8 @@ describe('robustness', () => {
     expect((await deckOf(ctx, deck.id)).sync?.enabled).toBe(false);
 
     const [a, b] = await Promise.all([
-      ctx.deps.sync.importUpload(deck.id, pptxBytes('v1')),
-      ctx.deps.sync.importUpload(deck.id, pptxBytes('v3')),
+      ctx.deps.sync.importUpload(deck.id, deckBytes('v1')),
+      ctx.deps.sync.importUpload(deck.id, deckBytes('v3')),
     ]);
     expect(a.status).toBe('updated');
     expect(b.status).toBe('updated');
@@ -693,7 +692,7 @@ describe('fix round 1 regressions', () => {
       ).json(),
     );
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect(await sync(ctx, deckId)).toMatchObject({
       status: 'updated',
       summary: { text: '1 Folie geändert' },
@@ -728,7 +727,7 @@ describe('fix round 1 regressions', () => {
     );
     const release = pptx.gate('v2');
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect((await ctx.deps.sync.checkDeck(deckId)).status).toBe('queued');
 
     // The import commits right while the manual check looks for a pending revision.
@@ -752,37 +751,6 @@ describe('fix round 1 regressions', () => {
     expect(rows.map((r) => r.status)).toEqual(['ready', 'ready']);
   });
 
-  it('with duplicate sldIds the original keeps its PowerPoint comments', async () => {
-    const comment = pptComment('pc1', 257, 'Agenda kürzen?');
-    const duplicated: SlideDef[] = [
-      BASE_SLIDES[0]!,
-      BASE_SLIDES[1]!,
-      { ...BASE_SLIDES[1]!, body: 'Rückblick Umsatz Roadmap nächste Schritte Kopie' },
-      ...BASE_SLIDES.slice(2),
-    ];
-    const { ctx, source, deckId, pptx } = await setup({
-      v2: presentation(duplicated, [comment]),
-    });
-    pptx.versions.v1 = presentation(BASE_SLIDES, [comment]);
-    // Re-import v1 so the comment exists before the sync (the deck was created without it).
-    source.token = 'c1b';
-    source.bytes = pptxBytes('v1b');
-    pptx.versions.v1b = presentation(BASE_SLIDES, [comment]);
-    await sync(ctx, deckId);
-    const v1 = await slidesOf(ctx, deckId);
-    const before = (await commentRows(ctx, deckId)).find((c) => c.externalId === 'pc1');
-    expect(before?.slideId).toBe(v1[1]!.id);
-
-    source.token = 'c2';
-    source.bytes = pptxBytes('v2');
-    expect((await sync(ctx, deckId)).status).toBe('updated');
-    const v2 = await slidesOf(ctx, deckId);
-    expect(v2[1]?.id).toBe(v1[1]!.id);
-    expect(v2[2]?.change?.status).toBe('new');
-    const after = (await commentRows(ctx, deckId)).find((c) => c.externalId === 'pc1');
-    expect(after?.slideId).toBe(v1[1]!.id);
-  });
-
   it('a slide restored later gets its identity and comments back; an unrelated slide reusing a deleted sldId does not', async () => {
     const last = BASE_SLIDES[5]!;
     const { ctx, source, deckId } = await setup({
@@ -802,7 +770,7 @@ describe('fix round 1 regressions', () => {
       ).json(),
     );
     source.token = 'c2';
-    source.bytes = pptxBytes('v2');
+    source.bytes = deckBytes('v2');
     expect(await sync(ctx, deckId)).toMatchObject({ summary: { slidesDeleted: 2 } });
     const gone = await ctx.request(`/api/decks/${deckId}/deleted-slides`);
     expect(((await gone.json()) as { slideId: string }[]).map((s) => s.slideId).sort()).toEqual(
@@ -810,7 +778,7 @@ describe('fix round 1 regressions', () => {
     );
 
     source.token = 'c3';
-    source.bytes = pptxBytes('v3');
+    source.bytes = deckBytes('v3');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     const v3 = await slidesOf(ctx, deckId);
     expect(v3.slice(0, 5).map((s) => s.id)).toEqual(v1.slice(0, 5).map((s) => s.id));

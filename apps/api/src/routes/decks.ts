@@ -191,7 +191,7 @@ async function importRemote(
     adapter.download(remote, context),
     readContributors(adapter, remote, context, deps.log),
   ]);
-  // A PowerPoint or a PDF as it is; any other file becomes a PDF.
+  // An ODP or a PDF as it is; any other file becomes a PDF (PowerPoint is refused).
   const bytes = await toDeckBytes(remote.fileName, file, deps.documentPdf);
   const sourceSha256 = sha256Hex(file);
   const same = await findDeckWithContent(deps, viewer, workspaceId, sourceSha256, {
@@ -219,7 +219,7 @@ async function importRemote(
 
 /**
  * An uploaded file as a deck – one request (`POST /decks/upload`) or in parts (`deck-tus.ts`):
- * a PowerPoint or a PDF as it is, any other file as a PDF. The same file uploaded (or linked)
+ * an ODP or a PDF as it is, any other file as a PDF (PowerPoint is refused). The same file uploaded (or linked)
  * before opens that deck instead of a second one (`created: false`).
  */
 export async function createUploadedDeck(

@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OdpDocument, isOdpBytes, type EmbeddedFont } from '@slider/odp';
-import { withoutExternalLinks } from '@slider/pptx';
 import JSZip from 'jszip';
 import {
   OFFICE_FONT_SUBSTITUTES,
@@ -18,15 +17,15 @@ import { isPdfBytes } from '../sources/safe-fetch';
 import { PoolUnavailable, type OfficePool, type PoolPriority } from './office-pool';
 
 /**
- * A PPTX (or ODP, BER-177) turned into a PDF by an office suite (LibreOffice), for uploads
+ * An ODP (BER-177) turned into a PDF by an office suite (LibreOffice), for uploads
  * (BER-94). `pages`, when present, draws only some slides of an ODP – what an edit changed:
  * 1-based positions in the file, hidden slides counted (as LibreOffice's page range counts
  * them); ask for visible slides only, a hidden one is not drawn. `priority`: someone waits for it
  * on screen (`interactive`, the default) or it is drawn ahead (`background`) – with the render
  * pool, the first go first.
  */
-export type PptxToPdf = ((
-  pptx: Uint8Array,
+export type DeckToPdf = ((
+  odp: Uint8Array,
   options?: {
     /** The workspace's own fonts: drawn in them where the deck names them. */
     fonts?: readonly EmbeddedFont[];
@@ -53,7 +52,7 @@ export type PptxToPdf = ((
   promote?: (key: string) => void;
 };
 
-/** Documents LibreOffice turns into a review deck: PowerPoint variants and text. */
+/** Documents LibreOffice turns into a review deck: text. */
 export type OfficeDocumentKind = keyof typeof DOCUMENT_IMPORT_FILTERS;
 
 /** Any other document as a PDF, for files picked in a cloud that are no deck yet. */
@@ -67,9 +66,7 @@ export type DocumentToPdf = (
 /** A conversion that takes longer is killed; the slides keep their SVG preview. */
 export const LIBREOFFICE_TIMEOUT_MS = 120_000;
 
-/** LibreOffice's import filter for .pptx (OOXML presentations). */
-const PPTX_IMPORT_FILTER = 'Impress MS PowerPoint 2007 XML';
-/** … and for .odp, its own format. */
+/** LibreOffice's import filter for .odp, its own format. */
 const ODP_IMPORT_FILTER = 'impress8';
 
 /** The PDF export of only some pages (LibreOffice's `PageRange` filter option). */
@@ -116,12 +113,10 @@ async function odpForDrawing(
 
 /**
  * The documents {@link createLibreOfficeDocumentPdf} takes, by extension, with the one import
- * filter each is read with. Office Open XML only (its external links can be dropped before
- * LibreOffice sees it) and plain text – no format LibreOffice could be made to fetch from.
+ * filter each is read with. Plain text only – no format LibreOffice could be made to fetch from.
+ * (PowerPoint went 2026-12-01.)
  */
 export const DOCUMENT_IMPORT_FILTERS = {
-  pptm: 'Impress MS PowerPoint 2007 XML VBA',
-  ppsx: 'Impress MS PowerPoint 2007 XML AutoPlay',
   txt: 'Text (encoded):UTF8',
   md: 'Text (encoded):UTF8',
   // Comma-separated, double quotes, UTF-8 (tokens 1–3), from line 1, standard columns, system
@@ -130,8 +125,6 @@ export const DOCUMENT_IMPORT_FILTERS = {
   // Options for the CSV Filter"; tokens 9–12 are for export only).
   csv: 'Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,,false',
 } as const;
-
-const isOoxml = (kind: OfficeDocumentKind) => !['txt', 'md', 'csv'].includes(kind);
 
 /**
  * LibreOffice's font replacement table: Office's fonts always drawn in their free twins, the
@@ -215,7 +208,7 @@ async function xmlText(name: string, entry: object, budget: { left: number }): P
   return new TextDecoder().decode(bytes);
 }
 
-/** Font names a deck (ODP or PowerPoint) uses – at most a few hundred, from its XML parts. */
+/** Font names a deck (an ODP) uses – at most a few hundred, from its XML parts. */
 export async function deckFonts(bytes: Uint8Array): Promise<string[]> {
   let zip: JSZip;
   try {
@@ -435,25 +428,17 @@ export interface LibreOfficeOptions {
  * its own LibreOffice profile (`-env:UserInstallation`, hardened: {@link hardenedProfile}), so
  * conversions can run side by side without fighting over the profile lock; the folder is removed
  * afterwards. A run that takes longer than {@link LIBREOFFICE_TIMEOUT_MS} is killed (with its
- * whole process group). Like PowerPoint's PDF, LibreOffice's leaves hidden slides out. The deck
- * is handed over without its external links ({@link withoutExternalLinks}); a deck that is not a
- * readable package is not converted at all.
+ * whole process group). LibreOffice's PDF leaves hidden slides out. The deck is handed over
+ * without its external links; anything but an ODP is not converted at all.
  */
-export function createLibreOfficePdf(options: LibreOfficeOptions): PptxToPdf {
+export function createLibreOfficePdf(options: LibreOfficeOptions): DeckToPdf {
   const convert = converter(options);
-  const toPdf: PptxToPdf = async (pptx, { fonts = [], priority } = {}) =>
+  const toPdf: DeckToPdf = async (odp, { fonts = [], priority } = {}) => {
+    if (!isOdpBytes(odp)) throw new ConversionFailed('Only ODP decks are drawn');
     // LibreOffice loads linked pictures, media and OLE links while it draws the PDF: an
     // uploaded deck must not make the server fetch internal URLs or read local files.
-    isOdpBytes(pptx)
-      ? convert(await withoutOdpLinks(pptx), 'odp', ODP_IMPORT_FILTER, 'pdf', fonts, priority)
-      : convert(
-          await withoutExternalLinks(pptx),
-          'pptx',
-          PPTX_IMPORT_FILTER,
-          'pdf',
-          fonts,
-          priority,
-        );
+    return convert(await withoutOdpLinks(odp), 'odp', ODP_IMPORT_FILTER, 'pdf', fonts, priority);
+  };
   toPdf.pages = async (deck, pages, { priority, key, prepared = false, fonts = [] } = {}) => {
     if (!isOdpBytes(deck)) throw new ConversionFailed('Only ODP decks are drawn page by page');
     const odp = prepared ? deck : await odpForDrawing(deck, fonts);
@@ -479,16 +464,15 @@ export function createLibreOfficePdf(options: LibreOfficeOptions): PptxToPdf {
 }
 
 /**
- * PowerPoint variants and text as a PDF – like {@link createLibreOfficePdf}, Office files
- * without their external links, each read with its own import filter only. (Word and Excel went
- * 2026-11-30.)
+ * Text as a PDF – like {@link createLibreOfficePdf}, each read with its own import filter only.
+ * (Word and Excel went 2026-11-30, PowerPoint 2026-12-01.)
  */
 export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): DocumentToPdf {
   const convert = converter(options);
   return async (bytes, kind, priority) => {
     try {
       return await convert(
-        isOoxml(kind) ? await withoutExternalLinks(bytes) : bytes,
+        bytes,
         kind,
         DOCUMENT_IMPORT_FILTERS[kind],
         'pdf',
@@ -513,17 +497,13 @@ export function createLibreOfficeDocumentPdf(options: LibreOfficeOptions): Docum
 export const MATERIAL_PDF_FILTERS = {
   odt: ['writer8', 'writer_pdf_Export'],
   rtf: ['Rich Text Format', 'writer_pdf_Export'],
-  pptx: [PPTX_IMPORT_FILTER, 'impress_pdf_Export'],
-  pptm: ['Impress MS PowerPoint 2007 XML VBA', 'impress_pdf_Export'],
-  ppsx: ['Impress MS PowerPoint 2007 XML AutoPlay', 'impress_pdf_Export'],
-  ppt: ['MS PowerPoint 97', 'impress_pdf_Export'],
   odp: [ODP_IMPORT_FILTER, 'impress_pdf_Export'],
 } as const;
 export type MaterialPdfKind = keyof typeof MATERIAL_PDF_FILTERS;
 
 /**
- * A text document or PowerPoint file (or its OpenDocument twin) in Cloud as a PDF. With `fonts`, a
- * presentation is drawn as its deck is (`PptxToPdf`): by a LibreOffice of its own, with the
+ * A text document or a presentation (OpenDocument) in Cloud as a PDF. With `fonts`, a
+ * presentation is drawn as its deck is (`DeckToPdf`): by a LibreOffice of its own, with the
  * replacement table and the workspace's fonts it names – the pool has neither.
  */
 export type MaterialToPdf = (
@@ -535,19 +515,14 @@ export type MaterialToPdf = (
 /**
  * {@link MaterialToPdf} with the pool of running LibreOffices – nobody waits for it on screen, so
  * in the line after the editor's drawings (`background`) – else with a LibreOffice of its own.
- * Office files go without their external links, an ODP without its links, as decks do; the
- * pool reads every file with links never updated.
+ * An ODP goes without its links, as decks do; the pool reads every file with links never
+ * updated.
  */
 export function createMaterialPdf(options: LibreOfficeOptions): MaterialToPdf {
   const convert = converter(options);
   return async (bytes, kind, { fonts, priority } = {}) => {
     const [importFilter, exportFilter] = MATERIAL_PDF_FILTERS[kind];
-    const ooxml = kind.endsWith('x') || kind.endsWith('m');
-    const safe = ooxml
-      ? await withoutExternalLinks(bytes)
-      : kind === 'odp'
-        ? await withoutOdpLinks(bytes)
-        : bytes;
+    const safe = kind === 'odp' ? await withoutOdpLinks(bytes) : bytes;
     if (fonts) return convert(safe, kind, importFilter, 'pdf', fonts, priority ?? 'interactive');
     if (options.pool && !stopping) {
       try {
@@ -592,7 +567,7 @@ export function createTextDocumentOdt(options: LibreOfficeOptions): DocumentToOd
   };
 }
 
-const DECK_EXTENSIONS = new Set(['odp', 'pptx', 'pptm', 'ppsx']);
+const DECK_EXTENSIONS = new Set(['odp']);
 
 function converter({
   binary,

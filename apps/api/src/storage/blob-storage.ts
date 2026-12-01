@@ -1,5 +1,5 @@
 /**
- * Binary storage for PPTX originals, slide renders and avatars.
+ * Binary storage for deck files, slide renders and avatars.
  * Filesystem today, S3-compatible later – callers only see keys.
  */
 export interface BlobStorage {
@@ -77,7 +77,7 @@ export class InvalidBlobKeyError extends Error {
 }
 
 /** What a revision's original is stored as. */
-export type DeckFileExtension = 'pptx' | 'pdf' | 'odp';
+export type DeckFileExtension = 'pdf' | 'odp';
 
 const CONTENT_TYPES: Record<string, string> = {
   svg: 'image/svg+xml',
@@ -85,10 +85,8 @@ const CONTENT_TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   odp: 'application/vnd.oasis.opendocument.presentation',
   otp: 'application/vnd.oasis.opendocument.presentation-template',
-  potx: 'application/vnd.openxmlformats-officedocument.presentationml.template',
   gif: 'image/gif',
   pdf: 'application/pdf',
   webm: 'video/webm',
@@ -112,10 +110,10 @@ export const blobKeys = {
   deckPrefix: (deckId: string) => `decks/${deckId}/`,
   revisionPrefix: (deckId: string, revisionId: string) => `decks/${deckId}/${revisionId}/`,
   /**
-   * The revision's original: a PowerPoint, a PDF review deck or an ODP. An edited ODP's working
-   * copy and its undo snapshots live here too (BER-180).
+   * The revision's original: an ODP or a PDF review deck. An edited ODP's working copy and its
+   * undo snapshots live here too (BER-180).
    */
-  pptx: (deckId: string, revisionId: string, extension: DeckFileExtension = 'pptx') =>
+  deckFile: (deckId: string, revisionId: string, extension: DeckFileExtension) =>
     `decks/${deckId}/${revisionId}/source-${crypto.randomUUID()}.${extension}`,
   slideRenderPrefix: (deckId: string, revisionId: string) =>
     `decks/${deckId}/${revisionId}/slides/`,
@@ -180,7 +178,7 @@ export const blobKeys = {
   /** An uploaded design's files (`workspace_masters`): the file and its layout pictures. */
   workspaceMasterPrefix: (workspaceId: string, masterId: string) =>
     `workspaces/${workspaceId}/masters/${masterId}/`,
-  workspaceMasterFile: (workspaceId: string, masterId: string, extension: 'potx' | 'otp') =>
+  workspaceMasterFile: (workspaceId: string, masterId: string, extension: 'otp') =>
     `workspaces/${workspaceId}/masters/${masterId}/design.${extension}`,
   /**
    * The pictures of a deck's own layouts (`getDeckLayouts`), drawn once per design of its file

@@ -19,7 +19,7 @@ import {
   workspaceMembers,
   workspaces,
 } from '../src/db/schema';
-import type { PptxToPdf } from '../src/import/libreoffice';
+import type { DeckToPdf } from '../src/import/libreoffice';
 import { odpLayoutName, themeTemplateColors } from '../src/import/master-deck';
 import { deckDesign } from '../src/services/ai-context';
 import { backfillMasterColors } from '../src/services/workspace-masters';
@@ -147,7 +147,7 @@ it('reads a template’s layouts under their own names, draws master pages with 
   }
   {
     const drawn: Uint8Array[] = [];
-    const libreOfficePdf: PptxToPdf = async (deck) => {
+    const libreOfficePdf: DeckToPdf = async (deck) => {
       drawn.push(deck);
       return makeSlidesPdf([{ texts: [{ text: 'Titel', x: 80, y: 60, size: 40 }] }, { texts: [] }]);
     };
@@ -676,7 +676,7 @@ it('builds a deck on a design, finds it again, and takes a template’s layout i
   {
     const drawn: Uint8Array[] = [];
     const toPdf = fakeOdpPdf();
-    const libreOfficePdf: PptxToPdf = async (deck, options) => {
+    const libreOfficePdf: DeckToPdf = async (deck, options) => {
       drawn.push(deck);
       return toPdf(deck, options);
     };

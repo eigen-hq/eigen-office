@@ -1,23 +1,26 @@
 import { asc, eq } from 'drizzle-orm';
 import { vi } from 'vitest';
-import {
-  PptxError,
-  textHash,
-  type ParsedComment,
-  type ParsedPresentation,
-  type ParsedSlide,
-} from '@slider/pptx';
 import type { ParsedShareLink } from '@slider/shared';
 import { comments, decks, revisions } from '../src/db/schema';
-import type { OpenPptx } from '../src/import/pptx';
+import {
+  DeckFileError,
+  textHash,
+  type OpenDeck,
+  type ParsedPresentation,
+  type ParsedSlide,
+} from '../src/import/parsed';
 import { createDeckFromFile } from '../src/services/decks';
 import type { RemoteFile, SourceAdapter } from '../src/sources/source-adapter';
 import type { TestContext } from './helpers';
 
-const HEADER = [0x50, 0x4b, 0x03, 0x04];
+/** `%PDF-1.7` and a line break: what a file needs to be taken as a deck as it is. */
+const HEADER = [...new TextEncoder().encode('%PDF-1.7\n')];
 
-/** Fake PPTX bytes: the ZIP header plus a version name the versioned parser stub looks up. */
-export const pptxBytes = (version: string): Uint8Array<ArrayBuffer> =>
+/**
+ * Fake deck bytes: a PDF's header plus a version name the versioned reader stub looks up. No
+ * PDF reader gets to see more than the header – its pages fail and the previews stand in.
+ */
+export const deckBytes = (version: string): Uint8Array<ArrayBuffer> =>
   new Uint8Array([...HEADER, ...new TextEncoder().encode(version)]);
 
 const versionOf = (bytes: Uint8Array) => new TextDecoder().decode(bytes.slice(HEADER.length));
@@ -49,7 +52,7 @@ export function slide(def: SlideDef, index: number): ParsedSlide {
   return {
     sldId: def.sldId,
     index,
-    path: `ppt/slides/slide${index + 1}.xml`,
+    path: `content.xml#slide${index + 1}`,
     hidden: false,
     guides: [],
     contentHash: '',
@@ -63,14 +66,9 @@ export function slide(def: SlideDef, index: number): ParsedSlide {
   };
 }
 
-export const presentation = (
-  slides: SlideDef[],
-  pptComments: ParsedComment[] = [],
-): ParsedPresentation => ({
+export const presentation = (slides: SlideDef[]): ParsedPresentation => ({
   size: { cx: 12_192_000, cy: 6_858_000 },
   slides: slides.map(slide),
-  sections: [],
-  comments: pptComments,
   author: null,
 });
 
@@ -85,15 +83,15 @@ export const BASE_SLIDES: SlideDef[] = [
 ];
 
 /**
- * A parser stub that serves a different presentation per {@link pptxBytes} version. Versions
+ * A reader stub that serves a different presentation per {@link deckBytes} version. Versions
  * starting with `corrupt` throw like a broken file. `gate` lets a test hold an import.
  */
-export function versionedPptx(versions: Record<string, ParsedPresentation>) {
+export function versionedDeck(versions: Record<string, ParsedPresentation>) {
   const gates = new Map<string, Promise<void>>();
-  const open: OpenPptx = async (bytes) => {
+  const open: OpenDeck = async (bytes) => {
     const version = versionOf(bytes);
     await gates.get(version);
-    if (version.startsWith('corrupt')) throw new PptxError('corrupt', 'broken');
+    if (version.startsWith('corrupt')) throw new DeckFileError('corrupt', 'broken');
     const parsed = versions[version];
     if (!parsed) throw new Error(`Unknown test version ${version}`);
     return {
@@ -125,7 +123,7 @@ export function versionedPptx(versions: Record<string, ParsedPresentation>) {
 /** A file behind a plain link: token and bytes are set by the test; calls are recorded. */
 export class FakeSource implements SourceAdapter {
   token = 'c1';
-  bytes: Uint8Array = pptxBytes('v1');
+  bytes: Uint8Array = deckBytes('v1');
   error: Error | null = null;
 
   readonly resolve = vi.fn(async (link: ParsedShareLink): Promise<RemoteFile> => {
@@ -154,11 +152,11 @@ export class FakeSource implements SourceAdapter {
 /** A ready linked deck made through the real import pipeline from `source`'s current state. */
 export async function createLinkDeck(ctx: TestContext, source: FakeSource): Promise<string> {
   const deck = await createDeckFromFile(ctx.deps, ctx, {
-    fileName: 'Q4 Strategie.pptx',
+    fileName: 'Q4 Strategie.pdf',
     bytes: source.bytes,
     source: 'url',
-    sourceUrl: 'https://example.com/decks/Q4.pptx',
-    sourceRef: 'https://example.com/decks/Q4.pptx',
+    sourceUrl: 'https://example.com/decks/Q4.pdf',
+    sourceRef: 'https://example.com/decks/Q4.pdf',
     changeToken: source.token,
   });
   await ctx.deps.queue.idle();
@@ -185,23 +183,4 @@ export async function commentRows(ctx: TestContext, deckId: string) {
     .from(comments)
     .where(eq(comments.deckId, deckId))
     .orderBy(asc(comments.createdAt), asc(comments.id));
-}
-
-export function pptComment(
-  externalId: string,
-  sldId: number,
-  text: string,
-  options: { status?: 'open' | 'done'; replies?: ParsedComment['replies'] } = {},
-): ParsedComment {
-  return {
-    externalId,
-    format: 'modern',
-    sldId,
-    author: { name: 'Lena Hoffmann', initials: 'LH' },
-    createdAt: '2026-09-28T08:12:00.000Z',
-    text,
-    status: options.status ?? 'open',
-    anchor: { type: 'slide' },
-    replies: options.replies ?? [],
-  };
 }

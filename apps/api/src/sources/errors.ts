@@ -20,5 +20,5 @@ export const sourceUnreachable = (
 export const LINK_IS_A_FOLDER_MESSAGE =
   'Unter diesem Link liegt ein Ordner – wähle eine Datei darin.';
 
-export const LINK_NOT_A_POWERPOINT_MESSAGE =
-  'Unter diesem Link liegt keine PowerPoint-Datei (.pptx) und kein PDF.';
+export const LINK_NOT_A_DECK_MESSAGE =
+  'Unter diesem Link liegt keine Präsentation (ODP) und kein PDF.';

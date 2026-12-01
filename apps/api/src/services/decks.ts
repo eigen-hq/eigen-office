@@ -529,7 +529,7 @@ export async function createDeckFromFile(
 ): Promise<Deck> {
   const deckId = crypto.randomUUID();
   const revisionId = crypto.randomUUID();
-  const pptxKey = blobKeys.pptx(deckId, revisionId, deckFileExtension(file.bytes));
+  const pptxKey = blobKeys.deckFile(deckId, revisionId, deckFileExtension(file.bytes));
   const now = deps.clock.now();
 
   await deps.storage.put(pptxKey, file.bytes);

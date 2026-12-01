@@ -3,12 +3,14 @@ import type { Database } from '../db/client';
 import { decks, revisions } from '../db/schema';
 import type { Logger } from '../logger';
 import type { BlobStorage } from '../storage/blob-storage';
-import type { OpenPptx } from './pptx';
+import type { OpenDeck } from './parsed';
+import { openDeckFile } from './pdf-deck';
 
 export interface FileAuthorBackfillOptions {
   db: Database;
   storage: BlobStorage;
-  openPptx: OpenPptx;
+  /** Opens a revision's file; {@link openDeckFile} unless a test reads made-up files. */
+  openDeck?: OpenDeck;
   log: Logger;
 }
 
@@ -24,7 +26,7 @@ export interface FileAuthorBackfillOptions {
 export async function backfillFileAuthors({
   db,
   storage,
-  openPptx,
+  openDeck = openDeckFile,
 }: FileAuthorBackfillOptions): Promise<void> {
   const rows = await db
     .select({ id: revisions.id, pptxKey: revisions.pptxKey })
@@ -41,8 +43,8 @@ export async function backfillFileAuthors({
     await db.update(revisions).set({ fileAuthor: '' }).where(eq(revisions.id, row.id));
     const bytes = row.pptxKey ? await storage.get(row.pptxKey) : null;
     const author = bytes
-      ? await openPptx(bytes).then(
-          (pptx) => pptx.presentation.author,
+      ? await openDeck(bytes).then(
+          (deck) => deck.presentation.author,
           () => null,
         )
       : null;

@@ -1,6 +1,5 @@
 import { serve } from '@hono/node-server';
 import { eq } from 'drizzle-orm';
-import { openPptx } from '@slider/pptx';
 import { createApp } from './app';
 import { LiveTexts } from './realtime/live-texts';
 import { BackgroundWork } from './background-work';
@@ -221,7 +220,6 @@ async function main(): Promise<void> {
         {
           db,
           storage,
-          openPptx,
           clock,
           log,
           libreOfficePdf,
@@ -268,7 +266,7 @@ async function main(): Promise<void> {
     log,
   });
 
-  scheduleFileAuthorBackfill({ db, storage, openPptx, log });
+  scheduleFileAuthorBackfill({ db, storage, log });
   // Google Drive and OneDrive are gone: their stored grants are revoked and deleted once.
   retireFileConnections({ db, secret: config.secret, log }).catch((error: unknown) =>
     log.error('Retiring the Google and Microsoft file connections failed', error),
@@ -303,7 +301,6 @@ async function main(): Promise<void> {
   const background = new BackgroundWork();
   // Drawn once ahead: „Neue Präsentation“ opens at once.
   const blankDecks = new BlankDecks({
-    openPptx,
     clock,
     log,
     libreOfficePdf,

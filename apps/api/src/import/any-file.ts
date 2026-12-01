@@ -1,5 +1,4 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { PptxError } from '@slider/pptx';
 import { ApiError, notAPowerPoint } from '../http/errors';
 import { isOdpBytes } from '@slider/odp';
 import { isPdfBytes } from '../sources/safe-fetch';
@@ -12,19 +11,28 @@ import {
   type OfficeDocumentKind,
 } from './libreoffice';
 import { prepareOdp } from './odp-deck';
+import { DeckFileError } from './parsed';
 import { markPdfMaker } from './pdf-maker';
 
 /*
- * Any file picked in a cloud as a review deck: a PowerPoint or a PDF stays what it is, everything
- * else becomes a PDF – pictures as one page each, text through LibreOffice.
+ * Any file picked in a cloud as a review deck: an ODP or a PDF stays what it is, everything else
+ * becomes a PDF – pictures as one page each, text through LibreOffice. Microsoft's formats are
+ * refused (2026-12-01): they stay plain files in Cloud.
  */
 
 export const UNSUPPORTED_FILE_MESSAGE =
-  'Diese Datei kann Slider nicht öffnen. Es gehen PowerPoint, ODP, PDF, Bilder und Text.';
+  'Diese Datei kann Slider nicht öffnen. Es gehen ODP, PDF, Bilder und Text.';
 
-/** Without LibreOffice a server reads PowerPoints, PDFs and pictures only. */
+/** A PowerPoint file, refused with what to do instead. */
+export const MICROSOFT_DECK_MESSAGE =
+  'PowerPoint-Dateien öffnet Slider nicht. Bitte in PowerPoint als ODP (OpenDocument-Präsentation) oder PDF speichern und erneut hochladen.';
+
+/** PowerPoint's file endings – told by name, refused before anything reads them. */
+const MICROSOFT_DECK_EXTENSIONS = new Set(['pptx', 'ppt', 'pptm', 'ppsx', 'pps', 'potx', 'potm']);
+
+/** Without LibreOffice a server reads ODPs, PDFs and pictures only. */
 const NO_LIBREOFFICE_MESSAGE =
-  'Textdateien kann dieser Server nicht öffnen. Es gehen PowerPoint, PDF und Bilder.';
+  'Textdateien kann dieser Server nicht öffnen. Es gehen ODP, PDF und Bilder.';
 
 /** Pictures with more pixels are refused before decoding: they would take gigabytes of memory. */
 const MAX_IMAGE_PIXELS = 50_000_000;
@@ -79,7 +87,7 @@ const isDocumentKind = (extension: string): extension is OfficeDocumentKind =>
   Object.hasOwn(DOCUMENT_IMPORT_FILTERS, extension);
 
 /**
- * The deck for a file from a source: a PPTX or PDF as it is, a picture or document as a PDF. The
+ * The deck for a file from a source: an ODP or PDF as it is, a picture or document as a PDF. The
  * deck keeps the file's own name (`Bericht.txt`): its next version is converted the same way.
  * Throws `not_a_powerpoint` for anything else, and for documents on a server without LibreOffice.
  */
@@ -90,8 +98,7 @@ export async function toDeckBytes(
 ): Promise<Uint8Array> {
   const extension = extensionOf(fileName);
   if (isPdfBytes(bytes)) return bytes;
-  // A broken PowerPoint is told by the import, with what is wrong with it.
-  if (extension === 'pptx') return bytes;
+  if (MICROSOFT_DECK_EXTENSIONS.has(extension)) throw notAPowerPoint(MICROSOFT_DECK_MESSAGE);
   // An ODP stays an ODP – a deck that can be edited in Slider (BER-177).
   if (extension === 'odp' || isOdpBytes(bytes)) return prepareOdp(bytes);
   // A document goes by its name, before its first bytes are taken for a picture's.
@@ -118,7 +125,7 @@ async function documentToDeck(
     return markPdfMaker(await documentPdf(bytes, kind), 'libreoffice');
   } catch (error) {
     if (error instanceof ConversionAborted) throw error;
-    if (error instanceof ConversionFailed || error instanceof PptxError) {
+    if (error instanceof ConversionFailed || error instanceof DeckFileError) {
       throw notAPowerPoint(
         'Slider konnte die Datei nicht lesen – ist sie beschädigt oder passwortgeschützt?',
       );

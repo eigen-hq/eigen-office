@@ -1,24 +1,29 @@
 import { OdpDocument, OdpError, isOdpBytes, type OdpSlide } from '@slider/odp';
-import { textHash, type ParsedShape, type ParsedShapeKind, type ParsedSlide } from '@slider/pptx';
 import type { EditableElementKind, Guide } from '@slider/shared';
 import { notAPowerPoint } from '../http/errors';
 import { isPdfBytes } from '../sources/safe-fetch';
 import type { DeckFileExtension } from '../storage/blob-storage';
+import {
+  textHash,
+  type DeckDocument,
+  type ParsedShape,
+  type ParsedShapeKind,
+  type ParsedSlide,
+} from './parsed';
 import { PAGE_PATH } from './pdf-pages';
-import type { PptxDocument } from './pptx';
 
 /*
  * An ODP (OpenDocument presentation, from Nextcloud or an upload) as a deck that stays an ODP
  * and can be edited in Slider (BER-177). For the import it reads like a PDF review deck: every
- * slide a page without a PowerPoint id (matched by what it shows), its elements the boxes.
+ * slide a page without a slide id (matched by what it shows), its elements the boxes.
  * LibreOffice draws its pictures – ODP is LibreOffice's own format, so they are exact.
  */
 
 const EMU_PER_CM = 360_000;
 
-/** What a revision's original is stored as, told by its bytes. */
+/** What a revision's original is stored as, told by its bytes: a PDF, else an ODP. */
 export const deckFileExtension = (bytes: Uint8Array): DeckFileExtension =>
-  isPdfBytes(bytes) ? 'pdf' : isOdpBytes(bytes) ? 'odp' : 'pptx';
+  isPdfBytes(bytes) ? 'pdf' : 'odp';
 
 export const isOdpKey = (key: string | null): boolean => key?.endsWith('.odp') ?? false;
 
@@ -77,7 +82,7 @@ export function odpShapes(slide: OdpSlide): ParsedShape[] {
 export function odpParsedSlide(slide: OdpSlide, guides: Guide[] = []): ParsedSlide {
   const shapes = odpShapes(slide);
   return {
-    // No PowerPoint id: `PAGE_PATH` makes it a page that is matched by its content (`isPdfPage`).
+    // No slide id: `PAGE_PATH` makes it a page that is matched by its content (`isPdfPage`).
     sldId: 0,
     index: slide.index,
     path: `${PAGE_PATH}${slide.index + 1}`,
@@ -118,7 +123,7 @@ export function odpPreviewSvg(slide: OdpSlide, size: { width: number; height: nu
 }
 
 /** An ODP as the import reads a deck. */
-export async function openOdpDeck(bytes: Uint8Array): Promise<PptxDocument> {
+export async function openOdpDeck(bytes: Uint8Array): Promise<DeckDocument> {
   let document: OdpDocument;
   try {
     document = await OdpDocument.open(bytes);
@@ -135,8 +140,6 @@ export async function openOdpDeck(bytes: Uint8Array): Promise<PptxDocument> {
     presentation: {
       size: { cx: Math.round(size.width * EMU_PER_CM), cy: Math.round(size.height * EMU_PER_CM) },
       slides: document.slides().map((slide, index) => odpParsedSlide(slide, guides[index])),
-      sections: [],
-      comments: [],
       author: null,
     },
     renderSlideSvg: async (slide) => previewSvg(slide, width, height),

@@ -20,7 +20,7 @@ import {
   isDeckName,
   parseContentDispositionFileName,
   PDF_MIME,
-  PPTX_MIME,
+  ODP_MIME,
   readBodyCapped,
   safeFetch,
   type SafeFetchOptions,
@@ -217,7 +217,7 @@ const encodePath = (path: string) =>
     .map((segment) => encodeURIComponent(segment))
     .join('/');
 
-/** `/remote.php/dav/files/<user>/Decks/Q4.pptx` (as Nextcloud writes it) → `/Decks/Q4.pptx`. */
+/** `/remote.php/dav/files/<user>/Decks/Q4.odp` (as Nextcloud writes it) → `/Decks/Q4.odp`. */
 export function pathFromHref(href: string): string {
   const marker = '/remote.php/dav/files/';
   const at = href.indexOf(marker);
@@ -237,10 +237,10 @@ export function pathFromHref(href: string): string {
 /** `Decks/` → `/Decks`; `''` → `/`. */
 export const normalizePath = (path: string) => `/${path.replace(/^\/+|\/+$/g, '')}`;
 
-/** A deck – PowerPoint or PDF – by its name or by the type Nextcloud knows it by. */
+/** A deck – ODP or PDF – by its name or by the type Nextcloud knows it by. */
 const isDeckResource = (resource: DavResource, name: string) =>
   isDeckName(name) ||
-  resource.props['getcontenttype'] === PPTX_MIME ||
+  resource.props['getcontenttype'] === ODP_MIME ||
   resource.props['getcontenttype'] === PDF_MIME;
 
 /** A DAV resource as the browser shows it – every file and folder. */
@@ -796,7 +796,7 @@ export class NextcloudAdapter implements SourceAdapter {
       );
     }
     const named = parseContentDispositionFileName(response.headers.get('content-disposition'));
-    // A shared folder downloads as a ZIP – which starts like a PPTX.
+    // A shared folder downloads as a ZIP – which starts like an ODP.
     if (named && /\.zip$/i.test(named)) {
       await response.body?.cancel();
       throw notAPowerPoint(LINK_IS_A_FOLDER_MESSAGE);

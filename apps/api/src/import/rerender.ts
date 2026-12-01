@@ -78,7 +78,7 @@ export async function rerenderRevision(
 
   const total = rows.length;
   deps.renderProgress?.running(deckId, 0, total);
-  const { presentation } = await openDeckFile(deps.openPptx, bytes);
+  const { presentation } = await (deps.openDeck ?? openDeckFile)(bytes);
   const parsed = presentation.slides;
   const sameSlides =
     parsed.length === rows.length &&

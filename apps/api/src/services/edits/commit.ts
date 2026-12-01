@@ -108,7 +108,7 @@ export async function commitStep(
   applied?: OdpDocument,
 ): Promise<void> {
   const { deck, revision } = target;
-  const fileKey = step.kind === 'new' ? blobKeys.pptx(deck.id, revision.id, 'odp') : step.fileKey;
+  const fileKey = step.kind === 'new' ? blobKeys.deckFile(deck.id, revision.id, 'odp') : step.fileKey;
   const currentKey = revision.pptxKey;
   // Both files as described before – the current one mostly is (the edit state read it) –,
   // else read now; the new one is open already when the step was just applied to it.

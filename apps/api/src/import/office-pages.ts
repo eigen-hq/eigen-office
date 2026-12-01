@@ -1,4 +1,4 @@
-import type { ParsedSlide } from '@slider/pptx';
+import type { ParsedSlide } from './parsed';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { cloudVersions, type DeckRow, type RevisionRow, type SlideRenderer } from '../db/schema';
@@ -6,7 +6,7 @@ import type { Logger } from '../logger';
 import { isOdpBytes } from '@slider/odp';
 import { isPdfBytes } from '../sources/safe-fetch';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
-import { ConversionAborted, deckFonts, type PptxToPdf } from './libreoffice';
+import { ConversionAborted, deckFonts, type DeckToPdf } from './libreoffice';
 import type { PoolPriority } from './office-pool';
 import { PAGE_IMAGE_WIDTH, PageCountMismatch, rasterizePdf } from './pdf-pages';
 import { svgThumbnail } from './svg-thumbnail';
@@ -51,7 +51,7 @@ export interface SlidePagesDeps {
   /** Where page images go the moment they are drawn. */
   storage: BlobStorage;
   /** LibreOffice's PDF of any PPTX; `null`/absent when LibreOffice is not installed. */
-  libreOfficePdf?: PptxToPdf | null;
+  libreOfficePdf?: DeckToPdf | null;
   log: Logger;
   /** With it, LibreOffice draws in the workspace's own fonts. */
   db?: Database;

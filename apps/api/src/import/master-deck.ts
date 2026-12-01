@@ -5,26 +5,30 @@ import {
   slidePlaceholders,
   type OdpMasterPage,
 } from '@slider/odp';
-import {
-  MAX_MASTER_LAYOUTS,
-  NO_LAYOUTS,
-  PptxError,
-  masterDeck,
-  type MasterLayout,
-} from '@slider/pptx';
 import type { TemplateColor } from '@slider/shared';
 import { badRequest } from '../http/errors';
 
 /*
- * A company design uploaded as slide masters: a template, OpenDocument (`.otp`) or PowerPoint
- * (`.potx`). Read here into its layouts – an ODP's master pages are one each, PowerPoint's
- * masters have several – and a deck with one slide per layout, for LibreOffice to draw them as
- * pictures. A presentation is refused: it would bring its slides along, content no design needs.
+ * A company design uploaded as slide masters: an OpenDocument template (`.otp`). Read here into
+ * its layouts – its master pages, one each – and a deck with one slide per layout, for
+ * LibreOffice to draw them as pictures. A presentation is refused: it would bring its slides
+ * along, content no design needs.
  */
 
+/** The most layouts a design brings: more master pages are left out. */
+export const MAX_MASTER_LAYOUTS = 80;
+
+/** A layout of the design, in the order of its master pages. */
+export interface MasterLayout {
+  /** The master's theme name, or `null` (an ODP's master pages have none). */
+  master: string | null;
+  /** The layout's name ("Titelfolie", "Title and Content"), or `null`. */
+  name: string | null;
+}
+
 export interface MasterFile {
-  format: 'pptx' | 'odp';
-  /** The file as kept: no external links, still a template (`.otp`, `.potx`). */
+  format: 'odp';
+  /** The file as kept: no external links, still a template (`.otp`). */
   file: Uint8Array;
   /** One slide per layout, in `layouts`' order. */
   deck: Uint8Array;
@@ -50,8 +54,8 @@ const THEME_SLOTS = [
 /** A theme's colours (by PowerPoint's or LibreOffice's slot names) as a template's, each once. */
 export function themeTemplateColors(theme: ReadonlyMap<string, string>): TemplateColor[] {
   const colors: TemplateColor[] = [];
-  for (const [pptx, odp, name] of THEME_SLOTS) {
-    const color = (theme.get(pptx) ?? theme.get(odp))?.toLowerCase();
+  for (const [office, odp, name] of THEME_SLOTS) {
+    const color = (theme.get(office) ?? theme.get(odp))?.toLowerCase();
     if (color && !colors.some((kept) => kept.color === color)) colors.push({ color, name });
   }
   return colors;
@@ -59,8 +63,8 @@ export function themeTemplateColors(theme: ReadonlyMap<string, string>): Templat
 
 /** The colours of a design's file as kept (`MasterFile.file`); empty when it has no theme. */
 export async function masterFileColors(bytes: Uint8Array): Promise<TemplateColor[]> {
-  if (isOdpBytes(bytes)) return themeTemplateColors((await OdpDocument.open(bytes)).themeColors());
-  return themeTemplateColors((await masterDeck(bytes)).colors);
+  if (!isOdpBytes(bytes)) return [];
+  return themeTemplateColors((await OdpDocument.open(bytes)).themeColors());
 }
 
 const escapeXml = (text: string) =>
@@ -72,7 +76,8 @@ const escapeXml = (text: string) =>
 const NO_MASTER = 'In der Datei ist kein Folienmaster.';
 const NOT_A_TEMPLATE =
   'Das ist eine Präsentation. Bitte als Vorlage speichern und erneut hochladen.';
-const UNREADABLE = 'Das ist keine Präsentation oder Vorlage, die Slider lesen kann.';
+const UNREADABLE =
+  'Das ist keine Vorlage, die Slider lesen kann. Slider liest ODP-Vorlagen (.otp) – PowerPoint-Vorlagen bitte als .otp speichern.';
 
 /** What a master page's placeholders say on its picture. */
 const ODP_LABELS = {
@@ -176,28 +181,10 @@ async function odpMasterFile(bytes: Uint8Array): Promise<MasterFile> {
  * German reason.
  */
 export async function readMasterFile(bytes: Uint8Array): Promise<MasterFile> {
+  if (!isOdpBytes(bytes)) throw badRequest(UNREADABLE);
   try {
-    if (isOdpBytes(bytes)) return await odpMasterFile(bytes);
-    const read = await masterDeck(bytes);
-    if (!read.template) throw badRequest(NOT_A_TEMPLATE);
-    return {
-      format: 'pptx',
-      file: read.file,
-      deck: read.deck,
-      layouts: read.layouts,
-      aspectRatio: read.size.cx / read.size.cy,
-      colors: themeTemplateColors(read.colors),
-    };
+    return await odpMasterFile(bytes);
   } catch (error) {
-    if (error instanceof PptxError) {
-      throw badRequest(
-        error.code === 'encrypted'
-          ? 'Die Datei ist passwortgeschützt. Bitte ohne Kennwort speichern und erneut hochladen.'
-          : error.message === NO_LAYOUTS
-            ? NO_MASTER
-            : UNREADABLE,
-      );
-    }
     if (error instanceof OdpError) throw badRequest(UNREADABLE);
     throw error;
   }

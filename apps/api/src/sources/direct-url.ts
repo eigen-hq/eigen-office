@@ -1,7 +1,7 @@
 import type { ParsedShareLink } from '@slider/shared';
 import { notAPowerPoint } from '../http/errors';
 import {
-  LINK_NOT_A_POWERPOINT_MESSAGE,
+  LINK_NOT_A_DECK_MESSAGE,
   sourceForbidden,
   sourceNotFound,
   sourceUnreachable,
@@ -17,10 +17,10 @@ import {
 import type { RemoteFile, SourceAdapter } from './source-adapter';
 
 /**
- * Downloads `url` and returns it as a deck – a PPTX or a PDF –, or throws the matching link error.
+ * Downloads `url` and returns it as a deck – an ODP or a PDF –, or throws the matching link error.
  * `anyFile`: any file but a web page – a cloud file the import turns into a deck itself.
  */
-export async function downloadPptx(
+export async function downloadDeck(
   url: URL,
   http: SafeFetchOptions,
   { anyFile = false }: { anyFile?: boolean } = {},
@@ -32,10 +32,10 @@ export async function downloadPptx(
   }
   if (isHtmlResponse(response)) {
     await response.body?.cancel();
-    throw notAPowerPoint(LINK_NOT_A_POWERPOINT_MESSAGE);
+    throw notAPowerPoint(LINK_NOT_A_DECK_MESSAGE);
   }
   const bytes = await readBodyCapped(response, http.maxBytes);
-  if (!anyFile && !isDeckBytes(bytes)) throw notAPowerPoint(LINK_NOT_A_POWERPOINT_MESSAGE);
+  if (!anyFile && !isDeckBytes(bytes)) throw notAPowerPoint(LINK_NOT_A_DECK_MESSAGE);
   return {
     // The URL asked for, not the one after redirects: those are often short-lived signed
     // download URLs (GitHub release assets, Dropbox `?dl=1`) that sync could not use later.
@@ -58,17 +58,17 @@ function statusError(status: number) {
 const changeTokenOf = (response: Response): string | null =>
   response.headers.get('etag') ?? response.headers.get('last-modified');
 
-/** Any public https URL that serves a `.pptx` – no login, no provider API. */
+/** Any public https URL that serves a deck (`.odp`, `.pdf`) – no login, no provider API. */
 export class DirectUrlAdapter implements SourceAdapter {
   constructor(private readonly http: SafeFetchOptions) {}
 
   async resolve(link: ParsedShareLink): Promise<RemoteFile> {
     // The file is fetched once here; there is no cheaper way to learn its name and check it.
-    return downloadPptx(link.url, this.http);
+    return downloadDeck(link.url, this.http);
   }
 
   async download(file: RemoteFile): Promise<Uint8Array> {
-    return file.bytes ?? (await downloadPptx(new URL(file.ref), this.http)).bytes;
+    return file.bytes ?? (await downloadDeck(new URL(file.ref), this.http)).bytes;
   }
 
   /**

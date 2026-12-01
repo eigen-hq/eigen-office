@@ -296,7 +296,7 @@ describe('data export (BER-145)', () => {
     await ctx.deps.db.delete(userKept).where(sql`${userKept.key} like 'hidden-calendars:filler-%'`);
     expect((await kept('theme')).status).toBe(404);
     const own = await createReadyDeck(ctx, { title: 'Annas Deck' });
-    const pptxKey = blobKeys.pptx(own.deckId, own.revisionId);
+    const pptxKey = blobKeys.deckFile(own.deckId, own.revisionId, 'odp');
     await ctx.deps.storage.put(pptxKey, new TextEncoder().encode('PPTX'));
     await ctx.deps.db.update(revisions).set({ pptxKey }).where(eq(revisions.id, own.revisionId));
     await ctx.deps.db
@@ -305,7 +305,7 @@ describe('data export (BER-145)', () => {
       .where(eq(decks.id, own.deckId));
     // A linked deck taken over: the workspace decides, not the source.
     const inherited = await createReadyDeck(ctx, { title: 'Geerbt' });
-    const inheritedKey = blobKeys.pptx(inherited.deckId, inherited.revisionId);
+    const inheritedKey = blobKeys.deckFile(inherited.deckId, inherited.revisionId, 'odp');
     await ctx.deps.storage.put(inheritedKey, new TextEncoder().encode('Geerbt'));
     await ctx.deps.db
       .update(revisions)
@@ -2019,7 +2019,7 @@ describe('unused accounts (BER-147)', () => {
 describe('deleting a deck (BER-143)', () => {
   it('leaves no rows and no files of it behind', async () => {
     const deck = await createReadyDeck(ctx);
-    const pptxKey = blobKeys.pptx(deck.deckId, deck.revisionId);
+    const pptxKey = blobKeys.deckFile(deck.deckId, deck.revisionId, 'odp');
     await ctx.deps.storage.put(pptxKey, new TextEncoder().encode('PPTX'));
     await ctx.deps.db.update(revisions).set({ pptxKey }).where(eq(revisions.id, deck.revisionId));
     const commentId = await comment(deck.deckId, deck.slideIds[0] ?? '', 'Weg damit');
