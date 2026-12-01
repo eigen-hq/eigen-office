@@ -465,6 +465,32 @@ Gaps found (before R2):
 - presentation:class handled for placeholders: title outline subtitle text graphic object chart
   table orgchart page notes handout header footer date-time page-number – nothing missing.
 
+## Embedded objects – charts, replacements, formulas (R3, E6, 2026-12-01)
+
+`draw:object`/`draw:object-ole` in a frame and `dr3d:scene` get `paint.outline: 'object'` with
+`paint.object` (`shared/embedded-object.ts`), decided in `odp/src/objects/embedded.ts`:
+1. a chart (`chart:chart` in `<Object>/content.xml`) → `readChart` (`objects/chart.ts`, its own
+   `table:table`, chart styles; bar/column incl. horizontal, stacked, percent; line; area;
+   pie/ring; scatter; axes, grids, legend, titles, data labels, markers) → `ChartView` (SVG in the
+   chart's own pt, stretched over the frame; the file's `chart:coordinate-region` when given,
+   LibreOffice's auto scale: step 1/2/5×10ⁿ, ≤ 10 intervals, top one step above the max);
+2. the file's picture: a `draw:image` beside it in the frame, else `ObjectReplacements/<Object>`
+   – told by its **bytes** (`replacementFormat`, read once at open with `archive.readHead`, 64
+   bytes, ≤ 500); PNG/JPEG/GIF/WebP/SVG are drawn, served by the picture route
+   (`isFilePicture` takes `ObjectReplacements/`, `drawnPicture` sniffs SVG there);
+3. a formula (`math:math`) → whitelisted MathML tree (`objects/math.ts`), drawn by the browser;
+4. else a neutral placeholder („Diagramm“, „Formel“, „Eingebettetes Objekt“, „3D-Szene“), one
+   `warn` line per file read (`describeFile`).
+- SVM/EMF/WMF replacements are not converted (no interpreter) → placeholder. Real files: think-cell
+  `draw:object-ole` frames carry ~1.9 MB EMFs (on an invisible layer, 0.001 in big).
+- Radar/bubble/stock/gantt charts → their replacement or the placeholder. `dr3d:scene` → placeholder
+  (not movable: its own 3D transform). Fontwork is a custom shape, not an object.
+- Object frames are kind `other` but movable/resizable; the object parts stay in the file
+  untouched (nothing written back from them).
+- Freshes slides 6/7: the golden `~/.slider-golden/libreoffice/Freshes/0{6,7}.webp` (OLE off) show
+  no chart, the browser now draws it – that difference is intended. LibreOffice with OLE draws
+  them as `ChartView` does (bands, ticks, white 30 % grid, cubic spline + diamonds).
+
 ## Slide renderer (`packages/render`, `@slider/render`)
 
 - What draws a slide from the model and LibreOffice's layer pictures, React only: `css.ts`,

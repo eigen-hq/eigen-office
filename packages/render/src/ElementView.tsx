@@ -18,6 +18,7 @@ import { gradientBackground } from './gradient';
 import { HatchLines } from './HatchLines';
 import { LiveElementView, TextView } from './render';
 import { holdsText } from './text';
+import { ObjectView } from './objects/ObjectView';
 
 /*
  * An element the browser draws whole in Bearbeiten (`EditableElement.paint`): plain and
@@ -1310,6 +1311,10 @@ export function ElementView({
     ) : null;
   if (paint.outline === 'table')
     return paint.table ? <TableView element={element} table={paint.table} /> : null;
+  if (paint.outline === 'object')
+    return paint.object ? (
+      <ObjectView object={paint.object} src={src} style={boxStyle(element)} id={element.id} />
+    ) : null;
   if (paint.outline === 'line')
     return pageWidthPt ? (
       <LineView element={element} paint={paint} pageWidthPt={pageWidthPt} pageAspect={pageAspect} />

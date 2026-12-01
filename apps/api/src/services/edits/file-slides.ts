@@ -1,5 +1,6 @@
 import type { OdpDocument, OdpGuide, OdpSlide } from '@slider/odp';
 import type { AppDeps } from '../../deps';
+import { consoleLogger } from '../../logger';
 import { quickLayouts, type QuickLayout } from '../voice/quick-edits';
 import { openFile, readFile } from './target';
 
@@ -66,7 +67,23 @@ export async function describeFile(document: OdpDocument, key: string | null): P
     layouts: quickLayouts(document),
   };
   if (key !== null) remember(key, read);
+  logObjectPlaceholders(read.slides, key);
   return read;
+}
+
+/**
+ * Embedded objects the browser draws as a placeholder (no renderer, no picture of the file it
+ * shows – a metafile replacement, a 3D scene): one line per file read, so they are found.
+ */
+function logObjectPlaceholders(slides: OdpSlide[], key: string | null): void {
+  const kinds = new Map<string, number>();
+  for (const element of slides.flatMap((slide) => slide.elements)) {
+    const object = element.paint?.object;
+    if (object?.type === 'placeholder') kinds.set(object.kind, (kinds.get(object.kind) ?? 0) + 1);
+  }
+  if (kinds.size === 0) return;
+  const counts = [...kinds].map(([kind, count]) => `${count} × ${kind}`).join(', ');
+  consoleLogger.warn(`Embedded objects drawn as placeholders (${counts}) in ${key ?? 'a file'}`);
 }
 
 /** The slides of the file at `key`, when it was described before. */
