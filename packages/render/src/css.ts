@@ -203,6 +203,7 @@ function paintedCss(style: LiveTextStyle & PaintedLetters): CSSProperties {
     }),
     ...(style.strikeKind === 'double' && { textDecorationStyle: 'double' }),
     ...(style.strikeKind === 'bold' && { textDecorationThickness: u(style.size / 10) }),
+    ...(struckByLetters(style) && strikeLettersCss(style, color)),
     ...(style.outline && {
       color: 'transparent',
       WebkitTextStroke: `${u(Math.max(0.3, style.size / 60))} ${color}`,
@@ -217,6 +218,30 @@ function paintedCss(style: LiveTextStyle & PaintedLetters): CSSProperties {
       transformOrigin: `0 ${Number(((metricsFor(style.font).ascent - metricsFor(style.font).descent) / 2).toFixed(4))}em`,
       textIndent: 0,
     }),
+  };
+}
+
+const struckByLetters = (style: PaintedLetters) =>
+  style.strikeKind === 'letters' || style.strikeKind === 'slash';
+
+/**
+ * Struck through with letters as Impress strikes them (vcl `ImplDrawStrikeoutChar`): X's or
+ * slashes side by side over the letters from their start, on their baseline, cut where they end
+ * – drawn under them (a picture of the strokes of Liberation Sans's „X“ and „/“, repeated along
+ * every line of the run), so the letters stay the text.
+ */
+function strikeLettersCss(style: LiveTextStyle & PaintedLetters, color: string): CSSProperties {
+  const [width, height, stroke, lines] =
+    style.strikeKind === 'slash'
+      ? [278, 730, 75, 'M10 730L268 0']
+      : [667, 688, 75, 'M35 0L632 688M632 0L35 688'];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path d="${lines}" stroke="${color}" stroke-width="${stroke}" fill="none"/></svg>`;
+  return {
+    backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+    backgroundRepeat: 'repeat-x',
+    backgroundSize: `${width / 1000}em ${height / 1000}em`,
+    // Its foot on the baseline: the font's ascent below the top of the run's box.
+    backgroundPositionY: `${num(metricsFor(style.font).ascent - height / 1000)}em`,
   };
 }
 
@@ -240,8 +265,9 @@ export function textCss(
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? 'italic' : 'normal',
     textDecoration:
-      [style.underline && 'underline', style.strike && 'line-through'].filter(Boolean).join(' ') ||
-      'none',
+      [style.underline && 'underline', style.strike && !struckByLetters(style) && 'line-through']
+        .filter(Boolean)
+        .join(' ') || 'none',
     // An underline as Impress draws it: as thick and as low as the font says (its `post`
     // table) and through the letters' descenders – the browser's own is thicker, closer to the
     // letters, broken round a „p“.

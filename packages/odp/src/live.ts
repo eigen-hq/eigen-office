@@ -190,8 +190,12 @@ function checkText(props: Properties, next: Letters): void {
   if ((through ?? 'none') !== 'none') {
     const type = props['style:text-line-through-type'];
     const width = props['style:text-line-through-width'];
-    const kind: Letters['strikeKind'] = props['style:text-line-through-text']
-      ? 'letters'
+    // Of letters: slashes for a „/“, else X's – the two Impress knows (xmloff).
+    const letters = props['style:text-line-through-text'];
+    const kind: Letters['strikeKind'] = letters
+      ? letters.startsWith('/')
+        ? 'slash'
+        : 'letters'
       : type && type !== 'single' && type !== 'none'
         ? 'double'
         : width && !['auto', 'normal'].includes(width)

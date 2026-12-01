@@ -504,15 +504,15 @@ export type LiveElement = z.infer<typeof liveElementSchema>;
 /**
  * What only drawing knows of letters the editor cannot type (`PaintedElement`), each left out
  * where plain: small capitals; raised or lowered (`position`: by a share of the font size, up
- * positive, the letters at `scale` of it); a line through doubled, bold or of letters
- * (`strikeKind`, besides `strike`); outlined; embossed or engraved; stretched across (`scale`, a
+ * positive, the letters at `scale` of it); a line through doubled, bold or of letters – X's
+ * (`letters`) or slashes (`slash`) – (`strikeKind`, besides `strike`); outlined; embossed or engraved; stretched across (`scale`, a
  * share of their width); a ruby's annotation over them; their colour the automatic one (`auto`:
  * Impress picks it by what lies under them, `TableView` over a picture).
  */
 export const paintedLettersSchema = z.object({
   smallCaps: z.literal(true).optional(),
   position: z.object({ shift: z.number().min(-1).max(1), scale: z.number().min(0).max(1) }).optional(),
-  strikeKind: z.enum(['double', 'bold', 'letters']).optional(),
+  strikeKind: z.enum(['double', 'bold', 'letters', 'slash']).optional(),
   outline: z.literal(true).optional(),
   relief: z.enum(['embossed', 'engraved']).optional(),
   scale: z.number().positive().max(10).optional(),
