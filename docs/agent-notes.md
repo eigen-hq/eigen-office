@@ -362,6 +362,41 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - A path's gradient is cut by a CSS mask (the path as an SVG data URL, `pathMask`), not
     `clip-path: url(#id)`: parts of a group may have no id, and an element or a slide may be a
     React root of its own (`useId` repeats; `live-parity` renders each element alone).
+- Custom shapes (`draw:custom-shape` with `draw:enhanced-geometry`, `packages/odp/src/
+  enhanced-geometry.ts`): their own geometry worked out as LibreOffice's `EnhancedCustomShape2d`
+  does, into `paint.path` – several subpaths with their own `F` (no area) / `S` (no line) as
+  `path.parts`, `d` then the filled ones (a gradient's mask). Refusals land in the census as
+  „Umriss: <type> – <why>“. LibreOffice, read from its sources and measured (`--sample` „custom“):
+  - `drawooo:enhanced-path` wins over `draw:enhanced-path` (`G` only there). The box in 1/100 mm
+    is `logwidth`/`logheight`; scale = box / `svg:viewBox` size per subpath (`sub-view-size`),
+    but equations are cached at the first subpath's. A stretch point with ratio > 1 divides the
+    scale by it. `left`/`top` in a path are 0, `right`/`bottom` the view size.
+  - Points are truncated to integers (`GetPoint`) – except `Q`, the `T`/`U` centre and `X`/`Y`,
+    which keep doubles. A non-finite equation is 0; a missing modifier we refuse (LibreOffice: 0).
+  - Not all closed and stroked: a filled closed copy plus the stroked open one; fill parts go to
+    the back only for `mso-spt100`. Preset types with `U` (ellipse, ring, smiley, …) draw a whole
+    ellipse whatever the angles; `mso-*` types take 16.16 fixed-point angles.
+  - Mirroring is baked into the path (`x → W − x`), `element.flip` is not applied to it again.
+    Mirrored **and** turned: LibreOffice turns a shape mirrored upside down the other way
+    (31 % against the browser) – refused „gespiegelt und gedreht“. Shading (`H`–`K`) refused.
+- Automatic text colour (`style:use-window-font-color`, or no `fo:color`) in a layer drawn alone:
+  LibreOffice picks it by what lies below (`Color::IsDark` of the shape's fill, else the page's
+  background), so on the black matting page it turned white and stayed white (Yellow Idea 8).
+  `toLayerBytes` settles it first (`settleAutoColor` in `live-write.ts`) against the slide's own
+  or its master's background colour (`textGround`) – on each paragraph too: LibreOffice ignores
+  a colour set only in the shape's graphic style for a paragraph without one of its own (probe:
+  `fo:color="#ff0000"` there still drew white on black; on the paragraph it held). Live text
+  takes it the same over its shape's own solid area (`TextContext.auto`: white over a dark one);
+  over no area it stays black (the slide's background is not known there).
+- An outline path in a box under a pixel high or wide (a rule, `svg:height` 0.001 cm): Chrome
+  paints nothing in an `<svg>` viewport that small – `Outline` keeps it at least 1 px.
+- Wrapped text in a box anchored left, centred or right (`live.anchored`, not „Blocksatz“):
+  LibreOffice gives the outliner no least paper width, so the text is one block as wide as its
+  longest wrapped line, put by the anchor – custom shapes **and** text frames. CSS has no such
+  width (`fit-content` stays the whole width once a line wraps): `fitAnchored` (render) measures
+  the characters' rects with the element's own turn put aside, sets the block's width before
+  paint and again on resize/typing; live-parity runs it in its page by its source (static markup
+  has no layout effects). Shrunk text keeps the whole width. `--sample` „anchored“: 2.42 → 0.27 %.
   - Tiny parts of icons (a few px) fail the 2 % per element on anti-aliasing alone (browser ink
     4–5 % heavier, ±0.5 px), slides far under 1.5 %.
   - „Ebenen“: with LibreOffice by their own picture (every element gets one); without it (no
