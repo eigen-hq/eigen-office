@@ -165,9 +165,9 @@ function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: S
 }
 
 /**
- * A reader's slide (view rights, `GET /decks/:id/view`): composed only from what is drawn – any
- * part missing, the slide's picture stays. The last complete slide stays while the next one is
- * drawn; no model (409), a picture not in the file yet or very many parts: the picture.
+ * A reader's slide (view rights, `GET /decks/:id/view`): composed from the model and the slide's
+ * stand-ins, as the editor's. The last complete slide stays while the next one is drawn; no model
+ * (409), a part found by no id of its own or a picture not in the file yet: the picture.
  */
 function ReaderSlide({ slideId, rounded, open, after, still, part, entrance }: SlideProps) {
   const { deck } = useViewerData();
@@ -196,7 +196,7 @@ function ReaderSlide({ slideId, rounded, open, after, still, part, entrance }: S
       slideId={slideId}
       rounded={rounded}
       open={open}
-      parts={shown.layers as SlideLayers}
+      parts={shown.layers}
       source={source}
       mark={!still}
       part={part}

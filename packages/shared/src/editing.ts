@@ -2163,11 +2163,9 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
 
 /**
  * `GET /decks/:id/view/slides/:slideId/layers` – a slide's layers for everyone who may open the
- * deck, as for the editor.
+ * deck, the same answer as for the editor.
  */
-export const viewSlideLayersSchema = slideLayersSchema.extend({
-  background: z.string().nullable(),
-});
+export const viewSlideLayersSchema = slideLayersSchema;
 export type ViewSlideLayers = z.infer<typeof viewSlideLayersSchema>;
 
 /** `POST /decks/:id/edit/images` – a picture ready for `replaceImage`. */
