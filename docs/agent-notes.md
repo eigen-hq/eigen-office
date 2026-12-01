@@ -167,14 +167,32 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   runs, layers and workspace fonts by their signed `/files/…` URL, office fonts from disk. Missing
   layers are drawn by LibreOffice first (`slideLayers`, the same as Prüfen's).
 - **Falls back to LibreOffice, per slide, never a broken picture**: more than
-  `MAX_COMPOSED_PARTS` parts, a picture not in the file or not loaded (`eigenRender` rejects), an
-  element or group member without its own id (one layer stood in for all – LibreOffice templates
-  never edited – Prüfen's compositor draws those wrong too), no server Chrome or no LibreOffice for
-  the layers (desktop). A PDF is eigen only
+  `MAX_COMPOSED_PARTS` parts, a picture not in the file or not loaded (`eigenRender` rejects), a
+  top-level element without its own id, no server Chrome or no LibreOffice for the layers
+  (desktop). The rule is `composable`/`picturesInFile` in `packages/shared/src/editing.ts` – the
+  same for the server, Prüfen, the show and a reader. A PDF is eigen only
   when every slide is. Stays LibreOffice by design: the layers themselves, the AI's unstored draft
   (`ai-proposals.ts`), frosted backdrops baked into the file, layout/master previews (eigen 1.06 s
   vs 0.34 s for two layouts – LibreOffice draws the per-element layers first – and empty-placeholder
   prompts came out grey), uploaded workspace masters (no deck for their layers), other Cloud files.
+- **Groups whose parts have no id** (LibreOffice templates never edited: Yellow Idea, Candy,
+  Growing Liberty, Grey Elegant): layers are keyed by `xml:id`, `ensureIds` gives ids only to
+  top-level shapes, so every idless part came back as layer `''` – one picture stood in for all
+  (and React warned of two children with key `''`). `drawnWhole(group)`: a part LibreOffice draws
+  lacks a unique id → `toLayerBytes({compose})` draws the group as one picture under its own id,
+  `SlideCompositor`/`StaticSlide` (`composedParts`) take it whole. Groups the browser paints
+  entirely still split. Measured against LibreOffice's slide picture (13 slides, Prüfen and
+  Bearbeiten): before 0.3–11.7 %, after ≤ 0.67 % except Growing Liberty 9 (1.5 %: two text boxes
+  outside the group with a semi-transparent fill come out opaque – not groups).
+- **Server Chrome on Linux, measured from the Mac** (gate „Server-Bild Mac ↔ Linux“): an image
+  like the Dockerfile's runtime (oven/bun slim, the font packages, `fonts/google`, the Chrome
+  libraries, the linux-arm64 headless shell) in colima, and as `RENDER_CHROME_PATH` a script
+  `exec docker run -i --rm --network none <image> /run.sh "$@" <&3 >&4` (`run.sh` maps stdin/stdout
+  back to fds 3/4 for `--remote-debugging-pipe`); `--network none` is fine – every request is a
+  route on the Mac. Works for one launch (Bun and Node), but the Bun API server under load got
+  EBADF/ESPIPE on its own fds, render timeouts (30 s) and once crashed on a Chrome relaunch – check
+  `slide_versions.renderer` and compare only slides `'eigen'` on both sides. Result: glyph advances
+  differ on Linux (text drifts within a line), 19 of 41 slides over 0.5 %.
 - **Chrome PDF page sizes**: `page.pdf` rounds a page's size up in steps of its own (widths in
   0.96 pt, heights irregular: 595 px → 446.88 pt) and still lays out at the size asked – a white
   strip of 0.3–0.6 px showed at the right and bottom. `printedSize` prints one empty page per size
