@@ -146,8 +146,9 @@ describe('live elements', () => {
         document.slides()[slide]!.elements[0]!.live!.paragraphs[0]!.runs[0]!.color;
       expect([color(0), color(1)]).toEqual(['#ffffff', '#ffffff']);
     }
-    // Where no style sets the text's distance from the box: LibreOffice's standard for frames,
-    // none for placeholders (their text otherwise jumped when typing began).
+    // Where no style sets the text's distance from the box – the file's „standard“ neither –:
+    // none, placeholders and frames alike (LibreOffice's item default, probed; a placeholder's
+    // text otherwise jumped when typing began).
     {
       const zip = await JSZip.loadAsync(DEMO);
       for (const name of ['content.xml', 'styles.xml']) {
@@ -163,11 +164,57 @@ describe('live elements', () => {
         right: 0,
       });
       expect(byName(document, 2, 'Hinweis').live!.padding).toEqual({
-        top: expect.closeTo(3.54, 2),
-        bottom: expect.closeTo(3.54, 2),
-        left: expect.closeTo(7.09, 2),
-        right: expect.closeTo(7.09, 2),
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
       });
+    }
+    // A shape of no style – or of an automatic one of no parent – drawn as „standard“ (a text
+    // frame filled too), one under a common style of no parent on the default style and
+    // LibreOffice's item defaults alone; the text at the top; a picture without area or line.
+    {
+      const zip = await JSZip.loadAsync(DEMO);
+      const styles = await zip.file('styles.xml')!.async('string');
+      zip.file(
+        'styles.xml',
+        styles.replace(
+          '</office:styles>',
+          '<style:style style:name="r4plain" style:family="graphic"/>' +
+            '<style:style style:name="r4bare" style:family="graphic"><style:graphic-properties svg:stroke-color="#000000"/></style:style></office:styles>',
+        ),
+      );
+      const document = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
+      document.ensureIds();
+      const box = (y: number) => `svg:x="1cm" svg:y="${y}cm" svg:width="6cm" svg:height="2cm"`;
+      document.insertSlide(
+        document.slides().length,
+        `<draw:page xml:id="defaults" draw:name="defaults" draw:master-page-name="Title_20_and_20_Content">` +
+          `<draw:frame draw:name="F" ${box(1)}><draw:text-box><text:p>F</text:p></draw:text-box></draw:frame>` +
+          `<draw:rect draw:name="R" ${box(4)}><text:p>R</text:p></draw:rect>` +
+          `<draw:frame draw:name="P" draw:style-name="r4plain" ${box(7)}><draw:text-box><text:p>P</text:p></draw:text-box></draw:frame>` +
+          `<draw:rect draw:name="B" draw:style-name="r4bare" ${box(10)}><text:p>B</text:p></draw:rect>` +
+          `<draw:frame draw:name="I" ${box(13)}><draw:image xlink:href="Pictures/1000000000000140000000B4BC9E3B02.png"/></draw:frame>` +
+          `</draw:page>`,
+        { trusted: true },
+      );
+      const at = document.slides().length - 1;
+      const live = (name: string) => byName(document, at, name).live!;
+      for (const name of ['F', 'R'])
+        expect(live(name)).toMatchObject({
+          fill: '#18a303',
+          stroke: { color: '#127a02' },
+          verticalAlign: 'top',
+          padding: { top: expect.closeTo(3.54, 2), left: expect.closeTo(7.09, 2) },
+        });
+      expect(live('P')).toMatchObject({
+        fill: '#729fcf',
+        stroke: { color: '#3465a4', width: 0 },
+        verticalAlign: 'top',
+        padding: { top: 0, left: 0 },
+      });
+      expect(live('B')).toMatchObject({ fill: '#729fcf', stroke: { color: '#000000' } });
+      expect(byName(document, at, 'I').paint?.outline).toBe('picture');
     }
     // Types in any shape with text, its fields too.
     {
@@ -309,7 +356,7 @@ describe('live elements', () => {
     {
       const document = await open();
       const graphic = (name: string, props: string, paragraph = '') =>
-        `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" ${props}/>${paragraph}</style:style>`;
+        `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" ${props.includes('draw:fill=') ? '' : 'draw:fill="none" '}${props}/>${paragraph}</style:style>`;
       document.addStyles(
         [
           graphic('nw-block', 'fo:wrap-option="no-wrap" draw:textarea-horizontal-align="justify"'),

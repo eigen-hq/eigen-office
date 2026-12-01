@@ -303,32 +303,6 @@ function levelChain(
   return levelChainOf.length > 0 ? [...levelChainOf, ...chain.slice(1)] : chain;
 }
 
-/**
- * LibreOffice's own „standard“ graphic style, where a file has none: its text in Liberation Sans
- * at 18 pt, whatever the family default names (decks started blank named Inter only there).
- */
-const LIBREOFFICE_STANDARD_TEXT: Properties = {
-  'fo:font-family': 'Liberation Sans',
-  'fo:font-size': '18pt',
-};
-
-/**
- * What LibreOffice lays under a graphic style chain that does not reach „standard“ (a style
- * without a parent, or none at all): the file's common „standard“ style, else its own
- * ({@link LIBREOFFICE_STANDARD_TEXT}) – over the family default, never under it. For the text
- * only: its padding is DEFAULT_PADDING already, and a text frame is never filled from it.
- */
-function standardUnder(
-  index: StyleIndex,
-  family: string,
-  chain: readonly XmlNode[],
-): XmlNode | 'builtin' | null {
-  if (family !== 'graphic') return null;
-  const root = chain[0];
-  if (root && attr(root, 'style:name') === 'standard') return null;
-  return index.style('graphic', 'standard') ?? 'builtin';
-}
-
 /** sRGB's share of light for one channel (0–1). */
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
@@ -377,16 +351,12 @@ export function textContext(
       return spacing === undefined ? {} : { 'style:font-independent-line-spacing': spacing };
     };
     const own = levelChain(index, family, name, level);
-    const standard = standardUnder(index, family, own);
+    // Under a chain of no common style the file's „standard“ or LibreOffice's (`standardUnder`),
+    // its text decks started blank name Inter in (the family default only in older ones).
+    const standard = index.standardProps(family, own, kind);
     const props: Properties[] = [
       ...(fallback ? [index.propertiesOf(fallback, kind)] : []),
-      ...(standard === 'builtin'
-        ? kind === 'text'
-          ? [LIBREOFFICE_STANDARD_TEXT]
-          : []
-        : standard
-          ? [index.propertiesOf(standard, kind)]
-          : []),
+      ...(standard ? [standard] : []),
       ...own.map(honoured),
     ];
     // The frame's default paragraph style (`draw:text-style-name`), alike – a master's field
@@ -401,9 +371,8 @@ export function textContext(
   };
   // Automatic text over its own solid area: white over a dark one, as LibreOffice; over none, the
   // background's colour decides (`ground`).
-  const graphic: Properties = {};
-  for (const style of [...(fallback ? [fallback] : []), ...index.chain(family, name)])
-    Object.assign(graphic, index.propertiesOf(style, 'graphic'));
+  const graphic = graphicPropsOf(index, node);
+  // A placeholder's style may say nothing of it: its frame unfilled.
   const fill = graphic['draw:fill'] ?? (tagOf(node) === 'draw:frame' ? 'none' : 'solid');
   const area = fill === 'solid' ? (graphic['draw:fill-color'] ?? '#729fcf') : null;
   const under = fill === 'none' ? ground : area;
@@ -704,28 +673,28 @@ function readParagraph(ctx: TextContext, place: ParagraphPlace): LiveParagraph {
 // ── Box ──────────────────────────────────────────────────────────────────
 
 /**
- * The text's distance from the box where no style sets it: LibreOffice's „standard“ graphic
- * style for frames and shapes – even without a parent style – but none for placeholders (its
- * presentation styles have no padding of their own).
+ * The graphic properties a shape is drawn with, as LibreOffice resolves them
+ * (`StyleIndex.shapeLayers`): its item defaults, the default style's, the „standard“ style's
+ * under a chain of no common style, its own chain's.
  */
-const DEFAULT_PADDING = {
-  top: 0.125 * PT_PER_CM,
-  bottom: 0.125 * PT_PER_CM,
-  left: 0.25 * PT_PER_CM,
-  right: 0.25 * PT_PER_CM,
-};
-const PLACEHOLDER_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
-
-/** The graphic properties a shape is drawn with: the default style's, then its own style chain's. */
 export function graphicPropsOf(index: StyleIndex, node: XmlNode): Properties {
   const { family, name } = shapeStyleRef(node);
-  const fallback = index.defaultStyle('graphic');
+  const picture =
+    tagOf(node) === 'draw:frame' &&
+    !!firstChild(node, 'draw:image') &&
+    !firstChild(node, 'draw:text-box');
   return Object.assign(
     {},
-    fallback ? propsOf(fallback, 'graphic') : {},
-    ...index.chain(family, name).map((style) => propsOf(style, 'graphic')),
+    ...index.shapeLayers(family, name, 'graphic', picture ? PICTURE_PROPS : undefined),
   );
 }
+
+/**
+ * A picture's area and line before its style's: none – LibreOffice sets them so on every picture
+ * it reads (old files' pictures had neither), not from „standard“ (probed: a picture of no style
+ * drawn without the line „standard“ gives shapes).
+ */
+const PICTURE_PROPS: Properties = { 'draw:fill': 'none', 'draw:stroke': 'none' };
 
 /**
  * A dash pattern's look: dots when its parts are no longer than they are apart and short (at most
@@ -878,9 +847,8 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const noWrap = noWrapOf(index, node, shape, props);
   const writing = props['style:writing-mode'];
   if (writing && !['lr-tb', 'page', 'lr'].includes(writing)) notLive('writing mode');
-  const placeholder =
-    !!attr(node, 'presentation:class') || shapeStyleRef(node).family === 'presentation';
-  const padding = { ...(placeholder ? PLACEHOLDER_PADDING : DEFAULT_PADDING) };
+  // Where no style says (a placeholder's presentation styles have none): none.
+  const padding = { top: 0, bottom: 0, left: 0, right: 0 };
   const all = props['fo:padding'];
   for (const side of ['top', 'bottom', 'left', 'right'] as const) {
     const value = props[`fo:padding-${side}`] ?? all;
@@ -958,12 +926,7 @@ function noWrapOf(
     return { fill: false, align: anchor };
   if (shape === 'text') return { fill: true, align: 'center' };
   const { family, name } = shapeStyleRef(node);
-  const fallback = index.defaultStyle('graphic');
-  const own = Object.assign(
-    {},
-    fallback ? propsOf(fallback, 'paragraph') : {},
-    ...index.chain(family, name).map((style) => propsOf(style, 'paragraph')),
-  )['fo:text-align'];
+  const own = Object.assign({}, ...index.shapeLayers(family, name, 'paragraph'))['fo:text-align'];
   return {
     fill: true,
     align: own === 'center' ? 'center' : own === 'right' || own === 'end' ? 'right' : 'left',

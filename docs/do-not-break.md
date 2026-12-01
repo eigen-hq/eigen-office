@@ -18,8 +18,8 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
 - **Text keeps its font and size** in LibreOffice and the editor – blank decks/templates name
   Inter via a common „standard“ style with font _and_ padding; automatic parent styles folded in;
   content font names need a content.xml declaration; placeholders have 0 padding. Where:
-  `packages/odp/src/blank.ts`, `live.ts` (`StyleIndex`, `standardUnder`,
-  `inheritAutomaticParents`). Check: live-parity on a new blank deck and `--sample`; odp tests.
+  `packages/odp/src/blank.ts`, `styles.ts` (`StyleIndex.shapeLayers`, `standardUnder`), `live.ts`
+  (`inheritAutomaticParents`). Check: live-parity on a new blank deck and `--sample`; odp tests.
 - **A list takes the bullet or numbering picked** – eight bullets, five ways to count, in a menu on
   right click on the list buttons (`ContextMenu`; Esc closes it alone, typing goes on after),
   per line while typing; the shapes are drawn in Inter (most

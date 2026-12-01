@@ -695,15 +695,18 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
     return;
   const index = sink.index;
   const ref = shapeStyleRef(node);
-  const graphic: Properties = {};
+  const graphic: Properties = Object.assign(
+    {},
+    ...index.shapeLayers(ref.family, ref.name, 'graphic'),
+  );
   const text: Properties = {};
   const fallback = index.defaultStyle('graphic');
   // Its text from the common styles only: LibreOffice gives it nothing of an automatic one's.
   for (const style of [...(fallback ? [fallback] : []), ...index.chain(ref.family, ref.name)]) {
-    Object.assign(graphic, index.propertiesOf(style, 'graphic'));
     if (style === fallback || index.isCommon(style))
       Object.assign(text, index.propertiesOf(style, 'text'));
   }
+  // A placeholder's style may say nothing of it: its frame unfilled.
   const fill = graphic['draw:fill'] ?? (tagOf(node) === 'draw:frame' ? 'none' : 'solid');
   const below =
     fill === 'solid' ? (graphic['draw:fill-color'] ?? '#729fcf') : fill === 'none' ? ground : null;

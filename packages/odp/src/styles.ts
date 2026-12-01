@@ -24,6 +24,52 @@ const ALSO_TAG: Partial<Record<PropertyKind, string>> = { graphic: 'loext:graphi
 
 const MAX_DEPTH = 20;
 
+/**
+ * LibreOffice's own item defaults for a drawn shape (graphic family), where neither a style nor
+ * the file's default style sets one: filled in its blue, lined in its darker blue a hairline
+ * wide, the text at the top of the box without distance from it – probed with a common style of
+ * no properties and no parent: blue, hairline, text at the top of every kind of shape. Not
+ * followed: its custom shapes growing to their text there (`draw:auto-grow-height`) – files of
+ * LibreOffice's own say whether they do.
+ */
+const LIBREOFFICE_DEFAULTS: Properties = {
+  'draw:fill': 'solid',
+  'draw:fill-color': '#729fcf',
+  'draw:stroke': 'solid',
+  'svg:stroke-color': '#3465a4',
+  'fo:padding-top': '0cm',
+  'fo:padding-bottom': '0cm',
+  'fo:padding-left': '0cm',
+  'fo:padding-right': '0cm',
+  'draw:textarea-vertical-align': 'top',
+};
+
+/**
+ * LibreOffice's own „standard“ graphic style (its „Default Drawing Style“), where a file has none
+ * – probed (job r4, the probe without one): its default theme's green filled and lined 0.106 cm,
+ * padded, the text in Liberation Sans at 18 pt. A file's „standard“ replaces it whole: what that
+ * one leaves unset falls to the item defaults (probed: its padding and fill colour struck, no
+ * padding and LibreOffice's blue).
+ */
+const LIBREOFFICE_STANDARD: Record<PropertyKind, Properties> = {
+  graphic: {
+    'draw:stroke': 'solid',
+    'svg:stroke-color': '#127a02',
+    'svg:stroke-width': '0.106cm',
+    'draw:fill': 'solid',
+    'draw:fill-color': '#18a303',
+    'draw:textarea-horizontal-align': 'justify',
+    'fo:padding-top': '0.125cm',
+    'fo:padding-bottom': '0.125cm',
+    'fo:padding-left': '0.25cm',
+    'fo:padding-right': '0.25cm',
+    'fo:wrap-option': 'wrap',
+    'draw:shadow': 'hidden',
+  },
+  paragraph: {},
+  text: { 'fo:font-family': 'Liberation Sans', 'fo:font-size': '18pt' },
+};
+
 export const propertiesOf = (style: XmlNode, kind: PropertyKind): Properties => {
   const out: Properties = {};
   for (const tag of [PROPERTY_TAG[kind], ALSO_TAG[kind]]) {
@@ -172,6 +218,55 @@ export class StyleIndex {
       current = parent ? this.commonByKey.get(`${family}:${parent}`) : undefined;
     }
     return chain;
+  }
+
+  /**
+   * What LibreOffice lays under a graphic style chain that holds no common style – a shape of no
+   * style, or of an automatic one whose parent is none or unknown: such a shape keeps the
+   * document's default drawing style, the file's common „standard“, else LibreOffice's own
+   * ({@link LIBREOFFICE_STANDARD}). A chain reaching a common style lies on the family's default
+   * style alone, even when that common style has no parent (probed, job r4 probe: unstyled
+   * frames, rects, custom shapes, ellipses filled and padded as „standard“; under a common style
+   * of no parent LibreOffice's blue, no padding, the default style's text).
+   */
+  standardUnder(family: string, chain: readonly XmlNode[]): XmlNode | 'builtin' | null {
+    if (family !== 'graphic' || chain.some((style) => this.commonStyles.has(style))) return null;
+    return this.commonByKey.get('graphic:standard') ?? 'builtin';
+  }
+
+  /** The properties of one kind of what lies under a chain ({@link standardUnder}). */
+  standardProps(family: string, chain: readonly XmlNode[], kind: PropertyKind): Properties | null {
+    const under = this.standardUnder(family, chain);
+    return under === 'builtin'
+      ? LIBREOFFICE_STANDARD[kind]
+      : under
+        ? this.propertiesOf(under, kind)
+        : null;
+  }
+
+  /**
+   * A shape's properties of one kind as LibreOffice resolves them, root first: for a drawn shape
+   * (graphic family) its item defaults ({@link LIBREOFFICE_DEFAULTS}), the family's default style,
+   * what lies under its chain ({@link standardUnder}), its chain – a placeholder's presentation
+   * style on the default style alone. Merged in order, the last wins. `own`: what the kind of
+   * shape lays over all that but its chain (a picture's „no area, no line“).
+   */
+  shapeLayers(
+    family: string,
+    name: string | undefined,
+    kind: PropertyKind,
+    own?: Properties,
+  ): Properties[] {
+    const chain = this.chain(family, name);
+    const fallback = this.defaultStyle('graphic');
+    const standard = this.standardProps(family, chain, kind);
+    return [
+      ...(family === 'graphic' && kind === 'graphic' ? [LIBREOFFICE_DEFAULTS] : []),
+      ...(fallback ? [this.propertiesOf(fallback, kind)] : []),
+      ...(standard ? [standard] : []),
+      ...(own ? [own] : []),
+      ...chain.map((style) => this.propertiesOf(style, kind)),
+    ];
   }
 
   /** A table's look by position (`table:table-template`) by the name a table gives. */
