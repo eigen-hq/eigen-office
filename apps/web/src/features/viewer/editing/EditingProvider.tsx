@@ -1,6 +1,8 @@
 import {
   findElement,
+  gluedTo,
   parentOf,
+  relaidConnector,
   withChildren,
   type ApplyEditResult,
   type Deck,
@@ -666,6 +668,33 @@ export function EditingProvider({ children }: { children: ReactNode }) {
         token,
         moves: operation.type === 'moveElement' ? [...(moves ?? []), operation] : moves,
       });
+    }
+    // Connectors glued to what moved follow it, as the server lays them (`relayConnectors`).
+    const movedOn = new Map<string, Set<string>>();
+    for (const operation of operations) {
+      if (operation.type !== 'setBox') continue;
+      const slideId = slideOf(operation.elementId);
+      if (slideId)
+        movedOn.set(slideId, (movedOn.get(slideId) ?? new Set()).add(operation.elementId));
+    }
+    for (const [slideId, ids] of movedOn) {
+      const shown = elementsWith(slideId, next);
+      const all = withChildren(shown);
+      // A group moved: its parts did.
+      for (const element of all)
+        if (ids.has(element.id) && element.children)
+          for (const part of withChildren(element.children)) ids.add(part.id);
+      const boxes = new Map(all.map((element) => [element.id, element.bbox]));
+      for (const element of shown) {
+        const connector = element.connector;
+        if (!connector || ![...ids].some((id) => gluedTo(connector, id))) continue;
+        next.set(element.id, {
+          ...next.get(element.id),
+          slideId,
+          element: relaidConnector(element, (id) => boxes.get(id), state?.pageSize ?? PAGE_SIZE),
+          token,
+        });
+      }
     }
     setChanged(next);
     return { token };
