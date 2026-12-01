@@ -356,8 +356,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   mirrored text, layered/tiled/fitted picture fills, the AI's tilt with effects are
   browser-drawn). The refusal hangs on `paint` alone: what is left is what `paint.ts`,
   `table.ts`, `lines.ts`, `connectors.ts`, `fontwork.ts` refuse (census P7c: the corpus 100 %
-  browser) – frosted glass without its baked picture, a hatch fading out, odd
-  tables (turned, vertical text) and Fontwork (a soft edge, mirrored and turned). Tables and
+  browser) – frosted glass without its baked picture, a hatch fading out and Fontwork (a soft
+  edge, mirrored and turned); a table only for text the editor cannot set (R6). Tables and
   Fontwork as such are drawn (Fontwork since 117e2df8), transparency gradients too (7071ee16). A deck brought along with
   such parts keeps its stand-ins and stays editable. Import pictures, re-renders and font
   redraws go through `eigenPages`; a slide Chrome draws nothing of by its rule is marked `svg`.
@@ -770,11 +770,31 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     nothing of the cell's own style's text and paragraph properties (black over Freshes' grey,
     its sizes, fonts and line spacing left out – area, lines, padding and
     `style:font-independent-line-spacing`, a property of the text area, kept); a list whose
-    style names no levels gets LibreOffice's own bullets (● 45 %, 0.6 cm). A row without a height is
-    refused: LibreOffice spreads those by a rule of its own (probed: the rows above as high as a
-    default, the last taking the rest).
-  - The demo deck is now drawn wholly by the browser – api tests that need a part only
-    LibreOffice draws take `demoWithDrawnPart()` (its table's rows without heights).
+    style names no levels gets LibreOffice's own bullets (● 45 %, 0.6 cm).
+  - R6 (probe deck `~/.claude/jobs/4e3983d9/tmp/r6/scripts/probe.py`, Impress 25.8): every
+    `table:table` in a frame is drawn; refused only text NotLive refuses everywhere (small
+    caps, ruby, symbol font …) and a frame without a readable place. Impress's reading
+    (`XMLTableImport`): rows/columns only direct children and `table:table-rows`/`-columns` –
+    **header rows/columns and row groups are dropped**; cells placed in turn, covered ones
+    counting; a repeated cell's text only in its first column; cells past the columns add
+    columns of width 0 kept at their minimum (padding left + right + 0.1 cm, `minWidths`,
+    `minmax()` in the grid); a merged cell appends covered text that has any. Base: a table
+    with a template takes the default graphic style + the template's chain (text serif in the
+    demo), without one the frame's graphic chain on `standard` – the green fill and padding of
+    Impress's „standard“; no padding where no style sets one; `fo:background-color` ignored.
+    Banding counts from the place itself, first row/column included (row 0 even). Where two
+    cells' lines meet the wider is drawn alone. Lines: dashed 3.1/0.85 × width, dotted 0.28/0.28
+    (SVG dash arrays in CSS lengths – bare numbers are px), double from
+    `style:border-line-width`, other styles solid, diagonals not drawn (Impress neither).
+    Automatic text colour over a see-through fill uses the colour over white; gradient the mean
+    of its ends; hatch its line colour; picture black (Impress the picture's mean – white in
+    the probe). Text turned only 90/270 (`writing-mode: vertical-rl`, vertical align becomes
+    left/centre/right). Rows without a height: estimated text height (lines × size × 1.117,
+    letters 0.5 em) – off by up to 5 % against Impress (`minh`, `noheights`). Turned tables
+    are drawn whole, cells and text turned (Impress leaves the text upright – better here);
+    slanted ones via `paint.skew`; tilted ones by `elementTransform` like any paint.
+  - The demo deck is drawn wholly by the browser – api tests that need a part only LibreOffice
+    draws take `demoWithDrawnPart()` (ruby text in its table).
   - Frosted glass (`paint.backdrop`, pt): the browser blurs what lies under it live
     (`backdrop-filter: blur(radius)` – the radius is the Gaussian's deviation, as
     `edits/backdrops.ts` bakes it) with the mark's one solid layer over it (`frostedLayer`); the
