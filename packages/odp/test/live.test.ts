@@ -131,6 +131,80 @@ describe('live elements', () => {
       ]);
       expect(byName(document, 3, 'Title 1').live).not.toBeNull();
     }
+    // Without wrap, as LibreOffice lays it out: a block by the box's anchor – „Blocksatz“
+    // filling the box and running out on its shape's paragraph side (its graphic style's) –, a text
+    // frame growing in width (a frame wraps whatever `fo:wrap-option` says). Not what LibreOffice
+    // grows otherwise: a shape growing in height grows in width too, a frame drawn grown.
+    {
+      const document = await open();
+      const graphic = (name: string, props: string, paragraph = '') =>
+        `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" ${props}/>${paragraph}</style:style>`;
+      document.addStyles(
+        [
+          graphic('nw-block', 'fo:wrap-option="no-wrap" draw:textarea-horizontal-align="justify"'),
+          graphic(
+            'nw-block-right',
+            'fo:wrap-option="no-wrap"',
+            '<style:paragraph-properties fo:text-align="end"/>',
+          ),
+          graphic('nw-center', 'fo:wrap-option="no-wrap" draw:textarea-horizontal-align="center"'),
+          graphic('nw-frame', 'fo:wrap-option="no-wrap"'),
+          graphic('nw-grows', 'draw:auto-grow-width="true" draw:textarea-horizontal-align="left"'),
+          graphic('nw-grows-block', 'draw:auto-grow-width="true"'),
+          graphic('nw-grows-filled', 'draw:auto-grow-width="true" draw:fill="solid"'),
+          graphic('nw-tall', 'fo:wrap-option="no-wrap" draw:auto-grow-height="true"'),
+        ].join(''),
+      );
+      const shapes = [
+        ['custom', 'nw-block'],
+        ['rect', 'nw-block-right'],
+        ['custom', 'nw-center'],
+        ['frame', 'nw-frame'],
+        ['frame', 'nw-grows'],
+        ['frame', 'nw-grows-block'],
+        ['frame', 'nw-grows-filled'],
+        ['rect', 'nw-tall'],
+      ].map(([tag, name], i) => {
+        const common = `draw:name="${name}" draw:style-name="${name}" svg:x="1cm" svg:y="${i * 2}cm" svg:width="4cm" svg:height="1cm"`;
+        const text = '<text:p>Eine Zeile, breiter als die Box</text:p>';
+        return tag === 'frame'
+          ? `<draw:frame ${common}><draw:text-box>${text}</draw:text-box></draw:frame>`
+          : tag === 'rect'
+            ? `<draw:rect ${common}>${text}</draw:rect>`
+            : `<draw:custom-shape ${common}>${text}<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>`;
+      });
+      document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:name="nowrap" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+      );
+      const slide = document.slides().at(-1)!;
+      expect(slide.elements.map((element) => [element.name, element.live?.noWrap])).toEqual([
+        ['nw-block', { fill: true, align: 'left' }],
+        ['nw-block-right', { fill: true, align: 'right' }],
+        ['nw-center', { fill: false, align: 'center' }],
+        ['nw-frame', undefined],
+        ['nw-grows', { fill: false, align: 'left' }],
+        ['nw-grows-block', { fill: true, align: 'center' }],
+        ['nw-grows-filled', undefined],
+        ['nw-tall', undefined],
+      ]);
+      expect(slide.elements.at(-2)!.live).toBeNull();
+      expect(
+        document
+          .census()
+          .filter((entry) => entry.page === `Folie ${slide.index + 1}`)
+          .map((entry) => entry.liveWhy),
+      ).toEqual([
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'grows in width, filled or outlined',
+        'no wrap, grows',
+      ]);
+    }
   });
 });
 

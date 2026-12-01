@@ -399,6 +399,13 @@ export const liveElementSchema = z.object({
    * height: LibreOffice takes the box's height as its least – a `fo:min-height` in the file not.
    */
   autoGrow: z.boolean(),
+  /**
+   * Lines break only where the text breaks them (`fo:wrap-option="no-wrap"` on a shape, a text
+   * frame growing in width): laid out as one block as wide as its widest line – `fill`: at least as
+   * wide as the box (LibreOffice's „Blocksatz“ anchor). `align`: where the block lies in the box,
+   * and where it runs out of it when wider (a filled block wider than its box only).
+   */
+  noWrap: z.object({ fill: z.boolean(), align: z.enum(['left', 'center', 'right']) }).optional(),
   /** Empty placeholder: LibreOffice draws nothing, the editor its prompt. */
   placeholder: z.boolean(),
   /** What an empty placeholder asks for, when its layout says (typed in a Slider template). */

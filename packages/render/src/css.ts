@@ -184,6 +184,23 @@ export function paragraphCss(paragraph: LiveParagraph, first = false): CSSProper
   };
 }
 
+/** Where a block of text without wrap lies across its box (`LiveElement.noWrap`). */
+const ACROSS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+
+/**
+ * A text without wrap ({@link LiveElement.noWrap}): one block as wide as its widest line (or
+ * the box, `fill`), put across the box by the column's cross axis – which runs a wider block out
+ * of the box on both sides when centred, to the left when right (a line's own `text-align` would
+ * start-align it once it is wider than the box). Its lines keep their `pre-wrap`: never wider
+ * than the block, they do not wrap, and a space at a line's end hangs as in LibreOffice.
+ */
+export const noWrapCss = (noWrap: NonNullable<LiveElement['noWrap']>): CSSProperties => ({
+  width: 'max-content',
+  ...(noWrap.fill ? { minWidth: '100%' } : {}),
+  alignSelf: ACROSS[noWrap.align],
+  flexShrink: 0,
+});
+
 const JUSTIFY: Record<LiveElement['verticalAlign'], CSSProperties['justifyContent']> = {
   top: 'flex-start',
   middle: 'center',

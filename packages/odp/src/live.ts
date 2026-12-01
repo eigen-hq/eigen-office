@@ -736,8 +736,7 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
   const { fill, stroke } = lookOf(index, props, shape === 'shape');
   const fit = props['draw:fit-to-size'];
   if (fit && fit !== 'false' && fit !== 'none') notLive('fit to size');
-  if (props['draw:auto-grow-width'] === 'true') notLive('grows in width');
-  if (shape === 'shape' && props['fo:wrap-option'] === 'no-wrap') notLive('no wrap');
+  const noWrap = noWrapOf(index, node, shape, props);
   const writing = props['style:writing-mode'];
   if (writing && !['lr-tb', 'page', 'lr'].includes(writing)) notLive('writing mode');
   const placeholder =
@@ -757,13 +756,62 @@ function readBox(index: StyleIndex, node: XmlNode, shape: LiveShape) {
         : 'middle';
   const grow = props['draw:auto-grow-height'];
   const autoGrow = grow === undefined ? shape === 'text' : grow === 'true';
+  const shrink = props['style:shrink-to-fit'] === 'true';
+  // A shape without wrap growing with its text grows in width too (LibreOffice), shrunk text is
+  // not measured without wrap.
+  if (noWrap && shape === 'shape' && autoGrow) notLive('no wrap, grows');
+  if (noWrap && shrink) notLive('no wrap, shrinks');
   return {
     fill,
     stroke,
     padding,
     verticalAlign,
     autoGrow,
-    ...(props['style:shrink-to-fit'] === 'true' ? { shrink: true } : {}),
+    ...(noWrap ? { noWrap } : {}),
+    ...(shrink ? { shrink: true } : {}),
+  };
+}
+
+/**
+ * How a text without wrap lies in its box, as LibreOffice lays it out (measured, `live-parity`'s
+ * sample): one block as wide as its widest line, put left, centred or right by the box's
+ * horizontal anchor (`draw:textarea-horizontal-align`) – „Blocksatz“ (`justify`, LibreOffice's
+ * default) fills the box and runs out of it on the side of the shape's own paragraph alignment
+ * (its graphic style's, not its paragraphs': left unless centred or right). A text frame wraps
+ * whatever `fo:wrap-option` says, unless it grows in width (`draw:auto-grow-width`): it grows
+ * away from its anchor, a „Blocksatz“ one both ways – its text lies so too; only one neither
+ * filled nor outlined (nothing of its box to draw grown). `undefined`: the text wraps.
+ */
+function noWrapOf(
+  index: StyleIndex,
+  node: XmlNode,
+  shape: LiveShape,
+  props: Properties,
+): LiveElement['noWrap'] {
+  const growsWide = props['draw:auto-grow-width'] === 'true';
+  // A shape growing in width: not measured (none in the templates and decks).
+  if (growsWide && shape === 'shape') notLive('grows in width');
+  if (shape === 'shape' ? props['fo:wrap-option'] !== 'no-wrap' : !growsWide) return undefined;
+  // Its box drawn grown is LibreOffice's (the picture under a typed text has none to grow by).
+  if (
+    shape === 'text' &&
+    ['draw:fill', 'draw:stroke'].some((key) => (props[key] ?? 'none') !== 'none')
+  )
+    notLive('grows in width, filled or outlined');
+  const anchor = props['draw:textarea-horizontal-align'];
+  if (anchor === 'left' || anchor === 'center' || anchor === 'right')
+    return { fill: false, align: anchor };
+  if (shape === 'text') return { fill: true, align: 'center' };
+  const { family, name } = shapeStyleRef(node);
+  const fallback = index.defaultStyle('graphic');
+  const own = Object.assign(
+    {},
+    fallback ? propsOf(fallback, 'paragraph') : {},
+    ...index.chain(family, name).map((style) => propsOf(style, 'paragraph')),
+  )['fo:text-align'];
+  return {
+    fill: true,
+    align: own === 'center' ? 'center' : own === 'right' || own === 'end' ? 'right' : 'left',
   };
 }
 

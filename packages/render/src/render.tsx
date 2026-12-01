@@ -1,7 +1,7 @@
 import type { EditableElement, LiveElement, LiveParagraph, LiveRun } from '@slider/shared';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { DEFAULT_STYLE, listLabels, plainParagraph } from '@slider/shared/live-text';
-import { boxCss, layoutSize, linedText, paragraphCss, strutOf, textCss, u } from './css';
+import { boxCss, layoutSize, linedText, noWrapCss, paragraphCss, strutOf, textCss, u } from './css';
 import { fontCss } from './fonts';
 
 /*
@@ -252,6 +252,13 @@ export function LiveElementView({
     ? prompt && <PromptText element={element} live={live} hidden={prompt === 'room'} />
     : (children ?? <TextView live={live} />);
   const shapeShown = prompt !== 'alone' && (!textOnly || live.placeholder);
+  const laid = live.noWrap ? (
+    <div data-live-nowrap="" style={noWrapCss(live.noWrap)}>
+      {content}
+    </div>
+  ) : (
+    content
+  );
   return (
     <div
       ref={ref}
@@ -264,7 +271,7 @@ export function LiveElementView({
           {content}
         </div>
       ) : (
-        content
+        laid
       )}
     </div>
   );
