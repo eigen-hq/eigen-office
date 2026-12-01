@@ -323,7 +323,16 @@ export function darkColor(color: string): boolean {
  * too (a layout's own look for it, `OdpMasterPage.look`): LibreOffice draws nothing there, and
  * the text typed carries that look in styles of its own, which it draws.
  */
-export function textContext(index: StyleIndex, node: XmlNode, typing = false): TextContext {
+/**
+ * `ground`: the colour LibreOffice takes the background under the shape for (`textGround`), which
+ * texts of automatic colour over no fill of their own are drawn against – `null`: light.
+ */
+export function textContext(
+  index: StyleIndex,
+  node: XmlNode,
+  typing = false,
+  ground: string | null = null,
+): TextContext {
   const { family, name } = shapeStyleRef(node);
   const fallback = index.defaultStyle('graphic');
   const of = (kind: 'text' | 'paragraph') => (level: number) => {
@@ -353,14 +362,15 @@ export function textContext(index: StyleIndex, node: XmlNode, typing = false): T
     props.push(...index.chain('paragraph', attr(node, 'draw:text-style-name')).map(honoured));
     return props;
   };
-  // Automatic text over its own solid area: white over a dark one, as LibreOffice (over none,
-  // the slide's background decides – taken as light here).
+  // Automatic text over its own solid area: white over a dark one, as LibreOffice; over none, the
+  // background's colour decides (`ground`).
   const graphic: Properties = {};
   for (const style of [...(fallback ? [fallback] : []), ...index.chain(family, name)])
     Object.assign(graphic, index.propertiesOf(style, 'graphic'));
   const fill = graphic['draw:fill'] ?? (tagOf(node) === 'draw:frame' ? 'none' : 'solid');
   const area = fill === 'solid' ? (graphic['draw:fill-color'] ?? '#729fcf') : null;
-  const auto = area && /^#[0-9a-f]{6}$/i.test(area) && darkColor(area) ? '#ffffff' : '#000000';
+  const under = fill === 'none' ? ground : area;
+  const auto = under && /^#[0-9a-f]{6}$/i.test(under) && darkColor(under) ? '#ffffff' : '#000000';
   return {
     index,
     auto,
@@ -939,6 +949,7 @@ export function cellParagraphs(
 export function explainLive(
   index: StyleIndex,
   node: XmlNode,
+  ground: string | null = null,
 ): { live: LiveElement | null; why: string | null } {
   try {
     const shape = liveShapeOf(node);
@@ -952,12 +963,12 @@ export function explainLive(
     const box = readBox(index, node, shape);
     const textArea = shapeTextArea(node, frame.box.w, frame.box.h);
     const container = shape === 'text' ? (firstChild(node, 'draw:text-box') as XmlNode) : node;
-    let ctx = textContext(index, node);
+    let ctx = textContext(index, node, false, ground);
     const places = paragraphPlaces(ctx, container);
     // An empty placeholder: one empty paragraph in its layout's look, which typing starts from.
     if (places.length === 0 && role) {
       places.push({ paragraph: element('text:p'), level: 0, list: undefined, header: false });
-      ctx = textContext(index, node, true);
+      ctx = textContext(index, node, true, ground);
     }
     const paragraphs = places.map((place) => readParagraph(ctx, place));
     const empty = paragraphs.every((paragraph) => paragraph.runs.every((run) => !run.text.trim()));

@@ -128,6 +128,23 @@ describe('live elements', () => {
       zip.file('content.xml', content.replace(/(style:name="gr3"[^>]*)standard"/, '$1Mono"'));
       expect((await hint()).runs[0]?.font).toBe('Courier New');
     }
+    // Text of automatic colour over no fill of its own: white over a dark background – the
+    // slide's own, a gradient's by its first and last colours halved – as LibreOffice draws it.
+    {
+      const document = await open();
+      document.addOwnStyles(
+        '<style:style style:name="dpDark" style:family="drawing-page"><style:drawing-page-properties draw:background-size="full" draw:fill="solid" draw:fill-color="#101010"/></style:style>' +
+          '<style:style style:name="dpFade" style:family="drawing-page"><style:drawing-page-properties draw:background-size="full" draw:fill="gradient" draw:fill-gradient-name="Fade"/></style:style>' +
+          '<draw:gradient draw:name="Fade" draw:style="linear" draw:start-color="#ffffff" draw:end-color="#000000" draw:angle="0"/>',
+      );
+      const plain = (page: string, style: string) =>
+        `<draw:page xml:id="${page}" draw:name="${page}" draw:style-name="${style}" draw:master-page-name="${document.masterPages()[0]!.name}"><draw:frame xml:id="${page}t" draw:layer="layout" svg:x="1cm" svg:y="1cm" svg:width="10cm" svg:height="2cm"><draw:text-box><text:p>Auto</text:p></draw:text-box></draw:frame></draw:page>`;
+      document.insertSlide(0, plain('dark', 'dpDark'), { trusted: true });
+      document.insertSlide(1, plain('fade', 'dpFade'), { trusted: true });
+      const color = (slide: number) =>
+        document.slides()[slide]!.elements[0]!.live!.paragraphs[0]!.runs[0]!.color;
+      expect([color(0), color(1)]).toEqual(['#ffffff', '#ffffff']);
+    }
     // Where no style sets the text's distance from the box: LibreOffice's standard for frames,
     // none for placeholders (their text otherwise jumped when typing began).
     {

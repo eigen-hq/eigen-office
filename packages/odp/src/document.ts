@@ -1293,6 +1293,7 @@ export class OdpDocument {
       const pictures = this.tiltPicturesOf(page);
       const asked = prompts.get(attr(page, 'draw:master-page-name') ?? '');
       const entrances = readEntrances(page);
+      const ground = this.textGround(page);
       const elements = this.shapesOf(page, pictures).map((node) => {
         const picture = pictures.get(attr(node, 'xml:id') ?? '');
         const item = this.describe(
@@ -1300,6 +1301,7 @@ export class OdpDocument {
           size,
           styles,
           picture ? readTiltMark(picture)?.tilt : null,
+          ground,
         );
         // Its own (a slide made since each has its own), else the first of its kind's.
         const own = attr(node, ASKS_MARK);
@@ -1404,6 +1406,7 @@ export class OdpDocument {
     size: { width: number; height: number },
     styles: StyleIndex,
     tilt: ElementTilt | null = null,
+    ground: string | null = null,
   ): EditableElement {
     const kind = this.kindOf(node);
     const frame = kind === 'other' ? null : frameOf(node);
@@ -1412,7 +1415,8 @@ export class OdpDocument {
     const movable = frame !== null;
     const container = this.textContainer(node);
     const line = kind === 'line';
-    const live = movable && !line ? explainLive(styles, node).live : null;
+    // Its text of automatic colour over no fill of its own against `ground` (`textGround`).
+    const live = movable && !line ? explainLive(styles, node, ground).live : null;
     const look = lookOf(kind, styles, node);
     const paint =
       kind === 'image'
@@ -1455,7 +1459,9 @@ export class OdpDocument {
       ...(kind === 'group' && groupMembers(node)),
       ...(flow && { flow }),
       ...(kind === 'group' && {
-        children: groupShapes(node).map((child) => this.describe(child, size, styles)),
+        children: groupShapes(node).map((child) =>
+          this.describe(child, size, styles, null, ground),
+        ),
       }),
       ...(line && { line: { heads: readHeads(styles, node) } }),
       ...(kind === 'shape' && outlineOf(node)),
@@ -1620,6 +1626,19 @@ export class OdpDocument {
     });
   }
 
+  /** styles.xml's automatic styles (its masters' shapes'), created when the file has none. */
+  private masterAutomaticStyles(): XmlNode {
+    const styles = this.root(this.styles, 'office:document-styles') as XmlNode;
+    let automatic = firstChild(styles, 'office:automatic-styles');
+    if (!automatic) {
+      automatic = element('office:automatic-styles');
+      const siblings = childrenOf(styles);
+      const masters = siblings.findIndex((node) => tagOf(node) === 'office:master-styles');
+      siblings.splice(masters === -1 ? siblings.length : masters, 0, automatic);
+    }
+    return automatic;
+  }
+
   /** content.xml's automatic styles, created when the file has none. */
   private automaticStyles(): XmlNode {
     const content = this.root(this.content, 'office:document-content') as XmlNode;
@@ -1639,12 +1658,15 @@ export class OdpDocument {
     if (root && attr(root, 'xmlns:loext') === undefined) setAttr(root, 'xmlns:loext', LOEXT_NS);
   }
 
-  /** Where the live editor's writers put their styles (see {@link StyleSink}). */
-  private styleSink(): StyleSink {
+  /**
+   * Where the live editor's writers put their styles (see {@link StyleSink}): content.xml's, or
+   * styles.xml's for a master's shapes (`part` `'styles'`, their names looked up there).
+   */
+  private styleSink(part: 'content' | 'styles' = 'content'): StyleSink {
     // Its text styles carry `loext:opacity` – a blank deck's content.xml has no `loext:` yet.
-    this.declareLoext();
-    const automatic = this.automaticStyles();
-    const index = this.styleIndex();
+    if (part === 'content') this.declareLoext();
+    const automatic = part === 'content' ? this.automaticStyles() : this.masterAutomaticStyles();
+    const index = part === 'content' ? this.styleIndex() : this.masterStyleIndex();
     const prefix = { text: 'T', paragraph: 'P', graphic: 'gr', presentation: 'pr' } as Record<
       string,
       string
@@ -1686,7 +1708,8 @@ export class OdpDocument {
         while (taken.has(`${stem}${n}`)) n += 1;
         setAttr(style, 'style:name', `${stem}${n}`);
         childrenOf(automatic).push(style);
-        this.dirty.content = true;
+        if (part === 'content') this.dirty.content = true;
+        else this.dirty.styles = true;
         return `${stem}${n}`;
       },
     };
@@ -3222,6 +3245,8 @@ export class OdpDocument {
     const shown = (kind: string) => !own || attr(own, `presentation:display-${kind}`) !== 'false';
     const base = `m${createHash('sha256').update(name).digest('hex').slice(0, 8)}`;
     const size = this.pageSize();
+    // Its texts of automatic colour against the master's background, not the slide's (probed).
+    const ground = this.masterTextGround(page);
     const out: MasterShape[] = [];
     childrenOf(master)
       .filter((child) => SHAPE_TAGS.has(tagOf(child) ?? ''))
@@ -3243,7 +3268,7 @@ export class OdpDocument {
         // Filled, a field frame is a text frame like any: no placeholder to fill on the slide.
         removeAttr(node, 'presentation:class');
         removeAttr(node, 'presentation:placeholder');
-        let element = untyped(this.describe(node, size, styles));
+        let element = untyped(this.describe(node, size, styles, null, ground));
         // A date of the day: LibreOffice's, as it draws it today.
         if (filled?.current) {
           const { paint: _paint, ...rest } = element;
@@ -5146,13 +5171,22 @@ export class OdpDocument {
 
   /**
    * The colour LibreOffice lays a page's unfilled texts of automatic colour over: its own
-   * background's, else its master's (one colour each); `null` for any other background.
+   * background's, else its master's (`groundColor`); `null` for a hatch or a picture.
    */
   private textGround(page: XmlNode): string | null {
-    if (this.hasOwnBackground(page)) return this.pageBackground(page);
     const style = this.pageStyle(attr(page, 'draw:style-name'));
     const own = style && firstChild(style, 'style:drawing-page-properties');
+    if (this.hasOwnBackground(page)) return this.groundColor(own);
     if (own && attr(own, 'presentation:background-visible') === 'false') return '#ffffff';
+    return this.masterTextGround(page);
+  }
+
+  /**
+   * The same for the shapes of `page`'s master: always the master's background – LibreOffice
+   * takes the page a shape is on, not the slide it shows on (probed: a master's text stays black
+   * on a slide of its own dark background over a light master).
+   */
+  private masterTextGround(page: XmlNode): string | null {
     const masters = this.root(this.styles, 'office:document-styles');
     const master = childrenOf(firstChild(masters ?? {}, 'office:master-styles') ?? {}).find(
       (child) =>
@@ -5160,11 +5194,34 @@ export class OdpDocument {
         attr(child, 'style:name') === attr(page, 'draw:master-page-name'),
     );
     const ground = master && this.pageStyle(attr(master, 'draw:style-name'));
-    const properties = ground && firstChild(ground, 'style:drawing-page-properties');
+    return this.groundColor(ground && firstChild(ground, 'style:drawing-page-properties'));
+  }
+
+  /**
+   * The one colour LibreOffice takes a background for under texts of automatic colour
+   * (`GetDraftFillColor`): none white, a solid one its colour, a gradient its first and last
+   * colours halved (probed: white to black counts dark, white to #a0a0a0 light); `null` for a
+   * hatch or a picture.
+   */
+  private groundColor(properties: XmlNode | undefined): string | null {
     const fill = properties ? attr(properties, 'draw:fill') : undefined;
-    if (!fill || fill === 'none') return '#ffffff';
-    const color = properties && attr(properties, 'draw:fill-color');
-    return fill === 'solid' && color && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
+    if (!properties || !fill || fill === 'none') return '#ffffff';
+    const hex = (color: string | undefined) =>
+      color && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
+    if (fill === 'solid') return hex(attr(properties, 'draw:fill-color'));
+    if (fill !== 'gradient') return null;
+    const gradient = this.styleIndex().gradient(attr(properties, 'draw:fill-gradient-name'));
+    const from = hex(gradient && attr(gradient, 'draw:start-color'));
+    const to = hex(gradient && attr(gradient, 'draw:end-color'));
+    if (!from || !to) return null;
+    const channel = (at: number) =>
+      Math.round(
+        (Number.parseInt(from.slice(at, at + 2), 16) + Number.parseInt(to.slice(at, at + 2), 16)) /
+          2,
+      )
+        .toString(16)
+        .padStart(2, '0');
+    return `#${channel(1)}${channel(3)}${channel(5)}`;
   }
 
   /** The page's own background colour (`#rrggbb`), `null` when it shows the master's or more. */
@@ -5808,6 +5865,9 @@ export class OdpDocument {
       white: solidOverMaster(this.styleSink(), '#ffffff'),
       black: solidOverMaster(this.styleSink(), '#000000'),
     };
+    // Its automatic text colour as over its master's background, not the page of one colour.
+    const masterSink = masterLeaves.length > 0 ? this.styleSink('styles') : null;
+    const partGround = this.masterTextGround(page);
     for (const [at, { part, node }] of masterLeaves.entries()) {
       if (part.paint || !masterStyles || !master) {
         layers.push(null);
@@ -5815,6 +5875,7 @@ export class OdpDocument {
       }
       const placed = placedCopy(node, placements[at] as (typeof placements)[number]);
       removeIds(placed);
+      if (masterSink) settleAutoColor(masterSink, placed, partGround);
       const holder = structuredClone(master);
       childrenOf(holder).splice(0, childrenOf(holder).length, placed);
       removeAttr(holder, 'draw:style-name');
