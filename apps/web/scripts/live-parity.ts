@@ -1258,6 +1258,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   turnedSlide(document);
   hatchSlide(document);
   fadeSlide(document);
+  editorEffectsSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -2513,5 +2514,224 @@ function fadeSlide(document: OdpDocument) {
   document.insertSlide(
     document.slides().length,
     `<draw:page draw:name="fades" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
+}
+
+/**
+ * What the format bar puts on a shape, written by the editor's own operations at its usual
+ * values and one larger each: soft edge, glow, a shadow on a box growing with its text, dashes on
+ * a star, dots and rounded corners, mirrored text, a tiled and a layered picture fill (the
+ * client's baked picture, `composite`) – each drawn by the browser with LibreOffice off.
+ */
+function editorEffectsSlide(document: OdpDocument) {
+  const pageId = document.insertSlide(
+    document.slides().length,
+    '<draw:page draw:name="editor effects" draw:master-page-name="Title_20_and_20_Content"/>',
+  );
+  const text = (words: string) => [
+    {
+      align: 'center' as const,
+      runs: [
+        {
+          font: 'Calibri',
+          size: 18,
+          color: '#111827',
+          bold: false,
+          italic: false,
+          underline: false,
+          text: words,
+        },
+      ],
+    },
+  ];
+  const cell = (i: number) => ({
+    x: 0.025 + (i % 7) * 0.14,
+    y: 0.06 + Math.floor(i / 7) * 0.235,
+    w: 0.115,
+    h: 0.165,
+  });
+  const line = { color: '#111111', width: 2 };
+  const effects = (over: object) => ({
+    shadow: null,
+    blur: null,
+    glow: null,
+    backdrop: null,
+    ...over,
+  });
+  const shadow = { x: 0, y: 4, blur: 12, color: '#000000', opacity: 0.25 };
+  const glow = { radius: 8, color: '#ffcc00', opacity: 0.6 };
+  // The fills as the client bakes them: one picture of the element's proportions.
+  const baked = (
+    aspect: number,
+    draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  ) => {
+    const w = 600;
+    const h = Math.round(w / aspect);
+    const canvas = createCanvas(w, h);
+    draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D, w, h);
+    return {
+      bytes: new Uint8Array(canvas.toBuffer('image/png')),
+      mediaType: 'image/png',
+      width: w,
+      height: h,
+    };
+  };
+  const size = document.pageSize();
+  const aspect = (i: number) => (cell(i).w * size.width) / (cell(i).h * size.height);
+  // Tiles as a picture tiled shows them: soft dots on a ground (hard tile edges would measure the
+  // two rasterisers' smoothing of a picture, not its fill).
+  const tiles = baked(aspect(15), (ctx, w, h) => {
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 30; y < h + 30; y += 60)
+      for (let x = 30; x < w + 30; x += 60) {
+        const dot = ctx.createRadialGradient(x, y, 0, x, y, 26);
+        dot.addColorStop(0, '#f97316');
+        dot.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = dot;
+        ctx.fillRect(x - 30, y - 30, 60, 60);
+      }
+  });
+  const layered = baked(aspect(16), (ctx, w, h) => {
+    ctx.fillStyle = '#7c3aed';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.7)';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, h / 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const images = new Map([
+    ['editor-tiles', tiles],
+    ['editor-layered', layered],
+  ]);
+  const picture = (src: string, fit: 'tile' | 'fit') => ({
+    type: 'image' as const,
+    src,
+    fit,
+    opacity: 1,
+    visible: true,
+  });
+  type Item = {
+    shape?: NewShape;
+    kind?: 'text';
+    words?: string;
+    fill?: string | null;
+    stroke?: typeof line | null;
+    then?: (id: string) => SlideOperation[];
+  };
+  const style =
+    (over: Omit<Extract<SlideOperation, { type: 'setShapeStyle' }>, 'type' | 'elementId'>) =>
+    (id: string): SlideOperation[] => [{ type: 'setShapeStyle', elementId: id, ...over }];
+  const items: Item[] = [
+    { shape: 'rectangle', then: style({ effects: effects({ blur: 6 }) }) },
+    { shape: 'ellipse', stroke: null, then: style({ effects: effects({ blur: 16 }) }) },
+    { kind: 'text', words: 'Weiche Kante', then: style({ effects: effects({ blur: 6 }) }) },
+    { shape: 'star5', stroke: null, then: style({ effects: effects({ glow }) }) },
+    {
+      shape: 'rectangle',
+      then: style({ effects: effects({ glow: { radius: 18, color: '#22c55e', opacity: 0.8 } }) }),
+    },
+    { shape: 'hexagon', then: style({ effects: effects({ shadow, glow, blur: 6 }) }) },
+    { kind: 'text', words: 'Schatten wächst mit', then: style({ effects: effects({ shadow }) }) },
+    { kind: 'text', words: 'Glühen', then: style({ effects: effects({ glow }) }) },
+    { shape: 'star5', then: style({ stroke: { ...line, dash: 'dash' } }) },
+    {
+      shape: 'round-rectangle',
+      then: style({ stroke: { color: '#111111', width: 3, dash: 'dot' } }),
+    },
+    { shape: 'rectangle', then: style({ stroke: { ...line, dash: 'dot' } }) },
+    {
+      shape: 'rectangle',
+      then: (id) => [
+        { type: 'setCornerRadius', elementId: id, radius: 14 },
+        { type: 'setShapeStyle', elementId: id, stroke: { ...line, dash: 'dash' } },
+      ],
+    },
+    {
+      shape: 'right-arrow',
+      words: 'Gespiegelt',
+      then: (id) => [{ type: 'setBox', elementId: id, box: cell(12), flip: { x: true, y: false } }],
+    },
+    {
+      shape: 'isosceles-triangle',
+      words: 'Kopf',
+      then: (id) => [{ type: 'setBox', elementId: id, box: cell(13), flip: { x: false, y: true } }],
+    },
+    {
+      kind: 'text',
+      words: 'Verlauf gestrichelt',
+      then: style({
+        fills: [
+          {
+            type: 'gradient',
+            kind: 'linear',
+            angle: 90,
+            stops: [
+              { color: '#fde68a', at: 0 },
+              { color: '#f472b6', at: 1 },
+            ],
+            opacity: 1,
+            visible: true,
+          },
+        ],
+        stroke: { ...line, dash: 'dash' },
+      }),
+    },
+    {
+      shape: 'ellipse',
+      then: style({
+        fills: [picture('editor-tiles', 'tile')],
+        composite: { imageId: 'editor-tiles', aspect: aspect(15) },
+        effects: effects({ shadow }),
+      }),
+    },
+    {
+      shape: 'rectangle',
+      words: 'Zwei Füllungen',
+      then: style({
+        fills: [
+          { type: 'solid', color: '#7c3aed', opacity: 1, visible: true },
+          picture('editor-layered', 'fit'),
+        ],
+        composite: { imageId: 'editor-layered', aspect: aspect(16) },
+        effects: effects({ glow: { radius: 6, color: '#7c3aed', opacity: 0.5 } }),
+      }),
+    },
+    {
+      kind: 'text',
+      words: 'Linie mit Glühen',
+      then: style({ stroke: line, effects: effects({ glow }) }),
+    },
+    {
+      shape: 'star5',
+      then: style({ effects: effects({ glow: { radius: 12, color: '#ef4444', opacity: 0.7 } }) }),
+    },
+    { shape: 'rectangle', stroke: null, then: style({ effects: effects({ glow }) }) },
+    { shape: 'ellipse', then: style({ effects: effects({ glow }) }) },
+    { shape: 'hexagon', then: style({ effects: effects({ glow }) }) },
+    { shape: 'round-rectangle', then: style({ effects: effects({ glow }) }) },
+    { shape: 'isosceles-triangle', then: style({ effects: effects({ blur: 10 }) }) },
+    { shape: 'rectangle', stroke: null, then: style({ effects: effects({ blur: 10 }) }) },
+    { shape: 'diamond', stroke: null, then: style({ effects: effects({ shadow, blur: 8 }) }) },
+  ];
+  document.apply(
+    items.flatMap((item, i): SlideOperation[] => {
+      const elementId = `sleditor-${i + 1}`;
+      return [
+        {
+          type: 'addElement',
+          pageId,
+          elementId,
+          kind: item.kind ?? 'rect',
+          ...(item.shape && { shape: item.shape }),
+          box: cell(i),
+          fill: item.fill === undefined ? '#60a5fa' : item.fill,
+          stroke: item.kind === 'text' ? null : item.stroke === undefined ? line : item.stroke,
+          paragraphs: item.words ? text(item.words) : [],
+        },
+        ...(item.then?.(elementId) ?? []),
+      ];
+    }),
+    images,
   );
 }
