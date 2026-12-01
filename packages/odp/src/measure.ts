@@ -105,8 +105,7 @@ export function measurePaintOf(
   // A `draw:transform` Impress leaves out: it lays the line by its points alone (probed – turned
   // and moved alike). `draw:parallel="false"` it lays as parallel (probed, every direction).
   // A shadow it casts of lines, ends and label in the shadow's colour, moved (`MeasureView`); a
-  // soft one it blurs into a box behind the label – not drawn.
-  if (look?.effects.shadow && look.effects.shadow.blur > 0) return refuse('Schatten weich');
+  // soft one blurred (Impress blurs a box behind the label into it too – left out).
   const markers = paintMarkersOf(styles, props);
   const stroke = look?.stroke ?? null;
   const dashes = stroke?.dash

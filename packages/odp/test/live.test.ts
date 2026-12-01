@@ -1166,14 +1166,14 @@ describe('layers of a slide', () => {
 
     // Composed, the master's shapes are parts of their own (`masterElements`) under the slide's
     // elements: one the browser draws without a picture, one it does not draw (a dimension line
-    // with a soft shadow), alone on a
+    // without its end), alone on a
     // master of its own (white and black), named the same whatever the slide's background and
     // wherever its elements lie; the slide's own page its ground alone.
     const zip = await JSZip.loadAsync(DEMO);
     const masterXml = await zip.file('styles.xml')!.async('string');
     const decoration =
       '<draw:rect svg:x="1cm" svg:y="1cm" svg:width="3cm" svg:height="1cm"/>' +
-      '<draw:measure draw:style-name="soft-measure" svg:x1="1cm" svg:y1="3cm" svg:x2="6cm" svg:y2="4cm"/>';
+      '<draw:measure draw:style-name="soft-measure" svg:x1="1cm" svg:y1="3cm" svg:x2="6cm"/>';
     zip.file(
       'styles.xml',
       masterXml

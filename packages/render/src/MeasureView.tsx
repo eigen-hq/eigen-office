@@ -134,7 +134,11 @@ export function MeasureView({
     </>
   );
   // Its shadow: the whole of it moved in the shadow's colour, as see-through as said (probed).
+  // Soft, blurred as a shape's shadow (`shadowPlace`); Impress blurs a box behind the label too,
+  // left out (R8 probe: 0.17 % of the slide).
   const shadow = element.look?.effects.shadow;
+  const soft =
+    shadow && shadow.blur > 0 ? `measure-${element.id.replace(/[^\w-]/g, '_')}-soft` : undefined;
   return (
     <svg
       aria-hidden
@@ -143,9 +147,22 @@ export function MeasureView({
       preserveAspectRatio="none"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}
     >
+      {soft && shadow && (
+        <filter
+          id={soft}
+          filterUnits="userSpaceOnUse"
+          x={-pageWidthPt}
+          y={-height}
+          width={3 * pageWidthPt}
+          height={3 * height}
+        >
+          <feGaussianBlur stdDeviation={shadow.blur / 2} />
+        </filter>
+      )}
       {shadow && (
         <g
           data-compose-shadow
+          filter={soft && `url(#${soft})`}
           transform={`translate(${shadow.x} ${shadow.y})`}
           opacity={Number(Math.min(1, Math.max(0, shadow.opacity)).toFixed(3))}
         >
