@@ -3,7 +3,13 @@ import type { Database } from '../db/client';
 import { decks, revisions, slideVersions, type SlideRenderer } from '../db/schema';
 import type { Logger } from '../logger';
 import { blobKeys } from '../storage/blob-storage';
-import { beginImportAttempt, endImportAttempt, ImportCrashLoop, importsStopping } from './attempts';
+import {
+  beginImportAttempt,
+  endImportAttempt,
+  ImportCrashLoop,
+  importsStopping,
+  MAX_IMPORT_ATTEMPTS,
+} from './attempts';
 import type { ImportDeps } from './import-deck';
 import { ConversionAborted } from './conversion';
 import { isOdpKey } from './odp-deck';
@@ -13,10 +19,12 @@ import type { ImportJob, JobQueue } from './queue';
 
 export interface RerenderOutcome {
   /**
-   * `rendered`: the slides got new images. `unchanged`: every renderer failed, the slides keep
-   * their images. `skipped`: nothing to do (no renderer, revision gone, file missing, …).
+   * `rendered`: the slides got new images. `unchanged`: nothing better comes of trying, the
+   * slides keep their images (marked tried). `failed`: the server Chrome failed on every slide –
+   * they keep their images and stay untried, for the backfill of a later start. `skipped`:
+   * nothing to do (no renderer, revision gone, file missing, …).
    */
-  status: 'rendered' | 'unchanged' | 'skipped';
+  status: 'rendered' | 'unchanged' | 'failed' | 'skipped';
   renderer: SlideRenderer | null;
   /** Slides whose image was replaced. */
   replaced: number;
@@ -85,7 +93,8 @@ export async function rerenderRevision(
 
   await deleteUnusedRenders(deps, deckId, id);
   const rendered = await renderSlidePages(deps, deck, revision, bytes, parsed);
-  if (rendered.renderer === null) return skipped('no renderer available');
+  // The server Chrome was there to try (above) and failed on every slide.
+  if (rendered.renderer === null) return { status: 'failed', renderer: null, replaced: 0 };
   if (rendered.renderer === 'svg') {
     await markTried(db, id);
     return { status: 'unchanged', renderer: 'svg', replaced: 0 };
@@ -189,22 +198,29 @@ async function markTried(db: Database, revisionId: string): Promise<void> {
 /**
  * The queue's `rerender` job: never throws, only logs; reports progress while it runs. Each run
  * is counted on the revision before any rendering (like an import, see `attempts.ts`): a deck
- * whose rendering kills the process is given up after a few starts instead of crash-looping the
- * server from the start-up backfill.
+ * whose rendering kills the process – or that the server Chrome fails on every slide of
+ * (`failed`, the run stays counted) – is given up after {@link MAX_IMPORT_ATTEMPTS} starts
+ * instead of being tried by the start-up backfill for ever.
  */
 export async function rerenderJob(deps: ImportDeps, job: ImportJob): Promise<void> {
   let changed = false;
   let stopped = false;
+  let failed = false;
   try {
     await beginImportAttempt(deps.db, job.revisionId);
     const outcome = await rerenderRevision(deps, job.deckId, job.revisionId);
     changed = outcome.status === 'rendered';
+    failed = outcome.status === 'failed';
     if (outcome.status === 'rendered') {
       deps.log.info(
         `Deck ${job.deckId}: ${outcome.replaced} slide images re-rendered by ${outcome.renderer}`,
       );
     } else if (outcome.status === 'unchanged') {
       deps.log.info(`Deck ${job.deckId}: no better slide images available, keeping the preview`);
+    } else if (failed) {
+      deps.log.warn(
+        `Deck ${job.deckId}: the server Chrome drew no slide – keeping the preview, tried again on a later start`,
+      );
     } else {
       deps.log.info(`Deck ${job.deckId}: slide images not re-rendered (${outcome.reason})`);
     }
@@ -216,14 +232,16 @@ export async function rerenderJob(deps: ImportDeps, job: ImportJob): Promise<voi
       return;
     }
     if (error instanceof ImportCrashLoop) {
-      deps.log.warn(`Deck ${job.deckId}: ${error.message}; keeping the preview images`);
+      deps.log.warn(
+        `Deck ${job.deckId}: slide images not drawn in ${MAX_IMPORT_ATTEMPTS} tries (the server Chrome failed or the process died); keeping the preview images`,
+      );
     } else {
       deps.log.error(`Re-rendering the slides of deck ${job.deckId} failed`, error);
     }
     // Once per revision: a revision that fails is not retried at every start (the ⋯ menu can).
     await markTried(deps.db, job.revisionId).catch(() => {});
   } finally {
-    await endImportAttempt(deps.db, job.revisionId, { stopped }).catch(() => {});
+    await endImportAttempt(deps.db, job.revisionId, { stopped, counts: failed }).catch(() => {});
     deps.renderProgress?.finish(job.deckId, changed, deps.clock.now());
   }
 }

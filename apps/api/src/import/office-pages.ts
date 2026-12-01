@@ -14,8 +14,11 @@ import { ConversionAborted } from './conversion';
 /** What a {@link renderSlidePages} call came up with. */
 export interface SlidePages {
   /**
-   * `eigen` / `pdf` / …: that renderer's pages are in `pages`. `svg`: a PDF's pages were tried
-   * and failed, every slide keeps its SVG preview. `null`: none was available to try.
+   * `eigen` / `pdf` / …: that renderer's pages are in `pages`. `svg`: tried, and nothing better
+   * comes of it – a PDF's pages that failed, an ODP the server Chrome draws no slide of by its
+   * rule; every slide keeps its SVG preview. `null`: none was available to try, or the server
+   * Chrome failed on every slide – the slides stay untried, so the re-render backfill tries
+   * again on a later start (a bounded number of times, `rerender.ts`).
    */
   renderer: SlideRenderer | null;
   /**
@@ -35,7 +38,8 @@ export interface StoredPage {
 
 /**
  * The server Chrome's pictures of an ODP's visible slides it draws whole (`eigenImportPages` in
- * services/eigen-slides.ts), stored, by file position; the others are left out.
+ * services/eigen-slides.ts), stored, by file position; the others are left out. Throws when it
+ * failed on every slide it would draw (an empty map: there was none).
  */
 export type EigenPages = (
   deck: DeckRow,
@@ -110,11 +114,14 @@ export async function renderSlidePages(
     .eigenPages(deck, revision, file, { onPage })
     .catch((error: unknown) => {
       deps.log.warn(`Server Chrome could not draw deck ${deck.id}`, error);
-      return new Map<number, StoredPage>();
+      return null;
     });
   // Shut down meanwhile (its pages closed under it): still untried, drawn on the next start.
   if (importsStopping()) throw new ConversionAborted();
-  // `svg`: the server Chrome was tried and drew none – the backfill does not try again.
+  // The server Chrome failed (`EigenPages` throws when it drew none of the slides it would):
+  // untried, so a later start tries again.
+  if (byChrome === null) return preview;
+  // `svg`: it draws none of them by its rule – trying again would not change that.
   return {
     renderer: byChrome.size > 0 ? 'eigen' : 'svg',
     pages: slides.map((slide, index) => (slide.hidden ? null : (byChrome.get(index) ?? null))),

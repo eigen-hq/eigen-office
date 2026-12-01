@@ -277,10 +277,12 @@ describe('shutdown during rendering', () => {
 
   it('opens on the previews and leaves the server Chrome’s pictures to the next start', async () => {
     let aborting = true;
+    let failing = false;
     const renderer = await fakeRenderer();
     const draw = renderer.renderSlideStaged;
     // The server shuts down while its Chrome draws: the page is closed under it.
     renderer.renderSlideStaged = async (job) => {
+      if (failing) throw new Error('Chrome could not be started');
       if (!aborting) return draw(job);
       await releaseRunningImportAttempts(ctx!.deps.db);
       throw new Error('Target page, context or browser has been closed');
@@ -309,13 +311,51 @@ describe('shutdown during rendering', () => {
     expect(await findInterruptedImports(ctx.deps.db)).toEqual([]);
     const jobs = await findRerenderCandidates(ctx.deps.db);
     expect(jobs).toEqual([{ deckId: cut.id, revisionId: cut.currentRevisionId, kind: 'rerender' }]);
+    const renderers = async (revisionId: string | null | undefined) =>
+      (
+        await ctx!.deps.db
+          .select({ renderer: slideVersions.renderer })
+          .from(slideVersions)
+          .where(eq(slideVersions.revisionId, revisionId ?? ''))
+      ).map((row) => row.renderer);
+    const attempts = async (revisionId: string | null | undefined) =>
+      (
+        await ctx!.deps.db
+          .select()
+          .from(revisions)
+          .where(eq(revisions.id, revisionId ?? ''))
+      )[0]?.importAttempts;
+    // That start's Chrome fails on every slide: still untried, the try counted – a later start
+    // takes it up again.
+    failing = true;
     for (const job of jobs) ctx.deps.queue.enqueue(job);
     await ctx.deps.queue.idle();
-    const after = await ctx.deps.db
-      .select({ renderer: slideVersions.renderer })
-      .from(slideVersions)
-      .where(eq(slideVersions.revisionId, cut.currentRevisionId ?? ''));
-    expect(after.map((row) => row.renderer)).toEqual(['eigen']);
+    expect(await renderers(cut.currentRevisionId)).toEqual([null]);
+    expect(await attempts(cut.currentRevisionId)).toBe(1);
+    expect(await findRerenderCandidates(ctx.deps.db)).toEqual(jobs);
+    failing = false;
+    for (const job of jobs) ctx.deps.queue.enqueue(job);
+    await ctx.deps.queue.idle();
+    expect(await renderers(cut.currentRevisionId)).toEqual(['eigen']);
+    expect(await attempts(cut.currentRevisionId)).toBe(0);
+
+    // A deck the server Chrome keeps failing on is given up after MAX_IMPORT_ATTEMPTS starts.
+    failing = true;
+    const lost = await upload(ctx);
+    await ctx.deps.queue.idle();
+    expect(await renderers(lost.currentRevisionId)).toEqual([null]);
+    await ctx.deps.db
+      .update(revisions)
+      .set({ importAttempts: MAX_IMPORT_ATTEMPTS })
+      .where(eq(revisions.id, lost.currentRevisionId ?? ''));
+    ctx.deps.queue.enqueue({
+      deckId: lost.id,
+      revisionId: lost.currentRevisionId ?? '',
+      kind: 'rerender',
+    });
+    await ctx.deps.queue.idle();
+    expect(await renderers(lost.currentRevisionId)).toEqual(['svg']);
+    expect(await findRerenderCandidates(ctx.deps.db)).toEqual([]);
   });
 });
 

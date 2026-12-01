@@ -80,12 +80,14 @@ export async function beginImportAttempt(db: Executor, revisionId: string): Prom
  * A run ended without the process dying. A finished run (ready or failed) clears the count; a
  * shutdown in the middle (`stopped`) only takes its own run back, as it was no crash – and none
  * at all when it stopped before {@link beginImportAttempt} counted it, which would otherwise
- * take back a run that did die with the process.
+ * take back a run that did die with the process. `counts`: the run ended but did not get
+ * through (a re-render the server Chrome drew nothing of) – it stays counted, so the next
+ * start's try is one more towards {@link MAX_IMPORT_ATTEMPTS}.
  */
 export async function endImportAttempt(
   db: Executor,
   revisionId: string,
-  { stopped = false } = {},
+  { stopped = false, counts = false } = {},
 ): Promise<void> {
   const counted = running.delete(revisionId);
   // Already taken back at shutdown: only a run that still finished clears the count.
@@ -94,5 +96,6 @@ export async function endImportAttempt(
     if (counted) await takeBack(db, revisionId);
     return;
   }
+  if (counts) return;
   await db.update(revisions).set({ importAttempts: 0 }).where(eq(revisions.id, revisionId));
 }

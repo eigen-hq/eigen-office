@@ -463,6 +463,7 @@ export async function eigenPdf(
 /**
  * An imported ODP's pictures (`SlidePagesDeps.eigenPages`): its visible slides the server Chrome
  * draws whole, stored under the revision, by file position – the others keep their preview.
+ * Throws when it failed on every one it would draw: those are tried again later, not given up.
  */
 export async function eigenImportPages(
   deps: AppDeps,
@@ -478,6 +479,12 @@ export async function eigenImportPages(
   const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
   const visible = described.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
   const pictures = await eigenSlideImages(deps, { deck, revision }, file, visible);
+  if (
+    pictures.size === 0 &&
+    visible.some((index) => file.slides[index] && eigenDraws(file.slides[index]))
+  ) {
+    throw new Error(`the server Chrome drew none of the slides of deck ${deck.id}`);
+  }
   const stored: string[] = [];
   try {
     for (const index of visible) {
