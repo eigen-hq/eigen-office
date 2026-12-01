@@ -117,10 +117,10 @@ for (const arg of process.argv.slice(1)) if (arg.startsWith('slider://')) linksW
 
 // ── Files on this computer (BER-201) ─────────────────────────────────────────────────────────
 // An ODP opened (Finder, Dock, ⌘O, an argument on Linux) is linked: the API writes every step back
-// into it and takes changes made elsewhere in. A PowerPoint or a PDF opens as a copy.
+// into it and takes changes made elsewhere in. A PDF opens as a copy.
 
 /** What Slider opens from the file system (as package.json's fileAssociations). */
-const OPENS = /\.(odp|otp|pptx|ppt|pdf|key)$/i;
+const OPENS = /\.(odp|otp|pdf|key)$/i;
 const filesIn = (args, cwd = process.cwd()) =>
   args
     .filter((arg) => !arg.startsWith('-') && OPENS.test(arg))
@@ -203,7 +203,7 @@ async function chooseFiles() {
   if (!mainWindow) return;
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Präsentationen', extensions: ['odp', 'otp', 'pptx', 'ppt', 'pdf', 'key'] }],
+    filters: [{ name: 'Präsentationen', extensions: ['odp', 'otp', 'pdf', 'key'] }],
   });
   if (!canceled) await openFiles(filePaths);
 }

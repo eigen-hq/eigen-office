@@ -120,16 +120,6 @@
         "role": "Editor",
         "mimeType": "application/vnd.oasis.opendocument.presentation",
         "rank": "Default"
-      },
-      {
-        "ext": [
-          "pptx",
-          "ppt"
-        ],
-        "name": "PowerPoint-Präsentation",
-        "role": "Viewer",
-        "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "rank": "Alternate"
       }
     ]
   }

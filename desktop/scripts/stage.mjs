@@ -49,7 +49,6 @@ for (const workspace of [
   'apps/api',
   'apps/web',
   'packages/shared',
-  'packages/pptx',
   'packages/odp',
   'packages/odt',
   // Not installed (the filter below), but the lockfile names them – without them the install refuses.
@@ -75,7 +74,7 @@ run(
 
 // ── Sources (Bun runs TypeScript as it is; paths next to the files stay as in the repo) ──────
 copy('tsconfig.base.json');
-for (const pkg of ['shared', 'pptx', 'odp', 'odt']) {
+for (const pkg of ['shared', 'odp', 'odt']) {
   copy(`packages/${pkg}/src`);
   copy(`packages/${pkg}/tsconfig.json`);
 }
