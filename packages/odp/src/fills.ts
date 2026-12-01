@@ -323,12 +323,24 @@ function fraction(value: string | undefined, fallback: number): number {
 }
 
 /**
- * A gradient of the file as a layer, in whichever of LibreOffice's forms it is; `see`: how opaque
- * it is along it (`draw:opacity`), its stops' opacity then.
+ * Stops (file order) darkened as LibreOffice does by `draw:start-intensity` / `draw:end-intensity`:
+ * each stop's colour towards black by the intensity at its place, between the two.
  */
-function gradientLayer(gradient: XmlNode, opacity: number, see?: XmlNode): FillLayer {
-  const style = attr(gradient, 'draw:style') ?? 'linear';
-  const kind = gradientKindSchema.safeParse(style).data ?? 'linear';
+function darkened(stops: GradientStop[], gradient: XmlNode): GradientStop[] {
+  const start = fraction(attr(gradient, 'draw:start-intensity'), 1);
+  const end = fraction(attr(gradient, 'draw:end-intensity'), 1);
+  if (start === 1 && end === 1) return stops;
+  return stops.map((stop) => ({
+    ...stop,
+    color: mixColor('#000000', stop.color, start + (end - start) * stop.at),
+  }));
+}
+
+/** Bands LibreOffice's colours step by at most from one to the next where its picture shows them smooth (`deband.ts`). */
+const SMOOTH_STEP = 4;
+
+/** The file's colour stops (file order, 0–1) darkened by its intensities. */
+function fileColorStops(gradient: XmlNode): GradientStop[] {
   const color = (name: string, fallback: string) =>
     /^#[0-9a-f]{6}$/i.test(attr(gradient, name) ?? '')
       ? (attr(gradient, name) as string).toLowerCase()
@@ -346,7 +358,92 @@ function gradientLayer(gradient: XmlNode, opacity: number, see?: XmlNode): FillL
       { color: color('draw:end-color', '#ffffff'), at: 1 },
     ];
   }
-  stops = stops.slice(0, 8);
+  return darkened(
+    [...stops].sort((a, b) => a.at - b.at),
+    gradient,
+  );
+}
+
+const colorAt = (stops: GradientStop[], at: number) =>
+  between(stops, at, (a, b, t) => ({ color: mixColor(a.color, b.color, t), at })).color;
+
+/**
+ * In how many bands the layer draws a gradient of `draw:gradient-step-count` `steps` (a shape's):
+ * 0 – smooth, as LibreOffice's picture shows it when its bands step by a shade or so (smoothed
+ * over, `deband.ts`) or there are none; `null` – bands the layer's eight stops cannot hold.
+ */
+export function gradientBands(gradient: XmlNode, steps: string | undefined): number | null {
+  const count = Math.round(Number(steps ?? 0));
+  if (!(count > 1)) return 0;
+  const stops = fileColorStops(gradient);
+  const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  let largest = 0;
+  for (let k = 0; k + 1 < count; k++) {
+    const a = channels(colorAt(stops, k / (count - 1)));
+    const b = channels(colorAt(stops, (k + 1) / (count - 1)));
+    largest = Math.max(largest, ...a.map((value, i) => Math.abs(value - (b[i] as number))));
+  }
+  if (largest <= SMOOTH_STEP) return 0;
+  const border = fraction(attr(gradient, 'draw:border'), 0) > 0 ? 1 : 0;
+  return count * 2 + border <= 8 ? count : null;
+}
+
+/**
+ * Stops (file order) in `bands` flat bands as LibreOffice draws them: band k of the way holds
+ * the colour at k / (bands − 1).
+ */
+function banded(stops: GradientStop[], bands: number): GradientStop[] {
+  if (bands < 2) return stops;
+  return Array.from({ length: bands }, (_, k) => {
+    const color = colorAt(stops, k / (bands - 1));
+    return [
+      { color, at: Number((k / bands).toFixed(4)) },
+      { color, at: Number(((k + 1) / bands).toFixed(4)) },
+    ];
+  }).flat();
+}
+
+/**
+ * Stops (file order, at most the schema's eight) with LibreOffice's `draw:border`: the outer
+ * `border` of the way held at the colour there – a linear gradient's start, the outside of a form
+ * out from a centre (its first colour), an axial one's two edges (its last) –, the stops in the
+ * rest.
+ */
+function bordered(stops: GradientStop[], border: number, kind: string): GradientStop[] {
+  if (border <= 0) return stops.slice(0, 8);
+  const sorted = [...stops].sort((a, b) => a.at - b.at).slice(0, 7);
+  const round = (place: number) => Number(place.toFixed(4));
+  if (kind === 'axial') {
+    const last = sorted[sorted.length - 1] as GradientStop;
+    return [
+      ...sorted.map((stop) => ({ ...stop, at: round(stop.at * (1 - border)) })),
+      { ...last, at: 1 },
+    ];
+  }
+  const first = sorted[0] as GradientStop;
+  return [
+    { ...first, at: 0 },
+    ...sorted.map((stop) => ({ ...stop, at: round(border + stop.at * (1 - border)) })),
+  ];
+}
+
+/**
+ * A gradient of the file as a layer, in whichever of LibreOffice's forms it is; `see`: how opaque
+ * it is along it (`draw:opacity`), its stops' opacity then.
+ */
+function gradientLayer(
+  gradient: XmlNode,
+  opacity: number,
+  see?: XmlNode,
+  steps?: string,
+): FillLayer {
+  const style = attr(gradient, 'draw:style') ?? 'linear';
+  const kind = gradientKindSchema.safeParse(style).data ?? 'linear';
+  let stops = bordered(
+    banded(fileColorStops(gradient), gradientBands(gradient, steps) ?? 0),
+    fraction(attr(gradient, 'draw:border'), 0),
+    kind,
+  );
   if (see) {
     stops = withOpacity(stops, see);
     opacity = 1;
@@ -423,7 +520,9 @@ function fileFills(index: StyleIndex, props: Properties, fill: string): FillLaye
     case 'gradient': {
       const gradient = index.gradient(props['draw:fill-gradient-name']);
       const see = index.opacity(props['draw:opacity-name']);
-      return gradient ? [gradientLayer(gradient, opacity, see)] : [];
+      return gradient
+        ? [gradientLayer(gradient, opacity, see, props['draw:gradient-step-count'])]
+        : [];
     }
     case 'bitmap': {
       const href = attr(index.fillImage(props['draw:fill-image-name']) ?? {}, 'xlink:href');

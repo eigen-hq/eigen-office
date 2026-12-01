@@ -117,6 +117,75 @@ describe('fill layers', () => {
         },
       ]);
     }
+    // LibreOffice's border, intensities and bands, in the stops: the border held at the start
+    // (an axial gradient's at its edges), each colour darkened by the intensity at its place,
+    // three bands of flat colours.
+    for (const [kind, border, steps, stops] of [
+      [
+        'linear',
+        '25%',
+        '0',
+        [
+          { color: '#ff0000', at: 0 },
+          { color: '#ff0000', at: 0.25 },
+          { color: '#000080', at: 1 },
+        ],
+      ],
+      [
+        'axial',
+        '25%',
+        '0',
+        [
+          { color: '#ff0000', at: 0 },
+          { color: '#000080', at: 0.75 },
+          { color: '#000080', at: 1 },
+        ],
+      ],
+      [
+        'linear',
+        '0%',
+        '3',
+        [
+          { color: '#ff0000', at: 0 },
+          { color: '#ff0000', at: 0.3333 },
+          { color: '#800040', at: 0.3333 },
+          { color: '#800040', at: 0.6667 },
+          { color: '#000080', at: 0.6667 },
+          { color: '#000080', at: 1 },
+        ],
+      ],
+    ] as const) {
+      const document = await withBox();
+      const layer = {
+        ...gradient,
+        kind,
+        opacity: 1,
+        stops: [
+          { color: '#ff0000', at: 0 },
+          { color: '#0000ff', at: 1 },
+        ],
+      } as FillLayer;
+      document.apply([{ type: 'setShapeStyle', elementId: 'slbox', fills: [layer] }]);
+      const zip = await JSZip.loadAsync(await (await withoutLayers(document)).toBytes());
+      const styles = await zip.file('styles.xml')!.async('string');
+      zip.file(
+        'styles.xml',
+        styles
+          .replace(/<loext:gradient-stop[^>]*\/>/g, '')
+          .replace('draw:border="0%"', `draw:border="${border}"`)
+          .replace('draw:end-intensity="100%"', 'draw:end-intensity="50%"'),
+      );
+      const content = await zip.file('content.xml')!.async('string');
+      zip.file(
+        'content.xml',
+        content.replace(
+          'draw:fill-gradient-name=',
+          `draw:gradient-step-count="${steps}" draw:fill-gradient-name=`,
+        ),
+      );
+      const read = lookOf(await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' })));
+      expect(read.fills).toEqual([{ ...layer, stops }]);
+    }
     // Fills nothing without layers shown.
     {
       const document = await withBox();

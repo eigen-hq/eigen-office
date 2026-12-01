@@ -6,6 +6,7 @@ import {
   type ElementTilt,
   type LiveElement,
 } from '@slider/shared';
+import { gradientBands } from './fills';
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf } from './live';
@@ -568,18 +569,14 @@ export function plainGradient(
   const [layer] = look.fills;
   if (look.fills.length !== 1 || layer?.type !== 'gradient' || !layer.visible) return false;
   if (!GRADIENT_KINDS.has(layer.kind)) return false;
-  // An ellipsoid's colours between its ends lie otherwise than the browser's (5 % at a middle stop).
-  if (layer.kind === 'ellipsoid' && layer.stops.length > 2) return false;
   const gradient = styles.gradient(props['draw:fill-gradient-name']);
   if (!gradient) return false;
-  const plain = (key: string, value: string) => (attr(gradient, key) ?? value) === value;
-  const steps = Number(props['draw:gradient-step-count'] ?? 0);
-  return (
-    plain('draw:border', '0%') &&
-    plain('draw:start-intensity', '100%') &&
-    plain('draw:end-intensity', '100%') &&
-    !(steps > 0)
-  );
+  // An ellipsoid's colours between its ends lie otherwise than the browser's (5 % at a middle
+  // stop) – its border (`gradientLayer` in fills.ts: border, intensity and bands are in the
+  // layer's stops) is no colour between.
+  const colors = childrenOf(gradient).filter((child) => tagOf(child) === 'loext:gradient-stop');
+  if (layer.kind === 'ellipsoid' && colors.length > 2) return false;
+  return gradientBands(gradient, props['draw:gradient-step-count']) !== null;
 }
 
 /** Whether any paragraph holds a character. */
