@@ -3,11 +3,10 @@ import { expect, test } from '../support';
 
 /*
  * A deck opened once reopens offline in Bearbeiten and stays editable (docs/do-not-break.md „Undo is
- * instant and works offline“): its slide composed from what the service worker kept – an element
- * LibreOffice draws at its place now, though its picture is from before it moved –, a box moved,
- * undone and done again without a connection; back online, the server has it where it ended.
- * Bundle mode only (`bun run e2e:live:bundle`): a service worker is registered by production
- * builds alone.
+ * instant and works offline“): its slide composed from what the service worker kept – a shadowed
+ * box at its place now, though the slide's picture is from before it moved –, a box moved, undone
+ * and done again without a connection; back online, the server has it where it ended. Bundle mode
+ * only (`bun run e2e:bundle`): a service worker is registered by production builds alone.
  */
 
 test.skip(!process.env.E2E_BUNDLE, 'needs the production build served by the API');
@@ -128,7 +127,7 @@ test('a deck reopened offline stays editable', async ({ page, context }) => {
       stroke: null,
       paragraphs: [],
     },
-    // A shadow: LibreOffice draws it (no `paint`), from its layer picture.
+    // A shadow the browser casts.
     {
       type: 'setShapeStyle',
       elementId: 'slshadowed01',
@@ -151,7 +150,7 @@ test('a deck reopened offline stays editable', async ({ page, context }) => {
   await openComposed(page, deck.id);
   await shows(page, { x: purple.x + 0.03, y: purple.y + 0.03 }, PURPLE);
 
-  // The shadowed box moved meanwhile (as someone else would): its picture is from before.
+  // The shadowed box moved meanwhile (as someone else would): the slide's picture is from before.
   const moved = { ...purple, y: purple.y + 0.4 };
   await apply(page, deck.id, [{ type: 'setBox', elementId: 'slshadowed01', box: moved }]);
   await shows(page, { x: moved.x + 0.03, y: moved.y + 0.03 }, PURPLE);

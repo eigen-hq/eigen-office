@@ -3,7 +3,7 @@ import type { Browser, CDPSession, Page } from '@playwright/test';
 import { expect, test } from '../support';
 
 /*
- * Every frame the screen shows while the editor turns an edit into LibreOffice's new picture
+ * Every frame the screen shows while the editor turns an edit into the server's new picture
  * (docs/do-not-break.md „No flicker after an edit“): a CDP screencast from the gesture until the slide is
  * its picture alone again, each frame probed at a few points of the slide. An element moved never
  * shows at its old place again once it showed at the new one, and is at the new one in every frame
@@ -18,6 +18,8 @@ const PURPLE = '#7c3aed';
 const ORANGE = '#f97316';
 /** How long a change made elsewhere may take to show here (ms). */
 const REMOTE_MS = 3000;
+/** A shadow the browser casts (a soft edge it does not draw: refused without LibreOffice). */
+const SHADOW = { x: 3, y: 3, blur: 4, color: '#000000', opacity: 0.4 };
 
 interface Deck {
   id: string;
@@ -146,7 +148,7 @@ async function record(
   await page.waitForTimeout(200);
   const started = Date.now() / 1000;
   await action();
-  // From the release on: the handover to LibreOffice's picture (while dragged, the frame and the
+  // From the release on: the handover to the server's picture (while dragged, the frame and the
   // element itself pass over the points).
   const released = Date.now() / 1000;
   lastReleased = released;
@@ -329,7 +331,11 @@ function always(frames: Frame[], index: number, color: Rgb, what: string) {
 // Offline (19), the browser reports each request it cannot make; a slide deleted from elsewhere
 // while its layers were asked for (two editors, h) answers 404. Wrapped once more: a fixture
 // given an array takes it as `[value, options]`.
+// The window it was measured in (`REMOTE_MS`, the probes' points); a control not found fails fast.
 test.use({
+  viewport: { width: 1280, height: 800 },
+  deviceScaleFactor: 1,
+  actionTimeout: 20_000,
   allowConsoleErrors: [
     [/ERR_INTERNET_DISCONNECTED/, /404 \(Not Found\).*\/edit\/slides\/[^/]+\/layers/],
     { scope: 'test' },
@@ -350,7 +356,7 @@ async function scenarios(page: Page, decoder: Page) {
   const created = await page.request.post('/api/decks/blank', { data: {} });
   expect(created.status()).toBe(201);
   const deck = (await created.json()) as Deck;
-  // Drawn by LibreOffice first: editable once its slide is there.
+  // Drawn by the server Chrome first: editable once its slide is there.
   await expect
     .poll(async () => (await editState(page, deck.id)).slides?.length ?? 0, { timeout: 60_000 })
     .toBeGreaterThan(0);
@@ -665,7 +671,7 @@ async function scenarios(page: Page, decoder: Page) {
   }
 
   // 9. The slide's background changed (its panel from the slide's menu – drawn by the browser
-  // under the slide's foreground until LibreOffice's picture comes): once the new background
+  // under the slide's foreground until the server's picture comes): once the new background
   // shows, the old white never comes back, and what lies on it stays.
   {
     shownAt = await slideRect(page);
@@ -694,8 +700,9 @@ async function scenarios(page: Page, decoder: Page) {
   // (the API, as another person would) while it is edited here.
   const box = red;
 
-  // 10. A shape with a soft edge (LibreOffice draws it: its picture comes a moment later) added,
-  // the box moved right after: the slide never falls back to how it was, nothing jumps.
+  // 10. A shape with a shadow added (with LibreOffice gone a soft edge is refused – the browser
+  // does not draw it), the box moved right after: the slide never falls back to how it was,
+  // nothing jumps.
   {
     shownAt = await slideRect(page);
     const shadowed: Box = { x: 0.62, y: 0.08, w: 0.12, h: 0.12 };
@@ -704,7 +711,7 @@ async function scenarios(page: Page, decoder: Page) {
       {
         type: 'setShapeStyle',
         elementId: 'slshadowed01',
-        effects: { shadow: null, blur: 4, glow: null, backdrop: null },
+        effects: { shadow: SHADOW, blur: null, glow: null, backdrop: null },
       },
     ]);
     const from = centre(box);
@@ -729,7 +736,7 @@ async function scenarios(page: Page, decoder: Page) {
     const shown = staysOnceShown(frames, 1, hex(BLUE), 'box moved beside a new shape');
     neverBack(frames, 0, hex(BLUE), 'box at its old place beside a new shape', shown);
     stable(frames, 2, 'untouched box');
-    staysOnceShown(frames, 3, hex(PURPLE), 'soft-edged shape added');
+    staysOnceShown(frames, 3, hex(PURPLE), 'shadowed shape added');
     box.y += 0.15;
     await page.keyboard.press('Escape');
     await settled(page);
@@ -937,7 +944,7 @@ async function scenarios(page: Page, decoder: Page) {
   }
 
   // 18. The slide's own background dropped („Wie im Master“): the master's shows at once (drawn
-  // alone by LibreOffice ahead), the slide's own never again.
+  // by the browser), the slide's own never again.
   {
     await page.keyboard.press('Escape');
     shownAt = await slideRect(page);
@@ -1344,7 +1351,7 @@ async function aViewerSeesTheSame(a: Page, browser: Browser, decoder: Page, deck
   });
   const v = await context.newPage();
   // Signed in by the mail's link (the API logs it: no SMTP here), then in A's workspace as viewer.
-  const log = new URL('../.live-data/api.log', import.meta.url);
+  const log = new URL('../.data/api.log', import.meta.url);
   const email = `leser${Date.now()}@example.org`;
   const before = readFileSync(log, 'utf8').length;
   expect((await v.request.post('/api/auth/email/start', { data: { email } })).status()).toBe(204);
@@ -1531,12 +1538,12 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     },
     shape('slredbox01', red, RED),
     shape('slgreenbox01', green, GREEN),
-    // LibreOffice draws it (a soft edge): its picture must show as the editor opens.
+    // A shadow the browser casts: it must show as the editor opens.
     shape('slshadowed01', shadowed, PURPLE),
     {
       type: 'setShapeStyle',
       elementId: 'slshadowed01',
-      effects: { shadow: null, blur: 4, glow: null, backdrop: null },
+      effects: { shadow: SHADOW, blur: null, glow: null, backdrop: null },
     },
   ]);
   for (const page of [a, b]) {
@@ -1548,8 +1555,8 @@ async function together(a: Page, b: Page, decoder: Page): Promise<string> {
     await settled(page);
     await expect(page.locator('[data-compose-shown]')).toBeVisible({ timeout: 30_000 });
   }
-  // An element LibreOffice draws shows from its picture as the editor opens (its first picture,
-  // decoded after the slide was composed, once stayed an empty frame).
+  // The shadowed element shows as the editor opens (its first picture, decoded after the slide
+  // was composed, once stayed an empty frame).
   for (const page of [a, b]) {
     await expect
       .poll(

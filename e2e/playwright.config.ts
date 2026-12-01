@@ -3,11 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end smoke suite: the API (dev login, fresh PGlite data folder) and the Vite dev server
- * on their own ports, so a running `bun run dev` (5173/8787) is never touched.
+ * End-to-end suite: the API (dev login, fresh PGlite data folder) and the Vite dev server on
+ * their own ports, so a running `bun run dev` (5173/8787) is never touched. LibreOffice draws
+ * nothing here (`LIBREOFFICE_LAYERS=off`, none found): the server Chrome draws every slide, so the
+ * editor opens on every deck – its frames after each edit (`18-flicker`), two editors at once.
  *
  *   bun run e2e                 # all specs
  *   bun run e2e:bundle          # the same specs against the production build, served by the API
+ *                               # (plus what needs its service worker: `12-offline`, `19-editor-offline`)
  *   E2E_SHOTS=1 bun run e2e     # plus full-page screenshots (folder: E2E_SHOTS_DIR)
  *
  * Bundle mode (`E2E_BUNDLE=1`) runs no Vite: it builds apps/web, and the API serves apps/web/dist
@@ -62,14 +65,16 @@ export default defineConfig({
       // config is evaluated again in every worker, while the server is already running.)
       command: [
         `rm -rf "${dataDir}"`,
+        `mkdir -p "${dataDir}"`,
         ...(BUNDLE ? ['bun run --cwd apps/web vite build --logLevel warn'] : []),
-        'bun apps/api/src/server.ts',
+        // Its request log (stdout) in the data folder: a second person signs in by the mail's link
+        // logged there (`18-flicker`). Warnings and errors (stderr) show up in the test output.
+        `bun apps/api/src/server.ts > "${dataDir}/api.log"`,
       ].join(' && '),
       cwd: repoRoot,
       url: `${API_ORIGIN}/api/health`,
       reuseExistingServer: false,
       timeout: BUNDLE ? 240_000 : 60_000,
-      // Request logs stay quiet; warnings and errors (stderr) show up in the test output.
       stdout: 'ignore',
       env: {
         NODE_ENV: 'development',
@@ -79,8 +84,12 @@ export default defineConfig({
         OFFICE_SECRET: randomBytes(32).toString('base64url'),
         WEB_ORIGIN,
         AUTH_DEV_LOGIN: 'true',
-        // Deterministic and fast: the built-in SVG preview, even where LibreOffice is installed.
+        // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
+        SMTP_URL: '',
+        MAIL_FROM: '',
+        // No LibreOffice, even where it is installed: the slides drawn by the server Chrome.
         LIBREOFFICE_PATH: '/nonexistent/soffice',
+        LIBREOFFICE_LAYERS: 'off',
         ...(BUNDLE ? { WEB_DIST_DIR: 'apps/web/dist' } : {}),
       },
     },
