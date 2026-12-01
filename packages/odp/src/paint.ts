@@ -396,7 +396,7 @@ export function paintOf(
  * its line nor its glow (probed, `--sample` „fades“). Beside `draw:opacity` below 100 % Impress
  * draws that alone, flat; a name the file does not define, nothing.
  */
-function fadeOf(styles: StyleIndex, props: Properties, area: string) {
+export function fadeOf(styles: StyleIndex, props: Properties, area: string) {
   if (area === 'none' || share(props['draw:opacity']) < 1) return null;
   const see = styles.opacity(props['draw:opacity-name']);
   return see ? fadeMask(see) : null;
@@ -416,7 +416,10 @@ function bakedPicture(styles: StyleIndex, props: Properties): string | undefined
  * however fine (Impress draws them at their distance, probed down to 0.02 cm). `null`: a fill
  * naming none or an unreadable one – Impress falls back to a default hatch then.
  */
-function hatchOf(styles: StyleIndex, props: Properties): NonNullable<ElementPaint['hatch']> | null {
+export function hatchOf(
+  styles: StyleIndex,
+  props: Properties,
+): NonNullable<ElementPaint['hatch']> | null {
   const hatch = styles.hatch(props['draw:fill-hatch-name']);
   const distance = lengthToCm(attr(hatch ?? {}, 'draw:distance'));
   const style = attr(hatch ?? {}, 'draw:style') ?? 'single';
@@ -466,7 +469,7 @@ const REF_POINTS: Record<string, readonly [number, number]> = {
  * (Impress's default the middle), or once there – not turned or slanted with it, its rows not
  * shifted. `null` with the reason why not.
  */
-function pictureFillOf(
+export function pictureFillOf(
   props: Properties,
   look: ElementLook,
   frame: { rotation: number; skew?: number },

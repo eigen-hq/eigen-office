@@ -1445,6 +1445,7 @@ function ElementDrawn({
         pageWidthPt={pageWidthPt}
         pageAspect={pageAspect}
         style={boxStyle(element)}
+        src={src}
       />
     ) : null;
   // A shape without text to type (a path, polygon, ellipse, an empty custom shape): its look's

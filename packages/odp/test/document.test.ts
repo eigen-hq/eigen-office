@@ -1802,7 +1802,7 @@ describe('slides moving', () => {
           `<draw:a xlink:type="simple" xlink:href="https://example.com/"><draw:rect draw:style-name="own-shape" draw:name="linked" ${ownBox}><svg:title>Example</svg:title></draw:rect></draw:a>` +
           `<draw:measure draw:style-name="own-measure" svg:x1="2cm" svg:y1="3cm" svg:x2="12.04cm" svg:y2="3cm"><text:p><text:measure text:kind="value">7,0</text:measure> <text:measure text:kind="unit">mm</text:measure></text:p></draw:measure>` +
           `<draw:measure svg:x1="12cm" svg:y1="3cm" svg:x2="2cm" svg:y2="3cm" draw:transform="rotate(0.3) translate(1cm 1cm)"/>` +
-          `<draw:custom-shape draw:style-name="objectwithoutfill" ${ownBox}><text:p>Fontwork</text:p><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:text-path="true" draw:text-path-scale="shape" draw:enhanced-path="M 0 0 L 21600 0 N M 0 21600 L 21600 21600 N"/></draw:custom-shape>` +
+          `<draw:custom-shape draw:style-name="objectwithoutfill" ${ownBox}><text:p>Fontwork</text:p><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:text-path="true" draw:text-path-scale="shape" draw:mirror-horizontal="true" draw:enhanced-path="M 0 0 L 21600 0 N M 0 21600 L 21600 21600 N"/></draw:custom-shape>` +
           [
             'M 0 0 L 21600 0 21600 21600 Z N',
             'M 0 0 L 21600 0 21600 21600 0 21600 Z N M 0 0 L 21600 21600 F N',
@@ -1928,7 +1928,9 @@ describe('slides moving', () => {
       // Fontwork: its letters along its paths, open (never drawn); their fill and line from its
       // own style and the document's default alone – Impress skips the common styles there (one
       // without fill: the letters filled as `standard`).
+      // Mirrored: laid on its paths unmirrored, mirrored whole by its `flip`.
       expect(fontwork?.paint?.path?.d).toBe('M0 0L4000 0M0 2000L4000 2000');
+      expect(fontwork?.flip).toEqual({ x: true, y: false });
       expect(fontwork?.paint?.fontwork).toMatchObject({
         lines: [[{ text: 'Fontwork', size: 18 }]],
         scaleX: true,

@@ -1,7 +1,10 @@
 import type { EditableElement, ElementPaint, FontworkPaint, LiveRun } from '@slider/shared';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, SVGProps } from 'react';
 import { canvasFont, measuring, useFontsLoaded } from './canvas-text';
+import { stackBlurDeviation } from './effects';
 import { fontCss } from './fonts';
+import { fadeMaskImage, gradientBackground } from './gradient';
+import { HatchLines } from './HatchLines';
 import { flattenPath, type Point } from './markers';
 
 /*
@@ -238,12 +241,16 @@ function layFontwork(
   return { placed, font, size: lineHeight };
 }
 
+/** A number for SVG, short. */
+const n = (value: number) => Number(value.toFixed(3));
+
 export function FontworkView({
   element,
   paint,
   pageWidthPt,
   pageAspect,
   style,
+  src,
 }: {
   element: EditableElement;
   paint: ElementPaint;
@@ -251,6 +258,8 @@ export function FontworkView({
   pageAspect: number;
   /** Where its box lies on the slide, turned. */
   style: CSSProperties;
+  /** The picture its letters are filled with (`paint.fillPicture`). */
+  src?: string;
 }) {
   useFontsLoaded();
   const { fontwork, path } = paint;
@@ -264,6 +273,144 @@ export function FontworkView({
   const laid = layFontwork(fontwork, paths, height);
   if (!laid) return null;
   const { fill, stroke } = fontwork;
+  // Mirrored: laid on its paths unmirrored, then mirrored whole around the box's middle lines.
+  const flip = element.flip;
+  const mirror =
+    flip?.x || flip?.y
+      ? `translate(${flip.x ? n(width) : 0} ${flip.y ? n(height) : 0}) scale(${flip.x ? -1 : 1} ${flip.y ? -1 : 1})`
+      : undefined;
+  const mirrored = (p: Point): Point => ({
+    x: flip?.x ? width - p.x : p.x,
+    y: flip?.y ? height - p.y : p.y,
+  });
+  // Its letters' bounds (their ink boxes' corners as placed): what Impress lays a gradient, a
+  // picture, a hatch and a transparency gradient over (probed: the letters', not the box's).
+  const corners = laid.placed.flatMap(({ glyph: g, matrix: [a, b, c, d, e, f] }) =>
+    [
+      [g.ink.left, g.ink.top],
+      [g.ink.right, g.ink.top],
+      [g.ink.left, g.ink.bottom],
+      [g.ink.right, g.ink.bottom],
+    ].map(([x, y]) => {
+      const [lx, ly] = [x! - g.x, y! - g.baseline];
+      return mirrored({ x: a * lx + c * ly + e, y: b * lx + d * ly + f });
+    }),
+  );
+  const bounds = corners.length
+    ? {
+        x: Math.min(...corners.map((p) => p.x)),
+        y: Math.min(...corners.map((p) => p.y)),
+        w: Math.max(...corners.map((p) => p.x)) - Math.min(...corners.map((p) => p.x)),
+        h: Math.max(...corners.map((p) => p.y)) - Math.min(...corners.map((p) => p.y)),
+      }
+    : null;
+  const id = `fontwork-${element.id.replace(/[^\w-]/g, '_')}`;
+  // Each letter, painted by `look` – mirrored each, as a clip path holds no group (its line about as wide on the slide however the letter is
+  // stretched – Impress strokes the bent outline – and dashed so).
+  const letters = (look: (scale: number) => SVGProps<SVGTextElement>) => (
+    <>
+      {laid.placed.map(({ glyph, matrix }, i) => {
+        const scale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
+        return (
+          <text
+            key={i}
+            transform={[mirror, `matrix(${matrix.join(' ')})`].filter(Boolean).join(' ')}
+            fontFamily={fontCss(laid.font.font)}
+            fontSize={laid.size}
+            fontWeight={laid.font.bold ? 700 : 400}
+            fontStyle={laid.font.italic ? 'italic' : 'normal'}
+            strokeLinejoin="round"
+            style={{ whiteSpace: 'pre' }}
+            {...look(scale)}
+          >
+            {glyph.char}
+          </text>
+        );
+      })}
+    </>
+  );
+  const lined = (color: string | undefined, scale: number): SVGProps<SVGTextElement> =>
+    stroke && color
+      ? {
+          stroke: color,
+          strokeWidth: stroke.width / scale,
+          ...(paint.dashes && {
+            strokeDasharray: paint.dashes.map((dash) => n(dash / scale)).join(' '),
+          }),
+        }
+      : { stroke: 'none' };
+  // Its area over the letters' bounds, cut to them: a gradient, the file's picture, a hatch, a
+  // colour fading out (`paint.fade`) – `color` the shadow's, in its colour alone.
+  const layer = paint.gradient ? element.look?.fills[0] : undefined;
+  const fade = paint.fade;
+  const gradient =
+    layer?.type === 'gradient'
+      ? fade
+        ? { ...layer, stops: layer.stops.map(({ color, at }) => ({ color, at })) }
+        : layer
+      : null;
+  const hatch = paint.hatch;
+  const laidOver = !!(gradient || paint.fillPicture || hatch || fade);
+  const area = (color?: string) => {
+    if (!bounds || !(bounds.w > 0 && bounds.h > 0) || !laidOver) return null;
+    const lines = hatch && (color ? (hatch.background ? null : { ...hatch, color }) : hatch);
+    const background = color
+      ? hatch && !hatch.background
+        ? 'none'
+        : color
+      : gradient
+        ? gradientBackground(gradient, bounds.w / bounds.h)
+        : paint.fillPicture
+          ? src
+            ? `0 0 / 100% 100% no-repeat url("${src}")`
+            : 'none'
+          : hatch
+            ? (hatch.background ?? 'none')
+            : (fill ?? 'none');
+    return (
+      <foreignObject
+        x={n(bounds.x)}
+        y={n(bounds.y)}
+        width={n(bounds.w)}
+        height={n(bounds.h)}
+        clipPath={`url(#${id}-cut)`}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            background,
+            opacity: color ? undefined : paint.fillOpacity,
+            ...(fade && {
+              maskImage: fadeMaskImage(fade, bounds.w / bounds.h),
+              maskSize: '100% 100%',
+              maskRepeat: 'no-repeat',
+            }),
+          }}
+        >
+          {lines && (
+            <HatchLines hatch={lines} w={bounds.w} h={bounds.h} pageWidthPt={pageWidthPt} />
+          )}
+        </div>
+      </foreignObject>
+    );
+  };
+  const effects = element.look?.effects;
+  const shadow = effects?.shadow;
+  const glow = effects?.glow;
+  // Its shadow along the slide's axes, however the box is turned (`shadowPlace`).
+  const turn = (element.rotation * Math.PI) / 180;
+  const cast = shadow && {
+    x: shadow.x * Math.cos(turn) + shadow.y * Math.sin(turn),
+    y: -shadow.x * Math.sin(turn) + shadow.y * Math.cos(turn),
+  };
+  const opacity = (value: number) => Number(Math.min(1, Math.max(0, value)).toFixed(3));
+  const blurred = (name: string, deviation: number) => (
+    <filter id={`${id}-${name}`} x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation={n(deviation)} />
+    </filter>
+  );
   return (
     <svg
       aria-hidden
@@ -272,28 +419,45 @@ export function FontworkView({
       preserveAspectRatio="none"
       style={{ ...style, overflow: 'visible' }}
     >
-      {laid.placed.map(({ glyph, matrix }, i) => {
-        // The line about as wide on the slide however the letter is stretched (Impress strokes
-        // the bent outline).
-        const scale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
-        return (
-          <text
-            key={i}
-            transform={`matrix(${matrix.join(' ')})`}
-            fontFamily={fontCss(laid.font.font)}
-            fontSize={laid.size}
-            fontWeight={laid.font.bold ? 700 : 400}
-            fontStyle={laid.font.italic ? 'italic' : 'normal'}
-            fill={fill ?? 'none'}
-            stroke={stroke?.color}
-            strokeWidth={stroke ? stroke.width / scale : undefined}
-            strokeLinejoin="round"
-            style={{ whiteSpace: 'pre' }}
-          >
-            {glyph.char}
-          </text>
-        );
-      })}
+      <defs>
+        {laidOver && <clipPath id={`${id}-cut`}>{letters(() => ({}))}</clipPath>}
+        {shadow && shadow.blur > 0 && blurred('shadow', shadow.blur / 2)}
+        {glow && blurred('glow', stackBlurDeviation(glow.radius / 2))}
+      </defs>
+      {shadow && cast && (
+        // Its letters' silhouette in the shadow's colour – of an area fading out faded alike, of
+        // a hatch over nothing its lines alone (as a shape's, `ElementView`).
+        <g
+          data-compose-shadow
+          transform={`translate(${n(cast.x)} ${n(cast.y)})`}
+          opacity={opacity(shadow.opacity)}
+          filter={shadow.blur > 0 ? `url(#${id}-shadow)` : undefined}
+        >
+          {area(shadow.color)}
+          {letters((scale) => ({
+            fill: fill && !laidOver ? shadow.color : 'none',
+            ...lined(stroke ? shadow.color : undefined, scale),
+          }))}
+        </g>
+      )}
+      {glow && (
+        // Grown by half its radius and blurred, in its colour (`glowLayers`).
+        <g data-compose-glow opacity={opacity(glow.opacity)} filter={`url(#${id}-glow)`}>
+          {letters((scale) => ({
+            fill: fill || laidOver ? glow.color : 'none',
+            stroke: glow.color,
+            strokeWidth: ((stroke?.width ?? 0) + glow.radius) / scale,
+          }))}
+        </g>
+      )}
+      {area()}
+      {letters((scale) => ({
+        fill: !laidOver && fill ? fill : 'none',
+        ...(!laidOver &&
+          fill &&
+          paint.fillOpacity !== undefined && { fillOpacity: paint.fillOpacity }),
+        ...lined(stroke?.color, scale),
+      }))}
     </svg>
   );
 }
