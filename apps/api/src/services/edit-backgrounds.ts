@@ -44,13 +44,15 @@ function pageCopy(
   fileKey: string,
   pageIndex: number,
   fonts: DrawingFonts,
+  /** The file at `fileKey`, when it is in hand (not stored yet: a step being committed). */
+  bytes?: Uint8Array,
 ): Promise<Uint8Array> {
   const id = `${fileKey}:${pageIndex}:${fonts.fingerprint}`;
   let copy = pageCopies.get(id);
   if (copy) pageCopies.delete(id);
   else {
     copy = (async () => {
-      const document = await openFile(await readFile(deps, fileKey));
+      const document = await openFile(bytes ?? (await readFile(deps, fileKey)));
       document.embedFonts(await fonts.faces(document.fontFamilies()));
       return document.toDrawingBytes([pageIndex], fontSubstituteFor(fonts.families));
     })();
@@ -206,22 +208,53 @@ interface MissingLayers {
   elements: string[];
 }
 
+/** What a slide's parts are drawn by – how the editor keeps them. */
+interface PartsOptions {
+  priority: PoolPriority;
+  compose: boolean;
+  draw: boolean;
+}
+
 /** A slide's layers: drawn first where missing (`draw`), else as far as they are stored. */
 async function layersOf(
   deps: AppDeps,
-  { deck, revision }: EditTarget,
+  target: EditTarget,
   slideId: string,
-  { priority, compose, draw }: { priority: PoolPriority; compose: boolean; draw: boolean },
+  options: PartsOptions,
+): Promise<{ layers: SlideLayers; missing: MissingLayers }> {
+  const fileKey = target.revision.pptxKey;
+  const index = (await slideIdsOf(deps.db, target.revision.id)).indexOf(slideId);
+  if (index === -1 || fileKey === null) {
+    throw new ApiError(404, 'not_found', 'Die Folie gibt es nicht mehr.');
+  }
+  return partsOf(deps, target, { key: fileKey, index }, options);
+}
+
+/**
+ * The composed parts of slide `index` (file position) of the file at `key` – drawn where missing,
+ * stored as {@link slideLayers} keeps them – for the server Chrome's slide picture
+ * (`services/eigen-slides.ts`). `bytes`: the file in hand, not stored yet (a step being
+ * committed, the AI's copy).
+ */
+export async function slidePartsAt(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  file: { key: string; index: number; bytes?: Uint8Array },
+  priority: PoolPriority,
+): Promise<SlideLayers> {
+  return (await partsOf(deps, target, file, { priority, compose: true, draw: true })).layers;
+}
+
+async function partsOf(
+  deps: AppDeps,
+  { deck, revision }: Pick<EditTarget, 'deck' | 'revision'>,
+  { key: fileKey, index, bytes }: { key: string; index: number; bytes?: Uint8Array },
+  { priority, compose, draw }: PartsOptions,
 ): Promise<{ layers: SlideLayers; missing: MissingLayers }> {
   const fonts = await drawingFonts(deps, deck.workspaceId);
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
   if (!toPdf?.pages) throw new ApiError(409, 'bad_request', 'Folien werden hier nicht gezeichnet.');
-  const fileKey = revision.pptxKey;
-  const index = (await slideIdsOf(deps.db, revision.id)).indexOf(slideId);
-  if (index === -1 || fileKey === null) {
-    throw new ApiError(404, 'not_found', 'Die Folie gibt es nicht mehr.');
-  }
-  const document = await openFile(await pageCopy(deps, fileKey, index, fonts));
+  const document = await openFile(await pageCopy(deps, fileKey, index, fonts, bytes));
   const drawing = await document.toLayerBytes(index, fontSubstituteFor(fonts.families), {
     compose,
   });
