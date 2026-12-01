@@ -108,6 +108,27 @@ Offen heißt: noch nicht erfüllt oder nicht gemessen. Schwellen werden nie gese
 | 7a | `smoke-convert`/Healthcheck → Server-Chrome-Smoke | erfüllt lokal | `scripts/smoke-render.ts` in `smoke-image.sh` nach `smoke-convert` (das geht erst mit LibreOffice): Folien des Beispiel-Decks als WebP, ein Textdokument als PDF, ohne LibreOffice; lokal grün. `/api/health` fragt nur die Datenbank, nichts zu ändern. Im Docker-Image nicht gelaufen (kein Daemon) | 424988d0 |
 | 7a | Nicht kaputt mit `off` und `on`: e2e, Typecheck, eslint | erfüllt bis auf fremde Arbeit | `off` (`bun run e2e`): 17 grün, 3 skip, 3 rot unter Last; einzeln nachgelaufen `04-keyboard` 2/2, `18-flicker` „stale frame“ 1/1 (im Volllauf ein 502 auf `/layouts` unter Last), „two editors“ rot wie schon vor P7a. `on` (Scratch-Konfiguration mit LibreOffice, danach gelöscht): 15 grün, 3 skip, 5 rot – `02-upload` prüft den Weg ohne LibreOffice (mit `on` erwartbar rot), `06-setup` und „two editors“ lesen `e2e/.data/` (Scratch-Datenordner), `11-zoom`, `16-pages` unter Last; nachgelaufen mit `.data`: `06-setup` 4/4, `11-zoom` 2/2, `16-pages` 1/1, `18-flicker` „stale frame“ 1/1, „two editors“ rot (wie vor P7a). api `documents` 3/3, `cloud` 5/5, `import` 9/9, `workspace-masters` 3/3, `ai-proposals` 9/9, `edits` 13/13 (beide Wege je im Test). Typecheck api/web/shared/odt sauber, eslint der berührten Dateien 0 Fehler | 8d065b34, 0763efce, df5d50a9, 232dd53a, 424988d0, dbfa87d0 |
 
+**P7b – LibreOffice raus (2026-12-01, ohne eigene Gate-Zeilen).** Die App kennt LibreOffice nicht
+mehr: kein `soffice` in Image, Desktop, Deploy und CI, alle `LIBREOFFICE_*`-Einstellungen weg, kein
+PPTX-Wandler. Der Server-Chrome zeichnet jede Folie, jedes PDF, Milchglas, Kippen und die
+Cloud-Vorschau. Der Renderer-Wert `'libreoffice'` ist weg: Migration `0205_libreoffice_out` setzt
+alte Zeilen auf `null`, der Nachzeichner holt sie mit `eigen` nach (dev: 7 Decks, `hasPdfRenderer`
+bleibt). Teile, die der Browser nicht zeichnet, bleiben Ersatzbilder (`plainParts`); neue lehnt der
+Server weiter ab (`NOT_DRAWN_YET`, E9). Tot entfernt: `drawLayers`, Job-Art `layers`, `layerUrls`,
+`layers.test.ts`, `smoke-convert.ts`, `desktop/…/libreoffice.mjs`. Kommentare in api, web und
+packages sagen Impress (Writer) für die Referenz-App, Server-Chrome oder Ersatzbild für den Weg;
+do-not-break, testing, self-hosting, `.env.example` und agent-notes (LibreOffice als kurze
+Geschichte) nachgezogen. Messskripte (`apps/web/scripts/*`) und die Vorlagen-Vorschauen beim Bauen
+(`packages/templates`) dürfen ein lokales `soffice` nehmen. Geprüft: grep über apps/, packages/,
+desktop/, Dockerfile, deploy/, `.env.example`, docs/self-hosting.md trifft nur diese Skripte, die
+Migration und die Logs; Start ohne `soffice` im PATH (Scratch-Port 8799, eigener Datenordner) →
+`/api/health` 200, Server-Chrome in 138 ms; `smoke-render.ts` ohne `soffice` grün (6 Folien → WebP,
+ein Dokument → PDF in 2 s); `bun run test` 415 grün, 4 rot unter Last – calls, cloud, sender allein
+7/7, odp `live.test` „layers of a slide“ war fremde Arbeit in `live.ts`, nach 31fc0090 9/9;
+`bun run e2e` 17 grün, 3 skip, 3 rot unter Last (`13-writer` setState-Warnung, `18-flicker` beide),
+allein 3/3 grün. Commits: 97353637, bd65a3d7, a04b05fa, c21c57dc, 0283d6c3, 838c34f6, 9cf6d54f,
+0b0e5577, 0eea2989, efc4345a, e9672330, ff6b04e8, cdcbbd89, 5aac7871, d1817653, 44c08d0c, 7ce05cbd, 7be79723.
+
 ## Kürzung 2026-11-30
 
 Stopp nach P3 (Entscheidung des Users, weitergegeben von der Session „plan-größe-prüfen“). Gestrichen
@@ -169,9 +190,7 @@ je Element gelten für solche Teile nicht mehr.
   0,5 → 2,5 s), PDF 30 Folien 3,9 s statt 2,0 s – wird verbessert.
 - 3j Diagramme: R3 zeichnet sie aus den eingebetteten Daten, sonst Ersatzbild (E6).
 - 3l Felder mit Text: R1 baut sie als nicht tippbare Spanne.
-- 7a Kippen im Editor (`useTilt`) ohne LibreOffice, Standard ohne LibreOffice, `do-not-break.md`-Zeilen zu
-  LibreOffice und `e2e:live`, Phase-1/P2.2-Vorschläge dort: P7b (LibreOffice raus).
-- `18-flicker` „two editors“: in P7a rot, in P3m grün – wird am Ende auf ruhigem Baum geprüft.
+- `18-flicker` „two editors“: im vollen e2e-Lauf unter Last wechselnd rot, allein grün (zuletzt P7b).
 - 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
 ### Offen – echte Produktentscheidungen
@@ -184,6 +203,12 @@ je Element gelten für solche Teile nicht mehr.
   Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7). Sync ordnet Folien dann nur nach
   Inhalt zu. Die Sicherheitsprüfung hat dem Agenten das Anwenden verweigert, darum nicht von mir
   angewandt: braucht deine Freigabe. Seit P7b (Migration `0205_libreoffice_out`, 0283d6c3) geht der Patch nicht mehr glatt auf (Journal, Snapshot, `rerender.ts`, `edit-backgrounds.ts`, `ready-blank.ts`): nach Freigabe auf dem aktuellen Stand als `0206_powerpoint_out` neu bauen (Snapshot-`prevId` auf `0205`), Dev-Server dafür stoppen.
-- **`CLAUDE.md` (deine Datei):** die Zeile „e2e runs with LibreOffice disabled, so the editor never opens
-  there …“ ist veraltet. Vorschlag nach P7b: „e2e runs as the app does – the server Chrome draws every
-  slide, the editor opens on every deck.“
+- **`CLAUDE.md` (deine Datei), nach P7b veraltet:** die Zeile „e2e runs with LibreOffice disabled, so
+  the editor never opens there – see docs/testing.md for the scratch-config recipe, or `bun run
+  e2e:live`.“ – `e2e:live` gibt es nicht mehr. Vorschlag: „e2e runs as the app does – the server
+  Chrome draws every slide, the editor opens on every deck (docs/testing.md).“ In der Einleitung
+  „Gotchas (LibreOffice, fonts, …)“ → „Gotchas (Impress as the reference, fonts, …)“.
+- **Desktop-App ohne Server-Chrome:** `findRenderChrome` nimmt `RENDER_CHROME_PATH` oder die
+  Dev-Installation; die gepackte App hat keines von beiden, zeichnet also keine Folienbilder und PDFs.
+  Bisher half dort LibreOffice. Chrome mitliefern (Größe) oder den System-Chrome suchen?
+- **Deine `.env`:** enthält noch `LIBREOFFICE_LAYERS` – wirkungslos, kann raus.
