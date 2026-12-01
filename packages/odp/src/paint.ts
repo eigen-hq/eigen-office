@@ -8,6 +8,7 @@ import {
 import { clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf } from './live';
+import { customShapeOutline } from './enhanced-geometry';
 import { DRAWN_TAGS, pathOutlineOf } from './outline-path';
 import type { Properties, StyleIndex } from './styles';
 import { readParagraphs } from './text';
@@ -28,7 +29,7 @@ const PRESET_PATHS: Record<string, readonly string[]> = {
 };
 
 /** Its outline when the browser can draw it: a box (corners rounded) or an ellipse. */
-function outlineOf(node: XmlNode): ElementPaint | null {
+function outlineOf(node: XmlNode, why?: PaintRefusal): ElementPaint | null {
   const tag = tagOf(node);
   if (tag === 'draw:frame')
     return firstChild(node, 'draw:text-box') ? { outline: 'rect', radius: 0 } : null;
@@ -87,7 +88,14 @@ function outlineOf(node: XmlNode): ElementPaint | null {
       ? { outline: 'rect', radius: 0 }
       : null;
   }
-  return null;
+  // Its own geometry, worked out as LibreOffice does (`enhanced-geometry.ts`).
+  if (path === undefined && attr(geometry, 'drawooo:enhanced-path') === undefined) return null;
+  const outline = customShapeOutline(node, geometry);
+  if (typeof outline === 'string') {
+    if (why) why.reason = outline;
+    return null;
+  }
+  return { outline: 'path', radius: 0, path: outline };
 }
 
 const OOXML_RECT_PATH = 'M 0 0 L ?f3 0 ?f3 ?f2 0 ?f2 Z N';
@@ -147,8 +155,13 @@ export function paintOf(
       why,
       tilt ? 'gekippt (3D)' : !frame ? 'ohne Rahmen' : !live ? 'Text nicht live' : 'ohne Aussehen',
     );
-  const paint = outlineOf(node);
-  if (!paint) return refuse(why, `Umriss: ${shapeName(node)}`);
+  const outlineWhy: PaintRefusal = {};
+  const paint = outlineOf(node, outlineWhy);
+  if (!paint)
+    return refuse(
+      why,
+      `Umriss: ${shapeName(node)}${outlineWhy.reason ? ` (${outlineWhy.reason})` : ''}`,
+    );
   // Mirrored with text: LibreOffice turns the text with it – only an empty one the browser draws.
   const geometry = firstChild(node, 'draw:enhanced-geometry');
   const mirrored =

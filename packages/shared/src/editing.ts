@@ -448,14 +448,24 @@ export const elementPaintSchema = z.object({
   preset: shapeOutlineSchema.optional(),
   /**
    * `path`: a drawn shape's own outline (`draw:path`, `draw:polygon`, `draw:polyline`, an
-   * ellipse's arc, pie or cut) as SVG path data over `viewBox`, which lies on its box; its area
-   * filled only when every part is `closed`. Its fill and line are its `look`'s (it has no text).
+   * ellipse's arc, pie or cut; a custom shape's own geometry) as SVG path data over `viewBox`,
+   * which lies on its box; its area filled only when every part is `closed`. Its fill and line
+   * are its `look`'s.
    */
   path: z
     .object({
       d: z.string().max(20_000),
       viewBox: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
       closed: z.boolean(),
+      /**
+       * A custom shape's parts LibreOffice draws one after another (`draw:enhanced-path`, between
+       * `N`s), each with or without area (`F`) and line (`S`): then drawn instead of `d`, which
+       * holds the filled ones (a gradient's mask).
+       */
+      parts: z
+        .array(z.object({ d: z.string().max(20_000), fill: z.boolean(), stroke: z.boolean() }))
+        .max(64)
+        .optional(),
     })
     .optional(),
   /** Its line's ends and corners where not LibreOffice's own (butt ends, round corners). */

@@ -303,15 +303,32 @@ function Outline({
           height="100%"
           overflow="visible"
         >
-          <path
-            d={paint.path.d}
-            vectorEffect="non-scaling-stroke"
-            style={{
-              ...shape,
-              ...(!paint.path.closed && { fill: 'none' }),
-              fillRule: FILL_RULE,
-            }}
-          />
+          {paint.path.parts ? (
+            // A custom shape's parts one after another, each with or without its area and line.
+            paint.path.parts.map((part, i) => (
+              <path
+                key={i}
+                d={part.d}
+                vectorEffect="non-scaling-stroke"
+                style={{
+                  ...shape,
+                  ...(!part.fill && { fill: 'none' }),
+                  ...(!part.stroke && { stroke: 'none' }),
+                  fillRule: FILL_RULE,
+                }}
+              />
+            ))
+          ) : (
+            <path
+              d={paint.path.d}
+              vectorEffect="non-scaling-stroke"
+              style={{
+                ...shape,
+                ...(!paint.path.closed && { fill: 'none' }),
+                fillRule: FILL_RULE,
+              }}
+            />
+          )}
         </svg>
       ) : polygon ? (
         // Its corners as shares of the box, the box's own size by the viewBox – the line kept
