@@ -1213,6 +1213,7 @@ const LayerPlane = memo(function LayerPlane({
                   src={fillSrc}
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                   pageWidthPt={pageWidthPt}
+                  pictureOf={(path) => pictureUrl(deck.id, path)}
                 />
               )}
               <LiveElementView
@@ -1252,6 +1253,7 @@ const LayerPlane = memo(function LayerPlane({
                 }
                 pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                 pageWidthPt={pageWidthPt}
+                pictureOf={(path) => pictureUrl(deck.id, path)}
               />
             </div>
           )}
@@ -1271,6 +1273,7 @@ const LayerPlane = memo(function LayerPlane({
                 src={fillSrc}
                 pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                 pageWidthPt={pageWidthPt}
+                pictureOf={(path) => pictureUrl(deck.id, path)}
               />
             </div>
           )}
@@ -1299,6 +1302,7 @@ const LayerPlane = memo(function LayerPlane({
                   }
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                   pageWidthPt={pageWidthPt}
+                  pictureOf={(path) => pictureUrl(deck.id, path)}
                 />
               ))}
             </div>

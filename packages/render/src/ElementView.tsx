@@ -1348,11 +1348,11 @@ function CellLines({ border, area }: { border: TableCellPaint['border']; area: C
             y2={y2}
             stroke={line.color}
             strokeLinecap={pattern ? 'butt' : 'square'}
-            strokeDasharray={
-              pattern ? pattern.map((share) => share * line.width).join(' ') : undefined
-            }
             style={{
               strokeWidth: u(part.width),
+              ...(pattern && {
+                strokeDasharray: pattern.map((share) => u(share * line.width)).join(' '),
+              }),
               ...(part.shift && {
                 transform: `translate(${u(out[0] * part.shift)}, ${u(out[1] * part.shift)})`,
               }),

@@ -564,10 +564,58 @@ export const fontworkPaintSchema = z.object({
 });
 export type FontworkPaint = z.infer<typeof fontworkPaintSchema>;
 
-/** A cell's line on one side (`ElementPaint.table`): its width in pt and colour. */
+/**
+ * A hatch (`ElementPaint.hatch`, a table cell's `area`): lines of `color` every `distance` pt at
+ * `angle` degrees (counter-clockwise, 0 across), a second set turned by 90° (`double`) and a third
+ * by 45° (`triple`) – laid upright over the outline's bounds as Impress's PDF export lays them
+ * (`hatchPath`), over `background` (`draw:fill-hatch-solid`, the fill colour) or nothing.
+ */
+const paintHatchSchema = z.object({
+  color: z.string().max(32),
+  distance: z.number().positive(),
+  angle: z.number().min(-360).max(360),
+  style: z.enum(['single', 'double', 'triple']),
+  background: z.string().max(32).optional(),
+});
+
+/**
+ * A picture fill (`ElementPaint.fillPicture`, a table cell's `area`): over its box, stretched – or
+ * tiled, each tile `w` × `h` pt, laid as CSS lays a background at `at` (0 left/top … 1 right/bottom
+ * of the box, Impress's reference point) and moved by `shift` of a tile
+ * (`draw:fill-image-ref-point-x`, `-y`).
+ */
+const paintPictureSchema = z.object({
+  /**
+   * The file's picture when not its layer's own: the client's picture of its layers baked
+   * into one (`composite`, `look.fillAspect` set – several layers, a picture tiled or fitted),
+   * stretched over the box; a table cell's own picture.
+   */
+  picture: z.string().max(300).optional(),
+  tile: z
+    .object({
+      w: z.number().positive(),
+      h: z.number().positive(),
+      at: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+      shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+      /** Laid once there, not tiled (`style:repeat="no-repeat"`). */
+      once: z.literal(true).optional(),
+    })
+    .optional(),
+});
+
+/** Most columns (and cells in a row) a table is drawn with: Impress's own limit is none. */
+export const MAX_SLIDE_TABLE_COLUMNS = 256;
+
+/**
+ * A cell's line on one side (`ElementPaint.table`): its width in pt and colour, drawn as Impress
+ * draws its style – one solid line, dashes or dots along it (`dash`, Impress's), or two
+ * lines (`double`: inner, gap and outer in pt, together `width`).
+ */
 const tableBorderSchema = z.object({
   width: z.number().nonnegative().max(100),
   color: colorSchema,
+  dash: z.enum(['dash', 'dot']).optional(),
+  double: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).optional(),
 });
 
 /**
@@ -576,10 +624,34 @@ const tableBorderSchema = z.object({
  * `paragraphs`; its line per side, `null` none (between two cells the wider one shows).
  */
 const tableCellSchema = z.object({
-  col: z.number().int().nonnegative().max(63),
-  cols: z.number().int().positive().max(64),
+  col: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(MAX_SLIDE_TABLE_COLUMNS - 1),
+  cols: z.number().int().positive().max(MAX_SLIDE_TABLE_COLUMNS),
   rows: z.number().int().positive().max(256),
   live: liveElementSchema,
+  /**
+   * Its text turned a quarter round (`style:rotation-angle`): 90 reads upwards, its lines left to
+   * right; 270 downwards, its lines right to left. Either way its `verticalAlign` lays the lines
+   * from the cell's left (top), middle or right (bottom), as Impress does.
+   */
+  rotate: z.union([z.literal(90), z.literal(270)]).optional(),
+  /**
+   * Its area other than one opaque colour (`live.fill`, under all of these): see-through
+   * (`opacity`, `draw:opacity`), along a transparency gradient (`fade`, a black gradient whose
+   * stops' opacity is the area's), a gradient, a hatch or a picture of the file instead.
+   */
+  area: z
+    .object({
+      opacity: z.number().min(0).max(1).optional(),
+      fade: fillLayerSchema.options[1].optional(),
+      gradient: fillLayerSchema.options[1].optional(),
+      hatch: paintHatchSchema.optional(),
+      picture: paintPictureSchema.required({ picture: true }).optional(),
+    })
+    .optional(),
   border: z.object({
     top: tableBorderSchema.nullable(),
     right: tableBorderSchema.nullable(),
@@ -676,21 +748,8 @@ export const elementPaintSchema = z.object({
    * there (Impress's form, angle, centre, border). Its shadow fades with it, its line not.
    */
   fade: fillLayerSchema.options[1].optional(),
-  /**
-   * Its area a hatch (`draw:fill-hatch-name`): lines of `color` every `distance` pt at `angle`
-   * degrees (counter-clockwise, 0 across), a second set turned by 90° (`double`) and a third by
-   * 45° (`triple`) – laid upright over the outline's bounds as Impress's PDF export lays them
-   * (`hatchPath`), over `background` (`draw:fill-hatch-solid`, the fill colour) or nothing.
-   */
-  hatch: z
-    .object({
-      color: z.string().max(32),
-      distance: z.number().positive(),
-      angle: z.number().min(-360).max(360),
-      style: z.enum(['single', 'double', 'triple']),
-      background: z.string().max(32).optional(),
-    })
-    .optional(),
+  /** Its area a hatch (`draw:fill-hatch-name`, `paintHatchSchema`). */
+  hatch: paintHatchSchema.optional(),
   /**
    * Frosted glass (`look.effects.backdrop`): what lies under it blurred by this radius (points, a
    * Gaussian's deviation, as the server bakes it), its area the colour of `look.fills` (one solid
@@ -738,26 +797,7 @@ export const elementPaintSchema = z.object({
       opacity: z.number().min(0).max(1).optional(),
     })
     .optional(),
-  fillPicture: z
-    .object({
-      /**
-       * The file's picture when not its layer's own: the client's picture of its layers baked
-       * into one (`composite`, `look.fillAspect` set – several layers, a picture tiled or fitted),
-       * stretched over the box.
-       */
-      picture: z.string().max(300).optional(),
-      tile: z
-        .object({
-          w: z.number().positive(),
-          h: z.number().positive(),
-          at: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
-          shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
-          /** Laid once there, not tiled (`style:repeat="no-repeat"`). */
-          once: z.literal(true).optional(),
-        })
-        .optional(),
-    })
-    .optional(),
+  fillPicture: paintPictureSchema.optional(),
   /**
    * `table`: its cells as Impress lays them out (`table:table` in its frame) – columns and
    * rows as shares of the box's width and height (a row as high at least: it grows with its
@@ -765,12 +805,17 @@ export const elementPaintSchema = z.object({
    */
   table: z
     .object({
-      columns: z.array(z.number().nonnegative()).min(1).max(64),
+      columns: z.array(z.number().nonnegative()).min(1).max(MAX_SLIDE_TABLE_COLUMNS),
+      /**
+       * How narrow each column gets at least, in pt (its cells' padding and a millimetre, as
+       * Impress keeps it): a table whose columns cannot be that narrow runs out of its frame.
+       */
+      minWidths: z.array(z.number().nonnegative()).max(MAX_SLIDE_TABLE_COLUMNS).optional(),
       rows: z
         .array(
           z.object({
             height: z.number().nonnegative(),
-            cells: z.array(tableCellSchema).max(64),
+            cells: z.array(tableCellSchema).max(MAX_SLIDE_TABLE_COLUMNS),
           }),
         )
         .min(1)
@@ -1976,17 +2021,30 @@ export function isFilePicture(src: string): boolean {
   );
 }
 
+/** The pictures the browser fills a table's cells with (`TableCell.area`). */
+export const tablePicturesOf = (element: EditableElement): string[] =>
+  (element.paint?.table?.rows ?? []).flatMap((row) =>
+    row.cells.flatMap((cell) => (cell.area?.picture ? [cell.area.picture.picture] : [])),
+  );
+
+/**
+ * Every picture the browser draws of an element, its parts' not: its own or its area's, the one
+ * behind it, its table cells'.
+ */
+export const drawnPicturesOf = (element: EditableElement): string[] => [
+  ...[drawnPictureOf(element), behindPictureOf(element)].filter(
+    (src): src is string => src !== undefined,
+  ),
+  ...tablePicturesOf(element),
+];
+
 /** Every picture the browser draws is the file's ({@link isFilePicture}; one uploaded a moment ago is not yet). */
 export function picturesInFile(elements: readonly EditableElement[]): boolean {
-  return elements.every((element) => {
-    const src = drawnPictureOf(element);
-    const behind = behindPictureOf(element);
-    return (
-      (src === undefined || isFilePicture(src)) &&
-      (behind === undefined || isFilePicture(behind)) &&
-      (!element.children || picturesInFile(element.children))
-    );
-  });
+  return elements.every(
+    (element) =>
+      drawnPicturesOf(element).every(isFilePicture) &&
+      (!element.children || picturesInFile(element.children)),
+  );
 }
 
 /**

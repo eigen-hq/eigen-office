@@ -40,6 +40,7 @@ import {
   composedParts,
   coverCrop,
   drawnPictureOf,
+  drawnPicturesOf,
   slideParts,
   type LiveTextStyle,
   type NewShape,
@@ -425,7 +426,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   // The pictures the browser draws, as data addresses.
   const pictures = new Map<string, string>();
   for (const path of composed.flatMap((element) =>
-    element.paint ? [drawnPictureOf(element), behindPictureOf(element)] : [],
+    element.paint ? drawnPicturesOf(element) : [],
   )) {
     if (!path || pictures.has(path)) continue;
     // From the whole file: the drawing copy keeps only what LibreOffice draws.
@@ -465,6 +466,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
             paint: element.paint!,
             src,
             behindSrc: behindSrc ? pictures.get(behindSrc) : undefined,
+            pictureOf: (path: string) => pictures.get(path),
             pageAspect: size.width / size.height,
             pageWidthPt,
           }),

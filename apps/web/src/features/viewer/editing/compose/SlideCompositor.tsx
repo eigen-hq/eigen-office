@@ -611,6 +611,7 @@ function Composed({
               behindSrc={
                 behindPictureOf(element) ? source.pictureUrl(behindPictureOf(element)!) : undefined
               }
+              pictureOf={source.pictureUrl}
             />
           ) : (
             <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
@@ -769,6 +770,7 @@ const PaintedItem = memo(function PaintedItem({
       paint={element.paint!}
       src={src}
       behindSrc={behindSrc ? draw.pictureUrl(behindSrc) : undefined}
+      pictureOf={draw.pictureUrl}
       typing={typing}
     />
   );
@@ -1039,6 +1041,7 @@ export function ElementThumb({
             paint={painted.paint!}
             src={src}
             behindSrc={behindSrc ? pictureUrl(deck.id, behindSrc) : undefined}
+            pictureOf={(path) => pictureUrl(deck.id, path)}
             typing={false}
           />
         ) : (

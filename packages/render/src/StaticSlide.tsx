@@ -139,6 +139,7 @@ export function StaticSlide({
               behindSrc={
                 behindPictureOf(element) ? pictureUrl(behindPictureOf(element)!) : undefined
               }
+              pictureOf={pictureUrl}
             />
           );
         }
