@@ -1,4 +1,4 @@
-import { OdpDocument, OdpError, isOdpBytes, type OdpSlide } from '@slider/odp';
+import { OdpDocument, OdpError, type OdpSlide } from '@slider/odp';
 import type { EditableElementKind, Guide } from '@slider/shared';
 import { notAPowerPoint } from '../http/errors';
 import { isPdfBytes } from '../sources/safe-fetch';
