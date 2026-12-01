@@ -52,7 +52,8 @@ for (const workspace of [
   'packages/pptx',
   'packages/odp',
   'packages/odt',
-  // Not installed (the filter below), but the lockfile names it – without it the install refuses.
+  // Not installed (the filter below), but the lockfile names them – without them the install refuses.
+  'packages/render',
   'packages/templates',
 ]) {
   copy(`${workspace}/package.json`);

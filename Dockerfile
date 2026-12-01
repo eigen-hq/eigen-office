@@ -30,6 +30,7 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/pptx/package.json packages/pptx/
 COPY packages/odp/package.json packages/odp/
 COPY packages/odt/package.json packages/odt/
+COPY packages/render/package.json packages/render/
 # The template library is built ahead and copied below; bun.lock lists it as a workspace.
 COPY packages/templates/package.json packages/templates/
 
@@ -44,6 +45,7 @@ COPY packages/shared packages/shared
 COPY packages/pptx packages/pptx
 COPY packages/odp packages/odp
 COPY packages/odt packages/odt
+COPY packages/render packages/render
 COPY apps/web apps/web
 RUN cd apps/web && bun run build
 
