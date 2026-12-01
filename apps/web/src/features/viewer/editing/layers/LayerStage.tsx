@@ -28,6 +28,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { useComposedLayers } from '@/lib/api';
 import { wheelPixels } from '@/lib/wheel';
 import { Button, cn } from '@/ui';
 import type { Thread } from '../../comments/lib/comment-selectors';
@@ -48,6 +49,7 @@ import {
   type Frame,
   LiveElementView,
   isTilted,
+  StaticSlide,
 } from '@slider/render';
 import { useTiltElement } from '../tilt/useTilt';
 import { useViewerData } from '../../state/viewer-data';
@@ -232,6 +234,9 @@ export interface LayerMarks {
  * Until its layers are drawn – the active slide first, the others after – it lies flat as its own
  * picture.
  */
+/** The page plane's elements: none (`StaticSlide`). */
+const NO_ELEMENTS: readonly EditableElement[] = [];
+
 export function LayerStage({
   slideId,
   active,
@@ -289,6 +294,18 @@ export function LayerStage({
   const tiltElement = useTiltElement();
   const toast = useViewerToast();
   const drawn = useLayerPictures(slideId, active ? 'interactive' : 'background');
+  const { deck } = useViewerData();
+  // Its master's shapes on the page plane as Bearbeiten draws them (`StaticSlide`): the browser's
+  // where it draws them, LibreOffice's picture of each where not – else LibreOffice's page alone.
+  const shownSlide = editing.state?.slides.find((item) => item.slideId === slideId);
+  const masterPlane = useComposedLayers(
+    deck.id,
+    slideId,
+    editing.state?.seq,
+    editing.layers && !!shownSlide?.masterElements.length,
+    active ? 'interactive' : 'background',
+  ).data;
+  const readPicture = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   const stageRef = useRef<HTMLDivElement>(null);
   const [turning, setTurning] = useState(false);
   // Spread by the wheel: no easing meanwhile, each scroll would start it anew and lag behind.
@@ -862,13 +879,25 @@ export function LayerStage({
               }}
             >
               <PlaneCorners />
-              <img
-                src={drawn.background ?? src}
-                alt=""
-                draggable={false}
-                decoding="async"
-                className="size-full object-fill"
-              />
+              {masterPlane?.masterLayers && shownSlide ? (
+                <StaticSlide
+                  elements={NO_ELEMENTS}
+                  layers={masterPlane}
+                  pageSize={editing.pageSize}
+                  backgroundFills={shownSlide.ownBackground ? shownSlide.backgroundFills : null}
+                  masterElements={shownSlide.masterElements}
+                  masterFills={shownSlide.masterFills}
+                  pictureUrl={readPicture}
+                />
+              ) : (
+                <img
+                  src={drawn.background ?? src}
+                  alt=""
+                  draggable={false}
+                  decoding="async"
+                  className="size-full object-fill"
+                />
+              )}
             </div>
             {drawn.background &&
               order.map((id, at) => (

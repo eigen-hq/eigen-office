@@ -1,7 +1,9 @@
 import {
   composable,
+  composedParts,
   drawnWhole,
   picturesInFile,
+  slideParts,
   withChildren,
   type EditableElement,
   type DeckEditState,
@@ -97,10 +99,15 @@ function EditorSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const editing = useEditing();
   const { deck } = useViewerData();
   const elements = editing.elementsOf(slideId);
+  const masterElements = editing.state?.slides.find(
+    (item) => item.slideId === slideId,
+  )?.masterElements;
   // Prüfen: once the picture shows, and only a slide the server Chrome composes too (`composable`:
-  // not very many LibreOffice parts, each found by its id – else the picture is it). Bearbeiten:
-  // at once – its pictures drawn in the line of what someone waits for.
-  const enabled = editing.available && (editing.active || (after && composable(elements)));
+  // not very many LibreOffice parts – its master's counted –, each found by its id – else the
+  // picture is it). Bearbeiten: at once – its pictures drawn in the line of what someone waits for.
+  const enabled =
+    editing.available &&
+    (editing.active || (after && composable(slideParts({ elements, masterElements }))));
   const parts = useComposedLayers(
     deck.id,
     slideId,
@@ -139,7 +146,8 @@ function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const { deck } = useViewerData();
   const view = useDeckView(deck.id, after).data;
   const slide = view?.slides.find((item) => item.slideId === slideId);
-  const drawable = !!slide && composable(slide.elements) && picturesInFile(slide.elements);
+  const drawable =
+    !!slide && composable(slideParts(slide)) && picturesInFile(slideParts(slide));
   const layers = useViewLayers(deck.id, slideId, view?.seq, { enabled: after && drawable }).data;
   const [pair, setPair] = useState<{ view: DeckViewState; layers: ViewSlideLayers } | null>(null);
   const whole = !!view && drawable && isWhole(layers) && layers!.seq === view.seq;
@@ -246,14 +254,25 @@ function Composed({
     });
   const elements = partsOf(shownElements);
   const drawnAt = layerFrames(shownParts, source.state, slideId);
-  const byId = new Map(shownParts.layers.map((layer) => [layer.elementId, layer]));
-  // Every element LibreOffice draws needs its picture (one added a moment ago has none yet).
-  const complete = elements.every((element) => element.paint || byId.has(element.id));
+  const slide = source.state?.slides.find((item) => item.slideId === slideId);
+  // Its master's shapes as parts of their own (`masterLayers`): under the elements, never edited
+  // here. Else they are in LibreOffice's slide without its elements (`background`).
+  const apartMaster = !!shownParts.masterLayers;
+  const masterParts = apartMaster ? composedParts(slide?.masterElements ?? []) : [];
+  const byId = new Map(
+    [...(shownParts.masterLayers ?? []), ...shownParts.layers].map((layer) => [
+      layer.elementId,
+      layer,
+    ]),
+  );
+  // Every part LibreOffice draws needs its picture (one added a moment ago has none yet).
+  const complete = [...masterParts, ...elements].every(
+    (element) => element.paint || byId.has(element.id),
+  );
   // The slide's own background drawn by the browser over white, its master's shapes over it (as
   // they were drawn): changed – a colour picked, a gradient's handle dragged – it shows in the same
   // frame, from the panel's draft until the model has it. Without one, the master's background
   // as LibreOffice drew it alone – „Wie Master“ shows at once too.
-  const slide = source.state?.slides.find((item) => item.slideId === slideId);
   const own = slide?.ownBackground ? slide.backgroundFills : NO_FILLS;
   const draft = useBackgroundPreview(slideId);
   // Its picture's part being chosen on the slide: drawn with the part chosen so far.
@@ -261,7 +280,8 @@ function Composed({
   const masterShapes = shownParts.masterShapes;
   const ownGround = ground.some((layer) => layer.visible);
   const masterGround = !ownGround ? shownParts.masterGround : undefined;
-  const drawsGround = !!masterShapes && (ownGround || !!masterGround);
+  // Its master's shapes apart, the browser's ground lies under LibreOffice's always.
+  const drawsGround = apartMaster || (!!masterShapes && (ownGround || !!masterGround));
   const draftKey = draft?.key;
   const draftDone =
     !!draft?.settled && (sameFills(own, draft.fills) || !sameFills(own, draft.before));
@@ -292,8 +312,8 @@ function Composed({
   const pictures = [
     drawsGround ? masterShapes?.url : shownParts.background,
     // The master's ground decoded ahead: „Wie im Master“ shows it in the same frame.
-    masterShapes ? shownParts.masterGround : null,
-    ...elements.flatMap((element) => {
+    masterShapes || apartMaster ? shownParts.masterGround : null,
+    ...[...masterParts, ...elements].flatMap((element) => {
       const url = element.paint ? null : byId.get(element.id)?.url;
       return url ? [url] : [];
     }),
@@ -361,7 +381,7 @@ function Composed({
         style={{ ...pageStyle, visibility: shown ? undefined : 'hidden' }}
       >
         <div className={cn('absolute inset-0 overflow-hidden', rounded)}>
-          {drawsGround && masterShapes ? (
+          {drawsGround && (masterShapes || apartMaster) ? (
             <>
               {/* The master's ground lies under the slide's own all along: „Wie im Master“ just
                   drops the own one over it. Put in only then, its `<img>` took a few frames to
@@ -376,7 +396,14 @@ function Composed({
                   pictureUrl={source.pictureUrl}
                 />
               )}
-              {masterShapes.url && masterShapes.box && (
+              {apartMaster && !ownGround && !!slide?.masterFills?.length && (
+                <SlideGround
+                  fills={slide.masterFills}
+                  aspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+                  pictureUrl={source.pictureUrl}
+                />
+              )}
+              {masterShapes?.url && masterShapes.box && (
                 <SwapImage
                   src={masterShapes.url}
                   alt=""
@@ -399,6 +426,21 @@ function Composed({
             <SwapImage src={shownParts.background} alt="" draggable={false} keepOnError />
           )}
         </div>
+        {masterParts.map((element) =>
+          element.paint ? (
+            <ElementView
+              key={element.id}
+              pageAspect={pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9}
+              pageWidthPt={pageSize.width * PT_PER_CM}
+              element={element}
+              live={element.live}
+              paint={element.paint}
+              src={element.picture?.src ? source.pictureUrl(element.picture.src) : undefined}
+            />
+          ) : (
+            <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
+          ),
+        )}
         {elements.map((element) => {
           const frame = shownFrame(element, preview, peers.drags.get(element.id));
           const typing = source.textEditing === element.id;
@@ -491,6 +533,18 @@ function Composed({
       </div>
     </>
   );
+}
+
+/** A master's part LibreOffice drew alone, where it lies (it never moves here). */
+function MasterLayer({
+  element,
+  layer,
+}: {
+  element: EditableElement;
+  layer: SlideLayers['layers'][number] | undefined;
+}) {
+  if (!layer?.url || !layer.box) return null;
+  return <RasterItem layer={layer} element={element} from={element} to={element} tilt={null} />;
 }
 
 const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right'] as const;

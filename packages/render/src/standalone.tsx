@@ -22,6 +22,9 @@ export interface StandaloneSlide {
   pageSize: { width: number; height: number };
   /** The slide's own background, if it has one (`ownBackground`: its `backgroundFills`). */
   backgroundFills?: readonly FillLayer[] | null;
+  /** What its master shows on it and its master's background (`masterElements`, `masterFills`). */
+  masterElements?: readonly EditableElement[];
+  masterFills?: readonly FillLayer[] | null;
   /**
    * Where a picture of the file (`Pictures/…`) is read: a function, or – across
    * `page.evaluate`, which takes no functions – each picture's URL by its `src`.
@@ -79,6 +82,8 @@ export async function renderSlide(node: HTMLElement, slide: StandaloneSlide): Pr
         layers={slide.layers}
         pageSize={slide.pageSize}
         backgroundFills={slide.backgroundFills}
+        masterElements={slide.masterElements}
+        masterFills={slide.masterFills}
         pictureUrl={urlOf}
       />,
     ),
@@ -93,6 +98,7 @@ export async function renderSlide(node: HTMLElement, slide: StandaloneSlide): Pr
     }
   };
   visit(slide.elements);
+  if (slide.layers.masterLayers) visit(slide.masterElements ?? []);
   await Promise.all(texts);
   await document.fonts.ready;
   const failed = new Set<string>();
@@ -126,6 +132,8 @@ export interface EigenSlide {
   elements: readonly EditableElement[];
   layers: SlideLayers;
   backgroundFills?: readonly FillLayer[] | null;
+  masterElements?: readonly EditableElement[];
+  masterFills?: readonly FillLayer[] | null;
 }
 
 /**

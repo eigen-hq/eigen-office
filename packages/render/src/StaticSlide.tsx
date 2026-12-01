@@ -21,6 +21,13 @@ export interface StaticSlideProps {
   pageSize: { width: number; height: number };
   /** The slide's own background, if it has one (none: its master's). */
   backgroundFills?: readonly FillLayer[] | null;
+  /**
+   * What its master shows on it, bottom first (`EditableSlide.masterElements`): drawn under its
+   * elements like them where the layers have them apart (`layers.masterLayers`).
+   */
+  masterElements?: readonly EditableElement[];
+  /** Its master's background as the browser draws it (`EditableSlide.masterFills`). */
+  masterFills?: readonly FillLayer[] | null;
   /** Where a picture of the file (`Pictures/…`) is read: picture elements, picture fills. */
   pictureUrl: (src: string) => string;
   /**
@@ -35,8 +42,8 @@ const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', hei
 
 /**
  * One slide drawn as Bearbeiten and Prüfen draw it settled (`SlideCompositor` in apps/web, with
- * nothing being edited): LibreOffice's slide without its elements – or the slide's own
- * background by the browser under its master's shapes –, then the elements bottom first, what
+ * nothing being edited): its ground – LibreOffice's slide without its elements over the browser's
+ * ({@link MasterGround}) –, then what its master shows on it and its elements bottom first, what
  * the browser draws whole (`paint`) from the model, the others as LibreOffice's picture of each
  * with their live text over it. Fills its positioned parent at the slide's aspect.
  */
@@ -45,12 +52,21 @@ export function StaticSlide({
   layers,
   pageSize,
   backgroundFills,
+  masterElements,
+  masterFills,
   pictureUrl,
   drawnAt,
 }: StaticSlideProps) {
   const aspect = pageSize.height > 0 ? pageSize.width / pageSize.height : 16 / 9;
   const pageWidthPt = pageSize.width * PT_PER_CM;
-  const byId = new Map(layers.layers.map((layer) => [layer.elementId, layer]));
+  const byId = new Map(
+    [...(layers.masterLayers ?? []), ...layers.layers].map((layer) => [layer.elementId, layer]),
+  );
+  // The master's parts apart only where the layers are (else its picture is in `background`).
+  const parts = [
+    ...(layers.masterLayers ? composedParts(masterElements ?? []) : []),
+    ...composedParts(elements),
+  ];
   const ground = backgroundFills ?? [];
   const ownGround = ground.some((layer) => layer.visible);
   const { masterShapes } = layers;
@@ -70,7 +86,15 @@ export function StaticSlide({
       }}
     >
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-        {drawsGround && masterShapes ? (
+        {layers.masterLayers ? (
+          <MasterGround
+            layers={layers}
+            backgroundFills={ground}
+            masterFills={masterFills}
+            aspect={aspect}
+            pictureUrl={pictureUrl}
+          />
+        ) : drawsGround && masterShapes ? (
           <>
             {layers.masterGround && <img src={layers.masterGround} alt="" style={FILL} />}
             {!masterGround && (
@@ -97,7 +121,7 @@ export function StaticSlide({
           <img src={layers.background} alt="" style={FILL} />
         )}
       </div>
-      {composedParts(elements).map((element) => {
+      {parts.map((element) => {
         if (element.paint) {
           return (
             <ElementView
@@ -130,5 +154,39 @@ export function StaticSlide({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A slide's ground where its master's shapes are parts of their own (`layers.masterLayers`): the
+ * browser's – its master's background, its own over that – under LibreOffice's picture of the
+ * ground alone (`background`; its colours win, see-through without LibreOffice).
+ */
+export function MasterGround({
+  layers,
+  backgroundFills,
+  masterFills,
+  aspect,
+  pictureUrl,
+  settled = true,
+}: {
+  layers: Pick<SlideLayers, 'background' | 'masterGround'>;
+  backgroundFills: readonly FillLayer[];
+  masterFills?: readonly FillLayer[] | null;
+  aspect: number;
+  pictureUrl: (src: string) => string;
+  /** LibreOffice's picture over it (not while its own background changes). */
+  settled?: boolean;
+}) {
+  const own = backgroundFills.some((layer) => layer.visible);
+  return (
+    <>
+      {!own && layers.masterGround && <img src={layers.masterGround} alt="" style={FILL} />}
+      {!own && masterFills && masterFills.length > 0 && (
+        <SlideGround fills={masterFills} aspect={aspect} pictureUrl={pictureUrl} />
+      )}
+      {own && <SlideGround fills={backgroundFills} aspect={aspect} pictureUrl={pictureUrl} />}
+      {settled && <img src={layers.background} alt="" style={FILL} />}
+    </>
   );
 }

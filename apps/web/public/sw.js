@@ -234,6 +234,7 @@ async function keepWithPictures(key, response) {
     layers.background,
     layers.masterShapes?.url,
     layers.masterGround,
+    ...(layers.masterLayers ?? []).map((layer) => layer.url),
     ...(layers.layers ?? []).map((layer) => layer.url),
   ]
     .filter((src) => typeof src === 'string' && src)
