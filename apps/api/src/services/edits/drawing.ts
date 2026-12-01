@@ -8,7 +8,7 @@ import { ConversionAborted, fontSubstituteFor } from '../../import/libreoffice';
 import { rasterizePdf } from '../../import/pdf-pages';
 import { blobKeys } from '../../storage/blob-storage';
 import { browserDrawsWhole, hasLibreOffice, NEEDS_LIBREOFFICE } from '../browser-slides';
-import { eigenSlideImages, type EigenFile } from '../eigen-slides';
+import { eigenSlideImages, logNoImage, type EigenFile } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { notEditable, openFile, type EditTarget } from './target';
 
@@ -201,7 +201,9 @@ async function drawByChrome(
           drawn.set(index, { imageKey: thumbnailKey, thumbnailKey, renderer: 'eigen' });
           return;
         }
-        const image = await picture.image.catch(() => null);
+        const image = await picture.image.catch(
+          logNoImage(deps, target.deck.id, index, 'its 1280 picture stands in'),
+        );
         let imageKey = thumbnailKey;
         if (image) {
           imageKey = blobKeys.slideRender(target.deck.id, target.revision.id, 'webp');

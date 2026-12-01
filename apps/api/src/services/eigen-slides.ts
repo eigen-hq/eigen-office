@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { imageSize, OdpDocument, type OdpSlide } from '@slider/odp';
 import {
   composable,
+  drawnParts,
+  MAX_COMPOSED_PARTS,
+  partsIdentified,
   picturesInFile,
   type EditableElement,
   type SlideLayers,
@@ -180,6 +183,26 @@ export const eigenDraws = (slide: OdpSlide): boolean =>
 const drawsHere = (deps: AppDeps, slide: OdpSlide): boolean =>
   hasLibreOffice(deps) ? eigenDraws(slide) : browserDrawsWhole(slide);
 
+/** Why the server Chrome leaves `slide` to LibreOffice by {@link drawsHere} (for the log). */
+function whyNotHere(deps: AppDeps, slide: OdpSlide): string {
+  if (!hasLibreOffice(deps)) return 'parts the browser does not draw, and no LibreOffice';
+  const parts = drawnParts(slide.elements);
+  if (parts > MAX_COMPOSED_PARTS) return `${parts} parts LibreOffice draws (over ${MAX_COMPOSED_PARTS})`;
+  if (!partsIdentified(slide.elements)) return 'a part LibreOffice draws without an id of its own';
+  return 'a picture not in the file';
+}
+
+/** A full-size picture that did not come: logged with what is done instead and why. */
+export const logNoImage =
+  (deps: Pick<AppDeps, 'log'>, deckId: string, index: number, instead: string) =>
+  (error: unknown): null => {
+    deps.log.warn(
+      `Server Chrome: no 3840 picture of slide ${index + 1} of deck ${deckId} – ${instead}`,
+      error,
+    );
+    return null;
+  };
+
 /** Every `Pictures/…` the slide names (elements, picture fills, its own background). */
 function picturesOf(value: unknown, into: Set<string>): Set<string> {
   if (typeof value === 'string') {
@@ -283,10 +306,19 @@ export async function eigenSlideImages(
   const drawn = new Map<number, StagedSlide>();
   const renderer = deps.renderer;
   if (!renderer || !eigenAvailable(deps)) return drawn;
+  const left: string[] = [];
   const wanted = [...indices].filter((index) => {
     const slide = file.slides[index];
-    return !!slide && drawsHere(deps, slide);
+    if (!slide) return false;
+    if (drawsHere(deps, slide)) return true;
+    left.push(`${index + 1} (${whyNotHere(deps, slide)})`);
+    return false;
   });
+  if (left.length > 0) {
+    deps.log.info(
+      `Server Chrome leaves slides of deck ${target.deck.id} to LibreOffice: ${left.join(', ')}`,
+    );
+  }
   if (wanted.length === 0) return drawn;
   const { width, height } = file.pageSize;
   const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
@@ -350,7 +382,13 @@ export async function eigenGround(
       const model = await modelOf(deps, target, file, token, [index], 'interactive');
       const bundle = await bundleUrl();
       const result = await renderer.renderSlide({ bundle, model, layerUrls: {}, size });
-      if (!whole(result)) return null;
+      if (!whole(result)) {
+        deps.log.warn(`Server Chrome: ground of slide ${index + 1} not whole`, {
+          refused: result.refused,
+          broken: result.broken,
+        });
+        return null;
+      }
       const image = await loadImage(Buffer.from(result.image));
       const canvas = createCanvas(image.width, image.height);
       canvas.getContext('2d').drawImage(image, 0, 0);
@@ -428,7 +466,9 @@ export async function eigenImportPages(
     for (const index of visible) {
       const picture = pictures.get(index);
       if (!picture) continue;
-      const image = await picture.image.catch(() => null);
+      const image = await picture.image.catch(
+        logNoImage(deps, deck.id, index, "LibreOffice's picture instead"),
+      );
       if (!image) continue;
       const page: StoredPage = {
         imageKey: blobKeys.slideRender(deck.id, revision.id, 'webp'),
@@ -474,7 +514,11 @@ export async function eigenFilePictures(
   const drawn: { image: Uint8Array; thumbnail: Uint8Array }[] = [];
   for (const index of all) {
     const picture = pictures.get(index);
-    const image = picture && (await picture.image.catch(() => null));
+    const image =
+      picture &&
+      (await picture.image.catch(
+        logNoImage(deps, target.deck.id, index, "LibreOffice's pictures of the file instead"),
+      ));
     if (!picture || !image) return null;
     drawn.push({ image, thumbnail: picture.thumbnail });
   }

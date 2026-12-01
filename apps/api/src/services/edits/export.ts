@@ -24,7 +24,13 @@ import { deckOfNode } from '../deck-places';
 import { fontSubstituteFor } from '../../import/libreoffice';
 import { inviteMail } from '../../mail/mailer';
 import { libreOfficeFor } from '../browser-slides';
-import { eigenAvailable, eigenFileOf, eigenPdf, eigenSlideImages } from '../eigen-slides';
+import {
+  eigenAvailable,
+  eigenFileOf,
+  eigenPdf,
+  eigenSlideImages,
+  logNoImage,
+} from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { maskEmail } from '../workspaces/invites';
 import { editedFile, editedPdf, fileBase } from './state';
@@ -113,7 +119,10 @@ export async function editedSlidePng(
   if (eigenAvailable(deps)) {
     const file = await eigenFileOf(deps, target.revision);
     const drawn = (await eigenSlideImages(deps, target, file, [slide.index])).get(slide.index);
-    stored = (await drawn?.image.catch(() => null)) ?? null;
+    stored =
+      (await drawn?.image.catch(
+        logNoImage(deps, deckId, slide.index, 'its stored picture instead'),
+      )) ?? null;
   }
   stored ??= await deps.storage.get(slide.imageKey);
   if (!stored) throw notFound('Das Bild der Folie ist noch nicht da.');
