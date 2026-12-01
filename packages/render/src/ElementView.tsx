@@ -1107,11 +1107,12 @@ function PictureOnly({
   const mirror = element.flip?.x ? 'scaleX(-1)' : '';
   const transform = [style.transform, mirror].filter(Boolean).join(' ');
   const { w, h } = element.bbox;
-  // Filled, the part it shows (`shownCrop`, as the file's `fo:clip`): the whole picture placed so
-  // that part covers the frame, the rest cut off by it.
-  const crop = element.picture
-    ? shownCrop(element.picture, h > 0 ? (w * pageAspect) / h : 1)
-    : null;
+  // Filled, the part it shows (`shownCrop`, as the file's `fo:clip`; another file's cut as it
+  // says, `paint.crop`): the whole picture placed so that part covers the frame, the rest cut off
+  // by it.
+  const crop =
+    paint?.crop ??
+    (element.picture ? shownCrop(element.picture, h > 0 ? (w * pageAspect) / h : 1) : null);
   const whole = !crop || (crop.w >= 1 && crop.h >= 1);
   const picture: CSSProperties = {
     display: 'block',

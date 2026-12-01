@@ -798,6 +798,24 @@ export const elementPaintSchema = z.object({
   /** `picture`: how opaque it is (`draw:image-opacity`); left out: fully. */
   pictureOpacity: z.number().min(0).max(1).optional(),
   /**
+   * `picture`: the version of its picture the browser draws where Impress draws one it cannot (a
+   * metafile's PNG beside it in the frame); left out: `element.picture.src`.
+   */
+  pictureSrc: z.string().max(300).optional(),
+  /**
+   * `picture`: the part of it shown, stretched over the frame – each a share of its width or
+   * height (`fo:clip` of a file not fitted in Slider, a length of the picture's own size; past
+   * its edges where the cut is negative). Left out: as `element.picture` says.
+   */
+  crop: z
+    .object({
+      x: z.number().min(-10).max(1),
+      y: z.number().min(-10).max(1),
+      w: z.number().positive().max(20),
+      h: z.number().positive().max(20),
+    })
+    .optional(),
+  /**
    * `picture`: what Impress draws under it in its frame (the frame's `draw:fill`): one colour,
    * or a picture of the file's (`behindPictureOf`) stretched over the frame – `opacity` see-through
    * (`draw:opacity`), the picture over it not.
@@ -2003,6 +2021,7 @@ export const composable = (elements: readonly EditableElement[]): boolean =>
  */
 export function drawnPictureOf(element: EditableElement): string | undefined {
   if (element.paint?.object?.type === 'picture') return element.paint.object.src;
+  if (element.paint?.pictureSrc) return element.paint.pictureSrc;
   if (element.picture?.src) return element.picture.src;
   if (element.paint?.backdropPicture) return element.paint.backdropPicture;
   if (element.paint?.fillPicture?.picture) return element.paint.fillPicture.picture;

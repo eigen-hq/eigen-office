@@ -3,6 +3,7 @@ import { deflateSync } from 'node:zlib';
 import JSZip from 'jszip';
 import {
   behindPictureOf,
+  drawnPictureOf,
   elementPaintSchema,
   isFilePicture,
   layMeasure,
@@ -2139,7 +2140,8 @@ describe('slides moving', () => {
           '<style:style style:name="own-adjusted" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:luminance="4%" draw:gamma="110%" draw:blue="-7%" draw:image-opacity="99%"/></style:style>' +
           '<style:style style:name="own-greyed" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:color-mode="greyscale"/></style:style>' +
           '<style:style style:name="own-behind" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="stretch" draw:opacity="60%"/></style:style>' +
-          '<style:style style:name="own-behind-tiled" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="repeat"/></style:style>',
+          '<style:style style:name="own-behind-tiled" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" style:repeat="repeat"/></style:style>' +
+          '<style:style style:name="own-cut" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" fo:clip="rect(0.01cm, 0.02cm, 0.03cm, auto)"/></style:style>',
       );
       const filled = document.insertSlide(
         document.slides().length,
@@ -2156,11 +2158,41 @@ describe('slides moving', () => {
                 `<draw:frame draw:style-name="${style}" ${ownBox}><draw:image xlink:href="${ownPicture}"/></draw:frame>`,
             )
             .join('') +
+          `<draw:frame draw:style-name="own-cut" ${ownBox}><draw:image xlink:href="${ownPicture}"/></draw:frame>` +
           '</draw:page>',
       );
       const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
       const fillsOf = ownFilled.slice(0, 5);
-      const [adjusted, greyed, behind, behindTiled] = ownFilled.slice(5);
+      const [adjusted, greyed, behind, behindTiled, cut] = ownFilled.slice(5);
+      // Cut by another program (`fo:clip`, lengths of the picture's own 4 px at 96 dpi): the part
+      // left stretched over the frame; a metafile the browser cannot draw: the version beside it
+      // it can, alone a placeholder.
+      const ownSize = (4 / 96) * 2.54;
+      expect(cut?.paint?.crop).toEqual({
+        x: 0,
+        y: Math.round((0.01 / ownSize) * 1e4) / 1e4,
+        w: Math.round(((ownSize - 0.02) / ownSize) * 1e4) / 1e4,
+        h: Math.round(((ownSize - 0.04) / ownSize) * 1e4) / 1e4,
+      });
+      const metafiles = document.insertSlide(
+        document.slides().length,
+        `<draw:page xml:id="metafiles" draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
+          [['Pictures/drawn.wmf'], ['Pictures/drawn.wmf', ownPicture]]
+            .map(
+              (hrefs) =>
+                `<draw:frame ${ownBox}>${hrefs.map((href) => `<draw:image xlink:href="${href}"/>`).join('')}</draw:frame>`,
+            )
+            .join('') +
+          '</draw:page>',
+        { trusted: true },
+      );
+      const [metafile, replaced] = document.slides().at(-1)!.elements;
+      expect([metafile?.paint?.object, replaced?.paint?.pictureSrc]).toEqual([
+        { type: 'placeholder', kind: 'picture' },
+        ownPicture,
+      ]);
+      expect(drawnPictureOf(replaced!)).toBe(ownPicture);
+      document.removeSlide(document.slides().findIndex((item) => item.pageId === metafiles));
       // A picture's colours adjusted as Impress does, see-through: drawn by the browser
       // (`adjust`, `pictureOpacity`); greyed it gets a stand-in.
       expect([adjusted?.paint, greyed?.paint]).toEqual([

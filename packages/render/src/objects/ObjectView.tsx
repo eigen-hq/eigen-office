@@ -14,6 +14,7 @@ const PLACEHOLDER_LABEL: Record<EmbeddedObjectKind, string> = {
   ole: 'Eingebettetes Objekt',
   scene: '3D-Szene',
   object: 'Eingebettetes Objekt',
+  picture: 'Bild',
 };
 
 export function ObjectView({

@@ -7,7 +7,7 @@ import {
   type LiveElement,
 } from '@slider/shared';
 import { degrees, fadeMask } from './fills';
-import { clipOf, fittedInSlider, framePicture } from './image-fit';
+import { clipCrop, clipOf, fittedInSlider, framePicture } from './image-fit';
 import { readCornerRadius } from './corners';
 import { graphicPropsOf, opaqueSharp, shadowCastTwice } from './live';
 import { customShapeOutline } from './enhanced-geometry';
@@ -720,7 +720,7 @@ function pictureBehindOf(
 }
 
 /** Raster pictures the browser draws as Impress does (no metafile formats). */
-const RASTER = /\.(jpe?g|png|webp|gif)$/i;
+const RASTER = /\.(jpe?g|png|webp|gif|bmp)$/i;
 
 /**
  * How the browser draws a picture whole (`EditableElement.paint`), else `undefined`: a raster
@@ -747,13 +747,24 @@ export function picturePaintOf(
         : 'Bild: nicht in der Datei',
     );
   }
-  // An SVG stretched over its frame as Impress draws it (`drawnPicture`), shown whole.
-  const svg = /\.svg$/i.test(src);
-  if (!RASTER.test(src) && !svg)
-    return refuse(why, `Bildformat ${(/\.(\w+)$/.exec(src)?.[1] ?? 'ohne Endung').toLowerCase()}`);
-  if (svg && clipOf(styles, node)) return refuse(why, 'SVG zugeschnitten');
-  // Cut as Slider fits it (`shownCrop` names the part): drawn so; any other cut gets a stand-in.
-  if (clipOf(styles, node) && !fittedInSlider(node)) return refuse(why, 'fremder Zuschnitt');
+  // A raster picture as it is, a Windows bitmap too, an SVG stretched over its frame as Impress
+  // draws it (`drawnPicture`). A metafile the browser cannot draw: the best version beside it it
+  // can (a converter's PNG of it – near, not Impress's own drawing of the metafile), else a
+  // placeholder naming a picture.
+  const drawable = (path: string) => RASTER.test(path) || /\.svg$/i.test(path);
+  const shown = drawable(src)
+    ? src
+    : (childrenOf(node)
+        .filter((child) => tagOf(child) === 'draw:image')
+        .map((image) => attr(image, 'xlink:href') ?? '')
+        .find((href) => isFilePicture(href) && drawable(href)) ?? null);
+  if (!shown)
+    return { outline: 'object', radius: 0, object: { type: 'placeholder', kind: 'picture' } };
+  // Cut as Slider fits it (`shownCrop` names the part); any other cut (`fo:clip`, lengths of the
+  // picture's own size) the part it leaves stretched over the frame (`paint.crop`). Its size not
+  // known: shown whole – off by what the cut leaves out.
+  const own = !fittedInSlider(node) && clipOf(styles, node) ? styles.pictureSize(shown) : null;
+  const crop = own && clipCrop(styles, node, own);
   const props = graphicPropsOf(styles, node);
   const plain = (key: string, value: string) => (props[key] ?? value) === value;
   const adjusted =
@@ -803,6 +814,8 @@ export function picturePaintOf(
   return {
     outline: 'picture',
     radius: 0,
+    ...(shown !== src && { pictureSrc: shown }),
+    ...(crop && { crop }),
     ...(behind && { behind }),
     ...(fade && { fade }),
     ...(adjust && { adjust }),

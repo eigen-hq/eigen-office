@@ -2,6 +2,7 @@ import {
   coverCrop,
   isFilePicture,
   type ElementPicture,
+  type PictureCrop,
   type PictureFit,
   type PictureFocus,
 } from '@slider/shared';
@@ -10,6 +11,7 @@ import { bitmapSize, imageSize, svgSize } from './image-size';
 import { graphicPropsOf, shapeStyleRef } from './live';
 import type { StyleSink } from './live-write';
 import type { StyleIndex } from './styles';
+import { lengthToCm } from './units';
 import {
   attr,
   childrenOf,
@@ -158,6 +160,29 @@ export function clipOf(index: StyleIndex, node: XmlNode): boolean {
   const clip = graphicPropsOf(index, node)['fo:clip'];
   const parts = clip?.trim().match(CLIP);
   return !!parts && parts.slice(1).some((part) => part !== 'auto' && parseFloat(part) > 0);
+}
+
+/**
+ * The part of its picture (`size`: its own, cm) a frame's `fo:clip` leaves – top, right, bottom,
+ * left cut off, lengths of that size – as shares of it; `null` when it cuts nothing or leaves
+ * nothing. A negative cut lays empty room beside the picture, as Impress does.
+ */
+export function clipCrop(
+  index: StyleIndex,
+  node: XmlNode,
+  size: { w: number; h: number },
+): PictureCrop | null {
+  const parts = graphicPropsOf(index, node)['fo:clip']?.trim().match(CLIP);
+  if (!parts || !(size.w > 0) || !(size.h > 0)) return null;
+  const [top, right, bottom, left] = parts
+    .slice(1)
+    .map((part) => (part === 'auto' ? 0 : (lengthToCm(part) ?? 0)));
+  if (!top && !right && !bottom && !left) return null;
+  const w = (size.w - left! - right!) / size.w;
+  const h = (size.h - top! - bottom!) / size.h;
+  if (!(w > 0.001) || !(h > 0.001)) return null;
+  const round = (value: number) => Math.round(value * 10000) / 10000;
+  return { x: round(left! / size.w), y: round(top! / size.h), w: round(w), h: round(h) };
 }
 
 const cm = (value: number) => `${Math.max(0, Math.round(value * 10000) / 10000)}cm`;

@@ -90,6 +90,8 @@ import {
   readLineFlip,
 } from './lines';
 import {
+  clipOf,
+  fittedInSlider,
   needsPictureSize,
   pictureCmSize,
   pictureOwnSize,
@@ -2170,8 +2172,10 @@ export class OdpDocument {
   }
 
   /**
-   * Reads ahead the own sizes of the pictures fills show (`draw:fill-image`): one without a size
-   * of the file's is laid at its own (`pictureFillOf`), which drawing cannot read itself.
+   * Reads ahead the own sizes of the file's pictures – of the ones fills show (`draw:fill-image`)
+   * and frames cut by another program show: a fill without a size of the file's is laid at its
+   * own (`pictureFillOf`), a frame's cut (`fo:clip`) is a length of it (`picturePaintOf`) – which
+   * drawing cannot read itself.
    */
   private async readFillPictureSizes(): Promise<void> {
     const styles = this.root(this.styles, 'office:document-styles');
@@ -2179,6 +2183,22 @@ export class OdpDocument {
     for (const node of common ? childrenOf(common) : []) {
       const path = tagOf(node) === 'draw:fill-image' ? attr(node, 'xlink:href') : undefined;
       if (!path || this.pictureSizes.has(path)) continue;
+      const bytes = await this.picture(path);
+      const size = bytes && pictureOwnSize(bytes, path);
+      if (size) this.pictureSizes.set(path, size);
+    }
+    // A frame cut by another program: its picture's size, the cut a length of it.
+    const index = this.styleIndex();
+    const cut = new Set<string>();
+    for (const part of [this.content, this.styles])
+      for (const node of elementsOf(part))
+        if (tagOf(node) === 'draw:frame' && !fittedInSlider(node) && clipOf(index, node))
+          for (const image of childrenOf(node)) {
+            const path = tagOf(image) === 'draw:image' ? attr(image, 'xlink:href') : undefined;
+            if (path && isFilePicture(path)) cut.add(path);
+          }
+    for (const path of cut) {
+      if (this.pictureSizes.has(path)) continue;
       const bytes = await this.picture(path);
       const size = bytes && pictureOwnSize(bytes, path);
       if (size) this.pictureSizes.set(path, size);

@@ -254,8 +254,18 @@ export const mathNodeSchema: z.ZodType<MathNode> = z.lazy(() =>
   }),
 );
 
-/** What a placeholder stands for: the browser draws no picture of it. */
-export const embeddedObjectKindSchema = z.enum(['chart', 'formula', 'ole', 'scene', 'object']);
+/**
+ * What a placeholder stands for: the browser draws no picture of it (`picture`: a metafile alone
+ * in its frame, `picturePaintOf`).
+ */
+export const embeddedObjectKindSchema = z.enum([
+  'chart',
+  'formula',
+  'ole',
+  'scene',
+  'object',
+  'picture',
+]);
 export type EmbeddedObjectKind = z.infer<typeof embeddedObjectKindSchema>;
 
 export const embeddedObjectSchema = z.discriminatedUnion('type', [
