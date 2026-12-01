@@ -536,7 +536,7 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   - Left with a reason: pictures under `media/` (a converter's package, not `Pictures/` – every
     picture route and `picturesInFile` allow `Pictures/` only), tables, `draw:object` without a
     replacement picture (charts), `text:author-name` (a field would become typable), live
-    backdrop blur. (`media/` pictures and tables: drawn since P3g.)
+    backdrop blur. (`media/` pictures, tables and backdrop blur: drawn since P3g.)
 - P3g (`table.ts`, `TableView` in `ElementView.tsx`, `pictureIn` in `document.ts`):
   - Pictures outside `Pictures/` (a converter's `media/`) are the file's own like any other
     (`isFilePicture`: a package path, no `..`, no control character or backslash). Of several
@@ -562,6 +562,17 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     default, the last taking the rest).
   - The demo deck is now drawn wholly by the browser – api tests that need a part only
     LibreOffice draws take `demoWithDrawnPart()` (its table's rows without heights).
+  - Frosted glass (`paint.backdrop`, pt): the browser blurs what lies under it live
+    (`backdrop-filter: blur(radius)` – the radius is the Gaussian's deviation, as
+    `edits/backdrops.ts` bakes it) with the mark's one solid layer over it (`frostedLayer`); the
+    file's fill (the baked picture) is not drawn. Chrome **prints no `backdrop-filter`** (probed:
+    `page.pdf` shows the tint over a sharp background), so `paint.backdropPicture` names the baked
+    picture and a `@media print` rule swaps it in (`Frosted`, `data-backdrop-baked`) – the server's
+    PDF stays blurred. The step-time bake stays: LibreOffice's pictures (slide images, layers,
+    over-limit slides, groups drawn whole), the printed PDF and the exported file show it.
+    Refused: with a shadow, on a growing box, on a path, with a gradient/picture/several layers.
+    An entrance fades its wrapper (opacity < 1 is a backdrop root): while it fades, the blur sees
+    nothing under it.
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
