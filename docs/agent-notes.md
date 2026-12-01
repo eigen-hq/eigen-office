@@ -330,6 +330,36 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   so a trailing space hangs; a line's own `text-align` would only start-align the overflow. The
   inline editor sits inside the same wrapper. live-parity `--compose` measures such an element over
   its box joined with the wrapper's rect.
+- Shapes of their own geometry (`paint.outline` `'path'`, `packages/odp/src/outline-path.ts`):
+  `draw:path`, `draw:polygon`, `draw:polyline`, an ellipse's arc/pie/cut – and a whole ellipse
+  without text – drawn by `OutlineView` from `look` (no `live`: they hold no text; one holding
+  text stays LibreOffice's, „Form nicht live“). LibreOffice, measured with `live-parity --sample`
+  (slide „drawn“):
+  - A path is scaled by its `svg:viewBox`'s **size**, but the corner of its own bounds (of the
+    curves, not their control points – `pathBounds`) lies on the box's corner, not the view box's
+    origin. Files LibreOffice wrote have both equal; an open curve off by it measured 16–25 %.
+  - Filled only when every subpath is closed (`allClosed`), even-odd (a hole stays open).
+  - Arcs: angles against the clock from three o'clock, on the ellipse (parametric); arc unfilled,
+    section to the centre, cut by a chord.
+  - Corners: its pictures (PDF) mitre down to about 29° and bevel sharper ones – SVG's
+    `stroke-miterlimit` 4, not LibreOffice's own 15° (comb of 22–40° tips: 22°, 26° bevelled).
+    Default join round; `svg:stroke-linecap` round/square as SVG's.
+  - Dashes (`strokeDashes`, LibreOffice's XDash): `dots1` × `dots1-length`, `dots2` ×
+    `dots2-length`, each followed by `distance`; in % of the line's width when any length is,
+    a length 0 = the width; absolute ones at least 0.2695 mm. On lines and straight sides they
+    match (0.000 %); **along a curve they drift** from the browser's (a dashed ellipse 3.96 %, in
+    phase only at its start) – refused „Strichmuster auf Kurve“. On a box or preset only the
+    editor's dashes (LibreOffice lays those per side).
+  - The area gate (Δ > 64) hardly sees corners and ends: negative control (butt ends, round
+    corners) round cap 1.88 %, star 0.03 → 0.20 %, comb 0.41 → 0.65 % – only dashes turned it red
+    (4.6–16 %). Look at zoomed crops.
+  - A path's gradient is cut by a CSS mask (the path as an SVG data URL, `pathMask`), not
+    `clip-path: url(#id)`: parts of a group may have no id, and an element or a slide may be a
+    React root of its own (`useId` repeats; `live-parity` renders each element alone).
+  - Tiny parts of icons (a few px) fail the 2 % per element on anti-aliasing alone (browser ink
+    4–5 % heavier, ±0.5 px), slides far under 1.5 %.
+  - „Ebenen“ shows them by their own picture (every element gets one). Master shapes stay one
+    picture (`masterShapes`); the census counts them as „could draw“.
 - `SlideCompositor`, `useComposed`, layer queries, `SwapImage`, the editing layers stay in the
   app: they hold state, queries and the editing context.
 - Tests: `packages/render/test` (vitest project `render`). `LayerStage.test.tsx` mocks
