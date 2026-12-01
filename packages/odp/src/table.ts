@@ -6,10 +6,10 @@ import { lengthToCm } from './units';
 import { attr, attributeNames, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
 /*
- * A table (`table:table` in a `draw:frame`) as LibreOffice draws it: its columns and rows, each
+ * A table (`table:table` in a `draw:frame`) as Impress draws it: its columns and rows, each
  * cell in the look its table's template gives it by its place (`table:template-name`), under its
  * own style – its area, line per side, padding, vertical alignment and its text, read as a text
- * frame's. Drawn by the browser (`ElementPaint.table`); what it cannot draw so stays LibreOffice's.
+ * frame's. Drawn by the browser (`ElementPaint.table`); what it cannot draw so gets a stand-in.
  */
 
 const PT_PER_CM = 72 / 2.54;
@@ -18,12 +18,12 @@ type Side = (typeof SIDES)[number];
 type Border = TableCell['border'][Side];
 
 /**
- * How much wider LibreOffice draws a cell's line than the file says: its width read in 1/100 mm
+ * How much wider Impress draws a cell's line than the file says: its width read in 1/100 mm
  * and drawn as twips (a 0.48 pt line drawn 0.85 pt wide in its PDF).
  */
 const LINE_AS_DRAWN = 2540 / 1440;
 
-/** LibreOffice's own cell padding, where no style sets one (its „default“ cell style). */
+/** Impress's own cell padding, where no style sets one (its „default“ cell style). */
 const DEFAULT_PADDING = { top: 0.13, right: 0.25, bottom: 0.13, left: 0.25 };
 
 /** A cell style's properties a cell's area, line, padding and alignment come from. */
@@ -79,7 +79,7 @@ const repeated = (node: XmlNode, key: string): number => {
   return Number.isInteger(count) && count > 0 ? Math.min(count, 256) : 1;
 };
 
-/** The template's style for a cell at its place, as LibreOffice picks it (`ApplyCellStyles`). */
+/** The template's style for a cell at its place, as Impress picks it (`ApplyCellStyles`). */
 function templateStyle(
   table: XmlNode,
   template: XmlNode | undefined,
@@ -114,7 +114,7 @@ function templateStyle(
 
 /**
  * The browser's drawing of a table frame (`ElementPaint.table`), or `undefined` with why not:
- * turned or tilted, a cell's text not live, an area or line LibreOffice draws otherwise.
+ * turned or tilted, a cell's text not live, an area or line Impress draws otherwise.
  */
 export function tablePaintOf(
   styles: StyleIndex,
@@ -150,7 +150,7 @@ export function tablePaintOf(
   if (lastCol < 0) return refuse(why, 'Tabelle ohne Spalten');
 
   const fallback = styles.defaultStyle('graphic');
-  // Under a cell's text: the frame's graphic style (LibreOffice's „standard“ where it names none,
+  // Under a cell's text: the frame's graphic style (Impress's „standard“ where it names none,
   // its own Liberation Sans at 18 pt where the file has none either), kerned in pairs.
   const frameStyle = attr(node, 'draw:style-name');
   const standard = styles.style('graphic', 'standard');
@@ -170,7 +170,7 @@ export function tablePaintOf(
     const rowProps = rowStyle && firstChild(rowStyle, 'style:table-row-properties');
     const own = rowProps ? propsOfNode(rowProps) : {};
     const height = lengthToCm(own['style:row-height'] ?? own['style:min-row-height']);
-    // Without one LibreOffice spreads the frame's height by a rule of its own (probed: the rows
+    // Without one Impress spreads the frame's height by a rule of its own (probed: the rows
     // above as high as a default, the last taking the rest) – files of its own and converters'
     // give every row one.
     if (!height) return refuse(why, 'Tabelle: Zeile ohne Höhe');
@@ -189,7 +189,7 @@ export function tablePaintOf(
       if (c > lastCol) return refuse(why, 'Tabelle: Zelle ohne Spalte');
       const cols = Math.min(repeated(cell, 'table:number-columns-spanned'), lastCol - c + 1);
       const spannedRows = Math.min(repeated(cell, 'table:number-rows-spanned'), lastRow - r + 1);
-      // The template's look by its place, under the cell's own style (LibreOffice: its style
+      // The template's look by its place, under the cell's own style (Impress: its style
       // sheet, the automatic style's properties set on it).
       const own =
         attr(cell, 'table:style-name') ||
@@ -246,7 +246,7 @@ export function tablePaintOf(
         return refuse(why, 'Tabelle: senkrechter Text');
       if (props['style:rotation-angle'] && Number(props['style:rotation-angle']) !== 0)
         return refuse(why, 'Tabelle: gedrehter Text');
-      // LibreOffice gives the first column below the first row nothing of the cell's own style's
+      // Impress gives the first column below the first row nothing of the cell's own style's
       // text and paragraphs (Freshes 9, probed: black over a cell style's grey, its own sizes,
       // fonts and line spacing left out) – its area, lines and padding it keeps, and the font-
       // independent line spacing (a property of the cell's text area, not of its paragraphs: the
@@ -256,7 +256,7 @@ export function tablePaintOf(
         ...baseText,
         ...(bare ? placed : chain).map((style) => styles.propertiesOf(style, 'text')),
       ];
-      // The cell's line and padding are its own, not its paragraphs' (LibreOffice keeps them there).
+      // The cell's line and padding are its own, not its paragraphs' (Impress keeps them there).
       const paragraph = chain.map((style) =>
         Object.fromEntries(
           Object.entries(styles.propertiesOf(style, 'paragraph')).filter(
@@ -290,7 +290,7 @@ export function tablePaintOf(
     }
     rows.push({ height: 0, cells });
   }
-  // Shares of the box: as LibreOffice stretches its columns and rows over its frame.
+  // Shares of the box: as Impress stretches its columns and rows over its frame.
   const share = (values: (number | null)[]) => {
     const known = values.filter((value): value is number => value !== null && value > 0);
     const fill = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 1;

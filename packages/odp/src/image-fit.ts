@@ -23,12 +23,12 @@ import {
 
 /*
  * How a picture fills its frame (`setImageFit`): cropped to it („Füllen“) or stretched
- * („Strecken“). The file says it as LibreOffice and PowerPoint read it – the frame's `fo:clip`,
+ * („Strecken“). The file says it as Impress and PowerPoint read it – the frame's `fo:clip`,
  * `rect(top, right, bottom, left)` cut off the picture in its own size – and the frame notes the
  * choice for Slider (`slider:picture`): the fit, the part shown and the picture's size.
  *
- * A picture's own size is LibreOffice's: its pixels at its resolution – a PNG's `pHYs`, else
- * 96 dpi (LibreOffice 26.8 reads no JPEG's density for it; tried with 72 and 300 dpi).
+ * A picture's own size is Impress's: its pixels at its resolution – a PNG's `pHYs`, else
+ * 96 dpi (Impress 26.8 reads no JPEG's density for it; tried with 72 and 300 dpi).
  */
 
 const MARK = 'slider:picture';
@@ -43,7 +43,7 @@ interface PictureMark {
 
 const DEFAULT_DPI = 96;
 
-/** A picture's own size (cm) as LibreOffice takes it, `null` for one it cannot tell. */
+/** A picture's own size (cm) as Impress takes it, `null` for one it cannot tell. */
 export function pictureCmSize(bytes: Uint8Array): { w: number; h: number } | null {
   const size = imageSize(bytes);
   if (!size || size.width <= 0 || size.height <= 0) return null;
@@ -91,7 +91,7 @@ function readMark(node: XmlNode): PictureMark | null {
 }
 
 /**
- * How LibreOffice ranks the versions of one picture a frame holds (`MultiImageImportHelper`,
+ * How Impress ranks the versions of one picture a frame holds (`MultiImageImportHelper`,
  * `getQualityIndex`): any vector format over any raster one, SVG first; unknown ones last.
  */
 const PICTURE_QUALITY: [RegExp, number][] = [
@@ -109,7 +109,7 @@ const pictureQuality = (path: string) =>
 
 /**
  * The picture a frame shows: a picture of the file by its path (`Pictures/…`, or a converter's
- * `media/…` – `isFilePicture`); of several versions the one LibreOffice draws (the best ranked,
+ * `media/…` – `isFilePicture`); of several versions the one Impress draws (the best ranked,
  * the first of equals). `null` for none of the file's own (embedded as data, linked from outside).
  */
 export function framePicture(node: XmlNode): string | null {

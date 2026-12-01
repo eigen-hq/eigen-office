@@ -3,8 +3,8 @@ import { ODP_MIME } from './archive';
 
 /*
  * A new, empty presentation ("Neue Review" → start from scratch): one blank 16:9 slide on a
- * white master, Inter as the default face (the server's LibreOffice and the browser both have
- * it). Only what LibreOffice and `OdpDocument` need – the editor writes its own styles.
+ * white master, Inter as the default face (the server Chrome and the browser both have it).
+ * Only what Impress and `OdpDocument` need – the editor writes its own styles.
  */
 
 const OFFICE_NS = [
@@ -30,9 +30,9 @@ const MANIFEST = `<?xml version="1.0" encoding="UTF-8"?>
 </manifest:manifest>`;
 
 /*
- * The deck's font is Inter. LibreOffice takes it from the common „standard“ graphic style, never
+ * The deck's font is Inter. Impress takes it from the common „standard“ graphic style, never
  * from the family default: without „standard“ it uses its own (Liberation Sans) under every
- * frame – so „standard“ names Inter too, with what LibreOffice's own sets besides (padding,
+ * frame – so „standard“ names Inter too, with what Impress's own sets besides (padding,
  * shapes filled and outlined, wrapping).
  */
 const STYLES = `<?xml version="1.0" encoding="UTF-8"?>

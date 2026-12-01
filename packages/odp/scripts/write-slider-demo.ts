@@ -2,7 +2,7 @@
  * Writes `e2e/fixtures/slider-demo.odp`, the German demo deck („Q4 Strategie 2026“) the e2e suite
  * and api tests upload: five visible slides and one hidden, a picture, a group of three boxes.
  * Built from the blank deck with the editor's own steps, so every element is one the browser
- * draws whole (`browserDrawsWhole`) – the editor opens it without LibreOffice.
+ * draws whole (`browserDrawsWhole`) – no stand-in on any slide.
  *
  *   cd packages/odp && bun scripts/write-slider-demo.ts
  */

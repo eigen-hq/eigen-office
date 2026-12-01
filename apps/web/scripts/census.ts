@@ -2,7 +2,7 @@
  * Who draws each element of the corpus (`corpus.ts`) and why not the browser – the work list of
  * Phase 3 in docs/plan-eigenes-format.md, whose gate is 0 elements not drawn by the browser.
  * Decides as the editor does (`OdpDocument.census`, `paintOf`'s refusals, `explainLive().why`).
- * Master pages are counted apart: today their decoration is in LibreOffice's picture of each
+ * Master pages are counted apart: their decoration is drawn as part of each
  * slide; the census says who would draw it by the same rules.
  *
  *   bun apps/web/scripts/census.ts [--json out.json]
@@ -47,7 +47,7 @@ const split = (entries: OdpCensusEntry[]) => ({
   all: entries.length,
   browser: entries.filter((e) => e.drawnBy === 'browser').length,
   text: entries.filter((e) => e.drawnBy === 'browser-text').length,
-  lo: entries.filter((e) => e.drawnBy === 'libreoffice').length,
+  standIn: entries.filter((e) => e.drawnBy === 'stand-in').length,
 });
 
 const onSlides = (deck: Deck) => deck.entries.filter((e) => !e.master);
@@ -66,7 +66,7 @@ table(
     'Elemente',
     'Browser ganz',
     'Browser-Text auf LO-Bild',
-    'nur LibreOffice',
+    'nur Ersatzbild',
     'Fehler',
   ],
   [...groups, 'alle'].map((group) => {
@@ -79,7 +79,7 @@ table(
       s.all,
       `${s.browser} (${pct(s.browser, s.all)})`,
       `${s.text} (${pct(s.text, s.all)})`,
-      `${s.lo} (${pct(s.lo, s.all)})`,
+      `${s.standIn} (${pct(s.standIn, s.all)})`,
       own.filter((deck) => deck.error).length,
     ];
   }),
@@ -161,7 +161,7 @@ say();
 say(
   `${new Set(masterEntries.map(({ deck, entry }) => `${deck.file.name}/${entry.page}`)).size} Master mit Elementen. ` +
     `Schmuck (ohne Platzhalter-Rolle): ${d.all} Elemente, Browser könnte ${d.browser} (${pct(d.browser, d.all)}) ganz zeichnen, ` +
-    `${d.lo} nur LibreOffice. Platzhalter: ${placeholders.length} (${tally(
+    `${d.standIn} nur Ersatzbild. Platzhalter: ${placeholders.length} (${tally(
       placeholders,
       ({ entry }) => entry.role!,
     )
@@ -195,11 +195,11 @@ say('## Master auf den Folien (zusammengesetzt, `masterElements`)');
 say();
 say(
   `${s.all} Teile von Mastern auf ${new Set(shown.map(({ deck, entry }) => `${deck.file.name}/${entry.page}`)).size} Folien: ` +
-    `Browser ${s.browser} (${pct(s.browser, s.all)}), LibreOffice-Bild je Teil ${s.lo} (${pct(s.lo, s.all)}).`,
+    `Browser ${s.browser} (${pct(s.browser, s.all)}), Ersatzbild je Teil ${s.standIn} (${pct(s.standIn, s.all)}).`,
 );
 say();
 table(
-  ['Grund (LibreOffice-Teil)', 'Teile', 'Decks'],
+  ['Grund (Ersatzbild)', 'Teile', 'Decks'],
   tally(
     shown.filter(({ entry }) => entry.drawnBy !== 'browser'),
     ({ entry }) => entry.why ?? '?',
@@ -214,7 +214,7 @@ table(
   ]),
 );
 table(
-  ['Deck', 'Folien', 'Folien mit LibreOffice-Teil vom Master'],
+  ['Deck', 'Folien', 'Folien mit Ersatzbild vom Master'],
   decks
     .filter((deck) => shownOfMasters(deck).some((entry) => entry.drawnBy !== 'browser'))
     .map((deck) => [

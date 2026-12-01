@@ -3,13 +3,13 @@ import { attr, childrenOf, firstChild, removeAttr, setAttr, tagOf, type XmlNode 
 
 /*
  * A box's rounded corners: one rectangle with a radius, as Figma has it, rather than a rectangle
- * and a rounded rectangle to choose between. In the file LibreOffice's preset `round-rectangle`,
+ * and a rounded rectangle to choose between. In the file Impress's preset `round-rectangle`,
  * its modifier the radius as a share of the shorter side (of 21600, at most half of it); radius 0
  * is the plain `rectangle` again.
  */
 
 const PT_PER_CM = 72 / 2.54;
-/** The modifier of a round rectangle that does not say: LibreOffice's default. */
+/** The modifier of a round rectangle that does not say: Impress's default. */
 const DEFAULT_ROUNDING = 3600;
 /** Half the shorter side: the ends are round then. */
 const MAX_ROUNDING = 10800;
@@ -34,7 +34,7 @@ export function readCornerRadius(node: XmlNode): number | undefined {
   const box = boxGeometry(node);
   if (!box) return undefined;
   if (!box.round) return 0;
-  // No modifier said (`Number('')` would be 0): LibreOffice's default rounding.
+  // No modifier said (`Number('')` would be 0): Impress's default rounding.
   const said = (attr(box.geometry, 'draw:modifiers') ?? '').trim().split(/\s+/)[0];
   const modifier = said ? Number(said) : NaN;
   const share = Math.min(

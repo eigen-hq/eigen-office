@@ -7,7 +7,7 @@ import { attr, firstChild, setAttr, tagOf, type XmlNode } from './xml';
 /*
  * An element mirrored (`setBox`): a drawn shape by its geometry's `draw:mirror-horizontal` and
  * `draw:mirror-vertical`, a picture by its style's `style:mirror` – left to right only, as
- * LibreOffice keeps it: mirrored top to bottom, a picture is turned half round and mirrored left
+ * Impress keeps it: mirrored top to bottom, a picture is turned half round and mirrored left
  * to right instead (it looks the same). Text frames, tables and groups do not mirror.
  */
 

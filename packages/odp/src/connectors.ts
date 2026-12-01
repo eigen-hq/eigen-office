@@ -26,10 +26,10 @@ import { cm, lengthToCm } from './units';
 import { attr, childrenOf, descendants, firstChild, setAttr, tagOf, type XmlNode } from './xml';
 
 /*
- * Connectors (`draw:connector`) as LibreOffice draws them: glued to shapes of their page, their
+ * Connectors (`draw:connector`) as Impress draws them: glued to shapes of their page, their
  * way laid anew from those shapes each time it is drawn (`routeConnector`, svdoedge.cxx) – a
  * file's path (`svg:d`) only stands for a connector glued to nothing. Measured against
- * LibreOffice's SVG export: a glue point lies on its shape's snap rectangle (not half its line
+ * Impress's SVG export: a glue point lies on its shape's snap rectangle (not half its line
  * out, as `GetVertexGluePoint` reads), the line keeps its spacing off the shape's line.
  */
 
@@ -53,7 +53,7 @@ const TARGETS = new Set([
   'draw:regular-polygon',
 ]);
 
-/** LibreOffice's default spacing of a connector off its shapes (`SdrEdgeNode1HorzDistItem`). */
+/** Impress's default spacing of a connector off its shapes (`SdrEdgeNode1HorzDistItem`). */
 const SPACING = 500;
 
 const mm100 = (value: string | undefined): number | null => {
@@ -85,7 +85,7 @@ function gluePoint(
   const n = Number(id);
   if (!Number.isInteger(n) || n < 0) return null;
   if (n < 4) return n;
-  // A glue point of its own (`draw:glue-point`), off the box's centre: LibreOffice reads the
+  // A glue point of its own (`draw:glue-point`), off the box's centre: Impress reads the
   // length it writes as 1/100 mm as 1/10000 of the box's size (a percentage it does not read).
   const own = childrenOf(target).find(
     (child) => tagOf(child) === 'draw:glue-point' && attr(child, 'draw:id') === id,
@@ -126,7 +126,7 @@ function findTarget(page: XmlNode, id: string): XmlNode | null {
   return null;
 }
 
-/** A box in cm as LibreOffice's rectangle in 1/100 mm (right = left + width). */
+/** A box in cm as Impress's rectangle in 1/100 mm (right = left + width). */
 function rectOf(box: { x: number; y: number; w: number; h: number }): RouteRect {
   const left = Math.round(box.x * 1000);
   const top = Math.round(box.y * 1000);
@@ -142,7 +142,7 @@ const POINTS_TAGS = new Set(['draw:path', 'draw:polygon', 'draw:polyline']);
 
 /**
  * A shape's snap rectangle (what its glue points lie on): its box – a path's one more across and
- * down (its `svg:viewBox` laid over the size LibreOffice wrote one short), measured.
+ * down (its `svg:viewBox` laid over the size Impress wrote one short), measured.
  */
 function snapOf(target: XmlNode, box: RouteRect): RouteRect {
   if (!POINTS_TAGS.has(tagOf(target) ?? '')) return box;
@@ -153,7 +153,7 @@ function snapOf(target: XmlNode, box: RouteRect): RouteRect {
  * How far a shape's drawing reaches beyond its snap rectangle (`GetCurrentBoundRect`), left,
  * top, right, bottom in 1/100 mm: half its line, rounded outwards – a custom ellipse's one more
  * to the right and bottom, where its outline starts and ends (left and top when mirrored),
- * measured against LibreOffice's SVG export.
+ * measured against Impress's SVG export.
  */
 function boundOf(target: XmlNode, props: Record<string, string>): [number, number, number, number] {
   const none = (props['draw:stroke'] ?? 'solid') === 'none';
@@ -181,7 +181,7 @@ export interface LaidConnector {
 }
 
 /**
- * Connector `node` of `page` laid as LibreOffice lays it on loading the file (`ximpshap.cxx`
+ * Connector `node` of `page` laid as Impress lays it on loading the file (`ximpshap.cxx`
  * `SdXMLConnectorShapeContext`, then the connections restored): glued ends from their shapes,
  * free ends at `svg:x1` … `svg:y2`, the file's path where nothing is glued and it runs between
  * those. `undefined` (a reason in `why`) for what is not measured to match.
@@ -207,7 +207,7 @@ export function layConnectorNode(
   const stored = d ? parseRoute(d) : null;
   // A curve whose path looks like PowerPoint's is laid as PowerPoint lays it.
   const onCurve = stored?.filter((point) => !point.control) ?? [];
-  // Without a path to tell, LibreOffice lays a curve as PowerPoint does (measured).
+  // Without a path to tell, Impress lays a curve as PowerPoint does (measured).
   const ooxml =
     !stored ||
     likelyOoxmlCurve(
@@ -367,8 +367,8 @@ export function connectorElement(
 
 /**
  * Writes the ways of `page`'s connectors glued to `moved` shapes (or a part of them) back as
- * LibreOffice saves them – `svg:x1` … `svg:y2`, `svg:d` in the page's 1/100 mm, `svg:viewBox` –
- * after those moved. LibreOffice lays them anew on loading anyway; other programs read these.
+ * Impress saves them – `svg:x1` … `svg:y2`, `svg:d` in the page's 1/100 mm, `svg:viewBox` –
+ * after those moved. Impress lays them anew on loading anyway; other programs read these.
  */
 export function relayConnectors(
   page: XmlNode,
@@ -454,7 +454,7 @@ export const connectorLookOf = (styles: StyleIndex, node: XmlNode): ElementLook 
   fillAspect: null,
 });
 
-/** A connector laid, its look and how the browser draws it (`undefined` paint: LibreOffice). */
+/** A connector laid, its look and how the browser draws it (`undefined` paint: a stand-in). */
 export function drawConnector(
   node: XmlNode,
   page: XmlNode | null,

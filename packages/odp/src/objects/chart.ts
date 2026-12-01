@@ -25,10 +25,10 @@ import { cellsOf, readChartTable, type ChartCell } from './chart-table';
 /*
  * A chart object (`chart:chart` in `Object 1/content.xml`) read into what the browser draws
  * (`Chart`, `ChartView`): its kind, its series with the values of its own table, axes, titles,
- * legend and every look its styles give – LibreOffice's defaults where they give none.
+ * legend and every look its styles give – Impress's defaults where they give none.
  */
 
-/** LibreOffice's default series colours, in order. */
+/** Impress's default series colours, in order. */
 export const CHART_PALETTE = [
   '#004586',
   '#ff420e',
@@ -68,7 +68,7 @@ const LEGEND_POSITIONS = new Set([
   'bottom-start',
   'bottom-end',
 ]);
-/** LibreOffice's symbols for `chart:symbol-type="automatic"`, series by series. */
+/** Impress's symbols for `chart:symbol-type="automatic"`, series by series. */
 const AUTOMATIC_MARKERS: readonly ChartMarker['shape'][] = [
   'square',
   'diamond',
@@ -321,7 +321,7 @@ function pointsOf(
     }
   }
   if (pie) {
-    // Slices without a colour of their own: LibreOffice's colours one after another.
+    // Slices without a colour of their own: Impress's colours one after another.
     for (let i = 0; i < length; i++) {
       if (out[i]?.look) continue;
       const fill = CHART_PALETTE[i % CHART_PALETTE.length] as string;

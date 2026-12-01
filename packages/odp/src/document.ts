@@ -195,16 +195,16 @@ export interface OdpSlide extends EditableSlide {
   /** The page's `xml:id`, which stays with the slide when it moves (see {@link OdpDocument.ensureIds}). */
   pageId: string | null;
   /**
-   * LibreOffice draws something of its master on it: a part of `masterElements` without `paint`
-   * (drawn alone, `toLayerBytes` `compose`), or a background the browser does not draw as it does
-   * (`masterFills` `null`) – derived from those two, never apart from them.
+   * Something of its master on it is a stand-in: a part of `masterElements` without `paint`, or
+   * a background the browser does not draw as Impress does (`masterFills` `null`) – derived from
+   * those two, never apart from them.
    */
   masterDrawn: boolean;
   /** The master's background on it when that is one colour (`#rrggbb`); `null`: none (white). */
   masterColor: string | null;
   /**
-   * Its own background is of a kind the browser does not draw as LibreOffice does (a hatch, a
-   * tiled picture, see-through, a gradient beyond `plainGradient`) – only LibreOffice's pictures.
+   * Its own background is of a kind the browser does not draw as Impress does (a hatch, a tiled
+   * picture, see-through, a gradient beyond `plainGradient`) – a stand-in.
    */
   groundDrawn: boolean;
 }
@@ -283,8 +283,8 @@ function nameMasterShape(node: XmlNode, id: string): void {
 }
 
 /**
- * A master's element LibreOffice draws (no `paint`) draws its text too: nothing typed over its
- * picture – a group's parts each.
+ * A master's element the browser does not draw (no `paint`) takes its text along: nothing typed
+ * over its stand-in – a group's parts each.
  */
 const untyped = (element: EditableElement): EditableElement => ({
   ...element,
@@ -370,10 +370,10 @@ export type OdpCensusEntry = {
   shapeType: string | null;
   role: string | null;
   /** On a master page: who would draw it by the same rules (its slides compose it so). */
-  drawnBy: 'browser' | 'browser-text' | 'libreoffice';
+  drawnBy: 'browser' | 'browser-text' | 'stand-in';
   /**
    * A part of its master as slide `page` shows it composed (`masterElements`, fields filled) –
-   * not text typed over LibreOffice's picture: that draws all of it.
+   * not text typed over a stand-in: that stands for all of it.
    */
   shown?: boolean;
   /** Why the browser does not draw it whole, `null` when it does. */
@@ -395,7 +395,7 @@ function lookOf(kind: EditableElementKind, styles: StyleIndex, node: XmlNode): E
 export interface OdpMasterPage {
   /** `style:name`, which a page names in `draw:master-page-name`. */
   name: string;
-  /** The name LibreOffice shows, when it differs. */
+  /** The name Impress shows, when it differs. */
   displayName: string | null;
   placeholders: {
     /** `picture`: where a picture goes – Slider's own mark on a layout designed in Slider. */
@@ -417,7 +417,7 @@ export interface OdpMasterPage {
 }
 
 /**
- * The placeholders a new slide of master page `master` gets. LibreOffice gives every master a
+ * The placeholders a new slide of master page `master` gets. Impress gives every master a
  * text frame, which a title master's subtitle stands for; a layout designed in Slider has just
  * the placeholders laid out on it, each of them.
  */
@@ -493,7 +493,7 @@ const isEmbeddedPart = (path: string): boolean =>
 /** A relative path inside the package – everything else is a link out. */
 /**
  * The names the link rules know, by namespace: a file may bind any prefix to them (`x:href` for
- * `xlink:href`), and LibreOffice reads the namespace, not the prefix.
+ * `xlink:href`), and Impress reads the namespace, not the prefix.
  */
 const LINK_NAMESPACES: Readonly<Record<string, string>> = {
   'http://www.w3.org/1999/xlink': 'xlink',
@@ -600,7 +600,7 @@ const STYLE_IDENTITY = new Set([
 
 /**
  * Takes the properties of `style`'s parents among the automatic styles into it, nearest first,
- * under its own: LibreOffice ignores such a parent (only common styles can be parents), so the
+ * under its own: Impress ignores such a parent (only common styles can be parents), so the
  * style would be drawn without what it was meant to inherit. Its parent becomes the first common
  * one up the line, or none.
  */
@@ -1018,7 +1018,7 @@ function parsedNodes(xml: string, name: string): XmlNode[] {
 
 /**
  * An XML fragment written from outside, cleaned: no namespace declarations (the file's own
- * apply), no scripts, events, embedded data or plug-ins, no links LibreOffice could follow and
+ * apply), no scripts, events, embedded data or plug-ins, no links Impress could follow and
  * no hyperlinks but to the web or mail.
  */
 function authoredNodes(xml: string, name: string): XmlNode[] {
@@ -1088,7 +1088,7 @@ interface DocumentState {
 
 const DEFAULT_PAGE = { width: 28, height: 15.75 };
 
-/** Where a picture goes on a layout designed in Slider – LibreOffice passes it by. */
+/** Where a picture goes on a layout designed in Slider – Impress passes it by. */
 const PICTURE_PLACEHOLDER = 'slider:picture-placeholder';
 /** On a placeholder of a layout designed in Slider: its text is the prompt of empty ones. */
 const PROMPT_MARK = 'slider:prompt';
@@ -1098,8 +1098,8 @@ const PROMPT_MARK = 'slider:prompt';
  */
 const ASKS_MARK = 'slider:asks';
 /**
- * A layout's own guides on its master page, written as LibreOffice's snap lines are (`V…H…`, 1/100
- * mm from the page's corner) – LibreOffice's snap lines are the whole file's, a layout's are not.
+ * A layout's own guides on its master page, written as Impress's snap lines are (`V…H…`, 1/100
+ * mm from the page's corner) – Impress's snap lines are the whole file's, a layout's are not.
  */
 const GUIDES_MARK = 'slider:guides';
 /** On a variant's `draw:page`: the page id of the slide it is a variant of (`addVariant`). */
@@ -1482,7 +1482,7 @@ export class OdpDocument {
     // An object's frame is moved and sized like any other (its object untouched).
     const frame = kind === 'other' && !this.isObjectFrame(node) ? null : frameOf(node);
     // A slanted shape: drawn where it lies, never moved (`drawnFrameOf`); one mirrored once and
-    // turned where LibreOffice shows it, if nobody moves it (`mirrorTurned`).
+    // turned where Impress shows it, if nobody moves it (`mirrorTurned`).
     const drawn = mirrorTurned(
       node,
       frame ?? (kind === 'shape' ? drawnFrameOf(node) : null),
@@ -1624,12 +1624,12 @@ export class OdpDocument {
         this.censusOf(node, `Folie ${index + 1}`, true, masterStyles, null, entries);
         for (const entry of entries.slice(from)) {
           entry.shown = true;
-          // A date of the day: LibreOffice's (`masterShapesOn`).
+          // A date of the day: a stand-in (`masterShapesOn`).
           if (entry.drawnBy === 'browser' && !element.paint && !element.children) {
-            entry.drawnBy = 'libreoffice';
+            entry.drawnBy = 'stand-in';
             entry.why = 'Datum des Tages';
           }
-          if (entry.drawnBy === 'browser-text') entry.drawnBy = 'libreoffice';
+          if (entry.drawnBy === 'browser-text') entry.drawnBy = 'stand-in';
         }
       }
     });
@@ -1703,7 +1703,7 @@ export class OdpDocument {
       kind,
       shapeType: geometry ? (attr(geometry, 'draw:type') ?? null) : null,
       role: attr(node, 'presentation:class') ?? null,
-      drawnBy: paint ? 'browser' : live ? 'browser-text' : 'libreoffice',
+      drawnBy: paint ? 'browser' : live ? 'browser-text' : 'stand-in',
       why: paint ? null : (why.reason ?? '?'),
       liveWhy: explained && !live ? explained.why : null,
     });
@@ -1855,7 +1855,7 @@ export class OdpDocument {
     return this.pages().map((page) => pageHash(page));
   }
 
-  /** {@link pageHash} of a page with the styles it names: what LibreOffice draws of it. */
+  /** {@link pageHash} of a page with the styles it names: what is drawn of it. */
   private drawnPageHash(page: XmlNode): string {
     return pageHash(page, this.stylesXml(styleReferences(page)).xml.join(''));
   }
@@ -1864,7 +1864,7 @@ export class OdpDocument {
 
   /**
    * Gives every element on a slide, and every slide, an `xml:id`, so operations can name it and a
-   * slide stays itself when slides move. LibreOffice drops these ids when it saves, so they are
+   * slide stays itself when slides move. Impress drops these ids when it saves, so they are
    * stable only while the deck is edited in Slider. The same file always gets the same ids.
    * Returns how many were added.
    */
@@ -1895,9 +1895,9 @@ export class OdpDocument {
   }
 
   /**
-   * Removes every link LibreOffice could follow out of the file while it draws the deck (linked
+   * Removes every link out of the file a program could follow while it draws the deck (linked
    * pictures and objects, DDE, floating frames, sounds, scripts) – in the embedded objects' parts
-   * too, which LibreOffice loads to draw them. Hyperlinks and click actions stay when they go to
+   * too, which it loads to draw them. Hyperlinks and click actions stay when they go to
    * the web, to mail or inside the file (they are only followed on a click); any other scheme
    * (`file:`, `vnd.sun.star.script:`, …) goes, and so does a click action that starts a program.
    * Returns how many links went.
@@ -1949,9 +1949,8 @@ export class OdpDocument {
 
   /**
    * Names every font the file uses by what `substitute` makes of it (`null`: as it is) – in its
-   * font declarations and wherever a style names a family itself. For drawing in a LibreOffice
-   * whose profile cannot carry each deck's own replacement table (the render pool): the same
-   * pairs, applied in the file. Returns the number of names replaced.
+   * font declarations and wherever a style names a family itself. Returns the number of names
+   * replaced.
    */
   replaceFonts(substitute: (family: string) => string | null): number {
     let replaced = 0;
@@ -2512,7 +2511,7 @@ export class OdpDocument {
 
   /**
    * The editor's dash pattern for a border (in styles.xml, added the first time): parts and gaps
-   * relative to the line's width, as LibreOffice's own patterns are.
+   * relative to the line's width, as Impress's own patterns are.
    */
   private strokeDash(kind: 'dash' | 'dot'): string {
     const name = kind === 'dash' ? 'Slider_20_Dash' : 'Slider_20_Dot';
@@ -2537,7 +2536,7 @@ export class OdpDocument {
     return name;
   }
 
-  /** LibreOffice's arrow head in styles.xml (added the first time), as a line's heads name it. */
+  /** Impress's arrow head in styles.xml (added the first time), as a line's heads name it. */
   private arrowMarker(): void {
     const common = this.commonStyles();
     if (!common) throw new OdpError('operation', 'Die Datei hat keine Formatvorlagen.');
@@ -2755,7 +2754,7 @@ export class OdpDocument {
     if (!container) throw new OdpError('operation', 'Dieses Element hat keinen Text.');
     // A paragraph whose text stays keeps its fields; one changed is the plain text given.
     writeParagraphs(container, paragraphs);
-    // A filled placeholder is no longer one (LibreOffice would otherwise show its prompt).
+    // A filled placeholder is no longer one (Impress would otherwise show its prompt).
     if (
       attr(node, 'presentation:placeholder') === 'true' &&
       paragraphs.some((text) => text.trim())
@@ -2868,7 +2867,7 @@ export class OdpDocument {
       throw new OdpError('operation', 'Dieses Element ist kein Bild.');
     const path = this.addPicture(image.bytes, image.mediaType);
     setAttr(first, 'xlink:href', path);
-    // A filled placeholder is no longer one: LibreOffice draws no picture of an empty one.
+    // A filled placeholder is no longer one: Impress draws no picture of an empty one.
     removeAttr(node, 'presentation:placeholder');
     for (const [name, value] of [
       ['xlink:type', 'simple'],
@@ -3084,7 +3083,7 @@ export class OdpDocument {
   /**
    * The font families the file's Latin text is set in – in lower case: named by a style
    * (`fo:font-family`, or `style:font-name` through its font declaration), not those named for
-   * Asian or complex scripts only (LibreOffice's defaults for them come along in every file).
+   * Asian or complex scripts only (Impress's defaults for them come along in every file).
    */
   latinFontFamilies(): Set<string> {
     const declared = new Map<string, string>();
@@ -3108,7 +3107,7 @@ export class OdpDocument {
 
   /**
    * The font files the file brings along: every `svg:font-face-uri` of a `style:font-face` – in
-   * content.xml, where LibreOffice embeds them, or styles.xml – that is a file of the package;
+   * content.xml, where Impress embeds them, or styles.xml – that is a file of the package;
    * each file once, under the first family declared with it.
    */
   embeddedFontFiles(): OdpFontFile[] {
@@ -3142,7 +3141,7 @@ export class OdpDocument {
 
   /**
    * Embeds the faces of fonts the file names (by family, any case) – a workspace's own fonts –
-   * so LibreOffice draws it in them without having them installed: each in `Fonts/`, declared
+   * so Impress draws it in them without having them installed: each in `Fonts/`, declared
    * under its family in styles.xml (ODF's embedded fonts). For drawing; returns the faces
    * embedded.
    */
@@ -3253,7 +3252,7 @@ export class OdpDocument {
 
   /**
    * The styles a master's elements name: styles.xml's own (its automatic ones first – a name
-   * content.xml uses too is another style there), the fonts as LibreOffice resolves them there.
+   * content.xml uses too is another style there), the fonts as Impress resolves them there.
    */
   private masterStyleIndex(): StyleIndex {
     const content = this.root(this.content, 'office:document-content');
@@ -3291,8 +3290,8 @@ export class OdpDocument {
 
   /**
    * Fills the fields in `node` (a copy) as slide `pageIndex` shows them: its footer's and header's
-   * text, a fixed date's, its number. A date of the day stays a field (LibreOffice's picture of it
-   * – `current`). Whether any text is left.
+   * text, a fixed date's, its number. A date of the day stays a field (a stand-in – `current`).
+   * Whether any text is left.
    */
   private fillFields(
     node: XmlNode,
@@ -3374,12 +3373,12 @@ export class OdpDocument {
       // A field frame left without text shows nothing (its frame has no look of its own).
       if (kind !== undefined && filled && !filled.text) return;
       // Filled, a field frame is a text frame like any: no placeholder to fill on the slide –
-      // its text still in its automatic text style, as LibreOffice draws it.
+      // its text still in its automatic text style, as Impress draws it.
       if (kind !== undefined) markFieldFrame(node);
       removeAttr(node, 'presentation:class');
       removeAttr(node, 'presentation:placeholder');
       let element = untyped(this.describe(node, size, styles, null, ground, true));
-      // A date of the day: LibreOffice's, as it draws it today.
+      // A date of the day: a stand-in, neither drawn nor typed by the browser.
       if (filled?.current) {
         const { paint: _paint, ...rest } = element;
         element = { ...rest, live: null };
@@ -3394,7 +3393,7 @@ export class OdpDocument {
   /**
    * The master's background on `page` as fill layers ({@link EditableSlide.masterFills}): none
    * where it has none or the page hides it, `null` where the browser does not draw it as
-   * LibreOffice does (the rule of a slide's own background, {@link groundDrawn}).
+   * Impress does (the rule of a slide's own background, {@link groundDrawn}).
    */
   private masterFillsOf(
     page: XmlNode,
@@ -3413,7 +3412,7 @@ export class OdpDocument {
     const props: Properties = {};
     for (const at of attributeNames(properties)) props[at] = attr(properties, at) ?? '';
     // A picture fill naming a picture the file does not define (Blueprint Plans' second master):
-    // LibreOffice draws nothing there (probed) – no fill.
+    // Impress draws nothing there (probed) – no fill.
     if (fill === 'bitmap' && !styles.fillImage(props['draw:fill-image-name'])) return [];
     const fills = readFills(styles, master, props, 'none').fills;
     return this.fillsDrawnHere(props, styles, fills) ? fills : null;
@@ -3482,7 +3481,7 @@ export class OdpDocument {
 
   /**
    * The theme colours of the first master page that has them (`loext:theme`, written by
-   * LibreOffice 7.6 on, also for the PowerPoint files it takes in): slot (`dark1`, `light1`,
+   * Impress 7.6 on, also for the PowerPoint files it takes in): slot (`dark1`, `light1`,
    * `accent1`, …) → `#rrggbb`, in file order. Empty for a file without a theme.
    */
   themeColors(): Map<string, string> {
@@ -3940,7 +3939,7 @@ export class OdpDocument {
       ).length;
       const newShown = `${shown} (${alike + 1})`;
       setAttr(planned.page, 'style:display-name', newShown);
-      // LibreOffice finds a master page's presentation styles by its display name.
+      // Impress finds a master page's presentation styles by its display name.
       for (const { node } of planned.copies) {
         const style = attr(node, 'style:display-name');
         if (attr(node, 'style:family') === 'presentation' && style?.startsWith(`${shown}-`)) {
@@ -4002,10 +4001,10 @@ export class OdpDocument {
    * the look its master gave it. The elements `placeholders` names become what a slide fills in:
    * a text frame a title, subtitle or text placeholder in its own look (its frame's, its first
    * paragraph's), a picture frame where a picture goes. The old master pages and the slides go;
-   * one empty slide on the first layout stays, as LibreOffice keeps one. Each layout's `guides`
+   * one empty slide on the first layout stays, as Impress keeps one. Each layout's `guides`
    * (fractions of the page) go on its master page (`slider:guides`), which slides of decks made
    * from the template show again ({@link slideGuides}); those all layouts share also become
-   * LibreOffice's snap lines, which are the whole file's.
+   * Impress's snap lines, which are the whole file's.
    */
   toTemplate(layouts: readonly OdpTemplateLayout[]): void {
     if (layouts.length === 0) throw new OdpError('operation', 'Die Vorlage braucht ein Layout.');
@@ -4038,7 +4037,7 @@ export class OdpDocument {
     const automaticCopies: XmlNode[] = [];
     const presentationStyles: XmlNode[] = [];
     const usedMasterNames = new Set(oldMasters.map((node) => attr(node, 'style:name')));
-    // What each layout is shown as: LibreOffice finds a master page's presentation styles by it
+    // What each layout is shown as: Impress finds a master page's presentation styles by it
     // (`<shown>-title`), so they take it too – unless two layouts are shown alike.
     const styleIndex = this.styleIndex();
     const shownAs = layouts.map((layout, index) => layout.name.trim() || `Layout ${index + 1}`);
@@ -4170,7 +4169,7 @@ export class OdpDocument {
             }, null);
           // The frame's whole graphic look as the editor showed it – what its parents (the file's
           // „standard“) give it too, and a text frame's defaults (padding, no fill, no line) –
-          // as LibreOffice takes nothing else for a placeholder.
+          // as Impress takes nothing else for a placeholder.
           const box = structuredClone(
             properties(graphic, 'style:graphic-properties') ?? element('style:graphic-properties'),
           );
@@ -4235,7 +4234,7 @@ export class OdpDocument {
         }
         setAttr(shape, 'presentation:class', kind);
         setAttr(shape, 'presentation:style-name', presentationStyle);
-        // Its text is what a slide's empty placeholder asks for (LibreOffice's master texts not).
+        // Its text is what a slide's empty placeholder asks for (Impress's master texts not).
         setAttr(shape, PROMPT_MARK, 'true');
         removeAttr(shape, 'presentation:placeholder');
         removeAttr(shape, 'draw:style-name');
@@ -4301,7 +4300,7 @@ export class OdpDocument {
   }
 
   /**
-   * LibreOffice's snap lines (`SnapLinesDrawing` in settings.xml), as fractions of the page –
+   * Impress's snap lines (`SnapLinesDrawing` in settings.xml), as fractions of the page –
    * the guides a template brings along. Points are left out.
    */
   async guides(): Promise<OdpGuide[]> {
@@ -4369,7 +4368,7 @@ export class OdpDocument {
     return guides;
   }
 
-  /** `guides` as LibreOffice writes snap lines (`V…H…`, 1/100 mm from the page's corner). */
+  /** `guides` as Impress writes snap lines (`V…H…`, 1/100 mm from the page's corner). */
   private snapLinesOf(guides: readonly OdpGuide[]): string {
     const size = this.pageSize();
     return guides
@@ -4381,7 +4380,7 @@ export class OdpDocument {
       .join('');
   }
 
-  /** Writes `guides` as LibreOffice's snap lines, in a settings.xml of their own. */
+  /** Writes `guides` as Impress's snap lines, in a settings.xml of their own. */
   private writeGuides(guides: readonly OdpGuide[]): void {
     const lines = this.snapLinesOf(guides);
     this.archive.write(
@@ -4628,7 +4627,7 @@ export class OdpDocument {
     const known = new Set([...names, ...added.map((style) => style.name)]);
     for (const { node } of added) problems.push(...this.authoredProblems(node, known));
     if (problems.length > 0) throw new OdpError('operation', problems.join('\n'));
-    // A parent among the automatic styles is ignored by LibreOffice: what was meant is taken in.
+    // A parent among the automatic styles is ignored by Impress: what was meant is taken in.
     this.inheritAutomaticParents(
       added.filter((style) => style.part === 'content').map((style) => style.node),
     );
@@ -4913,7 +4912,7 @@ export class OdpDocument {
       for (const frame of slidePlaceholders(design)) {
         if (frame.kind === 'picture') {
           // A picture to replace: the grey placeholder a new picture frame holds. Not marked
-          // as an empty placeholder – LibreOffice would pass its picture by and draw nothing
+          // as an empty placeholder – Impress would pass its picture by and draw nothing
           // there, neither the grey one nor the one it is swapped for.
           const box = { w: lengthToCm(frame.width) ?? 1, h: lengthToCm(frame.height) ?? 1 };
           const path = this.addPlaceholder(placeholderPicture(box.w, box.h));
@@ -5023,7 +5022,7 @@ export class OdpDocument {
     }
     let frame = notesFrameOf(notes);
     if (!frame) {
-      // Where LibreOffice puts it on an A4 notes page: under the slide's picture.
+      // Where Impress puts it on an A4 notes page: under the slide's picture.
       frame = element('draw:frame', {
         'presentation:class': 'notes',
         'draw:layer': 'layout',
@@ -5256,7 +5255,7 @@ export class OdpDocument {
     return !this.fillsDrawnHere(props, styles, this.pageFills(page, styles));
   }
 
-  /** Whether the browser draws a page's background of these properties as LibreOffice does. */
+  /** Whether the browser draws a page's background of these properties as Impress does. */
   private fillsDrawnHere(props: Properties, styles: StyleIndex, fills: FillLayer[]): boolean {
     if (props['draw:opacity-name'] || (props['draw:opacity'] ?? '100%') !== '100%') return false;
     switch (props['draw:fill']) {
@@ -5283,7 +5282,7 @@ export class OdpDocument {
   }
 
   /**
-   * The colour LibreOffice lays a page's unfilled texts of automatic colour over: its own
+   * The colour Impress lays a page's unfilled texts of automatic colour over: its own
    * background's, else its master's (`groundColor`); `null` for a hatch or a picture.
    */
   private textGround(page: XmlNode): string | null {
@@ -5295,7 +5294,7 @@ export class OdpDocument {
   }
 
   /**
-   * The same for the shapes of `page`'s master: always the master's background – LibreOffice
+   * The same for the shapes of `page`'s master: always the master's background – Impress
    * takes the page a shape is on, not the slide it shows on (probed: a master's text stays black
    * on a slide of its own dark background over a light master).
    */
@@ -5311,7 +5310,7 @@ export class OdpDocument {
   }
 
   /**
-   * The one colour LibreOffice takes a background for under texts of automatic colour
+   * The one colour Impress takes a background for under texts of automatic colour
    * (`GetDraftFillColor`): none white, a solid one its colour, a gradient its first and last
    * colours halved (probed: white to black counts dark, white to #a0a0a0 light); `null` for a
    * hatch or a picture.
@@ -5519,7 +5518,7 @@ export class OdpDocument {
       const tag = tagOf(node) as string;
       for (const name of [tag, ...attributeNames(node)]) {
         const prefix = name.includes(':') ? name.slice(0, name.indexOf(':')) : null;
-        // LibreOffice's own (`loext:opacity` of the editor's text styles, carried into a change
+        // Impress's own (`loext:opacity` of the editor's text styles, carried into a change
         // made on a copy of the deck): declared when a blank deck's content.xml lacks it.
         if (prefix === 'loext' && !prefixes.has(prefix)) {
           this.declareLoext();
@@ -5662,7 +5661,7 @@ export class OdpDocument {
   } = {}): Promise<Uint8Array> {
     // The prefixes Slider writes itself: its own attributes (fill layers, maybe come with a slide
     // from another file) and picture links – an undeclared `xlink:href` is no link to
-    // LibreOffice, the frame drawn empty (decks started blank never declared it). Not named
+    // Impress, the frame drawn empty (decks started blank never declared it). Not named
     // `declare`: Bun reads a statement `declare(…)` as a TypeScript declaration and drops it.
     const declareNamespaces = (
       root: XmlNode | undefined,
@@ -5700,9 +5699,9 @@ export class OdpDocument {
   }
 
   /**
-   * The file as LibreOffice is to draw only `pages` of it (0-based, hidden slides counted): every
+   * The file prepared for drawing only `pages` of it (0-based, hidden slides counted): every
    * other page still there – page numbers, page count and the PDF page range stay right – but
-   * empty, so LibreOffice neither loads nor lays out what it does not draw; no speaker notes, no
+   * empty, so nothing is loaded or laid out that is not drawn; no speaker notes, no
    * pictures nothing shows any more, no external links, fonts named by `substitute`
    * ({@link replaceFonts}); what changed stored uncompressed. Changes this document: use it for
    * nothing else afterwards.
@@ -5716,11 +5715,11 @@ export class OdpDocument {
   }
 
   /**
-   * The file as LibreOffice is to draw a slide taken apart (the layers view): its page without
+   * The file prepared for drawing a slide taken apart (the layers view): its page without
    * its elements – page and master background, master shapes – then, for every element bottom
    * first, two pages holding that element alone, on white and on black (the two tell how opaque
-   * each pixel is, and its colour); every other page empty. `pages`: those to draw (1-based, as
-   * LibreOffice counts them); `elementIds`: the elements in that order; `background` and
+   * each pixel is, and its colour); every other page empty. `pages`: those to draw (1-based);
+   * `elementIds`: the elements in that order; `background` and
    * `layers` (in that order too): what each part shows – the same wherever the element lies in
    * the stack, so a part drawn once is drawn for good. An element reaching off the page is drawn
    * whole: moved onto its page alone – one larger than the page drawn smaller around its middle
@@ -5768,7 +5767,7 @@ export class OdpDocument {
     const page = this.page(pageIndex);
     const index = compose ? this.styleIndex() : null;
     // Composed: what the master shows on it, as `masterElements` – each part (a group's each) a
-    // copy of its own, drawn alone by LibreOffice where the browser does not draw it.
+    // copy of its own, drawn alone where the browser does not draw it.
     const masterLeaves = compose
       ? this.masterShapesOn(
           page,
@@ -5790,7 +5789,8 @@ export class OdpDocument {
     // Composed, a group is drawn from its parts (each alone, as any element): edited in it (a
     // double click enters it), a part shows so at once – drawn by the browser or as its own
     // picture. Their stack is the group's, a group adds nothing of its own to how they look.
-    // Unless a part LibreOffice draws has no id (`drawnWhole`): then the group is one picture.
+    // Unless a part the browser does not draw has no id (`drawnWhole`): then the group is one
+    // picture.
     const leaves = (node: XmlNode): XmlNode[] =>
       tagOf(node) === 'draw:g' && !drawnWhole(this.describe(node, this.pageSize(), index!))
         ? groupShapes(node).flatMap(leaves)
@@ -6064,7 +6064,7 @@ export class OdpDocument {
     const keep = new Set(pages);
     const all = this.pages();
     // Only the masters of the pages drawn: a deck from PowerPoint has one per layout, each with
-    // its pictures, and LibreOffice loads every master. The empty pages take one of those.
+    // its pictures, and Impress loads every master. The empty pages take one of those.
     const masters = new Set(
       all
         .filter((_, index) => keep.has(index))
@@ -6081,7 +6081,7 @@ export class OdpDocument {
       }
       if (!keep.has(index) && anyMaster) setAttr(page, 'draw:master-page-name', anyMaster);
     });
-    // A hidden slide asked for (a variant) is drawn too: LibreOffice leaves hidden ones out.
+    // A hidden slide asked for (a variant) is drawn too: Impress leaves hidden ones out.
     const hidden = this.hiddenStyles();
     for (const index of keep) {
       const page = all[index];
@@ -6127,7 +6127,7 @@ function outlineOf(node: XmlNode): { outline: ShapeOutline } | undefined {
   const type = geometry ? attr(geometry, 'draw:type') : undefined;
   if (!geometry || attr(geometry, 'draw:text-path') === 'true') return undefined;
   const path = attr(geometry, 'draw:enhanced-path')?.trim();
-  // LibreOffice's own ellipse, its path its whole circle.
+  // Impress's own ellipse, its path its whole circle.
   if (
     type === 'ellipse' &&
     (path === undefined || /^U 10800 10800 10800 10800 0 \d+ Z N$/.test(path))

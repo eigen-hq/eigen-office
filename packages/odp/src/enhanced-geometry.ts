@@ -5,7 +5,7 @@ import { attr, childrenOf, tagOf, type XmlNode } from './xml';
 /*
  * A custom shape's own outline (`draw:enhanced-geometry`: `draw:enhanced-path`, its equations,
  * modifiers, stretch points and view box) as SVG path data over the shape's box – worked out as
- * LibreOffice does (`EnhancedCustomShape2d::CreateSubPath`, `EnhancedCustomShapeFormulas`,
+ * Impress does (`EnhancedCustomShape2d::CreateSubPath`, `EnhancedCustomShapeFormulas`,
  * `GetEnhancedPath` in `ximpcustomshape.cxx`): each part between two `N` its own drawing with
  * its own `F` (no area) and `S` (no line), arcs as exact curves.
  */
@@ -101,7 +101,7 @@ function parameterAt(text: string, at: number): { parameter: Parameter; next: nu
   return { parameter, next: i };
 }
 
-/** The path's commands and coordinate pairs as LibreOffice reads them, `null` when unreadable. */
+/** The path's commands and coordinate pairs as Impress reads them, `null` when unreadable. */
 export function parseEnhancedPath(text: string): { segments: Segment[]; pairs: Pair[] } | null {
   const segments: Segment[] = [];
   const pairs: Pair[] = [];
@@ -155,7 +155,7 @@ interface Polygon {
   closed: boolean;
 }
 
-/** A drawing LibreOffice makes of one part: its polygons, with an area, a line or both. */
+/** A drawing Impress makes of one part: its polygons, with an area, a line or both. */
 export interface ShapePart {
   polygons: Polygon[];
   fill: boolean;
@@ -226,7 +226,7 @@ function reversed(start: Point, steps: Step[]): { start: Point; steps: Step[] } 
   return { start: points[points.length - 1] as Point, steps: back };
 }
 
-/** LibreOffice's ellipse angle (degrees) as the parameter where its leg meets the ellipse. */
+/** Impress's ellipse angle (degrees) as the parameter where its leg meets the ellipse. */
 function circleAngle(wr: number, hr: number, degrees: number): number {
   let a = degrees % 360;
   if (a < 0) a += 360;
@@ -264,7 +264,7 @@ const viewNumbers = (text: string | undefined): number[] | null => {
 };
 
 /**
- * The parts LibreOffice draws of the geometry, in the box's own 1/100 mm (mirrored as the
+ * The parts Impress draws of the geometry, in the box's own 1/100 mm (mirrored as the
  * geometry says); throws {@link Refused} with the reason when it cannot be worked out here.
  */
 export function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
@@ -333,7 +333,7 @@ export function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart
     return { cw, ch, xScale, yScale, xRatio, yRatio };
   };
 
-  // Equations are worked out once, over the first part's view (LibreOffice caches them so).
+  // Equations are worked out once, over the first part's view (Impress caches them so).
   const first = sizeOf(0);
   const NOT_SET = -2147483648;
   const formulas = new Formulas(equations, modifiers, {

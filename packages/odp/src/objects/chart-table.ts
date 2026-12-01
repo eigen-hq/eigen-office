@@ -2,7 +2,7 @@ import { paragraphText } from '../text';
 import { attr, childrenOf, tagOf, type XmlNode } from '../xml';
 
 /*
- * A chart's own data: the `table:table` inside its `chart:chart` (LibreOffice's „local-table“),
+ * A chart's own data: the `table:table` inside its `chart:chart` (Impress's „local-table“),
  * read as a grid, and the cell range addresses its series point into
  * (`local-table.$B$2:.$B$5`).
  */

@@ -13,8 +13,8 @@ import {
 
 /*
  * How elements come in when a slide is presented: the entrance effects of the page's main sequence
- * (`anim:seq presentation:node-type="main-sequence"` in its timing root), written as LibreOffice
- * writes its own presets, so LibreOffice and PowerPoint (export) play them too. The sequence holds
+ * (`anim:seq presentation:node-type="main-sequence"` in its timing root), written as Impress
+ * writes its own presets, so Impress and PowerPoint (export) play them too. The sequence holds
  * groups started by a click or – the first – as the slide comes, each of effects one after the
  * other or together. Slider writes no clicks: every effect after the one before or with it.
  * Effects it does not offer (emphasis, exit, other presets) stay as they are.
@@ -131,7 +131,7 @@ function secondsOf(node: XmlNode): number {
   return longest || ENTRANCE_SECONDS;
 }
 
-/** The effect's node as LibreOffice writes its preset. */
+/** The effect's node as Impress writes its preset. */
 function effectNode(target: string, entrance: Entrance): XmlNode {
   const dur = `${ENTRANCE_SECONDS}s`;
   const on = { 'smil:targetElement': target };

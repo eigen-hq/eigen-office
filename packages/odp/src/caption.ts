@@ -5,11 +5,11 @@ import { lengthToCm } from './units';
 import { attr, tagOf, type XmlNode } from './xml';
 
 /*
- * A callout (`draw:caption`) as LibreOffice draws it (`SdrCaptionObj`, `svdocapt.cxx`): its box
+ * A callout (`draw:caption`) as Impress draws it (`SdrCaptionObj`, `svdocapt.cxx`): its box
  * (`svg:x…height`, corners rounded by `draw:corner-radius`) and a tail from the caption point
  * (`draw:caption-point-x/-y`, from the box's top left corner) to where it leaves the box – laid by
  * the graphic style's `draw:caption-*` (`ImpCaptParams::CalcEscPos`, `ImpCalcTail1..3`). Checked
- * point for point against LibreOffice's SVG export (job tmp `r2/probe`).
+ * point for point against Impress's SVG export (job tmp `r2/probe`).
  */
 
 type PathOutline = NonNullable<ElementPaint['path']>;
@@ -17,9 +17,9 @@ type Point = { x: number; y: number };
 /** Where the tail leaves the box: left, right, top, bottom. */
 type Side = 'left' | 'right' | 'top' | 'bottom';
 
-/** What the style says of the tail, lengths in 1/1000 cm, LibreOffice's defaults filled in. */
+/** What the style says of the tail, lengths in 1/1000 cm, Impress's defaults filled in. */
 export interface CaptionParams {
-  /** straight-line: LibreOffice's type 1, angled-line: 2, angled-connector-line: 3. */
+  /** straight-line: Impress's type 1, angled-line: 2, angled-connector-line: 3. */
   type: 'straight-line' | 'angled-line' | 'angled-connector-line';
   direction: 'horizontal' | 'vertical' | 'auto';
   gap: number;

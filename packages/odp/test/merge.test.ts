@@ -149,7 +149,7 @@ describe('styles of a change going in again', () => {
     expect(document.addOwnStyles(theirs)).toEqual(new Map());
     const renames = document.addOwnStyles(mine);
     expect(renames).toEqual(new Map([['aiBig', 'aiBig-2']]));
-    // pr4, an automatic style LibreOffice would not take as a parent, taken in: its common parent
+    // pr4, an automatic style Impress would not take as a parent, taken in: its common parent
     // is theirs now, its properties under their own.
     const [kept, renamed] = document.stylesXml(['aiBig', 'aiBig-2']).xml;
     for (const [xml, name, fill] of [

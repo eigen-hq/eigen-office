@@ -83,7 +83,7 @@ const SVG_UNITS: Record<string, number> = {
 };
 
 /**
- * An SVG picture as LibreOffice draws it in its frame: stretched over it whatever its proportions
+ * An SVG picture as Impress draws it in its frame: stretched over it whatever its proportions
  * (`preserveAspectRatio="none"`), one without a view box over its width and height – a browser
  * would keep its proportions or leave it unscaled. `null`: not an SVG (no root `<svg>`).
  */
@@ -120,7 +120,7 @@ export function stretchedSvg(bytes: Uint8Array): Uint8Array | null {
 
 /**
  * A picture of the file as the browser draws it: a raster one as it is (its type read from its
- * bytes), an SVG stretched as LibreOffice draws it (`stretchedSvg`) – by its ending, or an
+ * bytes), an SVG stretched as Impress draws it (`stretchedSvg`) – by its ending, or an
  * object's replacement (`ObjectReplacements/…`, no ending) by its bytes. `null`: neither (a
  * metafile among them).
  */

@@ -20,23 +20,23 @@ import { attr, element, setAttr, tagOf, type XmlNode } from './xml';
 
 /*
  * Straight lines (`draw:line`) as the editor works on them: their ends are the corners of their
- * box (`lineEnds`), the way they run their `flip`; an arrow head is LibreOffice's own „Arrow“
+ * box (`lineEnds`), the way they run their `flip`; an arrow head is Impress's own „Arrow“
  * marker at an end – what PowerPoint takes as its medium triangle.
  */
 
 const PT_PER_CM = 72 / 2.54;
 
-/** LibreOffice's standard arrow head, as it writes it into styles.xml. */
+/** Impress's standard arrow head, as it writes it into styles.xml. */
 export const ARROW_MARKER = {
   'draw:name': 'Arrow',
   'svg:viewBox': '0 0 20 30',
   'svg:d': 'M10 0l-10 30h20z',
 } as const;
 
-/** The marker element LibreOffice writes for its arrow head. */
+/** The marker element Impress writes for its arrow head. */
 export const arrowMarker = (): XmlNode => element('draw:marker', { ...ARROW_MARKER });
 
-/** Whether `marker` is LibreOffice's „Arrow“ as it writes it. */
+/** Whether `marker` is Impress's „Arrow“ as it writes it. */
 const isArrow = (marker: XmlNode | undefined): boolean =>
   !!marker &&
   attr(marker, 'svg:viewBox')?.trim() === ARROW_MARKER['svg:viewBox'] &&
@@ -105,7 +105,7 @@ export const HEAD_PROPERTIES = ['start', 'end'].flatMap((side) => [
 /**
  * How the browser draws a line whole (`EditableElement.paint`), else `undefined`: a plain line,
  * solid or dashed (the editor's dashes or the file's own), its ends butt, round or square,
- * without shadow, glow or soft edge, no text on it – its heads none, Slider's (LibreOffice's „Arrow“
+ * without shadow, glow or soft edge, no text on it – its heads none, Slider's (Impress's „Arrow“
  * as wide as `arrowHeadWidth`, its tip at the end) or the file's own (`markers`).
  */
 export function linePaintOf(
@@ -125,7 +125,7 @@ export function linePaintOf(
   const p = props(styles, node);
   const line = p['draw:stroke'] ?? 'solid';
   if (line !== 'solid' && line !== 'dash') return refuse(why, `Linienart ${line}`);
-  // Dashes the editor writes as it draws them; any other pattern as LibreOffice lays it.
+  // Dashes the editor writes as it draws them; any other pattern as Impress lays it.
   const dashes =
     line === 'dash' && !(stroke.dash && sliderDash(p['draw:stroke-dash']))
       ? strokeDashes(styles, p['draw:stroke-dash'], stroke.width)
@@ -148,7 +148,7 @@ export function linePaintOf(
   const strokeOpacity = opacity === undefined ? 1 : Number.parseFloat(opacity) / 100;
   if (!Number.isFinite(strokeOpacity)) return refuse(why, 'Transparenz unlesbar');
   const width = arrowHeadWidth(stroke.width) / PT_PER_CM;
-  // Slider's heads (`line.heads`) – else the file's own ends, planted as LibreOffice does.
+  // Slider's heads (`line.heads`) – else the file's own ends, planted as Impress does.
   const sliders = ['start', 'end'].every((side) => {
     const name = p[`draw:marker-${side}`];
     if (!name) return true;

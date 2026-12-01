@@ -2,7 +2,7 @@ import { arcCubics, type ElementPaint } from '@slider/shared';
 import { attr, tagOf, type XmlNode } from './xml';
 
 /*
- * The outlines of LibreOffice's drawn shapes – `draw:path`, `draw:polygon`, `draw:polyline`, an
+ * The outlines of Impress's drawn shapes – `draw:path`, `draw:polygon`, `draw:polyline`, an
  * ellipse's arc, pie („section“) or cut, and a regular polygon – as SVG path data: their geometry is in the file already
  * (`svg:d`, `draw:points`, the angles), stretched from `svg:viewBox` over the shape's box.
  */
@@ -27,7 +27,7 @@ function degrees(value: string | undefined): number | null {
 /**
  * `svg:viewBox` as four numbers – `null` unless its width or height is above 0. One of them 0 (a
  * rule drawn as a polyline, `0 0 6000 0`) is taken as 1: SVG draws nothing in a view box without
- * area, LibreOffice draws the line.
+ * area, Impress draws the line.
  */
 function viewBoxOf(node: XmlNode): PathOutline['viewBox'] | null {
   const parts = (attr(node, 'svg:viewBox') ?? '')
@@ -42,7 +42,7 @@ function viewBoxOf(node: XmlNode): PathOutline['viewBox'] | null {
 
 /**
  * Whether every part of SVG path data is closed: each subpath (from an `M`) ends in a `Z` with
- * nothing drawn after it. LibreOffice fills a path only then – one open part makes it a line.
+ * nothing drawn after it. Impress fills a path only then – one open part makes it a line.
  */
 function allClosed(d: string): boolean {
   const parts = d.split(/(?=[Mm])/).filter((part) => part.trim());
@@ -246,7 +246,7 @@ function pointsPath(points: string | undefined, close: boolean): string | null {
 /**
  * An ellipse's arc, pie or cut over a 1 × 1 box: from `draw:start-angle` counter-clockwise to
  * `draw:end-angle` (degrees from 3 o'clock, y up), each angle taken on the circle before it is
- * stretched to the ellipse – as LibreOffice places them (`GetAnglePnt`).
+ * stretched to the ellipse – as Impress places them (`GetAnglePnt`).
  */
 function ellipsePath(node: XmlNode, kind: string): PathOutline | null {
   const start = degrees(attr(node, 'draw:start-angle') ?? '0');
@@ -259,7 +259,7 @@ function ellipsePath(node: XmlNode, kind: string): PathOutline | null {
   };
   const sweep = (((end - start) % 360) + 360) % 360;
   const arc = (to: number, large: boolean) => `A0.5 0.5 0 ${large ? 1 : 0} 0 ${point(to)}`;
-  // The same angle at both ends (0 and 360 too) sweeps nothing in LibreOffice: an arc is not
+  // The same angle at both ends (0 and 360 too) sweeps nothing in Impress: an arc is not
   // drawn, a pie is its one radius, a cut a dot of its line's ends (a progress ring at 100 %).
   const curve =
     sweep === 0 ? `M${point(start)}` : `M${point(start)}${arc(start + sweep, sweep > 180)}`;
@@ -277,7 +277,7 @@ function percentShare(value: string | undefined): number | null {
  * A regular polygon (`draw:regular-polygon`, ODF 1.3 §10.3.4) over a 1 × 1 box: `draw:corners`
  * corners evenly on the ellipse filling the box, the first at its top centre, clockwise; concave
  * (`draw:concave`), a star of as many points whose inner corners lie on an ellipse smaller by
- * `draw:sharpness` (0 %: on the outer one, 100 %: in the centre). LibreOffice does not read this
+ * `draw:sharpness` (0 %: on the outer one, 100 %: in the centre). Impress does not read this
  * element at all (no case in `shapeimport.cxx`), so the schema is the only oracle.
  */
 function regularPolygonPath(node: XmlNode): PathOutline | null {
@@ -300,7 +300,7 @@ function regularPolygonPath(node: XmlNode): PathOutline | null {
 
 /**
  * The outline of a drawn shape the browser draws as a path, else `null`: a path, polygon or
- * polyline with its own geometry, or an ellipse (circle) cut by its angles. LibreOffice scales a
+ * polyline with its own geometry, or an ellipse (circle) cut by its angles. Impress scales a
  * path by its `svg:viewBox`'s size but lays its own bounds' corner (of its curves, not their
  * control points) on the box's – measured with `live-parity --sample` – so its view box here
  * starts there.
@@ -331,7 +331,7 @@ export function pathOutlineOf(node: XmlNode): PathOutline | null {
   return { d, viewBox, closed: tag === 'draw:path' ? allClosed(d) : tag === 'draw:polygon' };
 }
 
-/** The tags {@link pathOutlineOf} may read: a shape LibreOffice draws from its own geometry. */
+/** The tags {@link pathOutlineOf} may read: a shape Impress draws from its own geometry. */
 export const DRAWN_TAGS = new Set([
   'draw:path',
   'draw:polygon',

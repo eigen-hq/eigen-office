@@ -20,12 +20,12 @@ import { attr, childrenOf, firstChild, tagOf, type XmlNode } from './xml';
 
 /*
  * Which elements the browser draws whole in Bearbeiten (the per-element editor, docs/do-not-break.md):
- * a strict whitelist, so what it draws is what LibreOffice draws – checked per element by
- * `live-parity --compose`. Anything not named here is LibreOffice's picture of it.
+ * a strict whitelist, so what it draws is what Impress draws – checked per element by
+ * `live-parity --compose`. Anything not named here gets a stand-in.
  */
 
 const PT_PER_CM = 72 / 2.54;
-/** The paths LibreOffice writes for its own presets – the preset drawn, nothing of its own. */
+/** The paths Impress writes for its own presets – the preset drawn, nothing of its own. */
 const PRESET_PATHS: Record<string, readonly string[]> = {
   rectangle: ['M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N'],
   ellipse: ['U 10800 10800 10800 10800 0 360 Z N', 'U 10800 10800 10800 10800 0 23592960 Z N'],
@@ -34,7 +34,7 @@ const PRESET_PATHS: Record<string, readonly string[]> = {
 /** Its outline when the browser can draw it: a box (corners rounded) or an ellipse. */
 function outlineOf(styles: StyleIndex, node: XmlNode, why?: PaintRefusal): ElementPaint | null {
   const tag = tagOf(node);
-  // A callout: its box and tail as LibreOffice lays them (`caption.ts`).
+  // A callout: its box and tail as Impress lays them (`caption.ts`).
   if (tag === 'draw:caption') {
     const path = captionPathOf(styles, node);
     return path && { outline: 'path', radius: 0, path };
@@ -58,7 +58,7 @@ function outlineOf(styles: StyleIndex, node: XmlNode, why?: PaintRefusal): Eleme
   const geometry = firstChild(node, 'draw:enhanced-geometry');
   if (!geometry) return null;
   const type = attr(geometry, 'draw:type');
-  // Letters along a path (Fontwork): drawn as LibreOffice does.
+  // Letters along a path (Fontwork): drawn as Impress does.
   if (attr(geometry, 'draw:text-path') === 'true') return null;
   const path = attr(geometry, 'draw:enhanced-path');
   // One of the presets a new box takes, as Slider writes it (its type alone, no path of its own).
@@ -85,7 +85,7 @@ function outlineOf(styles: StyleIndex, node: XmlNode, why?: PaintRefusal): Eleme
     const radius = readCornerRadius(node);
     return radius === undefined ? null : { outline: 'rect', radius };
   }
-  // PowerPoint's rectangle as LibreOffice imports it: its path over the box's own size.
+  // PowerPoint's rectangle as Impress imports it: its path over the box's own size.
   if (type === 'ooxml-rect' && path?.trim() === OOXML_RECT_PATH) {
     const formulas = new Map(
       childrenOf(geometry)
@@ -96,7 +96,7 @@ function outlineOf(styles: StyleIndex, node: XmlNode, why?: PaintRefusal): Eleme
       ? { outline: 'rect', radius: 0 }
       : null;
   }
-  // Its own geometry, worked out as LibreOffice does (`enhanced-geometry.ts`).
+  // Its own geometry, worked out as Impress does (`enhanced-geometry.ts`).
   if (path === undefined && attr(geometry, 'drawooo:enhanced-path') === undefined) return null;
   const outline = customShapeOutline(node, geometry);
   if (typeof outline === 'string') {
@@ -137,7 +137,7 @@ export function shapeName(node: XmlNode): string {
 
 /**
  * A whole ellipse or a rounded `draw:rect` dashed by the file (not the editor's dashes): drawn as
- * its path from where LibreOffice starts it, so the file's dashes (`strokeDashes`) fall where its
+ * its path from where Impress starts it, so the file's dashes (`strokeDashes`) fall where its
  * do – an ellipse from its bottom on round to the left (its unit circle), a rounded box from the
  * middle of its bottom on to the right (`createPolygonFromRect`); measured (`live-parity`, one
  * short and one long dash). Else the outline as it is.
@@ -182,12 +182,12 @@ function mirroredOnce(node: XmlNode): boolean {
 }
 
 /**
- * Where LibreOffice shows a shape: it mirrors **after** turning (probed in all four states,
+ * Where Impress shows a shape: it mirrors **after** turning (probed in all four states,
  * parallelogram and an uneven triangle), so one mirrored once stands at the negated turn round
  * the same centre (its upright box the same) – mirrored both ways it stands as turned. `frame`
  * turned back and marked `mirrorTurned` for {@link paintOf} only where nobody moves, turns or
  * selects it by its frame (`unmoved`: a master's part, a shape without a frame of its own); else
- * as it is (a slide's frame, selection and writes take the file's turn – LibreOffice's picture).
+ * as it is (a slide's frame, selection and writes take the file's turn – a stand-in).
  */
 export function mirrorTurned<F extends { rotation: number; skew?: number }>(
   node: XmlNode,
@@ -234,29 +234,30 @@ export function paintOf(
       why,
       `Umriss: ${shapeName(node)}${outlineWhy.reason ? ` – ${outlineWhy.reason}` : ''}`,
     );
-  // Mirrored with text: LibreOffice keeps the text as it reads, turned half round when upside
+  // Mirrored with text: Impress keeps the text as it reads, turned half round when upside
   // down (`boxCss`, probed).
-  // Mirrored once and turned: LibreOffice's turn is the other way (`mirrorTurned`) – drawn so
-  // where the caller placed it there, else LibreOffice's (the frame's turn, selection and writes
+  // Mirrored once and turned: Impress's turn is the other way (`mirrorTurned`) – drawn so
+  // where the caller placed it there, else a stand-in (the frame's turn, selection and writes
   // would all flip). Mirrored both ways it stands as turned.
   if (mirroredOnce(node) && paint.outline === 'path' && frame.rotation && !frame.mirrorTurned)
     return refuse(why, 'gespiegelt und gedreht');
-  // A mirrored shape's gradient LibreOffice lays as on the shape not mirrored (probed, `--sample`
+  // A mirrored shape's gradient Impress lays as on the shape not mirrored (probed, `--sample`
   // „fades“): drawn so.
   // Only a box grows with its text: the browser's box follows it, an outline drawn apart would not.
   if (live.autoGrow && (paint.outline !== 'rect' || paint.radius > 0))
     return refuse(why, 'wächst mit Text, kein eckiges Rechteck');
   const { effects } = look;
-  // A shadow, soft edge and glow the browser casts as LibreOffice does (`shadowPlace`,
+  // A shadow, soft edge and glow the browser casts as Impress does (`shadowPlace`,
   // `effects.tsx`) – under a box growing with its text too, drawn under its letters.
   // Frosted glass: the browser blurs what lies under it (`backdrop-filter`) and lays the mark's
-  // colour over that – the file's fill (the server's baked picture, for LibreOffice) not drawn;
-  // its shadow cut to what lies outside it, on a growing box under its letters (`ElementView`).
+  // colour over that – the file's fill (the server's baked picture, for other programs) not
+  // drawn; its shadow cut to what lies outside it, on a growing box under its letters
+  // (`ElementView`).
   const frosted = effects.backdrop ? frostedLayer(look) : undefined;
   const props = graphicPropsOf(styles, node);
   // Over a gradient, a picture or several layers, or on a path: the server's baked picture (the
-  // slide under it blurred, its layers over that – what LibreOffice shows) as a picture fill, not
-  // blurred live (`bakeBackdrops`).
+  // slide under it blurred, its layers over that – what other programs show) as a picture fill,
+  // not blurred live (`bakeBackdrops`).
   const printed =
     !!effects.backdrop && (frosted === undefined || paint.outline === 'path')
       ? (bakedPicture(styles, props) ?? null)
@@ -298,7 +299,7 @@ export function paintOf(
       ? strokeDashes(styles, props['draw:stroke-dash'], live.stroke.width)
       : undefined;
   if (dashes === null) return refuse(why, 'Strichmuster unlesbar');
-  // Along a curve too: LibreOffice lays them over its flattened curve, the browser over the curve
+  // Along a curve too: Impress lays them over its flattened curve, the browser over the curve
   // – the same dashes within a pixel (Candy 12, Grey Elegant 6: ≤ 1.96 %).
   // A hairline is one pixel however the slide is scaled: dashes of points do not fit it.
   if (dashes && live.stroke && live.stroke.width <= 0)
@@ -312,15 +313,15 @@ export function paintOf(
   const hatch = !effects.backdrop && area === 'hatch' ? hatchOf(styles, props) : null;
   // One colour see-through along a transparency gradient: drawn as a gradient of that colour
   // (`fadeLayer`) – linear, radial or ellipsoid, as probed; with `draw:opacity` below 100 % beside
-  // it LibreOffice draws that alone, flat (`--sample` „fades“).
+  // it Impress draws that alone, flat (`--sample` „fades“).
   const flat = share(props['draw:opacity']) < 1;
   const see =
     area === 'solid' && !effects.backdrop && !flat
       ? styles.opacity(props['draw:opacity-name'])
       : undefined;
   const fade = see && live.fill ? fadeLayer(live.fill.toLowerCase(), see) : null;
-  // An axial one LibreOffice lays otherwise (not worked out); casting a shadow: not measured.
-  // Mirrored, LibreOffice lays it as on the shape not mirrored (probed).
+  // An axial one Impress lays otherwise (not worked out); casting a shadow: not measured.
+  // Mirrored, Impress lays it as on the shape not mirrored (probed).
   if (fade && (fade.kind === 'axial' || fade.kind === 'square' || fade.kind === 'rectangular'))
     return refuse(why, `Transparenzverlauf ${fade.kind}`);
   if (fade && effects.shadow) return refuse(why, 'Transparenzverlauf mit Schatten');
@@ -333,7 +334,7 @@ export function paintOf(
   )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
   // Its shadow over a background: the outline's (Vivid's twice as far, `readLook`); of its lines
-  // alone LibreOffice's.
+  // alone Impress's.
   if (hatch && effects.shadow && !hatch.background) return refuse(why, 'Schraffur mit Schatten');
   // Cast twice, see-through or soft: two shadows (`shadowCastTwice`).
   if (effects.shadow && !opaqueSharp(effects.shadow) && shadowCastTwice(styles, node))
@@ -363,14 +364,14 @@ export function paintOf(
       paintMarkersOf(styles, props) !== undefined)
   )
     return refuse(why, 'schief mit Verlauf, Schatten, Strichen oder Enden');
-  // Line ends on an open path as LibreOffice plants them (`withMarkers`); a closed outline takes
+  // Line ends on an open path as Impress plants them (`withMarkers`); a closed outline takes
   // none.
   const markers = paint.outline === 'path' ? paintMarkersOf(styles, props) : undefined;
   if (markers === null || (markers && paint.path?.parts)) return refuse(why, 'Linienenden');
   // A caption's always through the path of line ends (`MarkedPath`), with none too: its open tail
   // beside its filled box is never filled.
   const planted = tagOf(node) === 'draw:caption' ? (markers ?? {}) : markers;
-  // Its area and line as `live` has them: a fill or line LibreOffice draws but `live` misses
+  // Its area and line as `live` has them: a fill or line Impress draws but `live` misses
   // would go unseen.
   if (!effects.backdrop && (props['draw:fill'] ?? shapeKind) === 'solid' && !live.fill)
     return refuse(why, 'Füllung, die live fehlt');
@@ -388,7 +389,7 @@ export function paintOf(
     (strokeOpacity < 1 || hatch || fade)
   )
     return refuse(why, 'wachsende Box mit Linien-Transparenz, Schraffur oder Transparenzverlauf');
-  // The picture the server baked for LibreOffice, stretched over the box: a printed page shows it.
+  // The picture the server baked into the file, stretched over the box: a printed page shows it.
   const glass = effects.backdrop && !printed ? effects.backdrop : undefined;
   const backdropPicture = glass ? bakedPicture(styles, props) : undefined;
   return {
@@ -422,9 +423,9 @@ function bakedPicture(styles: StyleIndex, props: Properties): string | undefined
 }
 
 /**
- * A hatch the browser draws as LibreOffice does (`paint.hatch`): one of the file's, its lines
- * however fine (LibreOffice draws them at their distance, probed down to 0.02 cm). `null`: a fill
- * naming none or an unreadable one – LibreOffice falls back to a default hatch then.
+ * A hatch the browser draws as Impress does (`paint.hatch`): one of the file's, its lines
+ * however fine (Impress draws them at their distance, probed down to 0.02 cm). `null`: a fill
+ * naming none or an unreadable one – Impress falls back to a default hatch then.
  */
 function hatchOf(styles: StyleIndex, props: Properties): NonNullable<ElementPaint['hatch']> | null {
   const hatch = styles.hatch(props['draw:fill-hatch-name']);
@@ -457,7 +458,7 @@ function frostedLayer(look: ElementLook): { color: string; opacity: number } | n
     : undefined;
 }
 
-/** Where LibreOffice lays a picture's tiles from (`draw:fill-image-ref-point`): CSS's share. */
+/** Where Impress lays a picture's tiles from (`draw:fill-image-ref-point`): CSS's share. */
 const REF_POINTS: Record<string, readonly [number, number]> = {
   'top-left': [0, 0],
   top: [0.5, 0],
@@ -471,9 +472,9 @@ const REF_POINTS: Record<string, readonly [number, number]> = {
 };
 
 /**
- * A picture fill the browser draws as LibreOffice does (`paint.fillPicture`): the file's one
+ * A picture fill the browser draws as Impress does (`paint.fillPicture`): the file's one
  * picture, stretched over the box or tiled at a size of the file's from its reference point
- * (LibreOffice's default the middle) – not turned or slanted with it, not left alone
+ * (Impress's default the middle) – not turned or slanted with it, not left alone
  * once (`no-repeat`), its rows not shifted. `null` with the reason why not.
  */
 function pictureFillOf(
@@ -489,7 +490,7 @@ function pictureFillOf(
   if (!layer.visible || layer.opacity < 1) return no('unsichtbar');
   if (!layer.src.startsWith('Pictures/') || /\.svg$/i.test(layer.src))
     return no('kein Bild der Datei');
-  // Turned, LibreOffice lays it upright over the turned shape's bounds (`TurnedGradient`).
+  // Turned, Impress lays it upright over the turned shape's bounds (`TurnedGradient`).
   if (frame.skew) return no('schief');
   const repeat = props['style:repeat'] ?? 'repeat';
   if (repeat === 'stretch') return {};
@@ -535,8 +536,8 @@ function lookOnly(node: XmlNode, look: ElementLook): LiveElement | null {
 }
 
 /**
- * A line's ends and corners where not LibreOffice's own (butt, round): `null` for corners it
- * leaves unjoined (`none`). `middle` (an old name) is LibreOffice's mitre.
+ * A line's ends and corners where not Impress's own (butt, round): `null` for corners it
+ * leaves unjoined (`none`). `middle` (an old name) is Impress's mitre.
  */
 export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'> | null {
   const cap = props['svg:stroke-linecap'];
@@ -549,11 +550,11 @@ export function lineEndsOf(props: Properties): Pick<ElementPaint, 'cap' | 'join'
   };
 }
 
-/** The width LibreOffice dashes a hairline by, and its shortest dash (0.2695 mm, in pt). */
+/** The width Impress dashes a hairline by, and its shortest dash (0.2695 mm, in pt). */
 const SMALLEST_DASH = (0.2695 / 25.4) * 72;
 
 /**
- * Line ends LibreOffice knows by name though a file may not define them (its `palette/
+ * Line ends Impress knows by name though a file may not define them (its `palette/
  * standard.soe`): a style naming one draws it.
  */
 const STANDARD_MARKERS: Record<string, string> = {
@@ -575,7 +576,7 @@ export function paintMarkersOf(
     if (!name) continue;
     const node = styles.marker(name);
     const d = (node && attr(node, 'svg:d')) ?? STANDARD_MARKERS[name];
-    // LibreOffice's default width: 0.2 cm.
+    // Impress's default width: 0.2 cm.
     const width = (lengthToCm(props[`draw:marker-${side}-width`]) ?? 0.2) * PT_PER_CM;
     if (!d || d.length > 4_000 || !(width > 0)) return null;
     out[side] = { d, width, center: props[`draw:marker-${side}-center`] === 'true' };
@@ -584,7 +585,7 @@ export function paintMarkersOf(
 }
 
 /**
- * A dash pattern (`draw:stroke-dash`) as LibreOffice lays it on a line `width` pt wide
+ * A dash pattern (`draw:stroke-dash`) as Impress lays it on a line `width` pt wide
  * (`XDash::CreateDotDashArray`): `draw:dots1` dots then `draw:dots2` dashes, each followed by
  * `draw:distance` – lengths in % of the line's width when any is, else absolute; a length left
  * out is the line's width (a dot). `null` when unreadable or of no dashes.
@@ -601,7 +602,7 @@ export function strokeDashes(
     attr(pattern, key),
   );
   const relative = lengths.some((value) => value?.trim().endsWith('%'));
-  // Some in %, some absolute: LibreOffice would read the absolute ones as % too – not drawn.
+  // Some in %, some absolute: Impress would read the absolute ones as % too – not drawn.
   if (relative && lengths.some((value) => value !== undefined && !value.trim().endsWith('%')))
     return null;
   const length = (value: string | undefined): number | null => {
@@ -621,7 +622,7 @@ export function strokeDashes(
   };
   const [dots, dashCount] = [count('draw:dots1'), count('draw:dots2')];
   if (dots === null || dashCount === null || dots + dashCount === 0) return null;
-  // A length of 0 is a dot (the line's width); an absolute one never shorter than LibreOffice's least.
+  // A length of 0 is a dot (the line's width); an absolute one never shorter than Impress's least.
   const sized = (value: number) =>
     value === 0 ? lineWidth : relative ? value : Math.max(value, SMALLEST_DASH);
   const out: number[] = [];
@@ -630,11 +631,11 @@ export function strokeDashes(
   return out.map((value) => Math.round(value * 1000) / 1000);
 }
 
-/** The gradient kinds the browser draws as LibreOffice does (`live-parity --compose`). */
+/** The gradient kinds the browser draws as Impress does (`live-parity --compose`). */
 const GRADIENT_KINDS = new Set(['linear', 'axial', 'radial', 'ellipsoid', 'square', 'rectangular']);
 
 /**
- * Whether the area is one gradient the browser draws as LibreOffice does: shown alone, of a kind
+ * Whether the area is one gradient the browser draws as Impress does: shown alone, of a kind
  * it knows, as the editor writes one (`gradientElement`) – no border, full intensity, smooth (no
  * steps), not see-through along it (`draw:opacity-name`).
  */
@@ -677,7 +678,7 @@ export function sliderDash(styles: StyleIndex, name: string | undefined): boolea
 }
 
 /**
- * What LibreOffice draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): one
+ * What Impress draws under a picture in its frame (`draw:fill`, `ElementPaint.behind`): one
  * colour, or a picture of the file's stretched over the frame, see-through by `draw:opacity` (the
  * picture itself not – probed, `--sample` „behind“); `undefined` without a fill, `null` for one
  * the browser does not draw so (a gradient, a hatch, tiles, a transparency gradient, turned).
@@ -705,7 +706,7 @@ function pictureBehindOf(
   return { picture: href, ...seen };
 }
 
-/** Raster pictures the browser draws as LibreOffice does (no metafile formats). */
+/** Raster pictures the browser draws as Impress does (no metafile formats). */
 const RASTER = /\.(jpe?g|png|webp|gif)$/i;
 
 /**
@@ -722,7 +723,7 @@ export function picturePaintOf(
 ): ElementPaint | undefined {
   // Tilted in depth: the browser tilts it (`elementTransform`) as the picture of it drawn flat is.
   if (!frame || tagOf(node) !== 'draw:frame') return refuse(why, 'Bild ohne Rahmen');
-  // Of several versions the one LibreOffice draws (`framePicture`).
+  // Of several versions the one Impress draws (`framePicture`).
   const src = framePicture(node);
   if (!src) {
     const images = childrenOf(node).filter((child) => tagOf(child) === 'draw:image');
@@ -733,12 +734,12 @@ export function picturePaintOf(
         : 'Bild: nicht in der Datei',
     );
   }
-  // An SVG stretched over its frame as LibreOffice draws it (`drawnPicture`), shown whole.
+  // An SVG stretched over its frame as Impress draws it (`drawnPicture`), shown whole.
   const svg = /\.svg$/i.test(src);
   if (!RASTER.test(src) && !svg)
     return refuse(why, `Bildformat ${(/\.(\w+)$/.exec(src)?.[1] ?? 'ohne Endung').toLowerCase()}`);
   if (svg && clipOf(styles, node)) return refuse(why, 'SVG zugeschnitten');
-  // Cut as Slider fits it (`shownCrop` names the part): drawn so; any other cut is LibreOffice's.
+  // Cut as Slider fits it (`shownCrop` names the part): drawn so; any other cut gets a stand-in.
   if (clipOf(styles, node) && !fittedInSlider(node)) return refuse(why, 'fremder Zuschnitt');
   const props = graphicPropsOf(styles, node);
   const plain = (key: string, value: string) => (props[key] ?? value) === value;
@@ -749,8 +750,8 @@ export function picturePaintOf(
     !plain('draw:red', '0%') ||
     !plain('draw:green', '0%') ||
     !plain('draw:blue', '0%');
-  // Its colours adjusted as LibreOffice does (`ElementPaint.adjust`), see-through too; greyed,
-  // black and white or as a watermark (`draw:color-mode`) it stays LibreOffice's.
+  // Its colours adjusted as Impress does (`ElementPaint.adjust`), see-through too; greyed,
+  // black and white or as a watermark (`draw:color-mode`) it gets a stand-in.
   const percent = (key: string) => {
     const value = Number.parseFloat(props[key] ?? '');
     return Number.isFinite(value) ? Math.max(-1, Math.min(1, value / 100)) : 0;

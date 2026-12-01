@@ -16,13 +16,13 @@ import {
 /*
  * Text fields in live text (`live.ts`): a slide's number, the date, the author, … – each a
  * run of its own (`LiveField`) the editor types around, written back as the file had it
- * (`fieldNode`). What one shows is what LibreOffice draws for it (probed with a plain soffice,
+ * (`fieldNode`). What one shows is what Impress draws for it (probed with a plain Impress,
  * 2026-12-01, slide 2 of 7 named „probe“): the slide's number, the count, the slide's name, the
  * date and time of the day where they are not fixed, nothing for the author's name not fixed
  * (Slider's profile knows no user), the title, a sheet's name and a user field; what the file holds
- * for the rest (fixed dates, a fixed author, the file's name – LibreOffice drew the server's
+ * for the rest (fixed dates, a fixed author, the file's name – Impress drew the server's
  * own path there). Writer's fields Impress does not know (subject, chapter, sender, variables,
- * sequences, references to bookmarks and notes) made that soffice fail on the whole deck: what the
+ * sequences, references to bookmarks and notes) made that Impress fail on the whole deck: what the
  * file holds, as the program that wrote it showed it.
  */
 
@@ -224,7 +224,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 /**
  * A date or time as its data style writes it (`number:date-style`, `number:time-style`) – without
- * one as LibreOffice's default does: the language's short date, the time with seconds. `null`
+ * one as Impress's default does: the language's short date, the time with seconds. `null`
  * where the style holds what is not read here.
  */
 export function formatWhen(

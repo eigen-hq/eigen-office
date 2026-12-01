@@ -21,5 +21,5 @@ export function lengthToCm(value: string | undefined): number | null {
   return Number.isFinite(number) && factor !== undefined ? number * factor : null;
 }
 
-/** Centimetres as an ODF length, rounded to 1/1000 cm like LibreOffice writes them. */
+/** Centimetres as an ODF length, rounded to 1/1000 cm like Impress writes them. */
 export const cm = (value: number): string => `${Number(value.toFixed(3))}cm`;

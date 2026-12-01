@@ -6,7 +6,7 @@ import { attr, childrenOf, element, spaceRun, tagOf, textOf, type XmlNode } from
 
 /*
  * Speaker notes with their formatting: bold, italic, underlined, struck through, in lists. Read
- * from the notes frame's text as LibreOffice and PowerPoint write it, written back as spans with
+ * from the notes frame's text as Impress and PowerPoint write it, written back as spans with
  * automatic text styles and lists in Slider's list styles – the notes page's font stays.
  */
 

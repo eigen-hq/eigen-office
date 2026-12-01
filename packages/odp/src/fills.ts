@@ -117,13 +117,13 @@ const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
 const normal = (degrees: number) => ((degrees % 360) + 360) % 360;
 
 /**
- * LibreOffice turns a linear gradient counter-clockwise from running top to bottom; the layer's
+ * Impress turns a linear gradient counter-clockwise from running top to bottom; the layer's
  * angle runs as CSS's, clockwise from bottom to top.
  */
 const fileAngle = (angle: number) => normal(180 - angle);
 
 /** An ODF angle (`450` in tenths of a degree, `45deg`, `0.79rad`, `50grad`) in degrees. */
-/** An ODF angle in degrees: with its unit, or a bare number of tenths (LibreOffice's). */
+/** An ODF angle in degrees: with its unit, or a bare number of tenths (Impress's). */
 export function degrees(value: string | undefined): number {
   if (!value) return 0;
   const number = parseFloat(value);
@@ -137,14 +137,14 @@ export function degrees(value: string | undefined): number {
 type GradientLayer = Extract<FillLayer, { type: 'gradient' }>;
 
 /**
- * A form out from a centre is turned counter-clockwise by LibreOffice, clockwise by the layer.
+ * A form out from a centre is turned counter-clockwise by Impress, clockwise by the layer.
  * (A circle is not turned at all.)
  */
 const fileTurn = (layer: GradientLayer) =>
   layer.kind === 'radial' ? 0 : normal(360 - layer.angle);
 
 /**
- * The stops as the file runs them: a gradient of LibreOffice out from a centre starts at its
+ * The stops as the file runs them: a gradient of Impress out from a centre starts at its
  * edge, the layer's in its centre. An axial one runs from the middle out in both.
  */
 function fileStops(layer: GradientLayer): GradientStop[] {
@@ -154,7 +154,7 @@ function fileStops(layer: GradientLayer): GradientStop[] {
     : stops;
 }
 
-/** The stops as the file runs them, with stops at both ends: LibreOffice reads those between from them alone. */
+/** The stops as the file runs them, with stops at both ends: Impress reads those between from them alone. */
 function fileEnds(layer: GradientLayer): GradientStop[] {
   const stops = fileStops(layer);
   const first = stops[0] as GradientStop;
@@ -324,7 +324,7 @@ function fraction(value: string | undefined, fallback: number): number {
 }
 
 /**
- * Stops (file order) darkened as LibreOffice does by `draw:start-intensity` / `draw:end-intensity`:
+ * Stops (file order) darkened as Impress does by `draw:start-intensity` / `draw:end-intensity`:
  * each stop's colour towards black by the intensity at its place, between the two.
  */
 function darkened(stops: GradientStop[], gradient: XmlNode): GradientStop[] {
@@ -337,7 +337,7 @@ function darkened(stops: GradientStop[], gradient: XmlNode): GradientStop[] {
   }));
 }
 
-/** Bands LibreOffice's colours step by at most from one to the next where its picture shows them smooth (`deband.ts`). */
+/** Bands Impress's colours step by at most from one to the next where its picture shows them smooth (`deband.ts`). */
 const SMOOTH_STEP = 4;
 
 /** The file's colour stops (file order, 0–1) darkened by its intensities. */
@@ -370,7 +370,7 @@ const colorAt = (stops: GradientStop[], at: number) =>
 
 /**
  * In how many bands the layer draws a gradient of `draw:gradient-step-count` `steps` (a shape's):
- * 0 – smooth, as LibreOffice's picture shows it when its bands step by a shade or so (smoothed
+ * 0 – smooth, as Impress's picture shows it when its bands step by a shade or so (smoothed
  * over, `deband.ts`) or there are none; `null` – bands the layer's eight stops cannot hold.
  */
 export function gradientBands(gradient: XmlNode, steps: string | undefined): number | null {
@@ -390,7 +390,7 @@ export function gradientBands(gradient: XmlNode, steps: string | undefined): num
 }
 
 /**
- * Stops (file order) in `bands` flat bands as LibreOffice draws them: band k of the way holds
+ * Stops (file order) in `bands` flat bands as Impress draws them: band k of the way holds
  * the colour at k / (bands − 1).
  */
 function banded(stops: GradientStop[], bands: number): GradientStop[] {
@@ -405,7 +405,7 @@ function banded(stops: GradientStop[], bands: number): GradientStop[] {
 }
 
 /**
- * Stops (file order, at most the schema's eight) with LibreOffice's `draw:border`: the outer
+ * Stops (file order, at most the schema's eight) with Impress's `draw:border`: the outer
  * `border` of the way held at the colour there – a linear gradient's start, the outside of a form
  * out from a centre (its first colour), an axial one's two edges (its last) –, the stops in the
  * rest.
@@ -429,7 +429,7 @@ function bordered(stops: GradientStop[], border: number, kind: string): Gradient
 }
 
 /**
- * A gradient of the file as a layer, in whichever of LibreOffice's forms it is; `see`: how opaque
+ * A gradient of the file as a layer, in whichever of Impress's forms it is; `see`: how opaque
  * it is along it (`draw:opacity`), its stops' opacity then.
  */
 function gradientLayer(
@@ -455,7 +455,7 @@ function gradientLayer(
 /**
  * A colour see-through along a transparency gradient (`draw:opacity-name` over a solid fill), as
  * a gradient layer of that colour: the gradient's form, border and opacity at its ends (or stops)
- * LibreOffice's.
+ * Impress's.
  */
 export function fadeLayer(color: string, see: XmlNode): GradientLayer {
   const style = attr(see, 'draw:style') ?? 'linear';

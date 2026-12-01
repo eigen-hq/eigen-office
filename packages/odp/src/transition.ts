@@ -12,9 +12,9 @@ import {
 
 /*
  * How a slide comes in when presenting. The page style keeps it (`smil:type` and co. of its
- * drawing-page properties); LibreOffice also writes it into the page's timing root as an
+ * drawing-page properties); Impress also writes it into the page's timing root as an
  * `anim:transitionFilter`, which wins over the style when it reads the file – so both are kept
- * alike. Each transition here is one LibreOffice and PowerPoint play the same way – `morph` too:
+ * alike. Each transition here is one Impress and PowerPoint play the same way – `morph` too:
  * a crossfade for them, marked for Slider on the style (`slider:transition`), which plays it as
  * its own (the elements glide).
  */
@@ -41,7 +41,7 @@ const MORPH_MARK = 'slider:transition';
 
 const SMIL_ATTRIBUTES = ['smil:type', 'smil:subtype', 'smil:direction', 'smil:fadeColor'];
 
-/** The page's `anim:par`s that hold its transition (LibreOffice writes one). */
+/** The page's `anim:par`s that hold its transition (Impress writes one). */
 function transitionPars(page: XmlNode): XmlNode[] {
   const root = childrenOf(page).find(
     (child) =>

@@ -4,7 +4,7 @@ import { childrenOf, element, removeChild, tagOf, textNode, textOf, type XmlNode
 /*
  * An element tilted in depth (`setTilt`) stays in the file, unseen (`draw:display="none"`); right
  * over it lies a picture frame with it drawn so tilted, which the slide shows. The frame's
- * description (`svg:desc`, which LibreOffice keeps) names the element and the tilt.
+ * description (`svg:desc`, which Impress keeps) names the element and the tilt.
  */
 
 const MARK = 'Slider 3D: ';

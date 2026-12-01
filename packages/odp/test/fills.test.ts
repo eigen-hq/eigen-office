@@ -123,7 +123,7 @@ describe('fill layers', () => {
         },
       ]);
     }
-    // LibreOffice's border, intensities and bands, in the stops: the border held at the start
+    // Impress's border, intensities and bands, in the stops: the border held at the start
     // (an axial gradient's at its edges), each colour darkened by the intensity at its place,
     // three bands of flat colours.
     for (const [kind, border, steps, stops] of [
@@ -212,7 +212,7 @@ describe('fill layers', () => {
       return read.slides()[0]!.elements.find((element) => element.id === 'slbox')!;
     };
     // A hatch of the file's: drawn by the browser (`paint.hatch`, in points, over its fill colour
-    // when solid); with a shadow, or naming none, LibreOffice's.
+    // when solid); with a shadow, or naming none, a stand-in.
     const lines =
       '<draw:hatch draw:name="lines" draw:style="double" draw:color="#3465A4" draw:distance="0.15cm" draw:rotation="450"/>';
     for (const [extra, shadow, hatch] of [
@@ -236,8 +236,8 @@ describe('fill layers', () => {
       else expect(box.paint).toBeUndefined();
     }
     // A colour see-through along a transparency gradient: drawn as a gradient of it
-    // (`paint.fade`, border and ends LibreOffice's); beside `draw:opacity` below 100 % that alone,
-    // flat; an axial one LibreOffice's.
+    // (`paint.fade`, border and ends Impress's); beside `draw:opacity` below 100 % that alone,
+    // flat; an axial one a stand-in.
     const fades =
       '<draw:opacity draw:name="fade" draw:style="linear" draw:angle="0deg" draw:start="80%" draw:end="0%" draw:border="25%"/>' +
       '<draw:opacity draw:name="both" draw:style="axial" draw:angle="0deg" draw:start="0%" draw:end="100%"/>';
@@ -461,7 +461,7 @@ describe('fill layers', () => {
     });
     // Read from the file's own gradient: the same.
     expect(slide(await withoutLayers(again)).backgroundFills).toEqual([opaque]);
-    // See-through – the layer or one of its colours: LibreOffice draws a slide's background
+    // See-through – the layer or one of its colours: Impress draws a slide's background
     // opaque, so it goes as a picture of it (on white) like several layers.
     for (const layer of [
       gradient,

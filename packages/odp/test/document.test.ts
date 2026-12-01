@@ -100,7 +100,7 @@ describe('reading', () => {
     expect(slides.map((slide) => slide.hidden)).toEqual([false, false, false, false, true, false]);
 
     expect(byName(document, 2, 'Tabelle Umsatz').kind).toBe('table');
-    // A table drawn by the browser: its columns and rows as shares, each cell's line as LibreOffice
+    // A table drawn by the browser: its columns and rows as shares, each cell's line as Impress
     // draws it (0.48 pt read as 0.85), its text kerned in pairs.
     const sheet = byName(document, 2, 'Tabelle Umsatz').paint?.table;
     expect(sheet?.columns).toEqual([0.25, 0.25, 0.25, 0.25]);
@@ -115,7 +115,7 @@ describe('reading', () => {
     expect(sheet?.rows[0]!.cells[3]!.live.paragraphs[0]!.runs[0]!.kerning).toBeUndefined();
     {
       // Merged cells skip what they cover; the first column below the first row takes nothing of
-      // its own style's text (LibreOffice's); a row without a height stays LibreOffice's.
+      // its own style's text (Impress's); a row without a height gets a stand-in.
       const merged = await open();
       merged.addStyles(
         '<style:style style:name="tt-red" style:family="table-cell"><style:text-properties fo:color="#ff0000"/></style:style>' +
@@ -344,7 +344,7 @@ describe('operations', () => {
         ]),
       ).toThrow(OdpError);
     }
-    // Locks any element in place – as LibreOffice's „Position und Größe schützen“ – and unlocks it.
+    // Locks any element in place – as Impress's „Position und Größe schützen“ – and unlocks it.
     {
       const document = await open();
       const note = byName(document, 2, 'Hinweis');
@@ -424,7 +424,7 @@ describe('operations', () => {
       expect(after.protect).toBe('size');
       expect(after.content).not.toContain('slider:protect-before');
     }
-    // Connectors as LibreOffice lays them (its SVG export measured): glued, their way laid anew
+    // Connectors as Impress lays them (its SVG export measured): glued, their way laid anew
     // from the shapes – the file's ends and path stale –; one glued to nothing keeps its path. A
     // shape moved, those glued to it follow, written back; one glued to nothing moves whole.
     {
@@ -512,7 +512,7 @@ describe('operations', () => {
             .filter((element) => element.connector)
             .map((element) => [element.id.slice(2), element.paint?.path?.d]),
         );
-      // LibreOffice's export's points, joined as `routePath` writes them.
+      // Impress's export's points, joined as `routePath` writes them.
       expect(ways()).toEqual({
         ab: 'M2500 3200L2500 4800L6500 4800',
         cd: 'M15000 2000C15751 2000 16501 2700 16501 3400C16501 4100 17251 4800 18000 4800',
@@ -544,7 +544,7 @@ describe('operations', () => {
           .map((entry) => entry.drawnBy),
       ).toEqual(Array(8).fill('browser'));
       // Its shape moved 1 cm to the right: it follows (also its shares in the editor,
-      // `relaidConnector`), its ends and path written as LibreOffice would.
+      // `relaidConnector`), its ends and path written as Impress would.
       const a = last().find((element) => element.id === 'c-a')!;
       const page = document.pageSize();
       const box = { ...a.bbox, x: a.bbox.x + 1 / page.width };
@@ -927,9 +927,9 @@ describe('operations', () => {
         expect.arrayContaining(['sl-part-copy', title.id, hint.id]),
       );
       expect(drawing.elementIds).not.toContain('sl-group1');
-      // Saved by LibreOffice, its parts' ids gone: the browser draws them all, still from its
-      // parts; with a part LibreOffice draws (a table whose rows name no height), one picture of
-      // the group under its own id – theirs could not be told apart (`drawnWhole`).
+      // Saved by Impress, its parts' ids gone: the browser draws them all, still from its
+      // parts; with a part the browser does not draw (a table whose rows name no height), one
+      // picture of the group under its own id – theirs could not be told apart (`drawnWhole`).
       const withoutPartIds = async (document: OdpDocument, ids: string[], rowless = false) => {
         const zip = await JSZip.loadAsync(await document.toBytes());
         const content = await zip.file('content.xml')!.async('string');
@@ -1318,7 +1318,7 @@ describe('slides as XML', () => {
     }
     // A converter's pictures outside `Pictures/` (`media/image1.png`) are the file's too – only
     // pictures the package holds, never its XML or a path out of it; of several versions the one
-    // LibreOffice draws (vector over raster), none of its own when embedded as data.
+    // Impress draws (vector over raster), none of its own when embedded as data.
     {
       const archive = await OdpArchive.open(await (await open()).toBytes());
       archive.write('media/image1.png', png(320, 180), false);
@@ -1465,8 +1465,8 @@ describe('slides as XML', () => {
       }),
     ).toEqual([]);
     expect(() => document.addStyles('<draw:frame draw:name="x"/>')).toThrow(/cannot be added/);
-    // A parent among the automatic styles, which LibreOffice ignores: what it meant is taken in,
-    // and a file that has one anyway is read as LibreOffice draws it (without the parent).
+    // A parent among the automatic styles, which Impress ignores: what it meant is taken in,
+    // and a file that has one anyway is read as Impress draws it (without the parent).
     {
       const document = await open();
       document.addStyles(
@@ -1636,7 +1636,7 @@ describe('slides moving', () => {
       const slide = document.slides().find((item) => item.pageId === ids[3]);
       expect(slide!.index).toBe(1);
       expect(slide!.elements.find((element) => element.id === 'sl-mine')?.name).toBe('Ellipse 1');
-      // The outline is LibreOffice's preset, named only.
+      // The outline is Impress's preset, named only.
       expect(document.slideXml(1)).toMatch(/draw:type="ellipse"/);
       // An ellipse's frame is its box (its outline only cuts a fill drawn over it); a triangle's
       // follows the triangle.
@@ -1665,7 +1665,7 @@ describe('slides moving', () => {
       expect(shapeOutlinePath(peak!.outline!, 100, 50, { x: false, y: true })).toBe(
         'M50 50 L100 0 L0 0 Z',
       );
-      // An outline of its own (PowerPoint's cloud as LibreOffice imports it): its path, formulas and
+      // An outline of its own (PowerPoint's cloud as Impress imports it): its path, formulas and
       // views read – what a fill drawn over it is cut to (`shapeAreaSteps`), its arcs inside it
       // apart; the frame stays its box.
       const paths = await OdpDocument.open(
@@ -1690,7 +1690,7 @@ describe('slides moving', () => {
       expect(shapeOutlinePath(cloud.outline!, 100, 50)).toBeNull();
       // Drawn by the browser in Bearbeiten (`paint`): the ellipse and the triangle (a preset with
       // its apex), turned and mirrored too; a Slider dash or dots on a box (`custom`: a custom
-      // shape, LibreOffice's soft edge laid twice).
+      // shape, Impress's soft edge laid twice).
       const drawn = (id: string) =>
         document
           .slides()
@@ -1765,14 +1765,14 @@ describe('slides moving', () => {
       expect(counted.every((entry) => (entry.drawnBy === 'browser') === (entry.why === null))).toBe(
         true,
       );
-      // Nothing the editor made here is left to LibreOffice.
+      // Nothing the editor made here gets a stand-in.
       expect(
         ['sl-mine', 'sl-peak', 'sl-dashed', 'sl-grows'].map((id) => drawn(id)?.paint !== undefined),
       ).toEqual([true, true, true, true]);
       // Shapes of their own geometry are drawn by the browser as paths (`paint.path`): over their
-      // view box's size from their curves' corner (LibreOffice's), an arc against the clock, an
+      // view box's size from their curves' corner (Impress's), an arc against the clock, an
       // open path unfilled, with the file's ends, corners and dashes (on curves too) – a polygon
-      // holding text stays LibreOffice's.
+      // holding text gets a stand-in.
       document.addStyles(
         '<draw:stroke-dash draw:name="own-dash" draw:style="rect" draw:dots1="2" draw:dots1-length="100%" draw:dots2="1" draw:dots2-length="300%" draw:distance="150%"/>' +
           '<style:style style:name="own-shape" style:family="graphic"><style:graphic-properties draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#112233" draw:fill="solid" draw:fill-color="#ffcc00" svg:stroke-linecap="round" draw:stroke-linejoin="bevel"/></style:style>' +
@@ -1831,8 +1831,8 @@ describe('slides moving', () => {
         linked,
         ...custom
       ] = document.slides().find((item) => item.pageId === own)!.elements;
-      // A regular polygon (ODF's own, LibreOffice reads none), a star by its sharpness; a callout's
-      // box and tail as LibreOffice lays it (angled, leaving the side nearest its point, half way
+      // A regular polygon (ODF's own, Impress reads none), a star by its sharpness; a callout's
+      // box and tail as Impress lays it (angled, leaving the side nearest its point, half way
       // down), through the path of line ends so its tail is never filled; an arc (`A`) bounded.
       expect(hexagon?.paint?.path?.d.startsWith('M0.5 0L0.933013 0.25L0.933013 0.75L0.5 1')).toBe(
         true,
@@ -1891,7 +1891,7 @@ describe('slides moving', () => {
       }
       // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
       // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
-      // one LibreOffice's.
+      // one a stand-in.
       expect(custom.map((element) => element.paint?.path)).toEqual([
         { d: 'M0 0L4000 0L4000 2000Z', viewBox: [0, 0, 4000, 2000], closed: true },
         {
@@ -1923,7 +1923,7 @@ describe('slides moving', () => {
         viewBox: [0, 0, 1, 1],
         closed: false,
       });
-      // The same angle at both ends sweeps nothing (LibreOffice 26.8): no arc, a pie's radius,
+      // The same angle at both ends sweeps nothing (Impress 26.8): no arc, a pie's radius,
       // a cut's dot – a progress ring at 100 % (`-270` to `90`) is not a whole ring.
       const zero = (kind: string) =>
         pathOutlineOf(
@@ -1938,7 +1938,7 @@ describe('slides moving', () => {
       expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
       // Dashed along a curve: the file's dashes (`strokeDashes`), laid over the curve.
       expect(dashedCurve?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
-      // A whole ellipse and a rounded box dashed by the file: their paths from where LibreOffice
+      // A whole ellipse and a rounded box dashed by the file: their paths from where Impress
       // starts them (the bottom, round to the left; the bottom's middle, to the right).
       expect([dashedRing?.paint?.path?.d, dashedBox?.paint?.path]).toEqual([
         'M0.5 1A0.5 0.5 0 0 1 0 0.5A0.5 0.5 0 0 1 0.5 0A0.5 0.5 0 0 1 1 0.5A0.5 0.5 0 0 1 0.5 1Z',
@@ -1955,7 +1955,7 @@ describe('slides moving', () => {
         'Hi',
       ]);
       expect(capped?.paint).toMatchObject({ outline: 'line', cap: 'round' });
-      // A view box of no height (a rule) drawn as LibreOffice does; a path past the model's bound
+      // A view box of no height (a rule) drawn as Impress does; a path past the model's bound
       // is not.
       expect([flat?.paint?.path?.viewBox, long?.paint]).toEqual([[0, 0, 2000, 1], undefined]);
       for (const drawn of [polygon, curve, arc, zigzag, dashedCurve, capped])
@@ -1966,8 +1966,8 @@ describe('slides moving', () => {
       expect(ownWhy.some((entry) => entry.why?.endsWith('– Pfad schattiert'))).toBe(true);
       expect(ownWhy.some((entry) => entry.why === 'Form nicht live: draw:polygon')).toBe(false);
       document.removeSlide(document.slides().findIndex((item) => item.pageId === own));
-      // Slanted and turned (`drawnFrameOf`, LibreOffice's mirrored angles): drawn where it lies,
-      // never moved; dashed it stays LibreOffice's.
+      // Slanted and turned (`drawnFrameOf`, Impress's mirrored angles): drawn where it lies,
+      // never moved; dashed it gets a stand-in.
       const slanted = document.insertSlide(
         document.slides().length,
         `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
@@ -1985,7 +1985,7 @@ describe('slides moving', () => {
       expect(leaningDashed?.paint).toBeUndefined();
       document.removeSlide(document.slides().findIndex((item) => item.pageId === slanted));
       // A picture fill of the file's: tiled at its size from its reference point (the middle when
-      // not said), moved by a share of a tile, or stretched; laid once LibreOffice's.
+      // not said), moved by a share of a tile, or stretched; laid once a stand-in.
       const ownPicture = document.addPicture(png(4, 4), 'image/png');
       document.addStyles(
         `<draw:fill-image draw:name="own-picture" xlink:href="${ownPicture}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>` +
@@ -2031,8 +2031,8 @@ describe('slides moving', () => {
       const ownFilled = document.slides().find((item) => item.pageId === filled)!.elements;
       const fillsOf = ownFilled.slice(0, 4);
       const [adjusted, greyed, behind, behindTiled] = ownFilled.slice(4);
-      // A picture's colours adjusted as LibreOffice does, see-through: drawn by the browser
-      // (`adjust`, `pictureOpacity`); greyed it stays LibreOffice's.
+      // A picture's colours adjusted as Impress does, see-through: drawn by the browser
+      // (`adjust`, `pictureOpacity`); greyed it gets a stand-in.
       expect([adjusted?.paint, greyed?.paint]).toEqual([
         {
           outline: 'picture',
@@ -2044,7 +2044,7 @@ describe('slides moving', () => {
       ]);
       expect(elementPaintSchema.safeParse(adjusted?.paint).success).toBe(true);
       // A fill behind a picture in its frame: drawn under it, a picture stretched over the frame
-      // see-through by `draw:opacity` (`behindPictureOf`); tiles stay LibreOffice's.
+      // see-through by `draw:opacity` (`behindPictureOf`); tiles get stand-ins.
       expect([behind?.paint?.behind, behindTiled?.paint]).toEqual([
         { picture: ownPicture, opacity: 0.6 },
         undefined,
@@ -2175,7 +2175,7 @@ describe('slides moving', () => {
       rounded.apply([{ type: 'setCornerRadius', elementId: 'sl-box', radius: 0 }]);
       expect(boxOf(rounded).cornerRadius).toBe(0);
       expect(boxOf(rounded).live?.textArea).toBeUndefined();
-      // A new rounded box (no modifier written): LibreOffice's default rounding, the browser's too.
+      // A new rounded box (no modifier written): Impress's default rounding, the browser's too.
       rounded.apply([
         {
           type: 'addElement',
@@ -2432,7 +2432,7 @@ describe('slides moving', () => {
       expect(backgrounds()[1]).toBeNull();
       expect(document.slides()[1]!.ownBackground).toBe(false);
     }
-    // Gives a slide a transition, in its style and in the transition LibreOffice keeps.
+    // Gives a slide a transition, in its style and in the transition Impress keeps.
     {
       const document = await open();
       const ids = document.pageIds();
@@ -2447,7 +2447,7 @@ describe('slides moving', () => {
       document.apply([{ type: 'setSlideTransition', pageId: ids[1]!, transition: 'none' }]);
       expect(transitions()[1]).toBe('none');
 
-      // As LibreOffice saves it: the timing root's transition wins over the style – and follows.
+      // As Impress saves it: the timing root's transition wins over the style – and follows.
       const zip = await JSZip.loadAsync(await document.toBytes());
       const content = (await zip.file('content.xml')!.async('string')).replace(
         /(<draw:page [^>]*>)/,
@@ -2471,7 +2471,7 @@ describe('slides moving', () => {
         await (await JSZip.loadAsync(await saved.toBytes())).file('content.xml')!.async('string'),
       ).not.toContain('anim:transitionFilter');
 
-      // Morph: a crossfade for LibreOffice and PowerPoint, marked for Slider – a plain crossfade
+      // Morph: a crossfade for Impress and PowerPoint, marked for Slider – a plain crossfade
       // stays one. Elements copied with their slide keep who they were, a copy of the copy too.
       saved.apply([{ type: 'setSlideTransition', pageId: ids[2]!, transition: 'morph' }]);
       saved.apply([{ type: 'setSlideTransition', pageId: ids[3]!, transition: 'fade' }]);
@@ -2512,7 +2512,7 @@ describe('slides moving', () => {
       );
 
       // Entrances: each after the one before or with it, in the main sequence next to the
-      // transition, as LibreOffice writes its presets – copied with the slide, gone with the
+      // transition, as Impress writes its presets – copied with the slide, gone with the
       // element.
       const [first, second] = source as [EditableElement, EditableElement];
       saved.apply([
@@ -2600,7 +2600,7 @@ describe('writing', () => {
     webp.set([99, 0, 0], 27); // height − 1
     expect(imageSize(webp)).toEqual({ mediaType: 'image/webp', width: 200, height: 100 });
     expect(imageSize(new Uint8Array([1, 2, 3]))).toBeNull();
-    // An SVG drawn stretched over its frame as LibreOffice draws it: a view box from its size.
+    // An SVG drawn stretched over its frame as Impress draws it: a view box from its size.
     const svgOf = (text: string) =>
       new TextDecoder().decode(stretchedSvg(new TextEncoder().encode(text)) ?? new Uint8Array());
     expect(
@@ -2618,7 +2618,7 @@ describe('writing', () => {
     );
   });
 
-  it('removes links LibreOffice could follow, keeping web links, and tells package paths from links', async () => {
+  it('removes links Impress could follow, keeping web links, and tells package paths from links', async () => {
     const zip = await JSZip.loadAsync(DEMO);
     const content = (await zip.file('content.xml')!.async('string'))
       .replace('Pictures/1000000000000140000000B4BC9E3B02.png', 'https://example.com/track.png')
@@ -2628,7 +2628,7 @@ describe('writing', () => {
       );
     zip.file('content.xml', content);
     const document = await OdpDocument.open(await zip.generateAsync({ type: 'uint8array' }));
-    // The linked picture, plus the (empty) scripts element LibreOffice always writes.
+    // The linked picture, plus the (empty) scripts element Impress always writes.
     expect(document.removeExternalLinks()).toBe(2);
     const written = await (
       await JSZip.loadAsync(await document.toBytes())
@@ -2776,7 +2776,7 @@ describe('writing', () => {
               look: { fill: '#2499be', stroke: null },
               points: [{ look: { fill: '#ffffff' } }, { look: { fill: '#ffffff' } }],
             },
-            // No name in its header: LibreOffice's; a colour of its palette.
+            // No name in its header: Impress's; a colour of its palette.
             { name: 'Series2', values: [1, 2.5, null, null], look: { fill: '#ff420e' } },
           ],
         },

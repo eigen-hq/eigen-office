@@ -88,7 +88,7 @@ describe('toTemplate', () => {
       true,
     ]);
     expect(reopened.slides()).toHaveLength(1);
-    // Each layout keeps its own guides; LibreOffice's snap lines (the whole file's) those all share.
+    // Each layout keeps its own guides; Impress's snap lines (the whole file's) those all share.
     const guides = await reopened.guides();
     expect(guides).toHaveLength(1);
     expect(guides[0]).toMatchObject({ orientation: 'vertical' });
@@ -109,7 +109,7 @@ describe('toTemplate', () => {
     // A template from before (its master pages carry no guides): every slide the snap lines.
     const zip = await JSZip.loadAsync(bytes);
     const styles = await zip.file('styles.xml')!.async('string');
-    // LibreOffice finds a master page's presentation styles by its display name: they carry it,
+    // Impress finds a master page's presentation styles by its display name: they carry it,
     // with the frame's whole graphic look (its padding from „standard“ too).
     expect(styles).toMatch(
       /style:name="Slider_2-title" style:display-name="Titel und Bild-title" style:family="presentation"><style:graphic-properties [^>]*fo:padding-left="0.25cm"/,
@@ -149,7 +149,7 @@ describe('toTemplate', () => {
     expect(slide).toContain('presentation:class="graphic"');
     expect(slide).not.toContain('Fest');
     // Its picture placeholder is a picture frame holding the grey placeholder, not an empty
-    // placeholder: LibreOffice draws no picture of one – neither that nor the one swapped in.
+    // placeholder: Impress draws no picture of one – neither that nor the one swapped in.
     const picture = reopened.slides()[1]!.elements.find((element) => element.role === 'graphic');
     expect(picture).toMatchObject({ kind: 'image', movable: true, resizable: true });
     expect(slide).toMatch(/presentation:class="graphic"(?![^>]*presentation:placeholder)/);

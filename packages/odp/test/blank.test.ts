@@ -20,11 +20,10 @@ describe('blankOdp', () => {
     const slides = document.slides();
     expect(slides).toHaveLength(1);
     expect(slides[0]).toMatchObject({ hidden: false, elements: [] });
-    // Of its master it shows a background of one colour – the browser draws that without
-    // LibreOffice; a footer without text and a title are not drawn, a shape of the master is
-    // (`masterElements`, by the browser where it can) – a number frame the slide switches off not,
-    // a page number in a text of the master filled for the slide –, a master's gradient
-    // LibreOffice draws.
+    // Of its master it shows a background of one colour – the browser draws that; a footer
+    // without text and a title are not drawn, a shape of the master is (`masterElements`, by the
+    // browser where it can) – a number frame the slide switches off not, a page number in a text
+    // of the master filled for the slide –, a master's gradient here a stand-in.
     expect(slides[0]).toMatchObject({ masterDrawn: false, masterColor: '#ffffff' });
     const blankStyles = await (await JSZip.loadAsync(bytes)).file('styles.xml')!.async('string');
     const withMaster = async (master: (xml: string) => string) => {
@@ -58,7 +57,7 @@ describe('blankOdp', () => {
         { role: null, paragraphs: ['Seite 1'], paint: expect.anything() },
       ],
     });
-    // A field frame's automatic text style holds, as LibreOffice draws it – any other shape's not
+    // A field frame's automatic text style holds, as Impress draws it – any other shape's not
     // (probed on Blue Curve's page number).
     const numbered = await (async () => {
       const zip = await JSZip.loadAsync(bytes);
@@ -83,9 +82,9 @@ describe('blankOdp', () => {
       'right',
       'left',
     ]);
-    // A master's shape mirrored once and turned stands at the negated turn (LibreOffice mirrors
+    // A master's shape mirrored once and turned stands at the negated turn (Impress mirrors
     // after turning); one mirrored both ways as turned; an empty pill growing without wrap as in
-    // the file (LibreOffice grows none without text); boxes casting shadows – all drawn by the
+    // the file (Impress grows none without text); boxes casting shadows – all drawn by the
     // browser.
     const triangle = (mirror: string, at: number) =>
       `<draw:custom-shape svg:width="3cm" svg:height="2cm" draw:transform="rotate (0.5235987756) translate (${at}cm 4cm)"><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" ${mirror} draw:type="non-primitive" draw:enhanced-path="M 0 0 L 21600 10800 0 21600 L 5400 10800 Z N"/></draw:custom-shape>`;
@@ -115,7 +114,7 @@ describe('blankOdp', () => {
       [0, true],
       [0, true],
     ]);
-    // A custom shape's shadow its common styles cast LibreOffice casts twice (at its offset and
+    // A custom shape's shadow its common styles cast Impress casts twice (at its offset and
     // twice that): opaque, one twice as far; cast in its automatic style alone, or by a rect, once.
     expect(
       mirrored!.masterElements.slice(3).map((element) => element.look?.effects.shadow?.y),
@@ -130,7 +129,7 @@ describe('blankOdp', () => {
         xml.replace('draw:fill="solid" draw:fill-color="#ffffff"', 'draw:fill="gradient"'),
       ),
     ).toMatchObject({ masterDrawn: true, masterColor: null, masterFills: null });
-    // A picture fill naming a picture the file does not define: LibreOffice draws nothing.
+    // A picture fill naming a picture the file does not define: Impress draws nothing.
     expect(
       await withMaster((xml) =>
         xml.replace(
@@ -139,7 +138,7 @@ describe('blankOdp', () => {
         ),
       ),
     ).toMatchObject({ masterDrawn: false, masterFills: [] });
-    // Its own background: one colour the browser draws, a hatch only LibreOffice.
+    // Its own background: one colour the browser draws, a hatch a stand-in.
     const ownGround = async (fill: string) => {
       const zip = await JSZip.loadAsync(bytes);
       const content = await zip.file('content.xml')!.async('string');
@@ -155,7 +154,7 @@ describe('blankOdp', () => {
     document.ensureIds();
     expect(isOdpBytes(await document.toBytes())).toBe(true);
 
-    // Picture links are declared – an undeclared `xlink:href` is no picture to LibreOffice – and
+    // Picture links are declared – an undeclared `xlink:href` is no picture to Impress – and
     // a deck written before without it gets it on its next edit.
     const contentOf = async (odp: Uint8Array) =>
       (await (await JSZip.loadAsync(odp)).file('content.xml')!.async('string')).slice(0, 2000);
@@ -167,10 +166,10 @@ describe('blankOdp', () => {
     expect(healed.ensureIds()).toBeGreaterThan(0);
     expect(await contentOf(await healed.toBytes())).toContain('xmlns:xlink=');
 
-    // Its font reads as LibreOffice draws it: frames without a parent style take „standard“
-    // (Inter here, LibreOffice's own Liberation Sans in decks written before it was there), and
-    // a font name content.xml does not declare means nothing to LibreOffice. Its letters are
-    // kerned; a deck that says nothing of kerning is not (LibreOffice's default, `kerning`).
+    // Its font reads as Impress draws it: frames without a parent style take „standard“
+    // (Inter here, Impress's own Liberation Sans in decks written before it was there), and
+    // a font name content.xml does not declare means nothing to Impress. Its letters are
+    // kerned; a deck that says nothing of kerning is not (Impress's default, `kerning`).
     const fontsOf = async (odp: Uint8Array) => {
       const zip = await JSZip.loadAsync(odp);
       const xml = await zip.file('content.xml')!.async('string');

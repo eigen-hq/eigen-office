@@ -216,7 +216,7 @@ describe('taking one change back while others went on', () => {
       // Before: slide 2 has a frame whose style and paragraphs name styles of their own, which
       // name others in turn – a parent of a parent, a gradient, a fill picture, a dash pattern, a
       // list style and its bullets' text style. The change took the frame away, and a save
-      // without it dropped them all (as LibreOffice drops what nothing names).
+      // without it dropped them all (as Impress drops what nothing names).
       const before = await withSlideStyles(plain, 1);
       const { document, outcome } = await revert(before, plain, plain);
       expect(outcome).toEqual({ changed: true, conflicts: 0 });

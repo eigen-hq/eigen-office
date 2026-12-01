@@ -188,7 +188,7 @@ const normalized = (degrees: number): number => {
 };
 
 /**
- * `draw:transform` as LibreOffice writes a turned shape – `rotate (a) translate (x y)`, maybe
+ * `draw:transform` as Impress writes a turned shape – `rotate (a) translate (x y)`, maybe
  * after a `skewX` of nothing – as its angle (radians) and offset (cm); `null` for anything else.
  */
 function turnOf(transform: string): { angle: number; x: number; y: number } | null {
@@ -250,7 +250,7 @@ export function frameOf(node: XmlNode): Frame | null {
 /**
  * Where a shape `frameOf` cannot place is drawn: its box before the turn, the turn, and a slant
  * (`skew`, degrees, CSS's `skewX` inside the turned box) – for any `draw:transform` of turns,
- * slants and moves (LibreOffice reads it left to right, its turn and slant mirrored: `rotate(r)`
+ * slants and moves (Impress reads it left to right, its turn and slant mirrored: `rotate(r)`
  * turns by −r, `skewX(s)` slants by −tan s). `null` when it scales or is none of these. Only to
  * draw it: `setFrame` would drop the slant, so such a shape stays where it is.
  */

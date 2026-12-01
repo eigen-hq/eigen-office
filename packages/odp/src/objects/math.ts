@@ -2,7 +2,7 @@ import { MATH_ATTRIBUTES, MATH_ELEMENTS, type MathNode } from '@slider/shared';
 import { attr, childrenOf, tagOf, textOf, type XmlNode, type XmlPart } from '../xml';
 
 /*
- * A formula object (`Object 1/content.xml` holding `math:math`, LibreOffice Math) as a tree of
+ * A formula object (`Object 1/content.xml` holding `math:math`, written by Math) as a tree of
  * MathML Core elements the browser draws (`FormulaView`) – rebuilt from what is allowed, never
  * the file's markup itself: no other element, attribute, link or event gets through.
  */

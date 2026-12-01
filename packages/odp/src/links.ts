@@ -19,7 +19,7 @@ const STEPS: Record<string, Extract<ElementLink, { step: unknown }>['step']> = {
   'last-page': 'last',
 };
 
-/** A link's target among the deck's pages (`#name`, LibreOffice's `#page2` / `#Slide 2` too). */
+/** A link's target among the deck's pages (`#name`, Impress's `#page2` / `#Slide 2` too). */
 function targetOf(href: string, pageNames: readonly string[]): ElementLink | undefined {
   const value = href.trim();
   if (WEB.test(value)) return { url: value };
