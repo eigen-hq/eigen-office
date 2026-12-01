@@ -1,5 +1,6 @@
 import { loadImage } from '../import/load-image';
 import type Anthropic from '@anthropic-ai/sdk';
+import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, lte, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -114,6 +115,7 @@ import {
 } from './ai-context';
 import { touchDeck } from './decks';
 import { elementAlone } from './edit-backgrounds';
+import { browserDrawsWhole, hasLibreOffice } from './browser-slides';
 import { bakeTilt } from './tilt-pictures';
 import { summarizeTranscriptsLater } from './transcripts';
 import { attachmentFile, claimAttachments, deleteAttachments } from './attachments';
@@ -2505,7 +2507,7 @@ export class DeckCopy {
     return { pageId, picture };
   }
 
-  /** Slide `index` of the file `bytes` drawn by LibreOffice (`null` when hidden). */
+  /** Slide `index` of the file `bytes` drawn as a step would draw it (`null` when hidden). */
   private async draw(
     bytes: Uint8Array,
     slides: OdpSlide[],
@@ -2514,12 +2516,38 @@ export class DeckCopy {
     const slide = slides[index];
     if (slide?.hidden && !slide.variantOf) return null;
     let keys;
+    // Without LibreOffice the server Chrome draws it – only a slide the browser draws whole.
+    const office = hasLibreOffice(this.deps);
+    const eigen = office
+      ? undefined
+      : {
+          key: `ai-draft:${createHash('sha256').update(bytes).digest('hex').slice(0, 32)}`,
+          pageSize: this.document.pageSize(),
+        };
     try {
-      keys = (await drawSlides(this.deps, this.target, bytes, slides, [index])).get(index);
+      keys = (
+        await drawSlides(
+          this.deps,
+          this.target,
+          bytes,
+          slides,
+          [index],
+          undefined,
+          undefined,
+          eigen,
+        )
+      ).get(index);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
+      if (!office && slide && !browserDrawsWhole(slide)) {
+        throw new ToolProblem(
+          "This server has no LibreOffice, and the browser cannot draw this slide yet – keep to text boxes, rectangles, lines and the file's pictures here.",
+        );
+      }
       throw new ToolProblem(
-        'LibreOffice could not draw the deck with this slide – the XML is probably not valid ODF.',
+        office
+          ? 'LibreOffice could not draw the deck with this slide – the XML is probably not valid ODF.'
+          : 'The slide could not be drawn just now – try again.',
       );
     }
     if (!keys) return null;
@@ -3069,6 +3097,9 @@ export class DeckCopy {
       return this.drawnResult(slide, picture, 'now, the element flat');
     }
     const { deck, revision } = this.target;
+    if (!hasLibreOffice(this.deps)) {
+      throw new ToolProblem('Tilting needs LibreOffice, which this server lacks.');
+    }
     const alone = await elementAlone(
       this.deps,
       { deckId: deck.id, revisionId: revision.id, workspaceId: deck.workspaceId },
