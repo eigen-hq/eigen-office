@@ -452,7 +452,8 @@ async function writeSlideVersions(
       aspectRatio,
       // A hidden slide's picture is the stand-in of its texts, not LibreOffice's (as on import) –
       // but for a variant's.
-      renderer: slide.hidden && slide.variantOf === null ? null : (images.renderer ?? 'libreoffice'),
+      renderer:
+        slide.hidden && slide.variantOf === null ? null : (images.renderer ?? 'libreoffice'),
     });
   }
   if (moved.length > 0) {
