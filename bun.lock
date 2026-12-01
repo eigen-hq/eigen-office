@@ -31,7 +31,6 @@
         "@simplewebauthn/server": "^14.0.3",
         "@slider/odp": "workspace:*",
         "@slider/odt": "workspace:*",
-        "@slider/pptx": "workspace:*",
         "@slider/shared": "workspace:*",
         "@tiptap/pm": "3.35.1",
         "@tiptap/y-tiptap": "3.3.1",
@@ -140,15 +139,6 @@
       "dependencies": {
         "@slider/odp": "workspace:*",
         "@slider/shared": "workspace:*",
-        "jszip": "^3.10.2",
-      },
-    },
-    "packages/pptx": {
-      "name": "@slider/pptx",
-      "version": "0.1.0",
-      "dependencies": {
-        "@slider/shared": "workspace:*",
-        "fast-xml-parser": "^5.11.2",
         "jszip": "^3.10.2",
       },
     },
@@ -575,7 +565,6 @@
 
     "@slider/odt": ["@slider/odt@workspace:packages/odt"],
 
-    "@slider/pptx": ["@slider/pptx@workspace:packages/pptx"],
 
     "@slider/render": ["@slider/render@workspace:packages/render"],
 

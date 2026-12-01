@@ -4,7 +4,7 @@ import { OdpError } from './errors';
 
 /*
  * The zip of an ODP. Only the XML parts we edit are ever unpacked, each under a hard byte budget
- * (zip bombs with forged headers included, like `@slider/pptx`'s archive). Pictures and every
+ * (zip bombs with forged headers included). Pictures and every
  * other part stay compressed: writing the zip again reuses their compressed bytes.
  */
 

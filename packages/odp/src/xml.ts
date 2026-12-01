@@ -4,8 +4,8 @@ import { OdpError } from './errors';
 /**
  * A lossless XML tree for ODF parts.
  *
- * `@slider/pptx` folds an element's text into one string, which is fine for reading but loses the
- * order of text and inline elements (`text:span`, `text:s`, …). Here we write the parts back, so
+ * Folding an element's text into one string is fine for reading but loses the order of text and
+ * inline elements (`text:span`, `text:s`, …). Here we write the parts back, so
  * the tree is fast-xml-parser's own `preserveOrder` output, kept as is: building it again gives
  * the source byte for byte (the XML declaration is kept aside). Entities are not processed –
  * text and attribute values stay encoded as in the file, and everything we put in is escaped.

@@ -27,7 +27,6 @@ COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
-COPY packages/pptx/package.json packages/pptx/
 COPY packages/odp/package.json packages/odp/
 COPY packages/odt/package.json packages/odt/
 COPY packages/render/package.json packages/render/
@@ -42,7 +41,6 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 RUN bun install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
-COPY packages/pptx packages/pptx
 COPY packages/odp packages/odp
 COPY packages/odt packages/odt
 COPY packages/render packages/render
@@ -122,8 +120,6 @@ COPY --from=api-deps /app ./
 COPY tsconfig.base.json ./
 COPY packages/shared/src packages/shared/src
 COPY packages/shared/tsconfig.json packages/shared/
-COPY packages/pptx/src packages/pptx/src
-COPY packages/pptx/tsconfig.json packages/pptx/
 COPY packages/odp/src packages/odp/src
 COPY packages/odp/tsconfig.json packages/odp/
 COPY packages/odt/src packages/odt/src

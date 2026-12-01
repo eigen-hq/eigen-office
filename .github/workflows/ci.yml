@@ -69,7 +69,7 @@ jobs:
           - name: API 5/5
             run: bunx vitest run --project api $(bun scripts/api-test-group.ts 5 5) --maxWorkers=1
           - name: web, packages
-            run: bunx vitest run --project web --project web-dom --project pptx --project odp --project shared --project render --maxWorkers=2
+            run: bunx vitest run --project web --project web-dom --project odp --project shared --project render --maxWorkers=2
           # The desktop apps' shared service with real processes (desktop/service.mjs): the one
           # place its Linux side runs – how a process is told apart differs there.
           - name: desktop service

@@ -28,8 +28,7 @@
     "lint": "eslint .",
     "security:secrets": "sh scripts/check-secrets.sh",
     "format": "prettier --write .",
-    "seed": "bun run --filter @slider/api seed",
-    "sample": "bun run --filter @slider/pptx sample"
+    "seed": "bun run --filter @slider/api seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
