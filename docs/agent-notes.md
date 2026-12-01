@@ -993,6 +993,31 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   - `18-flicker` step 10 / „two editors“ use the soft edge again (browser-drawn now; no op adds
     a part only LibreOffice draws with it off) – so they no longer cover a server picture arriving
     after the slide was composed; only a deck brought along with a stand-in still has one.
+- R9 painted text (`paintedText`/`readElement` in `live.ts`, `shapePaintOf` in `document.ts`,
+  `paint.text`, `PaintedElement` in `editing.ts`, `paintedCss` in `css.ts`, `RunView`/`Turned`/
+  `fitStretched`/`fitShrunk` in `render.tsx`, `CellText.tsx`; probe `~/.claude/jobs/4e3983d9/tmp/r9/`):
+  - Every `notLive` reason is painted: `element.live` stays null (not typable, the AI types it),
+    `paint.text` holds the text read in painting mode (`passedOver` set, `notLive` records instead
+    of throwing – code after it runs only then and writes the extras). `ElementDrawn` draws
+    `live ??= paint.text`. Census liveWhy unchanged, drawnBy `browser`.
+  - Impress (probed, 26.x): sub/superscript, small caps (80 %, `smallCaps` in `RunView` – the
+    browser's are smaller), double/bold strike, outline (thin, hollow), 50 % scale, relief as
+    flat light grey (no visible shadow), ruby drawn over its base, Wingdings/Symbol as OpenSymbol
+    characters (`symbolText`). Leading adds space below each line. Relative margin, paragraph
+    border/background/writing mode, box writing mode: Impress draws none of them (horizontal,
+    plain). Display levels: Impress shows its own level's number alone in a shape. A table in
+    text is dropped. Fit to size stretches across and down; shrink-to-fit also tightens line
+    spacing (ours keeps it: 15 % on the probe box). A custom shape's text turned 90° wraps at the
+    box's width, turned round the middle (`Turned`).
+  - `live-parity` draws static markup: hooks don't run, so self-contained fit functions run in its
+    page by their source (`fitAnchored`, `fitStretched`, `fitShrunk`); the cell picture's auto
+    colour (`usePictureAuto`, canvas average then `darkColor`) is checked hydrated only.
+  - Tables: Impress draws no cell diagonals (not drawn here either). groove/ridge two halves
+    (groove outer dark), inset bright thick outer + dark thin inner (8:7:3), outset the reverse,
+    double-thin 3:17:3 (`SHARES` in `table.ts`, `shade`); automatic text over a picture cell is
+    white when the picture's average is dark.
+  - Not confirmed: a custom shape's text area less half its line (R10's 0.35 cm observation) –
+    the R9 probe's 3 pt rectangles show no such inset in Impress (tried, +14 % on them, reverted).
 - Index race: another agent's `git commit` took this slice's staged markers files under its own
   message (aaa43a88). Stage and commit in **one** shell command (`git apply --cached … && git
   commit`), never leave the shared index staged across tool calls.
