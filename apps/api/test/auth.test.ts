@@ -721,7 +721,7 @@ describe('sessions', () => {
           execFileSync('/usr/bin/xattr', ['-p', 'org.slider.test', filePath], { encoding: 'utf8' }),
         ).toBe('rot\n');
       }
-      // Saved elsewhere (LibreOffice): a new version here.
+      // Saved elsewhere (Impress): a new version here.
       await writeFile(filePath, await other('Außen'));
       await filePass();
       await filePass();

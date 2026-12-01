@@ -2465,7 +2465,7 @@ describe('AI proposals', { timeout: 60_000 }, () => {
 
         // The second went in first with its name; the first's style got a name of its own.
         const content = await contentXml(ctx, deckId);
-        // (pr4, an automatic parent LibreOffice would ignore, taken into each.)
+        // (pr4, an automatic parent Impress would ignore, taken into each.)
         const stored = (name: string) =>
           new RegExp(`<style:style style:name="${name}" [^>]*>.*?</style:style>`).exec(
             content,

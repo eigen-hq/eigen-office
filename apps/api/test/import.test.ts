@@ -403,7 +403,7 @@ describe('real ODP import', () => {
 });
 
 describe('deband', () => {
-  it('smooths LibreOffice’s gradient bands, leaving lines and a lone faint edge as drawn', () => {
+  it('smooths Impress’s gradient bands, leaving lines and a lone faint edge as drawn', () => {
     const width = 400;
     const height = 3;
     const rgba = new Uint8ClampedArray(width * height * 4);
