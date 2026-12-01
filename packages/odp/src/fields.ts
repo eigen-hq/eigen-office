@@ -14,19 +14,22 @@ import {
 } from './xml';
 
 /*
- * Text fields in live text (`live.ts`): a slide's number, the date, the author, a link, … – each a
+ * Text fields in live text (`live.ts`): a slide's number, the date, the author, … – each a
  * run of its own (`LiveField`) the editor types around, written back as the file had it
  * (`fieldNode`). What one shows is what LibreOffice draws for it (probed with a plain soffice,
  * 2026-12-01, slide 2 of 7 named „probe“): the slide's number, the count, the slide's name, the
  * date and time of the day where they are not fixed, nothing for the author's name not fixed
  * (Slider's profile knows no user), the title, a sheet's name and a user field; what the file holds
- * for the rest (fixed dates, a fixed author, links, the file's name – LibreOffice drew the server's
+ * for the rest (fixed dates, a fixed author, the file's name – LibreOffice drew the server's
  * own path there). Writer's fields Impress does not know (subject, chapter, sender, variables,
  * sequences, references to bookmarks and notes) made that soffice fail on the whole deck: what the
  * file holds, as the program that wrote it showed it.
  */
 
-/** The elements read as fields: ODF's text fields, a link and a page break where the text flows. */
+/**
+ * The elements read as fields: ODF's text fields and a page break where the text flows. A link
+ * (`text:a`) is none: its text is typed (`LiveRun.link`).
+ */
 const FIELD_TAGS = new Set([
   'text:page-number',
   'text:page-continuation',
@@ -97,7 +100,6 @@ const FIELD_TAGS = new Set([
   'text:database-display',
   'text:database-name',
   'text:measure',
-  'text:a',
   'text:soft-page-break',
   'presentation:header',
   'presentation:footer',
@@ -299,8 +301,8 @@ export function formatWhen(
 }
 
 /**
- * The fields of a text (`container`) by their key, to write each back as the file had it – a
- * link's spans and all – rather than made anew from what the editor holds of it.
+ * The fields of a text (`container`) by their key, to write each back as the file had it rather
+ * than made anew from what the editor holds of it.
  */
 export function fieldsIn(container: XmlNode): Map<string, XmlNode> {
   const found = new Map<string, XmlNode>();

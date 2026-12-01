@@ -29,6 +29,7 @@ import {
   formatRange,
   insertRuns,
   isCollapsed,
+  keepLinkEnds,
   LIVE_RUNS_TYPE,
   listOf,
   paragraphRange,
@@ -94,6 +95,9 @@ const PARAGRAPH_END_CSS = `
   margin-inline-end: var(--paragraph-end, 0px);
 }`;
 
+/** A field's caret anchor: a zero-width space taking no letter spacing. */
+const ANCHOR_CSS: CSSProperties = { letterSpacing: 0 };
+
 function EditableParagraph({
   paragraph,
   index,
@@ -113,32 +117,46 @@ function EditableParagraph({
       style={paragraphCss(paragraph, index === 0)}
     >
       <Bullet paragraph={paragraph} label={label} />
-      {runs.map((run, i) => (
-        <span
-          key={i}
-          data-style={JSON.stringify(styleOf(run))}
-          style={
-            {
-              ...textCss(run, paragraph),
-              marginInlineEnd: runEnd(run, false),
-              '--paragraph-end': runEnd(run, true),
-            } as CSSProperties
-          }
-        >
-          {run.field ? (
-            <>
-              {/* No text beside it: the caret has a place before or after it. */}
-              {(i === 0 || runs[i - 1]!.field) && <span data-anchor="before">{'\u200b'}</span>}
-              <span data-field={JSON.stringify(run.field)} contentEditable={false}>
-                {run.field.shown}
-              </span>
-              {i === runs.length - 1 && <span data-anchor="after">{'\u200b'}</span>}
-            </>
-          ) : (
-            run.text
-          )}
-        </span>
-      ))}
+      {runs.map((run, i) => {
+        // A field showing nothing has no spacing behind it to take back.
+        const blank = run.field && !run.field.shown;
+        return (
+          <span
+            key={i}
+            data-style={JSON.stringify(styleOf(run))}
+            data-link={run.link ? JSON.stringify(run.link) : undefined}
+            style={
+              {
+                ...textCss(run, paragraph),
+                marginInlineEnd: blank ? undefined : runEnd(run, false),
+                '--paragraph-end': blank ? '0px' : runEnd(run, true),
+              } as CSSProperties
+            }
+          >
+            {run.field ? (
+              <>
+                {/* No text beside it: the caret has a place before or after it – no room of
+                    its own (letter spacing), the field's last letter ends the run. */}
+                {(i === 0 || runs[i - 1]!.field) && (
+                  <span data-anchor="before" style={ANCHOR_CSS}>
+                    {'\u200b'}
+                  </span>
+                )}
+                <span data-field={JSON.stringify(run.field)} contentEditable={false}>
+                  {run.field.shown}
+                </span>
+                {i === runs.length - 1 && (
+                  <span data-anchor="after" style={ANCHOR_CSS}>
+                    {'\u200b'}
+                  </span>
+                )}
+              </>
+            ) : (
+              run.text
+            )}
+          </span>
+        );
+      })}
       {runs.length === 0 ? (
         <span
           data-style={JSON.stringify(paragraph.mark)}
@@ -521,7 +539,10 @@ export function InlineTextEditor({
   const onInput = () => {
     const node = root.current;
     if (!node) return;
-    const parsed = parse(node, templates.current);
+    const read = parse(node, templates.current);
+    // Typed right at a link's end: out of the link, drawn so.
+    const unlinked = keepLinkEnds(model.current, read.paragraphs);
+    const parsed = { paragraphs: unlinked, dirty: read.dirty || unlinked !== read.paragraphs };
     // More than the file holds for an element: the text stays as it was.
     if (textLength(parsed.paragraphs) > MAX_ELEMENT_TEXT) {
       toast(TOO_LONG, 'neutral');
@@ -603,14 +624,14 @@ export function InlineTextEditor({
   };
 
   /**
-   * Copied with a field: the runs go along (`LIVE_RUNS_TYPE`), so pasted here the fields stay
-   * fields; elsewhere the text as it shows.
+   * Copied with a field or link: the runs go along (`LIVE_RUNS_TYPE`), so pasted here the fields
+   * stay fields, links links; elsewhere the text as it shows.
    */
   const onCopy = (event: ClipboardEvent<HTMLDivElement>) => {
     const at = root.current && rangeOf(root.current);
     if (!at || isCollapsed(at)) return;
     const pieces = runsIn(model.current, ordered(at));
-    if (!pieces.some((runs) => runs.some((run) => run.field))) return;
+    if (!pieces.some((runs) => runs.some((run) => run.field || run.link))) return;
     event.preventDefault();
     event.clipboardData.setData(
       'text/plain',

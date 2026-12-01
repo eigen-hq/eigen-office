@@ -1,13 +1,14 @@
-import type {
-  AddElementOperation,
-  ElementEffects,
-  LiveParagraph,
-  LiveTextStyle,
-  NewShape,
-  RichParagraph,
-  SetShapeStyleOperation,
-  TextAlign,
-  TextList,
+import {
+  linkKey,
+  type AddElementOperation,
+  type ElementEffects,
+  type LiveParagraph,
+  type LiveTextStyle,
+  type NewShape,
+  type RichParagraph,
+  type SetShapeStyleOperation,
+  type TextAlign,
+  type TextList,
 } from '@slider/shared';
 import {
   LIST_INDENT,
@@ -187,7 +188,7 @@ function textStyleName(sink: StyleSink, style: LiveTextStyle): string {
 
 /**
  * `lineSpacing`: set anew, else as it is. A field is written as the text had it (`known`, by
- * `fieldsIn`), in a span of its run's look.
+ * `fieldsIn`), in a span of its run's look; runs of one link in one `text:a` (its attributes).
  */
 function fillParagraph(
   sink: StyleSink,
@@ -238,18 +239,30 @@ function fillParagraph(
   }
   setAttr(paragraph, 'text:style-name', sink.add(style));
   const children: XmlNode[] = [];
+  // Neighbouring runs of one link are one `text:a` again, its spans inside.
+  let linked = null as { key: string; node: XmlNode } | null;
   for (const run of rich.runs) {
     const field = run.field && fieldNode(run.field, known);
     if (run.field && !field)
       throw new OdpError('operation', 'Dieses Feld kann Slider nicht schreiben.');
     if (!field && !run.text) continue;
-    children.push(
-      element(
-        'text:span',
-        { 'text:style-name': textStyleName(sink, run) },
-        field ? [field] : inlineNodes(run.text),
-      ),
+    const span = element(
+      'text:span',
+      { 'text:style-name': textStyleName(sink, run) },
+      field ? [field] : inlineNodes(run.text),
     );
+    const key = linkKey(run.link);
+    if (!run.link) {
+      linked = null;
+      children.push(span);
+    } else if (linked?.key === key) childrenOf(linked.node).push(span);
+    else {
+      const node = element('text:a', { ...run.link.attributes, 'xlink:href': run.link.href }, [
+        span,
+      ]);
+      linked = { key, node };
+      children.push(node);
+    }
   }
   paragraph[tag] = children;
 }

@@ -134,6 +134,23 @@ describe('typing together in one text', () => {
     // Its character typed without it is none; deleted, it goes whole.
     applyLiveChange(liveTextOf(together.a), [paragraph([[`Die Seite ${FIELD_CHAR} von 7`]])]);
     expect(texts(readLiveText(liveTextOf(together.a), fallback))).toEqual(['Die Seite  von 7']);
+    // A link is an attribute of its characters like bold: typed on inside it by one while the
+    // other types after it, both stay, the link around its text only.
+    const link = { href: 'https://example.com', attributes: { 'xlink:type': 'simple' } };
+    const linked = (inside: string, after: string) =>
+      paragraph([[inside], [after]], {
+        runs: [
+          { ...style(), text: 'Mehr ' },
+          { ...style(), text: inside, link },
+          ...(after ? [{ ...style(), text: after }] : []),
+        ],
+      });
+    const both = pair([linked('hier', '')]);
+    applyLiveChange(liveTextOf(both.a), [linked('hierzu', '')]);
+    applyLiveChange(liveTextOf(both.b), [linked('hier', ' bitte')]);
+    sync(both.a, both.b);
+    sync(both.b, both.a);
+    expect(readLiveText(liveTextOf(both.b), fallback)).toEqual([linked('hierzu', ' bitte')]);
   });
 
   it('merges a new paragraph of one with typing of the other', () => {

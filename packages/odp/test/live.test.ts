@@ -210,47 +210,57 @@ describe('live elements', () => {
       const fields = document.slides().length - 1;
       const shown = (name: string) =>
         byName(document, fields, name).live?.paragraphs.map((p) =>
-          p.runs.map((r) => (r.field ? `[${r.field.shown}]` : r.text)).join(''),
+          p.runs
+            .map((r) => (r.field ? `[${r.field.shown}]` : r.link ? `<${r.text}>` : r.text))
+            .join(''),
         );
       expect([shown('quiet'), shown('fixed'), shown('titled'), shown('counted')]).toEqual([
         ['vor []', 'B'],
         ['[Anna]'],
         ['Zu []!'],
-        [`[${fields + 1}]/[${fields + 1}] [Link] [02.01.20][x]`],
+        [`[${fields + 1}]/[${fields + 1}] <Link> [02.01.20][x]`],
       ]);
       expect(byName(document, fields, 'foreign').live).toBeNull();
       const typed = byName(document, fields, 'quiet');
       const author = typed.live!.paragraphs[0]!.runs[1]!;
       const linked = byName(document, fields, 'counted').live!.paragraphs[0]!.runs[4]!;
-      expect([author.text, author.field?.tag, linked.field?.content]).toEqual([
+      // A link is no field: its text typed like any, the link a property of its runs.
+      expect([author.text, author.field?.tag, linked.text, linked.link]).toEqual([
         FIELD_CHAR,
         'text:author-name',
         'Link',
+        { href: 'https://example.com/?a=1&b=2', attributes: { 'xlink:type': 'simple' } },
       ]);
       const content = async (doc: OdpDocument) =>
         (await OdpArchive.open(await doc.toBytes())).readText('content.xml');
       const authors = async (doc: OdpDocument) =>
         (await content(doc)).match(/<text:author-name[^>]*>[^<]*<\/text:author-name>/g);
-      // Typed around, the field stays as the file had it; one of another text pasted in is
-      // written from what the editor holds of it, a link with its address.
+      // Typed around, the field stays as the file had it; a link pasted in and typed on at its
+      // end is written around its runs again, with its address.
       document.apply([
         {
           type: 'setRichText',
           elementId: typed.id,
           paragraphs: [
-            { align: 'left', runs: [run('Davor '), author, run(' danach '), linked] },
+            {
+              align: 'left',
+              runs: [run('Davor '), author, run(' danach '), { ...linked, text: 'Linkziel' }],
+            },
             { align: 'left', runs: [run('B')] },
           ],
         },
       ]);
       const once = await roundtrip(document);
       const again = byName(once, fields, 'quiet').live!.paragraphs[0]!.runs;
-      expect(again.map((r) => r.field?.tag ?? r.text)).toEqual([
+      expect(again.map((r) => r.field?.tag ?? (r.link ? `<${r.text}>` : r.text))).toEqual([
         'Davor ',
         'text:author-name',
         ' danach ',
-        'text:a',
+        '<Linkziel>',
       ]);
+      expect(await content(once)).toMatch(
+        /<text:a xlink:type="simple" xlink:href="https:\/\/example\.com\/\?a=1&amp;b=2"><text:span [^>]*>Linkziel<\/text:span><\/text:a>/,
+      );
       expect(await authors(once)).toEqual([
         quiet,
         '<text:author-name text:fixed="true">Anna</text:author-name>',

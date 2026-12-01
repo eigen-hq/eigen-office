@@ -86,10 +86,11 @@ const fieldAttributeName =
   /^(text|xlink|style|office|presentation|number|fo|svg|draw|loext|xml):[A-Za-z][\w.-]{0,63}$/;
 
 /**
- * A text field (`text:page-number`, `text:date`, `text:a`, …) in a run of its own: no character of
- * the typed text – one unit (`FIELD_CHAR`) the caret steps over, typed around, deleted whole. Its
- * element as the file has it (`tag`, `attributes`, the text it holds: `content`), written back so;
- * `shown`: what LibreOffice draws for it there (a slide's number, the date of the day, nothing).
+ * A text field (`text:page-number`, `text:date`, `presentation:footer`, …) in a run of its own:
+ * no character of the typed text – one unit (`FIELD_CHAR`) the caret steps over, typed around,
+ * deleted whole. Its element as the file has it (`tag`, `attributes`, the text it holds:
+ * `content`), written back so; `shown`: what LibreOffice draws for it there (a slide's number,
+ * the date of the day, nothing).
  */
 export const liveFieldSchema = z.object({
   tag: z.string().regex(/^(text|presentation):[a-z][a-z-]{0,40}$/),
@@ -112,10 +113,36 @@ export const fieldKey = (field: Pick<LiveField, 'tag' | 'attributes' | 'content'
     field.content,
   ]);
 
-/** A stretch of text in one style; `\n` is a line break inside the paragraph. A field is a run alone. */
+/**
+ * A link over text (`text:a`): where it goes (`xlink:href`) and the element's other attributes as
+ * the file has them (`xlink:type`, `office:target-frame-name`, …), written back around its runs.
+ * Its text is typed like any; a run's property, not a field.
+ */
+export const textLinkSchema = z.object({
+  href: z.string().max(2_000),
+  attributes: z
+    .record(z.string().regex(fieldAttributeName), z.string().max(2_000))
+    .refine((attributes) => Object.keys(attributes).length <= 20, 'Zu viele Attribute.'),
+});
+export type TextLink = z.infer<typeof textLinkSchema>;
+
+/** A link as one string (attributes in one order), `''` for none: runs of one link are one link. */
+export const linkKey = (link: TextLink | undefined): string =>
+  link
+    ? JSON.stringify([
+        link.href,
+        Object.entries(link.attributes).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      ])
+    : '';
+
+/**
+ * A stretch of text in one style; `\n` is a line break inside the paragraph. A field is a run
+ * alone; `link`: the link the run's text is (left out: none).
+ */
 export const liveRunSchema = liveTextStyleSchema.extend({
   text: z.string().max(5_000),
   field: liveFieldSchema.optional(),
+  link: textLinkSchema.optional(),
 });
 
 /** Runs copied in the editor (one list per paragraph), fields with them: what its clipboard holds. */

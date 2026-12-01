@@ -3,6 +3,7 @@ import {
   FIELD_CHAR,
   findElement,
   hasShapeOutline,
+  linkKey,
   MAX_ELEMENT_TEXT,
   nativeFill,
   NO_EFFECTS,
@@ -82,16 +83,80 @@ export const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
   a.kerning === b.kerning &&
   (a.opacity ?? 1) === (b.opacity ?? 1);
 
-/** Runs without empty ones, neighbours of one style joined – a field stays a run of its own. */
+/**
+ * Runs without empty ones, neighbours of one style and link joined – a field stays a run of its
+ * own.
+ */
 export function normalizeRuns(runs: readonly LiveRun[]): LiveRun[] {
   const out: LiveRun[] = [];
   for (const run of runs) {
     if (!run.text) continue;
     const last = out.at(-1);
-    if (last && !last.field && !run.field && sameStyle(last, run)) last.text += run.text;
+    if (
+      last &&
+      !last.field &&
+      !run.field &&
+      sameStyle(last, run) &&
+      linkKey(last.link) === linkKey(run.link)
+    )
+      last.text += run.text;
     else out.push({ ...run });
   }
   return out;
+}
+
+/**
+ * Typed right at a link's end, the text stays out of it (as in Google Docs) – the browser put it
+ * into the link's run. `before`: the paragraphs before the key; `after`: as the browser has them.
+ * `after` itself where nothing is to change.
+ */
+export function keepLinkEnds(
+  before: readonly LiveParagraph[],
+  after: LiveParagraph[],
+): LiveParagraph[] {
+  if (before.length !== after.length) return after;
+  let changed = false;
+  const out = after.map((paragraph, i) => {
+    const was = before[i]!.runs;
+    const old = was.map((run) => run.text).join('');
+    const now = paragraph.runs.map((run) => run.text).join('');
+    const typed = now.length - old.length;
+    if (typed <= 0) return paragraph;
+    // Where the characters went in: anywhere between the longest equal start and end.
+    let hi = 0;
+    while (hi < old.length && old[hi] === now[hi]) hi += 1;
+    let tail = 0;
+    while (tail < old.length && old.at(-1 - tail) === now.at(-1 - tail)) tail += 1;
+    const lo = old.length - tail;
+    if (lo > hi) return paragraph;
+    const links = was.flatMap((run) => Array<string>(run.text.length).fill(linkKey(run.link)));
+    let at = -1;
+    for (let q = Math.max(lo, 1); q <= hi && at < 0; q += 1) {
+      if (links[q - 1] && links[q - 1] !== (links[q] ?? '')) at = q;
+    }
+    if (at < 0) return paragraph;
+    const ended = links[at - 1];
+    const runs: LiveRun[] = [];
+    let offset = 0;
+    for (const run of paragraph.runs) {
+      const from = Math.max(at - offset, 0);
+      const to = Math.min(at + typed - offset, run.text.length);
+      offset += run.text.length;
+      if (run.field || linkKey(run.link) !== ended || from >= to) {
+        runs.push(run);
+        continue;
+      }
+      const { link: _link, ...plain } = run;
+      runs.push(
+        { ...run, text: run.text.slice(0, from) },
+        { ...plain, text: run.text.slice(from, to) },
+        { ...run, text: run.text.slice(to) },
+      );
+      changed = true;
+    }
+    return { ...paragraph, runs: normalizeRuns(runs) };
+  });
+  return changed ? out : after;
 }
 
 /** The runs between two offsets of a paragraph's (a field whole or not at all: it is one long). */

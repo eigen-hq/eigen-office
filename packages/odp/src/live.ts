@@ -1,5 +1,6 @@
 import {
   FIELD_CHAR,
+  linkKey,
   listNumberSchema,
   SYMBOL_FONTS,
   type ElementEffects,
@@ -11,8 +12,10 @@ import {
   type StrokeDash,
   type TextAlign,
   type TextAreaInset,
+  type TextLink,
   type VerticalAlign,
   textAreaInset,
+  textLinkSchema,
 } from '@slider/shared';
 import { fieldOf, type FieldPage } from './fields';
 import { readFills } from './fills';
@@ -22,6 +25,7 @@ import { NOT_DRAWN_CHILDREN } from './not-drawn';
 import { lengthToCm } from './units';
 import {
   attr,
+  attributeNames,
   spaceRun,
   childrenOf,
   element,
@@ -37,8 +41,8 @@ import {
  * or a shape, upright, its text in runs of font, size, colour, bold, italic, underline, strike,
  * capitals and letter spacing, with bullets and numbers. The browser draws only the text, over
  * LibreOffice's picture of the slide with that text left out – the shape itself stays
- * LibreOffice's. Text the browser could not draw like LibreOffice does (fields, numbering of
- * several levels, symbol fonts, rotated text, …) is not typed on the slide.
+ * LibreOffice's. Text the browser could not draw like LibreOffice does (numbering of several
+ * levels, symbol fonts, rotated text, …) is not typed on the slide.
  */
 
 export const PT_PER_CM = 72 / 2.54;
@@ -461,13 +465,16 @@ const sameStyle = (a: LiveTextStyle, b: LiveTextStyle) =>
 
 function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): LiveRun[] {
   const runs: LiveRun[] = [];
+  // The link the text being read is in (`text:a`), if any.
+  let link: TextLink | undefined;
   const push = (text: string, style: LiveTextStyle) => {
     // The character a field is in the typed text (`FIELD_CHAR`) is none of the file's.
     text = text.replaceAll(FIELD_CHAR, '');
     if (!text) return;
     const last = runs.at(-1);
-    if (last && !last.field && sameStyle(last, style)) last.text += text;
-    else runs.push({ ...style, text });
+    if (last && !last.field && sameStyle(last, style) && linkKey(last.link) === linkKey(link))
+      last.text += text;
+    else runs.push({ ...style, text, ...(link && { link }) });
   };
   const styled = (node: XmlNode, style: LiveTextStyle) => {
     const name = attr(node, 'text:style-name');
@@ -488,12 +495,20 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: LiveTextStyle): Li
       const tag = tagOf(child) ?? '';
       if (INLINE_IGNORED.has(tag)) continue;
       const field = fieldOf(ctx.index, child, ctx.page);
-      if (field) {
-        // In the look where it stands – a link's in its first span's, as its text is drawn.
-        const inner = firstChild(child, 'text:span');
-        runs.push({ ...(inner ? styled(inner, style) : style), text: FIELD_CHAR, field });
-      } else if (tag === 'text:span') walk(child, styled(child, style));
-      else if (tag === 'text:s') push(spaceRun(attr(child, 'text:c')), style);
+      if (field) runs.push({ ...style, text: FIELD_CHAR, field, ...(link && { link }) });
+      else if (tag === 'text:span') walk(child, styled(child, style));
+      else if (tag === 'text:a' && !link) {
+        // Its text typed like any, the link a property of its runs; one the editor could not
+        // carry as it is (an attribute of another namespace, too long) stays LibreOffice's.
+        const { 'xlink:href': href = '', ...rest } = Object.fromEntries(
+          attributeNames(child).map((name) => [name, attr(child, name) ?? '']),
+        );
+        const read = textLinkSchema.safeParse({ href, attributes: rest });
+        if (!read.success) notLive('inline text:a');
+        link = read.data;
+        walk(child, style);
+        link = undefined;
+      } else if (tag === 'text:s') push(spaceRun(attr(child, 'text:c')), style);
       else if (tag === 'text:tab') push('\t', style);
       else if (tag === 'text:line-break') push('\n', style);
       else notLive(`inline ${tag}`);

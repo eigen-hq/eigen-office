@@ -4,15 +4,18 @@ import {
   FIELD_CHAR,
   fieldKey,
   LIST_BULLETS,
+  linkKey,
   liveFieldSchema,
   liveParagraphSchema,
   liveTextStyleSchema,
+  textLinkSchema,
   type LiveElement,
   type LiveField,
   type LiveParagraph,
   type LiveRun,
   type ListNumber,
   type LiveTextStyle,
+  type TextLink,
   type TextList,
 } from './editing';
 
@@ -28,9 +31,10 @@ import {
  * next mark. Every property is an attribute of its own, as rich text editors keep them: a
  * character carries its style (`bold`, `font`, …), a mark its paragraph's look (`p.align`, …) and
  * the style of the paragraph's end (`mark.font`, …). A field is one character (`FIELD_CHAR`) whose
- * `field` attribute names it (`fieldKey`): typed around, deleted as one, never split. So
- * formatting is `format` on the characters that stay – one person making a word bold while
- * another makes it italic gives both, and typing in it meanwhile stays where it was typed.
+ * `field` attribute names it (`fieldKey`): typed around, deleted as one, never split; a link is
+ * an attribute of its characters (`link`) like bold. So formatting is `format` on the characters
+ * that stay – one person making a word bold while another makes it italic gives both, and typing
+ * in it meanwhile stays where it was typed.
  *
  * The text starts as the same document everywhere (`liveTextDoc`): made from the same paragraphs
  * it is the same, down to its Y ids. An editor starts typing on its own copy at once and joins the
@@ -239,12 +243,15 @@ const lookAttribute = (key: string) => `p.${key}`;
 const markAttribute = (key: string) => `mark.${key}`;
 /** A field's character names its field (`fieldKey`). */
 const FIELD_ATTRIBUTE = 'field';
+/** A link's characters carry it (`linkKey`), as any other property of their look. */
+const LINK_ATTRIBUTE = 'link';
 /** Every attribute a character of the text may carry – each glyph names them all (`null`: none). */
 const ATTRIBUTES = [
   ...STYLE_KEYS,
   ...LOOK_KEYS.map(lookAttribute),
   ...STYLE_KEYS.map(markAttribute),
   FIELD_ATTRIBUTE,
+  LINK_ATTRIBUTE,
 ];
 
 /**
@@ -262,6 +269,20 @@ function fieldFrom(value: unknown): LiveField | undefined {
       attributes: Array.isArray(attributes) ? Object.fromEntries(attributes) : attributes,
       content,
       shown: content,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** The link an attribute says (`linkKey`), `undefined` for none or nonsense. */
+function linkFrom(value: unknown): TextLink | undefined {
+  if (typeof value !== 'string' || !value) return undefined;
+  try {
+    const [href, attributes] = JSON.parse(value) as unknown[];
+    return valid(textLinkSchema, {
+      href,
+      attributes: Array.isArray(attributes) ? Object.fromEntries(attributes) : attributes,
     });
   } catch {
     return undefined;
@@ -409,6 +430,7 @@ function glyphsOf(paragraphs: readonly LiveParagraph[]): Glyph[] {
           ...glyphsWith(FIELD_CHAR, {
             ...styleAttributes(run, (key) => key),
             [FIELD_ATTRIBUTE]: fieldKey(run.field),
+            [LINK_ATTRIBUTE]: linkKey(run.link) || null,
           }),
         );
         continue;
@@ -417,10 +439,10 @@ function glyphsOf(paragraphs: readonly LiveParagraph[]): Glyph[] {
       // field's character without its field is nothing.
       const text = run.text.replace(/[\u2028\u2029]/g, '\n').replaceAll(FIELD_CHAR, '');
       glyphs.push(
-        ...glyphsWith(
-          text,
-          styleAttributes(run, (key) => key),
-        ),
+        ...glyphsWith(text, {
+          ...styleAttributes(run, (key) => key),
+          [LINK_ATTRIBUTE]: linkKey(run.link) || null,
+        }),
       );
     }
   }
@@ -432,7 +454,7 @@ function paragraphsOf(glyphs: readonly Glyph[], fallback: LiveParagraph): LivePa
   const paragraphs: LiveParagraph[] = [];
   const fallbackLook = (): LiveParagraph => ({ ...fallback, runs: [] });
   // Read once per paragraph and set of attributes – a text has few, and checking is not free.
-  let styles = new Map<string, LiveTextStyle>();
+  let styles = new Map<string, { style: LiveTextStyle; link?: TextLink }>();
   for (const { char, attributes, key } of glyphs) {
     if (char === PARAGRAPH_MARK) {
       paragraphs.push(lookFrom(attributes, fallback));
@@ -444,15 +466,22 @@ function paragraphsOf(glyphs: readonly Glyph[], fallback: LiveParagraph): LivePa
     if (char === FIELD_CHAR && !field) continue;
     if (paragraphs.length === 0) paragraphs.push(fallbackLook());
     const paragraph = paragraphs.at(-1) as LiveParagraph;
-    let style = styles.get(key);
-    if (!style) {
-      style = styleFrom(attributes, (name) => name, paragraph.mark);
-      styles.set(key, style);
+    let read = styles.get(key);
+    if (!read) {
+      const link = linkFrom(attributes[LINK_ATTRIBUTE]);
+      read = {
+        style: styleFrom(attributes, (name) => name, paragraph.mark),
+        ...(link && { link }),
+      };
+      styles.set(key, read);
     }
+    const { style, link } = read;
     const last = paragraph.runs.at(-1);
-    if (field) paragraph.runs.push({ ...style, text: char, field } satisfies LiveRun);
-    else if (last && !last.field && sameStyle(last, style)) last.text += char;
-    else paragraph.runs.push({ ...style, text: char } satisfies LiveRun);
+    const linked = link ? { link } : {};
+    if (field) paragraph.runs.push({ ...style, text: char, field, ...linked } satisfies LiveRun);
+    else if (last && !last.field && sameStyle(last, style) && linkKey(last.link) === linkKey(link))
+      last.text += char;
+    else paragraph.runs.push({ ...style, text: char, ...linked } satisfies LiveRun);
   }
   if (paragraphs.length === 0) paragraphs.push(fallbackLook());
   return paragraphs;

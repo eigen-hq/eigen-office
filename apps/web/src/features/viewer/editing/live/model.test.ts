@@ -22,6 +22,7 @@ import {
   formatRange,
   groupedElement,
   insertRuns,
+  keepLinkEnds,
   LIVE_RUNS_TYPE,
   normalizeRuns,
   runsFromClipboard,
@@ -136,6 +137,29 @@ describe('formatting a stretch of text', () => {
       ['zWelt'],
     ]);
     expect(after).toEqual({ paragraph: 1, offset: 1 });
+
+    // A link is typed in like any text: runs of one link are one; typed inside it stays in it,
+    // typed right at its end (the browser puts it into the link's run) out of it.
+    const link = { href: 'https://example.com', attributes: {} };
+    const linkedAs = (...runs: [string, boolean][]) => [
+      {
+        ...paragraph(['']),
+        runs: runs.map(([text, linked]) => ({ ...style(), text, ...(linked ? { link } : {}) })),
+      },
+    ];
+    const was = linkedAs(['Mehr ', false], ['hier', true], ['!', false]);
+    expect(normalizeRuns([...linkedAs(['a', true], ['b', true])[0]!.runs])).toHaveLength(1);
+    const inside = linkedAs(['Mehr ', false], ['hixer', true], ['!', false]);
+    expect(keepLinkEnds(was, inside)).toBe(inside);
+    expect(
+      keepLinkEnds(was, linkedAs(['Mehr ', false], ['hierzu', true], ['!', false]))[0]!.runs.map(
+        (run) => [run.text, !!run.link],
+      ),
+    ).toEqual([
+      ['Mehr ', false],
+      ['hier', true],
+      ['zu!', false],
+    ]);
   });
 
   it('formats across paragraphs, everything without a range, and reads the style before a point', () => {

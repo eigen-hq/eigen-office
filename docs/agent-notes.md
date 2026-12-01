@@ -767,7 +767,7 @@ Stays (why):
     server's temp path (never let the browser draw that). Replaced by R1 (below).
 - R1 (text fields in live text; `fields.ts`, `readRuns` in `live.ts`, `fillParagraph` in
   `live-write.ts`, `editor-dom.ts`):
-  - Every ODF text field (and `text:a`, `text:soft-page-break`) is a run of its own: `text` is
+  - Every ODF text field (and `text:soft-page-break`) is a run of its own: `text` is
     one `FIELD_CHAR` (U+FFFC) so offsets, `MAX_ELEMENT_TEXT` and Y.Text indexes stay one unit,
     `field` = `{tag, attributes, content, shown}`. Never joined (`push`, `normalizeRuns`,
     `paragraphsOf`); a U+FFFC in the file, typed or pasted is dropped.
@@ -790,7 +790,14 @@ Stays (why):
     puts the caret after a `before` anchor's space so → steps over the field at once. Copy/cut
     with a field puts `LIVE_RUNS_TYPE` beside text/plain; paste splices it (`insertRuns`).
     Checked in Chrome: arrows, typing either side, Backspace/Delete remove it whole, clicks land
-    before/after by half.
+    before/after by half. The anchors take no letter spacing (`ANCHOR_CSS`), so a paragraph
+    ending on a field takes its spacing back on the field's last letter.
+  - Links (`text:a`) are no fields (rule E9, typed as before): `LiveRun.link` = `{href,
+    attributes}` (`textLinkSchema`, `linkKey`), read in `readRuns`, one too long or of another
+    namespace keeps the frame LibreOffice's. Runs of one link join; in Yjs the `link` attribute
+    like bold; in the editor `data-link` on the run's span. Typed inside it stays in it, typed
+    right at its end goes out (`keepLinkEnds` in `onInput`, as Google Docs). Written back as one
+    `text:a` per stretch of neighbouring runs of one link, its `text:span`s inside.
 - P3l (master parts and decoration only LibreOffice drew; `fills.ts`, `hatch.ts`/`HatchLines`,
   `paint.ts`), each probed through `createLibreOfficePdf`:
   - Gradients: border, intensities and `draw:gradient-step-count` all go into the layer's stops

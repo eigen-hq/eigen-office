@@ -1,10 +1,12 @@
 import {
   FIELD_CHAR,
   liveFieldSchema,
+  textLinkSchema,
   type LiveField,
   type LiveParagraph,
   type LiveRun,
   type LiveTextStyle,
+  type TextLink,
 } from '@slider/shared';
 import { normalizeRuns, type TextPoint, type TextRange } from './model';
 
@@ -13,7 +15,7 @@ import { normalizeRuns, type TextPoint, type TextRange } from './model';
  * places in it (the selection, a click) to and from points in those paragraphs. A field is a span
  * not typed in (`data-field`): one character, the caret before or after it. Where no text is
  * beside it (a paragraph's start or end, another field) a zero-width space in a run of its own
- * (`data-anchor`) holds the caret there.
+ * (`data-anchor`) holds the caret there. A run of a link says it (`data-link`): typed in like any.
  */
 
 export const ZWSP = new RegExp(String.fromCharCode(0x200b), 'g');
@@ -32,13 +34,25 @@ export function readField(node: HTMLElement): LiveField | null {
   }
 }
 
+/** The link a run's span says (`data-link`), `undefined` for none or nonsense. */
+function readLink(node: HTMLElement): TextLink | undefined {
+  const raw = node.dataset.link;
+  if (raw === undefined) return undefined;
+  try {
+    const parsed = textLinkSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const isField = (node: Node): boolean =>
   node instanceof HTMLElement && node.dataset.field !== undefined;
 
-/** The style a paragraph types on in after a run: the run's, no field (`LiveParagraph.mark`). */
+/** The style a paragraph types on in after a run: the run's, no field or link (its `mark`). */
 const markOf = (run: LiveRun | undefined): LiveTextStyle | undefined => {
   if (!run) return undefined;
-  const { field: _field, ...style } = run;
+  const { field: _field, link: _link, text: _text, ...style } = run;
   return style;
 };
 
@@ -90,13 +104,19 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
     let lastStyle: LiveTextStyle | null = null;
     let bullets = 0;
     let breaks = 0;
-    const walk = (node: Node, current: LiveTextStyle, inRun: boolean) => {
+    const walk = (
+      node: Node,
+      current: LiveTextStyle,
+      inRun: boolean,
+      link: TextLink | undefined,
+    ) => {
+      const linked = link ? { link } : {};
       if (node.nodeType === Node.TEXT_NODE) {
         // A field's character typed or dropped in is none.
         const text = (node.textContent ?? '').replace(ZWSP, '').replace(FIELD_CHARS, '');
         if (!text) return;
         if (!inRun) dirty = true;
-        runs.push({ ...current, text });
+        runs.push({ ...current, text, ...linked });
         return;
       }
       if (!(node instanceof HTMLElement)) return;
@@ -106,7 +126,8 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
       }
       if (isField(node)) {
         const field = readField(node as HTMLElement);
-        if (field) runs.push({ ...(readStyle(node) ?? current), text: FIELD_CHAR, field });
+        if (field)
+          runs.push({ ...(readStyle(node) ?? current), text: FIELD_CHAR, field, ...linked });
         else dirty = true;
         return;
       }
@@ -120,9 +141,12 @@ export function parse(root: HTMLElement, templates: readonly LiveParagraph[]): P
       if (isBlock(node)) dirty = true;
       const own = readStyle(node);
       if (own) lastStyle = own;
-      for (const child of node.childNodes) walk(child, own ?? current, inRun || own !== null);
+      // A run's span says its link; one without (the browser's own) is in its parent's.
+      const ownLink = own ? readLink(node) : link;
+      for (const child of node.childNodes)
+        walk(child, own ?? current, inRun || own !== null, ownLink);
     };
-    for (const node of nodes) walk(node, style, false);
+    for (const node of nodes) walk(node, style, false, undefined);
     if (lastStyle) style = lastStyle;
     // The browser keeps an empty line open with a <br> of its own.
     const last = runs.at(-1);
