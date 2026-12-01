@@ -474,7 +474,7 @@ describe('live elements', () => {
     // Text the editor cannot set painted as near as the browser comes to Impress: raised and
     // smaller, small capitals, struck twice, outlined, embossed, stretched; ruby over its base;
     // Wingdings as the characters it shows; lines further apart; numbers counted anew; a
-    // picture as bullet; stretched to its box. The census names the reason, drawn by the browser.
+    // picture as bullet; a paragraph numbered on its own; stretched to its box. The census names the reason, drawn by the browser.
     document.addStyles(
       [
         ['pt-sup', 'style:text-position="super 58%"'],
@@ -506,7 +506,7 @@ describe('live elements', () => {
         ),
         box(
           'pt-lists',
-          '<text:list text:style-name="pt-num"><text:list-item><text:p>eins</text:p></text:list-item><text:list-item text:start-value="5"><text:p>fünf</text:p></text:list-item><text:list-item><text:p>sechs</text:p></text:list-item></text:list><text:list text:style-name="pt-pic"><text:list-item><text:p>Bild</text:p></text:list-item></text:list>',
+          '<text:list text:style-name="pt-num"><text:list-item><text:p>eins</text:p></text:list-item><text:list-item text:start-value="5"><text:p>fünf</text:p></text:list-item><text:list-item><text:p>sechs</text:p></text:list-item></text:list><text:list text:style-name="pt-pic"><text:list-item><text:p>Bild</text:p></text:list-item></text:list><text:numbered-paragraph text:level="2"><text:p>für sich</text:p></text:numbered-paragraph>',
         ),
         box('pt-fit', '<text:p>gestreckt</text:p>', 'draw:style-name="pt-fit"'),
       ].join('')}</draw:page>`,
@@ -527,7 +527,13 @@ describe('live elements', () => {
       5,
       undefined,
       undefined,
+      undefined,
     ]);
+    // A paragraph numbered on its own: at its level, in the shape's list style.
+    expect(lists!.paragraphs[4]).toMatchObject({
+      marginLeft: expect.closeTo(34.02, 1),
+      bullet: { char: '●', at: expect.closeTo(17.01, 1) },
+    });
     expect(lists!.paragraphs[3]!.bullet?.picture).toBe(
       'Pictures/1000000000000140000000B4BC9E3B02.png',
     );

@@ -626,6 +626,14 @@ export function paragraphPlaces(ctx: TextContext, container: XmlNode): Paragraph
               places[first].restart = Math.min(from, 9999);
           }
         }
+      } else if (tag === 'text:numbered-paragraph') {
+        // Painted: a paragraph numbered on its own at its level, in its list style – else the
+        // shape's, else Impress's own (`IMPRESS_NUMBERED`).
+        notLive(`block ${tag}`);
+        const at = Number(attr(child, 'text:level') ?? 1);
+        const style =
+          ctx.index.list(attr(child, 'text:style-name')) ?? ctx.shapeList ?? IMPRESS_NUMBERED;
+        walk(child, Number.isInteger(at) ? Math.min(Math.max(at, 1), 10) : 1, style, false);
       } else if (
         tag &&
         ![
@@ -1116,6 +1124,41 @@ const IMPRESS_BULLETS = element(
           'text:space-before': `${(i * 1.2).toFixed(1)}cm`,
           'text:min-label-width': '0.6cm',
         }),
+      ],
+    ),
+  ),
+);
+
+/**
+ * Impress's own numbering of a shape's text (sd's standard style sheet, `PutNumBulletItem`):
+ * `●` in OpenSymbol at 45 % of the text, level n's text (n × 0.6) cm in, its bullet 0.6 cm
+ * before – for a numbered paragraph where neither it nor its shape names a list style.
+ */
+const IMPRESS_NUMBERED = element(
+  'text:list-style',
+  {},
+  Array.from({ length: 10 }, (_, i) =>
+    element(
+      'text:list-level-style-bullet',
+      {
+        'text:level': String(i + 1),
+        'text:bullet-char': '●',
+        'text:bullet-relative-size': '45%',
+      },
+      [
+        element(
+          'style:list-level-properties',
+          {
+            'text:list-level-position-and-space-mode': 'label-alignment',
+          },
+          [
+            element('style:list-level-label-alignment', {
+              'fo:margin-left': `${((i + 1) * 0.6).toFixed(1)}cm`,
+              'fo:text-indent': '-0.6cm',
+            }),
+          ],
+        ),
+        element('style:text-properties', { 'fo:font-family': 'OpenSymbol' }),
       ],
     ),
   ),
