@@ -170,7 +170,8 @@ Chromium 156 auf dem Mac bricht diese Absätze wie Chrome 158 um, und die Probe 
 Zeile 2 um 1 px ab (319/114). Der Unterschied kommt also von der **Plattform**, wahrscheinlich von
 den Glyphenbreiten (Hinting, Subpixel-Positionierung unter Linux). Ein kurzer Versuch mit
 `--font-render-hinting=none` und `--enable-font-subpixel-positioning` änderte nichts. Nicht
-geprüft ist, ob die Flags über den Launch-Header überhaupt ankamen.
+geprüft ist, ob die Flags über den Launch-Header überhaupt ankamen. Später direkt am Launch der headless shell 158 gemessen: `--font-render-hinting=none`
+bricht auf Linux 299/299 wie Chrome auf dem Mac um (`plan-gates.md`, „Server-Bild Mac ↔ Linux“).
 
 Negativkontrolle (`CROSS_BROWSER_NO_FONTS=webkit`): WebKit auf dem Mac ohne die Office-Fonts bricht
 nur 246/299 (82,27 %) gleich um, mehrzeilig 28/81. Die Messung erkennt also fehlende Fonts.

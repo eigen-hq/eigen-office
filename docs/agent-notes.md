@@ -186,13 +186,32 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   outside the group with a semi-transparent fill come out opaque – not groups).
 - **Server Chrome on Linux, measured from the Mac** (gate „Server-Bild Mac ↔ Linux“): an image
   like the Dockerfile's runtime (oven/bun slim, the font packages, `fonts/google`, the Chrome
-  libraries, the linux-arm64 headless shell) in colima, and as `RENDER_CHROME_PATH` a script
-  `exec docker run -i --rm --network none <image> /run.sh "$@" <&3 >&4` (`run.sh` maps stdin/stdout
-  back to fds 3/4 for `--remote-debugging-pipe`); `--network none` is fine – every request is a
-  route on the Mac. Works for one launch (Bun and Node), but the Bun API server under load got
-  EBADF/ESPIPE on its own fds, render timeouts (30 s) and once crashed on a Chrome relaunch – check
-  `slide_versions.renderer` and compare only slides `'eigen'` on both sides. Result: glyph advances
-  differ on Linux (text drifts within a line), 19 of 41 slides over 0.5 %.
+  libraries, the linux-arm64 headless shell) in colima. As `RENDER_CHROME_PATH` of a scratch API:
+  a shell script `exec node relay.mjs "$@"`; the relay holds Playwright's fds 3/4 as `net.Socket`s
+  (an `fs` stream on the pipe blocks a thread – the relay never exited, every close took 30 s) and
+  pipes them to `docker exec -i <long-lived container> sh -c 'exec chrome-headless-shell "$@" 3<&0
+  4>&1 1>&2'`; `docker exec -i` stays after Chrome exits, so the relay leaves a second after it saw
+  `Browser.close`. Container with `--init` (else Chrome's processes pile up as zombies) and
+  `--network none` (every request is a route on the Mac). Bun itself cannot hold Playwright's
+  WebSocket (`connectOverCDP` hangs) – for a quick look at pages, `node` + `connectOverCDP` to a
+  shell started with `--remote-debugging-port` under `--network host` (colima forwards the VM's
+  localhost; `--remote-debugging-address` is ignored). The old `docker run -i` straight from Bun gave
+  EBADF/ESPIPE. Still slow through the relay: zeitung and Neue Präsentation 3/1 hit the 30 s render
+  limit and fall back – compare only slides with `slide_versions.renderer` `'eigen'` on both sides
+  (rows are replaced on a rerender: read them after each phase, by `image_key`).
+- **Glyph advances on Linux: `--font-render-hinting=none`** (`FONT_ARGS` in `render/chrome.ts`).
+  The headless shell hints fully by default on Linux – advances rounded to whole pixels, text ran
+  apart within lines (19 of 41 slides over 0.5 %, up to 5.7 %) and 2 of 299 paragraphs broke
+  elsewhere. Unhinted: 6 of 40 over 0.5 %, max 1.06 %, wraps 299/299; on the Mac the flag changes
+  no pixel. Headless takes hinting from this flag only: a FONTCONFIG_FILE (hintnone, rgba none,
+  embeddedbitmap false) changed nothing, so none is shipped (it would also change LibreOffice's
+  layers). No effect either: `--text-contrast`, `--text-gamma`, `FREETYPE_PROPERTIES`;
+  `--enable-font-subpixel-positioning` does not exist in 158, `--disable-font-subpixel-positioning`
+  is worse. All slide text comes from web fonts on both sides (`CSS.getPlatformFontsForNode`), so
+  the font files are the same. What is left are glyph edges: CoreText's default smoothing puts ~10 %
+  more ink on the Mac; with `-webkit-font-smoothing: antialiased` on the Mac page Linux matches to
+  ≤ 0.19 %. The app's `body` is `antialiased` (`styles/index.css`), the render bundle is not – open
+  question in plan-gates.
 - **Chrome PDF page sizes**: `page.pdf` rounds a page's size up in steps of its own (widths in
   0.96 pt, heights irregular: 595 px → 446.88 pt) and still lays out at the size asked – a white
   strip of 0.3–0.6 px showed at the right and bottom. `printedSize` prints one empty page per size
