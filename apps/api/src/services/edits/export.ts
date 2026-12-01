@@ -23,6 +23,7 @@ import { previewPdfKey } from '../cloud/pictures';
 import { deckOfNode } from '../deck-places';
 import { fontSubstituteFor } from '../../import/libreoffice';
 import { inviteMail } from '../../mail/mailer';
+import { eigenAvailable, eigenFileOf, eigenPdf, eigenSlideImages } from '../eigen-slides';
 import { drawingFonts } from '../workspace-fonts';
 import { maskEmail } from '../workspaces/invites';
 import { editedFile, editedPdf, fileBase } from './state';
@@ -66,8 +67,9 @@ async function exportSlide(deps: AppDeps, target: EditTarget, slideId: string) {
 }
 
 /**
- * One slide of the file as it is now as a one-page PDF, drawn by LibreOffice like the slide
- * pictures (the pool, only that page loaded) – a hidden slide too.
+ * One slide of the file as it is now as a one-page PDF – a hidden slide too –, drawn by the
+ * server Chrome where it draws the slide whole, else by LibreOffice (the pool, only that page
+ * loaded).
  */
 export async function editedSlidePdf(
   deps: AppDeps,
@@ -77,6 +79,11 @@ export async function editedSlidePdf(
 ): Promise<ExportedFile> {
   const target = await editTarget(deps, viewer, deckId);
   const slide = await exportSlide(deps, target, slideId);
+  if (eigenAvailable(deps)) {
+    const file = await eigenFileOf(deps, target.revision);
+    const bytes = await eigenPdf(deps, target, file, [slide.index]);
+    if (bytes) return { bytes, fileName: `${slide.base}.pdf`, contentType: 'application/pdf' };
+  }
   // `editTarget` refuses a deck without LibreOffice drawing pages, so it is there.
   const toPdf = deps.rendering!.renderers.libreOfficePdf!;
   const fonts = await drawingFonts(deps, target.deck.workspaceId);
@@ -89,7 +96,10 @@ export async function editedSlidePdf(
   return { bytes, fileName: `${slide.base}.pdf`, contentType: 'application/pdf' };
 }
 
-/** One slide as a PNG: its picture as LibreOffice drew it, at full size. */
+/**
+ * One slide as a PNG at full size: drawn by the server Chrome where it draws the slide whole,
+ * else its stored picture.
+ */
 export async function editedSlidePng(
   deps: AppDeps,
   viewer: Viewer,
@@ -98,7 +108,13 @@ export async function editedSlidePng(
 ): Promise<ExportedFile> {
   const target = await editTarget(deps, viewer, deckId);
   const slide = await exportSlide(deps, target, slideId);
-  const stored = await deps.storage.get(slide.imageKey);
+  let stored: Uint8Array | null = null;
+  if (eigenAvailable(deps)) {
+    const file = await eigenFileOf(deps, target.revision);
+    const drawn = (await eigenSlideImages(deps, target, file, [slide.index])).get(slide.index);
+    stored = (await drawn?.image.catch(() => null)) ?? null;
+  }
+  stored ??= await deps.storage.get(slide.imageKey);
   if (!stored) throw notFound('Das Bild der Folie ist noch nicht da.');
   const image = await loadImage(Buffer.from(stored));
   const canvas = createCanvas(image.width, image.height);

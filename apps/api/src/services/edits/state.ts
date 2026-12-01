@@ -9,6 +9,7 @@ import { cutOutSource } from '../cut-outs';
 import { photoSource } from '../stock-photos';
 import { workspaceAiConnection, workspaceImageConnection } from '../integration-keys';
 import { takesImageReferences } from '../ai-providers';
+import { eigenAvailable, eigenFileOf, eigenPdf } from '../eigen-slides';
 import { drawingFonts, workspaceFontsOf } from '../workspace-fonts';
 import { templateFile } from '../workspace-masters';
 import { fileSlides } from './file-slides';
@@ -192,20 +193,30 @@ export const fileBase = (deck: {
     : (deck.fileName ?? deck.title ?? 'Präsentation').replace(/\.[^./]+$/, '');
 
 /**
- * The file as it is now as a PDF, drawn by LibreOffice in the workspace's fonts like the slide
- * pictures – hidden slides are left out.
+ * The file as it is now as a PDF – hidden slides left out –, drawn by the server Chrome (text as
+ * text, the slides as Prüfen composes them), else by LibreOffice in the workspace's fonts.
  */
 export async function editedPdf(
   deps: AppDeps,
   viewer: Viewer,
   deckId: string,
 ): Promise<{ bytes: Uint8Array; fileName: string }> {
-  const { deck, revision } = await editTarget(deps, viewer, deckId);
+  const target = await editTarget(deps, viewer, deckId);
+  const { deck, revision } = target;
+  const fileName = `${fileBase(deck)}.pdf`;
+  // The server Chrome's, where it draws every slide shown whole (hidden ones left out, as
+  // LibreOffice leaves them out).
+  if (eigenAvailable(deps)) {
+    const file = await eigenFileOf(deps, revision);
+    const shown = file.slides.filter((slide) => !slide.hidden).map((slide) => slide.index);
+    const bytes = await eigenPdf(deps, target, file, shown);
+    if (bytes) return { bytes, fileName };
+  }
   const odp = await readFile(deps, revision.pptxKey);
   // `editTarget` refuses a deck without LibreOffice, so it is there.
   const toPdf = deps.rendering!.renderers.libreOfficePdf!;
   const fonts = await (await drawingFonts(deps, deck.workspaceId)).faces(await deckFonts(odp));
-  return { bytes: await toPdf(odp, { fonts }), fileName: `${fileBase(deck)}.pdf` };
+  return { bytes: await toPdf(odp, { fonts }), fileName };
 }
 
 /**
