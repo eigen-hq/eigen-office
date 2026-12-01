@@ -699,7 +699,8 @@ describe('the picture typed over', () => {
       true,
       false,
       true,
-    ]);    // Typed live the same over its own area: white on a dark one.
+    ]);
+    // Typed live the same over its own area: white on a dark one.
     {
       const document = await open();
       document.addStyles(

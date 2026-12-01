@@ -634,7 +634,6 @@ const protectTokens = (protect: string): string[] =>
 export const readLocked = (index: StyleIndex, node: XmlNode): boolean =>
   protectTokens(protectOf(index, node)).includes('position');
 
-
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /**
@@ -650,7 +649,10 @@ export function settleAutoColor(sink: StyleSink, node: XmlNode, ground: string |
     return;
   }
   const container = textContainerOf(node);
-  if (!container || !childrenOf(container).some((child) => TEXT_BLOCKS.includes(tagOf(child) ?? '')))
+  if (
+    !container ||
+    !childrenOf(container).some((child) => TEXT_BLOCKS.includes(tagOf(child) ?? ''))
+  )
     return;
   const index = sink.index;
   const ref = shapeStyleRef(node);
