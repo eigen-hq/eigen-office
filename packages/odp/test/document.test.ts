@@ -2126,7 +2126,8 @@ describe('slides moving', () => {
       expect(leaning?.paint?.skew).toBeCloseTo((Math.atan(Math.tan(0.2)) * 180) / Math.PI, 4);
       expect(leaning?.rotation).toBeCloseTo(360 - (0.1 * 180) / Math.PI, 3);
       expect(elementPaintSchema.safeParse(leaning?.paint).success).toBe(true);
-      expect(leaningDashed?.paint).toBeUndefined();
+      expect(leaningDashed?.paint).toMatchObject({ outline: 'path' });
+      expect(elementPaintSchema.safeParse(leaningDashed?.paint).success).toBe(true);
       const pageSize = document.pageSize();
       const { x, y, w, h } = laidLine!.bbox;
       expect(
