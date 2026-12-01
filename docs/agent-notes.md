@@ -604,12 +604,14 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
     leaves the area unmirrored. Tiles, gradients, hatches, a transparency gradient and turned
     frames stay LibreOffice's (`Bild mit Füllung dahinter – …`). Every place that draws a
     picture element passes `behindSrc` (SlideCompositor ×3, LayerStage ×2, StaticSlide,
-    live-parity); `picturesInFile` checks it too.
+    live-parity); `picturesInFile` checks it too. The picture behind is an `<img>`, not a CSS
+    background: the server's capture and printing wait for every `<img>` only.
   - `draw:object` without a replacement picture (charts): Slider's LibreOffice has OLE off
     (`DisableActiveContent` in the hardened profile), so its picture – and the golden image –
     shows **nothing** there; the browser draws nothing too (`objectPaintOf`). A plain `soffice`
     draws the chart: compare with Slider's `createLibreOfficePdf`, never with a bare soffice.
-    `draw:object-ole` not probed, stays LibreOffice's.
+    Only frames without area or line of their own (as probed); those and `draw:object-ole` stay
+    LibreOffice's.
   - Fields: probed through `createLibreOfficePdf` – `text:author-name` with `text:fixed="false"`
     draws **nothing** (whatever its content: the profile has no user name), fixed or without
     the attribute it shows its content; `text:title` shows nothing, `text:file-name` the
