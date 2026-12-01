@@ -1,6 +1,7 @@
 import {
   composable,
   composedParts,
+  drawnPictureOf,
   drawnWhole,
   picturesInFile,
   slideParts,
@@ -146,8 +147,7 @@ function ReaderSlide({ slideId, rounded, open, after, still }: SlideProps) {
   const { deck } = useViewerData();
   const view = useDeckView(deck.id, after).data;
   const slide = view?.slides.find((item) => item.slideId === slideId);
-  const drawable =
-    !!slide && composable(slideParts(slide)) && picturesInFile(slideParts(slide));
+  const drawable = !!slide && composable(slideParts(slide)) && picturesInFile(slideParts(slide));
   const layers = useViewLayers(deck.id, slideId, view?.seq, { enabled: after && drawable }).data;
   const [pair, setPair] = useState<{ view: DeckViewState; layers: ViewSlideLayers } | null>(null);
   const whole = !!view && drawable && isWhole(layers) && layers!.seq === view.seq;
@@ -435,7 +435,9 @@ function Composed({
               element={element}
               live={element.live}
               paint={element.paint}
-              src={element.picture?.src ? source.pictureUrl(element.picture.src) : undefined}
+              src={
+                drawnPictureOf(element) ? source.pictureUrl(drawnPictureOf(element)!) : undefined
+              }
             />
           ) : (
             <MasterLayer key={element.id} element={element} layer={byId.get(element.id)} />
@@ -655,7 +657,8 @@ const PaintedItem = memo(function PaintedItem({
     frame === element
       ? element
       : { ...element, bbox: frame.bbox, rotation: frame.rotation, flip: frame.flip ?? null };
-  const src = element.picture?.src ? draw.pictureUrl(element.picture.src) : undefined;
+  const drawnSrc = drawnPictureOf(element);
+  const src = drawnSrc ? draw.pictureUrl(drawnSrc) : undefined;
   const { pageSize } = draw;
   const textRef = useGrowMeasure(element.id, !!element.live?.autoGrow);
   return (
@@ -909,7 +912,8 @@ export function ElementThumb({
   // The slide as high as puts the element's longer side across the square.
   const height = size / Math.max(shown.bbox.w * aspect, shown.bbox.h);
   const width = height * aspect;
-  const src = painted?.picture?.src ? pictureUrl(deck.id, painted.picture.src) : undefined;
+  const paintedSrc = painted && drawnPictureOf(painted);
+  const src = paintedSrc ? pictureUrl(deck.id, paintedSrc) : undefined;
   return (
     <span
       aria-hidden

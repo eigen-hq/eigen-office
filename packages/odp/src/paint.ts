@@ -198,9 +198,22 @@ export function paintOf(
       (paint.outline === 'rect' && paint.radius > 0));
   const gradient = !turnedRound && plainGradient(styles, props, look);
   if (look.fills.length > 1) return refuse(why, 'mehrere Füllungen');
-  const odd = look.fills.find((layer) => layer.type !== 'solid' && !gradient);
+  const pictureWhy: PaintRefusal = {};
+  const picture = pictureFillOf(
+    props,
+    look,
+    frame,
+    paint.outline === 'path' || (paint.outline === 'rect' && paint.radius > 0),
+    pictureWhy,
+  );
+  const odd = look.fills.find((layer) => layer.type !== 'solid' && !gradient && !picture);
   if (odd)
-    return refuse(why, odd.type === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllung ${odd.type}`);
+    return refuse(
+      why,
+      odd.type === 'gradient'
+        ? 'Verlauf (Sonderfall)'
+        : `Füllung ${odd.type}${pictureWhy.reason ? ` – ${pictureWhy.reason}` : ''}`,
+    );
   // A path's dashes as the file lays them, whichever they are; elsewhere the editor's only.
   const dashes =
     paint.outline === 'path' && live.stroke?.dash
@@ -227,7 +240,11 @@ export function paintOf(
     return refuse(why, 'Strichmuster auf Stern, Punkte oder runden Ecken');
   const shapeKind = tagOf(node) === 'draw:frame' ? 'none' : 'solid';
   const area = props['draw:fill'] ?? shapeKind;
-  if (!['none', 'solid'].includes(area) && !(area === 'gradient' && gradient))
+  if (
+    !['none', 'solid'].includes(area) &&
+    !(area === 'gradient' && gradient) &&
+    !(area === 'bitmap' && picture)
+  )
     return refuse(why, area === 'gradient' ? 'Verlauf (Sonderfall)' : `Füllart ${area}`);
   const line = props['draw:stroke'] ?? shapeKind;
   if (!['none', 'solid'].includes(line) && !(line === 'dash' && live.stroke?.dash))
@@ -250,6 +267,7 @@ export function paintOf(
     skew &&
     (paint.outline !== 'path' ||
       gradient ||
+      picture ||
       effects.shadow ||
       live.stroke?.dash ||
       paintMarkersOf(styles, props) !== undefined)
@@ -273,7 +291,7 @@ export function paintOf(
     growing &&
     paint.outline === 'rect' &&
     paint.radius === 0 &&
-    (live.stroke?.dash || fillOpacity < 1 || strokeOpacity < 1 || gradient)
+    (live.stroke?.dash || fillOpacity < 1 || strokeOpacity < 1 || gradient || picture)
   )
     return refuse(why, 'wachsende Box mit Strichmuster, Transparenz oder Verlauf');
   return {
@@ -287,8 +305,64 @@ export function paintOf(
     ...(fillOpacity < 1 && { fillOpacity }),
     ...(strokeOpacity < 1 && { strokeOpacity }),
     ...(gradient && { gradient: true }),
+    ...(picture && { fillPicture: picture }),
     ...(markers && { markers }),
   };
+}
+
+/** Where LibreOffice lays a picture's tiles from (`draw:fill-image-ref-point`): CSS's share. */
+const REF_POINTS: Record<string, readonly [number, number]> = {
+  'top-left': [0, 0],
+  top: [0.5, 0],
+  'top-right': [1, 0],
+  left: [0, 0.5],
+  center: [0.5, 0.5],
+  right: [1, 0.5],
+  'bottom-left': [0, 1],
+  bottom: [0.5, 1],
+  'bottom-right': [1, 1],
+};
+
+/**
+ * A picture fill the browser draws as LibreOffice does (`paint.fillPicture`): the file's one
+ * picture, stretched over the box or tiled at a size of the file's from its reference point
+ * (LibreOffice's default the middle) – not turned or slanted with it, not left alone
+ * once (`no-repeat`), its rows not shifted. `null` with the reason why not.
+ */
+function pictureFillOf(
+  props: Properties,
+  look: ElementLook,
+  frame: { rotation: number; skew?: number },
+  turnedRound: boolean,
+  why: PaintRefusal,
+): ElementPaint['fillPicture'] | null {
+  const layer = look.fills[0];
+  if (props['draw:fill'] !== 'bitmap' || look.fills.length !== 1 || layer?.type !== 'image')
+    return null;
+  const no = (reason: string) => ((why.reason = reason), null);
+  if (!layer.visible || layer.opacity < 1) return no('unsichtbar');
+  if (!layer.src.startsWith('Pictures/') || /\.svg$/i.test(layer.src))
+    return no('kein Bild der Datei');
+  const turn = Math.abs((((frame.rotation % 360) + 540) % 360) - 180);
+  // Turned, LibreOffice lays it upright over the turned shape's bounds (`TurnedGradient`): cut to
+  // a box, a preset or an ellipse only.
+  if (frame.skew || (turn > 0.05 && turnedRound)) return no('gedreht, gespiegelt oder schief');
+  const repeat = props['style:repeat'] ?? 'repeat';
+  if (repeat === 'stretch') return {};
+  if (repeat !== 'repeat') return no('einmal');
+  const offset = (props['draw:tile-repeat-offset'] ?? '0%').trim();
+  if (Number.parseFloat(offset) !== 0) return no('versetzte Reihen');
+  const [w, h] = [props['draw:fill-image-width'], props['draw:fill-image-height']].map((value) =>
+    value?.trim().endsWith('%') ? undefined : lengthToCm(value),
+  );
+  const at = REF_POINTS[props['draw:fill-image-ref-point'] ?? 'center'];
+  const shift = [props['draw:fill-image-ref-point-x'], props['draw:fill-image-ref-point-y']].map(
+    (value) => (value === undefined ? 0 : Number.parseFloat(value) / 100),
+  );
+  if (!w || !h || !at || shift.some((part) => !(part >= 0 && part <= 1)))
+    return no('Kachel ohne Größe');
+  const pt = (cm: number) => Math.round(cm * PT_PER_CM * 1000) / 1000;
+  return { tile: { w: pt(w), h: pt(h), at: [...at], shift: [shift[0]!, shift[1]!] } };
 }
 
 /**
@@ -309,7 +383,11 @@ function shadowRefused(
     look.fill === null &&
     !look.fills.some((layer) => layer.visible && layer.opacity > 0);
   if (growing && paint.outline === 'rect' && paint.radius === 0 && !bare) return true;
-  return !!rotation && look.fills.some((layer) => layer.type === 'gradient');
+  const turned = Math.abs((((rotation % 360) + 540) % 360) - 180) > 0.05;
+  return (
+    (!!rotation && look.fills.some((layer) => layer.type === 'gradient')) ||
+    (turned && look.fills.some((layer) => layer.type === 'image'))
+  );
 }
 
 /**

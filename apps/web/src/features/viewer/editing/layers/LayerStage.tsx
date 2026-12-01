@@ -4,6 +4,7 @@ import {
   turnedCorners,
   clampPoint,
   distance,
+  drawnPictureOf,
   findElement,
   MIN_DRAG_DISTANCE,
   rectFromPoints,
@@ -1137,6 +1138,11 @@ const LayerPlane = memo(function LayerPlane({
     !picture?.url && element.paint?.outline === 'picture' && element.picture?.src
       ? pictureUrl(deck.id, element.picture.src)
       : null;
+  // The picture a drawn shape's area is filled with (`paint.fillPicture`).
+  const fillSrc =
+    element.paint?.fillPicture && drawnPictureOf(element)
+      ? pictureUrl(deck.id, drawnPictureOf(element)!)
+      : undefined;
   // A line or drawn shape without text no picture was drawn of: the browser draws it from its look.
   const bare =
     !picture?.url && !element.live && !element.children && element.paint && drawnBare(element)
@@ -1200,6 +1206,7 @@ const LayerPlane = memo(function LayerPlane({
                   live={liveLook}
                   paint={element.paint}
                   typing={typing}
+                  src={fillSrc}
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                   pageWidthPt={pageWidthPt}
                 />
@@ -1252,6 +1259,7 @@ const LayerPlane = memo(function LayerPlane({
                 element={tilted ? { ...element, tilt: null } : element}
                 live={null}
                 paint={bare}
+                src={fillSrc}
                 pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                 pageWidthPt={pageWidthPt}
               />
@@ -1274,6 +1282,9 @@ const LayerPlane = memo(function LayerPlane({
                   live={part.live ?? null}
                   paint={part.paint!}
                   typing={false}
+                  src={
+                    drawnPictureOf(part) ? pictureUrl(deck.id, drawnPictureOf(part)!) : undefined
+                  }
                   pageAspect={pageWidthPt / Math.max(1, pageHeightPt)}
                   pageWidthPt={pageWidthPt}
                 />

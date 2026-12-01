@@ -102,20 +102,30 @@ function OutlineView({
   paint,
   pageAspect,
   pageWidthPt,
+  src,
 }: {
   element: EditableElement;
   live: Pick<LiveElement, 'fill' | 'stroke'>;
   paint: ElementPaint;
   pageAspect: number;
   pageWidthPt?: number;
+  /** The picture its area is filled with (`paint.fillPicture`). */
+  src?: string;
 }) {
   const stroke = live.stroke;
   const layer = paint.gradient ? element.look?.fills[0] : undefined;
   const gradient = layer?.type === 'gradient' ? layer : null;
+  const { w, h } = element.bbox;
+  // Its area a gradient or the file's picture, laid over the box and cut to the outline.
+  const background = gradient
+    ? gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1)
+    : paint.fillPicture
+      ? src && pictureBackground(src, paint.fillPicture)
+      : null;
   // A hairline (0) is one pixel.
   const width = stroke ? (stroke.width > 0 ? u(stroke.width) : '1px') : undefined;
   const shape: CSSProperties = {
-    fill: gradient ? 'none' : (live.fill ?? 'none'),
+    fill: gradient || paint.fillPicture ? 'none' : (live.fill ?? 'none'),
     fillOpacity: paint.fillOpacity,
     stroke: stroke?.color ?? 'none',
     strokeOpacity: paint.strokeOpacity,
@@ -134,33 +144,32 @@ function OutlineView({
   const corners = polygon?.map(
     ([px, py]) => [flip?.x ? 1 - px : px, flip?.y ? 1 - py : py] as const,
   );
-  const { w, h } = element.bbox;
   const size = pageWidthPt ? { w: w * pageWidthPt, h: (h * pageWidthPt) / pageAspect } : null;
   // A shadow: its silhouette under what is drawn, both inside one box.
   const shadow = element.look?.effects.shadow;
   const box = shadow ? INSIDE : boxStyle(element);
   const drawn = (
     <>
-      {gradient && element.rotation ? (
-        // Turned: LibreOffice lays the gradient over the turned shape's upright bounds, not turned
-        // with it – drawn so, cut to the turned outline.
+      {background && (gradient ? element.rotation : turned(element.rotation)) ? (
+        // Turned: LibreOffice lays the gradient or picture over the turned shape's upright bounds,
+        // not turned with it – drawn so, cut to the turned outline.
         <TurnedGradient
           element={element}
-          corners={corners ?? BOX_CORNERS}
-          background={(aspect) => gradientBackground(gradient, aspect)}
+          corners={corners ?? (paint.outline === 'ellipse' ? ELLIPSE_CORNERS : BOX_CORNERS)}
+          background={(aspect) => (gradient ? gradientBackground(gradient, aspect) : background)}
           opacity={paint.fillOpacity}
           pageAspect={pageAspect}
         />
       ) : (
-        gradient && (
-          // A gradient as CSS draws it over the box (LibreOffice's geometry, `gradientBackground`),
-          // cut to the outline; the line drawn over it.
+        background && (
+          // A gradient as CSS draws it over the box (LibreOffice's geometry, `gradientBackground`)
+          // or the file's picture, cut to the outline; the line drawn over it.
           <div
             aria-hidden
-            data-compose-gradient={gradient.kind}
+            data-compose-gradient={gradient?.kind ?? 'picture'}
             style={{
               ...box,
-              background: gradientBackground(gradient, h > 0 ? (w * pageAspect) / h : 1),
+              background,
               opacity: paint.fillOpacity,
               // A path's own outline cuts it as a mask stretched over the box (no id to share).
               ...(paint.path && {
@@ -187,7 +196,7 @@ function OutlineView({
   if (!shadow) return drawn;
   const silhouette: CSSProperties = {
     ...shape,
-    fill: gradient || live.fill ? shadow.color : 'none',
+    fill: gradient || paint.fillPicture || live.fill ? shadow.color : 'none',
     fillOpacity: undefined,
     stroke: stroke ? shadow.color : 'none',
     strokeOpacity: undefined,
@@ -204,6 +213,20 @@ function OutlineView({
       {drawn}
     </div>
   );
+}
+
+/**
+ * A picture fill as LibreOffice lays it: stretched over the box, or tiled at its size from its
+ * reference point (CSS's `background-position` shares are the same points), moved by a share of a
+ * tile.
+ */
+function pictureBackground(src: string, fill: NonNullable<ElementPaint['fillPicture']>): string {
+  const url = `url("${src}")`;
+  const tile = fill.tile;
+  if (!tile) return `0 0 / 100% 100% no-repeat ${url}`;
+  const at = (share: number, shift: number, size: number) =>
+    `calc(${share * 100}% + ${u(shift * size)})`;
+  return `${at(tile.at[0], tile.shift[0], tile.w)} ${at(tile.at[1], tile.shift[1], tile.h)} / ${u(tile.w)} ${u(tile.h)} repeat ${url}`;
 }
 
 /** Filling the box it is drawn in (an `<svg>` too, which `inset` alone does not stretch). */
@@ -230,6 +253,16 @@ const pathMask = (path: NonNullable<ElementPaint['path']>) =>
   `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${path.viewBox.join(' ')}" preserveAspectRatio="none"><path d="${path.d}" fill-rule="${FILL_RULE}"/></svg>`,
   )}")`;
+
+/** Turned more than a file's rounding (Grey Elegant's dots lie 0.02° turned). */
+const turned = (rotation: number) => Math.abs((((rotation % 360) + 540) % 360) - 180) > 0.05;
+
+/** An ellipse as a polygon over its box: fine enough to cut a fill turned with it. */
+const ELLIPSE_CORNERS: readonly (readonly [number, number])[] = Array.from(
+  { length: 96 },
+  (_, i) =>
+    [0.5 + 0.5 * Math.cos((i * Math.PI) / 48), 0.5 + 0.5 * Math.sin((i * Math.PI) / 48)] as const,
+);
 
 const BOX_CORNERS: readonly (readonly [number, number])[] = [
   [0, 0],
@@ -662,6 +695,7 @@ export function ElementView({
         paint={paint}
         pageAspect={pageAspect}
         pageWidthPt={pageWidthPt}
+        src={src}
       />
     ) : null;
   const unseen = typing ? <UnseenText live={live} /> : undefined;
@@ -685,6 +719,7 @@ export function ElementView({
         paint={paint}
         pageAspect={pageAspect}
         pageWidthPt={pageWidthPt}
+        src={src}
       />
       {/* Its outline drawn above: the text alone (a placeholder's box line not again). */}
       <LiveElementView

@@ -1,5 +1,6 @@
 import {
   composedParts,
+  drawnPictureOf,
   type EditableElement,
   type FillLayer,
   type SlideLayers,
@@ -38,7 +39,6 @@ export interface StaticSlideProps {
 }
 
 const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
-
 
 /**
  * One slide drawn as Bearbeiten and Prüfen draw it settled (`SlideCompositor` in apps/web, with
@@ -131,7 +131,7 @@ export function StaticSlide({
               element={element}
               live={element.live}
               paint={element.paint}
-              src={element.picture?.src ? pictureUrl(element.picture.src) : undefined}
+              src={drawnPictureOf(element) ? pictureUrl(drawnPictureOf(element)!) : undefined}
             />
           );
         }

@@ -500,6 +500,24 @@ export const elementPaintSchema = z.object({
   /** Its area one gradient (`look.fills`), drawn by the browser as LibreOffice does. */
   gradient: z.boolean().optional(),
   /**
+   * Its area the picture of `look.fills` (one `image` layer of the file's, `Pictures/…`): over its
+   * box, stretched – or tiled, each tile `w` × `h` pt, laid as CSS lays a background at `at`
+   * (0 left/top … 1 right/bottom of the box, LibreOffice's reference point) and moved by `shift`
+   * of a tile (`draw:fill-image-ref-point-x`, `-y`).
+   */
+  fillPicture: z
+    .object({
+      tile: z
+        .object({
+          w: z.number().positive(),
+          h: z.number().positive(),
+          at: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+          shift: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+        })
+        .optional(),
+    })
+    .optional(),
+  /**
    * The file's own line ends (`draw:marker-start`, `-end`) – not Slider's „Arrow“ (a line's
    * `line.heads`): each a shape of SVG path data, the middle of its bounds' top its tip, `width`
    * points wide, `center`ed on the end or its tip at it.
@@ -1639,11 +1657,21 @@ export function partsIdentified(elements: readonly EditableElement[]): boolean {
 export const composable = (elements: readonly EditableElement[]): boolean =>
   drawnParts(elements) <= MAX_COMPOSED_PARTS && partsIdentified(elements);
 
+/**
+ * The picture the browser draws of an element (`ElementView`'s `src`): a picture's own, or the
+ * picture its area is filled with (`paint.fillPicture`).
+ */
+export function drawnPictureOf(element: EditableElement): string | undefined {
+  if (element.picture?.src) return element.picture.src;
+  const layer = element.paint?.fillPicture ? element.look?.fills[0] : undefined;
+  return layer?.type === 'image' ? layer.src : undefined;
+}
+
 /** Every picture the browser draws is the file's (`Pictures/…`; one uploaded a moment ago is not yet). */
 export function picturesInFile(elements: readonly EditableElement[]): boolean {
   return elements.every(
     (element) =>
-      (!element.picture?.src || element.picture.src.startsWith('Pictures/')) &&
+      (drawnPictureOf(element)?.startsWith('Pictures/') ?? true) &&
       (!element.children || picturesInFile(element.children)),
   );
 }

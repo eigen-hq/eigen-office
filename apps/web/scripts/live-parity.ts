@@ -38,6 +38,7 @@ import { chromium } from '@playwright/test';
 import {
   composedParts,
   coverCrop,
+  drawnPictureOf,
   slideParts,
   type LiveTextStyle,
   type NewShape,
@@ -419,7 +420,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   // The pictures the browser draws, as data addresses.
   const pictures = new Map<string, string>();
   for (const element of composed) {
-    const path = element.paint?.outline === 'picture' ? element.picture?.src : null;
+    const path = element.paint ? drawnPictureOf(element) : null;
     if (!path || pictures.has(path)) continue;
     // From the whole file: the drawing copy keeps only what LibreOffice draws.
     const bytes = await deck.picture(path);
@@ -448,7 +449,8 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   let next = 0;
   const parts = composed.map((element, at) => {
     if (drawing.layers[at] === null && element.paint) {
-      const src = element.picture?.src ? pictures.get(element.picture.src) : undefined;
+      const drawnSrc = drawnPictureOf(element);
+      const src = drawnSrc ? pictures.get(drawnSrc) : undefined;
       return withCanvas(() =>
         renderToStaticMarkup(
           createElement(ElementView, {
@@ -1238,6 +1240,7 @@ async function sampleDeck(): Promise<OdpDocument> {
   anchoredSlide(document);
   effectsSlide(document);
   markersSlide(document);
+  pictureFillSlide(document);
   return OdpDocument.open(await document.toBytes());
 }
 
@@ -1730,6 +1733,67 @@ function withCanvas<T>(fn: () => T): T {
   } finally {
     global.document = before;
   }
+}
+
+/**
+ * Shapes filled with a picture of the file's (`paint.fillPicture`): tiled from LibreOffice's
+ * default reference point and from others, moved by a share of a tile, tiny tiles (Grey Elegant's
+ * dots) under a shadow, stretched over a polygon, a path and a rounded box.
+ */
+function pictureFillSlide(document: OdpDocument) {
+  const picture = testPicture('image/png');
+  const href = document.addPicture(picture.bytes, picture.mediaType);
+  const tiled = (
+    name: string,
+    {
+      w = '1.3cm',
+      h = '0.9cm',
+      at,
+      x,
+      y,
+      repeat = 'repeat',
+      extra = '',
+    }: Partial<Record<'w' | 'h' | 'at' | 'x' | 'y' | 'repeat' | 'extra', string>> = {},
+  ) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties${extra.includes('draw:stroke=') ? '' : ' draw:stroke="none"'} draw:fill="bitmap" draw:fill-image-name="sl-fill-picture" draw:fill-image-width="${w}" draw:fill-image-height="${h}" style:repeat="${repeat}"${at ? ` draw:fill-image-ref-point="${at}"` : ''}${x ? ` draw:fill-image-ref-point-x="${x}"` : ''}${y ? ` draw:fill-image-ref-point-y="${y}"` : ''}${extra}/></style:style>`;
+  const shadow =
+    ' draw:shadow="visible" draw:shadow-offset-x="0.203cm" draw:shadow-offset-y="0.203cm" draw:shadow-opacity="65%"';
+  document.addStyles(
+    [
+      `<draw:fill-image draw:name="sl-fill-picture" xlink:href="${href}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`,
+      tiled('fill-tiled'),
+      tiled('fill-top-left', { at: 'top-left' }),
+      tiled('fill-moved', { at: 'bottom-right', x: '30%', y: '60%' }),
+      tiled('fill-dots', { w: '0.211cm', h: '0.211cm', extra: shadow }),
+      tiled('fill-stretched', { repeat: 'stretch', w: '11.373cm', h: '11.373cm' }),
+      tiled('fill-lined', {
+        repeat: 'stretch',
+        extra: ' draw:stroke="solid" svg:stroke-width="0.1cm" svg:stroke-color="#111111"',
+      }),
+      tiled('fill-wide', { w: '2.4cm', h: '1.8cm', at: 'right' }),
+    ].join(''),
+  );
+  const cell = (i: number) => ({ x: 1 + (i % 5) * 6.5, y: 1.2 + Math.floor(i / 5) * 6 });
+  const box = (i: number, w = 5.3, h = 4.1) =>
+    `svg:x="${cell(i).x}cm" svg:y="${cell(i).y}cm" svg:width="${w}cm" svg:height="${h}cm"`;
+  const named = (i: number, style: string) =>
+    `draw:name="fill ${i + 1}" draw:style-name="${style}" xml:id="slfill-${i + 1}" draw:id="slfill-${i + 1}"`;
+  const geometry = (type: string) =>
+    `<draw:enhanced-geometry draw:type="${type}" svg:viewBox="0 0 21600 21600"/>`;
+  const shapes = [
+    `<draw:custom-shape ${named(0, 'fill-tiled')} ${box(0)}>${geometry('rectangle')}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(1, 'fill-top-left')} ${box(1)}>${geometry('rectangle')}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(2, 'fill-moved')} ${box(2)}>${geometry('ellipse')}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(3, 'fill-dots')} ${box(3, 3, 3)}>${geometry('ellipse')}</draw:custom-shape>`,
+    `<draw:custom-shape ${named(4, 'fill-dots')} ${box(4, 0.508, 0.508)}>${geometry('ellipse')}</draw:custom-shape>`,
+    `<draw:polygon ${named(5, 'fill-stretched')} ${box(5)} svg:viewBox="0 0 1000 1000" draw:points="0,1000 500,0 1000,1000 500,700"/>`,
+    `<draw:path ${named(6, 'fill-lined')} ${box(6)} svg:viewBox="0 0 1000 800" svg:d="M100 0h800c55 0 100 45 100 100v600c0 55-45 100-100 100H100C45 800 0 755 0 700V100C0 45 45 0 100 0z"/>`,
+    `<draw:rect ${named(7, 'fill-wide')} ${box(7)} draw:corner-radius="0.8cm"/>`,
+  ];
+  document.insertSlide(
+    document.slides().length,
+    `<draw:page draw:name="picture fills" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
+  );
 }
 
 /** A slide of lines with the file's own ends (`ElementPaint.markers`), on lines, polylines and curves. */

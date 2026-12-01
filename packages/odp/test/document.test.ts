@@ -1578,6 +1578,58 @@ describe('slides moving', () => {
       expect(elementPaintSchema.safeParse(leaning?.paint).success).toBe(true);
       expect(leaningDashed?.paint).toBeUndefined();
       document.removeSlide(document.slides().findIndex((item) => item.pageId === slanted));
+      // A picture fill of the file's: tiled at its size from its reference point (the middle when
+      // not said), moved by a share of a tile, or stretched; laid once LibreOffice's.
+      const ownPicture = document.addPicture(png(4, 4), 'image/png');
+      document.addStyles(
+        `<draw:fill-image draw:name="own-picture" xlink:href="${ownPicture}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>` +
+          [
+            [
+              'own-tiled',
+              'style:repeat="repeat" draw:fill-image-width="1cm" draw:fill-image-height="0.5cm"',
+            ],
+            [
+              'own-moved',
+              'style:repeat="repeat" draw:fill-image-width="1cm" draw:fill-image-height="0.5cm" draw:fill-image-ref-point="top-left" draw:fill-image-ref-point-x="30%"',
+            ],
+            ['own-stretched', 'style:repeat="stretch"'],
+            ['own-once', 'style:repeat="no-repeat"'],
+          ]
+            .map(
+              ([name, extra]) =>
+                `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="bitmap" draw:fill-image-name="own-picture" ${extra}/></style:style>`,
+            )
+            .join(''),
+      );
+      const filled = document.insertSlide(
+        document.slides().length,
+        `<draw:page draw:master-page-name="${document.slideXml(0).match(/draw:master-page-name="([^"]*)"/)![1]}">` +
+          ['own-tiled', 'own-moved', 'own-stretched', 'own-once']
+            .map(
+              (style) =>
+                `<draw:custom-shape draw:style-name="${style}" ${ownBox}><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="ellipse"/></draw:custom-shape>`,
+            )
+            .join('') +
+          '</draw:page>',
+      );
+      const fillsOf = document.slides().find((item) => item.pageId === filled)!.elements;
+      expect(fillsOf.map((element) => element.paint?.fillPicture)).toEqual([
+        { tile: { w: 28.346, h: 14.173, at: [0.5, 0.5], shift: [0, 0] } },
+        { tile: { w: 28.346, h: 14.173, at: [0, 0], shift: [0.3, 0] } },
+        {},
+        undefined,
+      ]);
+      expect(elementPaintSchema.safeParse(fillsOf[1]?.paint).success).toBe(true);
+      expect(
+        document
+          .census()
+          .some(
+            (entry) =>
+              entry.page === `Folie ${document.slides().length}` &&
+              entry.why === 'Füllung image – einmal',
+          ),
+      ).toBe(true);
+      document.removeSlide(document.slides().findIndex((item) => item.pageId === filled));
       // One gradient as the editor writes it: drawn by the browser – not turned, not an ellipsoid
       // of more than two colours.
       const gradient = (kind: 'linear' | 'ellipsoid', colours: string[]) => ({
