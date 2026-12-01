@@ -63,9 +63,8 @@ import {
 import { FillOverlay } from '../src/features/viewer/editing/fills/FillOverlay';
 import { drawsFillsAtOnce } from '../src/features/viewer/editing/picture-fit';
 import { drawLayerPages } from '../../api/src/import/pdf-render';
-import { createLibreOfficePdf, findSoffice } from '../../api/src/import/libreoffice';
 import { rasterizePdf } from '../../api/src/import/pdf-pages';
-import { silentLogger } from '../../api/src/logger';
+import { requireSoffice, sofficePdf } from './soffice';
 // The API's canvas (Skia): the script runs beside it, not in the browser.
 import { createCanvas, loadImage } from '../../api/node_modules/@napi-rs/canvas';
 
@@ -79,9 +78,7 @@ const maxDiff = Number(process.env.LIVE_PARITY_MAX ?? 0.015);
 const maxElementDiff = Number(process.env.LIVE_PARITY_ELEMENT_MAX ?? 0.02);
 const root = path.resolve(import.meta.dir, '../../..');
 
-const binary = await findSoffice({ configured: process.env.LIBREOFFICE_PATH || null });
-if (!binary) throw new Error('soffice not found');
-const toPdf = createLibreOfficePdf({ binary, log: silentLogger });
+const toPdf = sofficePdf(await requireSoffice());
 
 const source =
   deckFile === '--sample'
@@ -416,7 +413,7 @@ async function composedSlide(slide: OdpSlide): Promise<string> {
   // after the slide's, is not shown settled).
   const [slidePage = 1, , ...rest] = drawing.pages;
   const main = drawing.masterGround === null ? drawing.pages : [slidePage, ...rest];
-  const pdf = await toPdf.pages!(drawing.bytes, main, { prepared: true });
+  const pdf = await toPdf.pages(drawing.bytes, main, { prepared: true });
   const drawn = await drawLayerPages(pdf, true, width);
   const css = (box: { x: number; y: number; w: number; h: number }) =>
     `position:absolute;left:${box.x * 100}%;top:${box.y * 100}%;width:${box.w * 100}%;height:${box.h * 100}%`;

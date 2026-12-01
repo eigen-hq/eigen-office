@@ -18,17 +18,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { OdpDocument } from '../../../packages/odp/src/index';
 import { odpLayoutDeck } from '../../api/src/import/master-deck';
-import { createLibreOfficePdf, findSoffice } from '../../api/src/import/libreoffice';
 import { rasterizePdf } from '../../api/src/import/pdf-pages';
-import { silentLogger } from '../../api/src/logger';
+import { requireSoffice, sofficePdf } from './soffice';
 import { loadCorpus } from './corpus';
 
 const force = process.argv.includes('--force');
 const out = path.resolve(process.env.SLIDER_GOLDEN ?? path.join(os.homedir(), '.slider-golden'));
-const binary = await findSoffice({ configured: process.env.LIBREOFFICE_PATH || null });
-if (!binary) throw new Error('soffice not found');
+const binary = await requireSoffice();
 const version = (await Bun.$`${binary} --version`.quiet().nothrow()).stdout.toString().trim();
-const toPdf = createLibreOfficePdf({ binary, log: silentLogger });
+const toPdf = sofficePdf(binary);
 
 const slug = (name: string) =>
   name

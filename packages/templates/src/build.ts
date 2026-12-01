@@ -26,13 +26,13 @@ const load = <T>(file: string) => import(pathToFileURL(file).href) as Promise<T>
 
 /** The parts of the API the build draws and checks with, loaded from its sources. */
 interface Api {
-  libreoffice: {
-    findSoffice(options: { configured: string | null }): Promise<string | null>;
-    createLibreOfficePdf(options: {
-      binary: string;
-      log: unknown;
-      timeoutMs?: number;
-    }): (deck: Uint8Array) => Promise<Uint8Array>;
+  /** The measuring scripts' LibreOffice (`apps/web/scripts/soffice.ts`) – not the app's. */
+  soffice: {
+    findSoffice(): Promise<string | null>;
+    sofficePdf(
+      binary: string,
+      options?: { timeoutMs?: number },
+    ): (deck: Uint8Array) => Promise<Uint8Array>;
   };
   pages: {
     rasterizePdf(
@@ -40,7 +40,6 @@ interface Api {
       onPage: (page: { image: Uint8Array; thumbnail: Uint8Array }, index: number) => Promise<void>,
     ): Promise<number>;
   };
-  logger: { silentLogger: unknown };
   odp: {
     OdpDocument: {
       open(bytes: Uint8Array): Promise<{
@@ -96,16 +95,13 @@ await mkdir(path.join(root, 'previews'), { recursive: true });
 
 const odp = await load<Api['odp']>(path.resolve(root, '../odp/src/index.ts'));
 const masters = await load<Api['masters']>(path.join(api, 'import/master-deck.ts'));
-const libreoffice = await load<Api['libreoffice']>(path.join(api, 'import/libreoffice.ts'));
+const soffice = await load<Api['soffice']>(
+  path.resolve(root, '../../apps/web/scripts/soffice.ts'),
+);
 const pages = await load<Api['pages']>(path.join(api, 'import/pdf-pages.ts'));
-const { silentLogger } = await load<Api['logger']>(path.join(api, 'logger.ts'));
-const binary = draw
-  ? await libreoffice.findSoffice({ configured: process.env.LIBREOFFICE_PATH || null })
-  : null;
+const binary = draw ? await soffice.findSoffice() : null;
 if (draw && !binary) throw new Error('soffice not found (or pass --no-draw)');
-const toPdf = binary
-  ? libreoffice.createLibreOfficePdf({ binary, log: silentLogger, timeoutMs: 180_000 })
-  : null;
+const toPdf = binary ? soffice.sofficePdf(binary, { timeoutMs: 180_000 }) : null;
 
 /** A layout's picture as the editor's „Folie einfügen“ shows it: this wide, a JPEG. */
 const TILE_WIDTH = 640;
