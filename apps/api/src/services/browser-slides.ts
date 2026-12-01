@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
 import type { OdpSlide } from '@slider/odp';
 import {
@@ -112,6 +113,31 @@ async function plainPicture(
   return fileUrl(key);
 }
 
+/** The slide's ground as `ground` draws it, stored once per revision and look (`null`: failed). */
+async function drawnGround(
+  deps: Pick<AppDeps, 'storage'>,
+  target: { deck: Pick<DeckRow, 'id'>; revision: Pick<RevisionRow, 'id'> },
+  slide: OdpSlide,
+  ground: () => Promise<Uint8Array | null>,
+): Promise<string | null> {
+  const look = createHash('sha256')
+    .update(JSON.stringify([slide.backgroundFills, slide.masterColor]))
+    .digest('hex')
+    .slice(0, 32);
+  const key = blobKeys.slideLayer(
+    target.deck.id,
+    target.revision.id,
+    `ground-${look}`,
+    'background',
+  );
+  if ((await deps.storage.size(key)) === null) {
+    const bytes = await ground();
+    if (!bytes) return null;
+    await deps.storage.put(key, bytes);
+  }
+  return fileUrl(key);
+}
+
 /**
  * The colour a slide's ground shows when it is one colour – its own background, else its
  * master's (white without one) –, `undefined` when it is more (a gradient, a picture).
@@ -129,14 +155,15 @@ function groundColor(slide: OdpSlide): string | undefined {
  * answers them – without LibreOffice: no element picture (each `paint`, drawn by the browser).
  * Composed: no master shapes, the master's background its one colour (white without one), and
  * nothing of LibreOffice's over the browser's ground (see-through). Taken apart („Ebenen“): the
- * slide without its elements as its one colour – `null` when its ground is more than that, or
- * a group is on it.
+ * slide without its elements – its one colour, else as `ground` draws it (the server Chrome) –,
+ * `null` when that fails or a group is on it.
  */
 export async function plainParts(
   deps: Pick<AppDeps, 'storage'>,
   target: { deck: Pick<DeckRow, 'id'>; revision: Pick<RevisionRow, 'id' | 'editSeq'> },
   slide: OdpSlide,
   compose: boolean,
+  ground: () => Promise<Uint8Array | null> = async () => null,
 ): Promise<SlideLayers | null> {
   const layers = leaves(slide.elements).map((element) => ({
     elementId: element.id,
@@ -145,13 +172,13 @@ export async function plainParts(
   }));
   if (!compose) {
     // Taken apart a group is one picture – which only LibreOffice draws.
+    if (slide.elements.some((element) => element.children)) return null;
     const color = groundColor(slide);
-    if (color === undefined || slide.elements.some((element) => element.children)) return null;
-    return {
-      seq: target.revision.editSeq,
-      background: await plainPicture(deps, target, color),
-      layers,
-    };
+    const background =
+      color === undefined
+        ? await drawnGround(deps, target, slide, ground)
+        : await plainPicture(deps, target, color);
+    return background ? { seq: target.revision.editSeq, background, layers } : null;
   }
   const [background, masterGround] = await Promise.all([
     plainPicture(deps, target, null),

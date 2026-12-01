@@ -605,6 +605,39 @@ describe('editing an ODP deck', () => {
       error: { message: expect.stringContaining('der Browser noch nicht selbst zeichnen') },
     });
     expect((await stateOf(bare, blank.id)).seq).toBe(6);
+    // A gradient background the browser draws; taken apart („Ebenen“) the server Chrome draws
+    // the slide without its elements.
+    const gradient = await edit(bare, blank.id, {
+      baseSeq: 6,
+      operations: [
+        {
+          type: 'setSlideBackground',
+          pageId: page,
+          fills: [
+            {
+              type: 'gradient',
+              kind: 'linear',
+              angle: 90,
+              stops: [
+                { color: '#ff0000', at: 0 },
+                { color: '#0000ff', at: 1 },
+              ],
+              opacity: 1,
+              visible: true,
+            },
+          ],
+        },
+      ],
+    });
+    expect(gradient.status).toBe(200);
+    const apart = await bare.request(
+      `/api/decks/${blank.id}/edit/slides/${edited.slides[0]!.slideId}/layers`,
+      { method: 'POST', json: { compose: false } },
+    );
+    expect(apart.status).toBe(200);
+    const ground = slideLayersSchema.parse(await apart.json()).background;
+    expect(ground).toMatch(/ground-[0-9a-f]+-background\.jpg/);
+    expect((await bare.request(ground.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
     const demo = deckSchema.parse(
       await (
         await bare.request('/api/decks/upload', { method: 'POST', body: odpForm(DEMO_ODP) })

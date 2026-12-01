@@ -261,7 +261,16 @@ async function partsOf(
       (bytes ? (await openFile(bytes)).slides() : (await fileSlides(deps, fileKey)).slides))[index];
     const plain =
       slide && browserDrawsWhole(slide)
-        ? await plainParts(deps, { deck, revision }, slide, compose)
+        ? await plainParts(deps, { deck, revision }, slide, compose, async () =>
+            // Taken apart, a ground of more than one colour from the server Chrome (it composes
+            // the slide from these very parts – no loop).
+            (await import('./eigen-slides')).eigenGround(
+              deps,
+              { deck, revision },
+              { key: fileKey, index, bytes },
+              slide,
+            ),
+          )
         : null;
     if (plain) {
       return { layers: plain, missing: { background: false, master: false, elements: [] } };

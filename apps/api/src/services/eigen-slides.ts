@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -321,6 +322,44 @@ export async function eigenSlideImages(
     );
   });
   return drawn;
+}
+
+/**
+ * The slide without its elements as the server Chrome draws it (a JPEG) – what „Ebenen“ shows
+ * under the elements of a slide the browser draws whole, on a server without LibreOffice, when
+ * its background is more than one colour (`plainParts`). `null` when it cannot draw it whole.
+ */
+export async function eigenGround(
+  deps: AppDeps,
+  target: Pick<EditTarget, 'deck' | 'revision'>,
+  { key, index, bytes }: { key: string; index: number; bytes?: Uint8Array },
+  slide: OdpSlide,
+): Promise<Uint8Array | null> {
+  const renderer = deps.renderer;
+  if (!renderer) return null;
+  const odp = bytes ?? (await readDeckFile(deps, key));
+  const pageSize = (await openFile(odp)).pageSize();
+  const file = { key, bytes: odp, pageSize, slides: [] as OdpSlide[] };
+  file.slides[index] = { ...slide, elements: [] };
+  const size = {
+    width: IMAGE_CSS_WIDTH,
+    height: (IMAGE_CSS_WIDTH * pageSize.height) / pageSize.width,
+  };
+  try {
+    return await withFile(key, odp, async (token) => {
+      const model = await modelOf(deps, target, file, token, [index], 'interactive');
+      const bundle = await bundleUrl();
+      const result = await renderer.renderSlide({ bundle, model, layerUrls: {}, size });
+      if (!whole(result)) return null;
+      const image = await loadImage(Buffer.from(result.image));
+      const canvas = createCanvas(image.width, image.height);
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Uint8Array(await canvas.encode('jpeg', 90));
+    });
+  } catch (error) {
+    deps.log.warn(`Server Chrome could not draw the ground of slide ${index + 1}`, error);
+    return null;
+  }
 }
 
 /**
