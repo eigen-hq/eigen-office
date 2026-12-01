@@ -250,6 +250,15 @@ export class StyleIndex {
   }
 
   /**
+   * The properties of one kind of the document's default drawing style: the file's common
+   * „standard“, else Impress's own ({@link IMPRESS_STANDARD}).
+   */
+  defaultDrawingProps(kind: PropertyKind): Properties {
+    const standard = this.commonByKey.get('graphic:standard');
+    return standard ? this.propertiesOf(standard, kind) : IMPRESS_STANDARD[kind];
+  }
+
+  /**
    * A shape's properties of one kind as Impress resolves them, root first: for a drawn shape
    * (graphic family) its item defaults ({@link IMPRESS_DEFAULTS}), the family's default style,
    * what lies under its chain ({@link standardUnder}), its chain – a placeholder's presentation
@@ -284,11 +293,10 @@ export class StyleIndex {
   apartLayers(family: string, name: string | undefined, kind: PropertyKind): Properties[] {
     const own = this.chain(family, name).filter((style) => !this.commonStyles.has(style));
     const fallback = this.defaultStyle('graphic');
-    const standard = this.commonByKey.get('graphic:standard');
     return [
       ...(kind === 'graphic' ? [IMPRESS_DEFAULTS] : []),
       ...(fallback ? [this.propertiesOf(fallback, kind)] : []),
-      standard ? this.propertiesOf(standard, kind) : IMPRESS_STANDARD[kind],
+      this.defaultDrawingProps(kind),
       ...own.map((style) => this.propertiesOf(style, kind)),
     ];
   }

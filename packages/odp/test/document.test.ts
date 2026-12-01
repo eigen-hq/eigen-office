@@ -133,7 +133,8 @@ describe('reading', () => {
       const merged = await open();
       merged.addStyles(
         '<style:style style:name="tt-red" style:family="table-cell"><style:text-properties fo:color="#ff0000"/></style:style>' +
-          '<style:style style:name="tt-row" style:family="table-row"><style:table-row-properties style:row-height="2cm"/></style:style>',
+          '<style:style style:name="tt-row" style:family="table-row"><style:table-row-properties style:row-height="2cm"/></style:style>' +
+          '<style:style style:name="tt-frame" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#eeeeee" fo:padding="0.1cm"/><style:text-properties fo:font-size="16pt"/></style:style>',
       );
       const cell = (text: string, span = '') =>
         `<table:table-cell table:style-name="tt-red"${span}><text:p>${text}</text:p></table:table-cell>`;
@@ -143,7 +144,10 @@ describe('reading', () => {
         0,
         `<draw:page draw:name="t">${frame('table:style-name="tt-row"')}</draw:page>`,
       );
-      merged.insertSlide(1, `<draw:page draw:name="u">${frame('')}</draw:page>`);
+      merged.insertSlide(
+        1,
+        `<draw:page draw:name="u">${frame('').replace('draw:name="T"', 'draw:name="T" draw:style-name="tt-frame"')}</draw:page>`,
+      );
       const rows = merged.slides()[0]!.elements[0]!.paint!.table!.rows;
       expect(rows.map((row) => row.cells.map((one) => [one.col, one.cols]))).toEqual([
         [
@@ -159,9 +163,15 @@ describe('reading', () => {
       const color = (r: number, c: number) => rows[r]!.cells[c]!.live.paragraphs[0]!.runs[0]!.color;
       expect([color(0, 0), color(1, 0), color(1, 1)]).toEqual(['#ff0000', '#ffffff', '#ff0000']);
       expect(rows[0]!.cells[0]!.live.fill).toBe('#18a303');
-      expect(merged.slides()[1]!.elements[0]!.paint!.table!.rows.map((row) => row.height)).toEqual([
-        0.5, 0.5,
-      ]);
+      // The frame's own style (grey, 0.1 cm, 16 pt) never reaches its cells: „standard“'s.
+      const styled = merged.slides()[1]!.elements[0]!.paint!.table!.rows;
+      expect(styled.map((row) => row.height)).toEqual([0.5, 0.5]);
+      const under = styled[0]!.cells[0]!.live;
+      expect([
+        under.fill,
+        under.padding.left.toFixed(3),
+        under.paragraphs[0]!.runs[0]!.size,
+      ]).toEqual(['#18a303', '7.087', 18]);
       // Read as Impress reads it: header rows and row groups left out, cells placed in turn (a
       // repeated one's text in its first column), one past the columns adding one as narrow as
       // its padding; a merged cell takes the text of those it covers; banded from the first

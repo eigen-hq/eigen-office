@@ -121,7 +121,11 @@ function borderOf(value: string, lineWidths: string | undefined): Border {
   // Drawn by Impress as two lines (probed R9): thin ones far apart; a 3D one's halves, or a
   // thin line inside a wide one, the inner or the outer darker.
   const share = SHARES[style ?? ''];
-  if (share) return two(share.three.map((part) => part * width), share.shade);
+  if (share)
+    return two(
+      share.three.map((part) => part * width),
+      share.shade,
+    );
   const dash =
     style === 'dashed'
       ? 'dash'
@@ -293,20 +297,14 @@ export function tablePaintOf(
   const lastCol = width - 1;
 
   // Under a cell: its template's style by its place (Impress's cell style sheet) over the
-  // document's default drawing style – a table without one the frame's own drawing style instead
-  // (its area, padding and text: Impress's „standard“ where it names none), kerned in pairs
-  // (probed: a template's cells serif over the file's default style, the others the frame's
-  // sans and green).
+  // document's default style – a table without one the default drawing style („standard“: its
+  // area, padding and text), kerned in pairs. The frame's own drawing style never reaches its
+  // cells (probed: a template's cells serif over the file's default style, the others sans and
+  // green; R11: a frame style's 16 pt and 0.1 cm padding not in its cells, 18 pt and 0.25 cm).
   const fallback = styles.defaultStyle('graphic');
-  const frameChain = styles.chain('graphic', attr(node, 'draw:style-name'));
   const underOf = (kind: 'graphic' | 'text', templated: boolean): Properties[] => [
     ...(fallback ? [styles.propertiesOf(fallback, kind)] : []),
-    ...(templated
-      ? []
-      : [
-          styles.standardProps('graphic', frameChain, kind) ?? {},
-          ...frameChain.map((style) => styles.propertiesOf(style, kind)),
-        ]),
+    ...(templated ? [] : [styles.defaultDrawingProps(kind)]),
   ];
   const cellDefault = styles.defaultStyle('table-cell');
 
