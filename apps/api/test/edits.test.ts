@@ -1,6 +1,8 @@
 import { generatePicture } from '../src/services/image-generation';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
 import { OdpDocument, OdpError } from '@slider/odp';
 import {
   applyEditResultSchema,
@@ -676,6 +678,34 @@ describe('editing an ODP deck', () => {
     const ground = takenApart.background;
     expect(ground).toMatch(/ground-[0-9a-f]+-background\.jpg/);
     expect((await bare.request(ground.replace(/^.*\/api\//, '/api/'))).status).toBe(200);
+    // Frosted glass baked without LibreOffice (P7): the slide under it – it and what lies over it
+    // left out – drawn by the server Chrome, blurred, its layer over that, in the same step; the
+    // copy's stand-ins under a scratch deck, gone after.
+    const frostedBox = await edit(bare, blank.id, {
+      baseSeq: 9,
+      operations: [
+        {
+          type: 'setShapeStyle',
+          elementId: 'sl-box2',
+          fills: [{ type: 'solid', color: '#ffffff', opacity: 0.4, visible: true }],
+          effects: { shadow: null, blur: null, glow: null, backdrop: 12 },
+        },
+      ],
+    });
+    expect(frostedBox.status, await frostedBox.clone().text()).toBe(200);
+    const under = models.at(-1)!.slides[0]!.elements.map((item) => item.id);
+    expect(under).not.toContain('sl-box2');
+    const frostedFile = await OdpDocument.open(
+      new Uint8Array(await (await bare.request(`/api/decks/${blank.id}/edit/file`)).arrayBuffer()),
+    );
+    expect(frostedFile.backdropWork()).toEqual([]);
+    const frostedLook = (await stateOf(bare, blank.id)).slides[0]!.elements[0]!.children!.find(
+      (item) => item.id === 'sl-box2',
+    )!.look!;
+    expect(frostedLook).toMatchObject({ fill: null, effects: { backdrop: 12 } });
+    expect(frostedLook.fillAspect).toBeGreaterThan(0);
+    const scratchDecks = await readdir(path.join(bare.blobsDir, 'decks'));
+    expect(scratchDecks.filter((name) => name.startsWith('scratch-'))).toEqual([]);
     const upload = async (bytes: Uint8Array) =>
       deckSchema.parse(
         await (

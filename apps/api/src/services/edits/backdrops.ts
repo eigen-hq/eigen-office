@@ -17,8 +17,9 @@ import { openFile, type EditTarget } from './target';
  * bakes it anew before it is committed: the slide under the element drawn by LibreOffice
  * (`OdpDocument.blankElement`), the element's part of it blurred, its layers painted over that,
  * the picture its fill (`OdpDocument.bakeBackdrop`). One step holds the edit and the baking, so
- * undo takes both back. Without LibreOffice, or when it fails, the step goes in as it is and the
- * element keeps its fill unblurred until a later step bakes it.
+ * undo takes both back. Without LibreOffice the server Chrome draws the slide under it, as Prüfen
+ * composes it. When neither can, the step goes in as it is and the element keeps its fill
+ * unblurred until a later step bakes it.
  */
 
 /** Longest side of a baked fill, in pixels (as the editor's pictures of layers). */
@@ -75,9 +76,10 @@ export async function bakeBackdrops(
 }
 
 /**
- * The slide under the element as LibreOffice draws it (JPEG, the slide's full width), stored by
- * what it shows – an element only moved, resized or blurred otherwise is baked from the one
- * drawn before. `null`: no LibreOffice here.
+ * The slide under the element as LibreOffice draws it – without LibreOffice the server Chrome
+ * (JPEG, the slide's full width) – stored by what it shows and who drew it: an element only
+ * moved, resized or blurred otherwise is baked from the one drawn before. `null`: neither here,
+ * or the server Chrome could not draw it whole.
  */
 async function drawBackdrop(
   deps: AppDeps,
@@ -87,15 +89,29 @@ async function drawBackdrop(
   fonts: DrawingFonts,
 ): Promise<Uint8Array | null> {
   const toPdf = deps.rendering?.renderers.libreOfficePdf;
-  if (!toPdf?.pages) return null;
+  const byChrome = !toPdf?.pages;
+  if (byChrome && !deps.renderer) return null;
   const id = createHash('sha256')
-    .update(`backdrop\n${work.backdrop}\n${fonts.fingerprint}`)
+    .update(`backdrop\n${work.backdrop}\n${fonts.fingerprint}${byChrome ? '\neigen' : ''}`)
     .digest('hex')
     .slice(0, 32);
   const key = blobKeys.slideBackground(target.deck.id, target.revision.id, id);
   const stored = await deps.storage.get(key);
   if (stored) return stored;
   const copy = await openFile(bytes);
+  if (!toPdf?.pages) {
+    // The slide without the element (and what lies over it) composed as Prüfen shows it.
+    if (!copy.blankElement(work.elementId)) return null;
+    const { eigenSlidePicture } = await import('../eigen-slides');
+    const image = await eigenSlidePicture(
+      deps,
+      target.deck.workspaceId,
+      await copy.toBytes(),
+      work.pageIndex,
+    );
+    if (image) await deps.storage.put(key, image);
+    return image;
+  }
   copy.embedFonts(await fonts.faces(copy.fontFamilies()));
   if (!copy.blankElement(work.elementId)) return null;
   const drawing = await copy.toDrawingBytes([work.pageIndex], fontSubstituteFor(fonts.families));

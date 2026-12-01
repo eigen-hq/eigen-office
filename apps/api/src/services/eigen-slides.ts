@@ -583,6 +583,56 @@ export async function withScratchTarget<T>(
 }
 
 /**
+ * One slide of an ODP that is no deck's revision (a copy changed for a picture: the slide under a
+ * frosted element) as the server Chrome draws it, a JPEG the slide's full width – `null` when it
+ * cannot draw it whole. Keyed by the copy's bytes, so its slides are never another file's.
+ */
+export async function eigenSlidePicture(
+  deps: AppDeps,
+  workspaceId: string,
+  odp: Uint8Array,
+  index: number,
+): Promise<Uint8Array | null> {
+  const renderer = deps.renderer;
+  if (!renderer) return null;
+  return withScratchTarget(deps, workspaceId, async (target) => {
+    const key = `${target.deck.id}:${createHash('sha256').update(odp).digest('hex').slice(0, 32)}`;
+    const described = await describeFile(await openFile(odp), key);
+    const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };
+    if (!file.slides[index]) return null;
+    const { width, height } = file.pageSize;
+    const size = { width: IMAGE_CSS_WIDTH, height: (IMAGE_CSS_WIDTH * height) / width };
+    return withFile(key, odp, async (token) => {
+      const model = await modelOf(
+        deps,
+        target as Pick<EditTarget, 'deck' | 'revision'>,
+        file,
+        token,
+        [index],
+        'interactive',
+      );
+      const result = await renderer.renderSlide({
+        bundle: await bundleUrl(),
+        model,
+        layerUrls: {},
+        size,
+      });
+      if (!whole(result)) {
+        deps.log.warn(`Server Chrome: slide ${index + 1} of a changed copy not whole`, {
+          refused: result.refused,
+          broken: result.broken,
+        });
+        return null;
+      }
+      const image = await loadImage(Buffer.from(result.image));
+      const canvas = createCanvas(image.width, image.height);
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Uint8Array(await canvas.encode('jpeg', 90));
+    });
+  });
+}
+
+/**
  * The visible slides of an ODP that is no deck's (a Cloud file) as one PDF from the server
  * Chrome – `null` unless it draws every one whole. Taken in as an upload is (`prepareOdp`), in
  * the workspace's fonts.
