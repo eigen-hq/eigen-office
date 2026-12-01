@@ -27,8 +27,9 @@ scripts/live-parity.ts --sample [--compose]` (needs LibreOffice, outside the sui
   second signs in by the mail link the API logs to `e2e/.data/api.log`); `19-editor-offline`
   (bundle) reopens a deck offline. Run them after touching `editing/compose/`, `SwapImage`,
   `shown-pictures`, preview layers, `useSlidePicturesReady`, `browser-slides.ts`. A slide deleted
-  while its layers were asked for answers 404 (allowed). A soft edge or glow is refused there
-  (only LibreOffice draws it) – the specs use a shadow.
+  while its layers were asked for answers 404 (allowed). Blur, glow and the rest only LibreOffice
+  draws are refused there (agent-notes, „Without LibreOffice“) – the specs use a shadow; a
+  picture fill with a part chosen is the file's picture, cut to its outline (step 21).
 
 ## Comparing with LibreOffice in a scratch e2e
 

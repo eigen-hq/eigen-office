@@ -218,8 +218,8 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   come from `serveRender` at `RENDER_ORIGIN` – the file's pictures lent by token while the job
   runs, layers and workspace fonts by their signed `/files/…` URL, office fonts from disk. Missing
   layers are drawn by LibreOffice first (`slideLayers`, the same as Prüfen's).
-- **Falls back to LibreOffice, per slide, never a broken picture**: more than
-  `MAX_COMPOSED_PARTS` parts, a picture not in the file or not loaded (`eigenRender` rejects), a
+- **Falls back to LibreOffice, per slide, never a broken picture**: a picture not in the file or
+  not loaded (`eigenRender` rejects), a
   top-level element without its own id, no server Chrome or no LibreOffice for the layers
   (desktop). The rule is `composable`/`picturesInFile` in `packages/shared/src/editing.ts` – the
   same for the server, Prüfen, the show and a reader. A PDF is eigen only
@@ -301,25 +301,36 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   ~25 ms pdf-shrink; at load 4–6 ~4.9 s) and ~13×
   bigger (1.99 MB vs 155 KB – layer pictures embedded as raster, not checked further); importing the demo deck
   3.2 s vs 2.0 s (layers drawn first).
-- **Without LibreOffice** (`services/browser-slides.ts`): a deck is editable when the server
-  Chrome is there and every slide is one the browser draws whole – `browserDrawsWhole` =
-  `composable` + `picturesInFile` + `drawnParts === 0` over `slideParts` (the master's parts
-  too) + not `masterDrawn` (a master part only LibreOffice draws, or a master background the
-  browser cannot – `masterFills` null) + not `groundDrawn` (own background hatch, tiled/non-file picture, see-through, gradient beyond
-  `plainGradient`). Everything else stays blocked with „… ein Element, das der Browser noch nicht
-  selbst zeichnen kann“; no Chrome either → the old message. Since P3c (masters per element,
-  below) 61 of 73 Slider templates open so with every layout (62 by their first), 8 of 23
-  LibreOffice templates by every layout (6 by their own slides), 5 of 7 corpus decks (before: 0,
-  0, 3). Layers come from
-  `plainParts` (1×1 PNGs: transparent `background`, `masterGround` its colour, element and
-  `masterLayers` urls `null`); taken apart („Ebenen“) the ground is its colour or, for a gradient/picture, the server
-  Chrome's picture of the slide without elements (`eigenGround`); a group there still answers 409.
-  A step leaving a slide not drawn whole is refused before storing (`drawSlides`, 409 – shadow,
-  glow, blur, backdrop). The AI's draft is checked by a Chrome picture; tilting by the AI is
-  refused. Import first pictures, re-renders and font redraws go through `eigenPages`; a slide
-  Chrome fails on is a 503 (no stand-in), exports without Chrome PDF a 503 (`libreOfficeFor`).
-  Checked against real LibreOffice: for the allowed slides its master-shape picture is empty but
-  a 1 px page-edge fringe, its background the same colour/gradient the browser draws.
+- **Without LibreOffice** (`services/browser-slides.ts`; P3k, `LIBREOFFICE_LAYERS=off` or none
+  installed): every deck is editable when the server Chrome is there (`withoutOfficeReason` only
+  blocks a server with neither). Every slide is made of `plainParts`: 1×1 PNGs (transparent
+  `background`, `masterGround` its colour, urls `null` for what has `paint`) and a **stand-in**
+  for each composed part without `paint` (`unpaintedParts` = `composedParts` without paint, own
+  and master): a PNG at the element's upright box (turned inside it), its fill as far as solid or
+  gradient (`gradientPixels`, LibreOffice's geometry), else see-through grey, its border, diagonal
+  stripes dark and light over all – keyed `stand-<sha of size, turn, fills, stroke>` per revision.
+  Where the fill is why the browser leaves a part (`standInFills`: a picture fill of the file –
+  the editor's „Ausschnitt“, `fillAspect` – or several layers, on a box or an ellipse, no effects,
+  not mirrored, plain border) the stand-in is that fill as LibreOffice lays it (colours,
+  `gradientPixels`, pictures by `coverCrop`/fit/stretch, cut to the ellipse), not striped – the
+  file's pictures read through `plainParts`' `picture`. A master background without `masterFills`
+  is a slide-size stand-in in `masterGround` (`masterColor` or grey, striped). Text of a part
+  without `live` is not drawn there. Taken apart („Ebenen“) a group is one layer without picture
+  (its unpainted parts show nothing there), the ground its colour or the server Chrome's picture
+  of the slide without elements (`eigenGround`). A step is refused where it gives a slide a part
+  without `paint` and without such a fill whose id had none before (`refuseNewStandIns` in
+  `commitStep` and the AI's draft, 409 `NEEDS_LIBREOFFICE`) – of what the editor offers (the
+  `refuse` reasons in `packages/odp/src/paint.ts`): blur, glow, a shadow on a box growing with its
+  text, dashes on a star/rounded corners or dotted, mirrored text, a tiled picture fill, several
+  fills or a picture fill on another outline; the AI's tilt. A deck brought along with such parts
+  keeps its stand-ins and stays editable. Import
+  pictures, re-renders and font redraws go through `eigenPages`; a slide Chrome fails on is a 503
+  (no LibreOffice picture to stand in), exports without a Chrome PDF a 503 (`libreOfficeFor`).
+  `LIBREOFFICE_LAYERS=off` only changes `server.ts`: no pool, `libreOfficePdf` null for slides,
+  layout previews and backdrops; Writer's RTF/text import (`documentOdt`), Cloud's document
+  previews (`documentPdf`, `materialPdf`) keep LibreOffice when installed. `composable` has no
+  part cap any more (`MAX_COMPOSED_PARTS` gone): Prüfen, the show and the server compose every
+  slide whose parts have ids.
 
 ## Masters per element (P3c, `OdpDocument.readSlides`, `toLayerBytes`)
 
@@ -1170,8 +1181,8 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   element alone for the show's morph/entrances). One queue per server, one slide at a time, in
   the pool's `idle` line (after `interactive` and `background`, never refused with 503).
   Deduplicated: waiting asks by deck+slide (or `#all`/`#index`), drawn ones by
-  revision:editSeq:slide (4000 kept). Skips a deck whose revision moved or that is blocked, and
-  slides with more missing parts than `MAX_COMPOSED_PARTS` (they show their picture anyway).
+  revision:editSeq:slide (4000 kept). Skips a deck whose revision moved or that is blocked
+  (no part cap since P3k).
   Done, `LiveHub.layersDrawn` sends `{type:'layers', slideId}`; the client invalidates
   `viewLayers` of that slide (and errored `composedLayers`). The read route stays cache-only.
   Tests get `new LayerPredraw(false)` (they count LibreOffice calls) and flip `on` where they
