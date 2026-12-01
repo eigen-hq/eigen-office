@@ -77,9 +77,9 @@ docker exec "$name" soffice --version >/dev/null || fail "LibreOffice (soffice) 
 echo "ok   LibreOffice"
 
 # The sample deck is not part of the image (.dockerignore), so it is copied in with the script.
-docker cp "${root}/packages/pptx/samples/slider-demo.pptx" "${name}:/tmp/smoke-deck.pptx"
+docker cp "${root}/e2e/fixtures/slider-demo.odp" "${name}:/tmp/smoke-deck.odp"
 docker cp "${root}/scripts/smoke-convert.ts" "${name}:/tmp/smoke-convert.ts"
-converted=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-convert.ts /tmp/smoke-deck.pptx) ||
+converted=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-convert.ts /tmp/smoke-deck.odp) ||
   fail "the sample deck did not convert to slide images (LibreOffice → PDF → WebP)"
 echo "ok   slide images: ${converted}"
 
