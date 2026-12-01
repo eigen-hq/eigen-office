@@ -1787,6 +1787,8 @@ describe('slides moving', () => {
           `<draw:line draw:style-name="own-shape" svg:x1="1cm" svg:y1="5cm" svg:x2="5cm" svg:y2="6cm"/>` +
           `<draw:polyline draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 2000 0" draw:points="0,0 2000,0"/>` +
           `<draw:path draw:style-name="own-shape" ${ownBox} svg:viewBox="0 0 100 100" svg:d="M0 0${'L1 1'.repeat(6000)}"/>` +
+          `<draw:ellipse draw:style-name="own-dashed" ${ownBox}/>` +
+          `<draw:rect draw:style-name="own-dashed" ${ownBox} draw:corner-radius="0.5cm"/>` +
           [
             'M 0 0 L 21600 0 21600 21600 Z N',
             'M 0 0 L 21600 0 21600 21600 0 21600 Z N M 0 0 L 21600 21600 F N',
@@ -1801,8 +1803,20 @@ describe('slides moving', () => {
             .join('') +
           '</draw:page>',
       );
-      const [polygon, curve, arc, zigzag, dashedCurve, worded, capped, flat, long, ...custom] =
-        document.slides().find((item) => item.pageId === own)!.elements;
+      const [
+        polygon,
+        curve,
+        arc,
+        zigzag,
+        dashedCurve,
+        worded,
+        capped,
+        flat,
+        long,
+        dashedRing,
+        dashedBox,
+        ...custom
+      ] = document.slides().find((item) => item.pageId === own)!.elements;
       // Custom shapes of their own geometry (`enhanced-geometry.ts`): over their box in 1/100 mm,
       // parts with their own area and line (`F`), mirrored, an arc by its angles (`G`); a shaded
       // one LibreOffice's.
@@ -1852,6 +1866,17 @@ describe('slides moving', () => {
       expect(zigzag?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
       // Dashed along a curve: the file's dashes (`strokeDashes`), laid over the curve.
       expect(dashedCurve?.paint?.dashes).toEqual([2.835, 4.252, 2.835, 4.252, 8.505, 4.252]);
+      // A whole ellipse and a rounded box dashed by the file: their paths from where LibreOffice
+      // starts them (the bottom, round to the left; the bottom's middle, to the right).
+      expect([dashedRing?.paint?.path?.d, dashedBox?.paint?.path]).toEqual([
+        'M0.5 1A0.5 0.5 0 0 1 0 0.5A0.5 0.5 0 0 1 0.5 0A0.5 0.5 0 0 1 1 0.5A0.5 0.5 0 0 1 0.5 1Z',
+        {
+          d: 'M2000 2000L3500 2000A500 500 0 0 0 4000 1500L4000 500A500 500 0 0 0 3500 0L500 0A500 500 0 0 0 0 500L0 1500A500 500 0 0 0 500 2000Z',
+          viewBox: [0, 0, 4000, 2000],
+          closed: true,
+        },
+      ]);
+      expect(dashedBox?.paint?.dashes).toEqual(dashedCurve?.paint?.dashes);
       // A polygon with text: drawn, its text typed in its box (like a `draw:rect`'s).
       expect([worded?.paint?.outline, worded?.live?.paragraphs[0]?.runs[0]?.text]).toEqual([
         'path',

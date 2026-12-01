@@ -129,6 +129,42 @@ export function shapeName(node: XmlNode): string {
     : type;
 }
 
+/**
+ * A whole ellipse or a rounded `draw:rect` dashed by the file (not the editor's dashes): drawn as
+ * its path from where LibreOffice starts it, so the file's dashes (`strokeDashes`) fall where its
+ * do – an ellipse from its bottom on round to the left (its unit circle), a rounded box from the
+ * middle of its bottom on to the right (`createPolygonFromRect`); measured (`live-parity`, one
+ * short and one long dash). Else the outline as it is.
+ */
+function laidFromStart(
+  styles: StyleIndex,
+  node: XmlNode,
+  look: ElementLook,
+  paint: ElementPaint | null,
+): ElementPaint | null {
+  const dash = look.stroke?.dash;
+  if (!paint || !dash || sliderDash(styles, graphicPropsOf(styles, node)['draw:stroke-dash']))
+    return paint;
+  const tag = tagOf(node);
+  if (paint.outline === 'ellipse' && (tag === 'draw:ellipse' || tag === 'draw:circle')) {
+    const arc = (x: number, y: number) => `A0.5 0.5 0 0 1 ${x} ${y}`;
+    const d = `M0.5 1${arc(0, 0.5)}${arc(0.5, 0)}${arc(1, 0.5)}${arc(0.5, 1)}Z`;
+    return { outline: 'path', radius: 0, path: { d, viewBox: [0, 0, 1, 1], closed: true } };
+  }
+  const [w, h] = ['svg:width', 'svg:height'].map((key) =>
+    Math.round((lengthToCm(attr(node, key)) ?? 0) * 1000),
+  ) as [number, number];
+  if (paint.outline !== 'rect' || paint.radius <= 0 || tag !== 'draw:rect' || !(w > 0 && h > 0))
+    return paint;
+  // In 1/100 mm over its box, the corners' arcs turning against the clock.
+  const r = Math.min(Math.round((paint.radius / PT_PER_CM) * 1000), w / 2, h / 2);
+  const corner = (x: number, y: number) => `A${r} ${r} 0 0 0 ${x} ${y}`;
+  const d =
+    `M${w / 2} ${h}L${w - r} ${h}${corner(w, h - r)}L${w} ${r}${corner(w - r, 0)}` +
+    `L${r} 0${corner(0, r)}L0 ${h - r}${corner(r, h)}Z`;
+  return { outline: 'path', radius: 0, path: { d, viewBox: [0, 0, w, h], closed: true } };
+}
+
 /** A custom shape mirrored one way only (left to right or upside down, not both). */
 function mirroredOnce(node: XmlNode): boolean {
   const geometry = firstChild(node, 'draw:enhanced-geometry');
@@ -193,7 +229,7 @@ export function paintOf(
   )
     return refuse(why, 'gekippt (3D) mit Schatten, Effekt, Verlauf oder Bild');
   const outlineWhy: PaintRefusal = {};
-  const paint = outlineOf(node, outlineWhy);
+  const paint = laidFromStart(styles, node, look, outlineOf(node, outlineWhy));
   if (!paint)
     return refuse(
       why,
