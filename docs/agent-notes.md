@@ -67,9 +67,9 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   with `chromium.launch({ channel: 'chrome' })`.
 - A shape's text wraps in the first rect of `draw:text-areas`, not its box (`textAreaInset`).
 - Without wrap (measured with LO 26.8, probe deck of shapes/frames, `noWrapOf` in `odp/src/live.ts`):
-  - A custom shape or `draw:rect` with `fo:wrap-option="no-wrap"` breaks only at explicit breaks. A
-    text frame ignores `fo:wrap-option` – it is laid out unwrapped only with
-    `draw:auto-grow-width="true"`.
+  - A custom shape with `fo:wrap-option="no-wrap"` breaks only at explicit breaks. A `draw:rect`
+    never wraps, whatever `fo:wrap-option` says. A text frame ignores `fo:wrap-option` – it is laid
+    out unwrapped only with `draw:auto-grow-width="true"`.
   - The lines form one block as wide as the widest line; each paragraph aligns inside it (a short
     centred line centres on the longest, not on the box). `draw:textarea-horizontal-align`
     left/center/right puts the block there and it runs out of the box on the far side (center:
@@ -83,6 +83,9 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   - A no-wrap shape that grows in height grows in width too and gets lower – not live
     (`no wrap, grows`). A growing frame with fill or outline stays LibreOffice's: the picture under
     typed text has no text, so its box would not grow (`grows in width, filled or outlined`).
+  - Open (wrapped text, not built): with anchor left/right a wrapped block is as wide as its widest
+    wrapped line and placed by the anchor, its lines aligned in it; the browser aligns them across
+    the box (CSS has no shrink-to-widest-wrapped-line).
   - One trailing space hangs like in Chrome. Several trailing spaces in a centred line shift it in
     the browser (`linedText` turns runs into nbsp + space; LO hangs them all) – wrapped text too.
 - „Sperren“ = `style:protect="position size"`; only `position` counts as locked (files carry
@@ -2109,7 +2112,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   bundle not built is `DocumentPagesLater`: with LibreOffice it draws instead, without it the
   version is asked again after 30 s, 60 s, 120 s (`later` in `cloud/pictures.ts`, in memory),
   failed only after the 4th try; neither the thumbnail nor an attachment's `{pages: 0}` is
-  remembered meanwhile. `RenderBusy` never counts. Versions
+  remembered meanwhile. `RenderBusy` and `RenderUnavailable` (Chrome did not start, Writer's
+  print page not built – the server's state) never count: a broken Chrome must not fail every
+  document for good. Versions
   already `ready` keep their LibreOffice PDF. The image needs `packages/render/dist/writer-print.{js,css}`
   (Dockerfile). `OdtDocument.page()` reads the `Standard` master page only: LibreOffice's HTML
   import puts the text on `HTML` (other margins, no head) – such a file is shown with Standard's.
