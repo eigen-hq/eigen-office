@@ -116,11 +116,11 @@ export const unpaintedParts = (elements: readonly EditableElement[]): EditableEl
   composedParts(elements).filter((element) => !element.paint);
 
 /**
- * The fill layers of a part without `paint` whose stand-in shows them as LibreOffice lays them
- * ({@link standIn}, not striped) – where the fill is why the browser leaves it: a picture of the
- * file (filled with a part chosen, „Ausschnitt“ – `fillAspect` –, fitted or stretched) or more
- * layers than one, each a colour, a gradient or such a picture; on a box or an ellipse, not
- * mirrored, tilted or with effects, its border plain. Else `null` (striped).
+ * The one fill layer of a part without `paint` whose stand-in shows it as LibreOffice lays it
+ * ({@link standIn}, not striped) – where that fill is why the browser leaves it: a picture of the
+ * file the server reads (PNG, JPEG, GIF, WebP), filled with a part chosen („Ausschnitt“,
+ * `fillAspect`), fitted or stretched; on a box or an ellipse, not mirrored, tilted or with
+ * effects, its border plain. Else `null` (striped).
  */
 export function standInFills(element: EditableElement): FillLayer[] | null {
   const look = element.look;
@@ -131,13 +131,9 @@ export function standInFills(element: EditableElement): FillLayer[] | null {
   const { shadow, blur, glow, backdrop } = look.effects;
   if (shadow || blur || glow || backdrop) return null;
   const shown = look.fills.filter((layer) => layer.visible);
-  if (shown.length === 0 || (shown.length === 1 && shown[0]?.type !== 'image')) return null;
-  const drawn = shown.every(
-    (layer) =>
-      layer.type !== 'image' ||
-      (layer.src.startsWith('Pictures/') && !/\.svg$/i.test(layer.src) && layer.fit !== 'tile'),
-  );
-  return drawn ? shown : null;
+  const [layer] = shown;
+  if (shown.length !== 1 || layer?.type !== 'image' || layer.fit === 'tile') return null;
+  return /^Pictures\/[^/]+\.(png|jpe?g|gif|webp)$/i.test(layer.src) ? [layer] : null;
 }
 
 /**
@@ -307,9 +303,8 @@ function paintGradient(
 }
 
 /**
- * A part's fill layers as LibreOffice shows them ({@link standInFills}), bottom first: colours,
- * gradients, pictures filled (the part chosen, `coverCrop`), fitted or stretched over the box –
- * cut to the ellipse, its border over them.
+ * A part's fill as LibreOffice shows it ({@link standInFills}: one picture – filled with the part
+ * chosen, `coverCrop`, fitted or stretched over the box), cut to the ellipse, its border over it.
  */
 function paintFills(
   context: ReturnType<ReturnType<typeof createCanvas>['getContext']>,
@@ -380,8 +375,8 @@ async function storedPicture(
 /**
  * A stand-in for a part only LibreOffice draws, on a server without it: a picture of where it
  * lies – turned as it is, upright around that (`box`) – in its fill and border, striped
- * ({@link paintStandIn}); where its fill is why ({@link standInFills}) that fill as LibreOffice
- * lays it, not striped. Its text (when not live) is not drawn.
+ * ({@link paintStandIn}); where its picture fill is why ({@link standInFills}) that picture as
+ * LibreOffice lays it, not striped. Its text (when not live) is not drawn.
  */
 async function standIn(
   deps: Pick<AppDeps, 'storage'>,
@@ -414,6 +409,7 @@ async function standIn(
         fills,
         stroke,
         element.outline?.type,
+        standInFills(element) ? 'fill' : 'striped',
       ]),
     )
     .digest('hex')
@@ -438,7 +434,10 @@ async function standIn(
       const image = bytes ? await loadImage(bytes).catch(() => null) : null;
       if (image) images.set(layer.src, image);
     }
-    const drawn = layers ? { layers, images, ellipse: element.outline?.type === 'ellipse' } : null;
+    // A picture that does not read stands in striped.
+    const read = layers?.every((layer) => layer.type !== 'image' || images.has(layer.src));
+    const drawn =
+      layers && read ? { layers, images, ellipse: element.outline?.type === 'ellipse' } : null;
     paintStandIn(context, w, h, fills, stroke, pointsToPx, drawn);
     return new Uint8Array(await canvas.encode('png'));
   });

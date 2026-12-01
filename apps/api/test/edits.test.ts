@@ -777,6 +777,20 @@ describe('editing an ODP deck', () => {
     );
     const ovalPart = withFill.layers.find((layer) => layer.elementId === 'sl-filled-oval')!;
     expect(ovalPart.url).toMatch(/stand-[0-9a-f]+-image\.png/);
+    const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+    const shown = await loadImage(
+      Buffer.from(
+        await (await bare.request(ovalPart.url!.replace(/^.*\/api\//, '/api/'))).arrayBuffer(),
+      ),
+    );
+    const canvas = createCanvas(shown.width, shown.height);
+    canvas.getContext('2d').drawImage(shown, 0, 0);
+    const pixel = (x: number, y: number) =>
+      Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data);
+    // The red picture in the middle, no stripes; the corner outside the ellipse see-through.
+    expect(pixel(shown.width >> 1, shown.height >> 1)).toEqual([255, 0, 0, 255]);
+    expect(pixel(shown.width >> 2, shown.height >> 1)).toEqual([255, 0, 0, 255]);
+    expect(pixel(1, 1)[3]).toBe(0);
   });
 
   it('applies an edit made on an older step to the deck as it is now, leaving no trace of what is left out', async () => {
