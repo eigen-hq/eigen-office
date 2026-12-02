@@ -378,6 +378,31 @@ describe('undo in the browser', () => {
     ).toEqual([
       { type: 'deleteTableLine', elementId: 'sltable-0001', axis: 'row', cellId: 'slnew-0001' },
     ]);
+    // The header row switched off: back on in the look its first row has.
+    expect(
+      inverseOf(
+        [
+          {
+            type: 'setTableHeader',
+            elementId: 'sltable-0001',
+            header: false,
+            fill: null,
+            color: '#111111',
+            bold: false,
+          },
+        ],
+        t.context(),
+      )!.operations,
+    ).toEqual([
+      {
+        type: 'setTableHeader',
+        elementId: 'sltable-0001',
+        header: true,
+        fill: '#2563eb',
+        color: '#ffffff',
+        bold: true,
+      },
+    ]);
     // Its lines (drawn collapsed) and a row deleted: the server takes those back.
     expect(
       inverseOf(
