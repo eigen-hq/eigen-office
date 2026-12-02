@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  linkHasCredentials,
-  parseNextcloudLink,
-  parseShareLink,
-  withoutCredentials,
-} from '../src/link';
+import { linkHasCredentials, parseShareLink, withoutCredentials } from '../src/link';
 import { stockLink } from '../src/editing';
 
 describe('parseShareLink (BER-92 link types)', () => {
@@ -13,16 +8,14 @@ describe('parseShareLink (BER-92 link types)', () => {
     ['https://example.com/files/deck.odp', 'url'],
     ['https://cdn.example.com/Decks/Q4%20Strategie.ODP?v=2', 'url'],
     ['https://raw.githubusercontent.com/org/repo/main/test.odp', 'url'],
-    ['https://cloud.example.de/s/Ab3dEf9GhJkLmNo', 'nextcloud'],
-    ['https://cloud.example.de/index.php/s/Ab3dEf9GhJkLmNo/download', 'nextcloud'],
-    ['https://example.de/nextcloud/index.php/f/4711', 'nextcloud'],
-    ['https://cloud.example.de/apps/files/files/4711?dir=/Decks&openfile=true', 'nextcloud'],
-    ['https://cloud.example.de/apps/files/?dir=/Decks&fileid=4711', 'nextcloud'],
-    ['https://example.com/s/deck.odp', 'url'], // a file name, not a share token
+    ['https://example.com/s/deck.odp', 'url'],
   ];
   const rejected = [
     'not a url',
-    // OneDrive, SharePoint and Google links: Slider no longer reads files there.
+    // OneDrive, SharePoint, Google and Nextcloud links: Slider no longer reads files there.
+    'https://cloud.example.de/s/Ab3dEf9GhJkLmNo',
+    'https://example.de/nextcloud/index.php/f/4711',
+    'https://cloud.example.de/apps/files/files/4711?dir=/Decks&openfile=true',
     'https://1drv.ms/p/c/abc123/EaB3kQ',
     'https://onedrive.live.com/edit?id=ABC!123&resid=ABC!123',
     'https://contoso.sharepoint.com/:p:/s/strategie/EaB3kQxyz',
@@ -34,9 +27,7 @@ describe('parseShareLink (BER-92 link types)', () => {
     'https://example.com/deck.ppt',
     'https://example.com/?file=deck.odp', // the file name must be the path
     'https://contoso.sharepoint.com/sites/x/Shared%20Documents/Notes.docx',
-    'http://cloud.example.de/s/Ab3dEf9GhJkLmNo', // no TLS
-    'https://cloud.example.de/f/abc', // file ids are numbers
-    'https://cloud.example.de/apps/files/?dir=/Decks', // a folder
+    'http://cloud.intranet:8080/files/deck.odp', // no TLS, also inside a company
   ];
 
   it('recognises each kind of share link and rejects everything else', () => {
@@ -44,34 +35,6 @@ describe('parseShareLink (BER-92 link types)', () => {
     for (const url of rejected) expect(parseShareLink(url), url).toBeNull();
     // Surrounding whitespace from copy & paste is tolerated.
     expect(parseShareLink('  https://example.com/files/deck.odp  \n')?.host).toBe('example.com');
-  });
-
-  it('takes plain http only from the organisation’s own Nextcloud', () => {
-    const options = { trustedNextcloud: 'http://cloud.intranet:8080/nextcloud' };
-    expect(
-      parseShareLink('http://cloud.intranet:8080/nextcloud/s/Ab3dEf9GhJkLmNo', options)?.kind,
-    ).toBe('nextcloud');
-    expect(parseShareLink('http://cloud.intranet:8080/nextcloud/f/4711', options)?.kind).toBe(
-      'nextcloud',
-    );
-    // Another origin, a file there that is no Nextcloud link, or no trusted server: https only.
-    expect(parseShareLink('http://cloud.intranet/nextcloud/s/Ab3dEf9GhJkLmNo', options)).toBeNull();
-    expect(parseShareLink('http://evil.example/s/Ab3dEf9GhJkLmNo', options)).toBeNull();
-    expect(parseShareLink('http://cloud.intranet:8080/deck.odp', options)).toBeNull();
-    expect(parseShareLink('http://cloud.intranet:8080/s/Ab3dEf9GhJkLmNo')).toBeNull();
-    expect(
-      parseShareLink('http://cloud.intranet:8080/s/Ab3dEf9GhJkLmNo', { trustedNextcloud: null }),
-    ).toBeNull();
-    // The browser lets any http link that looks like Nextcloud through – the server decides.
-    const loose = { allowHttpNextcloud: true };
-    expect(parseShareLink('http://cloud.intranet:8080/s/Ab3dEf9GhJkLmNo', loose)?.kind).toBe(
-      'nextcloud',
-    );
-    expect(parseShareLink('http://cloud.intranet/apps/files/files/4711', loose)?.kind).toBe(
-      'nextcloud',
-    );
-    // Everything else stays https-only.
-    expect(parseShareLink('http://example.com/deck.odp', loose)).toBeNull();
   });
 
   it('refuses links with a user name or password – they would be stored and shown', () => {
@@ -89,12 +52,6 @@ describe('parseShareLink (BER-92 link types)', () => {
       expect(parseShareLink(url), url).toBeNull();
       expect(linkHasCredentials(url), url).toBe(true);
     }
-    // In http Nextcloud links too.
-    const url = 'http://admin:pw@cloud.intranet:8080/nextcloud/s/Ab3dEf9GhJkLmNo';
-    const trustedNextcloud = 'http://cloud.intranet:8080/nextcloud';
-    expect(parseShareLink(url, { trustedNextcloud })).toBeNull();
-    expect(parseShareLink(url, { allowHttpNextcloud: true })).toBeNull();
-    expect(linkHasCredentials(url)).toBe(true);
     // Ordinary links or text have none.
     expect(linkHasCredentials('https://example.com/deck.odp')).toBe(false);
     expect(linkHasCredentials('https://example.com/user:pw/deck.odp')).toBe(false);
@@ -108,19 +65,5 @@ describe('parseShareLink (BER-92 link types)', () => {
       'https://example.com/files/deck.odp',
     );
     expect(withoutCredentials('not a url')).toBe('not a url');
-  });
-
-  it('takes Nextcloud links apart, keeping the path Nextcloud runs under', () => {
-    expect(parseNextcloudLink(new URL('https://example.de/nextcloud/index.php/s/Tok3n'))).toEqual({
-      base: 'https://example.de/nextcloud',
-      share: 'Tok3n',
-    });
-    expect(parseNextcloudLink(new URL('https://cloud.example.de/f/4711'))).toEqual({
-      base: 'https://cloud.example.de',
-      fileId: '4711',
-    });
-    expect(
-      parseNextcloudLink(new URL('https://cloud.example.de/apps/files/files/12?dir=/')),
-    ).toEqual({ base: 'https://cloud.example.de', fileId: '12' });
   });
 });

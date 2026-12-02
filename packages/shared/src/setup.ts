@@ -16,9 +16,6 @@ export const SETUP_KEYS = [
   'MS_CLIENT_ID',
   'MS_CLIENT_SECRET',
   'MS_TENANT',
-  'NEXTCLOUD_URL',
-  'NEXTCLOUD_CLIENT_ID',
-  'NEXTCLOUD_CLIENT_SECRET',
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
   'OIDC_ISSUER',
@@ -38,7 +35,6 @@ export const SECRET_SETUP_KEYS: readonly SetupKey[] = [
   'MS_CLIENT_SECRET',
   'GOOGLE_CLIENT_SECRET',
   'OIDC_CLIENT_SECRET',
-  'NEXTCLOUD_CLIENT_SECRET',
 ];
 
 export const setupFieldSchema = z.object({
@@ -73,22 +69,17 @@ export const setupStatusSchema = z.object({
       url: z.string(),
       /** `automatic`: the server restarts itself after saving; `manual`: restart it yourself. */
       restart: z.enum(['automatic', 'manual']),
-      /** To copy into the app registrations at Microsoft, Google, the SSO provider and Nextcloud. */
+      /** To copy into the app registrations at Microsoft, Google and the SSO provider. */
       redirectUris: z.object({
         microsoft: z.string(),
         google: z.string(),
         oidc: z.string(),
-        nextcloud: z.string(),
       }),
       fields: z.record(setupKeySchema, setupFieldSchema),
-      /**
-       * What only the environment switches on, for the legal templates: Stripe, Unsplash and
-       * signing in with any Nextcloud (`NEXTCLOUD_LOGIN_ANY`).
-       */
+      /** What only the environment switches on, for the legal templates: Stripe and Unsplash. */
       features: z.object({
         payments: z.boolean(),
         stockPhotos: z.boolean(),
-        nextcloudAnyServer: z.boolean(),
       }),
     })
     .optional(),

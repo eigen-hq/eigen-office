@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Deck, DeckSource } from '@slider/shared';
-import { Badge, cn, Icon, NextcloudMark, ProgressBar, Tooltip } from '@/ui';
+import { Badge, cn, Icon, ProgressBar, Tooltip } from '@/ui';
 import { useDesktopDeck } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { importActivityLabel, importFraction, isImporting, slidesLabel } from '@/lib/deck-labels';
@@ -92,13 +92,13 @@ const linkSource = {
 };
 
 /**
- * Where the deck comes from. Decks once linked from OneDrive, SharePoint or Google Drive keep
- * their source but read as any other link: Slider no longer reads files there.
+ * Where the deck comes from. Decks once linked from OneDrive, SharePoint, Google Drive or Nextcloud
+ * keep their source but read as any other link: Slider no longer reads files there.
  */
 const SOURCES: Record<DeckSource, { title: string; mark: ReactNode }> = {
   onedrive: linkSource,
   sharepoint: linkSource,
-  nextcloud: { title: 'Aus Nextcloud', mark: <NextcloudMark size={16} /> },
+  nextcloud: linkSource,
   google: linkSource,
   url: linkSource,
   upload: { title: 'Hochgeladen', mark: <Icon name="upload" size={16} className="text-fg" /> },

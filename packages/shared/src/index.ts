@@ -11,7 +11,6 @@ export * from './setup';
 export * from './realtime';
 export * from './theme';
 export * from './storage';
-export * from './nextcloud';
 export * from './deck-access';
 export * from './instance-admin';
 export * from './ai-usage';

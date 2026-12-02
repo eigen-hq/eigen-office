@@ -21,12 +21,8 @@ function fileCopy(decks: readonly Deck[]): { removed: string[]; kept: string | n
   }
   if (linked.length === 0) return { removed, kept: null };
 
-  const places = [
-    linked.some((deck) => deck.source === 'nextcloud') && 'in Nextcloud',
-    // Decks once linked from OneDrive, SharePoint or Google Drive read as any other link.
-    linked.some((deck) => deck.source !== 'nextcloud') && 'unter dem Link',
-  ].filter((place) => place !== false);
-  const where = places.join(' bzw. ');
+  // Decks once linked from OneDrive, SharePoint, Google Drive or Nextcloud read as any other link.
+  const where = 'unter dem Link';
   const kept =
     uploaded > 0
       ? `Bei verknüpften Präsentationen bleibt das Original ${where}.`

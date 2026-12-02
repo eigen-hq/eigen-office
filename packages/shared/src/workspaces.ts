@@ -26,7 +26,7 @@ export type SignupMode = z.infer<typeof signupModeSchema>;
 export const domainJoinAllowed = (signup: SignupMode) => signup !== 'invite';
 
 export const loginProviderSchema = z.object({
-  id: z.enum(['microsoft', 'google', 'oidc', 'nextcloud']),
+  id: z.enum(['microsoft', 'google', 'oidc']),
   /** Button text, e.g. "Weiter mit Microsoft". */
   label: z.string(),
   /** Both are browser redirects: send the browser to `${loginUrl}?returnTo=<path>`. */
@@ -50,11 +50,6 @@ export const authProvidersSchema = z.object({
    * or up – the login page points to `/einrichtung`.
    */
   setupPending: z.boolean(),
-  /**
-   * "Weiter mit Nextcloud" for any Nextcloud: the address typed, then Login Flow v2
-   * (`POST /auth/nextcloud/flow`). Next to a `nextcloud` provider it is the way for other ones.
-   */
-  nextcloudAnyServer: z.boolean(),
   /**
    * Some workspace has its own company login (BER-162): the login page offers "Mit
    * Firmen-Login" – the address typed finds it (`POST /auth/sso/discover`).
@@ -89,8 +84,6 @@ export const LOGIN_ERRORS = [
   'admin_consent',
   'denied',
   'failed',
-  /** A new account through any Nextcloud needs its address confirmed by mail, and this instance sends none. */
-  'mail_unavailable',
   /** The workspace's company login is off (deleted, domain changed, plan). */
   'sso_unavailable',
   /** The company login sent an address outside the workspace's domain. */
@@ -177,7 +170,7 @@ export const loginIdentitySchema = z.object({
   /** `<provider>:<subject>`. */
   id: z.string(),
   /** `sso`: a workspace's own company login (BER-162); `email`: login link by mail (BER-168). */
-  provider: z.enum(['microsoft', 'google', 'oidc', 'nextcloud', 'sso', 'email']),
+  provider: z.enum(['microsoft', 'google', 'oidc', 'sso', 'email']),
   /** The address the provider reported at the last login. */
   email: z.string().nullable(),
   createdAt: z.iso.datetime(),

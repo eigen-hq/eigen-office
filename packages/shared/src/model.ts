@@ -92,6 +92,10 @@ export type AccountAuthor = z.infer<typeof accountAuthorSchema>;
 
 // ── Decks, revisions, slides ────────────────────────────────────────────────
 
+/**
+ * Where a deck came from. Only `url` still syncs; `onedrive`, `sharepoint`, `google` and
+ * `nextcloud` are retired sources – their decks keep what they have and no longer pull.
+ */
 export const deckSourceSchema = z.enum([
   'onedrive',
   'sharepoint',

@@ -22,7 +22,6 @@ export * from './kept';
 export * from './legal';
 export * from './app-connections';
 export * from './me';
-export * from './nextcloud';
 export * from './revisions';
 export * from './search';
 export * from './session';

@@ -1,24 +1,18 @@
-import { randomInt } from 'node:crypto';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   confirmEmailLoginInputSchema,
   emailLoginCodeInputSchema,
-  confirmNextcloudSignUpInputSchema,
   discoverSsoInputSchema,
   startEmailLoginInputSchema,
   MAIL_OAUTH_PROVIDERS,
-  startNextcloudSignInInputSchema,
   signOutAccountInputSchema,
   switchAccountInputSchema,
   type AuthProviders,
   type EmailLoginResult,
   type LoginError,
   type LoginProvider,
-  type LoginResult,
-  type NextcloudLoginStart,
-  type NextcloudSignInPoll,
   type SignedInAccount,
   type SsoLogin,
 } from '@slider/shared';
@@ -33,12 +27,7 @@ import {
   type MicrosoftErrorKind,
 } from '../auth/microsoft';
 import { browserKey, readSignedCookie, removeCookie, writeSignedCookie } from '../auth/cookies';
-import { DEFAULT_LOGIN_RETURN_TO, loginErrorPath, nextcloudConfirmPath } from '../auth/login-paths';
-import {
-  exchangeNextcloudCode,
-  nextcloudAuthorizeUrl,
-  type NextcloudUser,
-} from '../auth/nextcloud-login';
+import { DEFAULT_LOGIN_RETURN_TO, loginErrorPath } from '../auth/login-paths';
 import {
   endAllSessions,
   endOtherAccount,
@@ -63,7 +52,6 @@ import {
   normalizeEmail,
   signInWithCompanySso,
   signInWithIdentity,
-  signUpBlocked,
   type IdentityInput,
 } from '../services/accounts';
 import {
@@ -73,12 +61,6 @@ import {
   sendEmailLogin,
   signInWithEmail,
 } from '../services/email-login';
-import {
-  NEXTCLOUD_SIGNUP_TTL_MS,
-  resolveNextcloudSignup,
-  sendNextcloudSignupMail,
-} from '../services/nextcloud-signup';
-import { userEmail } from '../services/users';
 import {
   anyWorkspaceSso,
   companyLoginRequired,
@@ -96,33 +78,8 @@ import {
 export const MS_OAUTH_COOKIE = 'slider_ms_oauth';
 export const OIDC_COOKIE = 'slider_oidc';
 export const GOOGLE_COOKIE = 'slider_google';
-export const NEXTCLOUD_COOKIE = 'slider_nextcloud';
 /** A workspace's company login (BER-162); the workspace is in the cookie. */
 export const SSO_COOKIE = 'slider_sso';
-/** This browser's key for Login Flow v2 sign-ins: only the browser that started one picks it up. */
-export const NEXTCLOUD_FLOW_COOKIE = 'slider_nc_flow';
-/**
- * This browser's key for confirming a new account through any Nextcloud: the mailed link only
- * works where the sign-in started (`services/nextcloud-signup`). Lives as long as a link can.
- */
-export const NEXTCLOUD_SIGNUP_COOKIE = 'slider_nc_signup';
-/**
- * The accounts that signed in through any Nextcloud in this browser (signed, ids only). Login
- * Flow v2 hands a grant to the browser that started the flow: someone could start one for a
- * stranger's Nextcloud and talk them into granting it. A browser not listed here confirms by mail
- * first – a mail to the account's address, its link bound to this browser.
- */
-export const NEXTCLOUD_KNOWN_COOKIE = 'slider_nc_known';
-const NEXTCLOUD_KNOWN_MAX = 8;
-/** As long as a browser keeps a cookie (400 days). */
-const NEXTCLOUD_KNOWN_MAX_AGE_S = 400 * 24 * 60 * 60;
-/**
- * A sign-in is picked up for 5 minutes only (Nextcloud keeps its link open for 20): a grant link
- * someone was talked into confirming later signs nobody in.
- */
-export const NEXTCLOUD_FLOW_TTL_MS = 5 * 60 * 1000;
-/** Sign-in flows per client address and hour: each makes the server call an address it was given. */
-const NEXTCLOUD_FLOWS_PER_HOUR = 20;
 /**
  * Company-login lookups per client address and hour: each says whether a domain has one. A whole
  * company behind one NAT may sign in at once when it rolls its login out.
@@ -130,11 +87,6 @@ const NEXTCLOUD_FLOWS_PER_HOUR = 20;
 export const SSO_DISCOVERIES_PER_HOUR = 600;
 /** Company-login starts per client address and hour: each fetches the workspace's discovery. */
 export const SSO_LOGINS_PER_HOUR = 600;
-/**
- * Confirmation mails per address and hour: whoever runs a Nextcloud can give it any address, so
- * without this a Nextcloud's owner could fill a stranger's mailbox from Slider.
- */
-const NEXTCLOUD_SIGNUP_MAILS_PER_ADDRESS = 3;
 /**
  * This browser's key for login links by mail (BER-168): a link only works where it was asked
  * for (`services/email-login`).
@@ -388,62 +340,9 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
   const hourly = (limit: number) =>
     fixedWindow({ limit, windowMs: 60 * 60_000, clock: deps.clock });
 
-  /** Login Flow v2 sign-ins in progress: where they return to, and for a link whose account. */
-  const nextcloudFlows = new Map<
-    string,
-    { returnTo: string; linkTo: string | null; expiresAt: number }
-  >();
-  const nextcloudFlowLimit = hourly(NEXTCLOUD_FLOWS_PER_HOUR);
   const ssoDiscoveryLimit = hourly(SSO_DISCOVERIES_PER_HOUR);
   const ssoLoginLimit = hourly(SSO_LOGINS_PER_HOUR);
-  const nextcloudSignupMailLimit = hourly(NEXTCLOUD_SIGNUP_MAILS_PER_ADDRESS);
 
-  /**
-   * A new account through a Nextcloud: its mailbox confirms the address first
-   * (`services/nextcloud-signup`). `null`: mailed – or over the limit, where nothing is sent and
-   * the answer stays the same, as the links mailed before still work. Else why not.
-   */
-  const mailNextcloudSignup = async (
-    c: Context,
-    identity: IdentityInput,
-    returnTo: string,
-    server: string,
-    /** An account the identity signs into already: its address confirms this browser instead. */
-    account?: { email: string },
-  ): Promise<LoginError | null> => {
-    if (!account) {
-      const blocked = await signUpBlocked(deps, identity);
-      if (blocked) return blocked;
-    }
-    if (!deps.mailer.configured) return 'mail_unavailable';
-    const browser = await readSignedCookie(c, config, NEXTCLOUD_SIGNUP_COOKIE);
-    const to = account?.email ?? identity.email;
-    if (!to || !browser) return 'failed';
-    if (nextcloudSignupMailLimit.hit(normalizeEmail(to)).allowed) {
-      const sent = await sendNextcloudSignupMail(deps, {
-        identity,
-        returnTo,
-        server,
-        browser,
-        ...(account ? { account } : {}),
-      });
-      if (!sent) return 'failed';
-    }
-    return null;
-  };
-  const knownHere = async (c: Context) =>
-    ((await readSignedCookie(c, config, NEXTCLOUD_KNOWN_COOKIE)) ?? '')
-      .split('.', NEXTCLOUD_KNOWN_MAX)
-      .filter(Boolean);
-  /** Remembers that the account signed in through any Nextcloud in this browser. */
-  const markKnownHere = async (c: Context, userId: string) => {
-    const others = (await knownHere(c)).filter((id) => id !== userId);
-    const ids = [userId, ...others].slice(0, NEXTCLOUD_KNOWN_MAX).join('.');
-    await writeSignedCookie(c, config, NEXTCLOUD_KNOWN_COOKIE, ids, {
-      sameSite: 'Lax',
-      maxAge: NEXTCLOUD_KNOWN_MAX_AGE_S,
-    });
-  };
   const emailLoginAddressLimit = hourly(EMAIL_LOGIN_MAILS_PER_ADDRESS);
   const emailLoginClientLimit = hourly(EMAIL_LOGIN_MAILS_PER_CLIENT);
   /** Codes typed per address and hour: a guess hits one in a million. */
@@ -505,14 +404,6 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
             loginUrl: '/api/auth/oidc/login',
           });
         }
-        if (config.nextcloud.server && config.nextcloud.login) {
-          providers.push({
-            id: 'nextcloud',
-            label: 'Weiter mit Nextcloud',
-            kind: 'redirect',
-            loginUrl: '/api/auth/nextcloud/login',
-          });
-        }
         return c.json<AuthProviders>({
           providers,
           devLogin: config.auth.devLogin,
@@ -521,7 +412,6 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
           signup: config.auth.devLogin || (await gate.claimed()) ? config.auth.signup : 'open',
           needsSetup: !config.auth.devLogin && !hasLogin(config),
           setupPending: await gate.setupPending(c),
-          nextcloudAnyServer: config.nextcloud.loginAnyServer,
           sso: await anyWorkspaceSso(deps),
           emailLogin: deps.mailer.configured,
           mailOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => mailOAuthConfigured(config, id)),
@@ -753,249 +643,6 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
         return loggedIn(c, signIn.user.id, returnTo, true);
       })
 
-      // ── Nextcloud (the organisation's, OAuth 2.0) ────────────────────────
-      .get('/auth/nextcloud/login', viewer, async (c) => {
-        const { server, login } = config.nextcloud;
-        if (!server || !login)
-          throw notFound('Die Anmeldung mit Nextcloud ist nicht eingerichtet.');
-        const current = c.var.viewer;
-        const connect = c.req.query('intent') === 'connect' && current?.kind === 'owner';
-        const pkce = await createPkce();
-        await writeState(c, NEXTCLOUD_COOKIE, {
-          state: pkce.state,
-          verifier: pkce.verifier,
-          returnTo: safeReturnTo(c.req.query('returnTo'), DEFAULT_LOGIN_RETURN_TO),
-          mode: connect ? 'connect' : 'login',
-          userId: connect ? current.author.id : undefined,
-        });
-        // A new account confirms its address by mail, in this browser only.
-        if (!connect) {
-          await browserKey(
-            c,
-            config,
-            NEXTCLOUD_SIGNUP_COOKIE,
-            NEXTCLOUD_SIGNUP_TTL_MS / 1000 + 3600,
-          );
-        }
-        return c.redirect(nextcloudAuthorizeUrl(server, login, pkce), 302);
-      })
-
-      .get('/auth/nextcloud/callback', viewer, async (c) => {
-        const { server, login } = config.nextcloud;
-        const saved = await readState(c, NEXTCLOUD_COOKIE);
-        const query = c.req.query();
-        const returnTo = saved?.returnTo ?? DEFAULT_LOGIN_RETURN_TO;
-        const connect = saved?.mode === 'connect';
-        const fail = (error: LoginError) =>
-          connect ? linkFailed(c, returnTo, error) : loginFailed(c, error, returnTo);
-        if (!server || !login || !saved || !query['state'] || query['state'] !== saved.state) {
-          return fail('failed');
-        }
-        if (query['error']) {
-          deps.log.warn(`Nextcloud login failed: ${query['error']}`);
-          return fail(query['error'] === 'access_denied' ? 'denied' : 'failed');
-        }
-        if (!query['code']) return fail('failed');
-
-        let user: NextcloudUser;
-        try {
-          user = await exchangeNextcloudCode(
-            deps.nextcloud.http,
-            server,
-            login,
-            query['code'],
-            saved.verifier,
-          );
-        } catch (error) {
-          deps.log.warn('Nextcloud login failed', error);
-          return fail('failed');
-        }
-        const identity = nextcloudIdentity(server, user, inviteTokenFromPath(returnTo));
-        if (connect) {
-          const current = c.var.viewer;
-          if (current?.kind !== 'owner' || current.author.id !== saved.userId)
-            return fail('failed');
-          const linked = await linkIdentity(deps, current.author.id, identity);
-          if (!linked.ok) return fail(linked.error);
-          return toWeb(c, returnTo);
-        }
-        const signIn = await signInWithIdentity(deps, identity);
-        if (signIn.ok) return loggedIn(c, signIn.user.id, returnTo);
-        if (signIn.error !== 'email_unverified') return loginFailed(c, signIn.error, returnTo);
-        const unsent = await mailNextcloudSignup(c, identity, returnTo, server);
-        if (unsent) return loginFailed(c, unsent, returnTo);
-        return toWeb(c, nextcloudConfirmPath(returnTo));
-      })
-
-      // ── Nextcloud (any one, Login Flow v2) ───────────────────────────────
-      // Nextcloud's login opens in a popup, the page polls. A known identity signs in; a new one
-      // first confirms its address by mail (`services/nextcloud-signup`). The app password from
-      // the grant becomes the account's file connection – else it goes back to Nextcloud.
-      .post('/auth/nextcloud/flow', viewer, async (c) => {
-        if (!config.nextcloud.loginAnyServer) {
-          throw notFound('Die Anmeldung mit Nextcloud ist nicht eingerichtet.');
-        }
-        const input = await readJson(c, startNextcloudSignInInputSchema);
-        assertWithinLimit(
-          c,
-          nextcloudFlowLimit.hit(clientAddress(c)),
-          'Zu viele Anmeldeversuche bei Nextcloud. Bitte versuch es später noch einmal.',
-        );
-        const current = c.var.viewer;
-        const link = input.intent === 'connect' && current?.kind === 'owner';
-        const key = await browserKey(
-          c,
-          config,
-          NEXTCLOUD_FLOW_COOKIE,
-          NEXTCLOUD_FLOW_TTL_MS / 1000,
-        );
-        if (!link) {
-          // Kept across sign-ins, so a link mailed earlier still works here.
-          await browserKey(
-            c,
-            config,
-            NEXTCLOUD_SIGNUP_COOKIE,
-            (NEXTCLOUD_FLOW_TTL_MS + NEXTCLOUD_SIGNUP_TTL_MS) / 1000,
-          );
-        }
-        // Who asks, on Nextcloud's grant page: the account when linking, else a code that only
-        // the window that asked shows – a forwarded request has nothing to compare it with.
-        const email = link ? await userEmail(deps.db, current.author.id) : null;
-        const code = link ? undefined : String(randomInt(1000, 10_000));
-        const start = await deps.nextcloud.startLogin(`signin:${key}`, input.server, {
-          anyServer: true,
-          ttlMs: NEXTCLOUD_FLOW_TTL_MS,
-          requester: code ? `| Code ${code}` : email ? `für ${email}` : undefined,
-        });
-        const now = deps.clock.now().getTime();
-        for (const [id, flow] of nextcloudFlows)
-          if (flow.expiresAt <= now) nextcloudFlows.delete(id);
-        nextcloudFlows.set(start.id, {
-          returnTo: safeReturnTo(input.returnTo, link ? ACCOUNT_PATH : DEFAULT_LOGIN_RETURN_TO),
-          linkTo: link ? current.author.id : null,
-          expiresAt: now + NEXTCLOUD_FLOW_TTL_MS,
-        });
-        return c.json<NextcloudLoginStart>({ ...start, ...(code ? { code } : {}) });
-      })
-
-      .post('/auth/nextcloud/flow/:id/poll', viewer, async (c) => {
-        const id = c.req.param('id');
-        const key = await readSignedCookie(c, config, NEXTCLOUD_FLOW_COOKIE);
-        const flow = nextcloudFlows.get(id);
-        if (!key || !flow) return c.json<NextcloudSignInPoll>({ status: 'expired' });
-        const result = await deps.nextcloud.pollGrant(`signin:${key}`, id);
-        if (result.status !== 'granted') {
-          if (result.status === 'expired') nextcloudFlows.delete(id);
-          return c.json<NextcloudSignInPoll>(result);
-        }
-        nextcloudFlows.delete(id);
-        const { granted } = result;
-        const done = (redirectTo: string) =>
-          c.json<NextcloudSignInPoll>({ status: 'done', redirectTo });
-        let user: NextcloudUser;
-        try {
-          user = await deps.nextcloud.identify(granted);
-        } catch (error) {
-          await deps.nextcloud.discard(granted);
-          throw error;
-        }
-        const identity = nextcloudIdentity(
-          granted.server,
-          user,
-          inviteTokenFromPath(flow.returnTo),
-        );
-        /** The grant becomes the account's file connection (the password goes back on failure). */
-        const keepAccess = async (userId: string) => {
-          try {
-            await deps.nextcloud.connect(userId, granted, user.id);
-          } catch (error) {
-            deps.log.warn('Could not keep the Nextcloud access of a sign-in', error);
-            await deps.nextcloud.discard(granted);
-          }
-        };
-
-        if (flow.linkTo) {
-          const current = c.var.viewer;
-          if (current?.kind !== 'owner' || current.author.id !== flow.linkTo) {
-            await deps.nextcloud.discard(granted);
-            return done(linkErrorPath(flow.returnTo, 'failed'));
-          }
-          const linked = await linkIdentity(deps, current.author.id, identity);
-          if (!linked.ok) {
-            await deps.nextcloud.discard(granted);
-            return done(linkErrorPath(flow.returnTo, linked.error));
-          }
-          await keepAccess(current.author.id);
-          return done(flow.returnTo);
-        }
-
-        const signIn = await signInWithIdentity(deps, identity);
-        const signedIn = c.var.viewer;
-        if (
-          signIn.ok &&
-          ((signedIn?.kind === 'owner' && signedIn.author.id === signIn.user.id) ||
-            (await knownHere(c)).includes(signIn.user.id))
-        ) {
-          await keepAccess(signIn.user.id);
-          try {
-            await startSession(c, deps, signIn.user.id);
-          } catch (error) {
-            if (!companyOnly(error)) throw error;
-            return done(loginErrorPath('sso_required', flow.returnTo));
-          }
-          await markKnownHere(c, signIn.user.id);
-          return done(flow.returnTo);
-        }
-        await deps.nextcloud.discard(granted);
-        if (signIn.ok) {
-          // A browser the account never signed in on through a Nextcloud: the grant may have been
-          // forwarded from someone else's window – the account's mailbox confirms this one.
-          // „Nur Firmen-Login“ would refuse the confirmed session anyway: no mail for nothing.
-          if (await companyLoginRequired(deps, signIn.user.email)) {
-            return done(loginErrorPath('sso_required', flow.returnTo));
-          }
-          const unsent = await mailNextcloudSignup(
-            c,
-            identity,
-            flow.returnTo,
-            granted.server,
-            signIn.user,
-          );
-          if (unsent) return done(loginErrorPath(unsent, flow.returnTo));
-          return c.json<NextcloudSignInPoll>({ status: 'confirm', email: signIn.user.email });
-        }
-        if (signIn.error !== 'email_unverified') {
-          return done(loginErrorPath(signIn.error, flow.returnTo));
-        }
-        // A new account: only once the mailbox confirms the address.
-        const unsent = await mailNextcloudSignup(c, identity, flow.returnTo, granted.server);
-        if (unsent) return done(loginErrorPath(unsent, flow.returnTo));
-        return c.json<NextcloudSignInPoll>({ status: 'confirm', email: identity.email ?? '' });
-      })
-
-      .post('/auth/nextcloud/confirm', async (c) => {
-        const { token } = await readJson(c, confirmNextcloudSignUpInputSchema);
-        const { identity, returnTo } = await resolveNextcloudSignup(
-          deps,
-          token,
-          await readSignedCookie(c, config, NEXTCLOUD_SIGNUP_COOKIE),
-        );
-        const target = safeReturnTo(returnTo, DEFAULT_LOGIN_RETURN_TO);
-        const signIn = await signInWithIdentity(deps, identity);
-        if (!signIn.ok) {
-          return c.json<LoginResult>({ redirectTo: loginErrorPath(signIn.error, target) });
-        }
-        removeCookie(c, config, NEXTCLOUD_SIGNUP_COOKIE);
-        try {
-          await startSession(c, deps, signIn.user.id);
-        } catch (error) {
-          if (!companyOnly(error)) throw error;
-          return c.json<LoginResult>({ redirectTo: loginErrorPath('sso_required', target) });
-        }
-        await markKnownHere(c, signIn.user.id);
-        return c.json<LoginResult>({ redirectTo: target });
-      })
-
       // ── E-Mail (login link, BER-168) ─────────────────────────────────────
       // The same answer whether the address has an account: only its mailbox learns that.
       .post('/auth/email/start', async (c) => {
@@ -1066,26 +713,6 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
         );
       })
   );
-}
-
-/**
- * The identity of a Nextcloud login: subject = `<server>:<Nextcloud user id>`. The address is not
- * confirmed – people may change it in their Nextcloud settings, also on the organisation's – so a
- * new account confirms it by mail first (`services/nextcloud-signup`). A known identity signs in.
- */
-function nextcloudIdentity(
-  server: string,
-  user: NextcloudUser,
-  inviteToken: string | null,
-): IdentityInput {
-  return {
-    provider: 'nextcloud',
-    subject: `${server}:${user.id}`,
-    email: user.email,
-    emailVerified: false,
-    name: user.displayName ?? user.id,
-    inviteToken,
-  };
 }
 
 type OidcProviderId = 'google' | 'oidc';

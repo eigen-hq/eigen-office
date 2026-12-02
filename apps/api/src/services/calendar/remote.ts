@@ -119,7 +119,7 @@ const CLOSE_TAG = /<\/(?:[\w.-]+:)?([\w-]+)\s*>/g;
 /**
  * The elements in `xml` (only those named `only`; any namespace prefix) with their content up to
  * the first closing tag of that name – in linear time, as the server is whoever the address
- * names (same reasoning as `sources/nextcloud.ts`).
+ * names.
  */
 function elements(xml: string, only?: string): { name: string; body: string }[] {
   const closes = new Map<string, number[]>();

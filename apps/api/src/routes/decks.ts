@@ -6,7 +6,6 @@ import { z } from 'zod';
 import {
   DECK_SEARCH_MAX_LENGTH,
   DECK_SEARCH_MIN_LENGTH,
-  importNextcloudItemInputSchema,
   LINK_CREDENTIALS_MESSAGE,
   linkHasCredentials,
   parseShareLink,
@@ -132,7 +131,7 @@ const findLinkedDeck = (deps: AppDeps, viewer: Viewer, workspaceId: string, ref:
 
 /**
  * The deck whose current version is exactly this file (by the SHA-256 of the file as it came) –
- * the same file reached another way (Nextcloud browser vs. pasted link, uploaded twice). `linkedOnly`: only decks linked to a source,
+ * the same file reached another way (linked and uploaded, uploaded twice). `linkedOnly`: only decks linked to a source,
  * so a linked file never ends up on an uploaded copy that would not sync.
  */
 const findDeckWithContent = (
@@ -185,7 +184,6 @@ async function importRemote(
   // Only a new deck needs a slot; `createDeckFromFile` checks again under a lock.
   await assertDeckSlot(deps.db, deps.config, workspaceId);
 
-  const nextcloudConnectionId = context.nextcloudConnectionId ?? null;
   const maxBytes = deps.config.maxUploadBytes;
   if (remote.sizeBytes > maxBytes) throw fileTooLarge(maxBytes);
   const [file, contributors] = await Promise.all([
@@ -211,7 +209,6 @@ async function importRemote(
       sourceRef: remote.ref,
       contributors,
       changeToken: remote.changeToken,
-      nextcloudConnectionId,
     },
   );
   await placeNew(deps, viewer, deck.id);
@@ -288,7 +285,7 @@ function remoteImportSlot() {
 }
 
 const unsupportedLink = () =>
-  new ApiError(400, 'unsupported_link', 'Kein gültiger Nextcloud- oder Datei-Link.');
+  new ApiError(400, 'unsupported_link', 'Kein gültiger Datei-Link.');
 
 export function decksRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
@@ -432,7 +429,7 @@ export function decksRoutes(deps: AppDeps) {
         const { viewer } = c.var;
         requireOwner(viewer);
         const { url, workspaceId: requested } = await readJson(c, linkBodySchema);
-        const link = parseShareLink(url, { trustedNextcloud: deps.config.nextcloud.server });
+        const link = parseShareLink(url);
         if (!link) {
           throw linkHasCredentials(url)
             ? new ApiError(400, 'unsupported_link', LINK_CREDENTIALS_MESSAGE)
@@ -441,7 +438,6 @@ export function decksRoutes(deps: AppDeps) {
         const workspaceId = await resolveUploadWorkspace(deps, viewer.author.id, requested);
 
         const adapter: SourceAdapter = deps.sources[link.kind];
-        // Nextcloud tries my accounts, then the public link, itself.
         const context: SourceContext = { userId: viewer.author.id };
         const remote = await adapter.resolve(link, context);
         const { deck, created } = await importRemote(
@@ -452,33 +448,6 @@ export function decksRoutes(deps: AppDeps) {
           context,
           remote,
           { kind: link.kind, url: link.url.href },
-        );
-        return c.json(deck, created ? 201 : 200);
-      })
-
-      /** A presentation picked in the Nextcloud browser (`routes/nextcloud`). */
-      .post('/decks/nextcloud-item', viewer, imports, downloads, async (c) => {
-        const { viewer } = c.var;
-        requireOwner(viewer);
-        const input = await readJson(c, importNextcloudItemInputSchema);
-        const workspaceId = await resolveUploadWorkspace(deps, viewer.author.id, input.workspaceId);
-
-        const adapter = deps.sources.nextcloud;
-        const { server } = (await adapter.client(viewer.author.id, input.connectionId)).credentials;
-        const context: SourceContext = {
-          userId: viewer.author.id,
-          nextcloudConnectionId: input.connectionId,
-        };
-        const remote = await adapter.resolveFile(server, input.fileId, context);
-        const { deck, created } = await importRemote(
-          deps,
-          viewer,
-          workspaceId,
-          adapter,
-          context,
-          remote,
-          // Syncs go by `sourceRef` (the file id); the URL opens the file in Nextcloud.
-          { kind: 'nextcloud', url: remote.webUrl },
         );
         return c.json(deck, created ? 201 : 200);
       })

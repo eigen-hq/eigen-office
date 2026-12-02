@@ -56,8 +56,6 @@ const MICROSOFT_KEYS: SetupKey[] = ['MS_CLIENT_ID', 'MS_CLIENT_SECRET', 'MS_TENA
 const GOOGLE_KEYS: SetupKey[] = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
 const OIDC_KEYS: SetupKey[] = ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_LABEL'];
 const MAIL_KEYS: SetupKey[] = ['SMTP_URL', 'MAIL_FROM'];
-const NEXTCLOUD_KEYS: SetupKey[] = ['NEXTCLOUD_URL'];
-const NEXTCLOUD_LOGIN_KEYS: SetupKey[] = ['NEXTCLOUD_CLIENT_ID', 'NEXTCLOUD_CLIENT_SECRET'];
 
 /** What each setting is called on the page – in its card and in the `.env` tab. */
 const LABELS: Record<SetupKey, string> = {
@@ -70,9 +68,6 @@ const LABELS: Record<SetupKey, string> = {
   OIDC_CLIENT_ID: 'Client-ID',
   OIDC_CLIENT_SECRET: 'Clientschlüssel',
   OIDC_LABEL: 'Text auf dem Button',
-  NEXTCLOUD_CLIENT_ID: 'Client-Kennung',
-  NEXTCLOUD_CLIENT_SECRET: 'Geheimnis',
-  NEXTCLOUD_URL: 'Adresse der Firmen-Nextcloud',
   SIGNUP: 'Neue Konten',
   SIGNUP_DOMAINS: 'Domains',
   SMTP_URL: 'Mailserver',
@@ -85,9 +80,7 @@ const ENV_CARDS: { title: string; keys: SetupKey[] }[] = [
   { title: 'Microsoft', keys: MICROSOFT_KEYS },
   { title: 'Google', keys: GOOGLE_KEYS },
   { title: 'Firmen-Login (SSO)', keys: OIDC_KEYS },
-  { title: 'Nextcloud-Login', keys: NEXTCLOUD_LOGIN_KEYS },
   { title: 'Registrierung', keys: ['SIGNUP', 'SIGNUP_DOMAINS'] },
-  { title: 'Nextcloud-Dateien', keys: NEXTCLOUD_KEYS },
   { title: 'Mailserver', keys: MAIL_KEYS },
   { title: 'Ungenutzte Daten löschen', keys: ['DELETE_UNUSED'] },
 ];
@@ -101,7 +94,6 @@ type Phase = 'edit' | 'restarting' | 'saved' | 'unreachable';
 const GROUPS = {
   login: { id: 'anmeldung', title: 'Anmeldung', icon: 'key' },
   access: { id: 'zugang', title: 'Zugang', icon: 'personAdd' },
-  files: { id: 'dateien', title: 'Dateien', icon: 'folder' },
   mail: { id: 'e-mail', title: 'E-Mail', icon: 'send' },
   privacy: { id: 'datenschutz', title: 'Datenschutz', icon: 'history' },
   legal: { id: 'rechtliches', title: 'Rechtliches', icon: 'article' },
@@ -434,21 +426,6 @@ export function SetupForm({
                 </div>,
               )}
             </Section>
-
-            <Section
-              title="Nextcloud"
-              description="„Weiter mit Nextcloud“ für die Nextcloud eurer Firma (unter Dateien eingetragen). In Nextcloud unter Verwaltung → Sicherheit → OAuth-2.0-Clients einen Client anlegen."
-              aside={aside(NEXTCLOUD_LOGIN_KEYS)}
-            >
-              <RedirectUri uri={settings.redirectUris.nextcloud} />
-              {fromEnv(
-                NEXTCLOUD_LOGIN_KEYS,
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {field('NEXTCLOUD_CLIENT_ID')}
-                  {field('NEXTCLOUD_CLIENT_SECRET', { secret: true })}
-                </div>,
-              )}
-            </Section>
           </Group>
 
           <Group {...GROUPS.access} description="Wer ein Konto anlegen darf.">
@@ -478,19 +455,6 @@ export function SetupForm({
                 </>,
               )}
               <p className="text-xs text-fg-subtle">{SIGNUP_HINTS[signup]}</p>
-            </Section>
-          </Group>
-
-          <Group {...GROUPS.files} description="Optional. Woher Slider Präsentationen holt.">
-            <Section
-              title="Nextcloud"
-              description="Jede Nextcloud funktioniert ohne Einrichtung – man gibt beim Verbinden ihre Adresse ein. Trag hier die Nextcloud eurer Firma ein, dann entfällt das, und sie darf auch im internen Netz liegen."
-              aside={aside(NEXTCLOUD_KEYS)}
-            >
-              {fromEnv(
-                NEXTCLOUD_KEYS,
-                field('NEXTCLOUD_URL', { placeholder: 'https://cloud.firma.de' }),
-              )}
             </Section>
           </Group>
 

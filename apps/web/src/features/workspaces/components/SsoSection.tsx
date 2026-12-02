@@ -193,7 +193,7 @@ function SsoSettings({
           label="Nur Firmen-Login"
           description={
             sso.active
-              ? `Alle mit @${sso.domain} melden sich nur noch über euren Login-Anbieter an – nicht per E-Mail-Link, Google, Microsoft, Nextcloud oder Passkey. Wer schon angemeldet ist, bleibt es.`
+              ? `Alle mit @${sso.domain} melden sich nur noch über euren Login-Anbieter an – nicht per E-Mail-Link, Google, Microsoft oder Passkey. Wer schon angemeldet ist, bleibt es.`
               : 'Geht, sobald der Firmen-Login aktiv ist.'
           }
           checked={sso.required}

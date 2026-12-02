@@ -31,7 +31,7 @@ export const workspaceSsoSchema = z.object({
   active: z.boolean(),
   /**
    * „Nur Firmen-Login“: while `active`, addresses at `domain` sign in through the provider alone
-   * (no mailed link, Google, Microsoft, Nextcloud or passkey). Off again with another provider.
+   * (no mailed link, Google, Microsoft or passkey). Off again with another provider.
    */
   required: z.boolean(),
 });

@@ -21,8 +21,7 @@ export interface SafeFetchOptions {
   lookup: LookupAll;
   maxBytes: number;
   /**
-   * Addresses the instance admin vouched for – the organisation's Nextcloud (`NEXTCLOUD_URL`):
-   * these may be internal or plain http. Every hop is still checked, so a redirect elsewhere
+   * Addresses the instance admin vouched for: these may be internal or plain http. Every hop is still checked, so a redirect elsewhere
    * is judged on its own.
    */
   trusted?: (url: URL) => boolean;

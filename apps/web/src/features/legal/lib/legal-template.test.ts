@@ -35,7 +35,6 @@ describe('legal templates', () => {
       'Stripe',
       'Cloudflare',
       'Microsoft',
-      'Nextcloud',
       '/datenanfrage',
       '18 Monate',
     ]) {
@@ -48,7 +47,6 @@ describe('legal templates', () => {
       'Stripe',
       'Cloudflare',
       'Microsoft',
-      'Nextcloud',
       '/datenanfrage',
       '18 Monate',
     ]) {
@@ -95,17 +93,16 @@ describe('defaults', () => {
       value,
       set: value !== null,
     });
-    const { options, values } = templateDefaults({
+    const { options } = templateDefaults({
       url: 'https://slider.example',
       restart: 'automatic',
-      redirectUris: { microsoft: '', google: '', oidc: '', nextcloud: '' },
-      features: { payments: true, stockPhotos: false, nextcloudAnyServer: false },
+      redirectUris: { microsoft: '', google: '', oidc: '' },
+      features: { payments: true, stockPhotos: false },
       fields: {
         MS_CLIENT_ID: field('id'),
         GOOGLE_CLIENT_ID: field(null),
         OIDC_ISSUER: field(null),
         OIDC_LABEL: field(null),
-        NEXTCLOUD_URL: field('https://cloud.example.de/'),
         SMTP_URL: field('smtps://a@b'),
         SIGNUP: field('invite'),
         DELETE_UNUSED: field('0'),
@@ -114,24 +111,11 @@ describe('defaults', () => {
     expect(options).toMatchObject({
       microsoft: true,
       google: false,
-      nextcloud: true,
       mail: true,
       domains: false,
       deleteUnused: false,
       payments: true,
       stockPhotos: false,
     });
-    expect(values.nextcloudOperator).toBe('cloud.example.de');
-
-    // Signing in with any Nextcloud alone: the paragraphs on, no operator of our own.
-    const anyServer = templateDefaults({
-      url: 'https://slider.example',
-      restart: 'automatic',
-      redirectUris: { microsoft: '', google: '', oidc: '', nextcloud: '' },
-      features: { payments: false, stockPhotos: false, nextcloudAnyServer: true },
-      fields: {} as never,
-    });
-    expect(anyServer.options.nextcloud).toBe(true);
-    expect(anyServer.values.nextcloudOperator).toBe('');
   });
 });

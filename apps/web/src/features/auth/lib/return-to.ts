@@ -16,7 +16,7 @@ const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> =
   account_exists: {
     title: 'Konto meldet sich anders an',
     message:
-      'Zu dieser E-Mail-Adresse gibt es schon ein Konto, das eine andere Anmeldung nutzt. Melde dich so an wie beim ersten Mal. Unter „Konto & Anmeldung“ kannst du danach weitere Wege verbinden, auch deine Nextcloud.',
+      'Zu dieser E-Mail-Adresse gibt es schon ein Konto, das eine andere Anmeldung nutzt. Melde dich so an wie beim ersten Mal. Unter „Konto & Anmeldung“ kannst du danach weitere Wege verbinden.',
   },
   no_email: {
     title: 'Keine E-Mail-Adresse erhalten',
@@ -46,11 +46,6 @@ const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> =
     title: 'Adresse passt nicht',
     message:
       'Über diesen Firmen-Login kommen nur Adressen der Firmen-Domain des Workspace. Melde dich mit deiner Firmen-Adresse an.',
-  },
-  mail_unavailable: {
-    title: 'Neues Konto gerade nicht möglich',
-    message:
-      'Für ein neues Konto über Nextcloud bestätigst du deine Adresse per Mail, und diese Eigen-Office-Instanz kann keine Mails senden. Melde dich anders an oder frag, wer Eigen Office betreibt.',
   },
   rate_limited: {
     title: 'Zu viele Anmeldeversuche',

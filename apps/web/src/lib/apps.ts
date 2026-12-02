@@ -25,7 +25,6 @@ const NEUTRAL = [
   '/login',
   '/registrieren',
   '/anmelden/:token',
-  '/konto-bestaetigen/:token',
   '/datenschutz',
   '/impressum',
   '/datenanfrage',

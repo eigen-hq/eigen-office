@@ -1,7 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BackgroundWork } from './background-work';
 import type { MicrosoftLogin } from './auth/microsoft';
-import type { NextcloudAccounts } from './auth/nextcloud';
 import type { OidcClient } from './auth/oidc';
 import type { WebAuthn } from './auth/passkeys';
 import type { SsoNetwork } from './auth/workspace-sso';
@@ -42,8 +41,6 @@ export interface AppDeps {
   sources: SourceAdapters;
   /** "Weiter mit Microsoft" (BER-129). */
   microsoft: MicrosoftLogin;
-  /** Connected Nextcloud accounts and their login flows (BER-135). */
-  nextcloud: NextcloudAccounts;
   clock: Clock;
   log: Logger;
   /** Presence, live cursors and live comments (BER-104); `createApp` makes one when absent. */

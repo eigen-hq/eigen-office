@@ -63,7 +63,8 @@ export const MICROSOFT_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
 /** Whether a login's provider vouches for the domain of its address, not just the address. */
 export const vouchesForDomain = (identity: { provider: string; subject: string }) =>
-  // Nextcloud lets people set their own address (see `routes/auth` `nextcloudIdentity`).
+  // A retired Nextcloud login (deleted at start, `retireFileConnections`): its address was the
+  // person's own choice.
   identity.provider !== 'nextcloud' &&
   !(
     identity.provider === 'microsoft' &&

@@ -5,7 +5,6 @@ import { LiveTexts } from './realtime/live-texts';
 import { BackgroundWork } from './background-work';
 import { StripeBilling } from './billing/stripe-billing';
 import { MicrosoftLogin } from './auth/microsoft';
-import { NextcloudAccounts } from './auth/nextcloud';
 import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
 import { dataPaths, loadBootConfig } from './config';
@@ -119,16 +118,7 @@ async function main(): Promise<void> {
     log.info('Microsoft login is not configured (MS_CLIENT_ID/MS_CLIENT_SECRET).');
   }
 
-  const nextcloud = new NextcloudAccounts({
-    db,
-    secret: config.secret,
-    clock,
-    config: config.nextcloud,
-    log,
-    maxBytes: config.maxUploadBytes,
-    webOrigin: config.webOrigin,
-  });
-  const sources = createSourceAdapters({ config, log, nextcloud });
+  const sources = createSourceAdapters({ config, log });
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
   // … one of them started ahead, so the first edit finds pdf.js loaded.
@@ -260,7 +250,6 @@ async function main(): Promise<void> {
     queue,
     sources,
     microsoft,
-    nextcloud,
     clock,
     log,
     sync,

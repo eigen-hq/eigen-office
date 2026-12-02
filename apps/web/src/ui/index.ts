@@ -12,7 +12,6 @@ export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { GoogleMark } from './brand/GoogleMark';
 export { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 export { MicrosoftMark } from './brand/MicrosoftMark';
-export { NextcloudMark } from './brand/NextcloudMark';
 export { PasskeyMark } from './brand/PasskeyMark';
 export { Button, type ButtonProps } from './Button';
 export {

@@ -11,8 +11,8 @@ export class ApiError extends Error {
     readonly status: ContentfulStatusCode,
     readonly code: ErrorCode,
     message: string,
-    /** Extra fields for the client, e.g. `nextcloudServer` with `nextcloud_login_required`. */
-    readonly extra: Pick<ApiErrorBody['error'], 'nextcloudServer' | 'mailCheck'> = {},
+    /** Extra fields for the client, e.g. `mailCheck` when a mailbox is not let in. */
+    readonly extra: Pick<ApiErrorBody['error'], 'mailCheck'> = {},
   ) {
     super(message);
     this.name = 'ApiError';

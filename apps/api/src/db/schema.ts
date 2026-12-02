@@ -257,11 +257,9 @@ export const microsoftConnections = pgTable(
 );
 
 /**
- * Nextcloud accounts connected for file access (BER-135), several per Slider account (one per
- * server and Nextcloud user). Login Flow v2 hands out an app password: it has no scopes – full
- * access as that person – so it is stored encrypted and only ever used for reading
- * (`sources/nextcloud`). Linked decks remember which one they sync through
- * (`decks.nextcloud_connection_id`).
+ * Nextcloud accounts once connected for file access (BER-135, retired): Eigen Office no longer
+ * reads from Nextcloud. Rows left are revoked and deleted at start (`retireFileConnections`);
+ * the table stays for that. The app password (Login Flow v2) is stored encrypted.
  */
 export const nextcloudConnections = pgTable(
   'nextcloud_connections',
@@ -396,7 +394,7 @@ export const appCodes = pgTable('app_codes', {
 
 /**
  * How an account signs in: `microsoft` (`<tid>:<oid>`), `google` (Google `sub`), `oidc` (`sub` of
- * the configured issuer), `nextcloud` (`<server>:<user id>` of the organisation's Nextcloud) or
+ * the configured issuer), `nextcloud` (retired, deleted at start) or
  * `email` (the lower-case address, login link by mail – BER-168). One account may have several.
  * Passkeys are not identities – they live in `passkeys` and never create accounts.
  */
@@ -603,7 +601,7 @@ export const workspaceSso = pgTable('workspace_sso', {
   verifiedAt: timestamptz('verified_at'),
   /**
    * „Nur Firmen-Login“: addresses at the domain sign in through the provider alone – no mailed
-   * link, Google, Microsoft, Nextcloud or passkey – while the login is active.
+   * link, Google, Microsoft or passkey – while the login is active.
    */
   required: boolean('required').notNull().default(false),
   createdAt: createdAt(),
@@ -867,7 +865,7 @@ export const decks = pgTable(
   'decks',
   {
     id: text('id').primaryKey(),
-    /** Who created the deck; their Nextcloud connection keeps a linked deck in sync. */
+    /** Who created the deck; a linked deck syncs on their behalf. */
     ownerId: text('owner_id')
       .notNull()
       .references(() => users.id),
@@ -934,8 +932,8 @@ export const decks = pgTable(
       { onDelete: 'set null' },
     ),
     /**
-     * The owner's Nextcloud account the deck syncs through (BER-135). `null` for public shares
-     * and after a disconnect – then the owner's accounts at the same server are tried.
+     * The Nextcloud account the deck once synced through (BER-135, retired): `null` once the
+     * connections are deleted at start. Such decks keep their last version, no longer synced.
      */
     nextcloudConnectionId: text('nextcloud_connection_id').references(
       (): AnyPgColumn => nextcloudConnections.id,

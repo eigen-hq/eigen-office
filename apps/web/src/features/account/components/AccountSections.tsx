@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { passkeyNameSchema, USER_NAME_MAX, type LoginIdentity, type Passkey } from '@slider/shared';
 import { isPasskeyCancel, passkeyErrorMessage, passkeysSupported } from '@/lib/passkeys';
-import { NextcloudSignIn, providerLoginUrl } from '@/features/auth';
+import { providerLoginUrl } from '@/features/auth';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import {
   useAuthProviders,
@@ -34,7 +34,6 @@ import {
   ListRow,
   Menu,
   MicrosoftMark,
-  NextcloudMark,
   Notice,
   PasskeyMark,
   RowList,
@@ -52,7 +51,6 @@ const PROVIDER_LABELS: Record<LoginIdentity['provider'], string> = {
   microsoft: 'Microsoft',
   google: 'Google',
   oidc: 'Firmen-Login (SSO)',
-  nextcloud: 'Nextcloud',
   sso: 'Firmen-Login (SSO)',
   email: 'E-Mail-Link',
 };
@@ -62,8 +60,6 @@ const providerIcon = (provider: LoginIdentity['provider']): ReactNode =>
     <MicrosoftMark size={18} />
   ) : provider === 'google' ? (
     <GoogleMark size={18} />
-  ) : provider === 'nextcloud' ? (
-    <NextcloudMark size={18} />
   ) : provider === 'email' ? (
     <Icon name="send" size={20} className="text-fg-muted" />
   ) : (
@@ -114,7 +110,7 @@ export function NameField({ name }: { name: string }) {
 
 /**
  * The desktop app has no login of its own (BER-201): its account is the one on its Slider server,
- * signed in in the browser – there with Microsoft, Google, Nextcloud or a passkey. „Anmelden“ as
+ * signed in in the browser – there with Microsoft, Google or a passkey. „Anmelden“ as
  * in the account menu, to the server signed in to last; „Server ändern“ for a self-hosted one,
  * like Bitwarden. „Abmelden“ stays in the account menu.
  */
@@ -158,7 +154,7 @@ export function CloudLoginSection() {
                 ? account.email
                   ? `${account.email} | ${host}`
                   : host
-                : 'Nicht angemeldet. Im Browser mit Microsoft, Google, Nextcloud oder Passkey.'
+                : 'Nicht angemeldet. Im Browser mit Microsoft, Google oder Passkey.'
             }
             trailing={
               !account &&
@@ -240,7 +236,7 @@ export function CloudLoginSection() {
   );
 }
 
-/** Logins stay: only the file access below can be disconnected. */
+/** The account's logins, and the providers it can still connect. */
 export function LoginsSection() {
   const identities = useIdentities();
   const providers = useAuthProviders();
@@ -250,12 +246,6 @@ export function LoginsSection() {
   const connected = new Set(identities.data?.map((identity) => identity.provider));
   const linkable =
     providers.data?.providers.filter((provider) => !connected.has(provider.id)) ?? [];
-  // Any Nextcloud (Login Flow v2) when the organisation's has no OAuth button of its own.
-  const nextcloudAny =
-    providers.data?.nextcloudAnyServer &&
-    !connected.has('nextcloud') &&
-    !providers.data.providers.some((provider) => provider.id === 'nextcloud');
-  const [linkingNextcloud, setLinkingNextcloud] = useState(false);
 
   return (
     <Subsection title="Anmelden mit">
@@ -317,30 +307,6 @@ export function LoginsSection() {
               }
             />
           ))}
-          {nextcloudAny && (
-            <ListRow
-              dimmed={!linkingNextcloud}
-              leading={<IconTile tone="inherit">{providerIcon('nextcloud')}</IconTile>}
-              title={PROVIDER_LABELS.nextcloud}
-              subtitle="Nicht verbunden"
-              trailing={
-                !linkingNextcloud && (
-                  <Button variant="secondary" size="sm" onClick={() => setLinkingNextcloud(true)}>
-                    Verbinden
-                  </Button>
-                )
-              }
-            />
-          )}
-          {nextcloudAny && linkingNextcloud && (
-            <li>
-              <NextcloudSignIn
-                intent="connect"
-                returnTo="/konto"
-                onCancel={() => setLinkingNextcloud(false)}
-              />
-            </li>
-          )}
         </RowList>
       )}
       {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}

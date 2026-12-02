@@ -4,7 +4,7 @@ import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { Button, ErrorText, TextLink } from '@/ui';
 
 /**
- * The page a mailed link opens (login link, Nextcloud sign-up): what happens, and a button that
+ * The page a mailed link opens (login link): what happens, and a button that
  * does it – never on opening, as mail scanners open links. A failure shows with the way back to
  * the login page.
  */

@@ -13,7 +13,7 @@ import {
 import { PAGE_PATH } from './pdf-pages';
 
 /*
- * An ODP (OpenDocument presentation, from Nextcloud or an upload) as a deck that stays an ODP
+ * An ODP (OpenDocument presentation, from a link or an upload) as a deck that stays an ODP
  * and can be edited in Slider (BER-177). For the import it reads like a PDF review deck: every
  * slide a page without a slide id (matched by what it shows), its elements the boxes.
  * The server Chrome draws its pictures (`services/eigen-slides.ts`).

@@ -85,8 +85,6 @@ export interface Config {
   inviteRateLimit: number;
   /** Entra app for „Weiter mit Microsoft“ (BER-129); `null` until MS_CLIENT_ID and MS_CLIENT_SECRET are set. */
   microsoft: MicrosoftConfig | null;
-  /** Nextcloud as a source (BER-135). */
-  nextcloud: NextcloudConfig;
   /** Voice and video comments (BER-116). */
   media: MediaConfig;
   /**
@@ -298,42 +296,6 @@ export interface MicrosoftConfig {
   redirectUri: string;
 }
 
-export interface NextcloudConfig {
-  /**
-   * `NEXTCLOUD_URL`: the organisation's Nextcloud. People connect it without typing an address,
-   * and it may live on an internal address – every other Nextcloud must be public (SSRF).
-   */
-  server: string | null;
-  /**
-   * "Weiter mit Nextcloud": an OAuth 2.0 client registered in that Nextcloud (`NEXTCLOUD_CLIENT_ID`,
-   * `NEXTCLOUD_CLIENT_SECRET`). Only for the organisation's Nextcloud: OAuth needs a client registered
-   * there. Other Nextclouds sign in with `loginAnyServer`.
-   */
-  login: NextcloudLoginConfig | null;
-  /**
-   * `NEXTCLOUD_LOGIN_ANY` (default on): "Weiter mit Nextcloud" for any public Nextcloud – the
-   * address typed, Login Flow v2, a new account only after the address is confirmed by mail.
-   * Not a login of its own for `hasLogin`: it needs mail and leaves the setup page in place.
-   */
-  loginAnyServer: boolean;
-}
-
-export interface NextcloudLoginConfig {
-  clientId: string;
-  clientSecret: string;
-  /** Must match the redirection URI of the client in Nextcloud exactly. */
-  redirectUri: string;
-}
-
-/** `https://cloud.example.de/index.php/` → `https://cloud.example.de`. */
-export const normalizeNextcloudServer = (url: string): string =>
-  url
-    .trim()
-    .replace(/[?#].*$/, '')
-    .replace(/\/+$/, '')
-    .replace(/\/index\.php$/, '')
-    .replace(/\/+$/, '');
-
 /** The hosted Slider: where the desktop app signs in unless told otherwise. */
 const DEFAULT_CLOUD_URL = HOSTED_URL;
 const DEV_SECRET = 'slider-dev-secret-do-not-use-in-production';
@@ -343,7 +305,6 @@ const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 export const MICROSOFT_CALLBACK_PATH = '/api/auth/microsoft/callback';
 export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 export const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
-export const NEXTCLOUD_CALLBACK_PATH = '/api/auth/nextcloud/callback';
 /** Company login of a workspace (BER-162): one redirect URI for all of them. */
 export const SSO_CALLBACK_PATH = '/api/auth/sso/callback';
 const booleanEnv = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
@@ -373,12 +334,6 @@ const envSchema = z.object({
   MS_CLIENT_ID: z.string().optional(),
   MS_CLIENT_SECRET: z.string().optional(),
   MS_TENANT: z.string().optional(),
-  NEXTCLOUD_URL: z
-    .url({ protocol: /^https?$/, error: 'NEXTCLOUD_URL muss mit https:// oder http:// beginnen.' })
-    .optional(),
-  NEXTCLOUD_CLIENT_ID: z.string().optional(),
-  NEXTCLOUD_CLIENT_SECRET: z.string().optional(),
-  NEXTCLOUD_LOGIN_ANY: booleanEnv.default(true),
   AUTH_DEV_LOGIN: booleanEnv.optional(),
   SIGNUP: z.enum(SIGNUP_MODES).default('open'),
   SIGNUP_DOMAINS: z.string().optional(),
@@ -578,26 +533,12 @@ export function loadConfig(
           authorizeParams: { prompt: 'select_account' },
         }
       : null;
-  if (Boolean(parsed.NEXTCLOUD_CLIENT_ID) !== Boolean(parsed.NEXTCLOUD_CLIENT_SECRET)) {
-    throw new Error('NEXTCLOUD_CLIENT_ID and NEXTCLOUD_CLIENT_SECRET must be set together.');
-  }
-  if (parsed.NEXTCLOUD_CLIENT_ID && !parsed.NEXTCLOUD_URL) {
-    throw new Error('NEXTCLOUD_CLIENT_ID needs NEXTCLOUD_URL: the Nextcloud people sign in with.');
-  }
-  const nextcloudLogin: NextcloudLoginConfig | null =
-    parsed.NEXTCLOUD_URL && parsed.NEXTCLOUD_CLIENT_ID && parsed.NEXTCLOUD_CLIENT_SECRET
-      ? {
-          clientId: parsed.NEXTCLOUD_CLIENT_ID,
-          clientSecret: parsed.NEXTCLOUD_CLIENT_SECRET,
-          redirectUri: new URL(NEXTCLOUD_CALLBACK_PATH, webOrigin).toString(),
-        }
-      : null;
   if (Boolean(parsed.SMTP_URL) !== Boolean(parsed.MAIL_FROM)) {
     throw new Error('SMTP_URL and MAIL_FROM must be set together.');
   }
   const smtp =
     parsed.SMTP_URL && parsed.MAIL_FROM ? { url: parsed.SMTP_URL, from: parsed.MAIL_FROM } : null;
-  const hasLoginProvider = Boolean(microsoft || oidc || google || nextcloudLogin);
+  const hasLoginProvider = Boolean(microsoft || oidc || google);
   // Production without any login starts anyway: the setup page (`/einrichtung`) configures one.
   const desktop = parsed.OFFICE_DESKTOP ?? false;
   if (parsed.NODE_ENV === 'production' && parsed.AUTH_DEV_LOGIN && !desktop) {
@@ -674,11 +615,6 @@ export function loadConfig(
     retention: { deleteUnused: parsed.DELETE_UNUSED ?? !desktop },
     inviteRateLimit: parsed.INVITE_RATE_LIMIT,
     microsoft,
-    nextcloud: {
-      server: parsed.NEXTCLOUD_URL ? normalizeNextcloudServer(parsed.NEXTCLOUD_URL) : null,
-      login: nextcloudLogin,
-      loginAnyServer: parsed.NEXTCLOUD_LOGIN_ANY,
-    },
     media: {
       dir: parsed.MEDIA_DIR
         ? path.resolve(REPO_ROOT, expandHome(parsed.MEDIA_DIR))
@@ -739,9 +675,9 @@ export function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
 }
 
-/** Whether anyone can sign in at all: Microsoft, Google, OIDC or Nextcloud. */
-export const hasLogin = (config: Pick<Config, 'microsoft' | 'auth' | 'nextcloud'>): boolean =>
-  Boolean(config.microsoft || config.auth.google || config.auth.oidc || config.nextcloud.login);
+/** Whether anyone can sign in at all: Microsoft, Google or OIDC. */
+export const hasLogin = (config: Pick<Config, 'microsoft' | 'auth'>): boolean =>
+  Boolean(config.microsoft || config.auth.google || config.auth.oidc);
 
 /**
  * Settings saved on the setup page (`services/instance-settings`) under their env names, merged

@@ -34,8 +34,6 @@ export const syncErrorSchema = z.object({
   /** German text for the banner. */
   message: z.string(),
   at: z.iso.datetime(),
-  /** With `auth_required`: sign in again and come back to the deck (owner only). */
-  loginUrl: z.string().optional(),
 });
 export type SyncError = z.infer<typeof syncErrorSchema>;
 

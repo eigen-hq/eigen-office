@@ -193,7 +193,7 @@ async function loadDeletedSlides(
 export async function getDeckStatus(
   db: Executor,
   deck: DeckRow,
-  options: { hideLoginUrl: boolean; progress?: RenderProgress },
+  options: { progress?: RenderProgress },
 ): Promise<DeckStatus> {
   const [[current], [pending]] = await Promise.all([
     deck.currentRevisionId
@@ -218,7 +218,6 @@ export async function getDeckStatus(
     sync: toDeckSync(deck, {
       pendingRevisionAt: pending?.createdAt ?? null,
       summary: current?.summary ?? null,
-      hideLoginUrl: options.hideLoginUrl,
     }),
     rendering: options.progress?.get(deck.id) ?? null,
     renderedAt: options.progress?.renderedAt(deck.id) ?? null,

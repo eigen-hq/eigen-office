@@ -2,14 +2,10 @@ import type {
   AuthProviders,
   EmailLoginResult,
   LoginIdentity,
-  LoginResult,
-  NextcloudLoginStart,
-  NextcloudSignInPoll,
   Passkey,
   SignedInAccount,
   SsoLogin,
   StartEmailLoginInput,
-  StartNextcloudSignInInput,
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, currentAccount, leavingAccount, onAccountChanged } from '../api-client';
@@ -26,19 +22,8 @@ export const useAuthProviders = () =>
     staleTime: Infinity,
   });
 
-/** Sign in with any Nextcloud (Login Flow v2); the caller opens `loginUrl` and polls. */
-export const startNextcloudSignIn = (input: StartNextcloudSignInInput) =>
-  api.post<NextcloudLoginStart>('/auth/nextcloud/flow', input);
-
-export const pollNextcloudSignIn = (id: string) =>
-  api.post<NextcloudSignInPoll>(`/auth/nextcloud/flow/${encodeURIComponent(id)}/poll`);
-
 /** The company login of the address's workspace (BER-162); 404 when it has none. */
 export const discoverSso = (email: string) => api.post<SsoLogin>('/auth/sso/discover', { email });
-
-/** The link from the confirmation mail of a new account through Nextcloud. */
-export const confirmNextcloudSignUp = (token: string) =>
-  api.post<LoginResult>('/auth/nextcloud/confirm', { token });
 
 /** "Mit E-Mail fortfahren" (BER-168): mails a login link – the same answer for every address. */
 export const startEmailLogin = (input: StartEmailLoginInput) =>

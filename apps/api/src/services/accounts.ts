@@ -279,7 +279,7 @@ async function signUpAllowed(
 
 /**
  * Whether {@link signInWithIdentity} would let this new identity in once its address is
- * confirmed – before a confirmation mail goes out (`services/nextcloud-signup`). `null`: yes.
+ * confirmed – before a login link goes out (`services/email-login`). `null`: yes.
  */
 export async function signUpBlocked(
   deps: AppDeps,

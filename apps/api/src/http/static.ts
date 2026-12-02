@@ -56,7 +56,7 @@ export function serveWebApp(
 
 /**
  * Whether a missing path names a file rather than a client-side route. A dot alone doesn't make a
- * file: signed links like `/konto-bestaetigen/<payload>.<signature>` are routes.
+ * file: a link with a dot in its token is a route.
  */
 function looksLikeFile(pathname: string): boolean {
   if (path.extname(pathname) === '') return false;

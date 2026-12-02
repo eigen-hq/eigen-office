@@ -67,8 +67,8 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
 
 /**
  * Everything Slider stores about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
- * portability): `konto.json` (profile, logins, passkeys, Nextcloud accounts, KI-Apps, sessions,
- * workspaces, Cloud connections, areas, pins, stars, recents, Sender conversations, words taught a
+ * portability): `konto.json` (profile, logins, passkeys, KI-Apps, sessions, workspaces, Cloud
+ * connections, areas, pins, stars, recents, Sender conversations, words taught a
  * workspace), `praesentationen.json` + the original file of each deck they own in a
  * workspace they are still in,
  * `kommentare.json` (what they wrote, in any deck), `reaktionen.json` (their 👍 / 👎 / egal),
@@ -309,13 +309,16 @@ async function buildExport(
         createdAt: row.createdAt.toISOString(),
         lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
       })),
-      nextcloudAccounts: nextcloud.map((row) => ({
-        server: row.serverUrl,
-        account: row.loginName,
-        connected: row.appPassword !== null,
-        createdAt: row.createdAt.toISOString(),
-        lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
-      })),
+      // Nextcloud and Google connections of before (retired at start, kept until then).
+      ...(nextcloud.length > 0 && {
+        nextcloudAccounts: nextcloud.map((row) => ({
+          server: row.serverUrl,
+          account: row.loginName,
+          connected: row.appPassword !== null,
+          createdAt: row.createdAt.toISOString(),
+          lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+        })),
+      }),
       ...(google.length > 0 && {
         googleAccounts: google.map((row) => ({
           account: row.account,
@@ -1239,7 +1242,7 @@ const safeName = (name: string) =>
 
 const README = `Deine Daten aus Eigen Office
 
-konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, verbundene Nextcloud-Konten, KI-Apps, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in der Cloud und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
+konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, KI-Apps, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in der Cloud und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
 praesentationen.json  Präsentationen, die dir gehören; die Originaldateien liegen in praesentationen/
 kommentare.json       Kommentare und Antworten, die du geschrieben hast – in allen Präsentationen
 reaktionen.json       Deine Reaktionen auf Kommentare und KI-Antworten (up = Daumen hoch, down = Daumen runter, neutral = egal)

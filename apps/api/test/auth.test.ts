@@ -24,7 +24,9 @@ import { encryptToken } from '../src/auth/token-crypto';
 import {
   decks,
   googleConnections,
+  instanceSettings,
   microsoftConnections,
+  nextcloudConnections,
   sessions,
   userIdentities,
   users,
@@ -217,7 +219,6 @@ describe('GET /api/auth/providers', () => {
       signup: 'domains',
       needsSetup: false,
       setupPending: false,
-      nextcloudAnyServer: false,
       sso: false,
       // No mail on this instance: no login links (BER-168).
       emailLogin: false,
@@ -1159,8 +1160,8 @@ describe('Microsoft login', () => {
       [],
     );
 
-    // File connections from before Google Drive and OneDrive went: revoked at Google, deleted,
-    // the deck lets go of them.
+    // File connections from before Google Drive, OneDrive and Nextcloud went: revoked at Google
+    // and the Nextcloud, deleted, the deck lets go of them; Nextcloud logins and settings go too.
     const secret = ctx.deps.config.secret;
     await ctx.deps.db.insert(googleConnections).values({
       id: 'g1',
@@ -1174,9 +1175,27 @@ describe('Microsoft login', () => {
       subject: 'oid-1',
       refreshToken: await encryptToken(secret, 'ms-refresh'),
     });
+    await ctx.deps.db.insert(nextcloudConnections).values({
+      id: 'n1',
+      userId: ctx.ownerId,
+      serverUrl: 'https://cloud.example.org',
+      loginName: 'anna',
+      ncUserId: 'anna',
+      appPassword: await encryptToken(secret, 'app-pw', 'nextcloud-app-password'),
+    });
+    await ctx.deps.db
+      .insert(userIdentities)
+      .values({
+        provider: 'nextcloud',
+        subject: 'https://cloud.example.org:anna',
+        userId: ctx.ownerId,
+      });
+    await ctx.deps.db
+      .insert(instanceSettings)
+      .values({ key: 'NEXTCLOUD_URL', value: 'https://cloud.example.org' });
     await ctx.deps.db
       .update(decks)
-      .set({ googleConnectionId: 'g1', microsoftConnectionId: 'm1' })
+      .set({ googleConnectionId: 'g1', microsoftConnectionId: 'm1', nextcloudConnectionId: 'n1' })
       .where(eq(decks.id, deckId));
     const revoked: string[] = [];
     await retireFileConnections({
@@ -1184,15 +1203,36 @@ describe('Microsoft login', () => {
       secret,
       log: silentLogger,
       fetch: async (url, init) => {
-        revoked.push(`${String(url)} ${String(init?.body)}`);
+        const auth = new Headers(init?.headers).get('authorization');
+        revoked.push(`${init?.method} ${String(url)} ${String(init?.body ?? auth)}`);
         return new Response(null, { status: 200 });
       },
     });
-    expect(revoked).toEqual(['https://oauth2.googleapis.com/revoke token=google-refresh']);
+    expect(revoked).toEqual([
+      'POST https://oauth2.googleapis.com/revoke token=google-refresh',
+      `DELETE https://cloud.example.org/ocs/v2.php/core/apppassword Basic ${btoa('anna:app-pw')}`,
+    ]);
     expect(await ctx.deps.db.select().from(googleConnections)).toEqual([]);
     expect(await ctx.deps.db.select().from(microsoftConnections)).toEqual([]);
+    expect(await ctx.deps.db.select().from(nextcloudConnections)).toEqual([]);
+    expect(
+      await ctx.deps.db
+        .select()
+        .from(userIdentities)
+        .where(eq(userIdentities.provider, 'nextcloud')),
+    ).toEqual([]);
+    expect(
+      await ctx.deps.db
+        .select()
+        .from(instanceSettings)
+        .where(eq(instanceSettings.key, 'NEXTCLOUD_URL')),
+    ).toEqual([]);
     const [linked] = await ctx.deps.db.select().from(decks).where(eq(decks.id, deckId));
-    expect(linked).toMatchObject({ googleConnectionId: null, microsoftConnectionId: null });
+    expect(linked).toMatchObject({
+      googleConnectionId: null,
+      microsoftConnectionId: null,
+      nextcloudConnectionId: null,
+    });
   });
 
   it('signed in, links the login – no new session; unverified e-mails never sign up', async () => {

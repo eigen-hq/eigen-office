@@ -16,7 +16,6 @@ import { optionalViewerMiddleware, unauthorized, type OptionalViewerEnv } from '
 import {
   GOOGLE_CALLBACK_PATH,
   MICROSOFT_CALLBACK_PATH,
-  NEXTCLOUD_CALLBACK_PATH,
   OIDC_CALLBACK_PATH,
   hasLogin,
   loadConfig,
@@ -178,13 +177,11 @@ export function setupRoutes(deps: AppDeps) {
               microsoft: new URL(MICROSOFT_CALLBACK_PATH, url).toString(),
               google: new URL(GOOGLE_CALLBACK_PATH, url).toString(),
               oidc: new URL(OIDC_CALLBACK_PATH, url).toString(),
-              nextcloud: new URL(NEXTCLOUD_CALLBACK_PATH, url).toString(),
             },
             fields,
             features: {
               payments: deps.config.billing !== null,
               stockPhotos: Boolean(deps.config.unsplash) || instancePhotos.length > 0,
-              nextcloudAnyServer: deps.config.nextcloud.loginAnyServer,
             },
           },
         });
@@ -225,7 +222,7 @@ export function setupRoutes(deps: AppDeps) {
         if (!claimed) {
           if (!hasLogin(candidate)) {
             throw badRequest(
-              'Richte mindestens einen Anmeldeweg ein (Microsoft, Google, Nextcloud oder SSO).',
+              'Richte mindestens einen Anmeldeweg ein (Microsoft, Google oder SSO).',
             );
           }
         } else if (
@@ -236,7 +233,7 @@ export function setupRoutes(deps: AppDeps) {
           // Without Microsoft or SSO only passkeys still sign in: removing the last login
           // without one would lock the admin (and everyone else) out once the session ends.
           throw badRequest(
-            'Ohne Microsoft, Google, Nextcloud oder SSO kannst du dich nur noch mit einem Passkey anmelden. Lege zuerst unter Konto einen Passkey an oder behalte einen Anmeldeweg.',
+            'Ohne Microsoft, Google oder SSO kannst du dich nur noch mit einem Passkey anmelden. Lege zuerst unter Konto einen Passkey an oder behalte einen Anmeldeweg.',
           );
         }
 

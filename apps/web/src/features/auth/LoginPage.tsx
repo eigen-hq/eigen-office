@@ -3,7 +3,7 @@ import { useAuthProviders, useMe } from '@/lib/api';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { Spinner, TextLink } from '@/ui';
 import { appOfTarget, useCurrentApp, type AppId } from '@/lib/apps';
-import { ConfirmMailBanner, LoginErrorBanner, SignupHint } from './components/LoginBits';
+import { LoginErrorBanner, SignupHint } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
 import { isLoginError, safeReturnTo } from './lib/return-to';
@@ -21,7 +21,7 @@ const SLOGANS: Record<AppId, string> = {
 };
 
 /**
- * `/login?returnTo=…&error=…` – sign in with Microsoft, Google, Nextcloud, the configured SSO
+ * `/login?returnTo=…&error=…` – sign in with Microsoft, Google, a login link by mail, the configured SSO
  * provider or a passkey (BER-129). No card: the hero picture, the title and the buttons sit
  * straight on the dot grid, in a column a little narrower than the other standalone pages.
  * The first login creates the account (BER-130), so `/registrieren` is the same page: the
@@ -42,12 +42,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const app = appOfTarget(returnTo) ?? current;
 
   // „Weiteres Konto hinzufügen“ (`?add=1`): signed in, one more account on this browser.
-  // The server's way back after a login refused or to confirm by mail carries no `add`: signed in
-  // and sent here with something to say is still adding – else the reason would never show.
-  const confirming = searchParams.get('confirm') === 'nextcloud';
+  // The server's way back after a login refused carries no `add`: signed in and sent here with
+  // something to say is still adding – else the reason would never show.
   const adding =
-    Boolean(me.data?.user) &&
-    (searchParams.get('add') === '1' || isLoginError(errorCode) || confirming);
+    Boolean(me.data?.user) && (searchParams.get('add') === '1' || isLoginError(errorCode));
   // Already signed in (or the dev login is on): straight on.
   if (me.data?.user && !adding) return <Navigate to={returnTo} replace />;
 
@@ -60,7 +58,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     >
       <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6">
         {isLoginError(errorCode) && <LoginErrorBanner code={errorCode} />}
-        {confirming && <ConfirmMailBanner />}
         <section
           aria-labelledby="login-title"
           className="flex flex-col items-center gap-8 text-center"

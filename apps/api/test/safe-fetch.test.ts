@@ -243,7 +243,7 @@ describe('responses', () => {
       readBodyCapped(new Response(streamOf([new Uint8Array(1)], true)), 10),
     ).rejects.toThrow('Die Datei konnte nicht vollständig geladen werden.');
 
-    // Passed on as it comes (a Nextcloud file): the same cap, `ended` once.
+    // Passed on as it comes (a linked file): the same cap, `ended` once.
     let ended = 0;
     const end = () => (ended += 1);
     const passed = streamBodyCapped(

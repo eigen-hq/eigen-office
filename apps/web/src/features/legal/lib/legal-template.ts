@@ -41,13 +41,6 @@ export const TEMPLATE_FIELDS = [
   },
   { key: 'oidcProvider', label: 'Anbieter des Firmen-Logins', when: 'oidc' },
   {
-    key: 'nextcloudOperator',
-    label: 'Betreiber der Nextcloud',
-    hint: 'Nur wenn du selbst eine Nextcloud anbietest',
-    when: 'nextcloud',
-    optional: true,
-  },
-  {
     key: 'backupDays',
     label: 'Backups überschrieben nach (Tagen)',
     hint: 'Wie lange gelöschte Daten noch in Sicherungen stehen',
@@ -61,7 +54,6 @@ export const TEMPLATE_OPTIONS = [
   { key: 'microsoft', label: 'Anmeldung mit Microsoft' },
   { key: 'google', label: 'Anmeldung mit Google' },
   { key: 'oidc', label: 'Firmen-Login (SSO)' },
-  { key: 'nextcloud', label: 'Nextcloud' },
   { key: 'mail', label: 'E-Mails', description: 'Login-Links, Einladungen, Erinnerungen' },
   {
     key: 'domains',
@@ -91,7 +83,6 @@ export function templateDefaults(
   const field = (key: keyof NonNullable<SetupStatus['settings']>['fields']) =>
     settings?.fields[key];
   const set = (key: Parameters<typeof field>[0]) => field(key)?.set ?? false;
-  const nextcloudUrl = field('NEXTCLOUD_URL')?.value;
   return {
     values: {
       name: '',
@@ -104,7 +95,6 @@ export function templateDefaults(
       hoster: 'Hetzner Online GmbH (Gunzenhausen, Deutschland)',
       mailer: 'Brevo (Sendinblue SAS, Frankreich)',
       oidcProvider: field('OIDC_LABEL')?.value ?? '',
-      nextcloudOperator: nextcloudUrl ? hostOf(nextcloudUrl) : '',
       backupDays: '7',
       date: today.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }),
     },
@@ -112,10 +102,6 @@ export function templateDefaults(
       microsoft: set('MS_CLIENT_ID'),
       google: set('GOOGLE_CLIENT_ID'),
       oidc: set('OIDC_ISSUER'),
-      nextcloud:
-        set('NEXTCLOUD_CLIENT_ID') ||
-        set('NEXTCLOUD_URL') ||
-        (settings?.features.nextcloudAnyServer ?? false),
       mail: set('SMTP_URL'),
       domains: (field('SIGNUP')?.value ?? 'open') !== 'invite',
       deleteUnused: !['false', '0'].includes(field('DELETE_UNUSED')?.value ?? ''),
@@ -148,14 +134,6 @@ export function rememberedTemplate(
 /** The field a gap `[label]` stands for, when it is one of the form's. */
 export function fieldOfGap(gap: string): TemplateFieldKey | null {
   return TEMPLATE_FIELDS.find((field) => `[${field.label}]` === gap)?.key ?? null;
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
 }
 
 /** A block; the line break after its end goes with it only when it is taken out. */

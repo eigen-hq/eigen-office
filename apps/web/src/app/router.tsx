@@ -34,7 +34,6 @@ export const router = createBrowserRouter([
     children: [
       { path: 'login', lazy: () => import('@/features/auth/LoginPage') },
       { path: 'registrieren', lazy: () => import('@/features/auth/RegisterPage') },
-      { path: 'konto-bestaetigen/:token', lazy: () => import('@/features/auth/ConfirmSignUpPage') },
       { path: 'anmelden/:token', lazy: () => import('@/features/auth/EmailLoginPage') },
       // Self-hosting: setup token from the server log, or the instance admin (checked by the API).
       { path: 'einrichtung', lazy: () => import('@/features/setup/SetupPage') },

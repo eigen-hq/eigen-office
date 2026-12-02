@@ -2,12 +2,11 @@ import type { ParsedShareLink, ShareLinkKind } from '@slider/shared';
 import type { Config } from '../config';
 import type { Logger } from '../logger';
 import { DirectUrlAdapter } from './direct-url';
-import { NextcloudAdapter, type NextcloudAccess } from './nextcloud';
 import { dnsLookup, type FetchLike, type LookupAll, type SafeFetchOptions } from './safe-fetch';
 
 /** A file in a cloud source, as resolved from a share link. */
 export interface RemoteFile {
-  /** Stable provider reference: Nextcloud's file, or the final URL of a plain link. */
+  /** Stable provider reference: the final URL of a plain link. */
   ref: string;
   fileName: string;
   sizeBytes: number;
@@ -22,15 +21,10 @@ export interface RemoteFile {
 /** Who is importing. */
 export interface SourceContext {
   userId: string;
-  /**
-   * Nextcloud (BER-135): the user's connection to read through. Absent: each of their accounts
-   * at the file's server in turn – the adapter sets the one that worked.
-   */
-  nextcloudConnectionId?: string | null;
 }
 
 /**
- * Where decks come from besides direct upload (BER-92): Nextcloud and plain links. A pull
+ * Where decks come from besides direct upload (BER-92): plain links. A pull
  * compares `getChangeToken` to decide whether a new revision is needed.
  */
 export interface SourceAdapter {
@@ -80,19 +74,11 @@ export async function readContributors(
   }
 }
 
-export type SourceAdapters = Record<ShareLinkKind, SourceAdapter> & {
-  /** Also browses the connected accounts' files (`routes/nextcloud`). */
-  nextcloud: NextcloudAdapter;
-};
+export type SourceAdapters = Record<ShareLinkKind, SourceAdapter>;
 
 export interface SourceAdapterDeps {
   config: Pick<Config, 'maxUploadBytes'>;
   log?: Logger;
-  /**
-   * Connected Nextcloud accounts, and the request options that trust the organisation's
-   * Nextcloud; absent → only public shares.
-   */
-  nextcloud?: NextcloudAccess & { http: SafeFetchOptions };
   /** Injected for tests; defaults to the global `fetch` and DNS. */
   fetch?: FetchLike;
   lookup?: LookupAll;
@@ -102,21 +88,10 @@ export function createSourceAdapters({
   config,
   fetch = globalThis.fetch,
   lookup = dnsLookup,
-  nextcloud,
 }: SourceAdapterDeps): SourceAdapters {
   const http: SafeFetchOptions = { fetch, lookup, maxBytes: config.maxUploadBytes };
   return {
-    nextcloud: new NextcloudAdapter(nextcloud?.http ?? http, nextcloud ?? noNextcloudAccounts),
     url: new DirectUrlAdapter(http),
   };
 }
 
-/** Without connected accounts every file that needs one asks to connect. */
-const noNextcloudAccounts: NextcloudAccess = {
-  credentials: async () => {
-    throw new Error('No Nextcloud accounts');
-  },
-  connectionsFor: async () => [],
-  markUsed: async () => {},
-  markRefused: async () => {},
-};

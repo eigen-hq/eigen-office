@@ -11,7 +11,6 @@ import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
 import { MicrosoftLogin } from '../src/auth/microsoft';
-import { NextcloudAccounts } from '../src/auth/nextcloud';
 import { OidcClient } from '../src/auth/oidc';
 import type { WebAuthn } from '../src/auth/passkeys';
 import type { ResolveTxt } from '../src/auth/workspace-sso';
@@ -99,7 +98,6 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   retention: { deleteUnused: false },
   inviteRateLimit: 1000,
   microsoft: null,
-  nextcloud: { server: null, login: null, loginAnyServer: false },
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
   // The real plans (free: 5 people, 20 GB, decks unlimited); tests that need more pass `plans`.
   limited: true,
@@ -363,23 +361,11 @@ export async function createTestContext(
     log: silentLogger,
     fetch,
   });
-  const nextcloud = new NextcloudAccounts({
-    db,
-    secret: config.secret,
-    clock,
-    config: config.nextcloud,
-    log: silentLogger,
-    maxBytes: config.maxUploadBytes,
-    webOrigin: config.webOrigin,
-    fetch,
-    lookup: options.lookup ?? publicLookup,
-  });
   const sources: SourceAdapters = {
     ...createSourceAdapters({
       config,
       fetch,
       lookup: options.lookup ?? publicLookup,
-      nextcloud,
     }),
     ...options.sources,
   };
@@ -402,7 +388,6 @@ export async function createTestContext(
     queue,
     sources,
     microsoft,
-    nextcloud,
     clock,
     log: silentLogger,
     sync,

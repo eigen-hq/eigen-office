@@ -43,19 +43,12 @@ Für dein Konto speichern wir deinen Namen, deine E-Mail-Adresse, die Farbe, die
 {{#oidc}}
 - Firmen-Login (SSO) über {{oidcProvider}}
 {{/oidc}}
-{{#nextcloud}}
-- Nextcloud-Konto: bei {{#nextcloudOperator}}{{nextcloudOperator}} oder bei einer anderen{{/nextcloudOperator}}{{^nextcloudOperator}}einer{{/nextcloudOperator}} Nextcloud, deren Adresse du angibst
-{{/nextcloud}}
 {{#mail}}
 - Login-Link per E-Mail: wir schicken einen Link an deine Adresse, der 15 Minuten gilt (Versand über {{mailer}}, siehe Abschnitt 12)
 {{/mail}}
 - Passkey (auf deinem Gerät; wir speichern nur einen öffentlichen Schlüssel)
 
 Bei der Anmeldung über einen dieser Anbieter erhalten wir von dort deinen Namen, deine E-Mail-Adresse und eine Kennung deines Kontos. Für die Verarbeitung bei den Anbietern sind diese selbst verantwortlich; es gelten deren Datenschutzerklärungen.
-
-{{#nextcloud}}
-Meldest du dich mit einer Nextcloud über ihre Adresse an, erhalten wir von ihr zusätzlich ein App-Passwort. Damit ist sie zugleich als Speicherort verbunden: Slider liest darüber nur Präsentationen, die du einfügst, und ändert nichts. Das App-Passwort speichern wir verschlüsselt, du kannst es jederzeit in Eigen Office trennen oder in deiner Nextcloud widerrufen. Entsteht dabei ein neues Konto, schicken wir zuerst einen Bestätigungslink an die E-Mail-Adresse aus der Nextcloud; ohne Bestätigung speichern wir nichts.
-{{/nextcloud}}
 
 Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne Konto kannst du Eigen Office nicht nutzen.
 
@@ -64,10 +57,6 @@ Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DS
 ## 5. Verbundene Speicherorte
 
 Präsentationen, die du hochlädst, liegen nur bei uns.
-
-{{#nextcloud}}
-Du kannst eine Nextcloud als Speicherort verbinden: {{#nextcloudOperator}}bei {{nextcloudOperator}} oder bei einer anderen Nextcloud{{/nextcloudOperator}}{{^nextcloudOperator}}deine eigene oder die deiner Firma{{/nextcloudOperator}}, deren Adresse du selbst angibst. Welche das ist, entscheidest allein du; für die Verarbeitung dort ist ihr Betreiber verantwortlich, es gilt dessen Datenschutzerklärung. Beim Verbinden gibt uns deine Nextcloud ein App-Passwort für dein Konto dort. Wir speichern es verschlüsselt und nutzen es nur zum Lesen: Eigen Office zeigt dir beim Auswählen deine Ordner und Dateien, holt die Präsentationen, die du einfügst, und schaut nach, ob es von ihnen eine neue Version gibt. Wir ändern und löschen in deiner Nextcloud nichts und speichern von dort nur die Präsentationen, die du einfügst, samt den Namen, die die Nextcloud als Besitzer oder Bearbeiter nennt (siehe Abschnitt 6). Trennst du die Verbindung in Eigen Office, widerrufen wir das App-Passwort bei deiner Nextcloud und löschen es bei uns; widerrufen kannst du es auch selbst in deiner Nextcloud unter Einstellungen, Sicherheit.
-{{/nextcloud}}
 
 Fügst du einen öffentlichen Link zu einer Präsentation ein, lädt Slider die Datei von unserem Server aus von dort, ohne Angaben zu dir mitzuschicken.
 
@@ -195,16 +184,11 @@ Eigen Office setzt nur Cookies, die für den Betrieb unbedingt nötig sind (§ 2
 
 - `slider_session`: hält dich angemeldet; läuft 30 Tage nach deiner letzten Nutzung ab, spätestens 90 Tage nach der Anmeldung.
 - `slider_accounts`: hält weitere Konten angemeldet, zwischen denen du in diesem Browser wechselst (bis zu vier); gilt wie `slider_session`.
-- `slider_ms_oauth`, `slider_google`, `slider_oidc`, `slider_nextcloud`, `slider_sso`, `slider_mail_oauth`: schützen den Anmeldevorgang (`slider_sso` den mit dem Firmen-Login eines Workspace, `slider_mail_oauth` den eines Postfachs); gelten 10 Minuten.
+- `slider_ms_oauth`, `slider_google`, `slider_oidc`, `slider_sso`, `slider_mail_oauth`: schützen den Anmeldevorgang (`slider_sso` den mit dem Firmen-Login eines Workspace, `slider_mail_oauth` den eines Postfachs); gelten 10 Minuten.
 - `slider_passkey_login`, `slider_passkey_register`: schützen die Anmeldung mit einem Passkey und sein Anlegen; gelten 5 Minuten.
 {{#mail}}
 - `slider_email_login`: sorgt dafür, dass ein Login-Link nur in dem Browser gilt, in dem du ihn angefordert hast; gilt 15 Minuten.
 {{/mail}}
-{{#nextcloud}}
-- `slider_nc_flow`: ordnet eine Anmeldung mit Nextcloud über ihre Adresse diesem Browser zu; gilt 5 Minuten.
-- `slider_nc_signup`: sorgt dafür, dass der Bestätigungslink für ein neues Konto über eine Nextcloud nur in dem Browser gilt, in dem die Anmeldung begann; gilt bis zu 2 Stunden.
-- `slider_nc_known`: merkt sich, welche Konten sich in diesem Browser schon über eine Nextcloud angemeldet haben (nur ihre Kennungen, bis zu acht), damit eine fremde Anmeldung dort erst per Mail bestätigt werden muss; gilt 400 Tage.
-{{/nextcloud}}
 - `slider_setup`: nur für uns als Betreiber beim Einrichten der Instanz; gilt einen Tag.
 
 Skripte auf der Seite können diese Cookies nicht lesen (HttpOnly), und dein Browser schickt sie nur über verschlüsselte Verbindungen an genau diese Adresse.
@@ -238,9 +222,6 @@ Im Speicher deines Browsers legt Eigen Office außerdem ab, was es dort braucht:
 - **Workspaces:** Wird ein Workspace gelöscht, löschen wir mit ihm alle seine Präsentationen, Dateien, Nachrichten, Postfächer samt Mails, Agenten und Verbindungen; die Token der Verbindungen widerrufen wir vorher beim Dienst, wo er das anbietet. Verlässt du einen Workspace oder wirst aus ihm entfernt, löschen wir deine Postfächer dort samt Mails, deine Verbindungen dort (die Token widerrufen wir beim Dienst), deine Entwürfe und was du dort angepinnt hast und die Links, die du dort erzeugt hast, und nehmen dich aus seinen Gruppen und Unterhaltungen zu zweit in Sender. Deine Nachrichten bleiben dort für die anderen; eine Gruppe, in der niemand mehr ist, löschen wir. Kommst du später wieder, liest du dort nichts von dem, was vorher oder in der Zwischenzeit geschrieben wurde.
 - **Kopien in den Desktop-Apps:** auf deinem Gerät, bis du sie dort löschst; die Präsentationen deines Kontos in der Desktop-App von Slider auch, bis du dich abmeldest (Abschnitt 7).
 - **Bilder aus dem Editor** (hochgeladen, erzeugt{{#stockPhotos}} oder als Foto geholt{{/stockPhotos}}): 7 Tage; was du auf eine Folie gesetzt hast, steckt danach in der Präsentationsdatei.
-{{#nextcloud}}
-- **App-Passwort einer verbundenen Nextcloud:** bis du die Verbindung trennst oder dein Konto löschst.
-{{/nextcloud}}
 - **Einladungen:** 30 Tage nach Ablauf, Annahme oder Rücknahme.
 - **Sitzungen:** 30 Tage nach der letzten Nutzung, spätestens 90 Tage nach der Anmeldung.
 - **Sicherungskopien** werden nach {{backupDays}} Tagen überschrieben; gelöschte Daten sind danach auch aus den Backups entfernt.

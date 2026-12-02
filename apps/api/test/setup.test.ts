@@ -127,7 +127,6 @@ describe('setup page before the first account', () => {
     expect(body.settings?.features).toEqual({
       payments: false,
       stockPhotos: false,
-      nextcloudAnyServer: false,
     });
     // The token file stays until the server sees the first account.
     expect(readSetupToken(dataDir)).toBe(token);
@@ -167,7 +166,7 @@ describe('setup page before the first account', () => {
     const noLoginBody = JSON.stringify(await noLogin.json());
     expect(noLoginBody).toMatch(/Anmeldeweg/);
     // E-mail login is gone (0020_drop_email_login): only offer what exists.
-    expect(noLoginBody).toContain('(Microsoft, Google, Nextcloud oder SSO)');
+    expect(noLoginBody).toContain('(Microsoft, Google oder SSO)');
     // Half a Google pair is refused.
     expect((await save({ GOOGLE_CLIENT_ID: 'g-id' }, withToken())).status).toBe(400);
 

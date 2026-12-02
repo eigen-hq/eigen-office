@@ -1,32 +1,21 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { DEFAULT_DECK_KIND, type Deck, type Workspace } from '@slider/shared';
+import { DEFAULT_DECK_KIND, type Workspace } from '@slider/shared';
 import { appHome, appTitle, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { AppHeader } from '@/shell/AppHeader';
 import { rememberWorkspace, WorkspaceMark } from '@/features/workspaces';
-import { NextcloudBrowser } from '@/features/nextcloud';
 import { clearCreationDraft, loadCreationDraft, saveCreationDraft } from '@/features/viewer';
-import {
-  useCreateDeckWithAi,
-  useImportNextcloudItem,
-  useNextcloudConnections,
-  useNextcloudSettings,
-  usePlaceDecks,
-  useSliderTemplates,
-  useWorkspaceMasters,
-} from '@/lib/api';
-import { cn, NextcloudMark, PageHeader } from '@/ui';
+import { useCreateDeckWithAi, useSliderTemplates, useWorkspaceMasters } from '@/lib/api';
+import { PageHeader } from '@/ui';
 import { MasterChoice } from './BlankDeckCard';
 import { CreateDeckCard } from './CreateDeckCard';
 import { pagesOf } from '../lib/deck-pages';
-import { PickerPanel } from './PickerPanel';
 
 /**
  * „Neue Präsentation“ for one workspace: what the AI should build (or blank), on the template
- * picked below – the workspace's own, then the ones Slider brings along; with Nextcloud
- * connected, a file from there. A file from the computer is dropped on the presentations (or
- * „Öffnen …“ there). Every way ends on the deck.
+ * picked below – the workspace's own, then the ones Slider brings along. A file from the computer
+ * is dropped on the presentations (or „Öffnen …“ there). Every way ends on the deck.
  */
 export function NewReview({ workspace }: { workspace: Workspace }) {
   const navigate = useNavigate();
@@ -42,17 +31,6 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
     : areaId
       ? { to: routes.cloudArea(workspace.id, areaId), label: 'Zurück zum Bereich' }
       : appHome(app, workspace.id);
-  const placeDecks = usePlaceDecks();
-  /** `placed`: the server put it there already (a new one) – one from Nextcloud is moved. */
-  const openDeck = (deck: Deck, placed = false) => {
-    if (!placed && (folderId || areaId)) {
-      placeDecks.mutate({
-        deckIds: [deck.id],
-        target: folderId ? { parentId: folderId } : { areaId },
-      });
-    }
-    void navigate(routes.deck(deck.id));
-  };
 
   // What the AI should build, kept in this browser per workspace until a deck is made of it.
   const draftKey = `new.${workspace.id}`;
@@ -86,27 +64,6 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
   )
     .slice(0, 3)
     .map((layout) => layout.thumbnailUrl);
-  // Nextcloud (BER-135): once an account is connected, or the organisation set its own.
-  const nextcloudConnections = useNextcloudConnections();
-  const nextcloudSettings = useNextcloudSettings();
-  const nextcloudAvailable =
-    (nextcloudConnections.data?.length ?? 0) > 0 || Boolean(nextcloudSettings.data?.server);
-  const [browsingNextcloud, setBrowsingNextcloud] = useState(false);
-  const importNextcloud = useImportNextcloudItem(workspace.id);
-
-  // While the picker is open it is the page: the other ways in step aside. As soon as it starts
-  // to close they come back, rising in one after the other with the shrinking panel (not on the
-  // first load). `nextcloudShown` keeps the panel's place until it has shrunk back.
-  const picking = browsingNextcloud;
-  const [nextcloudShown, setNextcloudShown] = useState(false);
-  const showNextcloud = nextcloudAvailable || browsingNextcloud || nextcloudShown;
-  const [hasPicked, setHasPicked] = useState(false);
-  if (picking && !hasPicked) setHasPicked(true);
-  const riseIn = (step: number): { className?: string; style?: CSSProperties } =>
-    hasPicked
-      ? { className: 'animate-rise-in', style: { animationDelay: `${60 + step * 70}ms` } }
-      : {};
-
   // The last workspace, for the next visit to /neu.
   useEffect(() => rememberWorkspace(workspace.id), [workspace.id]);
 
@@ -131,7 +88,7 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
         onSuccess: ({ deck, refused }) => {
           if (refused && run) saveCreationDraft(deck.id, { ...draft, templateId });
           clearCreationDraft(draftKey);
-          openDeck(deck, true);
+          void navigate(routes.deck(deck.id));
         },
         onSettled: () => setPending(null),
       },
@@ -153,61 +110,32 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
             back={back}
           />
           <div className="flex flex-col gap-3">
-            {/* Start new, the featured way in, on the template picked under it. Steps aside while
-                the Nextcloud picker is open. */}
-            {!picking && (
-              <div {...riseIn(0)} className={cn(riseIn(0).className, 'flex flex-col gap-8 pb-2')}>
-                <CreateDeckCard
-                  description={draft.description}
-                  kind={kind}
-                  pages={pages}
-                  byAi={byAi}
-                  onDescription={(description) => setDraft((now) => ({ ...now, description }))}
-                  onKind={(next) => setDraft((now) => ({ ...now, kind: next }))}
-                  onPages={(next) => setDraft((now) => ({ ...now, pages: next }))}
-                  onByAi={(on) => setDraft((now) => ({ ...now, pages: on ? null : pagesOf(kind) }))}
-                  onCreate={() => start(true)}
-                  onBlank={() => start(false)}
-                  pending={pending}
-                  error={create.error?.message ?? null}
-                  pictures={pictures}
+            {/* Start new, the featured way in, on the template picked under it. */}
+            <div className="flex flex-col gap-8 pb-2">
+              <CreateDeckCard
+                description={draft.description}
+                kind={kind}
+                pages={pages}
+                byAi={byAi}
+                onDescription={(description) => setDraft((now) => ({ ...now, description }))}
+                onKind={(next) => setDraft((now) => ({ ...now, kind: next }))}
+                onPages={(next) => setDraft((now) => ({ ...now, pages: next }))}
+                onByAi={(on) => setDraft((now) => ({ ...now, pages: on ? null : pagesOf(kind) }))}
+                onCreate={() => start(true)}
+                onBlank={() => start(false)}
+                pending={pending}
+                error={create.error?.message ?? null}
+                pictures={pictures}
+              />
+              {masters.length + sliderTemplates.length > 0 && (
+                <MasterChoice
+                  masters={masters}
+                  sliderTemplates={sliderTemplates}
+                  masterId={masterId}
+                  onChange={setChosenMaster}
                 />
-                {masters.length + sliderTemplates.length > 0 && (
-                  <MasterChoice
-                    masters={masters}
-                    sliderTemplates={sliderTemplates}
-                    masterId={masterId}
-                    onChange={setChosenMaster}
-                  />
-                )}
-              </div>
-            )}
-            {/* Opens up in place (the rest steps aside). */}
-            {showNextcloud && (
-              <div className="flex w-full flex-col">
-                <PickerPanel
-                  open={browsingNextcloud}
-                  onOpen={() => setBrowsingNextcloud(true)}
-                  onClose={() => setBrowsingNextcloud(false)}
-                  label="Aus Nextcloud wählen"
-                  mark={<NextcloudMark size={18} />}
-                  onShownChange={setNextcloudShown}
-                >
-                  {() => (
-                    <NextcloudBrowser
-                      onPick={async (entry, connectionId) => {
-                        const deck = await importNextcloud.mutateAsync({
-                          connectionId,
-                          fileId: entry.fileId,
-                        });
-                        setBrowsingNextcloud(false);
-                        openDeck(deck);
-                      }}
-                    />
-                  )}
-                </PickerPanel>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </main>

@@ -332,7 +332,7 @@ export function demoDecks(now: Date): DeckSeed[] {
   return [
     {
       title: 'Q4 Strategie',
-      source: 'nextcloud',
+      source: 'url',
       slides: [1, 2, 3, 4, 1, 2, 4, 3, 1, 2, 3, 4],
       revisionNumber: 1,
       importState: ready,
@@ -341,7 +341,7 @@ export function demoDecks(now: Date): DeckSeed[] {
     },
     {
       title: 'Board Meeting November',
-      source: 'nextcloud',
+      source: 'url',
       slides: cycleSlides(12, 3),
       revisionNumber: 3,
       importState: ready,
@@ -350,7 +350,7 @@ export function demoDecks(now: Date): DeckSeed[] {
     },
     {
       title: 'Kampagne Frühjahr',
-      source: 'nextcloud',
+      source: 'url',
       slides: cycleSlides(9, 4),
       revisionNumber: 1,
       importState: ready,
@@ -368,7 +368,7 @@ export function demoDecks(now: Date): DeckSeed[] {
     },
     {
       title: 'Onboarding Vertrieb',
-      source: 'nextcloud',
+      source: 'url',
       slides: cycleSlides(15, 1),
       revisionNumber: 1,
       importState: ready,

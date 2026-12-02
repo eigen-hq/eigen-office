@@ -53,14 +53,6 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | POST   | /decks/:deckId/media-comments (multipart `file` and/or `image` + `comment` JSON) | CreateMediaCommentInput | Comment (201) |
  * | GET    | /decks/:deckId/media-usage             |                            | MediaUsage            |
  * | GET    | /media/:mediaId                        | (Range supported)          | audio/video/PNG bytes |
- * | GET    | /nextcloud/settings                    |                            | NextcloudSettings     |
- * | POST   | /nextcloud/login                       | StartNextcloudLoginInput   | NextcloudLoginStart   |
- * | POST   | /nextcloud/login/:id/poll              |                            | NextcloudLoginPoll    |
- * | GET    | /nextcloud/:connectionId/files?path=   |                            | NextcloudListing      |
- * | GET    | /nextcloud/:connectionId/shared        |                            | NextcloudListing      |
- * | GET    | /nextcloud/:connectionId/search?q=     |                            | NextcloudListing      |
- * | GET    | /nextcloud/:connectionId/preview/:fileId |                          | image bytes           |
- * | POST   | /decks/nextcloud-item                  | ImportNextcloudItemInput   | Deck (201)            |
  * | GET    | /auth/providers                        |                            | AuthProviders         |
  * | GET    | /auth/microsoft/login?returnTo=&intent= | (signed in: link to me) | 302 to Microsoft |
  * | GET    | /auth/microsoft/callback               |                            | 302 back to the web app |
@@ -71,18 +63,11 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | POST   | /auth/sso/discover                     | DiscoverSsoInput           | SsoLogin (404: none for the address) |
  * | GET    | /auth/sso/login?workspace=&returnTo= | (a workspace's company login) | 302 to its provider |
  * | GET    | /auth/sso/callback                     |                            | 302 back to the web app |
- * | GET    | /auth/nextcloud/login?returnTo=&intent= | (the organisation's Nextcloud, OAuth 2.0) | 302 to Nextcloud |
- * | GET    | /auth/nextcloud/callback               |                            | 302 back to the web app |
- * | POST   | /auth/nextcloud/flow                   | StartNextcloudSignInInput  | NextcloudLoginStart (sets cookie) |
- * | POST   | /auth/nextcloud/flow/:id/poll          |                            | NextcloudSignInPoll   |
- * | POST   | /auth/nextcloud/confirm                | ConfirmNextcloudSignUpInput | LoginResult (sets cookie) |
  * | POST   | /auth/email/start                      | StartEmailLoginInput       | 204 (mails a login link) |
  * | POST   | /auth/email/confirm                    | ConfirmEmailLoginInput     | EmailLoginResult (sets cookie) |
  * | POST   | /auth/email/code                       | EmailLoginCodeInput        | EmailLoginResult (sets cookie) |
  * | POST   | /auth/passkey/options                  |                            | WebAuthn request options |
  * | POST   | /auth/passkey/verify                   | VerifyPasskeyLoginInput    | LoginResult (sets cookie) |
- * | GET    | /me/nextcloud                          |                            | NextcloudConnection[] |
- * | DELETE | /me/nextcloud/:id                      | (revokes the app password at Nextcloud) | DisconnectNextcloudResult |
  * | GET    | /me/identities                         |                            | LoginIdentity[]       |
  * | GET    | /passkeys                              |                            | Passkey[]             |
  * | POST   | /passkeys/register/options             |                            | WebAuthn creation options |
@@ -148,8 +133,6 @@ export const ERROR_CODES = [
   'unsupported_link',
   /** The Microsoft login is not set up on this server. */
   'microsoft_not_configured',
-  /** The file needs a connected Nextcloud account at `nextcloudServer` (BER-135). */
-  'nextcloud_login_required',
   'source_forbidden',
   'source_not_found',
   'source_unreachable',
@@ -222,8 +205,6 @@ export interface ApiError {
   error: {
     code: ErrorCode;
     message: string;
-    /** With `nextcloud_login_required`: the Nextcloud to connect (`POST /nextcloud/login`). */
-    nextcloudServer?: string;
     /** A mailbox not let in: the step where it stopped and what the server said. */
     mailCheck?: MailCheckFailure;
   };

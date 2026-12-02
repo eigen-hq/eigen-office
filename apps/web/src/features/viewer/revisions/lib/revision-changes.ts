@@ -165,23 +165,15 @@ export function bannerSyncError(
   return error;
 }
 
-/** Errors the owner can fix by connecting the source again. */
+/** Errors of a source's sign-in or consent (decks from sources Slider no longer reads). */
 export const isLoginError = (code: SyncErrorCode) =>
   code === 'auth_required' || code === 'consent_required';
 
-/** Nextcloud decks send the owner to /konto to connect again (BER-135). */
-const isNextcloudLogin = (loginUrl: string | undefined) => loginUrl?.startsWith('/konto') ?? false;
-
-/** The button that fixes a source's `auth_required`: only Nextcloud decks have one. */
-export const SOURCE_LOGIN_LABEL = 'Nextcloud verbinden';
-
 /** Headline of the sync error (the server's `message` is the detail line). */
-export function syncErrorTitle(code: SyncErrorCode, loginUrl?: string): string {
+export function syncErrorTitle(code: SyncErrorCode): string {
   switch (code) {
     case 'auth_required':
-      return isNextcloudLogin(loginUrl)
-        ? 'Anmeldung bei Nextcloud abgelaufen'
-        : 'Verbindung zur Quelle getrennt';
+      return 'Verbindung zur Quelle getrennt';
     case 'consent_required':
       return 'Zugriff auf die Datei nicht freigegeben';
     case 'access_revoked':

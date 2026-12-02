@@ -117,7 +117,7 @@ export async function setMeetingNotice(db: Database, userId: string, minutes: nu
   await db.update(users).set({ meetingNoticeMinutes: minutes }).where(eq(users.id, userId));
 }
 
-/** The account's address, e.g. to name who asks in Nextcloud's grant page. */
+/** The account's address. */
 export async function userEmail(db: Executor, userId: string): Promise<string | null> {
   const [row] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
   return row?.email ?? null;

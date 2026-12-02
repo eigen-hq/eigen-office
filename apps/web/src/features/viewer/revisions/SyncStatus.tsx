@@ -4,7 +4,6 @@ import { useMe } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import {
-  Button,
   ButtonLink,
   cn,
   Icon,
@@ -18,7 +17,6 @@ import {
 import {
   bannerSyncError,
   isLoginError,
-  SOURCE_LOGIN_LABEL,
   syncErrorTitle,
 } from './lib/revision-changes';
 import { useRevisionData } from '../state/revision-data';
@@ -72,19 +70,18 @@ export function SyncStatus() {
 }
 
 function SyncErrorStatus({ error }: { error: SyncError }) {
-  const { deck, canManage } = useViewerData();
+  const { deck } = useViewerData();
   const { revisionNumber } = useRevisionData();
   const { open, wrapperRef, triggerProps, panelRef, panelId } = usePopover({ hasPopup: 'dialog' });
   const titleId = useId();
 
-  const login = canManage && isLoginError(error.code) && error.loginUrl;
   const icon: IconName =
     isLoginError(error.code) || error.code === 'access_revoked'
       ? 'lock'
       : error.code === 'storage_full'
         ? 'cloud'
         : 'warning';
-  const title = syncErrorTitle(error.code, error.loginUrl);
+  const title = syncErrorTitle(error.code);
 
   return (
     <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-(--z-raised)')}>
@@ -120,15 +117,7 @@ function SyncErrorStatus({ error }: { error: SyncError }) {
           <p className="text-caption text-fg-subtle" title={formatDateTime(error.at)}>
             Du siehst weiterhin Version {revisionNumber} | {relativeOrJustNow(error.at)}
           </p>
-          {login ? (
-            <div className="flex pt-2">
-              <Button size="sm" onClick={() => window.location.assign(error.loginUrl!)}>
-                {SOURCE_LOGIN_LABEL}
-              </Button>
-            </div>
-          ) : (
-            error.code === 'storage_full' && <StorageAction workspaceId={deck.workspaceId} />
-          )}
+          {error.code === 'storage_full' && <StorageAction workspaceId={deck.workspaceId} />}
         </PopoverPanel>
       )}
     </div>

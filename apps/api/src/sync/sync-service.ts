@@ -1,11 +1,10 @@
-import { and, desc, eq, exists, isNull, max } from 'drizzle-orm';
+import { and, desc, eq, max } from 'drizzle-orm';
 import type { SyncError, SyncResult } from '@slider/shared';
 import type { Clock } from '../clock';
 import type { Config } from '../config';
 import type { Database } from '../db/client';
 import {
   decks,
-  nextcloudConnections,
   revisions,
   workspaceMembers,
   type DeckRow,
@@ -30,7 +29,7 @@ import {
   type SourceContext,
 } from '../sources/source-adapter';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
-import { loginUrlOfDeck, ownerLeftMessage, storageFullMessage, toSyncError } from './errors';
+import { OWNER_LEFT_MESSAGE, STORAGE_FULL_MESSAGE, toSyncError } from './errors';
 import { healthyCheck, mergeSyncState } from './state';
 
 /** A pull waits this long for the import before answering `queued`. */
@@ -203,8 +202,8 @@ export class SyncService {
     // Over the plan's limits nothing new comes in (BER-155): "Neu rendern" says why.
     await assertWithinLimits(this.deps.db, this.deps.config, deck.workspaceId, now);
     const state = deck.syncState;
-    // `isSyncEnabled` lets only Nextcloud and plain links through.
-    const adapter: SourceAdapter = this.deps.sources[deck.source as 'nextcloud' | 'url'];
+    // `isSyncEnabled` lets only plain links through.
+    const adapter: SourceAdapter = this.deps.sources.url;
     const file: RemoteFile = {
       ref: deck.sourceRef,
       fileName: deck.fileName,
@@ -213,15 +212,9 @@ export class SyncService {
     };
 
     try {
-      // Through the deck's Nextcloud connection – or, without one, the first of the owner's that
-      // has access; the rest of the check goes through the same one.
-      const readToken = (context: SourceContext) => adapter.getChangeToken(file, context);
-      const changed =
-        deck.source === 'nextcloud'
-          ? await this.throughOwnConnection(deck, readToken)
-          : { value: await readToken({ userId: deck.ownerId }), context: { userId: deck.ownerId } };
-      const remote: Remote = { adapter, file, context: changed.context };
-      let token = changed.value;
+      const context: SourceContext = { userId: deck.ownerId };
+      const remote: Remote = { adapter, file, context };
+      let token = await adapter.getChangeToken(file, context);
       // Decks linked before contributors were recorded learn them now; the rest with a revision.
       const knowsContributors = deck.sourceContributors !== null;
       if (!knowsContributors) await this.refreshContributors(deck, remote);
@@ -406,15 +399,11 @@ export class SyncService {
     const stored = deck?.syncState.lastSyncError;
     if (!deck || !stored)
       return toSyncError(new Error('unknown'), deck?.id ?? '', this.deps.clock.now()).error;
-    const loginUrl = stored.code === 'auth_required' ? loginUrlOfDeck(deck) : undefined;
-    return { ...stored, ...(loginUrl ? { loginUrl } : {}) };
+    return stored;
   }
 
   private async fail(deck: DeckRow, error: unknown, now: Date): Promise<SyncResult> {
-    const loginUrl = loginUrlOfDeck(deck);
-    const { error: syncError, expected } = toSyncError(error, deck.id, now, {
-      ...(loginUrl ? { loginUrl } : {}),
-    });
+    const { error: syncError, expected } = toSyncError(error, deck.id, now);
     if (!expected) this.deps.log.error(`Sync check of deck ${deck.id} failed`, error);
     else this.deps.log.warn(`Sync check of deck ${deck.id}: ${syncError.code}`);
     await mergeSyncState(this.deps.db, deck.id, {
@@ -422,41 +411,6 @@ export class SyncService {
       lastSyncError: { code: syncError.code, message: syncError.message, at: syncError.at },
     }).catch(() => {});
     return { status: 'error', error: syncError };
-  }
-
-  /**
-   * Nextcloud decks read through their own connection, else through the owner's other accounts
-   * at the file's server, also when the own one lost access (the adapter tries them) –
-   * remembering the one that worked, unless the deck changed connection meanwhile.
-   */
-  private async throughOwnConnection<T>(
-    deck: DeckRow,
-    run: (context: SourceContext) => Promise<T>,
-  ): Promise<{ value: T; context: SourceContext }> {
-    const connections = nextcloudConnections;
-    const own = deck.nextcloudConnectionId;
-    const context: SourceContext = { userId: deck.ownerId, nextcloudConnectionId: own };
-    const value = await run(context);
-    const used = context.nextcloudConnectionId;
-    if (used && used !== own) {
-      await this.deps.db
-        .update(decks)
-        .set({ nextcloudConnectionId: used })
-        .where(
-          and(
-            eq(decks.id, deck.id),
-            own ? eq(decks.nextcloudConnectionId, own) : isNull(decks.nextcloudConnectionId),
-            // Disconnected during the check: nothing to remember (the foreign key would fail).
-            exists(
-              this.deps.db
-                .select({ id: connections.id })
-                .from(connections)
-                .where(eq(connections.id, used)),
-            ),
-          ),
-        );
-    }
-    return { value, context };
   }
 
   /** `addBytes` more would not fit into the workspace's storage (`plan_limit`, BER-151). */
@@ -483,7 +437,7 @@ export class SyncService {
   ): Promise<SyncResult> {
     const error: SyncError = {
       code: 'storage_full',
-      message: storageFullMessage(deck),
+      message: STORAGE_FULL_MESSAGE,
       // An earlier one keeps its time: a banner closed once stays closed while nothing changes.
       at:
         deck.syncState.lastSyncError?.code === 'storage_full'
@@ -514,7 +468,7 @@ export class SyncService {
   private async ownerLeft(deck: DeckRow, now: Date): Promise<SyncResult> {
     const error: SyncError = {
       code: 'access_revoked',
-      message: ownerLeftMessage(deck),
+      message: OWNER_LEFT_MESSAGE,
       at: now.toISOString(),
     };
     await mergeSyncState(this.deps.db, deck.id, {

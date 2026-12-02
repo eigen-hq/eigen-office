@@ -1,11 +1,11 @@
 import type { Deck, DeckSource, ImportState } from '@slider/shared';
 import { pluralize } from './format';
 
-// Decks once linked from OneDrive, SharePoint or Google Drive read as any other link.
+// Decks once linked from OneDrive, SharePoint, Google Drive or Nextcloud read as any other link.
 const SOURCE_LABELS: Record<DeckSource, string> = {
   onedrive: 'Link',
   sharepoint: 'Link',
-  nextcloud: 'Nextcloud',
+  nextcloud: 'Link',
   google: 'Link',
   url: 'Link',
   upload: 'Upload',

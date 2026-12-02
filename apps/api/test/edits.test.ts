@@ -52,8 +52,7 @@ import {
   totalBytes,
   workspaceStorageUsage,
 } from '../src/services/workspace-storage';
-import type { NextcloudAdapter } from '../src/sources/nextcloud';
-import type { RemoteFile } from '../src/sources/source-adapter';
+import type { RemoteFile, SourceAdapter } from '../src/sources/source-adapter';
 import type { CutOutSource } from '../src/services/cut-outs';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { DEMO_ODP, demoWithDrawnPart, fakeRenderer, odpForm, type DrawnModel } from './odp-helpers';
@@ -75,7 +74,7 @@ async function odpDeck(
   options: {
     /** Every model the (fake) server Chrome drew. */
     models?: DrawnModel[];
-    nextcloud?: FakeNextcloud;
+    source?: FakeSource;
     live?: LiveHub;
     cutOuts?: CutOutSource;
     mailer?: Mailer;
@@ -89,9 +88,7 @@ async function odpDeck(
     cutOuts: options.cutOuts,
     mailer: options.mailer,
     ...(options.live ? { live: options.live } : {}),
-    ...(options.nextcloud
-      ? { sources: { nextcloud: options.nextcloud as unknown as NextcloudAdapter } }
-      : {}),
+    ...(options.source ? { sources: { url: options.source as unknown as SourceAdapter } } : {}),
   });
   const res = await ctx.request('/api/decks/upload', {
     method: 'POST',
@@ -439,9 +436,9 @@ describe('editing an ODP deck', () => {
 
   it('changes text, draws only that slide again, undoes and redoes it – never pulled over from the source', async () => {
     const models: DrawnModel[] = [];
-    const nextcloud = new FakeNextcloud();
-    const { ctx, deckId } = await odpDeck({ models, nextcloud });
-    await linkToNextcloud(ctx, deckId);
+    const source = new FakeSource();
+    const { ctx, deckId } = await odpDeck({ models, source });
+    await linkToSource(ctx, deckId);
     const before = await slidesOf(ctx, deckId);
     const state = await stateOf(ctx, deckId);
     const title = element(state, 2, (_, role) => role === 'title');
@@ -471,7 +468,7 @@ describe('editing an ODP deck', () => {
 
     // Unchanged in the source: nothing to pull, no conflict. Changed: not imported over the edits.
     expect(await ctx.deps.sync.checkDeck(deckId)).toEqual({ status: 'unchanged' });
-    nextcloud.etag = 'changed-in-cloud';
+    source.etag = 'changed-at-source';
     await expect(ctx.deps.sync.checkDeck(deckId)).rejects.toMatchObject({
       code: 'edit_conflict',
     });
@@ -1985,8 +1982,8 @@ describe('editing an ODP deck', () => {
   });
 });
 
-/** Nextcloud as far as pulling an edited deck goes. */
-class FakeNextcloud {
+/** A linked file as far as pulling an edited deck goes. */
+class FakeSource {
   etag = 'e1';
 
   async getChangeToken(): Promise<string> {
@@ -2002,10 +1999,10 @@ class FakeNextcloud {
   }
 }
 
-async function linkToNextcloud(context: TestContext, deckId: string) {
+async function linkToSource(context: TestContext, deckId: string) {
   await context.deps.db
     .update(decks)
-    .set({ source: 'nextcloud', sourceRef: 'https://cloud.example.org/f/42' })
+    .set({ source: 'url', sourceRef: 'https://example.org/decks/deck.odp' })
     .where(eq(decks.id, deckId));
   await context.deps.db
     .update(revisions)

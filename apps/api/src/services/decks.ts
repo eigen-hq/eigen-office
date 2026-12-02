@@ -253,7 +253,6 @@ export async function toDeckDtos(
       sync: toDeckSync(row, {
         pendingRevisionAt: pendingByDeck.get(row.id) ?? null,
         summary: summaryByRevision.get(revisionId) ?? null,
-        hideLoginUrl: !permissions.canManage,
       }),
       permissions,
       folderId: row.folderId,
@@ -497,8 +496,6 @@ export interface NewDeckFile {
   /** Who worked on the linked file, if the source told (`decks.source_contributors`). */
   contributors?: string[] | null;
   changeToken?: string | null;
-  /** The Nextcloud connection that could read the file (`decks.nextcloud_connection_id`). */
-  nextcloudConnectionId?: string | null;
   /** The workspace's design it was made from (`decks.master_id`). */
   masterId?: string | null;
   /** A template to design (`decks.is_template`), no review: no deck slot, its own title. */
@@ -563,7 +560,6 @@ export async function createDeckFromFile(
         sourceUrl: file.sourceUrl ?? null,
         sourceRef: file.sourceRef ?? null,
         sourceContributors: file.contributors ?? null,
-        nextcloudConnectionId: file.nextcloudConnectionId ?? null,
         masterId: file.masterId ?? null,
         isTemplate: file.template !== undefined,
         templateDesign: file.template ? (file.template.design ?? EMPTY_TEMPLATE) : null,

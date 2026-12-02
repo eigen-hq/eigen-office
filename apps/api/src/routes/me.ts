@@ -7,10 +7,8 @@ import {
   keptSchema,
   updateCallVoiceInputSchema,
   updateMeInputSchema,
-  type DisconnectNextcloudResult,
   type KeptResponse,
   type MeResponse,
-  type NextcloudConnection,
   type SuccessorChoice,
   type Viewer,
 } from '@slider/shared';
@@ -34,7 +32,6 @@ import {
   updateViewerColor,
   updateViewerName,
 } from '../services/users';
-import { disconnectNextcloud, listNextcloudConnections } from '../services/nextcloud-connections';
 import { requireOwner } from '../auth/access';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { canCreateWorkspace } from '../services/plans';
@@ -203,20 +200,6 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
         await deleteAccount(deps, user.id, successors);
         await endSession(c, deps);
         return c.body(null, 204);
-      })
-      /** The Nextcloud accounts connected for file access (BER-135) – only the viewer's own. */
-      .get('/me/nextcloud', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
-        return c.json<NextcloudConnection[]>(
-          await listNextcloudConnections(deps.db, c.var.viewer.author.id),
-        );
-      })
-      /** Revokes the app password at Nextcloud too; `revoked: false` → the person must do it there. */
-      .delete('/me/nextcloud/:id', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
-        const result = await disconnectNextcloud(deps, c.var.viewer.author.id, c.req.param('id'));
-        if (!result) throw notFound('Dieses Nextcloud-Konto ist nicht verbunden.');
-        return c.json<DisconnectNextcloudResult>(result);
       })
   );
 }

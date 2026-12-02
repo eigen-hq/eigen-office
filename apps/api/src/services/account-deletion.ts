@@ -48,7 +48,7 @@ import { measureDeckFiles } from './deck-storage';
 import { anonymiseCalls } from './call-records';
 import { cancelSubscriptions, isRenewing, reassignBillingOwner } from './billing-owner';
 import { revokeCloudConnection } from './cloud-connections';
-import { revokeGoogleGrant } from './retired-connections';
+import { revokeGoogleGrant, revokeNextcloudPassword } from './retired-connections';
 import { lockWorkspaceRow } from './plans';
 import { departDecks } from './workspaces/departure';
 import { revokeInvitesBy } from './workspaces/members';
@@ -109,9 +109,9 @@ export async function deleteAccount(
   }
 
   const memberships = await membershipsOf(deps.db, userId);
-  // Their rows go with the account (Microsoft and Google connections of before too); the app
-  // passwords at Nextcloud, Google's grants left and the OAuth tokens of their connections in
-  // Cloud („Verbindungen“) are revoked after.
+  // Their rows go with the account (Microsoft, Google and Nextcloud connections of before too);
+  // the app passwords at Nextcloud and Google's grants left (not retired yet at start), and the
+  // OAuth tokens of their connections in Cloud („Verbindungen“) are revoked after.
   const nextcloud = await deps.db
     .select()
     .from(nextcloudConnections)
@@ -329,12 +329,8 @@ export async function deleteAccount(
   // Full access to someone's files must not outlive their account (best effort, logged) – asked
   // of the services in the background, each up to 15 s, after the files here are gone.
   runInBackground(deps, async () => {
-    for (const row of nextcloud) {
-      await deps.nextcloud
-        .revoke(row)
-        .catch((error: unknown) => deps.log.warn(`Revoking Nextcloud ${row.id}: ${String(error)}`));
-    }
     const network = { secret: deps.config.secret, log: deps.log, fetch: deps.ssoNetwork?.fetch };
+    for (const row of nextcloud) await revokeNextcloudPassword(network, row);
     for (const grant of google) await revokeGoogleGrant(network, grant);
     for (const row of connections) await revokeCloudConnection(deps, row);
   });

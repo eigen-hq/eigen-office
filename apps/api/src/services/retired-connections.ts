@@ -1,21 +1,35 @@
-import { isNotNull, notInArray } from 'drizzle-orm';
+import { eq, inArray, isNotNull, notInArray } from 'drizzle-orm';
 import { decryptToken } from '../auth/token-crypto';
 import type { Executor } from '../db/client';
-import { googleConnections, microsoftConnections } from '../db/schema';
+import {
+  googleConnections,
+  instanceSettings,
+  microsoftConnections,
+  nextcloudConnections,
+  userIdentities,
+} from '../db/schema';
 import type { Logger } from '../logger';
 
 /*
- * Google Drive and OneDrive/SharePoint are gone (files come from Nextcloud, a link or an upload;
- * Google and Microsoft only sign in). Their connections held refresh tokens with access to
+ * Google Drive and OneDrive/SharePoint are gone (files come from a link or an upload; Google and
+ * Microsoft only sign in). Their connections held refresh tokens with access to
  * people's files: at start each Google grant is revoked at Google, then every row of both is
  * deleted – decks pointing at one let go of it (`set null`). Microsoft has no call that revokes a
  * single refresh token: deleted here, it is never used again and runs out on its own (90 days);
  * people remove Slider from their Microsoft account themselves. A Google grant Google could not be
  * asked about (offline at start) stays for the next start. Once both are empty: nothing to do.
+ *
+ * Nextcloud is gone too – as a file source and as a login. Its connections held app passwords
+ * (full access as that person, no scopes): each is deleted at its Nextcloud, then the row – decks
+ * synced through one keep what they have and let go of it (`set null`). One whose Nextcloud could
+ * not be reached stays for the next start. Nextcloud logins and the settings of the Nextcloud
+ * login (`NEXTCLOUD_*` saved on the setup page) are deleted; who signed in with Nextcloud signs
+ * in by mail with the account's address (`signInWithEmail` links it to the same account).
  */
 
 const GOOGLE_REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const GOOGLE_PURPOSE = 'google-refresh-token';
+const NEXTCLOUD_PURPOSE = 'nextcloud-app-password';
 
 type Fetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
@@ -49,6 +63,77 @@ export async function retireFileConnections(deps: {
     deps.log.info(
       `Retired file connections: ${google.length} Google (${revoked} revoked), ${microsoft.length} Microsoft`,
     );
+  }
+  await retireNextcloud({ ...deps, fetch: fetchImpl });
+}
+
+async function retireNextcloud(deps: {
+  db: Executor;
+  secret: string;
+  log: Logger;
+  fetch: Fetch;
+}): Promise<void> {
+  const rows = await deps.db.select().from(nextcloudConnections);
+  const gone: string[] = [];
+  for (const row of rows) {
+    if ((await revokeNextcloudPassword(deps, row)) !== 'retry') gone.push(row.id);
+  }
+  if (gone.length > 0) {
+    await deps.db.delete(nextcloudConnections).where(inArray(nextcloudConnections.id, gone));
+  }
+  const logins = await deps.db
+    .delete(userIdentities)
+    .where(eq(userIdentities.provider, 'nextcloud'))
+    .returning({ subject: userIdentities.subject });
+  await deps.db
+    .delete(instanceSettings)
+    .where(
+      inArray(instanceSettings.key, [
+        'NEXTCLOUD_URL',
+        'NEXTCLOUD_CLIENT_ID',
+        'NEXTCLOUD_CLIENT_SECRET',
+      ]),
+    );
+  if (rows.length + logins.length > 0) {
+    deps.log.info(
+      `Retired Nextcloud: ${gone.length} of ${rows.length} connections, ${logins.length} logins`,
+    );
+  }
+}
+
+/**
+ * Deletes one app password at its Nextcloud (`DELETE /ocs/v2.php/core/apppassword`, 401: gone
+ * already). `retry`: the Nextcloud could not be reached or failed; `gone`: nothing (left) to
+ * revoke there, or unreadable (another secret). Never throws. The address is the one the password came from –
+ * nothing else is sent there, and no redirect is followed.
+ */
+export async function revokeNextcloudPassword(
+  deps: { secret: string; log: Logger; fetch?: Fetch },
+  row: { id: string; serverUrl: string; loginName: string; appPassword: string | null },
+): Promise<'revoked' | 'retry' | 'gone'> {
+  if (!row.appPassword) return 'gone';
+  let appPassword: string;
+  try {
+    appPassword = await decryptToken(deps.secret, row.appPassword, NEXTCLOUD_PURPOSE);
+  } catch (error) {
+    deps.log.warn(`Could not read a Nextcloud app password (connection ${row.id})`, error);
+    return 'gone';
+  }
+  try {
+    const auth = Buffer.from(`${row.loginName}:${appPassword}`).toString('base64');
+    const response = await (deps.fetch ?? fetch)(`${row.serverUrl}/ocs/v2.php/core/apppassword`, {
+      method: 'DELETE',
+      headers: { Authorization: `Basic ${auth}`, 'OCS-APIRequest': 'true' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15_000),
+    });
+    await response.body?.cancel();
+    if (response.ok || response.status === 401) return 'revoked';
+    // Down or busy: next start. Moved or gone (a redirect, 404): nothing left to revoke there.
+    return response.status >= 500 || response.status === 429 ? 'retry' : 'gone';
+  } catch (error) {
+    deps.log.warn(`Could not revoke a Nextcloud app password (connection ${row.id})`, error);
+    return 'retry';
   }
 }
 

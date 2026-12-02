@@ -58,18 +58,8 @@ export function syncRoutes(deps: AppDeps) {
     new Hono<ViewerEnv>()
       /** Cheap poll for the viewer: reload slides and comments when `revisionNumber` changes. */
       .get('/decks/:deckId/status', viewer, async (c) => {
-        const { deck, permissions } = await deckAccess(
-          deps,
-          c.var.viewer,
-          c.req.param('deckId'),
-          'view',
-        );
-        return c.json(
-          await getDeckStatus(deps.db, deck, {
-            hideLoginUrl: !permissions.canManage,
-            progress: deps.rendering?.progress,
-          }),
-        );
+        const { deck } = await deckAccess(deps, c.var.viewer, c.req.param('deckId'), 'view');
+        return c.json(await getDeckStatus(deps.db, deck, { progress: deps.rendering?.progress }));
       })
 
       /**

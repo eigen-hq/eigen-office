@@ -14,8 +14,8 @@ const REPORT_GROUP = 'csp';
 /**
  * Everything else comes from the app's own origin: scripts and the frame-clock worker (Vite
  * bundles), the stylesheet and Inter (fontsource, bundled), the API, the live stream and signed
- * `/files` links. Stripe and the logins are top-level navigations, the Nextcloud
- * login a popup – none of them is loaded into the page. No inline scripts or `<style>` elements:
+ * `/files` links. Stripe and the logins are top-level navigations – none of them is loaded
+ * into the page. No inline scripts or `<style>` elements:
  * React sets `style` props through the CSSOM, which `style-src` does not restrict.
  */
 const DIRECTIVES: [string, ...string[]][] = [

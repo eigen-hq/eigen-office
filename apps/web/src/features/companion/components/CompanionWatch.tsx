@@ -17,7 +17,6 @@ const LOOK_MS = 5_000;
 const OUTSIDE = [
   '/login',
   '/registrieren',
-  '/konto-bestaetigen/:token',
   '/anmelden/:token',
   '/einrichtung',
   '/join/:token',

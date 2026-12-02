@@ -209,7 +209,7 @@
   --animate-slide-in-x: slide-in-x 220ms var(--ease-settle);
   /* A pane opening beside a list (a mail beside the inbox): in from the right, settling. */
   --animate-pane-in: pane-in 260ms var(--ease-settle);
-  /* Content coming back after something gave it room (e.g. the Nextcloud picker closing). */
+  /* Content coming back after something gave it room (e.g. a picker closing). */
   --animate-rise-in: rise-in 320ms var(--ease-settle) backwards;
   /* Friendly little jump, e.g. the logo when clicked while already home. */
   --animate-hop: hop 420ms var(--ease-hop);

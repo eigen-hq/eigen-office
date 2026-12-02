@@ -31,7 +31,6 @@ import { deckCreationRoutes } from './routes/deck-creation';
 import { commentsRoutes } from './routes/comments';
 import { decksRoutes } from './routes/decks';
 import { deckTusRoutes } from './routes/deck-tus';
-import { nextcloudRoutes } from './routes/nextcloud';
 import { filesRoutes } from './routes/files';
 import { liveRoutes } from './routes/live';
 import { siteLiveRoutes } from './routes/site-live';
@@ -120,8 +119,7 @@ export function createApp(appDeps: AppDeps) {
     app.use(desktopGuard(deps.config.secret, [`${API_PREFIX}/health`], [MCP_PATH]));
   }
   // `same-site`: the web dev server (another port on localhost) may embed slide images.
-  // `same-origin-allow-popups`: the Nextcloud login is a popup the page keeps steering and closes
-  // after it went to the Nextcloud – plain `same-origin` would cut the page's handle on it.
+  // `same-origin-allow-popups`: a window the page opens keeps the page's handle on it.
   app.use(
     secureHeaders({
       crossOriginResourcePolicy: 'same-site',
@@ -168,7 +166,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', instanceAdminRoutes(deps))
     .route('/', deckTusRoutes(deps))
     .route('/', decksRoutes(deps))
-    .route('/', nextcloudRoutes(deps))
     .route('/', syncRoutes(deps))
     .route('/', editsRoutes(deps))
     .route('/', integrationsRoutes(deps))

@@ -15,8 +15,6 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ErrorCode,
     message: string,
-    /** With `nextcloud_login_required`: the Nextcloud to connect (BER-135). */
-    readonly nextcloudServer?: string,
     /** A mailbox not let in: where its check stopped, what the server said. */
     readonly mailCheck?: MailCheckFailure,
   ) {
@@ -27,7 +25,7 @@ export class ApiError extends Error {
 
 const fromBody = (status: number, error: ApiErrorBody['error']) => {
   if (error.code === 'instance_unclaimed') toClaimScreen();
-  return new ApiError(status, error.code, error.message, error.nextcloudServer, error.mailCheck);
+  return new ApiError(status, error.code, error.message, error.mailCheck);
 };
 
 /**
