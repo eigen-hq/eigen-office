@@ -29,6 +29,9 @@ const subscribe = (listener: () => void) => {
 };
 if (typeof window !== 'undefined') window.addEventListener('popstate', () => setTyped(null));
 
+/** What was typed ahead of the address forgotten – before going elsewhere in one navigation. */
+export const forgetTyped = () => setTyped(null);
+
 /**
  * The side bar's search lives in the address (`?suche=…&ort=…&von=…`): the bar shows what is
  * called so, the page what is called so or says so (`SearchResults`), narrowed by where it lies

@@ -114,8 +114,19 @@ import { TodoActions, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { heldUpBy } from './timeline';
-import { byUrgency, isMine } from './order';
+import { byUrgency, isMine, isUpNow } from './order';
 import { WebTextarea } from '@/lib/links';
+
+/** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“, or the header's field. */
+export interface TodosArrival {
+  newTodo?: boolean;
+  /** `now`: what is one's to do now lights up a moment (`isUpNow`). */
+  light?: 'now' | null;
+}
+
+/** How long rows the AI points to stay lit – as long as `ai-lit` runs. */
+const LIT_MS = 3400;
+const NONE_LIT: ReadonlySet<string> = new Set();
 
 /**
  * To-dos as Linear's issues at their simplest. `area` given: that area's, by status – a project's
@@ -151,18 +162,51 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   // once (the state goes, a reload or a view switch doesn't open it again).
   const location = useLocation();
   const navigate = useNavigate();
-  const openAdd = (location.state as { newTodo?: boolean } | null)?.newTodo ? location.key : null;
+  const arrival = location.state as TodosArrival | null;
+  const openAdd = arrival?.newTodo ? location.key : null;
+  // The header's field sent here („Was steht heute an?“): what is up now lights up a moment.
+  const lightAsked = arrival?.light === 'now' ? location.key : null;
   // Dropped once the list stands – its groups have seen it then; a list still loading has none yet.
   const loaded = todos.data !== undefined;
-  useEffect(() => {
-    if (openAdd && loaded)
-      void navigate(
-        { pathname: location.pathname, search: location.search },
-        { replace: true, state: null },
-      );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
-  }, [openAdd, loaded]);
   const all = todos.data ?? [];
+  // Latched as the list stands, per arrival – the state is dropped right after.
+  const [lighting, setLighting] = useState<{ key: string; ids: ReadonlySet<string> } | null>(null);
+  if (lightAsked && loaded && lighting?.key !== lightAsked) {
+    const day = today();
+    setLighting({
+      key: lightAsked,
+      ids: new Set(all.filter((todo) => isUpNow(todo, ui.userId, day)).map((todo) => todo.id)),
+    });
+  }
+  const lit = lighting?.ids ?? NONE_LIT;
+  useEffect(() => {
+    if (!(openAdd || lightAsked) || !loaded) return;
+    void navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: null },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
+  }, [openAdd, lightAsked, loaded]);
+  // The first lit row into sight, then they go out again; nothing to light is said, or one would
+  // look for it.
+  useEffect(() => {
+    if (!lighting) return;
+    if (lighting.ids.size === 0) {
+      ui.notify('Gerade steht bei dir nichts an.');
+      return;
+    }
+    const frame = requestAnimationFrame(() =>
+      document
+        .querySelector('[data-ai-lit]')
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    );
+    const timer = setTimeout(() => setLighting({ key: lighting.key, ids: NONE_LIT }), LIT_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
+  }, [lighting?.key]);
   // One place – an area (its project open) or a tab of the overview; „Alle“ every one.
   const placed = !(area || scope)
     ? all
@@ -218,6 +262,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         <TodoCard
           key={todo.id}
           todo={todo}
+          lit={lit.has(todo.id)}
           open={shown.id === todo.id}
           onToggle={() => shown.toggle(todo.id)}
           selection={selection}
@@ -226,6 +271,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         <TodoRow
           key={todo.id}
           todo={todo}
+          lit={lit.has(todo.id)}
           open={shown.id === todo.id}
           onToggle={() => shown.toggle(todo.id)}
           selection={selection}
@@ -987,14 +1033,26 @@ const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'sho
 const today = () => new Date().toLocaleDateString('sv-SE');
 const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00`));
 
+/** Over a row or tile the AI points to: it lights up a moment (`ai-lit`), under what it holds. */
+const LitMark = () => (
+  <span
+    aria-hidden
+    data-ai-lit
+    className="ai-lit pointer-events-none absolute inset-0 rounded-[inherit]"
+  />
+);
+
 function TodoRow({
   todo,
+  lit = false,
   open,
   onToggle,
   showPlace = false,
   selection,
 }: {
   todo: Todo;
+  /** Pointed to by the AI (the header's field): lit a moment. */
+  lit?: boolean;
   open: boolean;
   onToggle: () => void;
   /** Outside its list: where it stands, an area's dot and name. */
@@ -1024,6 +1082,7 @@ function TodoRow({
           selected && selectedRowClass,
         )}
       >
+        {lit && <LitMark />}
         {/* Its number, state and title are the row's, as an agent's face and name: a box starts
             from the rest of it. */}
         <div className="flex min-w-0 flex-1">
@@ -1117,11 +1176,14 @@ function TodoRow({
  */
 function TodoCard({
   todo,
+  lit = false,
   open,
   onToggle,
   selection,
 }: {
   todo: Todo;
+  /** Pointed to by the AI (the header's field): lit a moment. */
+  lit?: boolean;
   open: boolean;
   onToggle: () => void;
   /** Picked with the others, as a file is – where the page picks. */
@@ -1144,6 +1206,7 @@ function TodoCard({
         selected && 'scale-[0.97] ring-2 ring-(--selection)!',
       )}
     >
+      {lit && <LitMark />}
       <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
         <StatusPicker todo={todo} onChange={change} />
         <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>

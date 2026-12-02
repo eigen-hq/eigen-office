@@ -843,6 +843,32 @@
   }
 }
 
+/* A row the AI points to (Cloud's header field: „Was steht heute an?“ → „Aufgaben“): it lights
+   up in the AI's sage twice and fades. Without motion: lit, still, while it is pointed to. */
+@keyframes ai-lit {
+  0%,
+  100% {
+    background-color: rgb(from var(--color-sage) r g b / 0);
+  }
+  12%,
+  42% {
+    background-color: color-mix(in srgb, var(--color-sage) 32%, transparent);
+  }
+  27% {
+    background-color: color-mix(in srgb, var(--color-sage) 12%, transparent);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--color-sage) 18%, transparent);
+  }
+}
+@utility ai-lit {
+  animation: ai-lit 3.2s var(--ease-symmetric) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-color: color-mix(in srgb, var(--color-sage) 18%, transparent);
+  }
+}
+
 /* The guides button while a box on the slide sticks out over the guides: its icon lit in the
    guides' red (`GUIDE_COLORS.overflow`), glowing softly in and out. */
 @keyframes guide-alert {

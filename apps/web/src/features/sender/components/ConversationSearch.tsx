@@ -22,12 +22,14 @@ import { searchKeyLabel } from '@/lib/platform';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
 import {
+  AI_ICON,
   Avatar,
   cn,
   Icon,
   IconButton,
   Kbd,
   PopoverPanel,
+  Spinner,
   TextField,
   useDebounced,
   useDismiss,
@@ -74,13 +76,16 @@ const FIELD_MIN_PX = 200;
  * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
  * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
  * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
- * the header's row.
+ * the header's row. With `onAsk` (Cloud) it is the field for anything: it stands open, says only
+ * „…“, and ↵ hands what is typed over – the search still shows while one types.
  */
 export function HeaderSearch({
   query,
   onQuery,
   label,
   hits,
+  onAsk,
+  asking = false,
 }: {
   query: string;
   onQuery: (query: string) => void;
@@ -90,6 +95,10 @@ export function HeaderSearch({
    * panel: the page shows what the query finds (Cloud's `SearchResults`).
    */
   hits?: (onPicked: () => void) => ReactNode;
+  /** ↵ sends what is typed here (Cloud: where the AI takes one for it). */
+  onAsk?: (text: string) => void;
+  /** What ↵ sent is still being answered. */
+  asking?: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -105,7 +114,7 @@ export function HeaderSearch({
   // in the middle (`compact` wide, as measured from `ghost`). At it, it grows to its full width
   // from there and its glass fades in.
   const [at, setAt] = useState(false);
-  const quiet = !at && query === '';
+  const quiet = !onAsk && !at && query === '';
   const ghost = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -165,6 +174,8 @@ export function HeaderSearch({
       ref={root}
       {...{ [FIELD]: '' }}
       data-header-search={covering ? 'over' : shown ? 'open' : undefined}
+      // The field for anything is wider than a search (`AppHeader`'s middle column).
+      data-header-ask={onAsk ? '' : undefined}
       className={cn(
         'flex w-full justify-center',
         covering && 'absolute inset-0 z-(--z-raised) items-center px-4',
@@ -185,7 +196,7 @@ export function HeaderSearch({
     >
       {narrow && !over ? (
         <IconButton
-          icon="search"
+          icon={onAsk ? AI_ICON : 'search'}
           label={label}
           title={`Suchen (${searchKeyLabel('main')})`}
           variant="glass"
@@ -225,9 +236,9 @@ export function HeaderSearch({
           <TextField
             ref={field}
             type="search"
-            icon="search"
+            icon={onAsk ? AI_ICON : 'search'}
             aria-label={label}
-            placeholder="Suchen"
+            placeholder={onAsk ? '…' : 'Suchen'}
             // One inset edge at both ends (transparent when quiet), so it fades instead of jumping.
             // Quiet, Chrome's hidden clear button would still take its room and cut the word.
             fieldClassName={cn(
@@ -242,11 +253,20 @@ export function HeaderSearch({
             }}
             onFocus={() => setOpen(true)}
             onClick={() => setOpen(true)}
-            trailing={query === '' ? <Kbd>{searchKeyLabel('main')}</Kbd> : undefined}
+            trailing={
+              asking ? (
+                <Spinner size={16} className="text-fg-subtle" label="Die KI überlegt" />
+              ) : query === '' ? (
+                <Kbd>{searchKeyLabel('main')}</Kbd>
+              ) : undefined
+            }
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                hitsIn(event.currentTarget)[0]?.click();
+                if (event.nativeEvent.isComposing) return;
+                if (onAsk) {
+                  if (query.trim() && !asking) onAsk(query.trim());
+                } else hitsIn(event.currentTarget)[0]?.click();
               } else if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 hitsIn(event.currentTarget)[0]?.focus();
@@ -271,13 +291,7 @@ export function HeaderSearch({
  * The conversations and people a query finds, as rows of a bar's hits. A click on one is the
  * conversation; on a person one has not written with yet, it starts an empty one.
  */
-export function ConversationHitRows({
-  query,
-  onPicked,
-}: {
-  query: string;
-  onPicked: () => void;
-}) {
+export function ConversationHitRows({ query, onPicked }: { query: string; onPicked: () => void }) {
   const ui = useSender();
   const navigate = useNavigate();
   const open = useOpenSenderDirect(ui.workspace.id);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Outlet, useLocation, useSearchParams } from 'react-router';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useCloudAsk } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
   HeaderSearch,
@@ -22,9 +23,10 @@ import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
 import { CloudCommands } from './components/CloudCommands';
-import { useBarSearch } from './hooks/useBarSearch';
+import { forgetTyped, useBarSearch } from './hooks/useBarSearch';
 import { SearchResults } from './SearchResults';
-import { CloudProvider } from './hooks/useCloud';
+import { CloudProvider, useCloud } from './hooks/useCloud';
+import type { TodosArrival } from './components/todos/TodoList';
 import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
@@ -190,16 +192,35 @@ export function Component() {
 }
 
 /**
- * Cloud's search, in the header: no panel under the field – the page shows what it finds, files,
- * folders, areas, chats, people and mails (`SearchResults`).
+ * Cloud's field in the header, for anything: while one types, the page shows what it finds, files,
+ * folders, areas, chats, people and mails (`SearchResults`) – no panel under the field. ↵ asks the
+ * AI where it takes one: „Aufgaben“ (what is up now lit there), or nowhere – the hits stay.
  */
 function Search() {
+  const ui = useCloud();
+  const navigate = useNavigate();
   const { query, setQuery } = useBarSearch();
+  const ask = useCloudAsk(ui.workspace.id);
+  const send = (text: string) =>
+    ask.mutate(text, {
+      onSuccess: (answer) => {
+        if (answer.reason) ui.notify(answer.reason, 'danger');
+        if (answer.place !== 'todos') return;
+        // The search ends in the same step: one navigation, no ?suche= left behind.
+        forgetTyped();
+        void navigate(routes.cloudTodos(ui.workspace.id), {
+          state: { light: answer.now ? 'now' : null } satisfies TodosArrival,
+        });
+      },
+      onError: (error) => ui.notify(error.message, 'danger'),
+    });
   return (
     <HeaderSearch
       query={query}
       onQuery={setQuery}
       label="Dateien, Bereiche, Chats, Personen und Mails suchen"
+      onAsk={send}
+      asking={ask.isPending}
     />
   );
 }
