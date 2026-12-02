@@ -290,8 +290,14 @@
 .page-body .ProseMirror-selectednode {
   outline: none;
 }
+/* The caret between blocks (beside or under columns, a drawing): upright as the text's, one line
+   high where the typed line will stand – not ProseMirror's flat bar. */
 .page-body .ProseMirror-gapcursor::after {
-  border-top-color: var(--color-fg);
+  top: 0;
+  width: 0;
+  height: 1lh;
+  border-top: 0;
+  border-left: 1px solid var(--color-fg);
 }
 /* Blocks side by side (`columns` of `column`s), as wide each; the gap holds a column's grips. */
 .page-columns {
