@@ -20,20 +20,21 @@ import { Button, cn, GlassPanel, iconButtonClasses } from '@/ui';
 import { focusShapes, frameShapes } from './frame-shapes';
 
 /** `symbol`: a picture frame whose picture is an icon or pictogram, its search open at once. */
-export type InsertKind = 'text' | 'shape' | 'image' | 'symbol';
+export type InsertKind = 'text' | 'shape' | 'image' | 'symbol' | 'table';
 /** What a frame drawn is for: picking the elements it encloses, or a new one in it. */
 export type FrameKind = 'select' | InsertKind;
 
 const KINDS: {
   kind: FrameKind;
   label: string;
-  icon: 'highlightAlt' | 'textFields' | 'cropSquare' | 'image' | 'shapes';
+  icon: 'highlightAlt' | 'textFields' | 'cropSquare' | 'image' | 'shapes' | 'tableChart';
 }[] = [
   { kind: 'select', label: 'Auswählen', icon: 'highlightAlt' },
   { kind: 'text', label: 'Text', icon: 'textFields' },
   { kind: 'shape', label: 'Form', icon: 'cropSquare' },
   { kind: 'image', label: 'Bild', icon: 'image' },
   { kind: 'symbol', label: 'Symbol', icon: 'shapes' },
+  { kind: 'table', label: 'Tabelle', icon: 'tableChart' },
 ];
 
 /**

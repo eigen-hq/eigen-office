@@ -50,6 +50,8 @@ import { canFrame, canMove } from './live/model';
 import { pictureFit } from './picture-fit';
 import { fillToCrop, useCropFill } from './fills/useCropFill';
 import { PictureFitLayer } from './PictureFitLayer';
+import { PickedCells, TableTyping } from './tables/TableTyping';
+import { cellAt } from './tables/table-cells';
 
 const area = (element: EditableElement) => element.bbox.w * element.bbox.h;
 /** How close (screen pixels) a resized text box is caught at its text's own size. */
@@ -87,6 +89,16 @@ interface EditLayerProps {
 function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
   const previewSurface = useRef({}).current;
   const layerRef = useRef<HTMLDivElement>(null);
+  /** A pointer's point on the slide, as fractions of the page. */
+  const pointOf = (event: { clientX: number; clientY: number }) => {
+    const box = layerRef.current?.getBoundingClientRect();
+    return box
+      ? {
+          x: (event.clientX - box.left) / Math.max(1, box.width),
+          y: (event.clientY - box.top) / Math.max(1, box.height),
+        }
+      : null;
+  };
   const editing = useEditing();
   const dispatch = useViewerDispatch();
   const cropFill = useCropFill(slideId);
@@ -361,12 +373,32 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
       {elements.map((element) => {
         const rect = boxOf(element);
         const select = () => editing.select({ slideId, elementId: element.id });
-        const typeOnSlide = element.live !== null;
-        const typeAt = (event: { clientX: number; clientY: number }) =>
-          editing.startText(
-            { slideId, elementId: element.id },
+        // A table (not turned or tilted): typed in cell by cell.
+        const table =
+          element.paint?.table && element.rotation % 360 === 0 && !element.tilt
+            ? element.paint.table
+            : null;
+        const typeOnSlide = element.live !== null || table !== null;
+        const typeAt = (event: { clientX: number; clientY: number }) => {
+          if (!table) {
+            editing.startText(
+              { slideId, elementId: element.id },
+              { x: event.clientX, y: event.clientY },
+            );
+            return;
+          }
+          const point = pointOf(event);
+          const under = point && cellAt(boxOf(element), table, point);
+          if (!under?.cell.id || !under.cell.typable) {
+            select();
+            return;
+          }
+          select();
+          editing.pickCell(
+            { elementId: element.id, cellIds: [under.cell.id] },
             { x: event.clientX, y: event.clientY },
           );
+        };
         // A picture: its part shown chosen on the slide („Ausschnitt“).
         const cropHere = () => {
           select();
@@ -461,6 +493,26 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
             );
           },
         };
+        if (typing && table && editing.cell?.elementId === element.id) {
+          return (
+            <div
+              key={element.id}
+              style={{ display: 'contents' }}
+              onClick={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+            >
+              <TableTyping element={{ ...element, bbox: rect }} table={table} pointOf={pointOf} />
+              {canMove(element) && (
+                <EditableFrame
+                  key="frame"
+                  {...frameProps}
+                  edgesOnly
+                  className="z-(--z-typing-frame)"
+                />
+              )}
+            </div>
+          );
+        }
         if (typing && element.live) {
           // Typable at once: its text is the browser's, on the composed slide too.
           return (
@@ -536,6 +588,7 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
           },
           onBlur: () => setFocused((id) => (id === element.id ? null : id)),
         };
+        const cellsPicked = table && isPicked && <PickedCells element={element} table={table} />;
         if (element.movable) {
           // Dragged at once, picked or not; its handles show once picked, or in box mode under
           // the pointer. Kept as it is when typing in it starts or stops (as a tilt does): a
@@ -571,6 +624,7 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
                   className="absolute inset-0 cursor-[inherit] rounded-mark outline-none"
                 />
               </EditableFrame>
+              {cellsPicked}
             </div>
           );
         }

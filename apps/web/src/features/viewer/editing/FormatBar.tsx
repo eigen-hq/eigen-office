@@ -55,6 +55,7 @@ import { useShownBox } from './hooks/useMoveElements';
 import { shownRect, unionRect } from './lib/group-layout';
 import { ShapeButtons, type FrameKind } from './InsertFrameChooser';
 import { ElementThumb } from './compose/SlideCompositor';
+import { TableControls } from './tables/TableControls';
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp';
 
@@ -62,6 +63,7 @@ const TABS: { id: PanelTab; icon: IconName; label: string }[] = [
   { id: 'text', icon: 'textFields', label: 'Text' },
   { id: 'fill', icon: 'formatColorFill', label: 'Aussehen' },
   { id: 'image', icon: 'image', label: 'Bild' },
+  { id: 'table', icon: 'tableChart', label: 'Tabelle' },
   { id: 'arrange', icon: 'alignCenter', label: 'Anordnen' },
   { id: 'motion', icon: 'animation', label: 'Animation' },
 ];
@@ -87,6 +89,7 @@ function tabsOf(element: EditableElement): PanelTab[] {
     // Locked, it stays where it is.
     if (id === 'arrange') return canMove(element);
     if (id === 'motion') return true;
+    if (id === 'table') return !!element.paint?.table;
     return element.kind === 'image';
   });
 }
@@ -612,6 +615,9 @@ function FormatBarView({
               <ArrangeControls slideId={slideId} elements={group ?? [element]} />
               <FlowControls elements={group ?? [element]} />
             </>
+          )}
+          {shown === 'table' && element.paint?.table && (
+            <TableControls element={element} table={element.paint.table} />
           )}
           {shown === 'motion' && <EntranceControls element={element} />}
           {narrow && !framePreview && tabRow}

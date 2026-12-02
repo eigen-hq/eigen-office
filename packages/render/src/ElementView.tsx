@@ -1645,6 +1645,7 @@ function TableView({
   pageWidthPt,
   pageAspect,
   pictureOf,
+  typingCell,
 }: {
   element: EditableElement;
   table: NonNullable<ElementPaint['table']>;
@@ -1652,6 +1653,8 @@ function TableView({
   pageWidthPt?: number;
   pageAspect: number;
   pictureOf?: (path: string) => string | undefined;
+  /** The cell typed in on the edit layer: its text laid out here unseen. */
+  typingCell?: string;
 }) {
   const { x, y, w, h } = element.bbox;
   const transform = [elementTransform(element.rotation, element.tilt), skew && `skewX(${skew}deg)`]
@@ -1696,6 +1699,7 @@ function TableView({
         {cells.map(({ cell, row }) => (
           <div
             key={`${row}:${cell.col}`}
+            data-cell={cell.id}
             style={{
               gridColumn: `${cell.col + 1} / span ${cell.cols}`,
               gridRow: `${row + 1} / span ${cell.rows}`,
@@ -1729,7 +1733,13 @@ function TableView({
                 <CellText live={cell.live} picture={cellPicture(cell, pictureOf)} />
               </div>
             ) : (
-              <div style={{ position: 'relative' }}>
+              <div
+                style={{
+                  position: 'relative',
+                  ...(typingCell !== undefined &&
+                    cell.id === typingCell && { visibility: 'hidden' }),
+                }}
+              >
                 <CellText live={cell.live} picture={cellPicture(cell, pictureOf)} />
               </div>
             )}
@@ -1805,7 +1815,8 @@ function ElementDrawn({
   pictureOf?: (path: string) => string | undefined;
   /** The picture under a picture in its frame (`behindPictureOf`). */
   behindSrc?: string;
-  typing?: boolean;
+  /** Typed in on the edit layer; a table: the id of the cell typed in (its text unseen here). */
+  typing?: boolean | string;
   /** The slide's width over its height: a gradient out from a centre is sized by the box. */
   pageAspect?: number;
   /** The slide's width in points: a line is drawn in them. */
@@ -1840,6 +1851,7 @@ function ElementDrawn({
         pageWidthPt={pageWidthPt}
         pageAspect={pageAspect}
         pictureOf={pictureOf}
+        typingCell={typeof typing === 'string' ? typing : undefined}
       />
     ) : null;
   if (paint.outline === 'object')

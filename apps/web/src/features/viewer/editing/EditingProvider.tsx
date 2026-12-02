@@ -49,10 +49,12 @@ import {
   type EditSelection,
   type Editing,
   type EditTool,
+  type TableCellPick,
   type TextEditorHandle,
   type TextFit,
 } from './editing-context';
 import { useOwnUndo } from './hooks/useOwnUndo';
+import { firstTypable } from './tables/table-cells';
 import { inverseOf, slidePartOf, snapshotOf, touchedElements, type UndoContext } from './undo-ops';
 import { flowed, inferredFlow } from './lib/flow';
 import { shownRect } from './lib/group-layout';
@@ -71,6 +73,7 @@ import { lockOperations } from './lib/element-label';
 import {
   addedElement,
   addedImage,
+  addedTable,
   applyToElement,
   canMove,
   copiedElement,
@@ -102,6 +105,7 @@ type Actions = Pick<
   | 'redo'
   | 'startText'
   | 'stopText'
+  | 'pickCell'
   | 'groupPicked'
   | 'ungroupPicked'
   | 'flowPicked'
@@ -179,6 +183,21 @@ const PASTE_STEP = 0.02;
 const ELEMENT_MIME = 'application/x-slider-element';
 
 /** The element on the clipboard, if it holds one (`ELEMENT_MIME`). */
+/**
+ * The cell a key typed at a picked table goes into: its picked cell, else its first typable one
+ * (not turned or tilted: typed in on the slide, `TableTyping`).
+ */
+function tableTypedIn(
+  element: EditableElement | null | undefined,
+  cell: TableCellPick | null,
+): TableCellPick | null {
+  const table = element?.paint?.table;
+  if (!element || !table || element.rotation % 360 !== 0 || element.tilt) return null;
+  if (cell?.elementId === element.id && cell.cellIds.length > 0) return cell;
+  const first = firstTypable(table);
+  return first ? { elementId: element.id, cellIds: [first] } : null;
+}
+
 function copiedOf(data: DataTransfer): CopiedElement | null {
   const raw = data.getData(ELEMENT_MIME);
   if (!raw) return null;
@@ -260,6 +279,8 @@ export function EditingProvider({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState<string | null>(null);
   const [textEditing, setTextEditing] = useState<string | null>(null);
   const [textCaret, setTextCaret] = useState<{ x: number; y: number } | null>(null);
+  // Cells of a table picked (`TableCellPick`): typed in while `textEditing` is the table.
+  const [cell, setCell] = useState<TableCellPick | null>(null);
   // Typing let go before its editor was there: what was typed at the picked box goes with it.
   useEffect(() => {
     if (!textEditing) return;
@@ -485,6 +506,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
     // Whatever was tried on goes with the element it was tried on.
     if (triedRef.current) tryOut(null);
     if (next?.elementId !== textEditing) stopText();
+    if (next?.elementId !== cell?.elementId) setCell(null);
     if (next?.elementId !== opened) setOpened(null);
     setSelection(next);
     setGroup(null);
@@ -560,7 +582,11 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       return holder?.children ? findElement(holder.children, id) : undefined;
     };
     for (const operation of operations) {
-      if (operation.type === 'addElement' || operation.type === 'addImage') {
+      if (
+        operation.type === 'addElement' ||
+        operation.type === 'addImage' ||
+        operation.type === 'addTable'
+      ) {
         const slideId = state?.slides.find((slide) => slide.pageId === operation.pageId)?.slideId;
         if (slideId) {
           next.set(operation.elementId, {
@@ -568,7 +594,9 @@ export function EditingProvider({ children }: { children: ReactNode }) {
             element:
               operation.type === 'addImage'
                 ? addedImage(operation)
-                : addedElement(operation, state?.pageSize ?? PAGE_SIZE),
+                : operation.type === 'addTable'
+                  ? addedTable(operation)
+                  : addedElement(operation, state?.pageSize ?? PAGE_SIZE),
             token,
           });
         }
@@ -1332,20 +1360,28 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       }
       // A picked text box typed at: typing in it starts, the key typed at its end – and what is
       // typed until its editor is there (its picture without the text) is typed on there.
-      const typedBox = selectedElement?.live && currentSelection ? selectedElement.id : null;
-      const typedOn = typedBox !== null && textEditing === typedBox && typedAhead.has(typedBox);
+      // A picked table: typed in its picked cell, else its first (typed ahead under the cell).
+      const typedTable =
+        !selectedElement?.live && currentSelection ? tableTypedIn(selectedElement, cell) : null;
+      const typedBox =
+        selectedElement?.live && currentSelection
+          ? selectedElement.id
+          : (typedTable?.cellIds[0] ?? null);
+      const typedIn = typedTable ? typedTable.elementId : typedBox;
+      const typedOn = typedBox !== null && textEditing === typedIn && typedAhead.has(typedBox);
       let handled = true;
       if (
         typedBox &&
         !event.isComposing &&
         typesCharacter(event) &&
-        (typedOn || (textEditing !== typedBox && event.key !== ' '))
+        (typedOn || (textEditing !== typedIn && event.key !== ' '))
       ) {
         typedAhead.put(typedBox, typedAhead.peek(typedBox) + event.key);
         if (!typedOn) {
           setTextCaret(null);
-          setTextEditing(typedBox);
-          setOpened(typedBox);
+          if (typedTable) setCell({ ...typedTable, cellIds: typedTable.cellIds.slice(0, 1) });
+          setTextEditing(typedIn);
+          setOpened(typedIn);
         }
       } else if (typedOn && event.key === 'Backspace') {
         typedAhead.put(typedBox, typedAhead.peek(typedBox).slice(0, -1));
@@ -1448,6 +1484,12 @@ export function EditingProvider({ children }: { children: ReactNode }) {
         setTextCaret(null);
         setTextEditing(selectedElement.id);
         setOpened(selectedElement.id);
+      } else if (event.key === 'Enter' && typedTable && textEditing !== typedTable.elementId) {
+        // On a picked table: in its picked cell, else its first.
+        setTextCaret(null);
+        setCell({ ...typedTable, cellIds: typedTable.cellIds.slice(0, 1) });
+        setTextEditing(typedTable.elementId);
+        setOpened(typedTable.elementId);
       } else if (mod && event.key.toLowerCase() === 'z') {
         if (event.shiftKey) redo();
         else undo();
@@ -1486,6 +1528,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
   });
 
   const startText: Editing['startText'] = (next, at) => {
+    if (next.elementId !== cell?.elementId) setCell(null);
     setSelection(next);
     setTextCaret(at ?? null);
     setTextEditing(next.elementId);
@@ -1508,6 +1551,15 @@ export function EditingProvider({ children }: { children: ReactNode }) {
     redo,
     startText,
     stopText,
+    pickCell: (next, typing) => {
+      setCell(next);
+      if (next && typing) {
+        // Picked (just now too: `select` before it, the same render).
+        setSelection((was) => was && { slideId: was.slideId, elementId: next.elementId });
+        setTextCaret(typing === true ? null : typing);
+        setTextEditing(next.elementId);
+      } else if (textEditing && textEditing === (next ?? cell)?.elementId) stopText();
+    },
     groupPicked,
     ungroupPicked,
     flowPicked,
@@ -1534,6 +1586,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       redo: () => latest.current.redo(),
       startText: (next, at) => latest.current.startText(next, at),
       stopText: () => latest.current.stopText(),
+      pickCell: (next, typing) => latest.current.pickCell(next, typing),
       groupPicked: () => latest.current.groupPicked(),
       flowPicked: () => latest.current.flowPicked(),
       ungroupPicked: () => latest.current.ungroupPicked(),
@@ -1576,6 +1629,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       slidePicturesReady,
       textEditing,
       textCaret,
+      cell,
       textEditor,
       setTextEditor,
       setPreview: previews.set,
@@ -1612,6 +1666,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       slidePicturesReady,
       textEditing,
       textCaret,
+      cell,
       textEditor,
       heights,
       textFits,

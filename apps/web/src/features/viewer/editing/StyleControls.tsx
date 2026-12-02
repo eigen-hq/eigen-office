@@ -136,11 +136,20 @@ export function Line({ label, children }: { label: string; children: ReactNode }
  * The text tab of a text typed on the slide: font, size, colour, B/I/U, where it sits in its box
  * (the 3 × 3 grid), lists, line spacing and capitals.
  */
-export function TextControls({ element, live }: { element: EditableElement; live: LiveElement }) {
+export function TextControls({
+  element,
+  live,
+  cellId,
+}: {
+  element: EditableElement;
+  live: LiveElement;
+  /** A table's cell: its text (`live`) formatted, not the element's. */
+  cellId?: string;
+}) {
   return (
     <div className="flex flex-col gap-2">
-      <TextFormat element={element} live={live} />
-      <LetterEffects element={element} />
+      <TextFormat element={element} live={live} cellId={cellId} />
+      {!cellId && <LetterEffects element={element} />}
     </div>
   );
 }
@@ -157,7 +166,16 @@ function LetterEffects({ element }: { element: EditableElement }) {
   return <EffectControls key={`letters:${element.id}`} element={element} only={['shadow']} />;
 }
 
-function TextFormat({ element, live }: { element: EditableElement; live: LiveElement }) {
+function TextFormat({
+  element,
+  live,
+  cellId,
+}: {
+  element: EditableElement;
+  live: LiveElement;
+  cellId?: string;
+}) {
+  const cell = cellId === undefined ? {} : { cellId };
   const editing = useEditing();
   const typing = editing.textEditing === element.id ? editing.textEditor : null;
   const value = <K extends keyof LiveTextStyle>(key: K): LiveTextStyle[K] | null =>
@@ -182,6 +200,7 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
         {
           type: 'setRichText',
           elementId: element.id,
+          ...cell,
           paragraphs: richFromLive(formatRange(live.paragraphs, null, patch)),
         },
       ],
@@ -197,6 +216,7 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
       {
         type: 'setRichText',
         elementId: element.id,
+        ...cell,
         paragraphs: richFromLive(paragraphRange(live.paragraphs, null, patch)),
       },
     ]);
@@ -204,7 +224,7 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
   /** The text before formats were tried on it while not typed in (`tryStyle`), while they are. */
   const tried = useRef<LiveParagraph[] | null>(null);
   const textOf = (paragraphs: LiveParagraph[]): SlideOperation[] => [
-    { type: 'setRichText', elementId: element.id, paragraphs: richFromLive(paragraphs) },
+    { type: 'setRichText', elementId: element.id, ...cell, paragraphs: richFromLive(paragraphs) },
   ];
   // A font or size hovered in its list: typed in, the text editor shows it; else the element is
   // shown so – sent only once one is picked, the pick one ⌘Z step.
@@ -268,7 +288,16 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
     const box: SlideOperation[] =
       down === live.verticalAlign
         ? []
-        : [{ type: 'setShapeStyle', elementId: element.id, verticalAlign: down }];
+        : cellId
+          ? [
+              {
+                type: 'setTableCells',
+                elementId: element.id,
+                cellIds: [cellId],
+                verticalAlign: down,
+              },
+            ]
+          : [{ type: 'setShapeStyle', elementId: element.id, verticalAlign: down }];
     if (typing) {
       if (!sameAcross) typing.paragraphs({ align: across });
       if (box.length) void editing.apply(box);
@@ -280,6 +309,7 @@ function TextFormat({ element, live }: { element: EditableElement; live: LiveEle
           {
             type: 'setRichText',
             elementId: element.id,
+            ...cell,
             paragraphs: richFromLive(paragraphRange(live.paragraphs, null, { align: across })),
           },
         ];

@@ -19,6 +19,14 @@ import type { ParagraphPatch, TextStylePatch } from './live/model';
 export type EditTool = 'select' | 'guides';
 
 /** What is picked on the slide while editing. */
+/** Cells of a table picked: the first one typed in, all of them formatted (`setTableCells`). */
+export interface TableCellPick {
+  elementId: string;
+  cellIds: string[];
+  /** Typed in from the cell before it (→, ↓): the caret at its text's start. */
+  at?: 'start';
+}
+
 export interface EditSelection {
   slideId: string;
   elementId: string;
@@ -166,6 +174,13 @@ export interface Editing {
   textCaret: { x: number; y: number } | null;
   startText: (selection: EditSelection, at?: { x: number; y: number }) => void;
   stopText: () => void;
+  /** Cells of a table picked (`textEditing` the table: typed in, the first one). */
+  cell: TableCellPick | null;
+  /**
+   * Picks cells of a table (`null`: none); `typing`: typing in the first starts – at that point
+   * (viewport pixels), `true` at its end.
+   */
+  pickCell: (pick: TableCellPick | null, typing?: boolean | { x: number; y: number }) => void;
   textEditor: TextEditorHandle | null;
   setTextEditor: (handle: TextEditorHandle | null) => void;
   /**
@@ -289,6 +304,8 @@ const INACTIVE: Editing = {
   textEditing: null,
   textCaret: null,
   startText: () => {},
+  cell: null,
+  pickCell: () => {},
   stopText: () => {},
   textEditor: null,
   setTextEditor: () => {},

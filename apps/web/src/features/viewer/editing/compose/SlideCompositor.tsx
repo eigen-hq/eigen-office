@@ -148,6 +148,10 @@ function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: S
     pageSize: editing.pageSize,
     pictureUrl: read,
     textEditing: still ? null : editing.textEditing,
+    typingCell:
+      !still && editing.cell && editing.textEditing === editing.cell.elementId
+        ? (editing.cell.cellIds[0] ?? null)
+        : null,
     peers: still ? 'none' : editing.active ? 'all' : 'drags',
   };
   return (
@@ -189,6 +193,7 @@ function ReaderSlide({ slideId, rounded, open, after, still, part, entrance }: S
     pageSize: shown.view.pageSize,
     pictureUrl: read,
     textEditing: null,
+    typingCell: null,
     peers: 'none',
   };
   return (
@@ -220,6 +225,8 @@ export interface ComposeSource {
   pictureUrl: (src: string) => string;
   /** The live element typed in: its text is the editor's then. */
   textEditing: string | null;
+  /** The table's cell typed in (`textEditing` the table): its text unseen, typed over it. */
+  typingCell: string | null;
   /** What of the others shows: where they drag (live), and what they picked (Bearbeiten). */
   peers: 'all' | 'drags' | 'none';
 }
@@ -464,7 +471,10 @@ function Composed({
   /** One of the slide's elements as it shows now. */
   const drawElement = (element: EditableElement): ReactNode => {
     const frame = shownFrame(element, preview, peers.drags.get(element.id));
-    const typing = source.textEditing === element.id;
+    const typing =
+      source.textEditing === element.id
+        ? (element.paint?.table && source.typingCell) || true
+        : false;
     const group = apart.get(element.id);
     if (group) {
       // Once, for the first of its elements: the group as it was drawn.
@@ -744,7 +754,7 @@ const PaintedItem = memo(function PaintedItem({
 }: {
   element: EditableElement;
   frame: Frame;
-  typing: boolean;
+  typing: boolean | string;
   draw: Draw;
 }) {
   const shown =
@@ -788,7 +798,7 @@ const LayerItem = memo(function LayerItem({
   from: Frame;
   to: Frame;
   tilt: EditableElement['tilt'];
-  typing: boolean;
+  typing: boolean | string;
   /** How the browser drew it last (`paint`): shown until its first picture is decoded. */
   stand: EditableElement | undefined;
   draw: Draw;

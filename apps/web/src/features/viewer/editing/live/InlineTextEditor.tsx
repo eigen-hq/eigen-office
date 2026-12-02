@@ -58,6 +58,7 @@ import { useClicksReachText } from './useClicksReachText';
 import { RemoteCarets } from './RemoteCarets';
 import { typedAhead } from '../typed-ahead';
 import { caretAt, directedRangeOf, ordered, parse, rangeOf, select } from './editor-dom';
+import type { CellWay } from '../tables/table-cells';
 
 /*
  * Typing in a live element on its slide (the live editor). The text is the browser's while one
@@ -191,15 +192,54 @@ const blank = (paragraphs: readonly LiveParagraph[]) =>
  * `prompt`: what the empty placeholder typed in asks for (`PromptText`) – shown under the caret,
  * where the text goes, until the first character.
  */
+/**
+ * The way an arrow key leaves a cell's text: ← at its very start, → at its very end, ↑ on its
+ * first line, ↓ on its last – `null` while the caret still moves in the text.
+ */
+function offEdge(node: HTMLElement, key: string): CellWay | null {
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return null;
+  const selection = node.ownerDocument.getSelection();
+  if (!selection?.rangeCount || !selection.isCollapsed) return null;
+  const caret = selection.getRangeAt(0);
+  const before = caret.cloneRange();
+  before.selectNodeContents(node);
+  before.setEnd(caret.startContainer, caret.startOffset);
+  const after = caret.cloneRange();
+  after.selectNodeContents(node);
+  after.setStart(caret.endContainer, caret.endOffset);
+  const atStart = before.toString().length === 0;
+  const atEnd = after.toString().length === 0;
+  if (key === 'ArrowLeft') return atStart ? 'left' : null;
+  if (key === 'ArrowRight') return atEnd ? 'right' : null;
+  // Up and down: off the first or last line, by where the caret is drawn.
+  const at = caret.getClientRects()[0];
+  const first = node.firstElementChild?.getBoundingClientRect();
+  const last = node.lastElementChild?.getBoundingClientRect();
+  if (key === 'ArrowUp')
+    return atStart || (at && first && at.top - first.top < at.height / 2) ? 'up' : null;
+  return atEnd || (at && last && last.bottom - at.bottom < at.height / 2) ? 'down' : null;
+}
+
 export function InlineTextEditor({
   elementId,
   live,
   prompt: promptGiven = null,
+  cellId,
+  fromStart = false,
+  onLeave,
 }: {
   elementId: string;
   live: LiveElement;
   prompt?: ReactNode;
+  /** A table's cell typed in: its text (`live`) written and shared, the table's other cells not. */
+  cellId?: string;
+  /** Without a click to start at: the caret at the text's start, not its end. */
+  fromStart?: boolean;
+  /** ⇥ / ⇧⇥, or an arrow off the text's first or last line: typing goes on in another cell. */
+  onLeave?: (way: CellWay) => void;
 }) {
+  // What it is typed under: shared, coalesced, typed ahead.
+  const textId = cellId ?? elementId;
   const editing = useEditing();
   const { apply, setTextEditor } = editing;
   const { deck } = useViewerData();
@@ -262,6 +302,7 @@ export function InlineTextEditor({
       {
         type: 'setRichText',
         elementId,
+        ...(cellId !== undefined && { cellId }),
         paragraphs: richFromLive(model.current),
         typed: shared.current?.joined ?? false,
       },
@@ -271,14 +312,21 @@ export function InlineTextEditor({
     const element = editing.selectedElement;
     const box = root.current?.closest<HTMLElement>('[data-live-element]');
     const layer = root.current?.closest<HTMLElement>('[data-live-host]');
-    if (live.autoGrow && element?.id === elementId && element.resizable && box && layer) {
+    if (
+      live.autoGrow &&
+      cellId === undefined &&
+      element?.id === elementId &&
+      element.resizable &&
+      box &&
+      layer
+    ) {
       const height = box.offsetHeight / Math.max(1, layer.offsetHeight);
       if (Math.abs(height - element.bbox.h) > GROWN_TOLERANCE) {
         // Grown as Impress grows it: a text anchored at the bottom upwards (`grownBox`).
         operations.push({ type: 'setBox', elementId, box: grownBox(element.bbox, height, live) });
       }
     }
-    void apply(operations, { coalesce: `text:${elementId}` });
+    void apply(operations, { coalesce: `text:${textId}` });
   };
   const writeRef = useRef(write);
   // A composition's end lets what the others typed in – a moment later (`onCompositionEnd`).
@@ -446,7 +494,7 @@ export function InlineTextEditor({
   // The shared text, from the text typing starts with – before the first key can come (a layout
   // effect); it joins the others alongside, typing does not wait for that.
   useLayoutEffect(() => {
-    const text = new SharedText(deck.id, elementId, initial, {
+    const text = new SharedText(deck.id, textId, initial, {
       changed: () => fromSharedRef.current(),
       // Typed while not joined, now merged with the others' typing: this editor writes all of it.
       merged: () => {
@@ -466,7 +514,7 @@ export function InlineTextEditor({
       text.destroy();
       shared.current = null;
     };
-  }, [deck.id, elementId, initial]);
+  }, [deck.id, textId, initial]);
 
   // Drawn anew (`redraw`, the others' typing): the prompt as the text is now.
   useLayoutEffect(showPrompt);
@@ -493,16 +541,22 @@ export function InlineTextEditor({
         if (!node.contains(selection?.anchorNode ?? null)) {
           node.focus({ preventScroll: true });
           if (!(startAt && caretAt(node, startAt))) {
-            // Without a click in the text, typing starts at its end.
+            // Without a click in the text, typing starts at its end (come from the cell
+            // before it, at its start).
             const last = model.current.length - 1;
-            const end = {
-              paragraph: last,
-              offset: (model.current[last]?.runs ?? []).reduce((n, run) => n + run.text.length, 0),
-            };
+            const end = fromStart
+              ? { paragraph: 0, offset: 0 }
+              : {
+                  paragraph: last,
+                  offset: (model.current[last]?.runs ?? []).reduce(
+                    (n, run) => n + run.text.length,
+                    0,
+                  ),
+                };
             select(node, { start: end, end });
           }
           // Typed before the element was there (a new frame): typed on here, as by hand.
-          const ahead = typedAhead.take(elementId);
+          const ahead = typedAhead.take(textId);
           if (ahead) document.execCommand('insertText', false, ahead);
         }
         range.current = rangeOf(node);
@@ -517,7 +571,7 @@ export function InlineTextEditor({
     if (restore.current) select(node, restore.current);
     restore.current = null;
     range.current = rangeOf(node);
-  }, [version, startAt, begun, elementId]);
+  }, [version, startAt, begun, textId, fromStart]);
 
   // The caret's style for the panel; what was typed is written when the editor goes.
   useEffect(() => {
@@ -585,6 +639,20 @@ export function InlineTextEditor({
       event.stopPropagation();
       undoOrRedo(event.shiftKey ? 'redo' : 'undo');
       return;
+    }
+    if (onLeave && event.key === 'Tab' && !mod && !event.altKey) {
+      // In a table ⇥ goes on in the next cell, ⇧⇥ the one before (as in Impress, PowerPoint).
+      event.preventDefault();
+      onLeave(event.shiftKey ? 'previous' : 'next');
+      return;
+    }
+    if (onLeave && !mod && !event.shiftKey && !event.altKey && root.current) {
+      const way = offEdge(root.current, event.key);
+      if (way) {
+        event.preventDefault();
+        onLeave(way);
+        return;
+      }
     }
     if (event.key === 'Tab') {
       event.preventDefault();

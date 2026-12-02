@@ -8,6 +8,8 @@ import {
   type Point,
   type Rect,
   type AddElementOperation,
+  type AddTableOperation,
+  tableCellId,
   type AddImageOperation,
 } from '@slider/shared';
 import {
@@ -46,7 +48,9 @@ import { focusShapes } from '../frame-shapes';
 import { encloses, shownRect } from '../lib/group-layout';
 import { bringsFiles, imageFilesOf, insertEach } from '../insert-image';
 import { textStyleOn } from '../paste';
-import { addedElement, addedImage, addedTurned, canMove, NEW_BOX } from '../live/model';
+import { addedElement, addedImage, addedTable, addedTurned, canMove, NEW_BOX } from '../live/model';
+import { useDeckColors } from '../colors/useDeckColors';
+import { newTableLook } from '../tables/table-look';
 import { newEditId } from '../new-id';
 import { typedAhead } from '../typed-ahead';
 import { usePlaceAiBox } from '../../voice/hooks/usePlaceAiBox';
@@ -150,6 +154,7 @@ export function useInsertFrame(
   const generation = editing.state?.imageGeneration ?? false;
   // A picture goes on with typing when it has somewhere to go: a photo search, else a description;
   // a symbol searches the symbols (here in the browser, online to put one in).
+  const { colors: deckColors, fromTemplate } = useDeckColors();
   const typedKinds: InsertKind[] = editing.offline
     ? ['text']
     : stock || generation
@@ -418,6 +423,9 @@ export function useInsertFrame(
     openPanelOn(kind);
     if (kind === 'text') editing.startText(selection);
     else editing.select(selection);
+    // A new table: typed in its first cell at once.
+    if (kind === 'table')
+      editing.pickCell({ elementId, cellIds: [tableCellId(elementId, 0, 0)] }, true);
     setPlacing(null);
   };
 
@@ -429,7 +437,18 @@ export function useInsertFrame(
     elementId: string,
     shape?: NewShape,
     way?: ElementFlip,
-  ): AddElementOperation | AddImageOperation => {
+  ): AddElementOperation | AddImageOperation | AddTableOperation => {
+    if (kind === 'table')
+      return {
+        type: 'addTable',
+        pageId,
+        elementId,
+        box: rect,
+        rows: 3,
+        cols: 3,
+        header: true,
+        ...newTableLook(textStyleOn(editing.elementsOf(slideId)), deckColors, fromTemplate),
+      };
     if (kind === 'image' || kind === 'symbol')
       return { type: 'addImage', pageId, elementId, box: rect, imageId: null };
     // A line or arrow: across the frame as it was drawn, no fill, no text.
@@ -473,7 +492,11 @@ export function useInsertFrame(
     const line = shown.kind === 'shape' && isNewLine(shapeShown) ? shapeShown : undefined;
     const operation = operationFor(shown.kind, shown.rect, pageId, DRAFT_ID, line, drawnWay);
     const element =
-      operation.type === 'addImage' ? addedImage(operation) : addedElement(operation, pageSize);
+      operation.type === 'addImage'
+        ? addedImage(operation)
+        : operation.type === 'addTable'
+          ? addedTable(operation)
+          : addedElement(operation, pageSize);
     return { ...element, rotation: shown.rotation };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown?.kind, shown?.rect, shown?.rotation, pageId, pageSize, shapeShown, drawnWay]);
