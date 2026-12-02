@@ -2333,7 +2333,9 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   iOS, Safari's „Zum Dock hinzufügen“ and Chrome cut their own shape; the 824-of-1024 picture
   there stood as an icon inside their icon (2026-11-23). After new pictures bump
   `?v=` (manifests, `lib/apps.ts`, `index.html`) and delete `desktop/node_modules/.<app>-dev`.
-- One look: pages share the side padding `md:px-8`; Cloud's details panel wears `glass-floating`
+- One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
+  7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
+  Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`
   at the width of Slider's `SidePanel`; colours are mixed in `ui/ColorMixer` (no native dialog).
 - A click on a file shows its details, „Öffnen“ or a double click hands it to the computer.
   Folders: round, white/black by mode, a colour of their own (`cloud_nodes.color`, „Farbe …“);
