@@ -195,6 +195,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ui.notify('Gerade steht bei dir nichts an.');
       return;
     }
+    // The timeline lights nothing: the rows show what is up.
+    if (view === 'timeline') setView('list');
     const frame = requestAnimationFrame(() =>
       document
         .querySelector('[data-ai-lit]')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Todo } from '@slider/shared';
+import { isUpNow } from './order';
 import { chevronsAlong, heldUpBy, linkRoute, spanOf, startingTooEarly } from './timeline';
 
 type T = Pick<Todo, 'id' | 'status' | 'blockedBy' | 'startOn' | 'dueOn'>;
@@ -60,5 +61,23 @@ describe('timeline', () => {
         { x: 4, y: 6 },
       ]),
     ).toEqual(['0,3,90']);
+    // What is up now (the header's field): one's own open ones due by today, under way, or
+    // running today – not done, not later, not someone else's in an area.
+    const up = (over: Partial<Todo>) =>
+      isUpNow(
+        { ...todo('x', null, null), areaId: null, assignee: null, ...over } as Todo,
+        'me',
+        '2026-12-02',
+      );
+    expect(up({ dueOn: '2026-12-02' })).toBe(true);
+    expect(up({ dueOn: '2026-11-20' })).toBe(true);
+    expect(up({ status: 'in_progress' })).toBe(true);
+    expect(up({ startOn: '2026-12-01', dueOn: '2026-12-05' })).toBe(true);
+    expect(up({ startOn: '2026-12-01' })).toBe(true);
+    expect(up({ dueOn: '2026-12-03' })).toBe(false);
+    expect(up({ startOn: '2026-12-03', dueOn: '2026-12-05' })).toBe(false);
+    expect(up({})).toBe(false);
+    expect(up({ dueOn: '2026-11-20', status: 'done' })).toBe(false);
+    expect(up({ dueOn: '2026-12-02', areaId: 'a1', assignee: null })).toBe(false);
   });
 });
