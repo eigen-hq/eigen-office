@@ -1,8 +1,8 @@
 # Eigen Office – rules for coding agents
 
 Claude Code reads `CLAUDE.md`, Codex `AGENTS.md` (symlink). Before touching an area listed in
-[`docs/do-not-break.md`](docs/do-not-break.md), run its check and report it. Gotchas (LibreOffice,
-fonts, AI, voice, Unsplash, local services): [`docs/agent-notes.md`](docs/agent-notes.md). Repo
+[`docs/do-not-break.md`](docs/do-not-break.md), run its check and report it. Gotchas (Impress as the
+reference, fonts, AI, voice, Unsplash, local services): [`docs/agent-notes.md`](docs/agent-notes.md). Repo
 facts go there, not into private agent memory.
 
 ## Git and the shared checkout
@@ -29,8 +29,8 @@ facts go there, not into private agent memory.
   errors to your files.
 - Tests: `bun run test`, `bun run e2e` ([`docs/testing.md`](docs/testing.md)). **≤ 1000 tests in the
   whole repo** (each `it.each` row and Playwright case counts): add assertions to existing `it`s.
-- e2e runs with LibreOffice disabled, so the editor never opens there – see docs/testing.md for
-  the scratch-config recipe, or `bun run e2e:live`.
+- e2e runs as the app does – the server Chrome draws every slide, the editor opens on every deck
+  (docs/testing.md).
 - Visual work is not done until you have looked at it (screenshot or parity script).
 
 ## Product rules
