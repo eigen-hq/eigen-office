@@ -731,6 +731,27 @@ export interface CloudFocus {
   reason: string | null;
 }
 
+// ── The header's field ──────────────────────────────────────────────────────
+
+/** `POST /workspaces/:id/cloud/ask`: what was typed into the header's field and sent (↵). */
+export const cloudAskSchema = z.object({ text: z.string().trim().min(1).max(500) });
+export type CloudAskInput = z.infer<typeof cloudAskSchema>;
+
+/** The pages the header's field can take one to – more come one by one. */
+export const CLOUD_ASK_PLACES = ['todos'] as const;
+export type CloudAskPlace = (typeof CLOUD_ASK_PLACES)[number];
+
+/**
+ * Where the AI takes one for it: a page (`place`), `now` – what is up now lights up there (on
+ * „Aufgaben“: due today or before, under way, running today) –, or nowhere (`null`: the search
+ * stays as typed). `reason`: why nothing moved when the AI failed or refused (none set up: `null`).
+ */
+export interface CloudAskAnswer {
+  place: CloudAskPlace | null;
+  now: boolean;
+  reason: string | null;
+}
+
 // ── One file, opened ────────────────────────────────────────────────────────
 
 /** `GET /cloud/nodes/:id`: everything the preview and its panel show. */
