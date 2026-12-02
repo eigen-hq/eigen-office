@@ -125,6 +125,8 @@ export const router = createBrowserRouter([
                 lazy: () => import('@/features/cloud/CloudLayout'),
                 children: [
                   { index: true, lazy: () => import('@/features/cloud/RecentPage') },
+                  // The AI's surface (prototype): the tab under the AI's name.
+                  { path: 'ki', lazy: () => import('@/features/cloud/AiSurfacePage') },
                   { path: 'meine', lazy: () => import('@/features/cloud/FilesPage') },
                   { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/AreaHomePage') },
                   {

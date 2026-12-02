@@ -81,6 +81,8 @@ export const routes = {
     `/w/${workspaceId}/dateien/bibliothek/vorlagen/${masterId}`,
   /** Cloud – the workspace's files; its start is „Zuletzt“. */
   cloud: (workspaceId: string) => `/w/${workspaceId}/dateien`,
+  /** Cloud's AI surface (prototype): the tab under the AI's name, before „Zuletzt“. */
+  cloudAi: (workspaceId: string) => `/w/${workspaceId}/dateien/ki`,
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
    * workspace's, each area's (`?von=`).
