@@ -776,8 +776,8 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   - R6 (probe deck `~/.claude/jobs/4e3983d9/tmp/r6/scripts/probe.py`, Impress 25.8): every
     `table:table` in a frame is drawn; refused only a frame without a place `drawnFrameOf`
     reads (mirrored, an unknown transform). Cell text NotLive refuses elsewhere (small caps,
-    ruby …) is read with `cellParagraphs(…, approximate)`: passed over, its text plain – safe,
-    a slide table's cells are never typed into. Impress's reading
+    ruby …) is read with `cellParagraphs(…, approximate)`: passed over, its text plain – such a
+    cell is not `typable` (only cells read exactly are typed into, T1 below). Impress's reading
     (`XMLTableImport`): rows/columns only direct children and `table:table-rows`/`-columns` –
     **header rows/columns and row groups are dropped**; cells placed in turn, covered ones
     counting; a repeated cell's text only in its first column; cells past the columns add
@@ -798,6 +798,25 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     letters 0.5 em) – off by up to 5 % against Impress (`minh`, `noheights`). Turned tables
     are drawn whole, cells and text turned (Impress leaves the text upright – better here);
     slanted ones via `paint.skew`; tilted ones by `elementTransform` like any paint.
+  - T1, tables made and edited by hand (`table-write.ts`, shared `table-edit.ts`,
+    `editing/tables/`): „Tabelle“ in the insert bar makes `addTable` – 3 × 3 filling the drawn
+    frame, first row a header in the deck's accent (`accentOf`: the template's „Akzent“, else
+    its first hued colour, `#2563eb` without template colours), bold white where dark, lines
+    1 pt in the text's colour, text the slide's at most 18 pt; typing starts in its first cell.
+    Operations `addTable`, `setRichText` + `cellId`, `setTableCells` (fill, lines all/outer/
+    none, align, vertical align), `insertTableLine`/`deleteTableLine`, `setTableHeader`; the
+    browser draws each at once with the same `tableWith…` the server's result is tested
+    against (`document.test.ts`). Cell ids: `xml:id`, else `tableCellId` = `<table>-c<r>-<c>`
+    (LibreOffice drops cells' `xml:id`s and an empty cell's paragraph style on save – a deck
+    saved there addresses cells by place). The frame keeps its size on row/column changes
+    (shares re-split); a row added under the header row takes the row below's look
+    (`lookRow`). Tables with merged cells get no row/column operations. `addTable` declares
+    `xmlns:table` – a `blankOdp` deck has none and Impress drops the frame without it.
+    Typing: `Editing.cell` (`{elementId, cellIds}`), `textEditing` = the table; SharedText,
+    coalescing and typed-ahead keys are the cell id; the compositor hides the typed cell's
+    drawn text (`TableView` `typingCell`) under a `LiveElementView` at the cell's share box
+    (a row its text grew can sit slightly off). ⇥/⇧⇥ and arrows off a text's edge step cells
+    (`cellToward`), ⇥ in the last cell adds a row. Rotated/tilted tables are not typed into.
   - R7 (probe deck `~/.claude/jobs/4e3983d9/tmp/r7/build.py`, Impress 25.8), lines and geometry
     drawn by the browser: an unknown dash name resolves by its raw name in `standard.sod`, else
     Impress's default dash; an unknown marker by raw name in `standard.soe`, else none; join
