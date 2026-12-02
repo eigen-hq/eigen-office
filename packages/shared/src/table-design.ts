@@ -99,17 +99,23 @@ export const tableOptionFlags = (
  * once, a template of that name never other than this.
  */
 export function namedTableDesign(design: Omit<TableDesign, 'name'>): TableDesign {
-  const { name: _name, ...rest } = design as TableDesign;
-  const text = JSON.stringify([
-    rest.line,
-    rest.body,
-    rest.bandRows,
-    rest.bandColumns,
-    rest.firstRow,
-    rest.lastRow,
-    rest.firstColumn,
-    rest.lastColumn,
-  ]);
+  // Colours as the file reads them back: lower case.
+  const look = (one: TableLook): TableLook => ({
+    fill: one.fill?.toLowerCase() ?? null,
+    color: one.color.toLowerCase(),
+    bold: one.bold,
+  });
+  const rest = {
+    line: design.line && { ...design.line, color: design.line.color.toLowerCase() },
+    body: look(design.body),
+    bandRows: look(design.bandRows),
+    bandColumns: look(design.bandColumns),
+    firstRow: look(design.firstRow),
+    lastRow: look(design.lastRow),
+    firstColumn: look(design.firstColumn),
+    lastColumn: look(design.lastColumn),
+  };
+  const text = JSON.stringify(rest);
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
   return { name: `Slider-${hash.toString(16).padStart(8, '0')}`, ...rest };

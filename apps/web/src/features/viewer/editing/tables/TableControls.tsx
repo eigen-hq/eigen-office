@@ -1,41 +1,55 @@
 import {
   MAX_SLIDE_TABLE_COLUMNS,
-  tableHasMerged,
+  tableWithMerge,
+  tableWithSplit,
   type EditableElement,
+  type MergeTableCellsOperation,
   type SlideOperation,
   type TableLine,
+  type TableLinesWhich,
   type TablePaint,
   type VerticalAlign,
 } from '@slider/shared';
-import { IconButton, NumberField, SegmentedControl, Toggle, type IconName } from '@/ui';
-import { useDeckColors } from '../colors/useDeckColors';
+import { IconButton } from '@/ui';
 import { ColorField } from '../colors/ColorPalette';
 import { useEditing } from '../editing-context';
 import { newEditId } from '../new-id';
 import { Line, TextControls } from '../StyleControls';
 import { TextAlignGrid, type Across } from '../TextAlignGrid';
-import { headerSwitched } from './table-look';
-import { cellLines, placedCellOf, placedCells } from './table-cells';
-
-type Lines = 'all' | 'outer' | 'none';
-
-const LINES: { value: Lines; label: string; icon: IconName; iconOnly: true }[] = [
-  { value: 'all', label: 'Alle Linien', icon: 'tableChart', iconOnly: true },
-  { value: 'outer', label: 'Nur außen', icon: 'borderOuter', iconOnly: true },
-  { value: 'none', label: 'Keine Linien', icon: 'borderClear', iconOnly: true },
-];
+import { TableBorders } from './TableBorders';
+import { TableDesigns } from './TableDesigns';
+import { TableSplit } from './TableSplit';
+import { cellLines, cellOver, placedCellOf, placedCells, type PlacedCell } from './table-cells';
 
 /** A line of a table drawn when there is none yet to take its look from (1 pt, black). */
 const NEW_LINE: TableLine = { color: '#000000', width: 1 };
 
 /**
- * The table tab („Tabelle“): its rows and columns, its header row, and of the cells picked (typed
- * in, ⇧-clicked; else all of them) their area, lines and alignment. Typed in a cell, that cell's
- * text has the text's controls on top.
+ * The merge of the picked cells (two or more): their rectangle's first cell, how many rows and
+ * columns it spans – `null` when one cell or none is picked.
+ */
+function mergeOf(
+  table: TablePaint,
+  cells: readonly PlacedCell[],
+): Omit<MergeTableCellsOperation, 'elementId'> | null {
+  if (cells.length < 2) return null;
+  const top = Math.min(...cells.map(({ row }) => row));
+  const left = Math.min(...cells.map(({ cell }) => cell.col));
+  const bottom = Math.max(...cells.map(({ row, cell }) => row + cell.rows));
+  const right = Math.max(...cells.map(({ cell }) => cell.col + cell.cols));
+  const first = cellOver(table, top, left)?.cell.id;
+  return first
+    ? { type: 'mergeTableCells', cellId: first, rows: bottom - top, cols: right - left }
+    : null;
+}
+
+/**
+ * The table tab („Tabelle“): its design and options, its rows and columns, and of the cells picked
+ * (typed in, ⇧-clicked; else all of them) their area, lines, merging and alignment. Typed in a
+ * cell, that cell's text has the text's controls on top.
  */
 export function TableControls({ element, table }: { element: EditableElement; table: TablePaint }) {
   const editing = useEditing();
-  const { colors, fromTemplate } = useDeckColors();
   const pick = editing.cell?.elementId === element.id ? editing.cell : null;
   const typing = pick !== null && editing.textEditing === element.id;
   const every = placedCells(table).flatMap(({ cell }) => (cell.id ? [cell.id] : []));
@@ -46,7 +60,6 @@ export function TableControls({ element, table }: { element: EditableElement; ta
   });
   const first = cells[0]?.cell;
   const typed = typing && first?.typable ? first : null;
-  const merged = tableHasMerged(table);
   const apply = (operations: SlideOperation[], coalesce?: string) =>
     void editing.apply(operations, coalesce ? { coalesce: `${coalesce}:${element.id}` } : {});
   const set = (
@@ -84,17 +97,23 @@ export function TableControls({ element, table }: { element: EditableElement; ta
     apply([{ type: 'deleteTableLine', elementId: element.id, axis, cellId: anchor }]);
   };
   // (As many rows as columns at most: a column's new cells are one operation's.)
-  const canAdd = () =>
-    !merged && rowCount < MAX_SLIDE_TABLE_COLUMNS && colCount < MAX_SLIDE_TABLE_COLUMNS;
+  const canAdd = () => rowCount < MAX_SLIDE_TABLE_COLUMNS && colCount < MAX_SLIDE_TABLE_COLUMNS;
   const canRemove = (axis: 'row' | 'column') =>
-    !merged && !!anchor && (axis === 'row' ? rowCount : colCount) > 1;
-  const lineTitle = merged ? 'Nicht bei verbundenen Zellen' : undefined;
+    !!anchor && (axis === 'row' ? rowCount : colCount) > 1;
+  const needsCell = anchor ? undefined : 'Erst in eine Zelle klicken';
 
-  // The picked cells' lines: none at all, only round them, or between them too.
+  // The picked cells' lines: none at all, only round them, or between them too. Shown only
+  // round them stays so when the look changes (all others off first).
   const { lines, first: drawn } = cellLines(table, cells);
-  const line: TableLine = drawn ? { color: drawn.color, width: drawn.width } : NEW_LINE;
-  const setLines = (which: Lines, look: TableLine, coalesce?: string) =>
-    which === 'outer'
+  const line: TableLine = drawn
+    ? {
+        color: drawn.color,
+        width: Math.min(12, Math.max(0.25, drawn.width)),
+        ...((drawn.dash === 'dash' || drawn.dash === 'dot') && { dash: drawn.dash }),
+      }
+    : NEW_LINE;
+  const setLines = (which: TableLinesWhich, look: TableLine, coalesce?: string) =>
+    which === 'outer' && lines === 'outer' && coalesce
       ? apply(
           [
             {
@@ -114,6 +133,11 @@ export function TableControls({ element, table }: { element: EditableElement; ta
         )
       : set({ lines: { which, line: look } }, coalesce);
 
+  // Merging: the picked cells' rectangle into its first cell (two or more picked).
+  const merge = mergeOf(table, cells);
+  const canMerge = merge !== null && tableWithMerge(table, { ...merge, elementId: element.id });
+  const one = cells.length === 1 ? cells[0]!.cell : null;
+
   const aligns = new Set(first?.live.paragraphs.map((paragraph) => paragraph.align));
   const across = aligns.size === 1 ? [...aligns][0]! : null;
   const fill = first?.live.fill ?? null;
@@ -127,13 +151,15 @@ export function TableControls({ element, table }: { element: EditableElement; ta
     <div className="flex flex-col gap-3">
       {typed && <TextControls element={element} live={typed.live} cellId={typed.id} />}
       <div className="flex flex-col gap-1.5">
+        <Line label="Formatvorlage">
+          <TableDesigns element={element} table={table} apply={(operations) => apply(operations)} />
+        </Line>
         <Line label="Zeile">
           <IconButton
             icon="arrowUpward"
             label="Zeile darüber einfügen"
             size="compact"
             disabled={!canAdd()}
-            title={lineTitle}
             onClick={() => insert('row', 'before')}
           />
           <IconButton
@@ -141,7 +167,6 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             label="Zeile darunter einfügen"
             size="compact"
             disabled={!canAdd()}
-            title={lineTitle}
             onClick={() => insert('row', 'after')}
           />
           <IconButton
@@ -149,7 +174,7 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             label="Zeile löschen"
             size="compact"
             disabled={!canRemove('row')}
-            title={anchor ? lineTitle : 'Erst in eine Zelle klicken'}
+            title={needsCell}
             onClick={() => remove('row')}
           />
         </Line>
@@ -159,7 +184,6 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             label="Spalte links einfügen"
             size="compact"
             disabled={!canAdd()}
-            title={lineTitle}
             onClick={() => insert('column', 'before')}
           />
           <IconButton
@@ -167,7 +191,6 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             label="Spalte rechts einfügen"
             size="compact"
             disabled={!canAdd()}
-            title={lineTitle}
             onClick={() => insert('column', 'after')}
           />
           <IconButton
@@ -175,16 +198,10 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             label="Spalte löschen"
             size="compact"
             disabled={!canRemove('column')}
-            title={anchor ? lineTitle : 'Erst in eine Zelle klicken'}
+            title={needsCell}
             onClick={() => remove('column')}
           />
         </Line>
-        <Toggle
-          size="sm"
-          label="Kopfzeile"
-          checked={!!table.header}
-          onChange={(on) => apply([headerSwitched(element, table, on, colors, fromTemplate)])}
-        />
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-fg">{scope}</span>
@@ -202,41 +219,50 @@ export function TableControls({ element, table }: { element: EditableElement; ta
             onChange={(color) => set({ fill: color }, 'cell-fill')}
           />
         </Line>
-        <Line label="Linien">
-          <SegmentedControl<Lines>
-            segments={LINES}
-            value={lines}
-            onChange={(which) => setLines(which, line)}
-            label="Linien der Zellen"
-            size="sm"
+        <Line label="Rahmenlinien">
+          <TableBorders drawn={line} shown={lines} onLines={setLines} />
+        </Line>
+        <Line label="Zellen">
+          <IconButton
+            icon="cellMerge"
+            label="Zellen verbinden"
+            title={canMerge ? undefined : 'Erst mehrere Zellen mit ⇧ wählen'}
+            size="compact"
+            disabled={!canMerge}
+            onClick={() => {
+              if (!merge) return;
+              editing.pickCell({ elementId: element.id, cellIds: [merge.cellId] });
+              apply([{ ...merge, elementId: element.id }]);
+            }}
+          />
+          <TableSplit
+            disabled={!one?.id}
+            canSplit={(rows, cols) =>
+              !!one?.id &&
+              tableWithSplit(table, {
+                type: 'splitTableCell',
+                elementId: element.id,
+                cellId: one.id,
+                rows,
+                cols,
+                cellIds: Array.from({ length: rows * cols - 1 }, (_, n) => `sl-check-${n}`),
+              }) !== null
+            }
+            onSplit={(rows, cols) =>
+              one?.id &&
+              apply([
+                {
+                  type: 'splitTableCell',
+                  elementId: element.id,
+                  cellId: one.id,
+                  rows,
+                  cols,
+                  cellIds: Array.from({ length: rows * cols - 1 }, () => newEditId()),
+                },
+              ])
+            }
           />
         </Line>
-        {lines !== 'none' && (
-          <Line label="Stärke und Farbe">
-            <NumberField
-              label="Linienstärke"
-              title="Linienstärke in pt"
-              unit="pt"
-              value={Math.round(line.width * 20) / 20}
-              onChange={(width) =>
-                setLines(
-                  lines,
-                  { ...line, width: Math.min(12, Math.max(0.25, width)) },
-                  'cell-line',
-                )
-              }
-              min={0.25}
-              max={12}
-              step={0.25}
-              decimals={2}
-            />
-            <ColorField
-              label="Linienfarbe"
-              value={line.color}
-              onChange={(color) => setLines(lines, { ...line, color }, 'cell-line')}
-            />
-          </Line>
-        )}
         {!typed && (
           <Line label="Ausrichtung">
             <TextAlignGrid
