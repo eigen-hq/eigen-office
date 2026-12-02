@@ -4,27 +4,17 @@ import {
   markdownToRich,
   type Attachment,
 } from '@slider/shared';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
 import {
-  AttachButton,
-  AttachmentChips,
   SentAttachments,
   useAttachments,
   FileDropHint,
   useFileDrop,
 } from '@/features/attachments';
+import { Composer } from '@/features/sender';
 import { useMe } from '@/lib/api';
 import { CurrentCallBoxes, OwnAgentCallButton } from '@/features/calls';
-import {
-  AI_ICON,
-  AutosizeTextarea,
-  Avatar,
-  cn,
-  Icon,
-  IconButton,
-  LogoMark,
-  useFocusLoop,
-} from '@/ui';
+import { AI_ICON, Avatar, cn, Icon, IconButton, LogoMark, useFocusLoop } from '@/ui';
 import { SidePanel, SidePanelHeader } from '../components/SidePanel';
 import { useRestoreFocus } from '../hooks/useRestoreFocus';
 import { RichText } from './rich-text';
@@ -102,21 +92,24 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const titleId = useId();
+  const fieldKey = useId();
   const me = useMe().data?.viewer.author;
-  const [body, setBody] = useState('');
   const attach = useAttachments({
     workspaceId,
     keep: keep && `chat:${keep}`,
     onError: (text) => toast(text, 'danger'),
   });
+  // The field is Sender's (`Composer`), as every field one writes to an agent in: its words.
+  const toField = () =>
+    panelRef.current
+      ?.querySelector<HTMLElement>('form [aria-label="Nachricht"]')
+      ?.focus({ preventScroll: true });
   // Files dropped anywhere on the chat: from the computer up and on the message, from Cloud
   // pointed to – the caret back in the field.
-  const drop = useFileDrop(attach, () => fieldRef.current?.focus({ preventScroll: true }));
+  const drop = useFileDrop(attach, toField);
   useRestoreFocus();
   useFocusLoop(panelRef);
-  useEffect(() => fieldRef.current?.focus({ preventScroll: true }), []);
 
   // Follows the answer while it is written, unless one scrolled up to read.
   const last = chat.entries.at(-1);
@@ -130,24 +123,19 @@ export function ChatPanel({
   }, [last?.text, last?.reading, chat.entries.length, empty]);
 
   // The buttons a click just took away (a starter, „Neuer Chat“, „Stoppen“) would leave the
-  // focus on the page: it goes back to the field, so typing and Esc go on working.
-  const toField = () => fieldRef.current?.focus({ preventScroll: true });
+  // focus on the page: it goes back to the field (`toField`), so typing and Esc go on working.
 
-  const files = attach.ready;
-  const sendable = (!!body.trim() || files.length > 0) && !attach.busy;
-  /** A starter goes alone; the field goes with the files put on it. */
-  const send = (text: string, withFiles = false) => {
-    const sent = withFiles ? files : [];
-    if ((!text.trim() && sent.length === 0) || chat.busy || (withFiles && attach.busy)) return;
-    setBody('');
-    if (withFiles) attach.clear();
+  /** A starter, as it reads. */
+  const start = (text: string) => {
+    if (chat.busy) return;
     pinned.current = true;
     toField();
-    void chat.send(text, sent).then((ok) => {
-      if (ok) return;
-      setBody((now) => now || text);
-      attach.restore(sent);
-    });
+    void chat.send(text, []);
+  };
+  /** The field's words and files – refused, the field takes them back. */
+  const send = (text: string, files: Attachment[]) => {
+    pinned.current = true;
+    return chat.send(text, files);
   };
 
   return (
@@ -160,6 +148,11 @@ export function ChatPanel({
       {...drop.props}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing)
+          return;
+        // Not from a video being recorded (it floats outside the panel) or a voice memo: the take
+        // would be lost with the chat.
+        const target = event.target as Element;
+        if (!panelRef.current?.contains(target) || target.closest('[aria-label^="Sprachmemo"]'))
           return;
         event.preventDefault();
         event.stopPropagation();
@@ -217,7 +210,7 @@ export function ChatPanel({
               <button
                 key={starter}
                 type="button"
-                onClick={() => send(starter)}
+                onClick={() => start(starter)}
                 className="rounded-control bg-surface-2 px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-hover hover:text-fg"
               >
                 {starter}
@@ -267,76 +260,28 @@ export function ChatPanel({
         </ol>
       )}
 
-      <form
-        aria-label={`Nachricht an ${aiInSentence(title)}`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          send(body, true);
-        }}
-        className="shrink-0 border-t border-hairline p-3"
-      >
-        <div
-          className={cn(
-            'glass-elevated flex items-end gap-0.5 rounded-control py-1 pr-1 pl-3',
-            attach.items.length > 0 && 'flex-wrap justify-end',
-          )}
-        >
-          <div
-            className={cn(
-              'flex min-w-0 flex-1 flex-col py-[5px]',
-              attach.items.length > 0 && 'basis-full pr-2',
-            )}
-          >
-            <AutosizeTextarea
-              ref={fieldRef}
-              aria-label="Nachricht"
-              placeholder={`Frag ${aiInSentence(title)} …`}
-              maxLength={MAX_CHAT_MESSAGE}
-              maxHeight={160}
-              value={body}
-              onPaste={attach.onPaste}
-              onChange={(event) => setBody(event.target.value)}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-                // Esc closes the chat from its field too (the page's keys never see it here).
-                if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  onClose();
-                  return;
-                }
-                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing)
-                  return;
-                event.preventDefault();
-                send(body, true);
-              }}
-              className="text-body leading-4.5 text-fg placeholder:text-fg-subtle"
-            />
-            <AttachmentChips files={attach} className="pt-2 pb-0.5" />
-          </div>
-          <AttachButton files={attach} />
-          {chat.busy ? (
-            <IconButton
-              icon="stop"
-              label="Stoppen"
-              size="compact"
-              onClick={() => {
-                chat.stop();
-                toField();
-              }}
-            />
-          ) : (
-            <IconButton
-              type="submit"
-              icon="arrowUpward"
-              label="Senden"
-              title="Senden (Enter)"
-              size="compact"
-              iconTone={sendable ? 'success' : undefined}
-              disabled={!sendable}
-            />
-          )}
-        </div>
-      </form>
+      <div className="shrink-0 border-t border-hairline p-3">
+        <Composer
+          conversationId={keep ? `chat:${keep}` : fieldKey}
+          keepDraft={false}
+          label={`Nachricht an ${aiInSentence(title)}`}
+          placeholder={`Frag ${aiInSentence(title)} …`}
+          people={[]}
+          attach={attach}
+          maxLength={MAX_CHAT_MESSAGE}
+          maxHeight={160}
+          typeInto={false}
+          busy={chat.busy}
+          working={chat.busy}
+          onStop={() => {
+            chat.stop();
+            toField();
+          }}
+          // Esc closes the chat from its field too (the page's keys never see it here).
+          onEscape={onClose}
+          onSend={send}
+        />
+      </div>
       {drop.over && <FileDropHint />}
     </SidePanel>
   );
@@ -395,9 +340,12 @@ export function ChatMessage({
         {above}
       </div>
       {(text || !attachments?.length) && (
-        <p className="rounded-panel bg-surface-2 px-3 py-2 text-body leading-[1.45] break-words whitespace-pre-wrap text-fg">
-          {text}
-        </p>
+        <div className="rounded-panel bg-surface-2 px-3 py-2">
+          <RichText
+            rich={markdownToRich(text)}
+            className="flex flex-col gap-2 text-body leading-[1.45] break-words text-fg [&_li+li]:mt-1"
+          />
+        </div>
       )}
       <SentAttachments attachments={attachments} className="items-end" />
     </div>
