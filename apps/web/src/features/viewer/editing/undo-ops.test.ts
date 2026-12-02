@@ -2,6 +2,8 @@ import {
   findElement,
   parentOf,
   type AddElementOperation,
+  NO_TABLE_OPTIONS,
+  namedTableDesign,
   type AddTableOperation,
   type EditableElement,
   type EditSlide,
@@ -403,6 +405,56 @@ describe('undo in the browser', () => {
         bold: true,
       },
     ]);
+    // Columns dragged: back to the shares they had. Options switched: back as they were, the
+    // cells whose place changes back in their old place's look – a design picked, cells merged
+    // or split go back by the server.
+    expect(
+      inverseOf(
+        [{ type: 'setTableSizes', elementId: 'sltable-0001', columns: [0.7, 0.3] }],
+        t.context(),
+      )!.operations,
+    ).toEqual([{ type: 'setTableSizes', elementId: 'sltable-0001', columns: [0.5, 0.5] }]);
+    const design = namedTableDesign({
+      line: { color: '#000000', width: 1 },
+      body: { fill: null, color: '#111111', bold: false },
+      bandRows: { fill: '#dddddd', color: '#111111', bold: false },
+      bandColumns: { fill: '#eeeeee', color: '#111111', bold: false },
+      firstRow: { fill: '#2563eb', color: '#ffffff', bold: true },
+      lastRow: { fill: null, color: '#111111', bold: true },
+      firstColumn: { fill: null, color: '#111111', bold: true },
+      lastColumn: { fill: null, color: '#111111', bold: true },
+    });
+    const options = { ...NO_TABLE_OPTIONS, header: true };
+    const designed = world([addedTable({ ...add, design })]);
+    const banded: SlideOperation = {
+      type: 'setTableStyle',
+      elementId: 'sltable-0001',
+      options: { ...options, bandRows: true },
+    };
+    expect(inverseOf([banded], designed.context())!.operations).toEqual([
+      { type: 'setTableStyle', elementId: 'sltable-0001', options },
+    ]);
+    // A cell filled by hand in a place that changes: not its look to bring back.
+    const hand = applyToElement(designed.context().element('sltable-0001')!, {
+      ...filled,
+      cellIds: [cell(1, 1)],
+    });
+    expect(inverseOf([banded], world([hand!]).context())).toBeNull();
+    expect(inverseOf([{ ...banded, design }], designed.context())).toBeNull();
+    expect(
+      inverseOf(
+        [
+          {
+            type: 'mergeTableCells',
+            elementId: 'sltable-0001',
+            cellId: cell(0, 0),
+            rows: 1,
+            cols: 2,
+          },
+        ],
+        designed.context(),
+      ),
+    ).toBeNull();
     // Its lines (drawn collapsed) and a row deleted: the server takes those back.
     expect(
       inverseOf(

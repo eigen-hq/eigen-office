@@ -13,7 +13,11 @@ import {
   tableWithCells,
   tableWithHeader,
   tableWithLine,
+  tableWithMerge,
   tableWithoutLine,
+  tableWithSizes,
+  tableWithSplit,
+  tableWithStyle,
   textAreaInset,
   turnedCorners,
   turnedLine,
@@ -627,6 +631,14 @@ export function applyToElement(
       return withTable(element, (table) => tableWithLine(table, operation));
     case 'deleteTableLine':
       return withTable(element, (table) => tableWithoutLine(table, operation));
+    case 'setTableStyle':
+      return withTable(element, (table) => tableWithStyle(table, operation));
+    case 'setTableSizes':
+      return withTable(element, (table) => tableWithSizes(table, operation));
+    case 'mergeTableCells':
+      return withTable(element, (table) => tableWithMerge(table, operation));
+    case 'splitTableCell':
+      return withTable(element, (table) => tableWithSplit(table, operation));
     default:
       return element;
   }

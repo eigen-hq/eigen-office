@@ -1,9 +1,15 @@
-import type {
-  EditableElement,
-  EditSlide,
-  Entrance,
-  FillLayer,
-  SlideOperation,
+import {
+  tableBorderOf,
+  tableLookAt,
+  tableOptionsOf,
+  tablePlaces,
+  tableReplaced,
+  tableSpansOf,
+  type EditableElement,
+  type EditSlide,
+  type Entrance,
+  type FillLayer,
+  type SlideOperation,
 } from '@slider/shared';
 import { applyToElement, richFromLive } from './live/model';
 
@@ -88,6 +94,20 @@ function inverseOne(
       ];
     case 'setTableCells':
       return tableCellsBack(operation, element(operation.elementId));
+    case 'setTableStyle':
+      return tableStyleBack(operation, element(operation.elementId));
+    case 'setTableSizes': {
+      const table = element(operation.elementId)?.paint?.table;
+      if (!table) return null;
+      return [
+        {
+          type: 'setTableSizes',
+          elementId: operation.elementId,
+          ...(operation.columns && { columns: table.columns }),
+          ...(operation.rows && { rows: table.rows.map((row) => row.height) }),
+        },
+      ];
+    }
     case 'setTableHeader': {
       const table = element(operation.elementId)?.paint?.table;
       const cell = table?.rows[0]?.cells[0];
@@ -366,6 +386,49 @@ function tableCellsBack(
     });
   }
   return back;
+}
+
+/**
+ * A table's options as they were – its cells whose place they change back in their old place's
+ * look, where each is in its current place's look exactly (else, and for a design picked, the
+ * server takes the step back).
+ */
+function tableStyleBack(
+  operation: Extract<SlideOperation, { type: 'setTableStyle' }>,
+  was: EditableElement | null | undefined,
+): SlideOperation[] | null {
+  const table = was?.paint?.table;
+  if (!table || operation.design) return null;
+  const options = tableOptionsOf(table);
+  const back: SlideOperation = { type: 'setTableStyle', elementId: operation.elementId, options };
+  const design = table.design;
+  const spans = tableSpansOf(table);
+  if (!design) return [back];
+  if (!spans) return null;
+  const rows = table.rows.length;
+  const cols = table.columns.length;
+  const now = tablePlaces(spans, rows, cols, options);
+  const next = tablePlaces(spans, rows, cols, operation.options);
+  const line = tableBorderOf(design.line);
+  const cells = new Map(table.rows.flatMap((row) => row.cells.map((cell) => [cell.id, cell])));
+  for (const id of tableReplaced(now, next)) {
+    const cell = cells.get(id);
+    const look = tableLookAt(design, now.get(id)!);
+    const exact =
+      cell &&
+      !cell.area &&
+      cell.live.fill === look.fill &&
+      cell.live.paragraphs.every((paragraph) =>
+        [paragraph.mark, ...paragraph.runs].every(
+          (run) => run.color === look.color && run.bold === look.bold,
+        ),
+      ) &&
+      Object.values(cell.border).every(
+        (side) => side === null || JSON.stringify(side) === JSON.stringify(line),
+      );
+    if (!exact) return null;
+  }
+  return [back];
 }
 
 /** Stands for the id a restored element gets once its way back is sent (`freshIds`). */
