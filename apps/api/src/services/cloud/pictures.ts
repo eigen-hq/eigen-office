@@ -206,7 +206,7 @@ async function presentationPdf(
   const [revision] = await deps.db
     .select()
     .from(revisions)
-    .where(and(eq(revisions.deckId, deck.id), eq(revisions.pptxKey, storageKey)));
+    .where(and(eq(revisions.deckId, deck.id), eq(revisions.fileKey, storageKey)));
   if (!revision || !isOdpKey(storageKey)) return null;
   try {
     const file = await eigenFileOf(app, revision);

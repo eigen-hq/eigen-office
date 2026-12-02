@@ -209,12 +209,12 @@ async function fileToPlace(
     return { ...(await editedFile(deps, viewer, deck.id)), mimeType: null, key: null };
   }
   const revision = await currentRevision(deps.db, deck);
-  const bytes = await readFile(deps, revision?.pptxKey ?? null);
-  const extension = /\.[a-z0-9]+$/i.exec(revision?.pptxKey ?? '')?.[0] ?? '.odp';
+  const bytes = await readFile(deps, revision?.fileKey ?? null);
+  const extension = /\.[a-z0-9]+$/i.exec(revision?.fileKey ?? '')?.[0] ?? '.odp';
   return {
     bytes,
     // The presentation's own file: its file in Cloud points at it, there is no second one.
-    key: revision?.pptxKey ?? null,
+    key: revision?.fileKey ?? null,
     // Named as the presentation is called now – what its file was called at its upload, or
     // „Neue Präsentation“ a dozen times, would tell nobody which is which.
     // A name here is 200 characters at most, its ending included.

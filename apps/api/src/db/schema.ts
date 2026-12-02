@@ -108,7 +108,7 @@ import type { PdfMaker } from '../import/pdf-maker';
 /**
  * Database schema (BER-90). Designed for revisions from day one:
  * a `slide` is Slider's stable identity across revisions, a `slide_version` is
- * how that slide looks in one revision of the PPTX.
+ * how that slide looks in one revision of the deck's file.
  */
 
 /** Automatic update bookkeeping per deck (BER-107); `{}` until the first check. ISO timestamps. */
@@ -730,7 +730,7 @@ export const workspaceMasters = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     /** The file's name without its extension. Encrypted at rest, like a deck's title. */
     name: encryptedText('workspace_masters', 'name').notNull(),
-    format: text('format').$type<'pptx' | 'odp'>().notNull(),
+    format: text('format').$type<'odp'>().notNull(),
     fileKey: text('file_key').notNull(),
     /** The file and the layout pictures together. */
     sizeBytes: integer('size_bytes').notNull(),
@@ -1045,8 +1045,8 @@ export const revisions = pgTable(
       .references(() => decks.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
     createdAt: createdAt(),
-    /** Original PPTX; `null` only for demo data that never had a file. */
-    pptxKey: text('pptx_key'),
+    /** The deck's file (an ODP, or the PDF it came as); `null` only for demo data without one. */
+    fileKey: text('file_key'),
     slideWidthEmu: integer('slide_width_emu'),
     slideHeightEmu: integer('slide_height_emu'),
     /** Graph cTag/eTag or HTTP ETag of the source file this revision was made from (BER-107). */
@@ -1060,7 +1060,7 @@ export const revisions = pgTable(
      * came, also when it was turned into a PDF (a Word file, a picture).
      */
     contentSha256: text('content_sha256'),
-    /** Who last saved the file, else its creator (PPTX core properties) – shown as a participant. */
+    /** Who last saved the file, else its creator (the file's properties) – shown as a participant. */
     fileAuthor: text('file_author'),
     /** Slide diff against the previous revision; `null` for revision 1. */
     diff: jsonb('diff').$type<RevisionDiffRecord>(),
@@ -1107,7 +1107,7 @@ export const revisions = pgTable(
     reservedBytes: integer('reserved_bytes'),
     /**
      * Edits made in Slider on top of the revision's file (BER-180), see `deck_edits`: the one
-     * the revision shows now (`pptx_key` is its file) – 0 = the file as it came …
+     * the revision shows now (`file_key` is its file) – 0 = the file as it came …
      */
     editSeq: integer('edit_seq').notNull().default(0),
     /** … and the one last saved back to the deck's cloud (0 = nothing saved since it came). */
@@ -1147,7 +1147,6 @@ export const slideVersions = pgTable(
       .notNull()
       .references(() => revisions.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
-    pptxSldId: integer('pptx_sld_id'),
     hidden: boolean('hidden').notNull().default(false),
     /**
      * A variant of another slide of the revision (made in the editor, `slider:variant-of` in the
@@ -1156,7 +1155,7 @@ export const slideVersions = pgTable(
     variantOf: text('variant_of'),
     /**
      * How the slide comes in when presenting (ODP's page transition), for every viewer of the slide
-     * show; `null`: none Slider plays, or not read yet (rows from before it, PPTX and PDF).
+     * show; `null`: none Slider plays, or not read yet (rows from before it, PDF).
      */
     transition: text('transition').$type<SlideTransition>(),
     /** Encrypted at rest (BER-149), like `shapes` – the slide's text. */
@@ -1454,33 +1453,6 @@ export const aiProposalReactions = pgTable(
     // Account deletion and export find someone's reactions.
     index('ai_proposal_reactions_user_idx').on(t.userId),
   ],
-);
-
-/**
- * PowerPoint comments deleted in Slider (tombstones): the next import of the file must not bring
- * them back, though they are still in it. Replies are keyed `<root>/<reply>` like `external_id`.
- */
-export const deletedPptxComments = pgTable(
-  'deleted_pptx_comments',
-  {
-    deckId: text('deck_id')
-      .notNull()
-      .references(() => decks.id, { onDelete: 'cascade' }),
-    externalId: text('external_id').notNull(),
-    deletedAt: timestamptz('deleted_at').notNull().defaultNow(),
-    /**
-     * What recognises a legacy comment again after PowerPoint for Microsoft 365 turned it into a
-     * modern one with a new id (see `takeOverLegacy`): its slide, its parent comment (Slider id),
-     * the SHA-256 of its trimmed text – not the text itself, and encrypted at rest (BER-149), since
-     * a short text could be guessed from its hash – and its creation time. `null` for tombstones
-     * from before they were recorded.
-     */
-    slideId: text('slide_id'),
-    parentId: text('parent_id'),
-    bodyHash: encryptedText('deleted_pptx_comments', 'body_hash'),
-    commentCreatedAt: timestamptz('comment_created_at'),
-  },
-  (t) => [primaryKey({ columns: [t.deckId, t.externalId] })],
 );
 
 /**

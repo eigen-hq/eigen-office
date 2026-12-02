@@ -134,7 +134,6 @@ async function seedDeck(ctx: SeedContext, seed: DeckSeed): Promise<void> {
           slideId: slideIds[position] ?? '',
           revisionId: current.id,
           position,
-          pptxSldId: 256 + position,
           title: template.title,
           layoutName: null,
           imageKey,

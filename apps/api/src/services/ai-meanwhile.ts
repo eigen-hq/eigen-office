@@ -74,7 +74,7 @@ export async function changedMeanwhile(
   seen: Seen,
 ): Promise<{ lines: string[]; seen: Seen }> {
   const [now] = await deps.db
-    .select({ seq: revisions.editSeq, key: revisions.pptxKey })
+    .select({ seq: revisions.editSeq, key: revisions.fileKey })
     .from(revisions)
     .where(eq(revisions.id, revisionId));
   if (!now || (now.seq === seen.seq && now.key === seen.key)) return { lines: [], seen };

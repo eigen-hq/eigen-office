@@ -6,7 +6,6 @@ import type { Executor } from '../db/client';
 import {
   comments,
   decks,
-  deletedPptxComments,
   instanceSettings,
   slideVersions,
 } from '../db/schema';
@@ -293,41 +292,6 @@ async function sealRows(db: Executor): Promise<number> {
     }
     if (batch.length < BATCH) break;
     after = batch.at(-1)!.id;
-  }
-
-  for (let after = { deckId: '', externalId: '' }; ;) {
-    const batch = await db
-      .select({
-        deckId: deletedPptxComments.deckId,
-        externalId: deletedPptxComments.externalId,
-        bodyHash: deletedPptxComments.bodyHash,
-        storedBodyHash: stored(deletedPptxComments.bodyHash),
-      })
-      .from(deletedPptxComments)
-      .where(
-        and(
-          sql`(${deletedPptxComments.deckId}, ${deletedPptxComments.externalId}) > (${after.deckId}, ${after.externalId})`,
-          unsealed(deletedPptxComments.bodyHash),
-        ),
-      )
-      .orderBy(asc(deletedPptxComments.deckId), asc(deletedPptxComments.externalId))
-      .limit(BATCH);
-    for (const row of batch) {
-      const updated = await db
-        .update(deletedPptxComments)
-        .set({ bodyHash: row.bodyHash })
-        .where(
-          and(
-            eq(deletedPptxComments.deckId, row.deckId),
-            eq(deletedPptxComments.externalId, row.externalId),
-            unchanged(deletedPptxComments.bodyHash, row.storedBodyHash),
-          ),
-        )
-        .returning({ deckId: deletedPptxComments.deckId });
-      total += updated.length;
-    }
-    if (batch.length < BATCH) break;
-    after = batch.at(-1)!;
   }
   return total;
 }

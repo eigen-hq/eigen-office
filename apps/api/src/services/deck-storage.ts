@@ -91,7 +91,7 @@ async function loadReferences(db: Executor, deck: DeckRow) {
     .select({
       id: revisions.id,
       status: revisions.status,
-      pptxKey: revisions.pptxKey,
+      fileKey: revisions.fileKey,
       filesDeletedAt: revisions.filesDeletedAt,
     })
     .from(revisions)
@@ -100,7 +100,7 @@ async function loadReferences(db: Executor, deck: DeckRow) {
     row.id === deck.currentRevisionId || row.status === 'pending';
   const keptIds = rows.filter(isKept).map((row) => row.id);
   const kept = new Set<string>();
-  for (const row of rows) if (isKept(row) && row.pptxKey) kept.add(row.pptxKey);
+  for (const row of rows) if (isKept(row) && row.fileKey) kept.add(row.fileKey);
   if (keptIds.length > 0) {
     const versions = await db
       .select({ imageKey: slideVersions.imageKey, thumbnailKey: slideVersions.thumbnailKey })

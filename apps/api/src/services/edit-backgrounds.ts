@@ -50,7 +50,7 @@ async function layersOf(
   slideId: string,
   compose: boolean,
 ): Promise<SlideLayers> {
-  const fileKey = target.revision.pptxKey;
+  const fileKey = target.revision.fileKey;
   const index = (await slideIdsOf(deps.db, target.revision.id)).indexOf(slideId);
   if (index === -1 || fileKey === null) {
     throw new ApiError(404, 'not_found', 'Die Folie gibt es nicht mehr.');
@@ -151,7 +151,7 @@ export async function editedElementAlone(
   elementId: string,
 ): Promise<{ seq: number; picture: { url: string; box: Rect } | null }> {
   const { deck, revision } = await editTarget(deps, viewer, deckId);
-  const fileKey = revision.pptxKey;
+  const fileKey = revision.fileKey;
   const index = (await slideIdsOf(deps.db, revision.id)).indexOf(slideId);
   if (index === -1 || fileKey === null) {
     throw new ApiError(404, 'not_found', 'Die Folie gibt es nicht mehr.');

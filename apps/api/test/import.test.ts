@@ -87,9 +87,9 @@ describe('import pipeline', () => {
     // Hidden slides are not counted, like the viewer.
     await ctx.cleanup();
     const slides = [
-      parsedSlide(256, 0),
-      { ...parsedSlide(257, 1), hidden: true },
-      parsedSlide(258, 2),
+      parsedSlide(0),
+      { ...parsedSlide(1), hidden: true },
+      parsedSlide(2),
     ];
     ctx = await createTestContext({ openDeck: stubDeck({ slides }) });
     expect(await upload(ctx)).toMatchObject({ import: { status: 'ready' }, slideCount: 2 });

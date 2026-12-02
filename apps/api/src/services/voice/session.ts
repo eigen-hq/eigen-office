@@ -330,7 +330,7 @@ export async function startVoiceSession(
   if (session.aiEdits) {
     // The file's slides read ahead (and remembered): the first piece need not wait for them.
     void editTarget(deps, viewer, deckId)
-      .then((target) => fileSlides(deps, target.revision.pptxKey))
+      .then((target) => fileSlides(deps, target.revision.fileKey))
       .catch(() => undefined);
   }
   return toDto(deps, session);
@@ -768,7 +768,7 @@ async function editingFor(
   try {
     const target = await editTarget(deps, session.viewer, session.deck.id);
     if (target.revision.id !== session.deck.currentRevisionId) return null;
-    const file = await fileSlides(deps, target.revision.pptxKey);
+    const file = await fileSlides(deps, target.revision.fileKey);
     if (file.slides.length !== slides.length) return null;
     const inFront = new Set(meta.context.slides.map((entry) => entry.slideId));
     const editable = new Map(
@@ -1229,7 +1229,7 @@ function quick(deps: AppDeps, session: Session, item: ItemRecord, edits: QuickEd
     const startedAt = Date.now();
     try {
       const target = await editTarget(deps, session.viewer, session.deck.id);
-      const file = await fileSlides(deps, target.revision.pptxKey);
+      const file = await fileSlides(deps, target.revision.fileKey);
       const margins = session.design?.value.margins;
       if (!placesAgree(edits, `${item.text} ${heardText(session, item)}`)) {
         throw new QuickMisfit('Die Richtung passt nicht zum Gesagten.');

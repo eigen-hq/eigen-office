@@ -99,7 +99,7 @@ export async function editFile(
       }
     }
     const stale = step.baseSeq !== undefined && step.baseSeq !== revision.editSeq;
-    const current = await readFile(deps, revision.pptxKey);
+    const current = await readFile(deps, revision.fileKey);
     const next = await change(current, target, stale);
     const dropped = next.dropped ?? 0;
     if (next.bytes === null) return { seq: revision.editSeq, step: null, dropped, editId: null };
@@ -361,7 +361,7 @@ export async function moveAiStep(
     if (!moved || !only(moved)) throw new NotThatStep();
     if (!step) throw badRequest('Diese Änderung gibt es nicht mehr.');
     const [current, bytes] = await Promise.all([
-      readFile(deps, revision.pptxKey),
+      readFile(deps, revision.fileKey),
       readFile(deps, step.fileKey),
     ]);
     await commitStep(deps, target, current, bytes, { kind: 'move', seq, fileKey: step.fileKey });

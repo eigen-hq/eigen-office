@@ -50,7 +50,7 @@ it('keeps a font while a review uses it, and lets only admins replace a face the
         await ctx.deps.storage.put(key, await fileNaming(family));
         await ctx.deps.db
           .update(revisions)
-          .set({ pptxKey: key })
+          .set({ fileKey: key })
           .where(eq(revisions.id, deck.revisionId));
       }
 

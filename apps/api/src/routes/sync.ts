@@ -126,10 +126,10 @@ export function syncRoutes(deps: AppDeps) {
       .get('/decks/:deckId/file', viewer, async (c) => {
         const deck = await requireDeckAccess(deps, c.var.viewer, c.req.param('deckId'), 'own');
         const revision = await currentRevision(deps.db, deck);
-        if (deck.importState.status !== 'ready' || !revision?.pptxKey) {
+        if (deck.importState.status !== 'ready' || !revision?.fileKey) {
           throw badRequest('Die Präsentation wird gerade noch importiert.');
         }
-        const bytes = await readFile(deps, revision.pptxKey);
+        const bytes = await readFile(deps, revision.fileKey);
         return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
           'Content-Type': 'application/octet-stream',
           'Cache-Control': 'private, no-store',

@@ -109,7 +109,7 @@ export async function commitStep(
 ): Promise<void> {
   const { deck, revision } = target;
   const fileKey = step.kind === 'new' ? blobKeys.deckFile(deck.id, revision.id, 'odp') : step.fileKey;
-  const currentKey = revision.pptxKey;
+  const currentKey = revision.fileKey;
   // Both files as described before – the current one mostly is (the edit state read it) –,
   // else read now; the new one is open already when the step was just applied to it.
   const previous =
@@ -163,7 +163,7 @@ export async function commitStep(
         .from(revisions)
         .where(eq(revisions.id, revision.id))
         .for('update');
-      if (!fresh || fresh.editSeq !== revision.editSeq || fresh.pptxKey !== revision.pptxKey) {
+      if (!fresh || fresh.editSeq !== revision.editSeq || fresh.fileKey !== revision.fileKey) {
         throw new ApiError(
           409,
           'bad_request',
@@ -174,7 +174,7 @@ export async function commitStep(
         step.kind === 'new' ? await recordStep(deps, tx, target, step, seq, fileKey) : [];
       await tx
         .update(revisions)
-        .set({ pptxKey: fileKey, editSeq: seq })
+        .set({ fileKey, editSeq: seq })
         .where(eq(revisions.id, revision.id));
       const replacedImages = await writeSlideVersions(tx, {
         target,
@@ -247,7 +247,7 @@ async function recordStep(
         deckId: deck.id,
         revisionId: revision.id,
         seq: 0,
-        fileKey: revision.pptxKey as string,
+        fileKey: revision.fileKey as string,
         operations: [],
         source: 'original',
         authorId: null,

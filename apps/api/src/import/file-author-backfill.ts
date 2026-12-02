@@ -29,19 +29,19 @@ export async function backfillFileAuthors({
   openDeck = openDeckFile,
 }: FileAuthorBackfillOptions): Promise<void> {
   const rows = await db
-    .select({ id: revisions.id, pptxKey: revisions.pptxKey })
+    .select({ id: revisions.id, fileKey: revisions.fileKey })
     .from(revisions)
     .innerJoin(decks, eq(decks.currentRevisionId, revisions.id))
     .where(
       and(
         isNull(revisions.fileAuthor),
-        isNotNull(revisions.pptxKey),
+        isNotNull(revisions.fileKey),
         sql`${decks.importState}->>'status' = 'ready'`,
       ),
     );
   for (const row of rows) {
     await db.update(revisions).set({ fileAuthor: '' }).where(eq(revisions.id, row.id));
-    const bytes = row.pptxKey ? await storage.get(row.pptxKey) : null;
+    const bytes = row.fileKey ? await storage.get(row.fileKey) : null;
     const author = bytes
       ? await openDeck(bytes).then(
           (deck) => deck.presentation.author,

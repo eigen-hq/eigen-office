@@ -105,7 +105,7 @@ export class SyncService {
         }
         const { deck, current } = await this.load(deckId);
         // A deck stays what it came as: its versions are compared slide by slide.
-        const kind = current?.pptxKey?.slice(current.pptxKey.lastIndexOf('.') + 1);
+        const kind = current?.fileKey?.slice(current.fileKey.lastIndexOf('.') + 1);
         if (kind && kind !== deckFileExtension(bytes)) {
           throw new ApiError(
             400,
@@ -303,9 +303,9 @@ export class SyncService {
   ): Promise<SyncResult> {
     const { db, storage, clock, queue } = this.deps;
     const revisionId = crypto.randomUUID();
-    const pptxKey = blobKeys.deckFile(deck.id, revisionId, deckFileExtension(bytes));
+    const fileKey = blobKeys.deckFile(deck.id, revisionId, deckFileExtension(bytes));
     const now = clock.now();
-    await storage.put(pptxKey, bytes);
+    await storage.put(fileKey, bytes);
     let stale: SyncResult | null = null;
     try {
       await db.transaction(async (tx) => {
@@ -348,7 +348,7 @@ export class SyncService {
           deckId: deck.id,
           number: (last?.number ?? 0) + 1,
           createdAt: now,
-          pptxKey,
+          fileKey,
           sourceChangeToken: token,
           status: 'pending',
           trigger,
@@ -547,8 +547,8 @@ export class SyncService {
   /** SHA-256 of a revision's original; computed from the stored file once for older revisions. */
   private async revisionSha(revision: RevisionRow): Promise<string | null> {
     if (revision.contentSha256) return revision.contentSha256;
-    if (!revision.pptxKey) return null;
-    const bytes = await this.deps.storage.get(revision.pptxKey);
+    if (!revision.fileKey) return null;
+    const bytes = await this.deps.storage.get(revision.fileKey);
     if (!bytes) return null;
     const sha = sha256Hex(bytes);
     await this.deps.db

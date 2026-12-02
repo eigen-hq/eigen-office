@@ -50,7 +50,6 @@ export function slide(def: SlideDef, index: number): ParsedSlide {
     placeholder: shape.placeholder,
   }));
   return {
-    sldId: def.sldId,
     index,
     path: `content.xml#slide${index + 1}`,
     hidden: false,

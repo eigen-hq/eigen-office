@@ -57,7 +57,7 @@ export async function writeSpeakerNotes(
   const { deck, revision } = await editTarget(deps, viewer, deckId);
   const ai = await workspaceAiConnection(deps, deck.workspaceId);
   if (ai.connection === null) throw new ApiError(409, 'ai_not_configured', ai.error);
-  const { slides } = await fileSlides(deps, revision.pptxKey);
+  const { slides } = await fileSlides(deps, revision.fileKey);
   const shown = slides.filter((slide) => slide.pageId && slide.variantOf === null);
   const asked = input.pageIds ? new Set(input.pageIds) : null;
   const wanted = new Set(

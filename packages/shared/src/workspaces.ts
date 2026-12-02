@@ -638,7 +638,7 @@ export const workspaceMasterSchema = z.object({
   id: z.string(),
   /** The file's name without its extension. */
   name: z.string(),
-  format: z.enum(['pptx', 'odp']),
+  format: z.enum(['odp']),
   /** The file and the layout pictures together. */
   sizeBytes: z.number().int().nonnegative(),
   /** Width / height of its slides. */

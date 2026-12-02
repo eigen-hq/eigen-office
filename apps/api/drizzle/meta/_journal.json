@@ -1443,6 +1443,13 @@
       "when": 1802520000000,
       "tag": "0205_libreoffice_out",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1802606400000,
+      "tag": "0206_powerpoint_out",
+      "breakpoints": true
     }
   ]
 }

@@ -134,20 +134,19 @@ export const isFakeDeck = (bytes: Uint8Array): boolean =>
 export function stubDeck(presentation: Partial<ParsedPresentation> = {}, slideCount = 2): OpenDeck {
   const parsed: ParsedPresentation = {
     size: { cx: 12_192_000, cy: 6_858_000 },
-    slides: Array.from({ length: slideCount }, (_, i) => parsedSlide(256 + i, i)),
+    slides: Array.from({ length: slideCount }, (_, i) => parsedSlide(i)),
     author: null,
     ...presentation,
   };
   return async () => ({
     presentation: parsed,
     renderSlideSvg: async (slide: ParsedSlide) =>
-      `<svg xmlns="http://www.w3.org/2000/svg"><text>${slide.sldId}</text></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg"><text>${slide.index}</text></svg>`,
   });
 }
 
-export function parsedSlide(sldId: number, index: number): ParsedSlide {
+export function parsedSlide(index: number): ParsedSlide {
   return {
-    sldId,
     index,
     path: `content.xml#slide${index + 1}`,
     hidden: false,
@@ -504,7 +503,7 @@ export async function createReadyDeck(
     source: 'upload',
     importState: { status: 'ready' },
   });
-  await db.insert(revisions).values({ id: revisionId, deckId, number: 1, pptxKey: null });
+  await db.insert(revisions).values({ id: revisionId, deckId, number: 1, fileKey: null });
   await db.update(decks).set({ currentRevisionId: revisionId }).where(eq(decks.id, deckId));
   await db.insert(slides).values(slideIds.map((id) => ({ id, deckId })));
   await db.insert(slideVersions).values(

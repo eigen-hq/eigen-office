@@ -6,7 +6,7 @@ import { revisions, slides, slideVersions, type SlideRenderer } from '../db/sche
 import type { Logger } from '../logger';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
 import { FINGERPRINT_VERSION, sha256Hex, toShape } from './common';
-import { isPdfPage, openDeckFile } from './pdf-deck';
+import { openDeckFile } from './pdf-deck';
 import { PAGE_IMAGE_WIDTH } from './pdf-pages';
 import type { ParsedSlide } from './parsed';
 import { svgThumbnail } from './svg-thumbnail';
@@ -163,7 +163,6 @@ export async function insertReadySlides(
       slideId,
       revisionId,
       position,
-      pptxSldId: isPdfPage(parsed) ? null : parsed.sldId,
       hidden: parsed.hidden,
       title: parsed.title,
       layoutName: parsed.layoutName,

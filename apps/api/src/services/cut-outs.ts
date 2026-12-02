@@ -97,7 +97,7 @@ export async function cutOutElement(
   const { deck, revision } = await editTarget(deps, viewer, deckId);
   const source = cutOutSource(deps);
   if (!source) throw badRequest('Freistellen ist auf diesem Server nicht eingerichtet.');
-  const document = await openFile(await readFile(deps, revision.pptxKey));
+  const document = await openFile(await readFile(deps, revision.fileKey));
   const bytes = await withFileProblems(() => document.elementPicture(elementId));
   if (!bytes) throw badRequest('Dieses Element zeigt kein Bild, das sich freistellen lässt.');
   const { imageId, width, height } = await storeEditImage(

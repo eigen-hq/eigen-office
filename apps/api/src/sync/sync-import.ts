@@ -66,8 +66,8 @@ const parsedFingerprint = (
 ): SlideFingerprint =>
   fingerprintFromShapes({
     key: known.key,
-    // A PDF's pages are matched by what they show: they have no slide id.
-    sldId: isPdfPage(slide) ? null : slide.sldId,
+    // Matched by what they show: an ODP's slides and a PDF's pages have no stable id.
+    sldId: null,
     position: known.position,
     title: slide.title,
     layoutName: slide.layoutName,
@@ -97,22 +97,17 @@ async function currentFingerprints(
 ): Promise<SlideFingerprint[] | null> {
   if (rows.length === 0) return null;
   const [revision] = await deps.db
-    .select({ pptxKey: revisions.pptxKey, fingerprintVersion: revisions.fingerprintVersion })
+    .select({ fileKey: revisions.fileKey, fingerprintVersion: revisions.fingerprintVersion })
     .from(revisions)
     .where(eq(revisions.id, revisionId));
   // Hashed by this code already: parsing and rendering the old file again would change nothing.
   if (revision?.fingerprintVersion === FINGERPRINT_VERSION) return null;
-  const bytes = revision?.pptxKey ? await deps.storage.get(revision.pptxKey) : null;
+  const bytes = revision?.fileKey ? await deps.storage.get(revision.fileKey) : null;
   if (!bytes) return null;
   try {
     const document = await (deps.openDeck ?? openDeckFile)(bytes);
     const parsed = document.presentation.slides;
-    const sameSlides =
-      parsed.length === rows.length &&
-      parsed.every((slide, i) => {
-        const row = rows[i];
-        return row !== undefined && (row.pptxSldId === null || row.pptxSldId === slide.sldId);
-      });
+    const sameSlides = parsed.length === rows.length;
     if (!sameSlides) return null;
     const fingerprints: SlideFingerprint[] = [];
     for (const [i, slide] of parsed.entries()) {
@@ -176,7 +171,7 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
     const rebuilt = previousRevisionId
       ? await currentFingerprints(deps, deckId, previousRevisionId, previous)
       : null;
-    const bytes = revision.pptxKey ? await storage.get(revision.pptxKey) : null;
+    const bytes = revision.fileKey ? await storage.get(revision.fileKey) : null;
     if (!bytes) throw new Error(`Original file of revision ${revisionId} is missing`);
     const document = await (deps.openDeck ?? openDeckFile)(bytes);
     const { presentation } = document;
@@ -213,7 +208,7 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
       }
       return fingerprintFromShapes({
         key: row.slideId,
-        sldId: row.pptxSldId,
+        sldId: null,
         position: row.position,
         title: row.title,
         layoutName: row.layoutName,
@@ -331,7 +326,6 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
             slideId: slideIdAt(slide.position),
             revisionId,
             position: slide.position,
-            pptxSldId: isPdfPage(slide.parsed) ? null : slide.parsed.sldId,
             hidden: slide.parsed.hidden,
             title: slide.parsed.title,
             layoutName: slide.parsed.layoutName,
@@ -394,11 +388,11 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
     // Texts typed in together right now get what the new file changed in them.
     const [previousFile] = previousRevisionId
       ? await db
-          .select({ key: revisions.pptxKey })
+          .select({ key: revisions.fileKey })
           .from(revisions)
           .where(eq(revisions.id, previousRevisionId))
       : [];
-    await newRevisionToLiveTexts(deps, deckId, previousFile?.key ?? null, revision.pptxKey);
+    await newRevisionToLiveTexts(deps, deckId, previousFile?.key ?? null, revision.fileKey);
   } catch (error) {
     if (error instanceof ConversionAborted || importsStopping()) {
       // Shutdown: the revision stays pending, and the next start imports it again.

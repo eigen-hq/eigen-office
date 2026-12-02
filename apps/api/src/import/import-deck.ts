@@ -24,7 +24,7 @@ import {
   type SlidePagesDeps,
 } from './office-pages';
 import { isPdfBytes } from '../sources/safe-fetch';
-import { isPdfPage, openDeckFile } from './pdf-deck';
+import { openDeckFile } from './pdf-deck';
 import { PdfTimedOut } from './pdf-jobs';
 import {
   DeckFileError,
@@ -152,7 +152,7 @@ async function runImport(deps: ImportDeps, { deckId, revisionId }: ImportJob): P
   const [deck] = await db.select().from(decks).where(eq(decks.id, deckId));
   if (!deck) throw new DeckGoneError();
   await beginImportAttempt(db, revisionId);
-  const bytes = revision.pptxKey ? await storage.get(revision.pptxKey) : null;
+  const bytes = revision.fileKey ? await storage.get(revision.fileKey) : null;
   if (!bytes) throw new Error(`Original file of revision ${revisionId} is missing`);
 
   await running({ status: 'running', step: 'parsing', progress: null });
@@ -190,7 +190,6 @@ async function runImport(deps: ImportDeps, { deckId, revisionId }: ImportJob): P
         revisionId,
         position,
         // A PDF's and an ODP's pages have no slide id.
-        pptxSldId: isPdfPage(parsed) ? null : parsed.sldId,
         hidden: parsed.hidden,
         title: parsed.title,
         layoutName: parsed.layoutName,
@@ -332,13 +331,13 @@ export async function findInterruptedImports(db: Database): Promise<ImportJob[]>
       deckId: decks.id,
       revisionId: revisions.id,
       importState: decks.importState,
-      pptxKey: revisions.pptxKey,
+      fileKey: revisions.fileKey,
     })
     .from(decks)
     .innerJoin(revisions, eq(revisions.id, decks.currentRevisionId));
   const jobs = rows.filter(
     (row) =>
-      row.pptxKey !== null &&
+      row.fileKey !== null &&
       (row.importState.status === 'queued' || row.importState.status === 'running'),
   );
   if (jobs.length > 0) {

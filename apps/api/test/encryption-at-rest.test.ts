@@ -10,7 +10,6 @@ import { adoptOldEnvNames } from '../src/env-names';
 import {
   comments,
   decks,
-  deletedPptxComments,
   instanceSettings,
   slideVersions,
 } from '../src/db/schema';
@@ -462,13 +461,6 @@ describe('backfill', () => {
       await ctx.deps.db.execute(
         sql`update ${slideVersions} set title = 'Alte Folie', text_hash = 'a1b2c3d4', shapes = '[{"id":"1","name":"Titel","bbox":{"x":0,"y":0,"w":1,"h":1},"text":"Alt"}]'::jsonb`,
       );
-      await ctx.deps.db.execute(
-        sql`insert into ${deletedPptxComments} (deck_id, external_id, body_hash) values (${deck.deckId}, 'old', 'deadbeef')`,
-      );
-      // Whitespace only, and more of it than one batch.
-      await ctx.deps.db.execute(
-        sql`insert into ${deletedPptxComments} (deck_id, external_id, body_hash) select ${deck.deckId}, 'blank-' || n, E'\n\t' from generate_series(1, 250) n`,
-      );
       const fs = new FsBlobStorage(ctx.blobsDir);
       const legacyKey = blobKeys.slideRender(deck.deckId, deck.revisionId, 'svg');
       await fs.put(legacyKey, new TextEncoder().encode('<svg>alt</svg>'));
@@ -540,17 +532,6 @@ describe('backfill', () => {
         .from(slideVersions);
       expect(version).toMatchObject({ kind: 'string', title: 'Alte Folie', textHash: 'a1b2c3d4' });
       expect(version?.rawTextHash.startsWith(SEALED_PREFIX)).toBe(true);
-      const tombstones = await ctx.deps.db
-        .select({
-          external: deletedPptxComments.externalId,
-          raw: sql<string>`${deletedPptxComments.bodyHash}`,
-          hash: deletedPptxComments.bodyHash,
-        })
-        .from(deletedPptxComments);
-      expect(tombstones).toHaveLength(251);
-      expect(tombstones.every((row) => row.raw.startsWith(SEALED_PREFIX))).toBe(true);
-      expect(tombstones.find((row) => row.external === 'old')?.hash).toBe('deadbeef');
-      expect(tombstones.filter((row) => row.hash === '\n\t')).toHaveLength(250);
       expect(version?.shapes[0]?.text).toBe('Alt');
 
       // Done once: a later plaintext file is no longer looked for.

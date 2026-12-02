@@ -511,7 +511,7 @@ export async function getDeckLayouts(
 ): Promise<DeckLayouts> {
   const deck = await requireDeckAccess(deps, viewer, deckId, 'edit');
   const revision = await currentRevision(deps.db, deck);
-  const bytes = revision?.pptxKey ? await deps.storage.get(revision.pptxKey) : null;
+  const bytes = revision?.fileKey ? await deps.storage.get(revision.fileKey) : null;
   if (!bytes || !isOdpBytes(bytes)) return { aspectRatio: 16 / 9, layouts: [] };
   const document = await OdpDocument.open(bytes);
   const size = document.pageSize();
@@ -810,7 +810,7 @@ async function saveTemplateNow(
   if (!deck?.isTemplate) throw notFound('Die Vorlage gibt es nicht (mehr).');
   const design = deck.templateDesign ?? EMPTY_TEMPLATE;
   const revision = await currentRevision(deps.db, deck);
-  const bytes = revision?.pptxKey ? await deps.storage.get(revision.pptxKey) : null;
+  const bytes = revision?.fileKey ? await deps.storage.get(revision.fileKey) : null;
   if (!bytes || !isOdpBytes(bytes)) throw badRequest('Die Vorlage ist noch nicht bereit.');
   const read = await readMasterFile(await templateFile(bytes, design));
 

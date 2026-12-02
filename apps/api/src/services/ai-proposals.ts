@@ -1822,7 +1822,7 @@ export class DeckCopy {
     design?: DeckDesign,
   ): Promise<DeckCopy> {
     const [bytes, versions] = await Promise.all([
-      readFile(deps, target.revision.pptxKey),
+      readFile(deps, target.revision.fileKey),
       deps.db
         .select({
           slideId: slideVersions.slideId,
@@ -3766,7 +3766,7 @@ async function runProposal(
     deck.onDrawn = shown;
     if (variant) place = await variantPlace(deck, place);
     /** The deck's step it last looked at: what others change after it is told between turns. */
-    let seen: Seen = { seq: deck.revision.editSeq, key: deck.revision.pptxKey };
+    let seen: Seen = { seq: deck.revision.editSeq, key: deck.revision.fileKey };
     const messages: Anthropic.Beta.BetaMessageParam[] = [];
     /**
      * The first message – the design brief, the deck at a glance, the slide drawn – made when the
@@ -4035,7 +4035,7 @@ async function runProposal(
           deck = rebased.deck;
           deck.onDrawn = shown;
           // The rebased copy shows what others changed: told from here on only what comes next.
-          seen = { seq: deck.revision.editSeq, key: deck.revision.pptxKey };
+          seen = { seq: deck.revision.editSeq, key: deck.revision.fileKey };
           talk = rebased.conflicts.length > 0;
           if (talk) await tell(await conflictNote(deck, rebased.conflicts));
           continue;
@@ -4283,7 +4283,7 @@ async function quickChanges(
   target: EditTarget,
   input: { edits: readonly QuickEdit[]; margins: ContentArea | null; on: number },
 ): Promise<AiSlideChange[]> {
-  const bytes = await readFile(deps, target.revision.pptxKey);
+  const bytes = await readFile(deps, target.revision.fileKey);
   const [base, document] = await Promise.all([OdpDocument.open(bytes), OdpDocument.open(bytes)]);
   // Page ids as every other reading of this file gets them (`ensureIds` is the same each time).
   base.ensureIds();
@@ -4950,7 +4950,7 @@ async function choosePhotoNow(
   const path = picturePath(fetched.bytes, fetched.mediaType);
   const after = swapPicture(change.after, stock.path, { path, credit: photo.credit });
   // The slide stays where it is now.
-  const current = await openFile(await readFile(deps, target.revision.pptxKey));
+  const current = await openFile(await readFile(deps, target.revision.fileKey));
   current.ensureIds();
   const index = current.pageIds().indexOf(change.pageId);
   if (index === -1) throw badRequest(CHANGED_SINCE);

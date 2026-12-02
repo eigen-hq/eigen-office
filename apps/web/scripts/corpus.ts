@@ -46,18 +46,12 @@ async function databaseDecks(): Promise<CorpusFile[]> {
   const { openBlob } = await import('../../api/src/storage/encrypted-blob-storage');
   const { openText } = await import('../../api/src/crypto/content-crypto');
   const db = new PGlite(dbDir);
-  // `file_key` once the PowerPoint schema patch is in (plan-gates, Aufräumen B), `pptx_key` before.
-  const named = await db.query<{ column_name: string }>(
-    `select column_name from information_schema.columns
-     where table_name = 'revisions' and column_name in ('file_key', 'pptx_key')`,
-  );
-  const column = named.rows.some((row) => row.column_name === 'file_key') ? 'file_key' : 'pptx_key';
   const rows = await db.query<{ key: string; title: string }>(`
-    select r.${column} as key, d.title from decks d
+    select r.file_key as key, d.title from decks d
     join lateral (
-      select ${column} from revisions where deck_id = d.id order by number desc limit 1
+      select file_key from revisions where deck_id = d.id order by number desc limit 1
     ) r on true
-    where r.${column} like '%.odp' and d.deleted_at is null
+    where r.file_key like '%.odp' and d.deleted_at is null
     order by d.title`);
   await db.close();
   if (copy) await rm(copy, { recursive: true, force: true });

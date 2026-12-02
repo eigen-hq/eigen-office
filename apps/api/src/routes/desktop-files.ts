@@ -94,7 +94,7 @@ export function desktopFilesRoutes(deps: AppDeps) {
           throw badRequest('Nur als ODP-Datei (.odp).');
         }
         const revision = await currentRevision(deps.db, deck);
-        if (!isOdpKey(revision?.pptxKey ?? null)) {
+        if (!isOdpKey(revision?.fileKey ?? null)) {
           throw badRequest('Als Datei sichern geht nur mit Präsentationen im ODP-Format.');
         }
         await files.link(deck.id, filePath, false);

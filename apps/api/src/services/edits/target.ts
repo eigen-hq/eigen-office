@@ -35,7 +35,7 @@ export async function blocker(
   if (!revision || deck.importState.status !== 'ready' || revision.status !== 'ready') {
     return 'Die Präsentation wird gerade noch verarbeitet.';
   }
-  if (!isOdpKey(revision.pptxKey)) {
+  if (!isOdpKey(revision.fileKey)) {
     return 'Bearbeiten geht bisher nur bei ODP-Präsentationen.';
   }
   return deps.renderer ? null : 'Auf diesem Server werden keine Folien gezeichnet.';

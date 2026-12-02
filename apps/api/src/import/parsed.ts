@@ -19,8 +19,6 @@ export interface ParsedPresentation {
 }
 
 export interface ParsedSlide {
-  /** A stable slide id from the file where it has one; 0 for an ODP's slide, a PDF's page. */
-  sldId: number;
   /** 0-based position in the deck. */
   index: number;
   /** Where it is in the file; an ODP's slides and a PDF's pages are under `PAGE_PATH`. */

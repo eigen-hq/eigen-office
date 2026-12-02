@@ -593,7 +593,7 @@ describe('robustness', () => {
     expect(first?.fingerprintVersion).toBe(FINGERPRINT_VERSION);
     const before = await slidesOf(ctx, deckId);
     // The previous file is gone: its stored hashes are enough.
-    await ctx.deps.storage.delete(first?.pptxKey ?? '');
+    await ctx.deps.storage.delete(first?.fileKey ?? '');
     open.mockClear();
 
     source.token = 'c2';
@@ -675,7 +675,7 @@ describe('robustness', () => {
 });
 
 describe('fix round 1 regressions', () => {
-  it('a fully rewritten slide with the same sldId keeps its id and comments; a stale baseline never duplicates a revision', async () => {
+  it('a fully rewritten slide is a new one, its comment with the deleted slide; a stale baseline never duplicates a revision', async () => {
     const rewritten: SlideDef[] = BASE_SLIDES.map((s) =>
       s.sldId === 258
         ? { ...s, title: 'Ganz anderes Thema', body: 'Neue Inhalte ohne jede Überschneidung' }
@@ -693,17 +693,28 @@ describe('fix round 1 regressions', () => {
     );
     source.token = 'c2';
     source.bytes = deckBytes('v2');
+    // Nothing of it left, and no slide id to tell (an ODP's slides have none): a new slide; the
+    // old one with its comment is under the deleted ones.
     expect(await sync(ctx, deckId)).toMatchObject({
       status: 'updated',
-      summary: { text: '1 Folie geändert' },
+      summary: { text: '1 neu, 1 gelöscht' },
     });
     const v2 = await slidesOf(ctx, deckId);
-    expect(v2.map((s) => s.id)).toEqual(v1.map((s) => s.id));
-    expect(v2[2]?.change).toMatchObject({ status: 'modified' });
-    const all = await getJson(ctx, `/api/decks/${deckId}/comments`, commentSchema.array());
-    expect(all.find((c) => c.id === comment.id)?.slideId).toBe(v2[2]!.id);
-    const deleted = await ctx.request(`/api/decks/${deckId}/deleted-slides`);
-    expect(await deleted.json()).toEqual([]);
+    expect(v2.map((s) => s.id)).toEqual([
+      v1[0]!.id,
+      v1[1]!.id,
+      v2[2]!.id,
+      ...v1.slice(3).map((s) => s.id),
+    ]);
+    expect(v2[2]?.id).not.toBe(v1[2]!.id);
+    expect(v2[2]?.change).toMatchObject({ status: 'new' });
+    const deleted = (await (await ctx.request(`/api/decks/${deckId}/deleted-slides`)).json()) as {
+      slideId: string;
+      comments: { id: string }[];
+    }[];
+    expect(deleted.map((slide) => [slide.slideId, slide.comments.map((c) => c.id)])).toEqual([
+      [v1[2]!.id, [comment.id]],
+    ]);
 
     // Bytes the newest revision already has never become a revision, even if the check still saw revision 1.
     const [rev1] = await revisionRows(ctx, deckId);

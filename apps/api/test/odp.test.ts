@@ -76,8 +76,8 @@ describe('an ODP deck', () => {
         .select()
         .from(revisions)
         .where(eq(revisions.deckId, deck.id));
-      expect(revision!.pptxKey).toMatch(/\.odp$/);
-      const stored = await ctx.deps.storage.get(revision!.pptxKey!);
+      expect(revision!.fileKey).toMatch(/\.odp$/);
+      const stored = await ctx.deps.storage.get(revision!.fileKey!);
       expect(isOdpBytes(stored!)).toBe(true);
       const document = await OdpDocument.open(stored!);
       expect(document.slides()[2]!.elements.map((element) => element.id)).toContain(note.id);
@@ -105,8 +105,8 @@ describe('an ODP deck', () => {
         .select()
         .from(revisions)
         .where(eq(revisions.deckId, deck.id));
-      expect(revision!.pptxKey).toMatch(/\.odp$/);
-      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.pptxKey!))!);
+      expect(revision!.fileKey).toMatch(/\.odp$/);
+      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.fileKey!))!);
       expect(document.slides()).toHaveLength(1);
       expect(document.slides()[0]!.elements).toEqual([]);
 

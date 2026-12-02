@@ -514,7 +514,7 @@ export class CloudSync {
         importState: decks.importState,
         revisionId: decks.currentRevisionId,
         editSeq: revisions.editSeq,
-        fileKey: revisions.pptxKey,
+        fileKey: revisions.fileKey,
         createdAt: decks.createdAt,
       })
       .from(decks)

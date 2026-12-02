@@ -170,7 +170,7 @@ async function buildExport(
       .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
       .where(eq(workspaceMembers.userId, userId)),
     db
-      .select({ deck: decks, workspace: workspaces.name, pptxKey: revisions.pptxKey })
+      .select({ deck: decks, workspace: workspaces.name, fileKey: revisions.fileKey })
       .from(decks)
       .innerJoin(workspaces, eq(workspaces.id, decks.workspaceId))
       .leftJoin(revisions, eq(revisions.id, decks.currentRevisionId))
@@ -398,12 +398,12 @@ async function buildExport(
   // versions there are others' work – files and links only where they still are a member.
   const memberOf = new Set(memberships.map(({ member }) => member.workspaceId));
   const deckEntries = [];
-  for (const [index, { deck, workspace, pptxKey }] of ownedDecks.entries()) {
+  for (const [index, { deck, workspace, fileKey }] of ownedDecks.entries()) {
     const allowed = memberOf.has(deck.workspaceId);
-    const bytes = pptxKey && allowed ? await fileOf(deps.storage, pptxKey) : null;
+    const bytes = fileKey && allowed ? await fileOf(deps.storage, fileKey) : null;
     // A Word file, a picture … is kept as the PDF it became.
     const stored =
-      pptxKey?.endsWith('.pdf') && !/\.pdf$/i.test(deck.fileName)
+      fileKey?.endsWith('.pdf') && !/\.pdf$/i.test(deck.fileName)
         ? `${deck.fileName.replace(/\.[^.]*$/, '')}.pdf`
         : deck.fileName;
     const file = bytes ? `praesentationen/${index + 1}-${safeName(stored)}` : null;

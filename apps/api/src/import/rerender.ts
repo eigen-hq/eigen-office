@@ -77,8 +77,8 @@ export async function rerenderRevision(
     .from(revisions)
     .where(and(eq(revisions.id, id), eq(revisions.deckId, deckId)));
   if (!revision || revision.status !== 'ready') return skipped('revision not ready');
-  if (!revision.pptxKey) return skipped('no original file');
-  if (!(deps.eigenPages && isOdpKey(revision.pptxKey))) {
+  if (!revision.fileKey) return skipped('no original file');
+  if (!(deps.eigenPages && isOdpKey(revision.fileKey))) {
     return skipped('no renderer available');
   }
   const rows = await db
@@ -87,19 +87,14 @@ export async function rerenderRevision(
     .where(eq(slideVersions.revisionId, id))
     .orderBy(asc(slideVersions.position));
   if (rows.length === 0) return skipped('no slides');
-  const bytes = await storage.get(revision.pptxKey);
+  const bytes = await storage.get(revision.fileKey);
   if (!bytes) return skipped('original file missing');
 
   const total = rows.length;
   deps.renderProgress?.running(deckId, 0, total);
   const { presentation } = await (deps.openDeck ?? openDeckFile)(bytes);
   const parsed = presentation.slides;
-  const sameSlides =
-    parsed.length === rows.length &&
-    parsed.every((slide, i) => {
-      const row = rows[i];
-      return row !== undefined && (row.pptxSldId === null || row.pptxSldId === slide.sldId);
-    });
+  const sameSlides = parsed.length === rows.length;
   if (!sameSlides) return skipped('slides of the file do not match the revision');
 
   await deleteUnusedRenders(deps, deckId, id);
@@ -256,7 +251,7 @@ export async function findRerenderCandidates(db: Database): Promise<ImportJob[]>
       deckId: decks.id,
       revisionId: revisions.id,
       importState: decks.importState,
-      fileKey: revisions.pptxKey,
+      fileKey: revisions.fileKey,
     })
     .from(decks)
     .innerJoin(revisions, eq(revisions.id, decks.currentRevisionId))

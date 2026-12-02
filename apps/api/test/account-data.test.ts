@@ -21,7 +21,6 @@ import {
   cloudStars,
   comments,
   decks,
-  deletedPptxComments,
   documentCommentReactions,
   documentComments,
   googleConnections,
@@ -296,9 +295,9 @@ describe('data export (BER-145)', () => {
     await ctx.deps.db.delete(userKept).where(sql`${userKept.key} like 'hidden-calendars:filler-%'`);
     expect((await kept('theme')).status).toBe(404);
     const own = await createReadyDeck(ctx, { title: 'Annas Deck' });
-    const pptxKey = blobKeys.deckFile(own.deckId, own.revisionId, 'odp');
-    await ctx.deps.storage.put(pptxKey, new TextEncoder().encode('PPTX'));
-    await ctx.deps.db.update(revisions).set({ pptxKey }).where(eq(revisions.id, own.revisionId));
+    const fileKey = blobKeys.deckFile(own.deckId, own.revisionId, 'odp');
+    await ctx.deps.storage.put(fileKey, new TextEncoder().encode('ODP'));
+    await ctx.deps.db.update(revisions).set({ fileKey }).where(eq(revisions.id, own.revisionId));
     await ctx.deps.db
       .update(decks)
       .set({ ownerId: person.user.id })
@@ -309,7 +308,7 @@ describe('data export (BER-145)', () => {
     await ctx.deps.storage.put(inheritedKey, new TextEncoder().encode('Geerbt'));
     await ctx.deps.db
       .update(revisions)
-      .set({ pptxKey: inheritedKey })
+      .set({ fileKey: inheritedKey })
       .where(eq(revisions.id, inherited.revisionId));
     await ctx.deps.db
       .update(decks)
@@ -745,7 +744,7 @@ describe('data export (BER-145)', () => {
     }[];
     expect(deckList.map((deck) => deck.title).sort()).toEqual(['Annas Deck', 'Geerbt']);
     const ownEntry = deckList.find((deck) => deck.title === 'Annas Deck')!;
-    expect(await zip.file(ownEntry.file)?.async('string')).toBe('PPTX');
+    expect(await zip.file(ownEntry.file)?.async('string')).toBe('ODP');
     const inheritedEntry = deckList.find((deck) => deck.title === 'Geerbt')!;
     expect(inheritedEntry.sourceUrl).toBe('https://firma.sharepoint.com/Geerbt');
     expect(await zip.file(inheritedEntry.file)?.async('string')).toBe('Geerbt');
@@ -2019,15 +2018,12 @@ describe('unused accounts (BER-147)', () => {
 describe('deleting a deck (BER-143)', () => {
   it('leaves no rows and no files of it behind', async () => {
     const deck = await createReadyDeck(ctx);
-    const pptxKey = blobKeys.deckFile(deck.deckId, deck.revisionId, 'odp');
-    await ctx.deps.storage.put(pptxKey, new TextEncoder().encode('PPTX'));
-    await ctx.deps.db.update(revisions).set({ pptxKey }).where(eq(revisions.id, deck.revisionId));
+    const fileKey = blobKeys.deckFile(deck.deckId, deck.revisionId, 'odp');
+    await ctx.deps.storage.put(fileKey, new TextEncoder().encode('ODP'));
+    await ctx.deps.db.update(revisions).set({ fileKey }).where(eq(revisions.id, deck.revisionId));
     const commentId = await comment(deck.deckId, deck.slideIds[0] ?? '', 'Weg damit');
     await comment(deck.deckId, deck.slideIds[1] ?? '', 'Und damit');
     await recording(deck.deckId, commentId, ctx.ownerId);
-    await ctx.deps.db
-      .insert(deletedPptxComments)
-      .values({ deckId: deck.deckId, externalId: 'pptx-1' });
 
     // „Löschen“ puts it into the trash: in no list, not to be opened, yet whole – and back as
     // it was when restored. Only out of the trash it is gone.
@@ -2077,13 +2073,6 @@ describe('deleting a deck (BER-143)', () => {
         db.select({ count: count() }).from(comments).where(eq(comments.deckId, deck.deckId)),
       ],
       ['media', db.select({ count: count() }).from(media).where(eq(media.deckId, deck.deckId))],
-      [
-        'deleted_pptx_comments',
-        db
-          .select({ count: count() })
-          .from(deletedPptxComments)
-          .where(eq(deletedPptxComments.deckId, deck.deckId)),
-      ],
     ] as const) {
       expect([name, await rowCount(rows)]).toEqual([name, 0]);
     }

@@ -607,7 +607,7 @@ async function versionCount(deps: Pick<CloudDeps, 'db'>, nodeId: string): Promis
 
 // ── A presentation's file ───────────────────────────────────────────────────
 /*
- * A presentation has one file, Slider's (`revisions.pptx_key`, a new one with every step). Its
+ * A presentation has one file, Slider's (`revisions.file_key`, a new one with every step). Its
  * file in Cloud holds no bytes of its own: its version points at that file. `followDeckFile`
  * moves the pointer when the presentation changed – a while after each step
  * (`scheduleDeckFile`) and whenever the file is read (`versionToServe`) – and `standAlone` gives
@@ -630,7 +630,7 @@ export async function followDeckFile(
   nodeId: string,
 ): Promise<CloudVersionRow | null> {
   const [found] = await deps.db
-    .select({ key: revisions.pptxKey, node: cloudNodes })
+    .select({ key: revisions.fileKey, node: cloudNodes })
     .from(decks)
     .innerJoin(revisions, eq(revisions.id, decks.currentRevisionId))
     .innerJoin(cloudNodes, eq(cloudNodes.id, decks.cloudNodeId))

@@ -249,9 +249,9 @@ export interface EigenFile {
 /** The revision's file as {@link eigenSlideImages} and {@link eigenPdf} draw it. */
 export async function eigenFileOf(
   deps: Pick<AppDeps, 'storage'>,
-  revision: Pick<EditTarget['revision'], 'pptxKey'>,
+  revision: Pick<EditTarget['revision'], 'fileKey'>,
 ): Promise<EigenFile> {
-  const key = revision.pptxKey;
+  const key = revision.fileKey;
   if (key === null) throw new Error('The revision has no file');
   const [bytes, described] = await Promise.all([readDeckFile(deps, key), fileSlides(deps, key)]);
   return { key, bytes, pageSize: described.pageSize, slides: described.slides };
@@ -509,7 +509,7 @@ export async function eigenImportPages(
   { onPage }: { onPage?: (done: number) => Promise<void> } = {},
 ): Promise<Map<number, StoredPage>> {
   const pages = new Map<number, StoredPage>();
-  const key = revision.pptxKey;
+  const key = revision.fileKey;
   if (!eigenAvailable(deps) || key === null) return pages;
   const described = await describeFile(await openFile(odp), key);
   const file = { key, bytes: odp, pageSize: described.pageSize, slides: described.slides };

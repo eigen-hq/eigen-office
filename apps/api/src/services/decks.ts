@@ -529,10 +529,10 @@ export async function createDeckFromFile(
 ): Promise<Deck> {
   const deckId = crypto.randomUUID();
   const revisionId = crypto.randomUUID();
-  const pptxKey = blobKeys.deckFile(deckId, revisionId, deckFileExtension(file.bytes));
+  const fileKey = blobKeys.deckFile(deckId, revisionId, deckFileExtension(file.bytes));
   const now = deps.clock.now();
 
-  await deps.storage.put(pptxKey, file.bytes);
+  await deps.storage.put(fileKey, file.bytes);
   const { ready } = file;
   const pictures = ready
     ? await storeReadyPictures(deps.storage, deckId, revisionId, ready).catch(async (error) => {
@@ -576,7 +576,7 @@ export async function createDeckFromFile(
         deckId,
         number: 1,
         createdAt: now,
-        pptxKey,
+        fileKey,
         sourceChangeToken: file.changeToken ?? null,
         trigger: 'initial',
         contentSha256: file.sourceSha256 ?? sha256Hex(file.bytes),

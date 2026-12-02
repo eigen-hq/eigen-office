@@ -352,7 +352,7 @@ export class LocalFilesSync {
       .select({
         id: decks.id,
         importState: decks.importState,
-        key: revisions.pptxKey,
+        key: revisions.fileKey,
       })
       .from(decks)
       .leftJoin(revisions, eq(revisions.id, decks.currentRevisionId))

@@ -51,7 +51,7 @@ export async function getEditState(
     };
   }
   const [file, slideIds, ai, fonts, photos, images] = await Promise.all([
-    fileSlides(deps, revision.pptxKey),
+    fileSlides(deps, revision.fileKey),
     slideIdsOf(deps.db, revision.id),
     workspaceAiConnection(deps, deck.workspaceId),
     workspaceFontsOf(deps, deck.workspaceId),
@@ -122,7 +122,7 @@ export async function getViewState(
 ): Promise<DeckViewState> {
   const { deck, revision } = await viewTarget(deps, viewer, deckId);
   const [file, slideIds, fonts] = await Promise.all([
-    fileSlides(deps, revision.pptxKey),
+    fileSlides(deps, revision.fileKey),
     slideIdsOf(deps.db, revision.id),
     workspaceFontsOf(deps, deck.workspaceId),
   ]);
@@ -149,12 +149,12 @@ export async function getDeckNotes(
     !revision ||
     deck.importState.status !== 'ready' ||
     revision.status !== 'ready' ||
-    !isOdpKey(revision.pptxKey)
+    !isOdpKey(revision.fileKey)
   ) {
     return { slides: [] };
   }
   const [file, slideIds] = await Promise.all([
-    fileSlides(deps, revision.pptxKey),
+    fileSlides(deps, revision.fileKey),
     slideIdsOf(deps.db, revision.id),
   ]);
   return {
@@ -174,7 +174,7 @@ export async function editedFile(
   deckId: string,
 ): Promise<{ bytes: Uint8Array; fileName: string; template: boolean }> {
   const { deck, revision } = await editTarget(deps, viewer, deckId);
-  const bytes = await readFile(deps, revision.pptxKey);
+  const bytes = await readFile(deps, revision.fileKey);
   // A template being designed goes out as the template it is, as the library keeps it.
   if (deck.isTemplate) {
     const file = await templateFile(bytes, deck.templateDesign ?? undefined);
@@ -251,7 +251,7 @@ async function pictureIn(
   path: string,
 ): Promise<{ bytes: Uint8Array; mediaType: string }> {
   // Only the zip: a picture is asked for per layer, the whole file need not be read for it.
-  const bytes = await OdpDocument.pictureOf(await readFile(deps, revision.pptxKey), path);
+  const bytes = await OdpDocument.pictureOf(await readFile(deps, revision.fileKey), path);
   // An SVG stretched over its frame as Impress draws it (`drawnPicture`).
   const picture = bytes && drawnPicture(bytes, path);
   if (!picture) throw notFound('Dieses Bild hat die Präsentation nicht.');

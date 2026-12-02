@@ -430,7 +430,7 @@ async function decksNaming(
       title: decks.title,
       status: decks.importState,
       revisionId: revisions.id,
-      key: sql<string | null>`coalesce(${deckEdits.fileKey}, ${revisions.pptxKey})`,
+      key: sql<string | null>`coalesce(${deckEdits.fileKey}, ${revisions.fileKey})`,
     })
     .from(decks)
     .innerJoin(revisions, eq(revisions.id, decks.currentRevisionId))
@@ -441,7 +441,7 @@ async function decksNaming(
     .where(
       and(
         eq(decks.workspaceId, workspaceId),
-        ...(options.ready ? [eq(revisions.status, 'ready'), isNotNull(revisions.pptxKey)] : []),
+        ...(options.ready ? [eq(revisions.status, 'ready'), isNotNull(revisions.fileKey)] : []),
       ),
     )
     .orderBy(desc(decks.updatedAt));

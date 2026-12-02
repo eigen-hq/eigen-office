@@ -332,7 +332,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
         .select()
         .from(revisions)
         .where(eq(revisions.deckId, draft.id));
-      const file = await OdpDocument.open((await ctx.deps.storage.get(revision!.pptxKey!))!);
+      const file = await OdpDocument.open((await ctx.deps.storage.get(revision!.fileKey!))!);
       file.ensureIds();
       const [pageId] = file.pageIds();
       // A picture frame on the layout, marked as where a slide's picture goes.
@@ -514,7 +514,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
         .from(revisions)
         .where(eq(revisions.deckId, made.id));
       const madeFile = await OdpDocument.open(
-        (await ctx.deps.storage.get(madeRevision!.pptxKey!))!,
+        (await ctx.deps.storage.get(madeRevision!.fileKey!))!,
       );
       // Its slide has the picture placeholder as a picture frame to swap, showing the grey
       // placeholder – not an empty placeholder Impress draws nothing of (nor of its swap).
@@ -669,7 +669,7 @@ it('builds a deck on a design, finds it again, and takes a template’s layout i
         .select()
         .from(revisions)
         .where(eq(revisions.deckId, made.id));
-      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.pptxKey!))!);
+      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.fileKey!))!);
       expect(document.slides()).toHaveLength(1);
       expect(document.isTemplate()).toBe(false);
       const layouts = (await (
@@ -741,7 +741,7 @@ it('builds a deck on a design, finds it again, and takes a template’s layout i
         .select()
         .from(revisions)
         .where(eq(revisions.deckId, deck.id));
-      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.pptxKey!))!);
+      const document = await OdpDocument.open((await ctx.deps.storage.get(revision!.fileKey!))!);
       expect(document.slides()).toHaveLength(2);
       expect(document.slideXml(1)).toContain('draw:master-page-name="Title_20_and_20_Content"');
 

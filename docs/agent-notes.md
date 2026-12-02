@@ -1315,7 +1315,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   rewritten beyond recognition is a new one, its comments with the deleted slide. The e2e fixture
   is `e2e/fixtures/slider-demo.odp` (`packages/odp/scripts/write-slider-demo.ts`). Test decks:
   `fakeDeck()` (PDF-looking bytes the default test opener stubs) or `testOdp()` (a real blank ODP).
-- Migration `0205_powerpoint_out` deletes PPTX decks (no ODP/PDF revision; trashed ones too)
+- Migration `0206_powerpoint_out` deletes PPTX decks (no ODP/PDF revision; trashed ones too)
   with their invites and Cloud files, `comments.source = 'pptx'`, `pptx` designs, the tombstone
   table, `pptx_sld_id`, and renames `revisions.pptx_key` → `file_key`. Blobs of the deleted decks
   stay in storage (SQL cannot reach them).

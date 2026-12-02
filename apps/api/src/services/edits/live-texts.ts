@@ -48,7 +48,7 @@ export async function liveParagraphsOf(
   elementId: string,
 ): Promise<LiveParagraph[]> {
   const { revision } = await editTarget(deps, viewer, deckId);
-  const { slides } = await fileSlides(deps, revision.pptxKey);
+  const { slides } = await fileSlides(deps, revision.fileKey);
   const paragraphs = liveParagraphsIn(slides, elementId);
   if (!paragraphs) throw badRequest('In diesem Element lässt sich kein Text tippen.');
   return paragraphs;
