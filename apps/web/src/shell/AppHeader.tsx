@@ -197,8 +197,9 @@ export function AppHeader({
       </div>
       {/* The page's search (Cloud, Sender – `HeaderCenter`), centred whatever the sides take. */}
       <div ref={headerCenterRef} className="flex min-w-0 justify-center" />
-      {/* A side panel in Cloud takes the whole height: the people step aside for it. */}
-      <div className="flex items-center justify-end gap-3 transition-[margin] duration-300 ease-out md:[body:has([data-cloud-panel])_&]:mr-[400px]">
+      {/* A side panel in Cloud takes the whole height: the people step aside for it – 400 px and its
+          12 from the edge, so 16 stay between them as at the window's edge. */}
+      <div className="flex items-center justify-end gap-3 transition-[margin] duration-300 ease-out md:[body:has([data-cloud-panel])_&]:mr-[412px]">
         {actions}
         {/* Every app: whoever writes reaches one, wherever one is. */}
         <NotifyOffer />

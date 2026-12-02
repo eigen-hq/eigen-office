@@ -282,7 +282,7 @@ export function Component() {
 
       {/* The chat's panel (`HomeChat`) stands beside the list, not over it – as the header; at
         once, not eased (tiles drawn anew each frame flicker). */}
-      <main className="@container flex flex-col gap-6 px-4 pt-2 pb-16 md:[body:has([data-cloud-panel])_&]:mr-[400px]">
+      <main className="@container flex flex-col gap-6 px-4 pt-2 pb-16 md:[body:has([data-cloud-panel])_&]:mr-[412px]">
         <PageHeader
           layout="inline"
           subtitleSize="body"

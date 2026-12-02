@@ -380,14 +380,14 @@ export function Component() {
           {/* Under the head, as „KI zur Mail“ under the folders: the days, the AI's column beside. */}
           <div className="relative flex min-h-0 flex-1 gap-6">
             {/* A panel over the column (400 + 12 from the edge) reaches 44px past it (24 page edge
-                + 320 column + 24 gap): the days give way that far and 12px more – the room every
-                page keeps beside a panel – as it slides in. */}
+                + 320 column + 24 gap): the days give way that far and 16px more – the room every
+                page keeps beside a panel, as from the window's edge – as it slides in. */}
             {/* The pages side by side (swiped through), pinched for another view; what flies
                 between two views flies over them (`overlayRef`, `zoom.ts`). */}
             <div
               ref={frameRef}
               className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col transition-[margin] duration-300 ease-out ${
-                wide && shown ? '[body:has([data-cloud-panel])_&]:mr-14' : ''
+                wide && shown ? '[body:has([data-cloud-panel])_&]:mr-15' : ''
               }`}
             >
               {!calendars.data ? (

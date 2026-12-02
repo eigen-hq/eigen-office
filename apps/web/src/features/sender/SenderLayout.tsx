@@ -132,7 +132,7 @@ function Layout() {
         ))}
       {/* The AI's panel stands beside the page, not over it – as in Cloud (`CloudLayout`); a page's
           own column (`data-page-aside`, the mail's) is lain over instead. */}
-      <div className="dot-grid flex h-[calc(100dvh-60px)] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-8 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[400px] lg:pl-6">
+      <div className="dot-grid flex h-[calc(100dvh-60px)] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-8 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] lg:pl-6">
         <SenderMenuContext.Provider
           value={
             narrow

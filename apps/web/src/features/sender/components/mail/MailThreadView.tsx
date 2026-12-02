@@ -597,7 +597,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const covers = asideOpen && !beside;
   // A panel of Cloud's (`data-cloud-panel`, 400 + 12 from the edge) lies over the column beside
   // (`data-page-aside`, `CloudLayout`): the mail gives way as far as it reaches past column and
-  // handle (32), plus the 12px every page keeps beside a panel.
+  // handle (32), plus the 16px every page keeps beside a panel (as from the window's edge).
   const asideRoom =
     asideOpen && beside
       ? ({
@@ -990,7 +990,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             'relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 transition-[margin] duration-300 ease-out',
             covers && 'invisible',
             asideRoom &&
-              '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(400px_-_var(--aside-room)))]',
+              '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(412px_-_var(--aside-room)))]',
           )}
         >
           {dropping && (
