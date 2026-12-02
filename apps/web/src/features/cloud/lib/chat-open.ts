@@ -1,11 +1,15 @@
 /* The chat's side panel opens and closes by events: ✨ stands in the header, the chat in the page. */
 
+import type { Attachment } from '@slider/shared';
+
 export const OPEN_CHAT_EVENT = 'slider:cloud-chat';
 const CLOSE_CHAT_EVENT = 'slider:cloud-chat-close';
 
 /** What a menu asks the chat to do at once, and where. */
 export interface ChatAsk {
   text: string;
+  /** Files put on it (the companion's field): sent along. */
+  attachments?: Attachment[];
   folderId?: string | null;
   areaId?: string | null;
 }

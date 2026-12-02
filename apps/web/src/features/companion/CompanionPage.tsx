@@ -1,15 +1,17 @@
 import {
   aiInSentence,
   MAX_CHAT_MESSAGE,
+  type Attachment,
   type CompanionView,
   type Workspace,
 } from '@slider/shared';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useAttachments } from '@/features/attachments';
 import { useAccount } from '@/features/auth';
 import { OwnAgentCallButton } from '@/features/calls';
 import { CloudProvider, CompanionChat, EventPanel, TodoPanel } from '@/features/cloud';
-import { SenderProvider, SenderToast } from '@/features/sender';
+import { Composer, SenderProvider, SenderToast } from '@/features/sender';
 import { onCallHere, ownCallHere, useCallHere } from '@/lib/call-here';
 import { useCompanionHeard } from '@/lib/companion';
 import { isTextTarget } from '@/lib/dom';
@@ -200,19 +202,21 @@ function CompanionWorkspace({
 }) {
   const here = useOwnLines();
   const [chatOpen, setChatOpen] = useState(false);
-  const [ask, setAsk] = useState<string | null>(null);
-  const [body, setBody] = useState('');
+  const [ask, setAsk] = useState<{ text: string; attachments: Attachment[] } | null>(null);
+  // The same field as everywhere one writes to an AI: files, a video, a voice memo on it.
+  const attach = useAttachments({
+    workspaceId: workspace.id,
+    keep: `companion:${workspace.id}`,
+    onError: (text) => notify(text, 'danger'),
+  });
   const [params] = useSearchParams();
   // Resting on its stand – not while presenting, the AI's chat or a panel is open.
   const ambient = useAmbient(
     view ? `${view.kind}:${view.id ?? ''}:${view.path}` : '',
     !!view?.show || chatOpen || params.has(CLOUD_TODO_PARAM) || params.has(CLOUD_EVENT_PARAM),
   );
-  const send = () => {
-    const text = body.trim();
-    if (!text) return;
-    setBody('');
-    setAsk(text);
+  const send = (text: string, attachments: Attachment[]) => {
+    setAsk({ text, attachments });
     setChatOpen(true);
   };
   return (
@@ -249,29 +253,21 @@ function CompanionWorkspace({
         {/* The AI below everything (a column with its own „Nachfragen“ has it there): a question
             in writing opens its chat; called from the header. */}
         {!ASKS_ITSELF.has(view?.kind ?? 'page') && !view?.show && (
-          <form
-            aria-label={`Nachricht an ${aiInSentence(workspace.aiName)}`}
-            onSubmit={(event) => {
-              event.preventDefault();
-              send();
-            }}
-            className="flex shrink-0 items-center gap-1 border-t border-hairline px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-          >
-            <input
-              aria-label="Nachricht"
-              value={body}
-              maxLength={MAX_CHAT_MESSAGE}
-              onChange={(event) => setBody(event.target.value)}
+          <div className="shrink-0 border-t border-hairline px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <Composer
+              conversationId={`companion:${workspace.id}`}
+              keepDraft={false}
+              label={`Nachricht an ${aiInSentence(workspace.aiName)}`}
               placeholder={`Frag ${aiInSentence(workspace.aiName)} dazu …`}
-              className="glass-elevated h-10 min-w-0 flex-1 rounded-control px-3 text-body text-fg placeholder:text-fg-subtle focus-visible:outline-none"
+              people={[]}
+              attach={attach}
+              maxLength={MAX_CHAT_MESSAGE}
+              maxHeight={160}
+              focusOnOpen={false}
+              typeInto={false}
+              onSend={send}
             />
-            <IconButton
-              type="submit"
-              icon="arrowUpward"
-              label="Senden"
-              iconTone={body.trim() ? 'success' : undefined}
-            />
-          </form>
+          </div>
         )}
         {chatOpen && (
           <CompanionChat

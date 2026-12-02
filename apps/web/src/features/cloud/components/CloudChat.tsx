@@ -1,5 +1,5 @@
 import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
-import { useEffect, useEffectEvent, useMemo, useState, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from '@/features/viewer';
 import { useMe } from '@/lib/api';
@@ -189,21 +189,20 @@ export function CompanionChat({
 }: {
   workspace: { id: string; aiName?: string | undefined };
   here: string;
-  ask: string | null;
+  /** One object per question: the panel sends each `ask` it is given once. */
+  ask: Ask | null;
   onAsked: () => void;
   notify: Notify;
   onClose: () => void;
 }) {
   usePanelForCalls();
-  // One object per question: the panel sends each `ask` it is given once.
-  const asked = useMemo(() => (ask ? { text: ask } : null), [ask]);
   return (
     <Panel
       workspace={workspace}
       place={{ folderId: null, areaId: null, here }}
       starters={COMPANION_STARTERS}
       notify={notify}
-      ask={asked}
+      ask={ask}
       onAsked={onAsked}
       onClose={onClose}
     />
@@ -234,7 +233,7 @@ function Panel({
     if (busy) {
       notify('Die KI arbeitet noch. Warte, bis sie fertig ist.', 'danger');
       onAsked();
-    } else void send(ask.text).finally(onAsked);
+    } else void send(ask.text, ask.attachments).finally(onAsked);
     // Once per ask.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask]);
