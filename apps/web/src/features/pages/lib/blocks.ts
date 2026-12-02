@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import {
   absolutePositionToRelativePosition,
@@ -11,16 +11,31 @@ import {
  * Blocks put into the page where one is: the slash menu's, the format bar's, a drawing's.
  */
 
-/** The page-level block around `pos`: where it starts and ends. */
+/** What holds a page's blocks one under the other: the page, a column of a row side by side. */
+export const isBlockHolder = (node: PMNode) =>
+  node.type.name === 'doc' || node.type.name === 'column';
+
+/**
+ * The depth of the page-level block around `$pos` – one on the page itself or in a column (a row
+ * of columns is not one: its columns' blocks are); 0 where `$pos` stands between blocks.
+ */
+export function blockDepth($pos: ResolvedPos): number {
+  let depth = 0;
+  for (let d = 1; d <= $pos.depth; d += 1) if (isBlockHolder($pos.node(d - 1))) depth = d;
+  return depth;
+}
+
+/** The page-level block around `pos` (on the page or in a column): where it starts and ends. */
 export function topBlockAt(doc: PMNode, pos: number) {
   const $pos = doc.resolve(Math.min(pos, doc.content.size));
-  if ($pos.depth === 0) {
+  const depth = blockDepth($pos);
+  if (depth === 0 || $pos.node(depth).type.name === 'columns') {
     const node = $pos.nodeAfter ?? $pos.nodeBefore;
     if (!node) return null;
-    const from = $pos.nodeAfter ? pos : pos - node.nodeSize;
+    const from = $pos.nodeAfter ? $pos.pos : $pos.pos - node.nodeSize;
     return { from, to: from + node.nodeSize, node };
   }
-  return { from: $pos.before(1), to: $pos.after(1), node: $pos.node(1) };
+  return { from: $pos.before(depth), to: $pos.after(depth), node: $pos.node(depth) };
 }
 
 const emptyParagraph = (node: PMNode) => node.type.name === 'paragraph' && node.content.size === 0;

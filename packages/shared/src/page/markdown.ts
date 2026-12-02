@@ -7,7 +7,7 @@ import {
 } from 'prosemirror-markdown';
 import { isCalloutTone, isLiveKind, pageSchema, type RawKind } from './schema';
 import { isBareWebUrl, WEB_URL } from './fences';
-import { DIAGRAM_LINE, unitText, type Unit } from './units';
+import { columnParts, DIAGRAM_LINE, splitUnits, unitText, type Line, type Unit } from './units';
 
 export { isBareWebUrl, WEB_URL };
 
@@ -217,9 +217,20 @@ export function parseUnit(unit: Unit): PMNode {
   return node;
 }
 
+/** A column's lines as its blocks: an empty line where it says nothing. */
+function columnOf(lines: readonly Line[]): PMNode {
+  const { nodes } = pageSchema;
+  const blocks = splitUnits(lines).units.map((unit) =>
+    unit.kind === 'front' ? raw(unitText(unit)) : parseUnit(unit),
+  );
+  return nodes.column!.create(null, blocks.length > 0 ? blocks : [nodes.paragraph!.create()]);
+}
+
 function readUnit(unit: Unit, text: string): PMNode {
   const { nodes } = pageSchema;
   switch (unit.kind) {
+    case 'columns':
+      return nodes.columns!.create(null, columnParts(unit).columns.map(columnOf));
     case 'raw':
     case 'table':
     case 'diagram':
@@ -385,8 +396,34 @@ const serializer = new MarkdownSerializer(
   { strict: true },
 );
 
+/** The marker lines of a row of columns, as they are written anew. */
+export const COLUMN_MARKS = {
+  open: '<!-- columns -->',
+  split: '<!-- column -->',
+  close: '<!-- /columns -->',
+} as const;
+
+/** A column's blocks as Markdown, a blank line between two; nothing for an empty one. */
+export function serializeColumn(column: PMNode): string {
+  const out: string[] = [];
+  column.forEach((child) => {
+    if (!isEmptyBlock(child)) out.push(serializeBlock(child));
+  });
+  return out.join('\n\n');
+}
+
 /** A block of the page as Markdown, as it is written into the file anew. */
 export function serializeBlock(node: PMNode): string {
+  if (node.type.name === 'columns') {
+    const parts: string[] = [COLUMN_MARKS.open];
+    node.forEach((column, _offset, index) => {
+      if (index > 0) parts.push(COLUMN_MARKS.split);
+      const inner = serializeColumn(column);
+      parts.push(inner ? `\n${inner}\n` : '');
+    });
+    parts.push(COLUMN_MARKS.close);
+    return parts.join('\n');
+  }
   const doc = pageSchema.nodes.doc!.create(null, node);
   return serializer.serialize(doc, { tightLists: true }).replace(/\n+$/, '');
 }

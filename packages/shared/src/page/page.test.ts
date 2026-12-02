@@ -84,6 +84,7 @@ const kindOf = (node: PMNode) =>
 const doc = (blocks: PMNode[]) => nodes.doc!.create(null, blocks);
 const p = (text = '') => nodes.paragraph!.create(null, text ? pageSchema.text(text) : null);
 const texts = (out: readonly Line[]) => out.map((line) => line.text);
+const keyOfDoc = (page: PMNode) => JSON.stringify(page.toJSON());
 const replaced = (page: PMNode, at: number, ...blocks: PMNode[]) => {
   const list = children(page);
   list.splice(at, 1, ...blocks);
@@ -261,6 +262,28 @@ describe('page file and nodes', () => {
     expect(less.at(-2)).toEqual({ id: `L${FILE.length - 1}`, text: 'Ende' });
     expect(lineSteps(base, less).every((step) => step.type === 'remove')).toBe(true);
 
+    // The table moved by its handle up under the heading, the paragraph to the end: their lines
+    // move as they stood, ids and bytes – nothing set anew, nothing put in or taken out.
+    const blocks = children(page);
+    const [tableNode] = blocks.splice(table, 1);
+    blocks.splice(1, 0, tableNode!);
+    blocks.push(...blocks.splice(2, 1));
+    const shifted = writePage(base, doc(blocks));
+    const ids = (out: readonly Line[]) => out.filter((line) => line.text).map((line) => line.id);
+    expect(new Set(ids(shifted))).toEqual(new Set(ids(base)));
+    expect(texts(shifted.slice(4, 10))).toEqual([
+      '# Willkommen',
+      '',
+      '| A | B |',
+      '|---|---|',
+      '| 1 | 2 |',
+      '',
+    ]);
+    expect(texts(shifted).slice(-5)).toEqual(['Ende', '', 'Ein Absatz, der', 'über zwei Zeilen geht.', '']);
+    expect(
+      lineSteps(base, shifted).filter((step) => step.type !== 'moveBlock' && !(step.type === 'insertParagraph' && step.paragraph.runs.length === 0)),
+    ).toEqual([]);
+
     // Everything deleted (the live block alone, or with the text over it): one blank line stays,
     // the first one – the server keeps a text's last line, a remove of it was dropped and the
     // block came back.
@@ -318,6 +341,54 @@ describe('page file and nodes', () => {
       nodes.codeBlock!.create({ language: 'mermaid' }, pageSchema.text('flowchart TD\n  A --> B')),
     );
     expect(kindOf(readPage(lines(typedDiagram.split('\n'))).firstChild!)).toBe('raw:diagram');
+
+    // Blocks side by side: one row, its columns' blocks read; untouched, given back as it stood.
+    const ROW = [
+      '# Oben',
+      '',
+      '<!-- columns -->',
+      '',
+      'Links',
+      '',
+      '* eins',
+      '* zwei',
+      '',
+      '<!-- column -->',
+      '',
+      'Rechts',
+      '',
+      '<!-- /columns -->',
+      '',
+      'Unten',
+      '',
+    ];
+    const row = readPage(lines(ROW));
+    expect(children(row).map(kindOf)).toEqual(['heading', 'columns', 'paragraph']);
+    const cols = children(row)[1]!;
+    expect(children(cols).map((column) => children(column).map(kindOf))).toEqual([
+      ['paragraph', 'bulletList'],
+      ['paragraph'],
+    ]);
+    expect(writePage(lines(ROW), row)).toEqual(lines(ROW));
+    // A word typed in the left column: only its line set anew – the right column, the marker
+    // lines and the list stay byte for byte, ids and all.
+    const leftCol = children(cols)[0]!;
+    const typedRow = nodes.columns!.create(null, [
+      nodes.column!.create(null, [p('Links neu'), children(leftCol)[1]!]),
+      children(cols)[1]!,
+    ]);
+    const rowWritten = writePage(lines(ROW), replaced(row, 1, typedRow));
+    expect(lineSteps(lines(ROW), rowWritten)).toEqual([
+      { type: 'setParagraph', id: 'L5', paragraph: { kind: 'text', runs: [{ text: 'Links neu' }] } },
+    ]);
+    // A third column put in, a new row written: read back the same.
+    const third = nodes.columns!.create(null, [...children(typedRow), nodes.column!.create(null, [p('Drei')])]);
+    const grown = writePage(lines(ROW), replaced(row, 1, third));
+    expect(texts(grown).slice(11, 18)).toEqual(['Rechts', '', '<!-- column -->', '', 'Drei', '', '<!-- /columns -->']);
+    expect(keyOfDoc(readPage(grown))).toBe(keyOfDoc(replaced(row, 1, third)));
+    const fresh = serializeBlock(nodes.columns!.create(null, [nodes.column!.create(null, [p('A')]), nodes.column!.create(null, [p()])]));
+    expect(fresh).toBe('<!-- columns -->\n\nA\n\n<!-- column -->\n\n<!-- /columns -->');
+    expect(children(readPage(lines(fresh.split('\n'))))[0]!.childCount).toBe(2);
 
     // A drawing by hand: a stroke drawn is one line more before its fence, every other line and
     // id kept; ink over the text (```ink 0) read and written as it stands.

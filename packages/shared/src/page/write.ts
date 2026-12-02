@@ -1,8 +1,8 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { WriterOperation } from '../writer';
-import { isEmptyBlock, parseUnit, serializeBlock } from './markdown';
+import { COLUMN_MARKS, isEmptyBlock, parseUnit, serializeBlock } from './markdown';
 import { pageSchema } from './schema';
-import { splitUnits, type Line, type Unit } from './units';
+import { columnParts, splitUnits, type Line, type Unit } from './units';
 
 /*
  * Between a page's file and the page as it is typed in (its Y document's nodes). The file is
@@ -109,6 +109,24 @@ export function writePage(base: readonly Line[], doc: PMNode): Line[] {
     if (!isEmptyBlock(child)) nodes.push(child);
   });
   const match = alignBlocks(units, nodes);
+  // A block moved (dragged by its handle): a node saying what a block no node kept says, out of
+  // order – that block as it stood, its lines moved, ids and all.
+  const moved = new Array<number>(nodes.length).fill(-1);
+  {
+    const taken = new Set(match.filter((at) => at >= 0));
+    const free = new Map<string, number[]>();
+    units.forEach((unit, at) => {
+      if (taken.has(at)) return;
+      const key = keyOf(parseUnit(unit));
+      free.set(key, [...(free.get(key) ?? []), at]);
+    });
+    nodes.forEach((node, index) => {
+      if (match[index]! >= 0) return;
+      const at = free.get(keyOf(node))?.shift();
+      if (at !== undefined) moved[index] = at;
+    });
+  }
+  const movedUnits = new Set(moved.filter((at) => at >= 0));
   // Each node written anew takes the place of the blocks no node kept between the same kept ones.
   const replaces = new Array<Unit | null>(nodes.length).fill(null);
   {
@@ -120,9 +138,10 @@ export function writePage(base: readonly Line[], doc: PMNode): Line[] {
         pending = [];
         return;
       }
+      if (moved[index]! >= 0) return;
       if (pending.length === 0) {
         const next = match.slice(index).find((at) => at >= 0) ?? units.length;
-        pending = units.slice(unit, next);
+        pending = units.slice(unit, next).filter((_, k) => !movedUnits.has(unit + k));
         unit = next;
       }
       replaces[index] = pending.shift() ?? null;
@@ -150,8 +169,22 @@ export function writePage(base: readonly Line[], doc: PMNode): Line[] {
       previous = at;
       return;
     }
-    const texts = serializeBlock(node).split('\n');
+    if (moved[index]! >= 0) {
+      const unit = units[moved[index]!]!;
+      separate();
+      out.push(...unit.lines, ...unit.gap);
+      previous = 'new';
+      return;
+    }
     const was = replaces[index];
+    // A row of columns changed in one column: every other column's lines as they stood.
+    if (node.type.name === 'columns' && was?.kind === 'columns') {
+      separate();
+      out.push(...writeColumns(was, node), ...was.gap);
+      previous = 'new';
+      return;
+    }
+    const texts = serializeBlock(node).split('\n');
     const ids = was ? reusedIds(was.lines, texts) : [];
     separate();
     texts.forEach((text, line) => out.push({ id: ids[line] ?? newLineId(), text }));
@@ -161,6 +194,33 @@ export function writePage(base: readonly Line[], doc: PMNode): Line[] {
   // Nothing left: the file keeps one blank line, its first. The server keeps a text's last line
   // (`packages/odt` markdown) – taking it out is dropped.
   if (out.length === 0 && base.length > 0) out.push({ id: base[0]!.id, text: '' });
+  return out;
+}
+
+/**
+ * A row of columns written against the row it was: its marker lines kept, each column written as
+ * a page of its own against that column's lines (`writePage`) – a column nobody touched stays
+ * byte for byte, ids and all.
+ */
+function writeColumns(was: Unit, node: PMNode): Line[] {
+  const parts = columnParts(was);
+  const out: Line[] = [parts.open];
+  const blankLine = () => out.push({ id: newLineId(), text: '' });
+  node.forEach((column, _offset, index) => {
+    if (index > 0) out.push(parts.splits[index - 1] ?? { id: newLineId(), text: COLUMN_MARKS.split });
+    const base = parts.columns[index] ?? [];
+    const inner = writePage(base, column.type.schema.nodes.doc!.create(null, column.content));
+    const said = inner.some((line) => line.text.trim() !== '');
+    if (!said) {
+      // Empty: its blank lines as they were (none for a column made empty now).
+      out.push(...base.filter((line) => line.text.trim() === '').slice(0, 1));
+      return;
+    }
+    if (inner[0]!.text.trim() !== '') blankLine();
+    out.push(...inner);
+    if (inner.at(-1)!.text.trim() !== '') blankLine();
+  });
+  out.push(parts.close);
   return out;
 }
 

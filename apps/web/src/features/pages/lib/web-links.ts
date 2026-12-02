@@ -2,6 +2,7 @@ import { isBareWebUrl } from '@slider/shared/page';
 import { getMarkRange } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { blockDepth } from './blocks';
 
 /*
  * The three ways a web address stands on a page – Notion's „URL“, „Mention“, „Bookmark“:
@@ -56,8 +57,14 @@ const linkOf = (schema: Schema, url: string, title: string | null) =>
 /** The page-level block around `pos` (a paragraph, a list …): where it starts and ends. */
 function blockAround(doc: PMNode, pos: number) {
   const $pos = doc.resolve(pos);
-  if ($pos.depth === 0) return null;
-  return { from: $pos.before(1), to: $pos.after(1), node: $pos.node(1), parent: $pos.parent };
+  const depth = blockDepth($pos);
+  if (depth === 0) return null;
+  return {
+    from: $pos.before(depth),
+    to: $pos.after(depth),
+    node: $pos.node(depth),
+    parent: $pos.parent,
+  };
 }
 
 /** The address in a sentence (`from`–`to`) taken out, its card put under its block, picked. */

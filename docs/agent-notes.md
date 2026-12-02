@@ -3020,6 +3020,21 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
   „/Zeichnung“ box (` ```ink <h> `, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.
+- **Blocks are moved by a grip, and set side by side** (`components/BlockHandle.tsx`, only in
+  „Schreiben“): hovering a block shows ⋮⋮ left of its first line; a click picks it (NodeSelection),
+  dragging moves it – between blocks (a line across, in a column too), or a line upright at a
+  block's edge (its first 40 px, its right quarter) puts both side by side. One transaction:
+  insert first, then delete the old place; a column left empty goes, a row of one column unwraps.
+  Inked blocks (ink over text before them) move with their ink but only between top-level blocks,
+  never into columns. At most 4 columns, all as wide. `writePage` keeps a moved block's lines
+  (ids, comments) – `lineSteps` gives `moveBlock`, not delete + insert.
+- **Columns** (`PAGE_SCHEMA_VERSION` 2): nodes `columns` > `column+` > `block+`. File syntax:
+  `<!-- columns -->`, `<!-- column -->` between, `<!-- /columns -->`, blank lines around each
+  column's blocks (other Markdown readers show them stacked). `splitUnits` makes the row one unit
+  (`columnParts`), `writeColumns` writes each column by `writePage` on its own lines, so typing in
+  one column changes only its lines. Code walking blocks uses `blockDepth`/`isBlockHolder`
+  (`lib/blocks.ts`) – doc and column both hold blocks; `look.ts`/`ink-edit.ts` stay top level (file
+  units, ink).
 - Ink over the text (` ```ink 0 `, `components/InkOver.tsx`) – what the pen/mouse draws
   anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
   that block's top (measured from the DOM, `originOf`), it may reach above/below/into the

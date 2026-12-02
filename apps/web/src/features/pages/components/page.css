@@ -293,6 +293,62 @@
 .page-body .ProseMirror-gapcursor::after {
   border-top-color: var(--color-fg);
 }
+/* Blocks side by side (`columns` of `column`s), as wide each; the gap holds a column's grips. */
+.page-columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  column-gap: 40px;
+  margin: 6px 0;
+}
+.page-column {
+  min-width: 0;
+}
+.page-column > :first-child {
+  margin-top: 0;
+}
+.page-column > :last-child {
+  margin-bottom: 0;
+}
+/* A block of text picked whole (its grip clicked, dropped there): tinted, as words selected. */
+.page-body > .ProseMirror-selectednode:not(.page-block),
+.page-column > .ProseMirror-selectednode:not(.page-block) {
+  border-radius: 4px;
+  background: var(--color-hover);
+}
+/* The grip beside a block while one writes (`BlockHandle`), in the sheet's left margin. */
+.page-grip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  width: 20px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--color-fg-faint);
+  cursor: grab;
+  touch-action: none;
+}
+.page-grip:hover {
+  background: var(--color-hover);
+  color: var(--color-fg-muted);
+}
+.page-grip:active {
+  cursor: grabbing;
+}
+.page-dragged {
+  opacity: 0.4;
+}
+/* Where a dragged block goes. */
+.page-drop-line {
+  position: absolute;
+  z-index: 2;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-focus);
+  pointer-events: none;
+}
 .page-picked {
   border-radius: 4px;
   box-shadow: 0 0 0 2px var(--color-focus, var(--color-fg-subtle));

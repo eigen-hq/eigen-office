@@ -20,6 +20,7 @@ import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
 import { accentColor } from '@/lib/accent';
 import type { PageUser } from '../lib/collab';
+import { blockDepth } from '../lib/blocks';
 import { isOverInkNode, registerInk } from '../lib/ink-edit';
 import { InkKeeper } from '../lib/ink-keep';
 import { PageSteps, typedHere } from '../lib/steps';
@@ -131,7 +132,7 @@ const PageInputRules = Extension.create({
         find,
         handler: ({ state, range, match }) => {
           const $from = state.doc.resolve(range.from);
-          if ($from.parent.type !== nodes.paragraph || $from.depth !== 1) return null;
+          if ($from.parent.type !== nodes.paragraph || blockDepth($from) !== $from.depth) return null;
           const node = make(match);
           if (!node) return null;
           state.tr.replaceWith($from.before(), $from.after(), node);

@@ -19,6 +19,7 @@ import {
   parseInk,
   replaceStrokes,
 } from './ink';
+import { blockDepth } from './blocks';
 import { columnOf, INK_EDIT, INK_FOLLOWS, isOverInkNode } from './ink-edit';
 
 /*
@@ -64,9 +65,11 @@ function caretBlock(editor: Editor) {
   const { selection } = editor.state;
   if (!(selection instanceof TextSelection) || !selection.empty) return null;
   const $at = selection.$from;
-  if ($at.depth < 1) return null;
-  const from = $at.before(1);
-  const block = $at.node(1);
+  // On the page or in a column (where no ink over the text lies: nothing to keep there).
+  const depth = blockDepth($at);
+  if (depth < 1) return null;
+  const from = $at.before(depth);
+  const block = $at.node(depth);
   return {
     from,
     to: from + block.nodeSize,

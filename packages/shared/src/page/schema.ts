@@ -32,10 +32,13 @@ import Underline from '@tiptap/extension-underline';
  * - `rawBlock` – what the page draws but does not type in: a table, a ```mermaid flowchart, a
  *   drawing (```ink), HTML or a reference; its Markdown kept as it stands (`text`).
  * - `callout` – a box with a tone (`> [!NOTE]`, as GitHub writes it).
+ * - `columns` of `column`s – blocks side by side (Notion's columns): `<!-- columns -->`, its
+ *   columns parted by `<!-- column -->`, closed by `<!-- /columns -->` – HTML comments, so the file
+ *   read anywhere else shows the columns one under the other.
  */
 
 /** Raised whenever a node or an attribute changes: an editor of another schema is refused. */
-export const PAGE_SCHEMA_VERSION = 1;
+export const PAGE_SCHEMA_VERSION = 2;
 
 export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as const;
 export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
@@ -134,6 +137,37 @@ export const CalloutNode = Node.create({
   },
 });
 
+/** Blocks side by side: a row of columns, as wide each (`<!-- columns -->`). */
+export const ColumnsNode = Node.create({
+  name: 'columns',
+  group: 'block',
+  content: 'column+',
+  isolating: true,
+  selectable: false,
+  draggable: false,
+  parseHTML() {
+    return [{ tag: 'div[data-columns]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', { ...HTMLAttributes, 'data-columns': '', class: 'page-columns' }, 0];
+  },
+});
+
+/** One column of a row: blocks one under the other; never typed out of (`isolating`). */
+export const ColumnNode = Node.create({
+  name: 'column',
+  content: 'block+',
+  isolating: true,
+  selectable: false,
+  draggable: false,
+  parseHTML() {
+    return [{ tag: 'div[data-column]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', { ...HTMLAttributes, 'data-column': '', class: 'page-column' }, 0];
+  },
+});
+
 /** Every node and mark of a page, as the browser and the server both know them. */
 export const PAGE_EXTENSIONS: AnyExtension[] = [
   Document,
@@ -154,6 +188,8 @@ export const PAGE_EXTENSIONS: AnyExtension[] = [
   HorizontalRule.configure({ HTMLAttributes: { class: 'page-rule' } }),
   HardBreak,
   CalloutNode,
+  ColumnsNode,
+  ColumnNode,
   PageLinkNode,
   WebChipNode,
   WebCardNode,

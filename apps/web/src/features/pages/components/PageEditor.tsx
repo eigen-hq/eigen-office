@@ -13,7 +13,8 @@ import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
 import { PageLines } from '../lib/lines';
-import { NOTHING_HELD, PEN_TOOLS, penState, setPen, subscribePen } from '../lib/pen';
+import { NOTHING_HELD, PEN_TOOLS, penState, setPen, subscribePen, usePen } from '../lib/pen';
+import { BlockHandle } from './BlockHandle';
 import { FormatBar } from './FormatBar';
 import { InkPalette } from './InkPalette';
 import { InkReader } from './InkReader';
@@ -169,6 +170,9 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   const navigate = useNavigate();
   const frame = useRef<HTMLDivElement>(null);
   const { pan, fit, sheet } = usePageScale(frame);
+  const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
+  useEffect(() => setSheetElement(sheet.current), [sheet]);
+  const tool = usePen().tool;
   const canEdit = opened ? opened.document.permissions.canEdit : true;
   const name = opened?.document.title ?? label ?? 'Seite';
   const hint = placeholder ?? 'Schreib etwas oder „/“ für Blöcke';
@@ -338,6 +342,8 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
             <PageEditingContext.Provider value={editing}>
               <EditorContent editor={editor} className="contents" />
             </PageEditingContext.Provider>
+            {/* The grips beside the blocks while one writes (not with a drawing tool in hand). */}
+            {editing && tool === 'select' && <BlockHandle editor={editor} sheet={sheetElement} />}
           </div>
         </div>
       </div>

@@ -27,6 +27,7 @@ export type UnitKind =
   | 'rule'
   | 'table'
   | 'live'
+  | 'columns'
   | 'raw';
 
 export interface Unit {
@@ -51,6 +52,46 @@ const TABLE_DIVIDER = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 export const LIVE_LINE = /^\{\{\s*([a-zäöü]+)\s*\}\}\s*$/;
 /** A diagram's link alone on its line: the diagram, drawn – a block of its own even right under text. */
 export const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]\s?$/;
+
+/** Blocks side by side: the row's first line, a line between two columns, its last line. */
+export const COLUMNS_OPEN = /^\s{0,3}<!--\s*columns\s*-->\s*$/i;
+export const COLUMN_SPLIT = /^\s{0,3}<!--\s*column\s*-->\s*$/i;
+export const COLUMNS_CLOSE = /^\s{0,3}<!--\s*\/columns\s*-->\s*$/i;
+
+/** Where a row of columns opened at `at` ends (after its closing line); -1: never closed. */
+function columnsEnd(lines: readonly Line[], at: number): number {
+  let depth = 0;
+  for (let end = at; end < lines.length; end += 1) {
+    const text = lines[end]!.text;
+    if (COLUMNS_OPEN.test(text)) depth += 1;
+    else if (COLUMNS_CLOSE.test(text) && --depth === 0) return end + 1;
+  }
+  return -1;
+}
+
+/** A row of columns cut into its marker lines and each column's lines (blank ones included). */
+export function columnParts(unit: Pick<Unit, 'lines'>): {
+  open: Line;
+  splits: Line[];
+  close: Line;
+  columns: Line[][];
+} {
+  const inner = unit.lines.slice(1, -1);
+  const splits: Line[] = [];
+  const columns: Line[][] = [[]];
+  let depth = 0;
+  for (const line of inner) {
+    if (COLUMNS_OPEN.test(line.text)) depth += 1;
+    else if (COLUMNS_CLOSE.test(line.text)) depth -= 1;
+    else if (depth === 0 && COLUMN_SPLIT.test(line.text)) {
+      splits.push(line);
+      columns.push([]);
+      continue;
+    }
+    columns.at(-1)!.push(line);
+  }
+  return { open: unit.lines[0]!, splits, close: unit.lines.at(-1)!, columns };
+}
 
 /** Whether this line starts a block that ends the paragraph before it. */
 function interrupts(lines: readonly Line[], at: number): boolean {
@@ -112,6 +153,14 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       (units.at(-1)?.gap ?? lead).push(lines[at]!);
       at += 1;
       continue;
+    }
+    // Blocks side by side, blank lines and all, up to the row's closing line.
+    if (COLUMNS_OPEN.test(text)) {
+      const end = columnsEnd(lines, at);
+      if (end > 0) {
+        push('columns', end);
+        continue;
+      }
     }
     const fence = FENCE.exec(text);
     if (fence) {
