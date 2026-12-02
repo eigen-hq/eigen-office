@@ -3,6 +3,7 @@ import {
   TABLE_CELL_PADDING_CM,
   TABLE_LINE_AS_DRAWN,
   tableCellId,
+  lookRow,
   type AddTableOperation,
   type DeleteTableLineOperation,
   type InsertTableLineOperation,
@@ -458,15 +459,18 @@ export function insertTableLine(
   const at = placeOf(grid, op.cellId);
   const size = frameSize(frame);
   if (op.axis === 'row') {
+    const header = attr(grid.table, 'table:use-first-row-styles') === 'true';
+    const look = lookRow(at.row, op, header, grid.rows.length);
     const source = grid.rows[at.row]!;
-    const cells = grid.cells[at.row]!;
+    const cells = grid.cells[look]!;
     if (op.cellIds.length !== cells.length)
       throw new OdpError('operation', 'Die Tabelle hat inzwischen andere Spalten.');
     const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
+    const looks = grid.rows[look]!;
     const row = element(
       'table:table-row',
-      attr(source.node, 'table:style-name')
-        ? { 'table:style-name': attr(source.node, 'table:style-name')! }
+      attr(looks.node, 'table:style-name')
+        ? { 'table:style-name': attr(looks.node, 'table:style-name')! }
         : {},
       cells.map((cell, i) => emptyLike(cell, op.cellIds[i]!)),
     );

@@ -275,13 +275,24 @@ const emptyLike = (cell: TableCell, id: string, col: number): TableCell => ({
   },
 });
 
+/**
+ * The row a new row takes its look from (`insertTableLine`): the cell's – one added under the
+ * header row looks like the row below it, not like the header.
+ */
+export const lookRow = (
+  row: number,
+  op: Pick<InsertTableLineOperation, 'side'>,
+  header: boolean,
+  rows: number,
+): number => (header && row === 0 && op.side === 'after' && rows > 1 ? 1 : row);
+
 /** `insertTableLine` on a drawing; `null` where it does not apply (merged cells, no such cell). */
 export function tableWithLine(table: TablePaint, op: InsertTableLineOperation): TablePaint | null {
   const at = placeOf(table, op.cellId);
   if (!at) return null;
   const rows = copyRows(table);
   if (op.axis === 'row') {
-    const source = rows[at.row]!;
+    const source = rows[lookRow(at.row, op, !!table.header, rows.length)]!;
     if (op.cellIds.length !== source.cells.length) return null;
     const cells = source.cells.map((cell, i) => emptyLike(cell, op.cellIds[i]!, cell.col));
     const index = op.side === 'before' ? at.row : at.row + 1;

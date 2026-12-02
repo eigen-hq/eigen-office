@@ -344,6 +344,20 @@ describe('reading', () => {
         'sltable1-c1-0',
         'sltable1-c2-0',
       ]);
+      // A row under the header row looks like the rows below it.
+      const under: InsertTableLineOperation = {
+        ...row,
+        cellId: 'sltable1-c0-0',
+        cellIds: ['slnewcc1', 'slnewcc2', 'slnewcc3', 'slnewcc4'],
+      };
+      made.apply([under]);
+      expect(shape(tableOf())).toEqual(shape(tableWithLine(table, under)!));
+      expect(tableOf().rows[1]!.cells[0]!.live.fill).toBe(table.rows[1]!.cells[0]!.live.fill);
+      expect(tableOf().rows[1]!.cells[0]!.live.fill).not.toBe(table.rows[0]!.cells[0]!.live.fill);
+      made.apply([
+        { type: 'deleteTableLine', elementId: 'sltable1', axis: 'row', cellId: 'slnewcc1' },
+      ]);
+      table = tableOf();
       const header: SetTableHeaderOperation = {
         type: 'setTableHeader',
         elementId: 'sltable1',
