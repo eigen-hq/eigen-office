@@ -18,6 +18,8 @@ export * from './ai-usage';
 export * from './search';
 export * from './editing';
 export * from './table-edit';
+export * from './table-grid';
+export * from './table-design';
 export * from './embedded-object';
 export * from './gradient-paint';
 export * from './integrations';

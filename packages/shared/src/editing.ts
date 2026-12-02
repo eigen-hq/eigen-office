@@ -697,6 +697,61 @@ const tableBorderSchema = z.object({
   shade: z.enum(['inner', 'outer']).optional(),
 });
 
+/** A table's lines as Slider draws them: `width` pt as drawn, solid, dashed or dotted. */
+export const tableLineSchema = z.object({
+  color: colorSchema,
+  width: z.number().min(0.25).max(12),
+  dash: z.enum(['dash', 'dot']).optional(),
+});
+export type TableLine = z.infer<typeof tableLineSchema>;
+
+/**
+ * Which places of its design a table shows (`table:use-first-row-styles` …), „Tabellenoptionen“:
+ * „Kopfzeile“, „Ergebniszeile“, „Gebänderte Zeilen“, „Erste Spalte“, „Letzte Spalte“,
+ * „Gebänderte Spalten“.
+ */
+export const tableOptionsSchema = z.object({
+  header: z.boolean(),
+  lastRow: z.boolean(),
+  bandRows: z.boolean(),
+  firstColumn: z.boolean(),
+  lastColumn: z.boolean(),
+  bandColumns: z.boolean(),
+});
+export type TableOptions = z.infer<typeof tableOptionsSchema>;
+
+/** How a place of a table's design looks: its cells' area (`null` none), letters' colour, bold. */
+export const tableLookSchema = z.object({
+  fill: colorSchema.nullable(),
+  color: colorSchema,
+  bold: z.boolean(),
+});
+export type TableLook = z.infer<typeof tableLookSchema>;
+
+/**
+ * A table's design („Formatvorlage“): the look of each place – `body`, the banded rows and
+ * columns (`bandRows`, `bandColumns`: the odd ones, the second row the first banded), the first
+ * and last row and column – and every cell's lines (`line`, `null` none). Written as Impress
+ * writes a table template (`table:table-template` named `name`, its places' cell styles), and
+ * spelt out in the cells too, so the table looks the same wherever it goes.
+ */
+export const tableDesignSchema = z.object({
+  name: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[A-Za-z0-9_-]+$/),
+  line: tableLineSchema.nullable(),
+  body: tableLookSchema,
+  bandRows: tableLookSchema,
+  bandColumns: tableLookSchema,
+  firstRow: tableLookSchema,
+  lastRow: tableLookSchema,
+  firstColumn: tableLookSchema,
+  lastColumn: tableLookSchema,
+});
+export type TableDesign = z.infer<typeof tableDesignSchema>;
+
 /**
  * One cell of a table (`ElementPaint.table`): in column `col` (0 first), over `cols` columns and
  * `rows` rows (merged). Its text as a live text – its area `fill`, `padding`, `verticalAlign`,
@@ -926,6 +981,14 @@ export const elementPaintSchema = z.object({
     .object({
       /** Its first row a header (`table:use-first-row-styles`): „Kopfzeile“. */
       header: z.literal(true).optional(),
+      /** The other places of its design it shows (`table:use-…-styles`, `TableOptions`). */
+      lastRow: z.literal(true).optional(),
+      bandRows: z.literal(true).optional(),
+      firstColumn: z.literal(true).optional(),
+      lastColumn: z.literal(true).optional(),
+      bandColumns: z.literal(true).optional(),
+      /** Its design as its template (`table:template-name`) holds it, where one reads so. */
+      design: tableDesignSchema.optional(),
       columns: z.array(z.number().nonnegative()).min(1).max(MAX_SLIDE_TABLE_COLUMNS),
       /**
        * How narrow each column gets at least, in pt (its cells' padding and a millimetre, as
@@ -1512,12 +1575,6 @@ export const addImageOperationSchema = z.object({
 /** Most rows or columns a table made in Slider starts with. */
 export const MAX_NEW_TABLE_LINES = 30;
 const cellId = z.string().min(1).max(120);
-/** A table's lines as Slider draws them: all alike, `width` pt as drawn. */
-export const tableLineSchema = z.object({
-  color: colorSchema,
-  width: z.number().min(0.25).max(12),
-});
-export type TableLine = z.infer<typeof tableLineSchema>;
 
 /**
  * A new table on a slide, on top, filling `box` – `rows` × `cols` cells alike (their ids
@@ -1537,8 +1594,29 @@ export const addTableOperationSchema = z.object({
   headerColor: colorSchema,
   fill: colorSchema.nullable(),
   line: tableLineSchema.nullable(),
+  /** Its design: the new table takes it as `setTableStyle` gives it (options: `header` alone). */
+  design: tableDesignSchema.optional(),
   text: liveTextStyleSchema,
 });
+
+/**
+ * Which lines of picked cells `setTableCells` sets: every one (`all`), round them (`outer`),
+ * between them (`inner`, `innerH` across, `innerV` up and down), one outer side, or takes all
+ * away (`none`).
+ */
+export const tableLinesWhichSchema = z.enum([
+  'all',
+  'outer',
+  'inner',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'innerH',
+  'innerV',
+  'none',
+]);
+export type TableLinesWhich = z.infer<typeof tableLinesWhichSchema>;
 
 /**
  * Cells of a table changed alike: their area (`fill`, `null` none), their lines (`lines`: each
@@ -1552,7 +1630,7 @@ export const setTableCellsOperationSchema = z.object({
   fill: colorSchema.nullable().optional(),
   lines: z
     .object({
-      which: z.enum(['all', 'outer', 'none']),
+      which: tableLinesWhichSchema,
       line: tableLineSchema,
     })
     .optional(),
@@ -1594,6 +1672,60 @@ export const setTableHeaderOperationSchema = z.object({
   fill: colorSchema.nullable(),
   color: colorSchema,
   bold: z.boolean(),
+});
+
+/**
+ * A table's options (`options`, „Tabellenoptionen“) and design (`design`, „Formatvorlage“): a
+ * design given is written as the table's template and every cell takes its place's look and the
+ * design's lines; without one only the cells whose place changes take their new place's look of
+ * the table's design (none: the options alone).
+ */
+export const setTableStyleOperationSchema = z.object({
+  type: z.literal('setTableStyle'),
+  elementId,
+  options: tableOptionsSchema,
+  design: tableDesignSchema.optional(),
+  /** With a design: only the cells whose place changes take its look (the others as they are). */
+  changedOnly: z.literal(true).optional(),
+});
+
+/**
+ * A table's columns' widths and rows' heights as shares of its frame (each list summing to 1;
+ * left out: as they are) – a divider dragged on the slide. The frame keeps its size.
+ */
+export const setTableSizesOperationSchema = z.object({
+  type: z.literal('setTableSizes'),
+  elementId,
+  columns: z.array(z.number().min(0).max(1)).min(1).max(MAX_SLIDE_TABLE_COLUMNS).optional(),
+  rows: z.array(z.number().min(0).max(1)).min(1).max(256).optional(),
+});
+
+/**
+ * Cells of a table merged into one („Zellen verbinden“): the rectangle from cell `cellId` (its
+ * top left) `rows` × `cols` places, which must hold whole cells; the others' text goes after its
+ * own, the cell keeps its look.
+ */
+export const mergeTableCellsOperationSchema = z.object({
+  type: z.literal('mergeTableCells'),
+  elementId,
+  cellId,
+  rows: z.number().int().positive().max(256),
+  cols: z.number().int().positive().max(MAX_SLIDE_TABLE_COLUMNS),
+});
+
+/**
+ * Cell `cellId` split into `rows` × `cols` cells („Zelle teilen“), the new ones `cellIds` (row by
+ * row, the cell itself first and not among them) looking like it, empty. A merged cell shares its
+ * places out; more than it spans adds rows or columns to the table, the cells beside them
+ * spanning them too.
+ */
+export const splitTableCellOperationSchema = z.object({
+  type: z.literal('splitTableCell'),
+  elementId,
+  cellId,
+  rows: z.number().int().positive().max(MAX_NEW_TABLE_LINES),
+  cols: z.number().int().positive().max(MAX_NEW_TABLE_LINES),
+  cellIds: z.array(newElementId).max(MAX_NEW_TABLE_LINES * MAX_NEW_TABLE_LINES),
 });
 
 /**
@@ -1856,6 +1988,10 @@ export const slideOperationSchema = z.discriminatedUnion('type', [
   insertTableLineOperationSchema,
   deleteTableLineOperationSchema,
   setTableHeaderOperationSchema,
+  setTableStyleOperationSchema,
+  setTableSizesOperationSchema,
+  mergeTableCellsOperationSchema,
+  splitTableCellOperationSchema,
   copyElementOperationSchema,
   replaceImageOperationSchema,
   setTiltOperationSchema,
@@ -1892,6 +2028,10 @@ export type SetTableCellsOperation = z.infer<typeof setTableCellsOperationSchema
 export type InsertTableLineOperation = z.infer<typeof insertTableLineOperationSchema>;
 export type DeleteTableLineOperation = z.infer<typeof deleteTableLineOperationSchema>;
 export type SetTableHeaderOperation = z.infer<typeof setTableHeaderOperationSchema>;
+export type SetTableStyleOperation = z.infer<typeof setTableStyleOperationSchema>;
+export type SetTableSizesOperation = z.infer<typeof setTableSizesOperationSchema>;
+export type MergeTableCellsOperation = z.infer<typeof mergeTableCellsOperationSchema>;
+export type SplitTableCellOperation = z.infer<typeof splitTableCellOperationSchema>;
 export type CopyElementOperation = z.infer<typeof copyElementOperationSchema>;
 export type ReplaceImageOperation = z.infer<typeof replaceImageOperationSchema>;
 export type SetTiltOperation = z.infer<typeof setTiltOperationSchema>;

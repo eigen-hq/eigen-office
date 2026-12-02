@@ -1,12 +1,20 @@
 import {
   collapseTableBorders,
   MAX_SLIDE_TABLE_COLUMNS,
+  TABLE_DESIGN_PLACES,
   tableCellId,
+  tableDesignSchema,
+  tableOptionFlags,
+  tablePlaceOf,
   tableShares,
   type ElementPaint,
   type LiveElement,
   type LiveParagraph,
   type TableCell,
+  type TableDesign,
+  type TableLook,
+  type TableOptions,
+  type TablePlace,
 } from '@slider/shared';
 import { readFills } from './fills';
 import { cellParagraphs, darkColor } from './live';
@@ -161,6 +169,25 @@ const repeated = (node: XmlNode, key: string, most = MAX_ROWS): number => {
   return Number.isInteger(count) && count > 0 ? Math.min(count, most) : 1;
 };
 
+/** A table's options (`table:use-…-styles`). */
+export function tableOptionsOfNode(table: XmlNode): TableOptions {
+  const use = (key: string) => attr(table, `table:use-${key}-styles`) === 'true';
+  return {
+    header: use('first-row'),
+    lastRow: use('last-row'),
+    bandRows: use('banding-rows'),
+    firstColumn: use('first-column'),
+    lastColumn: use('last-column'),
+    bandColumns: use('banding-columns'),
+  };
+}
+
+/** A template's style of a place, `undefined` where it has none. */
+const templatePlace = (template: XmlNode, place: TablePlace): string | undefined => {
+  const node = firstChild(template, `table:${place}`);
+  return (node && attr(node, 'table:style-name')) || undefined;
+};
+
 /** The template's style for a cell at its place, as Impress picks it (`ApplyCellStyles`). */
 function templateStyle(
   table: XmlNode,
@@ -171,23 +198,60 @@ function templateStyle(
   lastCol: number,
 ): string | undefined {
   if (!template) return undefined;
-  const use = (key: string) => attr(table, `table:use-${key}-styles`) === 'true';
-  const named = (tag: string) => {
-    const node = firstChild(template, `table:${tag}`);
-    return (node && attr(node, 'table:style-name')) || undefined;
-  };
-  let style: string | undefined;
-  if (row === 0 && use('first-row')) style = named('first-row');
-  else if (row === lastRow && use('last-row')) style = named('last-row');
-  if (!style) {
-    if (col === 0 && use('first-column')) style = named('first-column');
-    else if (col === lastCol && use('last-column')) style = named('last-column');
+  const place = tablePlaceOf(
+    row,
+    col,
+    lastRow,
+    lastCol,
+    tableOptionsOfNode(table),
+    (one) => templatePlace(template, one) !== undefined,
+  );
+  return templatePlace(template, place);
+}
+
+/**
+ * A table's design as its template holds it (`TableDesign`), where it is one of Slider's kind:
+ * each place's area one colour or none, its letters' colour and weight, every place's line the
+ * body's; no even rows or columns of their own. `undefined` otherwise.
+ */
+export function tableDesignOf(styles: StyleIndex, table: XmlNode): TableDesign | undefined {
+  const name = attr(table, 'table:template-name');
+  const template = styles.tableTemplate(name);
+  if (!template || templatePlace(template, 'even-rows') || templatePlace(template, 'even-columns'))
+    return undefined;
+  const looks: Partial<Record<string, TableLook>> = {};
+  let line: TableDesign['line'] | undefined;
+  for (const [place, key] of Object.entries(TABLE_DESIGN_PLACES)) {
+    const style = styles.style('table-cell', templatePlace(template, place as TablePlace));
+    if (!style) return undefined;
+    const props = merged(ownProps(style, CELL_TAGS));
+    const text = styles.propertiesOf(style, 'text');
+    const fill = props['draw:fill'];
+    const color = text['fo:color']?.toLowerCase();
+    if ((fill !== 'none' && fill !== 'solid') || !color || !/^#[0-9a-f]{6}$/.test(color))
+      return undefined;
+    const area = props['draw:fill-color']?.toLowerCase();
+    if (fill === 'solid' && !area) return undefined;
+    looks[key!] = {
+      fill: fill === 'solid' ? area! : null,
+      color,
+      bold: text['fo:font-weight'] === 'bold' || Number(text['fo:font-weight']) >= 600,
+    };
+    if (key === 'body') {
+      const border = props['fo:border-top'] ? borderOf(props['fo:border-top'], undefined) : null;
+      if (border?.double || (border?.dash && border.dash !== 'dash' && border.dash !== 'dot'))
+        return undefined;
+      line = border
+        ? {
+            color: border.color,
+            width: border.width,
+            ...(border.dash && { dash: border.dash as 'dash' | 'dot' }),
+          }
+        : null;
+    }
   }
-  // Banded by the place itself, the first row or column counted (the first even, probed).
-  if (!style && use('banding-rows')) style = named(row % 2 === 0 ? 'even-rows' : 'odd-rows');
-  if (!style && use('banding-columns'))
-    style = named(col % 2 === 0 ? 'even-columns' : 'odd-columns');
-  return style ?? named('body');
+  const read = tableDesignSchema.safeParse({ name, line, ...looks });
+  return read.success ? read.data : undefined;
 }
 
 /** A cell as the file places it: its element, `null` where the row has none (missing). */
@@ -264,6 +328,7 @@ export function tablePaintOf(
   if (!frame || !table) return refuse(why, 'Tabelle ohne Rahmen');
   const tableId = attr(node, 'xml:id');
   const template = styles.tableTemplate(attr(table, 'table:template-name'));
+  const design = tableDesignOf(styles, table);
 
   const columns: { width: number | null; cellStyle: string | undefined }[] = [];
   for (const column of partsOf(table, 'table:table-column', 'table:table-columns')) {
@@ -545,7 +610,8 @@ export function tablePaintOf(
     radius: 0,
     ...(frame.skew && { skew: frame.skew }),
     table: {
-      ...(attr(table, 'table:use-first-row-styles') === 'true' && { header: true as const }),
+      ...tableOptionFlags(tableOptionsOfNode(table)),
+      ...(design && { design }),
       columns: shares,
       ...(narrow && { minWidths: minWidths.map(round3) }),
       rows:

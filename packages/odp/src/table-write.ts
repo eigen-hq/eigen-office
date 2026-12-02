@@ -1,16 +1,35 @@
 import {
+  freshSpans,
+  lookRow,
   newTableCellLook,
   TABLE_CELL_PADDING_CM,
+  TABLE_DESIGN_PLACES,
   TABLE_LINE_AS_DRAWN,
   tableCellId,
-  lookRow,
+  tableLineOf,
+  tableLineSides,
+  tableLookAt,
+  tableOwners,
+  tablePlaces,
+  tableReplaced,
+  tableWithGridLine,
+  tableWithMerged,
+  tableWithoutGridLine,
+  tableWithSplitCell,
   type AddTableOperation,
   type DeleteTableLineOperation,
   type InsertTableLineOperation,
+  type MergeTableCellsOperation,
   type RichParagraph,
   type SetTableCellsOperation,
   type SetTableHeaderOperation,
+  type SetTableSizesOperation,
+  type SetTableStyleOperation,
+  type SplitTableCellOperation,
+  type TableDesign,
   type TableLine,
+  type TableLook,
+  type TableSpan,
   type TextAlign,
 } from '@slider/shared';
 import { OdpError } from './errors';
@@ -24,6 +43,7 @@ import {
   textAttributes,
   type StyleSink,
 } from './live-write';
+import { tableDesignOf, tableOptionsOfNode } from './table';
 import { rewriteParagraphs } from './text';
 import { cm, lengthToCm } from './units';
 import {
@@ -34,6 +54,7 @@ import {
   removeAttr,
   setAttr,
   tagOf,
+  textOf,
   type XmlNode,
 } from './xml';
 
@@ -50,10 +71,12 @@ import {
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 type Side = (typeof SIDES)[number];
 
+const DASHES = { solid: 'solid', dash: 'dashed', dot: 'dotted' } as const;
+
 /** A line of Slider's as the file says it: Impress draws it `TABLE_LINE_AS_DRAWN` wider. */
 const lineValue = (line: TableLine | null): string =>
   line
-    ? `${Number(((line.width * 2.54) / 72 / TABLE_LINE_AS_DRAWN).toFixed(4))}cm solid ${line.color.toLowerCase()}`
+    ? `${Number(((line.width * 2.54) / 72 / TABLE_LINE_AS_DRAWN).toFixed(4))}cm ${DASHES[line.dash ?? 'solid']} ${line.color.toLowerCase()}`
     : 'none';
 
 const PADDING = Object.fromEntries(
@@ -188,9 +211,18 @@ interface Grid {
   table: XmlNode;
   rows: { node: XmlNode; parent: XmlNode }[];
   columns: { node: XmlNode; parent: XmlNode }[];
-  /** Each row's cells, one per column. */
+  /** Each row's cells, one per column (covered ones too). */
   cells: XmlNode[][];
+  /** The cells as places (`TableSpan`), each named. */
+  spans: TableSpan[];
+  /** Each cell (not covered) by its id. */
+  byId: Map<string, XmlNode>;
 }
+
+const spanOf = (cell: XmlNode, key: string): number => {
+  const count = Number(attr(cell, key) ?? 1);
+  return Number.isInteger(count) && count > 0 ? count : 1;
+};
 
 /**
  * A table frame's table laid out to change: rows, columns and cells one each, every cell named
@@ -214,38 +246,71 @@ function gridOf(frame: XmlNode): Grid {
   }
   const rows = partsOf(table, 'table:table-row');
   const columns = partsOf(table, 'table:table-column');
+  const spans: TableSpan[] = [];
+  const byId = new Map<string, XmlNode>();
   const cells = rows.map(({ node }, r) => {
     unrepeat(node, 'table:number-columns-repeated', (cell) => CELL_TAGS.has(tagOf(cell) ?? ''));
     const own = childrenOf(node).filter((cell) => CELL_TAGS.has(tagOf(cell) ?? ''));
     own.forEach((cell, c) => {
-      if (tagOf(cell) === 'table:table-cell' && !attr(cell, 'xml:id'))
-        setAttr(cell, 'xml:id', tableCellId(tableId, r, c));
+      if (tagOf(cell) !== 'table:table-cell') return;
+      if (!attr(cell, 'xml:id')) setAttr(cell, 'xml:id', tableCellId(tableId, r, c));
+      const id = attr(cell, 'xml:id')!;
+      byId.set(id, cell);
+      spans.push({
+        id,
+        row: r,
+        col: c,
+        rows: Math.min(spanOf(cell, 'table:number-rows-spanned'), rows.length - r),
+        cols: spanOf(cell, 'table:number-columns-spanned'),
+      });
     });
     return own;
   });
-  return { table, rows, columns, cells };
+  return { table, rows, columns, cells, spans, byId };
 }
 
-function placeOf(grid: Grid, cellId: string): { row: number; col: number } {
-  for (const [row, cells] of grid.cells.entries()) {
-    const col = cells.findIndex((cell) => attr(cell, 'xml:id') === cellId);
-    if (col >= 0) return { row, col };
-  }
-  throw new OdpError('operation', 'Diese Zelle gibt es nicht mehr.');
+function spanIn(grid: Grid, cellId: string): TableSpan {
+  const span = grid.spans.find((one) => one.id === cellId);
+  if (!span) throw new OdpError('operation', 'Diese Zelle gibt es nicht mehr.');
+  return span;
 }
 
-/** A table of merged cells: Slider adds and deletes none of its rows and columns. */
-function assertUnmerged(grid: Grid): void {
-  const merged = grid.cells.some((cells) =>
-    cells.some(
-      (cell) =>
-        tagOf(cell) === 'table:covered-table-cell' ||
-        Number(attr(cell, 'table:number-columns-spanned') ?? 1) > 1 ||
-        Number(attr(cell, 'table:number-rows-spanned') ?? 1) > 1,
-    ),
-  );
-  if (merged)
-    throw new OdpError('operation', 'In Tabellen mit verbundenen Zellen geht das noch nicht.');
+/** How many columns a table's rows have (its widest). */
+const widthOf = (grid: Grid): number =>
+  Math.max(grid.columns.length, ...grid.cells.map((cells) => cells.length), 1);
+
+/**
+ * Rows' cells laid anew where `spans` place them (`rows`, each cell by id in `byId`): a covered
+ * cell over each place a merged one spans.
+ */
+function layOut(
+  rows: readonly { node: XmlNode }[],
+  spans: readonly TableSpan[],
+  byId: ReadonlyMap<string, XmlNode>,
+  width: number,
+): void {
+  const owners = tableOwners(spans, rows.length, width);
+  rows.forEach(({ node }, r) => {
+    const others = childrenOf(node).filter((child) => !CELL_TAGS.has(tagOf(child) ?? ''));
+    const cells: XmlNode[] = [];
+    for (let c = 0; c < width; c += 1) {
+      const owner = owners[r]![c];
+      if (!owner) continue;
+      if (owner.row !== r || owner.col !== c) {
+        cells.push(element('table:covered-table-cell'));
+        continue;
+      }
+      const cell = byId.get(owner.id)!;
+      for (const [key, count] of [
+        ['table:number-columns-spanned', owner.cols],
+        ['table:number-rows-spanned', owner.rows],
+      ] as const)
+        if (count > 1) setAttr(cell, key, String(count));
+        else removeAttr(cell, key);
+      cells.push(cell);
+    }
+    node[tagOf(node) as string] = [...others, ...cells];
+  });
 }
 
 /** A cell's text replaced by formatted paragraphs (lists as they are). */
@@ -256,8 +321,8 @@ export function writeCellText(
   paragraphs: readonly RichParagraph[],
 ): void {
   const grid = gridOf(frame);
-  const { row, col } = placeOf(grid, cellId);
-  const cell = grid.cells[row]![col]!;
+  const cell = grid.byId.get(cellId);
+  if (!cell) throw new OdpError('operation', 'Diese Zelle gibt es nicht mehr.');
   const known = fieldsIn(cell);
   rewriteParagraphs(cell, paragraphs.length, (paragraph, index) =>
     fillParagraph(sink, paragraph, paragraphs[index] ?? { align: 'left', runs: [] }, known),
@@ -312,19 +377,12 @@ function alignCell(sink: StyleSink, cell: XmlNode, align: TextAlign): void {
   }
 }
 
-const NEIGHBOUR: Record<Side, [number, number, Side]> = {
-  top: [-1, 0, 'bottom'],
-  bottom: [1, 0, 'top'],
-  left: [0, -1, 'right'],
-  right: [0, 1, 'left'],
-};
-
 /** `setTableCells`: the cells' area, lines (a neighbour's along the same edge with them), alignment. */
 export function writeTableCells(sink: StyleSink, frame: XmlNode, op: SetTableCellsOperation): void {
   const grid = gridOf(frame);
-  const places = op.cellIds.map((id) => placeOf(grid, id));
-  for (const { row, col } of places) {
-    const cell = grid.cells[row]![col]!;
+  for (const id of op.cellIds) {
+    const cell = grid.byId.get(id);
+    if (!cell) throw new OdpError('operation', 'Diese Zelle gibt es nicht mehr.');
     if (op.fill !== undefined || op.verticalAlign)
       restyleCell(sink, cell, (style) => {
         if (op.fill !== undefined) setFill(style, op.fill);
@@ -336,32 +394,17 @@ export function writeTableCells(sink: StyleSink, frame: XmlNode, op: SetTableCel
     if (op.align) alignCell(sink, cell, op.align);
   }
   if (!op.lines) return;
-  assertUnmerged(grid);
-  const { which } = op.lines;
-  const value = lineValue(which === 'none' ? null : op.lines.line);
-  const rowsOf = places.map((place) => place.row);
-  const colsOf = places.map((place) => place.col);
-  const [top, bottom] = [Math.min(...rowsOf), Math.max(...rowsOf)];
-  const [left, right] = [Math.min(...colsOf), Math.max(...colsOf)];
-  const edges = new Map<XmlNode, Side[]>();
-  const add = (cell: XmlNode | undefined, side: Side) => {
-    if (cell) edges.set(cell, [...(edges.get(cell) ?? []), side]);
-  };
-  for (const { row, col } of places)
-    for (const side of SIDES) {
-      const outer =
-        (side === 'top' && row === top) ||
-        (side === 'bottom' && row === bottom) ||
-        (side === 'left' && col === left) ||
-        (side === 'right' && col === right);
-      if (which === 'outer' && !outer) continue;
-      add(grid.cells[row]![col], side);
-      const [dr, dc, facing] = NEIGHBOUR[side];
-      add(grid.cells[row + dr]?.[col + dc], facing);
-    }
-  for (const [cell, sides] of edges)
-    restyleCell(sink, cell, (style) => {
-      for (const side of new Set(sides)) setLine(style, side, value);
+  const value = lineValue(op.lines.which === 'none' ? null : op.lines.line);
+  const sides = tableLineSides(
+    grid.spans,
+    new Set(op.cellIds),
+    op.lines.which,
+    grid.rows.length,
+    widthOf(grid),
+  );
+  for (const [id, each] of sides)
+    restyleCell(sink, grid.byId.get(id)!, (style) => {
+      for (const side of each) setLine(style, side, value);
     });
 }
 
@@ -411,7 +454,7 @@ function resize(
       props = element(tag);
       childrenOf(style).push(props);
     }
-    const size = cm(((sizes[i] ?? 0) / sum) * total);
+    const size = `${Number((((sizes[i] ?? 0) / sum) * total).toFixed(4))}cm`;
     if (family === 'table-row') {
       removeAttr(props, 'style:min-row-height');
       setAttr(props, 'style:row-height', size);
@@ -422,15 +465,8 @@ function resize(
 
 /** An empty cell like `cell` – its style, its first paragraph's look – named `id`. */
 function emptyLike(cell: XmlNode, id: string): XmlNode {
-  const copy = element(
-    'table:table-cell',
-    Object.fromEntries(
-      ['table:style-name'].flatMap((key) => {
-        const value = attr(cell, key);
-        return value ? [[key, value]] : [];
-      }),
-    ),
-  );
+  const style = attr(cell, 'table:style-name');
+  const copy = element('table:table-cell', style ? { 'table:style-name': style } : {});
   setAttr(copy, 'xml:id', id);
   const first = [...paragraphsOf(cell)][0];
   const paragraph = element(
@@ -448,139 +484,30 @@ const frameSize = (frame: XmlNode) => ({
   h: lengthToCm(attr(frame, 'svg:height')) ?? 1,
 });
 
-/** `insertTableLine`: a row or column beside the cell's, the table keeping its size. */
-export function insertTableLine(
-  sink: StyleSink,
-  frame: XmlNode,
-  op: InsertTableLineOperation,
-): void {
-  const grid = gridOf(frame);
-  assertUnmerged(grid);
-  const at = placeOf(grid, op.cellId);
-  const size = frameSize(frame);
-  if (op.axis === 'row') {
-    const header = attr(grid.table, 'table:use-first-row-styles') === 'true';
-    const look = lookRow(at.row, op, header, grid.rows.length);
-    const source = grid.rows[at.row]!;
-    const cells = grid.cells[look]!;
-    if (op.cellIds.length !== cells.length)
-      throw new OdpError('operation', 'Die Tabelle hat inzwischen andere Spalten.');
-    const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
-    const looks = grid.rows[look]!;
-    const row = element(
-      'table:table-row',
-      attr(looks.node, 'table:style-name')
-        ? { 'table:style-name': attr(looks.node, 'table:style-name')! }
-        : {},
-      cells.map((cell, i) => emptyLike(cell, op.cellIds[i]!)),
-    );
-    const siblings = childrenOf(source.parent);
-    siblings.splice(siblings.indexOf(source.node) + (op.side === 'after' ? 1 : 0), 0, row);
-    const index = at.row + (op.side === 'after' ? 1 : 0);
-    const rows = [...grid.rows];
-    rows.splice(index, 0, { node: row, parent: source.parent });
-    const sizes = [...heights];
-    sizes.splice(index, 0, heights[at.row]!);
-    resize(sink, rows, 'table-row', sizes, size.h);
-    return;
-  }
-  if (op.cellIds.length !== grid.rows.length)
-    throw new OdpError('operation', 'Die Tabelle hat inzwischen andere Zeilen.');
-  const widths = sizesOf(
-    sink,
-    grid.columns,
-    'table-column',
-    size.w / Math.max(1, grid.columns.length),
-  );
-  const after = op.side === 'after' ? 1 : 0;
-  grid.cells.forEach((cells, r) => {
-    const source = cells[at.col]!;
-    const siblings = childrenOf(grid.rows[r]!.node);
-    siblings.splice(siblings.indexOf(source) + after, 0, emptyLike(source, op.cellIds[r]!));
-  });
-  const columns = [...grid.columns];
-  const source = grid.columns[at.col];
-  if (source) {
-    const column = structuredClone(source.node);
-    const siblings = childrenOf(source.parent);
-    siblings.splice(siblings.indexOf(source.node) + after, 0, column);
-    columns.splice(at.col + after, 0, { node: column, parent: source.parent });
-    const sizes = [...widths];
-    sizes.splice(at.col + after, 0, widths[at.col]!);
-    resize(sink, columns, 'table-column', sizes, size.w);
-  }
+/** A new row like `row` (its style), empty, put before (`after` 0) or after it. */
+function rowLike(row: { node: XmlNode; parent: XmlNode }, after: 0 | 1) {
+  const style = attr(row.node, 'table:style-name');
+  const node = element('table:table-row', style ? { 'table:style-name': style } : {});
+  const siblings = childrenOf(row.parent);
+  siblings.splice(siblings.indexOf(row.node) + after, 0, node);
+  return { node, parent: row.parent };
 }
 
-/** `deleteTableLine`: the cell's row or column gone (never the last), the table keeping its size. */
-export function deleteTableLine(
-  sink: StyleSink,
-  frame: XmlNode,
-  op: DeleteTableLineOperation,
-): void {
-  const grid = gridOf(frame);
-  assertUnmerged(grid);
-  const at = placeOf(grid, op.cellId);
-  const size = frameSize(frame);
-  if (op.axis === 'row') {
-    if (grid.rows.length < 2) throw new OdpError('operation', 'Die letzte Zeile bleibt.');
-    const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
-    const gone = grid.rows[at.row]!;
-    const siblings = childrenOf(gone.parent);
-    siblings.splice(siblings.indexOf(gone.node), 1);
-    resize(
-      sink,
-      grid.rows.filter((_, r) => r !== at.row),
-      'table-row',
-      heights.filter((_, r) => r !== at.row),
-      size.h,
-    );
-    return;
-  }
-  if (grid.cells.every((cells) => cells.length < 2))
-    throw new OdpError('operation', 'Die letzte Spalte bleibt.');
-  const widths = sizesOf(
-    sink,
-    grid.columns,
-    'table-column',
-    size.w / Math.max(1, grid.columns.length),
-  );
-  grid.cells.forEach((cells, r) => {
-    const siblings = childrenOf(grid.rows[r]!.node);
-    const gone = cells[at.col];
-    if (gone) siblings.splice(siblings.indexOf(gone), 1);
-  });
-  const column = grid.columns[at.col];
-  if (column) {
-    const siblings = childrenOf(column.parent);
-    siblings.splice(siblings.indexOf(column.node), 1);
-    resize(
-      sink,
-      grid.columns.filter((_, c) => c !== at.col),
-      'table-column',
-      widths.filter((_, c) => c !== at.col),
-      size.w,
-    );
-  }
+/** A new column like `column`, put before (`after` 0) or after it. */
+function columnLike(column: { node: XmlNode; parent: XmlNode }, after: 0 | 1) {
+  const node = structuredClone(column.node);
+  const siblings = childrenOf(column.parent);
+  siblings.splice(siblings.indexOf(column.node) + after, 0, node);
+  return { node, parent: column.parent };
 }
 
-/**
- * `setTableHeader`: the first row the header or not; a table of no template shows it by its
- * first row's cells – their area, their letters' colour and weight (paragraphs' and spans' styles).
- */
-export function writeTableHeader(
-  sink: StyleSink,
-  frame: XmlNode,
-  op: SetTableHeaderOperation,
-): void {
-  const grid = gridOf(frame);
-  if (op.header) setAttr(grid.table, 'table:use-first-row-styles', 'true');
-  else removeAttr(grid.table, 'table:use-first-row-styles');
-  if (attr(grid.table, 'table:template-name')) return;
+/** The letters of a cell (its paragraphs and spans) in a colour and weight. */
+function recolor(sink: StyleSink, cell: XmlNode, color: string, bold: boolean): void {
   const letters = textAttributes(sink.index, {
     font: 'Liberation Sans',
     size: 18,
-    color: op.color,
-    bold: op.bold,
+    color,
+    bold,
     italic: false,
     underline: false,
   });
@@ -598,12 +525,342 @@ export function writeTableHeader(
       if (tagOf(child)) yield* spans(child);
     }
   };
+  for (const paragraph of paragraphsOf(cell)) {
+    restyle(paragraph, 'paragraph');
+    for (const span of spans(paragraph)) restyle(span, 'text');
+  }
+}
+
+/** A cell in a look of a design: its area, its letters, its line on every side. */
+function bake(sink: StyleSink, cell: XmlNode, look: TableLook, line: TableLine | null): void {
+  restyleCell(sink, cell, (style) => {
+    setFill(style, look.fill);
+    for (const side of SIDES) setLine(style, side, lineValue(line));
+  });
+  recolor(sink, cell, look.color, look.bold);
+}
+
+/**
+ * After rows or cells changed in a table of a design (`before`: its cells as they were, and its
+ * rows and columns): the cells whose place changed take its look.
+ */
+function restyleAfter(
+  sink: StyleSink,
+  frame: XmlNode,
+  before: { spans: readonly TableSpan[]; rows: number; cols: number },
+  like?: ReadonlyMap<string, string>,
+): void {
+  const grid = gridOf(frame);
+  const design = tableDesignOf(sink.index, grid.table);
+  if (!design) return;
+  const options = tableOptionsOfNode(grid.table);
+  const was = tablePlaces(before.spans, before.rows, before.cols, options);
+  const now = tablePlaces(grid.spans, grid.rows.length, widthOf(grid), options);
+  for (const id of tableReplaced(was, now, like))
+    bake(sink, grid.byId.get(id)!, tableLookAt(design, now.get(id)!), design.line);
+}
+
+/** `insertTableLine`: a row or column beside the cell's, the table keeping its size. */
+export function insertTableLine(
+  sink: StyleSink,
+  frame: XmlNode,
+  op: InsertTableLineOperation,
+): void {
+  const grid = gridOf(frame);
+  const span = spanIn(grid, op.cellId);
+  const size = frameSize(frame);
+  const width = widthOf(grid);
+  const byRow = op.axis === 'row';
+  const line = tableLineOf(span, op.axis, op.side);
+  const header = attr(grid.table, 'table:use-first-row-styles') === 'true';
+  const look = byRow ? lookRow(line, op, header, grid.rows.length) : line;
+  const [count, lines] = byRow ? [width, grid.rows.length] : [grid.rows.length, width];
+  const laid = tableWithGridLine(grid.spans, op.axis, line, op.side, look, count, lines);
+  if (op.cellIds.length < laid.fresh.length)
+    throw new OdpError(
+      'operation',
+      byRow
+        ? 'Die Tabelle hat inzwischen andere Spalten.'
+        : 'Die Tabelle hat inzwischen andere Zeilen.',
+    );
+  const fresh = freshSpans(op.axis, laid.at, laid.fresh, op.cellIds);
+  const byId = new Map(grid.byId);
+  for (const one of fresh) byId.set(one.span.id, emptyLike(grid.byId.get(one.like)!, one.span.id));
+  const spans = [...laid.spans, ...fresh.map((one) => one.span)];
+  const after = op.side === 'after' ? 1 : 0;
+  const before = { spans: grid.spans, rows: grid.rows.length, cols: width };
+  if (byRow) {
+    const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
+    const rows = [...grid.rows];
+    rows.splice(laid.at, 0, rowLike(grid.rows[line]!, after));
+    const sizes = [...heights];
+    sizes.splice(laid.at, 0, heights[line]!);
+    layOut(rows, spans, byId, width);
+    resize(sink, rows, 'table-row', sizes, size.h);
+  } else {
+    layOut(grid.rows, spans, byId, width + 1);
+    const source = grid.columns[line];
+    if (source) {
+      const widths = sizesOf(sink, grid.columns, 'table-column', size.w / width);
+      const columns = [...grid.columns];
+      columns.splice(laid.at, 0, columnLike(source, after));
+      const sizes = [...widths];
+      sizes.splice(laid.at, 0, widths[line]!);
+      resize(sink, columns, 'table-column', sizes, size.w);
+    }
+  }
+  restyleAfter(sink, frame, before, new Map(fresh.map((one) => [one.span.id, one.like])));
+}
+
+/**
+ * `deleteTableLine`: the row (column) the cell starts in gone (never the last), merged cells
+ * over it one shorter, the table keeping its size. The header row deleted from a table of no
+ * design takes the header away.
+ */
+export function deleteTableLine(
+  sink: StyleSink,
+  frame: XmlNode,
+  op: DeleteTableLineOperation,
+): void {
+  const grid = gridOf(frame);
+  const span = spanIn(grid, op.cellId);
+  const size = frameSize(frame);
+  const width = widthOf(grid);
+  const byRow = op.axis === 'row';
+  if (byRow ? grid.rows.length < 2 : width < 2)
+    throw new OdpError(
+      'operation',
+      byRow ? 'Die letzte Zeile bleibt.' : 'Die letzte Spalte bleibt.',
+    );
+  const line = byRow ? span.row : span.col;
+  const { spans } = tableWithoutGridLine(grid.spans, op.axis, line);
+  const before = { spans: grid.spans, rows: grid.rows.length, cols: width };
+  if (byRow) {
+    const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
+    const gone = grid.rows[line]!;
+    const siblings = childrenOf(gone.parent);
+    siblings.splice(siblings.indexOf(gone.node), 1);
+    const rows = grid.rows.filter((_, r) => r !== line);
+    layOut(rows, spans, grid.byId, width);
+    resize(
+      sink,
+      rows,
+      'table-row',
+      heights.filter((_, r) => r !== line),
+      size.h,
+    );
+    if (line === 0 && !tableDesignOf(sink.index, grid.table))
+      removeAttr(grid.table, 'table:use-first-row-styles');
+  } else {
+    layOut(grid.rows, spans, grid.byId, width - 1);
+    const column = grid.columns[line];
+    if (column) {
+      const widths = sizesOf(sink, grid.columns, 'table-column', size.w / width);
+      const siblings = childrenOf(column.parent);
+      siblings.splice(siblings.indexOf(column.node), 1);
+      resize(
+        sink,
+        grid.columns.filter((_, c) => c !== line),
+        'table-column',
+        widths.filter((_, c) => c !== line),
+        size.w,
+      );
+    }
+  }
+  restyleAfter(sink, frame, before);
+}
+
+/** A cell holds text: more than one paragraph, or one not empty (Impress's `Cell::hasText`). */
+function hasText(cell: XmlNode): boolean {
+  const paragraphs = [...paragraphsOf(cell)];
+  if (paragraphs.length > 1) return true;
+  const texts = function* (node: XmlNode): Generator<string> {
+    const own = textOf(node);
+    if (own !== null) yield own;
+    for (const child of childrenOf(node)) yield* texts(child);
+  };
+  return paragraphs.length === 1 && [...texts(paragraphs[0]!)].some((text) => text.length > 0);
+}
+
+/** A cell's own line on `side` as its style says it, `undefined` where it says none. */
+function ownLine(sink: StyleSink, cell: XmlNode, side: Side): string | undefined {
+  const name = attr(cell, 'table:style-name');
+  const style = name
+    ? (sink.automatic('table-cell', name) ?? sink.index.style('table-cell', name))
+    : undefined;
+  let value: string | undefined;
+  for (const props of style ? childrenOf(style) : [])
+    value = attr(props, `fo:border-${side}`) ?? attr(props, 'fo:border') ?? value;
+  return value;
+}
+
+/**
+ * `mergeTableCells`: the others' text after the cell's, they covered; its right and bottom line
+ * those of the cells that had its right and bottom edge.
+ */
+export function mergeTableCells(
+  sink: StyleSink,
+  frame: XmlNode,
+  op: MergeTableCellsOperation,
+): void {
+  const grid = gridOf(frame);
+  const span = spanIn(grid, op.cellId);
+  const merged = tableWithMerged(grid.spans, op.cellId, op.rows, op.cols);
+  if (!merged) throw new OdpError('operation', 'Diese Zellen lassen sich nicht verbinden.');
+  const owner = grid.byId.get(op.cellId)!;
+  const owners = tableOwners(grid.spans, grid.rows.length, widthOf(grid));
+  const edges = {
+    right: owners[span.row]?.[span.col + op.cols - 1],
+    bottom: owners[span.row + op.rows - 1]?.[span.col],
+  };
+  const lines = Object.entries(edges).flatMap(([side, edge]) => {
+    const value =
+      edge && edge.id !== op.cellId && ownLine(sink, grid.byId.get(edge.id)!, side as Side);
+    return value ? [[side as Side, value] as const] : [];
+  });
+  if (lines.length > 0)
+    restyleCell(sink, owner, (style) => {
+      for (const [side, value] of lines) setLine(style, side, value);
+    });
+  const tag = tagOf(owner) as string;
+  for (const one of merged.gone) {
+    const cell = grid.byId.get(one.id)!;
+    if (!hasText(cell)) continue;
+    const moved = childrenOf(cell).filter((child) => tagOf(child)?.startsWith('text:'));
+    const kept = hasText(owner)
+      ? childrenOf(owner)
+      : childrenOf(owner).filter((child) => !tagOf(child)?.startsWith('text:'));
+    owner[tag] = [...kept, ...moved];
+  }
+  layOut(grid.rows, merged.spans, grid.byId, widthOf(grid));
+}
+
+/** `splitTableCell`: the cell's places shared out, rows or columns added where it spans too few. */
+export function splitTableCell(sink: StyleSink, frame: XmlNode, op: SplitTableCellOperation): void {
+  const grid = gridOf(frame);
+  spanIn(grid, op.cellId);
+  const split = tableWithSplitCell(grid.spans, op.cellId, op.rows, op.cols, op.cellIds);
+  if (!split) throw new OdpError('operation', 'Diese Zelle lässt sich so nicht teilen.');
+  const size = frameSize(frame);
+  const width = widthOf(grid);
+  const byId = new Map(grid.byId);
+  for (const one of split.fresh)
+    byId.set(one.span.id, emptyLike(grid.byId.get(one.like)!, one.span.id));
+  const rows = [...grid.rows];
+  const columns = [...grid.columns];
+  const heights = sizesOf(sink, grid.rows, 'table-row', size.h / grid.rows.length);
+  const widths = sizesOf(sink, grid.columns, 'table-column', size.w / width);
+  let cols = width;
+  for (const { axis, line, pieces } of split.splits) {
+    const [parts, sizes] = axis === 'row' ? [rows, heights] : [columns, widths];
+    if (axis === 'column') cols += pieces - 1;
+    const source = parts[line];
+    if (!source) continue;
+    const added = Array.from({ length: pieces - 1 }, () =>
+      axis === 'row' ? rowLike(source, 1) : columnLike(source, 1),
+    );
+    parts.splice(line + 1, 0, ...added.reverse());
+    sizes.splice(line, 1, ...Array<number>(pieces).fill(sizes[line]! / pieces));
+  }
+  layOut(rows, split.spans, byId, cols);
+  if (rows.length !== grid.rows.length) resize(sink, rows, 'table-row', heights, size.h);
+  if (columns.length !== grid.columns.length) resize(sink, columns, 'table-column', widths, size.w);
+  restyleAfter(
+    sink,
+    frame,
+    { spans: grid.spans, rows: grid.rows.length, cols: width },
+    new Map(split.fresh.map((one) => [one.span.id, one.like])),
+  );
+}
+
+/** `setTableSizes`: columns' widths and rows' heights shared out anew, the frame as it is. */
+export function writeTableSizes(sink: StyleSink, frame: XmlNode, op: SetTableSizesOperation): void {
+  const grid = gridOf(frame);
+  const size = frameSize(frame);
+  if (
+    (op.rows && op.rows.length !== grid.rows.length) ||
+    (op.columns && op.columns.length !== grid.columns.length)
+  )
+    throw new OdpError('operation', 'Die Tabelle hat inzwischen andere Zeilen oder Spalten.');
+  if (op.rows) resize(sink, grid.rows, 'table-row', op.rows, size.h);
+  if (op.columns) resize(sink, grid.columns, 'table-column', op.columns, size.w);
+}
+
+/**
+ * A design as Impress writes a table template (`table:table-template` and its places' cell
+ * styles, for styles.xml's common styles), named as the design is.
+ */
+export function tableTemplateNodes(design: TableDesign): XmlNode[] {
+  const styles: XmlNode[] = [];
+  const places: XmlNode[] = [];
+  for (const [place, key] of Object.entries(TABLE_DESIGN_PLACES)) {
+    const look = design[key!];
+    const name = `${design.name}-${place}`;
+    styles.push(
+      element('style:style', { 'style:name': name, 'style:family': 'table-cell' }, [
+        element('loext:graphic-properties', {
+          'draw:fill': look.fill ? 'solid' : 'none',
+          ...(look.fill ? { 'draw:fill-color': look.fill.toLowerCase() } : {}),
+        }),
+        element('style:paragraph-properties', { 'fo:border': lineValue(design.line) }),
+        element('style:text-properties', {
+          'fo:color': look.color.toLowerCase(),
+          'fo:font-weight': look.bold ? 'bold' : 'normal',
+        }),
+      ]),
+    );
+    places.push(element(`table:${place}`, { 'table:style-name': name }));
+  }
+  return [...styles, element('table:table-template', { 'table:name': design.name }, places)];
+}
+
+/**
+ * `setTableStyle`: the options set; with a design the table's template named as it (written to
+ * styles.xml before) and its cells – all, or those whose place changes – in its looks; without
+ * one the cells whose place changes in the table's design's.
+ */
+export function writeTableStyle(sink: StyleSink, frame: XmlNode, op: SetTableStyleOperation): void {
+  const grid = gridOf(frame);
+  const width = widthOf(grid);
+  const beforeOptions = tableOptionsOfNode(grid.table);
+  const design = op.design ?? tableDesignOf(sink.index, grid.table);
+  const keys = {
+    header: 'first-row',
+    lastRow: 'last-row',
+    bandRows: 'banding-rows',
+    firstColumn: 'first-column',
+    lastColumn: 'last-column',
+    bandColumns: 'banding-columns',
+  } as const;
+  for (const [option, key] of Object.entries(keys))
+    if (op.options[option as keyof typeof keys])
+      setAttr(grid.table, `table:use-${key}-styles`, 'true');
+    else removeAttr(grid.table, `table:use-${key}-styles`);
+  if (!design) return;
+  if (op.design) setAttr(grid.table, 'table:template-name', op.design.name);
+  const before = tablePlaces(grid.spans, grid.rows.length, width, beforeOptions);
+  const after = tablePlaces(grid.spans, grid.rows.length, width, op.options);
+  for (const [id, place] of after)
+    if ((op.design && !op.changedOnly) || before.get(id) !== place)
+      bake(sink, grid.byId.get(id)!, tableLookAt(design, place), design.line);
+}
+
+/**
+ * `setTableHeader`: the first row the header or not; a table of no template shows it by its
+ * first row's cells – their area, their letters' colour and weight (paragraphs' and spans' styles).
+ */
+export function writeTableHeader(
+  sink: StyleSink,
+  frame: XmlNode,
+  op: SetTableHeaderOperation,
+): void {
+  const grid = gridOf(frame);
+  if (op.header) setAttr(grid.table, 'table:use-first-row-styles', 'true');
+  else removeAttr(grid.table, 'table:use-first-row-styles');
+  if (attr(grid.table, 'table:template-name')) return;
   for (const cell of grid.cells[0] ?? []) {
     if (tagOf(cell) !== 'table:table-cell') continue;
     restyleCell(sink, cell, (style) => setFill(style, op.fill));
-    for (const paragraph of paragraphsOf(cell)) {
-      restyle(paragraph, 'paragraph');
-      for (const span of spans(paragraph)) restyle(span, 'text');
-    }
+    recolor(sink, cell, op.color, op.bold);
   }
 }

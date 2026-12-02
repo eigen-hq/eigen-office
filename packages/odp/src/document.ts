@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  NO_TABLE_OPTIONS,
+  type TableDesign,
   hasShapeOutline,
   elementFlowSchema,
   isFilePicture,
@@ -69,10 +71,15 @@ import {
 import {
   deleteTableLine,
   insertTableLine,
+  mergeTableCells,
   newTable,
+  splitTableCell,
+  tableTemplateNodes,
   writeCellText,
   writeTableCells,
   writeTableHeader,
+  writeTableSizes,
+  writeTableStyle,
 } from './table-write';
 import { renameStyleReferences, sameNode, styleReferencesOf } from './merge';
 import { readFlip, writeFlip } from './flip';
@@ -2413,15 +2420,29 @@ export class OdpDocument {
         case 'setTableCells':
         case 'insertTableLine':
         case 'deleteTableLine':
-        case 'setTableHeader': {
+        case 'setTableHeader':
+        case 'setTableStyle':
+        case 'setTableSizes':
+        case 'mergeTableCells':
+        case 'splitTableCell': {
           if (this.kindOf(target.node) !== 'table')
             throw new OdpError('operation', 'Diese Tabelle gibt es nicht mehr.');
+          if (operation.type === 'setTableStyle' && operation.design)
+            this.tableTemplate(operation.design);
           const sink = this.styleSink();
           if (operation.type === 'setTableCells') writeTableCells(sink, target.node, operation);
           else if (operation.type === 'insertTableLine')
             insertTableLine(sink, target.node, operation);
           else if (operation.type === 'deleteTableLine')
             deleteTableLine(sink, target.node, operation);
+          else if (operation.type === 'setTableStyle')
+            writeTableStyle(sink, target.node, operation);
+          else if (operation.type === 'setTableSizes')
+            writeTableSizes(sink, target.node, operation);
+          else if (operation.type === 'mergeTableCells')
+            mergeTableCells(sink, target.node, operation);
+          else if (operation.type === 'splitTableCell')
+            splitTableCell(sink, target.node, operation);
           else writeTableHeader(sink, target.node, operation);
           break;
         }
@@ -2664,6 +2685,30 @@ export class OdpDocument {
     return name;
   }
 
+  /**
+   * A table design's template in styles.xml (added the first time; named by what it is), as
+   * Impress writes one – its places' cell styles beside it.
+   */
+  private tableTemplate(design: TableDesign): void {
+    const common = this.commonStyles();
+    const root = this.root(this.styles, 'office:document-styles');
+    if (!common || !root) throw new OdpError('operation', 'Die Datei hat keine Formatvorlagen.');
+    const taken = childrenOf(common).some(
+      (node) => tagOf(node) === 'table:table-template' && attr(node, 'table:name') === design.name,
+    );
+    if (taken) return;
+    for (const [prefix, uri] of [
+      ['table', 'urn:oasis:names:tc:opendocument:xmlns:table:1.0'],
+      ['loext', LOEXT_NS],
+      ['fo', 'urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0'],
+      ['style', 'urn:oasis:names:tc:opendocument:xmlns:style:1.0'],
+      ['draw', 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0'],
+    ] as const)
+      if (attr(root, `xmlns:${prefix}`) === undefined) setAttr(root, `xmlns:${prefix}`, uri);
+    childrenOf(common).push(...tableTemplateNodes(design));
+    this.dirty.styles = true;
+  }
+
   /** Impress's arrow head in styles.xml (added the first time), as a line's heads name it. */
   private arrowMarker(): void {
     const common = this.commonStyles();
@@ -2764,8 +2809,16 @@ export class OdpDocument {
     const root = this.root(this.content, 'office:document-content');
     if (root && attr(root, 'xmlns:table') === undefined)
       setAttr(root, 'xmlns:table', 'urn:oasis:names:tc:opendocument:xmlns:table:1.0');
+    if (operation.design) this.tableTemplate(operation.design);
     const node = newTable(this.styleSink(), operation, toCm(operation.box, size), `Tabelle ${n}`);
     this.putOnTop(page, shapes, node);
+    if (operation.design)
+      writeTableStyle(this.styleSink(), node, {
+        type: 'setTableStyle',
+        elementId: operation.elementId,
+        options: { ...NO_TABLE_OPTIONS, header: operation.header },
+        design: operation.design,
+      });
   }
 
   /**

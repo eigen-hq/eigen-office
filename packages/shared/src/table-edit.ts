@@ -4,12 +4,37 @@ import type {
   ElementPaint,
   InsertTableLineOperation,
   LiveTextStyle,
+  MergeTableCellsOperation,
   PaintedParagraph,
   SetTableCellsOperation,
   SetTableHeaderOperation,
+  SetTableSizesOperation,
+  SetTableStyleOperation,
+  SplitTableCellOperation,
   TableCell,
   TableLine,
+  TableLook,
+  TableOptions,
 } from './editing';
+import {
+  NO_TABLE_OPTIONS,
+  tableLookAt,
+  tableOptionFlags,
+  tableOptionsOf,
+  tablePlaceOf,
+  type TablePlace,
+} from './table-design';
+import {
+  freshSpans,
+  tableLineSides,
+  tableOwners,
+  tableWithGridLine,
+  tableWithMerged,
+  tableWithoutGridLine,
+  tableWithSplitCell,
+  type TableAxis,
+  type TableSpan,
+} from './table-grid';
 
 /*
  * Tables as Slider makes and changes them (`addTable`, `setTableCells`, `insertTableLine`,
@@ -46,7 +71,7 @@ export function tableCellOf(
   return null;
 }
 
-/** A table drawn with merged cells: its rows and columns are not added or deleted by Slider. */
+/** A table drawn with merged cells. */
 export const tableHasMerged = (table: TablePaint): boolean =>
   table.rows.some((row) => row.cells.some((cell) => cell.cols > 1 || cell.rows > 1));
 
@@ -63,7 +88,13 @@ export function tableShares(values: readonly (number | null)[]): number[] {
 
 /** A line as drawn (`TableCell.border`), of a line Slider writes. */
 export const tableBorderOf = (line: TableLine | null): Border =>
-  line ? { width: Math.round(line.width * 1000) / 1000, color: line.color.toLowerCase() } : null;
+  line
+    ? {
+        width: Math.round(line.width * 1000) / 1000,
+        color: line.color.toLowerCase(),
+        ...(line.dash && { dash: line.dash }),
+      }
+    : null;
 
 /**
  * Where two cells' lines meet, one alone, as Impress collapses them (`TableLayouter::SetBorder`,
@@ -155,11 +186,19 @@ export function newTablePaint(
     rows.push({ height: height[r]!, cells });
   }
   collapseTableBorders(rows);
-  return {
+  const table: TablePaint = {
     ...(op.header && { header: true as const }),
     columns: tableShares(Array<number>(op.cols).fill(1)),
     rows,
   };
+  return op.design
+    ? tableWithStyle(table, {
+        type: 'setTableStyle',
+        elementId: op.elementId,
+        options: { ...NO_TABLE_OPTIONS, header: op.header },
+        design: op.design,
+      })
+    : table;
 }
 
 const copyRows = (table: TablePaint): TablePaint['rows'] =>
@@ -168,25 +207,15 @@ const copyRows = (table: TablePaint): TablePaint['rows'] =>
     cells: row.cells.map((cell) => ({ ...cell, border: { ...cell.border } })),
   }));
 
-/** The cell at a place of a table without merged cells. */
-const cellAt = (rows: TablePaint['rows'], r: number, c: number): TableCell | undefined =>
-  rows[r]?.cells.find((cell) => cell.col === c);
-
-const NEIGHBOUR: Record<Side, [number, number, Side]> = {
-  top: [-1, 0, 'bottom'],
-  bottom: [1, 0, 'top'],
-  left: [0, -1, 'right'],
-  right: [0, 1, 'left'],
-};
+const cellsById = (rows: TablePaint['rows']): Map<string, TableCell> =>
+  new Map(rows.flatMap((row) => row.cells.flatMap((cell) => (cell.id ? [[cell.id, cell]] : []))));
 
 /** `setTableCells` on a drawing: what it changes, as the file reads back. */
 export function tableWithCells(table: TablePaint, op: SetTableCellsOperation): TablePaint {
   const rows = copyRows(table);
   const picked = new Set(op.cellIds);
-  const places: [number, TableCell][] = [];
-  for (const [r, row] of rows.entries())
-    for (const cell of row.cells) if (cell.id && picked.has(cell.id)) places.push([r, cell]);
-  for (const [, cell] of places) {
+  for (const cell of rows.flatMap((row) => row.cells)) {
+    if (!cell.id || !picked.has(cell.id)) continue;
     const live = { ...cell.live };
     if (op.fill !== undefined) {
       live.fill = op.fill;
@@ -199,27 +228,24 @@ export function tableWithCells(table: TablePaint, op: SetTableCellsOperation): T
     }
     cell.live = live;
   }
-  if (op.lines && !tableHasMerged(table)) {
-    const { which } = op.lines;
-    const border = which === 'none' ? null : tableBorderOf(op.lines.line);
-    const top = Math.min(...places.map(([r]) => r));
-    const bottom = Math.max(...places.map(([r]) => r));
-    const left = Math.min(...places.map(([, cell]) => cell.col));
-    const right = Math.max(...places.map(([, cell]) => cell.col));
-    for (const [r, cell] of places)
-      for (const side of SIDES) {
-        const outer =
-          (side === 'top' && r === top) ||
-          (side === 'bottom' && r === bottom) ||
-          (side === 'left' && cell.col === left) ||
-          (side === 'right' && cell.col === right);
-        if (which === 'outer' && !outer) continue;
-        cell.border[side] = border;
-        const [dr, dc, facing] = NEIGHBOUR[side];
-        const next = cellAt(rows, r + dr, cell.col + dc);
-        if (next) next.border[facing] = border;
+  if (op.lines) {
+    const spans = tableSpansOf(table);
+    if (spans) {
+      const border = op.lines.which === 'none' ? null : tableBorderOf(op.lines.line);
+      const cells = cellsById(rows);
+      const sides = tableLineSides(
+        spans,
+        picked,
+        op.lines.which,
+        rows.length,
+        table.columns.length,
+      );
+      for (const [id, each] of sides) {
+        const cell = cells.get(id)!;
+        for (const side of each) cell.border[side] = border;
       }
-    collapseTableBorders(rows);
+      collapseTableBorders(rows);
+    }
   }
   return { ...table, rows };
 }
@@ -256,18 +282,139 @@ export function tableWithHeader(table: TablePaint, op: SetTableHeaderOperation):
   return { ...rest, ...(op.header && { header: true as const }), rows };
 }
 
-/** The place of a cell in a table without merged cells, `null` where it is not. */
-function placeOf(table: TablePaint, cellId: string): { row: number; col: number } | null {
-  if (tableHasMerged(table)) return null;
-  const found = tableCellOf(table, cellId);
-  return found ? { row: found.row, col: found.cell.col } : null;
+// ── Rows, columns, merged cells, designs ─────────────────────────────────
+
+/** A drawing's cells as places of its grid; `null` where one has no id. */
+export function tableSpansOf(table: TablePaint): TableSpan[] | null {
+  const spans: TableSpan[] = [];
+  for (const [row, line] of table.rows.entries())
+    for (const cell of line.cells) {
+      if (!cell.id) return null;
+      spans.push({ id: cell.id, row, col: cell.col, rows: cell.rows, cols: cell.cols });
+    }
+  return spans;
+}
+
+/**
+ * A drawing laid out anew: its cells (`cells`, by id) where `spans` place them, the rows' and
+ * columns' shares given (left out: as they are).
+ */
+function relaid(
+  table: TablePaint,
+  spans: readonly TableSpan[],
+  cells: ReadonlyMap<string, TableCell>,
+  heights?: readonly number[],
+  columns?: readonly number[],
+): TablePaint {
+  const rows: TablePaint['rows'] = (heights ?? table.rows.map((row) => row.height)).map(
+    (height) => ({ height, cells: [] }),
+  );
+  for (const span of [...spans].sort((a, b) => a.row - b.row || a.col - b.col))
+    rows[span.row]?.cells.push({
+      ...cells.get(span.id)!,
+      col: span.col,
+      cols: span.cols,
+      rows: span.rows,
+    });
+  collapseTableBorders(rows);
+  if (!columns) return { ...table, rows };
+  const { minWidths: _minWidths, ...rest } = table;
+  return { ...rest, columns: [...columns], rows };
+}
+
+/** Each cell's place in its table's design under `options`. */
+export function tablePlaces(
+  spans: readonly TableSpan[],
+  rows: number,
+  cols: number,
+  options: TableOptions,
+): Map<string, TablePlace> {
+  return new Map(
+    spans.map((span) => [span.id, tablePlaceOf(span.row, span.col, rows - 1, cols - 1, options)]),
+  );
+}
+
+/**
+ * The cells whose place changed (`after` against `before`; a new cell's against the place of
+ * the cell it looks like, `like`): those that take their new place's look.
+ */
+export function tableReplaced(
+  before: ReadonlyMap<string, TablePlace>,
+  after: ReadonlyMap<string, TablePlace>,
+  like: ReadonlyMap<string, string> = new Map(),
+): string[] {
+  return [...after]
+    .filter(([id, place]) => (before.get(id) ?? before.get(like.get(id) ?? '')) !== place)
+    .map(([id]) => id);
+}
+
+/** A cell (a copy, changed) in a look of a design and its line on every side. */
+function bake(cell: TableCell, look: TableLook, line: TableLine | null): void {
+  delete cell.area;
+  const border = tableBorderOf(line);
+  cell.border = { top: border, right: border, bottom: border, left: border };
+  cell.live = {
+    ...cell.live,
+    fill: look.fill,
+    paragraphs: cell.live.paragraphs.map((paragraph) =>
+      restyled(paragraph, { bold: look.bold, color: look.color }),
+    ),
+  };
+}
+
+/** `setTableStyle` on a drawing. */
+export function tableWithStyle(table: TablePaint, op: SetTableStyleOperation): TablePaint {
+  const rows = copyRows(table);
+  const design = op.design ?? table.design;
+  const spans = tableSpansOf(table);
+  if (design && spans) {
+    const after = tablePlaces(spans, rows.length, table.columns.length, op.options);
+    const before = tablePlaces(spans, rows.length, table.columns.length, tableOptionsOf(table));
+    const cells = cellsById(rows);
+    for (const [id, place] of after)
+      if ((op.design && !op.changedOnly) || before.get(id) !== place)
+        bake(cells.get(id)!, tableLookAt(design, place), design.line);
+    collapseTableBorders(rows);
+  }
+  const {
+    header: _header,
+    lastRow: _lastRow,
+    bandRows: _bandRows,
+    firstColumn: _firstColumn,
+    lastColumn: _lastColumn,
+    bandColumns: _bandColumns,
+    design: _design,
+    ...rest
+  } = table;
+  return { ...rest, ...tableOptionFlags(op.options), ...(design && { design }), rows };
+}
+
+/** After rows or cells changed in a table of a design: cells whose place changed take its look. */
+function restyledAfter(
+  before: TablePaint,
+  after: TablePaint,
+  spansBefore: readonly TableSpan[],
+  spansAfter: readonly TableSpan[],
+  like?: ReadonlyMap<string, string>,
+): TablePaint {
+  const design = before.design;
+  if (!design) return after;
+  const options = tableOptionsOf(before);
+  const was = tablePlaces(spansBefore, before.rows.length, before.columns.length, options);
+  const now = tablePlaces(spansAfter, after.rows.length, after.columns.length, options);
+  const ids = tableReplaced(was, now, like);
+  if (ids.length === 0) return after;
+  const rows = copyRows(after);
+  const cells = cellsById(rows);
+  for (const id of ids) bake(cells.get(id)!, tableLookAt(design, now.get(id)!), design.line);
+  collapseTableBorders(rows);
+  return { ...after, rows };
 }
 
 /** An empty cell looking like `cell` (its first paragraph's look, no text). */
-const emptyLike = (cell: TableCell, id: string, col: number): TableCell => ({
+const emptyLike = (cell: TableCell, id: string): TableCell => ({
   ...cell,
   id,
-  col,
   border: { ...cell.border },
   live: {
     ...cell.live,
@@ -286,72 +433,192 @@ export const lookRow = (
   rows: number,
 ): number => (header && row === 0 && op.side === 'after' && rows > 1 ? 1 : row);
 
-/** `insertTableLine` on a drawing; `null` where it does not apply (merged cells, no such cell). */
+/**
+ * The line of a table an operation on a cell's row (column) means: a merged cell's first, or its
+ * last for one added after it.
+ */
+export const tableLineOf = (span: TableSpan, axis: TableAxis, side: 'before' | 'after'): number =>
+  axis === 'row'
+    ? side === 'before'
+      ? span.row
+      : span.row + span.rows - 1
+    : side === 'before'
+      ? span.col
+      : span.col + span.cols - 1;
+
+/**
+ * `insertTableLine` on a drawing (cells spanning the place it goes spanning it too); `null`
+ * where it does not apply (no such cell, too few ids).
+ */
 export function tableWithLine(table: TablePaint, op: InsertTableLineOperation): TablePaint | null {
-  const at = placeOf(table, op.cellId);
-  if (!at) return null;
+  const spans = tableSpansOf(table);
+  const span = spans?.find((one) => one.id === op.cellId);
+  if (!spans || !span) return null;
   const rows = copyRows(table);
-  if (op.axis === 'row') {
-    const source = rows[lookRow(at.row, op, !!table.header, rows.length)]!;
-    if (op.cellIds.length !== source.cells.length) return null;
-    const cells = source.cells.map((cell, i) => emptyLike(cell, op.cellIds[i]!, cell.col));
-    const index = op.side === 'before' ? at.row : at.row + 1;
-    rows.splice(index, 0, { height: source.height, cells });
-    const shares = tableShares(rows.map((row) => row.height));
-    collapseTableBorders(rows);
-    return { ...table, rows: rows.map((row, r) => ({ ...row, height: shares[r]! })) };
-  }
-  if (op.cellIds.length !== rows.length || table.columns.length >= 256) return null;
-  const index = op.side === 'before' ? at.col : at.col + 1;
-  for (const [r, row] of rows.entries()) {
-    const source = cellAt(rows, r, at.col)!;
-    const cells = row.cells.map((cell) =>
-      cell.col >= index ? { ...cell, col: cell.col + 1 } : cell,
-    );
-    cells.splice(index, 0, emptyLike(source, op.cellIds[r]!, index));
-    row.cells = cells;
-  }
-  const columns = [...table.columns];
-  columns.splice(index, 0, table.columns[at.col]!);
-  collapseTableBorders(rows);
-  const { minWidths: _minWidths, ...rest } = table;
-  return { ...rest, columns: tableShares(columns), rows };
+  const cells = cellsById(rows);
+  const byRow = op.axis === 'row';
+  const [count, lines] = byRow
+    ? [table.columns.length, rows.length]
+    : [rows.length, table.columns.length];
+  const line = tableLineOf(span, op.axis, op.side);
+  const look = byRow ? lookRow(line, op, !!table.header, rows.length) : line;
+  const grid = tableWithGridLine(spans, op.axis, line, op.side, look, count, lines);
+  if (op.cellIds.length < grid.fresh.length) return null;
+  const fresh = freshSpans(op.axis, grid.at, grid.fresh, op.cellIds);
+  for (const one of fresh) cells.set(one.span.id, emptyLike(cells.get(one.like)!, one.span.id));
+  const sizes = byRow ? table.rows.map((row) => row.height) : [...table.columns];
+  sizes.splice(grid.at, 0, sizes[line]!);
+  const after = [...grid.spans, ...fresh.map((one) => one.span)];
+  const out = relaid(
+    table,
+    after,
+    cells,
+    byRow ? tableShares(sizes) : undefined,
+    byRow ? undefined : tableShares(sizes),
+  );
+  return restyledAfter(
+    table,
+    out,
+    spans,
+    after,
+    new Map(fresh.map((one) => [one.span.id, one.like])),
+  );
 }
 
-/** `deleteTableLine` on a drawing; `null` where it does not apply (the last one, merged cells). */
+/**
+ * `deleteTableLine` on a drawing: the row (column) the cell starts in, merged cells over it one
+ * shorter; `null` where it does not apply (the last one, no such cell). The header row deleted
+ * from a table of no design takes the header away.
+ */
 export function tableWithoutLine(
   table: TablePaint,
   op: DeleteTableLineOperation,
 ): TablePaint | null {
-  const at = placeOf(table, op.cellId);
-  if (!at) return null;
+  const spans = tableSpansOf(table);
+  const span = spans?.find((one) => one.id === op.cellId);
+  if (!spans || !span) return null;
+  const byRow = op.axis === 'row';
+  const lines = byRow ? table.rows.length : table.columns.length;
+  if (lines < 2) return null;
+  const line = byRow ? span.row : span.col;
+  const { spans: kept, gone } = tableWithoutGridLine(spans, op.axis, line);
   const rows = copyRows(table);
-  if (op.axis === 'row') {
-    if (rows.length < 2) return null;
-    const [gone] = rows.splice(at.row, 1);
-    // A line along the edge the row gave way to: its neighbour's now.
-    const next = rows[at.row] ?? rows[at.row - 1];
-    const side: Side = rows[at.row] ? 'top' : 'bottom';
-    for (const cell of next?.cells ?? []) {
-      const was = cellAt([gone!], 0, cell.col)?.border[side];
-      if (!cell.border[side] && was) cell.border[side] = was;
+  const cells = cellsById(rows);
+  // A line along the edge the line gave way to: its neighbour's now.
+  const owners = tableOwners(spans, table.rows.length, table.columns.length);
+  const goneIds = new Set(gone.map((one) => one.id));
+  const last = line === lines - 1;
+  const side: Side = byRow ? (last ? 'bottom' : 'top') : last ? 'right' : 'left';
+  for (const one of kept) {
+    const start = byRow ? one.row : one.col;
+    const end = start + (byRow ? one.rows : one.cols);
+    if (last ? end !== line : start !== line) continue;
+    const cell = cells.get(one.id)!;
+    const [from, to] = byRow ? [one.col, one.col + one.cols] : [one.row, one.row + one.rows];
+    for (let i = from; i < to && !cell.border[side]; i += 1) {
+      const source = byRow ? owners[line]?.[i] : owners[i]?.[line];
+      const was = source && goneIds.has(source.id) ? cells.get(source.id)!.border[side] : null;
+      if (was) cell.border[side] = was;
     }
-    const shares = tableShares(rows.map((row) => row.height));
-    return { ...table, rows: rows.map((row, r) => ({ ...row, height: shares[r]! })) };
   }
-  if (table.columns.length < 2) return null;
-  const last = at.col === table.columns.length - 1;
-  for (const row of rows) {
-    const gone = row.cells.find((cell) => cell.col === at.col);
-    row.cells = row.cells
-      .filter((cell) => cell.col !== at.col)
-      .map((cell) => (cell.col > at.col ? { ...cell, col: cell.col - 1 } : cell));
-    const next = row.cells.find((cell) => cell.col === (last ? at.col - 1 : at.col));
-    const side: Side = last ? 'right' : 'left';
-    if (next && gone && !next.border[side] && gone.border[side])
-      next.border = { ...next.border, [side]: gone.border[side] };
+  const sizes = byRow ? table.rows.map((row) => row.height) : [...table.columns];
+  sizes.splice(line, 1);
+  let out = relaid(
+    table,
+    kept,
+    cells,
+    byRow ? tableShares(sizes) : undefined,
+    byRow ? undefined : tableShares(sizes),
+  );
+  if (byRow && line === 0 && table.header && !table.design) {
+    const { header: _header, ...rest } = out;
+    out = rest;
   }
-  const columns = table.columns.filter((_, c) => c !== at.col);
+  return restyledAfter(table, out, spans, kept);
+}
+
+/** The paragraphs hold text: more than one, or one not empty (Impress's `Cell::hasText`). */
+export const tableCellHasText = (paragraphs: readonly PaintedParagraph[]): boolean =>
+  paragraphs.length > 1 || (paragraphs[0]?.runs.some((run) => run.text.length > 0) ?? false);
+
+/**
+ * `mergeTableCells` on a drawing: the others' text after the cell's (Impress's
+ * `Cell::mergeContent`); `null` where it does not apply (a cell cut, no such cell).
+ */
+export function tableWithMerge(table: TablePaint, op: MergeTableCellsOperation): TablePaint | null {
+  const spans = tableSpansOf(table);
+  const merged = spans && tableWithMerged(spans, op.cellId, op.rows, op.cols);
+  if (!spans || !merged) return null;
+  const rows = copyRows(table);
+  const cells = cellsById(rows);
+  const owner = cells.get(op.cellId)!;
+  const span = spans.find((one) => one.id === op.cellId)!;
+  let paragraphs = owner.live.paragraphs;
+  let typable = owner.typable;
+  for (const one of merged.gone) {
+    const cell = cells.get(one.id)!;
+    if (!tableCellHasText(cell.live.paragraphs)) continue;
+    paragraphs = tableCellHasText(paragraphs)
+      ? [...paragraphs, ...cell.live.paragraphs]
+      : cell.live.paragraphs;
+    if (!cell.typable) typable = undefined;
+  }
+  // Its right and bottom edge: the line of the cells that had them.
+  const owners = tableOwners(spans, rows.length, table.columns.length);
+  const right = owners[span.row]?.[span.col + op.cols - 1];
+  const bottom = owners[span.row + op.rows - 1]?.[span.col];
+  owner.border = {
+    ...owner.border,
+    right: right ? cells.get(right.id)!.border.right : owner.border.right,
+    bottom: bottom ? cells.get(bottom.id)!.border.bottom : owner.border.bottom,
+  };
+  const { typable: _typable, ...rest } = owner;
+  cells.set(op.cellId, {
+    ...rest,
+    ...(typable && { typable }),
+    live: { ...owner.live, paragraphs },
+  });
+  return relaid(table, merged.spans, cells);
+}
+
+/** `splitTableCell` on a drawing; `null` where it does not apply (no such cell, ids amiss). */
+export function tableWithSplit(table: TablePaint, op: SplitTableCellOperation): TablePaint | null {
+  const spans = tableSpansOf(table);
+  const split = spans && tableWithSplitCell(spans, op.cellId, op.rows, op.cols, op.cellIds);
+  if (!spans || !split) return null;
+  const rows = copyRows(table);
+  const cells = cellsById(rows);
+  for (const one of split.fresh)
+    cells.set(one.span.id, emptyLike(cells.get(one.like)!, one.span.id));
+  const heights = table.rows.map((row) => row.height);
+  const columns = [...table.columns];
+  for (const { axis, line, pieces } of split.splits) {
+    const sizes = axis === 'row' ? heights : columns;
+    sizes.splice(line, 1, ...Array<number>(pieces).fill(sizes[line]! / pieces));
+  }
+  const out = relaid(
+    table,
+    split.spans,
+    cells,
+    split.splits.some((one) => one.axis === 'row') ? tableShares(heights) : undefined,
+    split.splits.some((one) => one.axis === 'column') ? tableShares(columns) : undefined,
+  );
+  return restyledAfter(
+    table,
+    out,
+    spans,
+    split.spans,
+    new Map(split.fresh.map((one) => [one.span.id, one.like])),
+  );
+}
+
+/** `setTableSizes` on a drawing; `null` where the table has other rows or columns meanwhile. */
+export function tableWithSizes(table: TablePaint, op: SetTableSizesOperation): TablePaint | null {
+  if (op.columns && op.columns.length !== table.columns.length) return null;
+  if (op.rows && op.rows.length !== table.rows.length) return null;
+  const heights = op.rows && tableShares(op.rows);
+  const rows = heights ? table.rows.map((row, r) => ({ ...row, height: heights[r]! })) : table.rows;
+  if (!op.columns) return { ...table, rows };
   const { minWidths: _minWidths, ...rest } = table;
-  return { ...rest, columns: tableShares(columns), rows };
+  return { ...rest, columns: tableShares(op.columns), rows };
 }

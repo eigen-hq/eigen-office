@@ -11,16 +11,27 @@ import {
   relaidConnector,
   shapeAreaSteps,
   shapeOutlinePath,
+  NO_TABLE_OPTIONS,
+  namedTableDesign,
   newTablePaint,
   tableWithCells,
   tableWithHeader,
   tableWithLine,
+  tableWithMerge,
+  tableWithoutLine,
+  tableWithSizes,
+  tableWithSplit,
+  tableWithStyle,
   zipEntriesAtMost,
   type AddTableOperation,
   type EditableElement,
   type InsertTableLineOperation,
   type SetTableCellsOperation,
   type SetTableHeaderOperation,
+  type SetTableSizesOperation,
+  type SetTableStyleOperation,
+  type SlideOperation,
+  type SplitTableCellOperation,
   type TablePaint,
 } from '@slider/shared';
 import { describe, expect, it } from 'vitest';
@@ -273,11 +284,15 @@ describe('reading', () => {
       };
       const tableOf = () =>
         made.slides()[0]!.elements.find((item) => item.id === 'sltable1')!.paint!.table!;
-      // Paragraphs aside (the browser makes them its way): the drawing alike.
+      // Paragraphs aside (the browser makes them its way), shares to a ten-thousandth: the
+      // drawing alike.
+      const share = (value: number) => Math.round(value * 1e4) / 1e4;
       const shape = (table: TablePaint) => ({
         ...table,
+        columns: table.columns.map(share),
         rows: table.rows.map((row) => ({
           ...row,
+          height: share(row.height),
           cells: row.cells.map((one) => ({ ...one, live: { ...one.live, paragraphs: 0 } })),
         })),
       });
@@ -369,6 +384,145 @@ describe('reading', () => {
       made.apply([header]);
       expect(shape(tableOf())).toEqual(shape(tableWithHeader(table, header)));
       expect(tableOf().rows[0]!.cells[0]!.live.paragraphs[0]!.mark.bold).toBe(false);
+      // A design and options (`setTableStyle`, T2): written as a template the table reads back
+      // by, every cell in its place's look; options switched later restyle the cells whose
+      // place changes – the header's typed text too. Rows added re-band, lines dashed between
+      // cells, cells merged and split with rows and columns added and deleted across them,
+      // dividers dragged: the browser's drawing each time, and again after saving.
+      const step = (op: SlideOperation, drawn: (table: TablePaint) => TablePaint | null) => {
+        const before = tableOf();
+        made.apply([op]);
+        expect(shape(tableOf())).toEqual(shape(drawn(before)!));
+      };
+      const design = namedTableDesign({
+        line: { color: '#ffffff', width: 1 },
+        body: { fill: '#dbe4f0', color: '#1f2937', bold: false },
+        bandRows: { fill: '#b8c9e1', color: '#1f2937', bold: false },
+        bandColumns: { fill: '#c9d6e8', color: '#1f2937', bold: false },
+        firstRow: { fill: '#1e40af', color: '#ffffff', bold: true },
+        lastRow: { fill: '#0f2a6b', color: '#ffffff', bold: true },
+        firstColumn: { fill: '#dbe4f0', color: '#1f2937', bold: true },
+        lastColumn: { fill: '#dbe4f0', color: '#1f2937', bold: true },
+      });
+      const styled: SetTableStyleOperation = {
+        type: 'setTableStyle',
+        elementId: 'sltable1',
+        options: { ...NO_TABLE_OPTIONS, header: true, bandRows: true },
+        design,
+      };
+      step(styled, (before) => tableWithStyle(before, styled));
+      expect(tableOf()).toMatchObject({ header: true, bandRows: true, design });
+      expect(tableOf().rows[1]!.cells[0]!.live.fill).toBe('#b8c9e1');
+      made.apply([
+        {
+          type: 'setRichText',
+          elementId: 'sltable1',
+          cellId: 'sltable1-c0-1',
+          paragraphs: [
+            { align: 'left', runs: [{ ...style, color: '#ffffff', bold: true, text: 'Kopf' }] },
+          ],
+        },
+      ]);
+      const toggled: SetTableStyleOperation = {
+        ...styled,
+        design: undefined,
+        options: { ...styled.options, header: false, lastRow: true, bandColumns: true },
+      };
+      step(toggled, (before) => tableWithStyle(before, toggled));
+      expect(tableOf().rows[0]!.cells[2]!.live.paragraphs[0]!.runs[0]).toMatchObject({
+        text: 'Kopf',
+        color: '#1f2937',
+        bold: false,
+      });
+      expect(tableOf().rows[2]!.cells[0]!.live.fill).toBe('#0f2a6b');
+      const banded: InsertTableLineOperation = {
+        ...row,
+        cellId: 'sltable1-c1-0',
+        cellIds: ['slnewdd1', 'slnewdd2', 'slnewdd3', 'slnewdd4'],
+      };
+      step(banded, (before) => tableWithLine(before, banded));
+      // The rows re-band, the last row's look moved to the new last.
+      expect(tableOf().rows.map((one) => one.cells[0]!.live.fill)).toEqual([
+        '#dbe4f0',
+        '#b8c9e1',
+        '#dbe4f0',
+        '#0f2a6b',
+      ]);
+      const dashed: SetTableCellsOperation = {
+        type: 'setTableCells',
+        elementId: 'sltable1',
+        cellIds: ['sltable1-c1-1', 'slnewdd3'],
+        lines: { which: 'innerH', line: { color: '#ff0000', width: 2, dash: 'dash' } },
+      };
+      step(dashed, (before) => tableWithCells(before, dashed));
+      expect(tableOf().rows[2]!.cells[2]!.border.top).toMatchObject({ dash: 'dash', width: 2 });
+      made.apply([
+        {
+          type: 'setRichText',
+          elementId: 'sltable1',
+          cellId: 'sltable1-c1-2',
+          paragraphs: [{ align: 'left', runs: [{ ...style, text: 'Zwei' }] }],
+        },
+      ]);
+      const merge = {
+        type: 'mergeTableCells',
+        elementId: 'sltable1',
+        cellId: 'sltable1-c1-1',
+        rows: 2,
+        cols: 2,
+      } as const;
+      step(merge, (before) => tableWithMerge(before, merge));
+      expect(tableOf().rows[1]!.cells[2]).toMatchObject({
+        cols: 2,
+        rows: 2,
+        typable: true,
+        live: { paragraphs: [{ runs: [{ text: 'Hallo' }] }, { runs: [{ text: 'Zwei' }] }] },
+      });
+      // A cell cut by the rectangle is refused.
+      expect(() => made.apply([{ ...merge, cellId: 'sltable1-c0-1', rows: 2, cols: 1 }])).toThrow(
+        OdpError,
+      );
+      const across: InsertTableLineOperation = {
+        ...column,
+        cellId: 'sltable1-c0-1',
+        side: 'after',
+        cellIds: ['slnewee1', 'slnewee2', 'slnewee3', 'slnewee4'],
+      };
+      step(across, (before) => tableWithLine(before, across));
+      expect(tableOf().rows[1]!.cells[2]).toMatchObject({ cols: 3, rows: 2 });
+      const through = {
+        type: 'deleteTableLine',
+        elementId: 'sltable1',
+        axis: 'row',
+        cellId: 'slnewdd1',
+      } as const;
+      step(through, (before) => tableWithoutLine(before, through));
+      expect(tableOf().rows[1]!.cells[2]).toMatchObject({ cols: 3, rows: 1 });
+      const split: SplitTableCellOperation = {
+        type: 'splitTableCell',
+        elementId: 'sltable1',
+        cellId: 'sltable1-c1-1',
+        rows: 2,
+        cols: 3,
+        cellIds: ['slnewff1', 'slnewff2', 'slnewff3', 'slnewff4', 'slnewff5'],
+      };
+      step(split, (before) => tableWithSplit(before, split));
+      expect(tableOf().rows).toHaveLength(4);
+      expect(tableOf().rows[2]!.cells.map((one) => one.id)).toEqual([
+        'slnewff3',
+        'slnewff4',
+        'slnewff5',
+      ]);
+      const sizes: SetTableSizesOperation = {
+        type: 'setTableSizes',
+        elementId: 'sltable1',
+        columns: [0.3, 0.1, 0.2, 0.2, 0.2],
+        rows: [0.1, 0.3, 0.3, 0.3],
+      };
+      step(sizes, (before) => tableWithSizes(before, sizes));
+      const again = await roundtrip(made);
+      const saved = again.slides()[0]!.elements.find((item) => item.id === 'sltable1')!;
+      expect(shape(saved.paint!.table!)).toEqual(shape(tableOf()));
       // A cell gone meanwhile is refused.
       expect(() =>
         made.apply([
