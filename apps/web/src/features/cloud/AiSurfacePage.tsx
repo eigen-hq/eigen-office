@@ -41,6 +41,7 @@ export function Component() {
     said: '',
   });
   const running = useRef<AbortController | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
   useEffect(() => () => running.current?.abort(), []);
   const name = aiNameOf(workspace.aiName);
   const pickedBlock = open.surface.blocks.find((block) => block.id === picked) ?? null;
@@ -60,11 +61,12 @@ export function Component() {
       if (surfaces.undo(open.id)) event.preventDefault();
       return;
     }
-    if (!picked) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setPicked(null);
-    } else if (event.key === 'Backspace' || event.key === 'Delete') {
+    // The pick's keys only on the surface: not in a panel beside it (its own ⌫ and Esc).
+    const on = event.target === document.body || grid.current?.contains(event.target as Node);
+    if (!picked || !on) return;
+    // Not taken: a panel beside the page closes with the same Esc (docs/do-not-break.md).
+    if (event.key === 'Escape') setPicked(null);
+    else if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
       remove(picked);
     }
@@ -82,12 +84,16 @@ export function Component() {
     setBusy(true);
     setStatus({ doing: 'Denkt nach', said: '' });
     let said = '';
+    // Failed with nothing set: the request stays in the field, to send again.
+    let set = false;
+    let failed = false;
     try {
       await askSurface(
         workspace.id,
         { text, surface: open.surface, focus: picked },
         (event) => {
           if (event.type === 'surface') {
+            set = true;
             surfaces.put(id, event.surface);
             setPicked((now) =>
               now && event.surface.blocks.some((block) => block.id === now) ? now : null,
@@ -96,11 +102,14 @@ export function Component() {
           else if (event.type === 'text') {
             said += event.text;
             setStatus((now) => ({ ...now, said }));
-          } else if (event.type === 'error') ui.notify(event.message, 'danger');
+          } else if (event.type === 'error') {
+            failed = true;
+            ui.notify(event.message, 'danger');
+          }
         },
         controller.signal,
       );
-      return true;
+      return set || !failed;
     } catch (error) {
       ui.notify((error as Error).message, 'danger');
       return false;
@@ -163,6 +172,7 @@ export function Component() {
             )}
           </div>
           <div
+            ref={grid}
             className="grid grid-cols-12 items-start gap-4"
             onClick={(event) => {
               // A click beside the blocks lets the picked one go.
