@@ -1295,6 +1295,14 @@
     cursor: pointer;
   }
 
+  /* No browser ✕ in a search field (Chrome's is blue, its own look): Esc clears it, and where a
+     field has one, it is our own close (`IconButton icon="close"`). */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

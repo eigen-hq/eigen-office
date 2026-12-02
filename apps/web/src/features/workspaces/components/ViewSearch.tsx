@@ -101,7 +101,6 @@ export function ViewSearch({
             )}
           </span>
         }
-        className="[&_input::-webkit-search-cancel-button]:hidden"
       />
     </search>
   );

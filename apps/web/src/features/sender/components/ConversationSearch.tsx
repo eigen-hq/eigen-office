@@ -244,7 +244,7 @@ export function HeaderSearch({
             fieldClassName={cn(
               'duration-300 ease-out motion-reduce:transition-none',
               quiet &&
-                'cursor-text bg-transparent! backdrop-filter-none! [box-shadow:inset_0_0_0_1px_transparent]! hover:[box-shadow:inset_0_0_0_1px_var(--color-hairline)]! [&_input::-webkit-search-cancel-button]:hidden',
+                'cursor-text bg-transparent! backdrop-filter-none! [box-shadow:inset_0_0_0_1px_transparent]! hover:[box-shadow:inset_0_0_0_1px_var(--color-hairline)]!',
             )}
             value={query}
             onChange={(event) => {
