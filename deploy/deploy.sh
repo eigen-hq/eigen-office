@@ -82,11 +82,6 @@ if grep -qx bertro-web <<<"$services" &&
   echo "the website is enabled but bertro-web:local is missing: deploy bertro-web first" >&2
   exit 1
 fi
-# Speech to text on this server (COMPOSE_PROFILES=stt in deploy/.env): its image holds the model,
-# so it is built once and kept – `up --no-build` below would fail without it.
-if grep -qx stt <<<"$services" && ! docker image inspect slider-stt:local >/dev/null 2>&1; then
-  docker compose build stt
-fi
 # Spam filter: its resolver's image is small and built each time (cached), as Rspamd needs it.
 if grep -qx rspamd-dns <<<"$services"; then
   docker compose build rspamd-dns

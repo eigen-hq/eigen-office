@@ -72,7 +72,7 @@ jobs:
             ./ server:/opt/slider/
 
       # DEPLOY_ENV (secret) holds the keys; DEPLOY_SETTINGS (repository variable, optional) adds
-      # settings that are no secret – e.g. COMPOSE_PROFILES=stt and SPEECH_URL – and can be read
+      # settings that are no secret – e.g. COMPOSE_PROFILES=call,spam – and can be read
       # and changed without rewriting the whole secret.
       - name: Write deploy/.env
         env:

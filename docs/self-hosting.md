@@ -191,18 +191,16 @@ Ohne `REMBG_URL` hat die KI das Werkzeug nicht.
 
 ## Sprache zu Text (optional)
 
-Der eigene Server kann Aufnahmen in Text umwandeln: Whisper large-v3-turbo über faster-whisper,
-ohne API-Key, keine Aufnahme verlässt den Server. Starten mit
-`docker compose --profile stt up -d` (der erste Build lädt das Modell, ~1,6 GB) und in `.env`
-`SPEECH_URL=http://stt:8000/v1` setzen, dann `docker compose up -d slider`.
+Aufnahmen kann ein eigener Whisper-Dienst in Text umwandeln – ohne API-Key, keine Aufnahme
+verlässt das eigene Netz. Er läuft nicht in diesem Stack, sondern als Dienst für sich, den mehrere
+Apps nutzen können; er muss die Transkriptions-API von OpenAI sprechen (`/v1/audio/transcriptions`,
+z. B. der Dienst aus `deploy/stt`: Whisper large-v3-turbo über faster-whisper, ~2 GB RAM).
 
-Etwa 2 GB RAM (Limit 3 GB), bis zu 2 Kerne (Anrufe und Folien behalten ihren Teil); ohne
-Grafikkarte dauert eine Aufnahme damit länger als mit 4 Kernen (dort rund drei Viertel ihrer
-Länge). Der eigene Server gilt überall, wo kein Key für Sprache zu Text aktiv ist
-(„Integrationen“ zeigt „Auf diesem Server“); ein aktiver Key geht vor.
-
-Anderes Modell: `docker compose build --build-arg WHISPER_MODEL=large-v3 stt` (genauer,
-doppelt so langsam, ~4 GB RAM) und `SPEECH_MODEL=whisper-large-v3` in `.env`.
+Eintragen unter **Einrichtung → Integrationen → Sprache zu Text → Key hinzufügen → Selbst
+gehostet**: Adresse bis `/v1` (vom Container `slider` aus erreichbar, z. B. über ein gemeinsames
+Docker-Netz `http://whisper:8000/v1`), Modell, Key nur wenn der Dienst einen verlangt. Wer ohne
+Klicken einrichtet, setzt stattdessen `SPEECH_URL` (und `SPEECH_MODEL`) – einmal als Key
+übernommen, danach wie jeder andere Key geändert oder gelöscht.
 
 ## Spamfilter (optional)
 
@@ -253,7 +251,7 @@ wird aufgezeichnet, kein Dritter ist beteiligt.
    | 5349    | TCP       | TURN über TLS (Firmennetze, die nur TLS erlauben) |
 
 3. **`deploy/.env`:** `COMPOSE_PROFILES=call` (mit anderen Profilen per Komma, z. B.
-   `COMPOSE_PROFILES=stt,call`) und `CALL_DOMAIN=call.firma.de`, dann `docker compose up -d`.
+   `COMPOSE_PROFILES=spam,call`) und `CALL_DOMAIN=call.firma.de`, dann `docker compose up -d`.
 
 Beim ersten Start legt Eigen Office das Schlüsselpaar für LiveKit im Daten-Volume an
 (`/data/livekit/keys.yaml`), LiveKit liest es von dort – nichts von Hand. Caddy holt das
@@ -482,8 +480,8 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `AI_ALLOW_INTERNAL_URLS`                                        | nein              | `true`: OpenAI-kompatibler Dienst der Instanz darf intern/http sein (Ollama, vLLM).                                                          |
 | `REMBG_URL`                                                     | nein              | Freistellen durch die KI: Adresse von rembg, z. B. `http://rembg:7000`.                                                                      |
 | `REMBG_MODEL`                                                   | nein              | Modell von rembg, Standard `isnet-general-use`.                                                                                              |
-| `SPEECH_URL`                                                    | nein              | Sprache zu Text auf dem eigenen Server: Adresse von deploy/stt, z. B. `http://stt:8000/v1`.                                                  |
-| `SPEECH_MODEL`                                                  | nein              | Modell von deploy/stt, Standard `whisper-large-v3-turbo`.                                                                                    |
+| `SPEECH_URL`                                                    | nein              | Sprache zu Text durch einen eigenen Whisper-Dienst: Adresse bis `/v1`, z. B. `http://whisper:8000/v1`.                                       |
+| `SPEECH_MODEL`                                                  | nein              | Modell des Whisper-Dienstes, Standard `whisper-large-v3-turbo`.                                                                              |
 | `RSPAMD_URL`                                                    | nein              | Spamfilter: Adresse von Rspamd (Profil `spam`), z. B. `http://rspamd:11333`.                                                                 |
 | `RSPAMD_PASSWORD`                                               | nein              | Passwort von Rspamds Controller (ab 12 Zeichen): damit lernt er aus Entscheidungen.                                                          |
 | `RSPAMD_CONTROLLER_URL`                                         | nein              | Nur wenn Rspamds Controller nicht unter `RSPAMD_URL` auf Port 11334 liegt.                                                                   |
