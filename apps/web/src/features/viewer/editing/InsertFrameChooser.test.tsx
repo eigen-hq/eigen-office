@@ -81,7 +81,7 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
   fireEvent.click(formButton);
   expect(onPick).not.toHaveBeenCalledWith('shape');
   expect(document.activeElement).toBe(shapeAt('rectangle'));
-  expect(view.getByRole('toolbar').textContent).toBe('TextFormBildSymbol');
+  expect(view.getByRole('toolbar').textContent).toBe('TextFormBildSymbolTabelle');
   fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
   expect(document.activeElement).toBe(shapeAt('ellipse'));
   fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
@@ -95,8 +95,7 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
   // Neither a photo service nor generation: typing on „Bild“ goes nowhere.
   const none = vi.fn();
   const bare = render(<Host typed={['text']} onType={none} onPick={vi.fn()} />);
-  fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
-  fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+  for (let i = 0; i < 3; i++) fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
   expect(bare.getByTestId('kind').textContent).toBe('image');
   fireEvent.keyDown(document.body, { key: 'x' });
   expect(none).not.toHaveBeenCalled();
@@ -112,6 +111,7 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
     'Form',
     'Bild',
     'Symbol',
+    'Tabelle',
   ]);
   expect(around.getByTestId('kind').textContent).toBe('select');
   act(() => (document.activeElement as HTMLElement).blur());
@@ -120,7 +120,7 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
   fireEvent.keyDown(document.body, { key: 'Enter' });
   expect(picks).toHaveBeenCalledWith('select');
   fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
-  expect(around.getByTestId('kind').textContent).toBe('symbol');
+  expect(around.getByTestId('kind').textContent).toBe('table');
   around.unmount();
   // „Form“'s shapes: the frame shows the one Tab is on at once, the one under the pointer over it,
   // the box again once neither.
