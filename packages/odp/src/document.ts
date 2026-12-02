@@ -2760,6 +2760,10 @@ export class OdpDocument {
     let n = 1;
     while (names.has(`Tabelle ${n}`)) n += 1;
     this.declareLoext();
+    // (A deck made here, `blankOdp`, has no tables to declare it for: Impress drops the frame.)
+    const root = this.root(this.content, 'office:document-content');
+    if (root && attr(root, 'xmlns:table') === undefined)
+      setAttr(root, 'xmlns:table', 'urn:oasis:names:tc:opendocument:xmlns:table:1.0');
     const node = newTable(this.styleSink(), operation, toCm(operation.box, size), `Tabelle ${n}`);
     this.putOnTop(page, shapes, node);
   }

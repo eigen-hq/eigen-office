@@ -279,6 +279,28 @@ describe('blankOdp', () => {
           },
         ],
       },
+      // A table too: `table:` declared, else Impress drops the frame (the blank deck has none).
+      {
+        type: 'addTable',
+        pageId: added.slides()[0]!.pageId!,
+        elementId: 'sl-table1',
+        box: { x: 0.1, y: 0.4, w: 0.6, h: 0.3 },
+        rows: 3,
+        cols: 3,
+        header: true,
+        headerFill: '#2563eb',
+        headerColor: '#ffffff',
+        fill: null,
+        line: { color: '#112233', width: 1 },
+        text: {
+          font: 'Inter',
+          size: 18,
+          color: '#112233',
+          bold: false,
+          italic: false,
+          underline: false,
+        },
+      },
     ]);
     const content = await (
       await JSZip.loadAsync(await added.toBytes())
@@ -287,6 +309,7 @@ describe('blankOdp', () => {
       .async('string');
     expect(content).toContain('loext:opacity');
     expect(content).toContain('xmlns:loext=');
+    expect(content).toContain('xmlns:table=');
     // Such styles made on a copy and carried into the deck itself (the AI's change made with the
     // editor's operations): taken there too, the namespace declared.
     const deck = await OdpDocument.open(b);
