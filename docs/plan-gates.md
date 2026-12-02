@@ -251,32 +251,19 @@ einen Zug durch Vite-Hot-Update aus fremdem Commit (e2e-Vite ohne Datei-Beobacht
   jetzt ohne 404); der Viewer übergeht das erste `renderedAt`. Klein, kein Bild kaputt.
 - 7a `smoke-render.ts` im Docker-Image: läuft beim nächsten Image-Bau in CI (hier kein Docker-Daemon).
 
-### Offen – echte Produktentscheidungen
+### Entschieden vom User (2026-12-02)
 
-- **KI-Chat:** der Chat im Panel neben den Folien ist mit Material weggefallen (er lief ganz über
-  Material). Das Panel zeigt nur noch, was die KI tut, und den Anruf. Wieder einen Chat über die Folien?
-- **Aufräumen B, Schema-Teil:** Patch `~/.claude/jobs/4e3983d9/tmp/b/gated-powerpoint-schema.patch` (50
-  Dateien) plus `apps/api/drizzle/0205_powerpoint_out.sql` (ungetrackt, ohne Journal wirkungslos):
-  `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id` und `deleted_pptx_comments` weg,
-  Master-Format nur `'odp'`; Migration löscht PPTX-Decks (dev: 9 → 7). Sync ordnet Folien dann nur nach
-  Inhalt zu. Die Sicherheitsprüfung hat dem Agenten das Anwenden verweigert, darum nicht von mir
-  angewandt: braucht deine Freigabe. Seit P7b (Migration `0205_libreoffice_out`, 0283d6c3) geht der Patch nicht mehr glatt auf (Journal, Snapshot, `rerender.ts`, `edit-backgrounds.ts`, `ready-blank.ts`): nach Freigabe auf dem aktuellen Stand als `0206_powerpoint_out` neu bauen (Snapshot-`prevId` auf `0205`), Dev-Server dafür stoppen.
-- **`CLAUDE.md` (deine Datei), nach P7b veraltet:** die Zeile „e2e runs with LibreOffice disabled, so
-  the editor never opens there – see docs/testing.md for the scratch-config recipe, or `bun run
-  e2e:live`.“ – `e2e:live` gibt es nicht mehr. Vorschlag: „e2e runs as the app does – the server
-  Chrome draws every slide, the editor opens on every deck (docs/testing.md).“ In der Einleitung
-  „Gotchas (LibreOffice, fonts, …)“ → „Gotchas (Impress as the reference, fonts, …)“.
-- **Desktop-App ohne Server-Chrome – entschieden vom User 2026-12-01:** der lokale Modus bleibt und
-  nutzt das Chromium, das Electron mitbringt (kein Download, keine Abhängigkeit von installiertem
-  Chrome/Edge, offline ab dem ersten Start). Die lokale API startet das Electron-Binary als
-  unsichtbaren Render-Helfer, gesteuert ohne offenen Debugging-Port; PDF notfalls per
-  `printToPDF`. Rückfall nur, wenn die PDF-Prüfung scheitert. Umgesetzt in P7c (5d99507b), die
-  PDF-Prüfung bestand – kein Rückfall gebaut.
-- **Dein Slider-Datenordner (`~/Library/Application Support/Slider`), am 2026-12-01 um 20:04 kurz
-  benutzt:** vor dem Fix in `dev-name.mjs` lud der Dev-Klon für den Render-Helfer `main.mjs` statt
-  `start.mjs`. Dadurch lief etwa eine Minute lang ein zweiter Dienst auf deinen echten Daten:
-  Migrationen dieses Stands, und das Nachzeichnen von 3 Decks über den falsch gestarteten Helfer
-  (`logs/api.log`). Folien, die dabei misslangen, können als `svg` auf der Vorschau stehen (Deck
-  `a7d24662…`); der Nachzeichner nimmt `svg` nicht wieder auf. Nicht angefasst: zurückholen hieße,
-  deren `slide_versions.renderer` auf `null` zu setzen (Desktop beendet) – braucht deine Freigabe.
-- **Deine `.env`:** enthält noch `LIBREOFFICE_LAYERS` – wirkungslos, kann raus.
+- **KI-Chat:** bleibt wie er ist – das Panel zeigt, was die KI tut, Aufträge gibt man auf einer Folie.
+- **Aufräumen B, Schema-Teil (PowerPoint):** freigegeben („pptx kann weg“) – wird als Migration
+  `0206_powerpoint_out` auf dem aktuellen Stand neu gebaut (`revisions.pptx_key` → `file_key`,
+  `slide_versions.pptx_sld_id` und `deleted_pptx_comments` weg, PPTX-Decks gelöscht).
+- **`CLAUDE.md`:** angepasst (62bd6186) – e2e läuft wie die App, „Gotchas (Impress as the reference, …)“.
+- **`.env`:** `LIBREOFFICE_LAYERS` entfernt.
+- **Desktop-Daten:** Zurücksetzen freigegeben; nachgesehen: Deck `a7d24662…` steht auf der aktuellen
+  Revision schon überall auf `renderer = null` (P7c lässt misslungene Folien unversucht) – nichts zu
+  tun, der Nachzeichner nimmt sie beim nächsten Desktop-Start. Sicherung der Datenbank vorher unter
+  `~/.claude/jobs/4e3983d9/tmp/desktop-db-backup`.
+- **E9-Ergänzung:** bestätigt (5853bd69) – wo LibreOffice sichtbar schlecht aussieht, darf Slider besser
+  aussehen.
+- **Desktop-App ohne Server-Chrome (2026-12-01):** lokaler Modus nutzt Electrons Chromium, ohne offenen
+  Debugging-Port; umgesetzt in P7c (5d99507b).
