@@ -79,10 +79,10 @@ export const routes = {
   cloudLibraryNew: (workspaceId: string) => `/w/${workspaceId}/dateien/bibliothek/neu`,
   cloudLibraryMaster: (workspaceId: string, masterId: string) =>
     `/w/${workspaceId}/dateien/bibliothek/vorlagen/${masterId}`,
-  /** Cloud – the workspace's files; its start is „Zuletzt“. */
+  /** Cloud – the workspace's files; its start is the AI's surface, the tab under the AI's name. */
   cloud: (workspaceId: string) => `/w/${workspaceId}/dateien`,
-  /** Cloud's AI surface (prototype): the tab under the AI's name, before „Zuletzt“. */
-  cloudAi: (workspaceId: string) => `/w/${workspaceId}/dateien/ki`,
+  /** „Zuletzt“: what was opened and changed lately, the tab beside the AI's surface. */
+  cloudRecent: (workspaceId: string) => `/w/${workspaceId}/dateien/zuletzt`,
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
    * workspace's, each area's (`?von=`).
@@ -111,9 +111,9 @@ export const routes = {
   /** A folder, wherever it lies. */
   cloudFolder: (workspaceId: string, folderId: string) =>
     `/w/${workspaceId}/dateien/ordner/${folderId}`,
-  /** A file by itself, from elsewhere (an agent's desk): its details over the files' start. */
+  /** A file by itself, from elsewhere (an agent's desk): its details over „Zuletzt“. */
   cloudFile: (workspaceId: string, nodeId: string) =>
-    `/w/${workspaceId}/dateien?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
+    `/w/${workspaceId}/dateien/zuletzt?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
   cloudShared: (workspaceId: string) => `/w/${workspaceId}/dateien/geteilt`,
   cloudTrash: (workspaceId: string) => `/w/${workspaceId}/dateien/geloescht`,
   /** „Entwürfe“: what was written in any conversation and not sent. */

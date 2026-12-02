@@ -29,13 +29,13 @@ const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
 /** Cloud's AI surface (prototype): first, under the name the workspace gave its AI. */
 const AI_VIEW = {
   key: 'ai',
-  to: routes.cloudAi,
+  to: routes.cloud,
   name: '[view-transition-name:workspace-view-ai]',
 } as const;
 
 /** Cloud's two: its start and the same library, beside the files – its agents are in its side bar. */
 const CLOUD_VIEWS = [
-  { ...VIEWS[0], label: 'Zuletzt', to: routes.cloud },
+  { ...VIEWS[0], label: 'Zuletzt', to: routes.cloudRecent },
   { ...VIEWS[1], to: (workspaceId: string) => routes.cloudLibrary(workspaceId) },
 ] as const;
 
