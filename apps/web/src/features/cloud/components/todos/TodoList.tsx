@@ -159,7 +159,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
   const create = useCreateTodo(workspaceId);
-  // „Neu › Neue Aufgabe“ comes here with `newTodo`: the first group's „+“ opens, ready to type –
+  // „Neu › Neue Aufgabe“ comes here with `newTodo`: the field over the list takes the focus –
   // once (the state goes, a reload or a view switch doesn't open it again).
   const location = useLocation();
   const navigate = useNavigate();
@@ -249,8 +249,10 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const newFields = into
     ? { areaId: into.areaId, projectId: into.projectId, milestoneId: into.id }
     : { areaId: target?.id ?? null, projectId, milestoneId: null };
-  // New ones are typed into their group (its „+“): where none could be seen, „Zu tun“ stays for it.
+  // New ones are typed into the field over the list or a group's „+“ – not while searching.
   const addable = canAdd && !query.trim();
+  // A timeline with milestones shows even with no to-do: its lines are typed into.
+  const timelineAdds = addable && view === 'timeline' && shownMilestones.length > 0;
   const tab = tabs.find((each) => each.key === scope);
   const none =
     mineOnly && (placed.length > 0 || !scope)
@@ -295,7 +297,12 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           selection?.bar && 'hidden',
         )}
       >
-        {canAdd && <QuickAdd onAdd={(title, status) => addTodo(title, { ...newFields, status })} />}
+        {canAdd && (
+          <QuickAdd
+            focusOn={openAdd}
+            onAdd={(title, status) => addTodo(title, { ...newFields, status })}
+          />
+        )}
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
           {projectPlace && (placeProjects.length > 0 || canAdd) && (
             <ProjectTabs
@@ -319,12 +326,12 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           <TodoViewToggle view={view} onChange={setView} />
         </div>
       </div>
-      {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do.
-          Where one may add, „Zu tun“ shows instead, its „+“ to type the first. */}
+      {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do
+          (the field above types the first). A timeline with milestones stays, to type into them. */}
       {(filter.milestone || filter.without) &&
       scoped.length === 0 &&
       assigned.length > 0 &&
-      !addable ? (
+      !timelineAdds ? (
         <Empty
           icon="flag"
           title={
@@ -336,7 +343,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               : 'Hier gehört jede Aufgabe zu einem Meilenstein.'
           }
         />
-      ) : (scope || mineOnly) && scoped.length === 0 && !addable ? (
+      ) : (scope || mineOnly) && scoped.length === 0 && !timelineAdds ? (
         <Empty
           icon="checklist"
           title={mineOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
@@ -348,7 +355,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           title={`Keine Treffer für „${query.trim()}“`}
           message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
         />
-      ) : list.length === 0 && !addable ? (
+      ) : list.length === 0 && !timelineAdds ? (
         <Empty
           icon="checklist"
           title="Noch keine Aufgabe"
@@ -386,7 +393,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                       : (title) => addTodo(title, newFields)
               : undefined
           }
-          openAdd={openAdd}
           lead={
             area || scope
               ? undefined
@@ -398,11 +404,10 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         />
       ) : area || scope ? (
         // One place – an area or a tab of the overview: by status, as a project's plan. The open
-        // ones' „+“ types a new one into it; „Zu tun“ stays, empty, where one may add.
+        // ones' „+“ types a new one into it.
         BY_STATUS.map((status) => {
           const here = list.filter((todo) => todo.status === status);
-          const always = status === 'todo' && addable;
-          if (here.length === 0 && !always) return null;
+          if (here.length === 0) return null;
           return (
             <Group
               key={status}
@@ -416,7 +421,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                   ? (title) => addTodo(title, { ...newFields, status })
                   : undefined
               }
-              openAdd={status === 'todo' ? openAdd : null}
             >
               {rows(here)}
             </Group>
@@ -447,8 +451,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                 }
               : undefined
           }
-          keepOwn={addable && !filter.milestone}
-          openAdd={openAdd}
         />
       )}
       {dialog}
@@ -796,8 +798,6 @@ function Overview({
   rows,
   tiles,
   addTo,
-  keepOwn,
-  openAdd,
 }: {
   list: readonly Todo[];
   projects: readonly TodoProject[];
@@ -808,9 +808,6 @@ function Overview({
     areaId: string | null,
     projectId: string | null,
   ) => ((title: string) => void) | undefined;
-  /** One's own „Standard“ shown even empty: where the first is typed. */
-  keepOwn: boolean;
-  openAdd: string | null;
 }) {
   const ui = useCloud();
   const areas = ui.home?.areas ?? [];
@@ -834,11 +831,9 @@ function Overview({
     title: string,
     lead: ReactNode,
     here: Todo[],
-    keep = false,
   ) => {
     const general = here.filter((todo) => !todo.project);
-    if (general.length || keep)
-      places.push({ key, title, lead, todos: general, areaId, projectId: null });
+    if (general.length) places.push({ key, title, lead, todos: general, areaId, projectId: null });
     const inProjects = [
       ...new Map(here.flatMap((todo) => (todo.project ? [[todo.project.id, todo.project]] : []))),
     ]
@@ -861,7 +856,6 @@ function Overview({
     MINE,
     <MeAvatar />,
     list.filter((todo) => todo.areaId === null),
-    keepOwn,
   );
   for (const area of areas) {
     place(
@@ -872,9 +866,7 @@ function Overview({
       list.filter((todo) => todo.areaId === area.id),
     );
   }
-  // „Neue Aufgabe“ opens the first group one may add to (an area's above may have no „+“).
-  const first = places.findIndex((place) => addTo?.(place.areaId, place.projectId));
-  return places.map((place, at) => {
+  return places.map((place) => {
     const open = place.todos.filter((todo) => isOpenTodo(todo.status));
     const finished = place.todos.filter((todo) => !isOpenTodo(todo.status));
     return (
@@ -885,7 +877,6 @@ function Overview({
         count={open.length}
         tiles={tiles}
         add={addTo?.(place.areaId, place.projectId)}
-        openAdd={at === first ? openAdd : null}
       >
         {rows(open)}
         {finished.length > 0 && (
@@ -906,7 +897,6 @@ function Group({
   nested = false,
   tiles = false,
   add,
-  openAdd = null,
   children,
 }: {
   lead?: ReactNode;
@@ -918,8 +908,6 @@ function Group({
   tiles?: boolean;
   /** Its „+“: a new one typed as its first row, put in with Enter. */
   add?: ((title: string) => void) | undefined;
-  /** Changed: its new row opens („Neu › Neue Aufgabe“). */
-  openAdd?: string | null;
   children: ReactNode;
 }) {
   const [shut, setShut] = useState(folded);
@@ -928,12 +916,6 @@ function Group({
     setShut(false);
     setTyping(true);
   };
-  // Each new arrival opens it once (none seen yet: one already there on mount counts).
-  const [seenAdd, setSeenAdd] = useState<string | null>(null);
-  if (openAdd !== seenAdd) {
-    setSeenAdd(openAdd);
-    if (openAdd && add) startTyping();
-  }
   return (
     <section className={cn('flex flex-col', tiles && 'gap-2', tiles && nested && 'col-span-full')}>
       <div className="flex items-center gap-1">
@@ -990,11 +972,23 @@ type QuickStatus = (typeof QUICK_STATUSES)[number];
  * The field over the list, at the page's top: a new to-do typed, Enter puts it in where the page
  * stands and stays for the next one; its status picked at the field's start („Backlog“ first).
  */
-function QuickAdd({ onAdd }: { onAdd: (title: string, status: QuickStatus) => void }) {
+function QuickAdd({
+  focusOn,
+  onAdd,
+}: {
+  /** Changed: the field takes the focus, ready to type („Neu › Neue Aufgabe“). */
+  focusOn: string | null;
+  onAdd: (title: string, status: QuickStatus) => void;
+}) {
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState<QuickStatus>('backlog');
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusOn) field.current?.focus();
+  }, [focusOn]);
   return (
     <TextField
+      ref={field}
       aria-label="Neue Aufgabe"
       placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[status]}“ …`}
       value={title}

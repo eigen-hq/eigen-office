@@ -113,7 +113,6 @@ export function TodoTimeline({
   onToggle,
   newIn,
   addTo,
-  openAdd = null,
   lead,
 }: {
   todos: readonly Todo[];
@@ -124,8 +123,6 @@ export function TodoTimeline({
   newIn: { areaId: string | null; projectId: string | null } | undefined;
   /** A line's „+“: a new to-do typed into that milestone (`null`: without one) – where it may go. */
   addTo?: (milestone: TodoMilestone | null) => ((title: string) => void) | undefined;
-  /** Changed: the first line one may add to opens its new one („Neu › Neue Aufgabe“). */
-  openAdd?: string | null;
   /** Its place's mark beside a milestone – on the overview, where places mix. */
   lead?: (areaId: string | null) => ReactNode;
 }) {
@@ -420,12 +417,8 @@ export function TodoTimeline({
       todos: linesOf(milestone.id),
     })),
     { key: 'none', milestone: null, todos: linesOf('none') },
-    // Without one: shown while it has some – or new ones go there.
-  ].filter((group) => group.milestone || group.todos.length > 0 || !!addTo?.(null));
-  // „Neu › Neue Aufgabe“: „Ohne Meilenstein“'s new one, else the first one may add to.
-  const opener =
-    groups.find((group) => !group.milestone && addTo?.(null)) ??
-    groups.find((group) => addTo?.(group.milestone));
+    // Without one: shown while it has some.
+  ].filter((group) => group.milestone || group.todos.length > 0);
 
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
@@ -694,7 +687,6 @@ export function TodoTimeline({
                 <MilestoneLine
                   milestone={group.milestone}
                   onAdd={addTo?.(group.milestone)}
-                  openAdd={opener?.key === group.key ? openAdd : null}
                   names={names}
                   width={count * DAY}
                   folded={folded}
@@ -979,11 +971,7 @@ export function TodoTimeline({
             );
           })}
           {newIn && (
-            <NewMilestone
-              names={names}
-              areaId={newIn.areaId}
-              projectId={newIn.projectId}
-            />
+            <NewMilestone names={names} areaId={newIn.areaId} projectId={newIn.projectId} />
           )}
         </div>
       </div>
@@ -1003,7 +991,6 @@ export function TodoTimeline({
 function MilestoneLine({
   milestone,
   onAdd,
-  openAdd,
   names,
   width,
   folded,
@@ -1015,8 +1002,6 @@ function MilestoneLine({
   milestone: TodoMilestone | null;
   /** Its „+“: a new to-do typed in its name's place, put into it with Enter. */
   onAdd?: ((title: string) => void) | undefined;
-  /** Changed: its new one opens („Neu › Neue Aufgabe“). */
-  openAdd: string | null;
   names: number;
   width: number;
   folded: boolean;
@@ -1038,12 +1023,6 @@ function MilestoneLine({
     setNaming(false);
     setAdding(true);
   };
-  // Each new arrival opens it once (none seen yet: one already there on mount counts).
-  const [seenAdd, setSeenAdd] = useState<string | null>(null);
-  if (openAdd !== seenAdd) {
-    setSeenAdd(openAdd);
-    if (openAdd && onAdd) setAdding(true);
-  }
   // Its name as it is now (renamed elsewhere meanwhile), not as it was when the line came.
   const startNaming = () => {
     setName(milestone?.name ?? '');
