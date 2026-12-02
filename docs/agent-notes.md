@@ -810,13 +810,33 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
     (LibreOffice drops cells' `xml:id`s and an empty cell's paragraph style on save – a deck
     saved there addresses cells by place). The frame keeps its size on row/column changes
     (shares re-split); a row added under the header row takes the row below's look
-    (`lookRow`). Tables with merged cells get no row/column operations. `addTable` declares
-    `xmlns:table` – a `blankOdp` deck has none and Impress drops the frame without it.
+    (`lookRow`). `addTable` declares `xmlns:table` – a `blankOdp` deck has none and Impress
+    drops the frame without it.
     Typing: `Editing.cell` (`{elementId, cellIds}`), `textEditing` = the table; SharedText,
     coalescing and typed-ahead keys are the cell id; the compositor hides the typed cell's
-    drawn text (`TableView` `typingCell`) under a `LiveElementView` at the cell's share box
-    (a row its text grew can sit slightly off). ⇥/⇧⇥ and arrows off a text's edge step cells
-    (`cellToward`), ⇥ in the last cell adds a row. Rotated/tilted tables are not typed into.
+    drawn text (`TableView` `typingCell`) under a `LiveElementView` at the cell's drawn box.
+    ⇥/⇧⇥ and arrows off a text's edge step cells (`cellToward`), ⇥ in the last cell adds a row. Rotated/tilted tables are not typed into.
+  - T2, table designs, borders, merging, sizes (`table-design.ts`, `table-grid.ts`, writer
+    `table-write.ts`, editor `tables/`): a design (`TableDesign`, `Slider-<hash>` by content) is
+    written twice – an Impress `table:table-template` in styles.xml (places first/last row and
+    column, odd rows/columns, body; **no even places**, so banded rows and columns both show by
+    fall-through) with `table:template-name` + `use-*-styles`, AND each cell's look baked as T1
+    does (fill, run colour/bold, lines) – LibreOffice and the browser then agree without reading
+    the template. `tablePlaceOf` is Impress's `ApplyCellStyles` pick, used by reader and writer.
+    Ops `setTableStyle` (options, design; `changedOnly` re-bakes only cells whose place moved –
+    an undesigned table switching options gets `designOfLook`), `setTableSizes` (shares; 4-decimal
+    cm), `mergeTableCells` (owner keeps text, others' appended; right/bottom raw lines from the
+    edge cells, `ownLine`), `splitTableCell` (rows×cols, `rows*cols-1` new ids; splits grid lines
+    from the last back), lines `which` all/outer/inner/innerH/innerV/top/bottom/left/right/none
+    with dash/dot. Insert/delete work through merged cells (crossing cells grow/shrink). Paint
+    keeps lines collapsed, the file raw – equal for uniform lines, mixed widths can differ. Undo:
+    sizes and option toggles (when every moved cell still shows its place's look) in the browser,
+    the rest by the server. On the slide (`TableHandles`): bars over columns / beside rows pick
+    a column/row, „+“ on them inserts at a line, inner lines drag (`ElementPreview.table` →
+    compositor `sizedTable`; peers via `LiveDrag.columns/rows`), caught at an even split or
+    another column's width (⌥: free). Cells are read where drawn (`useTableGrid`, the composed
+    `TableView`'s `[data-cell]` boxes) – the typed cell sits right in a row its text grew. Not
+    done: table shadow; a table copied to another deck keeps `template-name` without the template.
   - R7 (probe deck `~/.claude/jobs/4e3983d9/tmp/r7/build.py`, Impress 25.8), lines and geometry
     drawn by the browser: an unknown dash name resolves by its raw name in `standard.sod`, else
     Impress's default dash; an unknown marker by raw name in `standard.soe`, else none; join
