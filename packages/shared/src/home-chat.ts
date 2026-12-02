@@ -21,3 +21,6 @@ export type HomeChatInput = z.input<typeof homeChatInputSchema>;
  * `filter` – the list should show what matches these words („zeig mir …“).
  */
 export type HomeChatEvent = CloudChatEvent | { type: 'filter'; query: string };
+
+// The AI's surface (prototype) – its schema rides along with the start's chat.
+export * from './surface';
