@@ -334,7 +334,7 @@ function CommandBody({
             words: 'app',
             run: () => openApp(entry),
           })),
-          page('recent', 'Zuletzt', 'history', routes.cloudRecent(workspace.id), 'übersicht'),
+          page('recent', 'Zuletzt', 'history', routes.cloud(workspace.id), 'start übersicht'),
           page('files', 'Dateien', 'folder', routes.cloudFiles(workspace.id), 'meine ordner'),
           page('agents', 'Agenten', 'autoAwesome', routes.cloudAgents(workspace.id), 'ki'),
           page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),

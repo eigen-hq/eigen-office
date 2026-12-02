@@ -1,8 +1,6 @@
 import { Link } from 'react-router';
-import { aiNameOf } from '@slider/shared';
 import { routes } from '@/lib/routes';
 import { cn } from '@/ui';
-import { useWorkspace } from '../hooks/useWorkspace';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
 const VIEWS = [
@@ -26,16 +24,9 @@ const AGENTS_NAME = '[view-transition-name:workspace-view-agents]';
 const TODOS_NAME = '[view-transition-name:workspace-view-todos]';
 const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
 
-/** Cloud's AI surface (prototype): first, under the name the workspace gave its AI. */
-const AI_VIEW = {
-  key: 'ai',
-  to: routes.cloud,
-  name: '[view-transition-name:workspace-view-ai]',
-} as const;
-
 /** Cloud's two: its start and the same library, beside the files – its agents are in its side bar. */
 const CLOUD_VIEWS = [
-  { ...VIEWS[0], label: 'Zuletzt', to: routes.cloudRecent },
+  { ...VIEWS[0], label: 'Zuletzt', to: routes.cloud },
   { ...VIEWS[1], to: (workspaceId: string) => routes.cloudLibrary(workspaceId) },
 ] as const;
 
@@ -59,16 +50,13 @@ export function WorkspaceViews({
   app = 'slider',
 }: {
   workspaceId: string;
-  /** `ai`: Cloud's AI surface. */
-  current: WorkspaceView | 'ai';
+  current: WorkspaceView;
   /** Whose pages these are – Cloud's start is „Zuletzt“, Writer's „Dokumente“. */
   app?: 'slider' | 'cloud' | 'writer';
 }) {
-  const { aiName } = useWorkspace();
-  const ai = { ...AI_VIEW, label: aiNameOf(aiName) };
   return (
     <ViewTitles
-      views={(app === 'cloud' ? [ai, ...CLOUD_VIEWS] : app === 'writer' ? WRITER_VIEWS : VIEWS).map(
+      views={(app === 'cloud' ? CLOUD_VIEWS : app === 'writer' ? WRITER_VIEWS : VIEWS).map(
         (view) => ({
           ...view,
           to: view.to(workspaceId),

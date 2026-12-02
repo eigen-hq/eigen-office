@@ -1,7 +1,6 @@
 import { Fragment, use, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
-  aiNameOf,
   cloudAccessAtLeast,
   cloudReference,
   type CloudArea,
@@ -551,7 +550,7 @@ function ChatRow({
 }
 
 /**
- * Cloud's start (the AI's surface, under its name) as the bar's first button: the ink of the bar, the same from every
+ * Cloud's start („Zuletzt“) as the bar's first button: the ink of the bar, the same from every
  * page. `action`: „Neu“'s plus at its right end.
  */
 function HomeButton({ action }: { action?: ReactNode }) {
@@ -562,7 +561,7 @@ function HomeButton({ action }: { action?: ReactNode }) {
   return (
     <BarStartLink
       to={routes.cloud(ui.workspace.id)}
-      label={aiNameOf(ui.workspace.aiName)}
+      label="Zuletzt"
       away={isNewKind(params.get('neu'))}
       folded={folded}
       action={action}

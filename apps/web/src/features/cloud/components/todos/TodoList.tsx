@@ -429,11 +429,8 @@ export function MyTodos({
   shown = 5,
   head,
   empty = null,
-  where,
 }: {
   shown?: number;
-  /** Which open to-dos instead of one's own (the AI's surface: an area's, a project's). */
-  where?: (todo: Todo) => boolean;
   /** The widget's heading with this link at its end (`home/`). */
   head: (link: ReactNode) => ReactNode;
   /** Shown while there is none. */
@@ -442,9 +439,7 @@ export function MyTodos({
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id);
   const panel = useShownTodo();
-  const mine = (todos.data ?? [])
-    .filter((todo) => (where ? where(todo) && isOpenTodo(todo.status) : isMine(todo, ui.userId)))
-    .sort(byUrgency);
+  const mine = (todos.data ?? []).filter((todo) => isMine(todo, ui.userId)).sort(byUrgency);
   const link = (
     <TextLink to={routes.cloudTodos(ui.workspace.id)} size="body">
       {mine.length > shown ? `Alle ${mine.length}` : 'Alle Aufgaben'}
