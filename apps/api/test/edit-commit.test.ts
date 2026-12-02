@@ -55,7 +55,8 @@ describe('committing a step', () => {
       const put = ctx.deps.storage.put.bind(ctx.deps.storage);
       const stored: string[] = [];
       vi.spyOn(ctx.deps.storage, 'put').mockImplementation(async (key, bytes) => {
-        stored.push(key);
+        // The step's own files only – not the deck's Cloud file's small picture drawn meanwhile.
+        if (key.startsWith(`decks/${deckId}/`)) stored.push(key);
         await put(key, bytes);
         if (key.endsWith('.odp')) {
           await ctx.deps.db
