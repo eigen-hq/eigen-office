@@ -86,6 +86,7 @@ import {
   PopoverPanel,
   SegmentedControl,
   SidePanel,
+  TextField,
   TextLink,
   cn,
   selectedRowClass,
@@ -284,18 +285,18 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     <div className="flex w-full flex-col gap-6 pb-16">
       {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
       {selection?.bar}
-      {/* One row over the list: the place's projects („Standard“, those made beside it, „+“) on
-          the left; the milestone filter, the search and tiles or rows on the right. Under the
-          bar it stays as typed (hidden, not gone). */}
-      {((projectPlace && (placeProjects.length > 0 || canAdd)) ||
-        shownMilestones.length > 0 ||
-        all.length > 0) && (
-        <div
-          className={cn(
-            '-mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
-            selection?.bar && 'hidden',
-          )}
-        >
+      {/* One row over the list: the field a new one is typed into on the left; on the right what
+          narrows the list – the place's projects („Standard“, those made beside it, „+“), the
+          milestone filter, the search – and tiles, rows or the timeline. Under the bar it stays
+          as typed (hidden, not gone). */}
+      <div
+        className={cn(
+          '-mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
+          selection?.bar && 'hidden',
+        )}
+      >
+        {canAdd && <QuickAdd onAdd={(title, status) => addTodo(title, { ...newFields, status })} />}
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
           {projectPlace && (placeProjects.length > 0 || canAdd) && (
             <ProjectTabs
               own={own}
@@ -305,21 +306,19 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               newIn={canAdd ? (target?.id ?? null) : undefined}
             />
           )}
-          <div className="ml-auto flex min-w-0 items-center gap-3 max-sm:w-full">
-            <MilestoneFilter area={area} />
-            {/* The search on the right, as Post's. */}
-            {all.length > 0 && (
-              <ViewSearch
-                label="Aufgaben durchsuchen"
-                value={query}
-                onChange={setQuery}
-                className="w-72 min-w-36 shrink max-sm:w-auto max-sm:flex-1"
-              />
-            )}
-            {all.length > 0 && <TodoViewToggle view={view} onChange={setView} />}
-          </div>
+          <MilestoneFilter area={area} />
+          {/* The search on the right, as Post's. */}
+          {all.length > 0 && (
+            <ViewSearch
+              label="Aufgaben durchsuchen"
+              value={query}
+              onChange={setQuery}
+              className="w-72 min-w-36 shrink max-sm:w-auto max-sm:flex-1"
+            />
+          )}
+          <TodoViewToggle view={view} onChange={setView} />
         </div>
-      )}
+      </div>
       {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do.
           Where one may add, „Zu tun“ shows instead, its „+“ to type the first. */}
       {(filter.milestone || filter.without) &&
@@ -980,6 +979,74 @@ function Group({
         </ul>
       )}
     </section>
+  );
+}
+
+/** Where the page's field puts a new one: the open statuses, „Backlog“ unless another is picked. */
+const QUICK_STATUSES = ['backlog', 'todo', 'in_progress'] as const;
+type QuickStatus = (typeof QUICK_STATUSES)[number];
+
+/**
+ * The field over the list, at the page's top: a new to-do typed, Enter puts it in where the page
+ * stands and stays for the next one; its status picked at the field's start („Backlog“ first).
+ */
+function QuickAdd({ onAdd }: { onAdd: (title: string, status: QuickStatus) => void }) {
+  const [title, setTitle] = useState('');
+  const [status, setStatus] = useState<QuickStatus>('backlog');
+  return (
+    <TextField
+      aria-label="Neue Aufgabe"
+      placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[status]}“ …`}
+      value={title}
+      maxLength={300}
+      onChange={(event) => setTitle(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && title) {
+          event.preventDefault();
+          setTitle('');
+        }
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        const text = title.trim();
+        if (!text) return;
+        event.preventDefault();
+        setTitle('');
+        onAdd(text, status);
+      }}
+      className="w-96 max-w-full min-w-56 shrink max-sm:w-full"
+      fieldClassName="pl-1.5"
+      leading={
+        <Picker
+          label={`Neue Aufgaben in: ${TODO_STATUS_LABELS[status]}`}
+          disabled={false}
+          trigger={
+            <>
+              <StatusMark status={status} />
+              <span className="text-fg-muted">{TODO_STATUS_LABELS[status]}</span>
+              <Icon name="expandMore" size={16} className="text-fg-subtle" />
+            </>
+          }
+          className="px-1.5"
+        >
+          {(close) =>
+            QUICK_STATUSES.map((each) => (
+              <MenuItem
+                key={each}
+                role="menuitemradio"
+                aria-checked={status === each}
+                icon={<StatusMark status={each} />}
+                selected={status === each}
+                onClick={() => {
+                  close();
+                  setStatus(each);
+                }}
+              >
+                {TODO_STATUS_LABELS[each]}
+              </MenuItem>
+            ))
+          }
+        </Picker>
+      }
+    />
   );
 }
 

@@ -6,6 +6,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   /** Visible label. Use `aria-label` instead when the context already labels the field. */
   label?: string;
   icon?: IconName;
+  /** In the field before its icon and input – a picker that goes with what is typed. */
+  leading?: ReactNode;
   error?: string | null;
   hint?: string;
   trailing?: ReactNode;
@@ -19,6 +21,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 export function TextField({
   label,
   icon,
+  leading,
   error,
   hint,
   trailing,
@@ -50,6 +53,7 @@ export function TextField({
           fieldClassName,
         )}
       >
+        {leading}
         {icon && <Icon name={icon} size={20} className="shrink-0 text-fg-subtle" />}
         <input
           ref={ref}
