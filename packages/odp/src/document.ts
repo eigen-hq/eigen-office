@@ -66,6 +66,14 @@ import {
   writeShapeStyle,
   type StyleSink,
 } from './live-write';
+import {
+  deleteTableLine,
+  insertTableLine,
+  newTable,
+  writeCellText,
+  writeTableCells,
+  writeTableHeader,
+} from './table-write';
 import { renameStyleReferences, sameNode, styleReferencesOf } from './merge';
 import { readFlip, writeFlip } from './flip';
 import { readCornerRadius, writeCornerRadius } from './corners';
@@ -2371,6 +2379,9 @@ export class OdpDocument {
         case 'addImage':
           this.addImage(operation, size, operation.imageId ? images.get(operation.imageId) : null);
           continue;
+        case 'addTable':
+          this.addTable(operation, size);
+          continue;
         case 'copyElement':
           this.copyElement(operation, size, sources);
           continue;
@@ -2393,8 +2404,27 @@ export class OdpDocument {
           break;
         case 'setRichText':
           this.declareLoext();
-          writeRichText(this.styleSink(), target.node, operation.paragraphs);
+          if (operation.cellId !== undefined) {
+            if (this.kindOf(target.node) !== 'table')
+              throw new OdpError('operation', 'Diese Tabelle gibt es nicht mehr.');
+            writeCellText(this.styleSink(), target.node, operation.cellId, operation.paragraphs);
+          } else writeRichText(this.styleSink(), target.node, operation.paragraphs);
           break;
+        case 'setTableCells':
+        case 'insertTableLine':
+        case 'deleteTableLine':
+        case 'setTableHeader': {
+          if (this.kindOf(target.node) !== 'table')
+            throw new OdpError('operation', 'Diese Tabelle gibt es nicht mehr.');
+          const sink = this.styleSink();
+          if (operation.type === 'setTableCells') writeTableCells(sink, target.node, operation);
+          else if (operation.type === 'insertTableLine')
+            insertTableLine(sink, target.node, operation);
+          else if (operation.type === 'deleteTableLine')
+            deleteTableLine(sink, target.node, operation);
+          else writeTableHeader(sink, target.node, operation);
+          break;
+        }
         case 'setShapeStyle': {
           const kind = this.kindOf(target.node);
           if (kind !== 'shape' && kind !== 'text' && kind !== 'line')
@@ -2715,6 +2745,22 @@ export class OdpDocument {
       `${label} ${n}`,
       dash && dash !== 'solid' ? this.strokeDash(dash) : undefined,
     );
+    this.putOnTop(page, shapes, node);
+  }
+
+  /** A new table on top of a slide, filling its box (`addTable`). */
+  private addTable(
+    operation: Extract<SlideOperation, { type: 'addTable' }>,
+    size: { width: number; height: number },
+  ): void {
+    const page = this.page(this.slideIndexOf(operation.pageId));
+    this.assertFreeId(operation.elementId);
+    const shapes = this.shapesOf(page);
+    const names = new Set(shapes.map((node) => attr(node, 'draw:name')));
+    let n = 1;
+    while (names.has(`Tabelle ${n}`)) n += 1;
+    this.declareLoext();
+    const node = newTable(this.styleSink(), operation, toCm(operation.box, size), `Tabelle ${n}`);
     this.putOnTop(page, shapes, node);
   }
 

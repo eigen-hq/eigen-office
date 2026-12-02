@@ -511,7 +511,9 @@ export type LiveElement = z.infer<typeof liveElementSchema>;
  */
 export const paintedLettersSchema = z.object({
   smallCaps: z.literal(true).optional(),
-  position: z.object({ shift: z.number().min(-1).max(1), scale: z.number().min(0).max(1) }).optional(),
+  position: z
+    .object({ shift: z.number().min(-1).max(1), scale: z.number().min(0).max(1) })
+    .optional(),
   strikeKind: z.enum(['double', 'bold', 'letters', 'slash']).optional(),
   outline: z.literal(true).optional(),
   relief: z.enum(['embossed', 'engraved']).optional(),
@@ -701,6 +703,13 @@ const tableBorderSchema = z.object({
  * `paragraphs`; its line per side, `null` none (between two cells the wider one shows).
  */
 const tableCellSchema = z.object({
+  /**
+   * The cell's id (its `xml:id`; one the file has none for: the table's id and its place,
+   * `tableCellId`) – what Slider's table operations name it by, its text typed under.
+   */
+  id: z.string().max(120).optional(),
+  /** Its text the editor can type (read exactly, not turned): `live` is a live text then. */
+  typable: z.literal(true).optional(),
   col: z
     .number()
     .int()
@@ -915,6 +924,8 @@ export const elementPaintSchema = z.object({
    */
   table: z
     .object({
+      /** Its first row a header (`table:use-first-row-styles`): „Kopfzeile“. */
+      header: z.literal(true).optional(),
       columns: z.array(z.number().nonnegative()).min(1).max(MAX_SLIDE_TABLE_COLUMNS),
       /**
        * How narrow each column gets at least, in pt (its cells' padding and a millimetre, as
@@ -1406,6 +1417,8 @@ export const setRichTextOperationSchema = z.object({
   type: z.literal('setRichText'),
   elementId,
   paragraphs: richParagraphs,
+  /** A table's cell (`TableCell.id`) – its text, not the element's own. */
+  cellId: z.string().min(1).max(120).optional(),
   /**
    * The live editor saving what was typed in its shared text (`LiveTexts`): that text may be
    * ahead of this save already, so the step is not written back into it. Any other rich text –
@@ -1494,6 +1507,93 @@ export const addImageOperationSchema = z.object({
   box: filledBox,
   /** An image uploaded for this deck before (`POST /decks/:id/edit/images`). */
   imageId: z.string().min(1).max(100).nullable(),
+});
+
+/** Most rows or columns a table made in Slider starts with. */
+export const MAX_NEW_TABLE_LINES = 30;
+const cellId = z.string().min(1).max(120);
+/** A table's lines as Slider draws them: all alike, `width` pt as drawn. */
+export const tableLineSchema = z.object({
+  color: colorSchema,
+  width: z.number().min(0.25).max(12),
+});
+export type TableLine = z.infer<typeof tableLineSchema>;
+
+/**
+ * A new table on a slide, on top, filling `box` – `rows` × `cols` cells alike (their ids
+ * `tableCellId`), each column and row as wide and high as the others: cells of `fill` (`null`:
+ * none) drawn round by `line`, their text `text`; its first row a header (`header`) of
+ * `headerFill`, its letters bold in `headerColor`.
+ */
+export const addTableOperationSchema = z.object({
+  type: z.literal('addTable'),
+  pageId,
+  elementId: newElementId,
+  box: filledBox,
+  rows: z.number().int().min(1).max(MAX_NEW_TABLE_LINES),
+  cols: z.number().int().min(1).max(MAX_NEW_TABLE_LINES),
+  header: z.boolean(),
+  headerFill: colorSchema,
+  headerColor: colorSchema,
+  fill: colorSchema.nullable(),
+  line: tableLineSchema.nullable(),
+  text: liveTextStyleSchema,
+});
+
+/**
+ * Cells of a table changed alike: their area (`fill`, `null` none), their lines (`lines`: each
+ * cell's all round, the ones round the cells together, or none – a neighbour's line along the
+ * same edge with them), the text's place in them (`verticalAlign`, `align` of every paragraph).
+ */
+export const setTableCellsOperationSchema = z.object({
+  type: z.literal('setTableCells'),
+  elementId,
+  cellIds: z.array(cellId).min(1).max(1024),
+  fill: colorSchema.nullable().optional(),
+  lines: z
+    .object({
+      which: z.enum(['all', 'outer', 'none']),
+      line: tableLineSchema,
+    })
+    .optional(),
+  verticalAlign: verticalAlignSchema.optional(),
+  align: textAlignSchema.optional(),
+});
+
+/**
+ * A new row (or column) beside the one of cell `cellId`, its cells `cellIds` (top to bottom,
+ * left to right) looking like that one's. The table keeps its size: its rows (columns) share it
+ * anew, the new one as high (wide) as its neighbour.
+ */
+export const insertTableLineOperationSchema = z.object({
+  type: z.literal('insertTableLine'),
+  elementId,
+  axis: z.enum(['row', 'column']),
+  cellId,
+  side: z.enum(['before', 'after']),
+  cellIds: z.array(newElementId).min(1).max(MAX_SLIDE_TABLE_COLUMNS),
+});
+
+/** The row (or column) of cell `cellId` deleted – never the last one; the table keeps its size. */
+export const deleteTableLineOperationSchema = z.object({
+  type: z.literal('deleteTableLine'),
+  elementId,
+  axis: z.enum(['row', 'column']),
+  cellId,
+});
+
+/**
+ * A table's first row made its header or not (`table:use-first-row-styles`). A table of no
+ * template (Slider's own) shows it by its first row's cells: of `fill` (`null`: none), their
+ * letters `color` and `bold` – the header's look, or the row's below.
+ */
+export const setTableHeaderOperationSchema = z.object({
+  type: z.literal('setTableHeader'),
+  elementId,
+  header: z.boolean(),
+  fill: colorSchema.nullable(),
+  color: colorSchema,
+  bold: z.boolean(),
 });
 
 /**
@@ -1751,6 +1851,11 @@ export const slideOperationSchema = z.discriminatedUnion('type', [
   setShapeStyleOperationSchema,
   addElementOperationSchema,
   addImageOperationSchema,
+  addTableOperationSchema,
+  setTableCellsOperationSchema,
+  insertTableLineOperationSchema,
+  deleteTableLineOperationSchema,
+  setTableHeaderOperationSchema,
   copyElementOperationSchema,
   replaceImageOperationSchema,
   setTiltOperationSchema,
@@ -1782,6 +1887,11 @@ export type SetRichTextOperation = z.infer<typeof setRichTextOperationSchema>;
 export type SetShapeStyleOperation = z.infer<typeof setShapeStyleOperationSchema>;
 export type AddElementOperation = z.infer<typeof addElementOperationSchema>;
 export type AddImageOperation = z.infer<typeof addImageOperationSchema>;
+export type AddTableOperation = z.infer<typeof addTableOperationSchema>;
+export type SetTableCellsOperation = z.infer<typeof setTableCellsOperationSchema>;
+export type InsertTableLineOperation = z.infer<typeof insertTableLineOperationSchema>;
+export type DeleteTableLineOperation = z.infer<typeof deleteTableLineOperationSchema>;
+export type SetTableHeaderOperation = z.infer<typeof setTableHeaderOperationSchema>;
 export type CopyElementOperation = z.infer<typeof copyElementOperationSchema>;
 export type ReplaceImageOperation = z.infer<typeof replaceImageOperationSchema>;
 export type SetTiltOperation = z.infer<typeof setTiltOperationSchema>;

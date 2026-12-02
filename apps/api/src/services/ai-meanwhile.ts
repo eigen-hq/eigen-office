@@ -29,6 +29,11 @@ const WHAT: Record<SlideOperation['type'], string> = {
   setShapeStyle: 'look changed (fill, border or text style)',
   addElement: 'added',
   addImage: 'picture added',
+  addTable: 'table added',
+  setTableCells: 'table cells changed (fill, lines or alignment)',
+  insertTableLine: 'table row or column added',
+  deleteTableLine: 'table row or column deleted',
+  setTableHeader: 'table header row changed',
   copyElement: 'copied',
   replaceImage: 'picture replaced',
   setTilt: 'tilted',
@@ -124,7 +129,7 @@ export async function changedMeanwhile(
         : (step.author ?? 'someone');
     const what = new Set<string>();
     for (const op of step.operations) {
-      if (op.type === 'addElement' || op.type === 'addImage') {
+      if (op.type === 'addElement' || op.type === 'addImage' || op.type === 'addTable') {
         slideOf.set(op.elementId, pageIds.indexOf(op.pageId));
       }
       const place =

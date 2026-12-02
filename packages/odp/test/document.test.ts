@@ -11,8 +11,17 @@ import {
   relaidConnector,
   shapeAreaSteps,
   shapeOutlinePath,
+  newTablePaint,
+  tableWithCells,
+  tableWithHeader,
+  tableWithLine,
   zipEntriesAtMost,
+  type AddTableOperation,
   type EditableElement,
+  type InsertTableLineOperation,
+  type SetTableCellsOperation,
+  type SetTableHeaderOperation,
+  type TablePaint,
 } from '@slider/shared';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE, plainParagraph } from '@slider/shared/live-text';
@@ -239,6 +248,119 @@ describe('reading', () => {
       });
       // The thin line above the dashed one gives way to it.
       expect(grid.rows[0]!.cells[0]!.border.bottom).toBeNull();
+    }
+    // A table made in Slider (`addTable`) reads back as the editor draws it at once (`@slider/
+    // shared`'s `newTablePaint`, `tableWith…`): cells named, typable, lines and areas collapsed
+    // alike – its text typed into a cell, cells filled and lined, rows and columns added and
+    // deleted, the header taken off.
+    {
+      const made = await open();
+      const pageId = made.pageIds()[0]!;
+      const style = { ...DEFAULT_STYLE, color: '#333333' };
+      const add: AddTableOperation = {
+        type: 'addTable',
+        pageId,
+        elementId: 'sltable1',
+        box: { x: 0.1, y: 0.2, w: 0.6, h: 0.4 },
+        rows: 3,
+        cols: 3,
+        header: true,
+        headerFill: '#1e40af',
+        headerColor: '#ffffff',
+        fill: null,
+        line: { color: '#333333', width: 1 },
+        text: style,
+      };
+      const tableOf = () =>
+        made.slides()[0]!.elements.find((item) => item.id === 'sltable1')!.paint!.table!;
+      // Paragraphs aside (the browser makes them its way): the drawing alike.
+      const shape = (table: TablePaint) => ({
+        ...table,
+        rows: table.rows.map((row) => ({
+          ...row,
+          cells: row.cells.map((one) => ({ ...one, live: { ...one.live, paragraphs: 0 } })),
+        })),
+      });
+      made.apply([add]);
+      let table = tableOf();
+      expect(made.slides()[0]!.elements.find((item) => item.id === 'sltable1')).toMatchObject({
+        kind: 'table',
+        name: 'Tabelle 1',
+      });
+      expect(shape(table)).toEqual(shape(newTablePaint(add, plainParagraph)));
+      expect(table.rows[0]!.cells[0]!.live.paragraphs[0]!.mark).toMatchObject({
+        color: '#ffffff',
+        bold: true,
+      });
+      const cells: SetTableCellsOperation = {
+        type: 'setTableCells',
+        elementId: 'sltable1',
+        cellIds: ['sltable1-c1-1', 'sltable1-c1-2'],
+        fill: '#ffcc00',
+        lines: { which: 'outer', line: { color: '#ff0000', width: 2 } },
+        verticalAlign: 'middle',
+      };
+      made.apply([
+        {
+          type: 'setRichText',
+          elementId: 'sltable1',
+          cellId: 'sltable1-c1-1',
+          paragraphs: [{ align: 'center', runs: [{ ...style, text: 'Hallo' }] }],
+        },
+        cells,
+      ]);
+      expect(shape(tableOf())).toEqual(shape(tableWithCells(table, cells)));
+      table = tableOf();
+      expect(table.rows[1]!.cells[1]).toMatchObject({
+        typable: true,
+        live: { paragraphs: [{ align: 'center', runs: [{ text: 'Hallo' }] }] },
+      });
+      const row: InsertTableLineOperation = {
+        type: 'insertTableLine',
+        elementId: 'sltable1',
+        axis: 'row',
+        cellId: 'sltable1-c1-1',
+        side: 'after',
+        cellIds: ['slnewaa1', 'slnewaa2', 'slnewaa3'],
+      };
+      const column: InsertTableLineOperation = {
+        ...row,
+        axis: 'column',
+        side: 'before',
+        cellIds: ['slnewbb1', 'slnewbb2', 'slnewbb3', 'slnewbb4'],
+      };
+      made.apply([row]);
+      expect(shape(tableOf())).toEqual(shape(tableWithLine(table, row)!));
+      table = tableOf();
+      made.apply([column]);
+      expect(shape(tableOf())).toEqual(shape(tableWithLine(table, column)!));
+      made.apply([
+        { type: 'deleteTableLine', elementId: 'sltable1', axis: 'row', cellId: 'slnewaa2' },
+      ]);
+      table = tableOf();
+      expect(table.columns).toHaveLength(4);
+      expect(table.rows.map((one) => one.cells[0]!.id)).toEqual([
+        'sltable1-c0-0',
+        'sltable1-c1-0',
+        'sltable1-c2-0',
+      ]);
+      const header: SetTableHeaderOperation = {
+        type: 'setTableHeader',
+        elementId: 'sltable1',
+        header: false,
+        fill: null,
+        color: '#333333',
+        bold: false,
+      };
+      made.apply([header]);
+      expect(shape(tableOf())).toEqual(shape(tableWithHeader(table, header)));
+      expect(tableOf().rows[0]!.cells[0]!.live.paragraphs[0]!.mark.bold).toBe(false);
+      // A cell gone meanwhile is refused.
+      expect(() =>
+        made.apply([
+          { type: 'setRichText', elementId: 'sltable1', cellId: 'slgone1', paragraphs: [] },
+        ]),
+      ).toThrow(OdpError);
     }
     expect(byName(document, 2, 'Hinweis')).toMatchObject({
       kind: 'shape',

@@ -69,7 +69,7 @@ export interface StyleSink {
   add: (style: XmlNode) => string;
 }
 
-const ALIGN: Record<TextAlign, string> = {
+export const ALIGN: Record<TextAlign, string> = {
   left: 'start',
   center: 'center',
   right: 'end',
@@ -121,7 +121,11 @@ export function textAttributes(index: StyleIndex, style: LiveTextStyle): Record<
 }
 
 /** Sets properties on a style's `style:<kind>-properties`, creating it in ODF's order. */
-function setProperties(style: XmlNode, tag: string, attributes: Record<string, string>): XmlNode {
+export function setProperties(
+  style: XmlNode,
+  tag: string,
+  attributes: Record<string, string>,
+): XmlNode {
   let properties = firstChild(style, tag);
   if (!properties) {
     properties = element(tag);
@@ -167,7 +171,7 @@ function setTextStyleFill(sink: StyleSink, node: XmlNode, fill: Record<string, s
  * A copy of the named style (an automatic one) or a new style deriving from it (a common one),
  * without a name yet.
  */
-function derivedStyle(sink: StyleSink, family: string, name: string | undefined): XmlNode {
+export function derivedStyle(sink: StyleSink, family: string, name: string | undefined): XmlNode {
   const automatic = name ? sink.automatic(family, name) : undefined;
   if (automatic) {
     const copy = structuredClone(automatic);
@@ -190,7 +194,7 @@ function textStyleName(sink: StyleSink, style: LiveTextStyle): string {
  * `lineSpacing`: set anew, else as it is. A field is written as the text had it (`known`, by
  * `fieldsIn`), in a span of its run's look; runs of one link in one `text:a` (its attributes).
  */
-function fillParagraph(
+export function fillParagraph(
   sink: StyleSink,
   paragraph: XmlNode,
   rich: RichParagraph,

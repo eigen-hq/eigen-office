@@ -1,5 +1,8 @@
 import {
+  collapseTableBorders,
   MAX_SLIDE_TABLE_COLUMNS,
+  tableCellId,
+  tableShares,
   type ElementPaint,
   type LiveElement,
   type LiveParagraph,
@@ -259,6 +262,7 @@ export function tablePaintOf(
 ): ElementPaint | undefined {
   const table = firstChild(node, 'table:table');
   if (!frame || !table) return refuse(why, 'Tabelle ohne Rahmen');
+  const tableId = attr(node, 'xml:id');
   const template = styles.tableTemplate(attr(table, 'table:template-name'));
 
   const columns: { width: number | null; cellStyle: string | undefined }[] = [];
@@ -422,12 +426,16 @@ export function tablePaintOf(
     );
     // Text the editor cannot set (small caps, ruby …) drawn as near as it can – a cell's text is
     // not typed into on a slide, so nothing of it is lost.
-    const paragraphs = slot
-      ? cellParagraphs(styles, slot, text, paragraph, auto, true).paragraphs
-      : [];
+    const read = slot ? cellParagraphs(styles, slot, text, paragraph, auto, true) : null;
+    const paragraphs = read?.paragraphs ?? [];
+    // Named by its id – one of no id by its place (`tableCellId`), stamped on its first change.
+    const id = slot && (attr(slot, 'xml:id') ?? (tableId && tableCellId(tableId, r, c)));
     return {
       turned: rotate !== undefined,
       cell: {
+        ...(id && { id }),
+        // Typed into where its text reads exactly (`cellParagraphs`), upright.
+        ...(read && read.why === null && rotate === undefined && { typable: true as const }),
         border,
         ...(rotate && { rotate }),
         ...(Object.keys(area).length > 0 && { area }),
@@ -460,7 +468,7 @@ export function tablePaintOf(
   const need: number[] = Array<number>(rowNodes.length).fill(0);
   const minWidths: number[] = Array<number>(width).fill(0);
   const frameW = frame.box.w * PT_PER_CM;
-  const shares = share(columns.map((column) => column.width));
+  const shares = tableShares(columns.map((column) => column.width));
   for (let r = 0; r <= lastRow; r += 1) {
     const cells: TableCell[] = [];
     for (let c = 0; c <= lastCol; c += 1) {
@@ -477,12 +485,16 @@ export function tablePaintOf(
         ? Math.min(repeated(slot, 'table:number-rows-spanned'), lastRow - r + 1)
         : 1;
       let paragraphs = read.cell.live.paragraphs;
+      let merged = false;
       for (let rr = r; rr < r + spanned; rr += 1)
         for (let cc = c; cc < c + cols; cc += 1) {
           if (rr === r && cc === c) continue;
           covered.add(`${rr}:${cc}`);
           const more = reads[rr]?.[cc]?.cell.live.paragraphs ?? [];
-          if (hasText(more)) paragraphs = hasText(paragraphs) ? [...paragraphs, ...more] : more;
+          if (hasText(more)) {
+            paragraphs = hasText(paragraphs) ? [...paragraphs, ...more] : more;
+            merged = true;
+          }
         }
       const { padding } = read.cell.live;
       if (cols === 1)
@@ -499,18 +511,21 @@ export function tablePaintOf(
             padding.bottom,
         );
       }
+      const { typable, ...own } = read.cell;
       cells.push({
+        ...own,
+        // Text of cells merged into it: not typed into (saved, it would be one cell's).
+        ...(typable && !merged && { typable }),
         col: c,
         cols,
         rows: spanned,
-        ...read.cell,
         live: { ...read.cell.live, paragraphs },
       });
     }
     rows.push({ height: 0, cells });
   }
 
-  collapse(rows);
+  collapseTableBorders(rows);
 
   // Rows as high as the file says; one without a height as high as its text (Impress shares
   // the frame's height among them by these, probed).
@@ -521,7 +536,7 @@ export function tablePaintOf(
     const height = lengthToCm(own['style:row-height'] ?? own['style:min-row-height']);
     return height && height > 0 ? height : need[r]! > 0 ? need[r]! / PT_PER_CM : null;
   });
-  const rowShares = share(heights);
+  const rowShares = tableShares(heights);
   // Columns no narrower than their padding (Impress widens them, the table running out of its
   // frame): said only where one is.
   const narrow = shares.some((part, c) => part * frameW < minWidths[c]! - 0.01);
@@ -530,6 +545,7 @@ export function tablePaintOf(
     radius: 0,
     ...(frame.skew && { skew: frame.skew }),
     table: {
+      ...(attr(table, 'table:use-first-row-styles') === 'true' && { header: true as const }),
       columns: shares,
       ...(narrow && { minWidths: minWidths.map(round3) }),
       rows:
@@ -538,62 +554,4 @@ export function tablePaintOf(
           : [{ height: 1, cells: [] }],
     },
   };
-}
-
-/**
- * Where two cells' lines meet, one alone, as Impress collapses them (`TableLayouter::SetBorder`,
- * probed: a dotted line drawn whole over its neighbour's thin solid one): the wider, of two as
- * wide a double one, else the later cell's – the one right of or below it, Impress setting each
- * cell's lines in turn. A side that gives way to every neighbour across it is left out.
- */
-function collapse(rows: NonNullable<ElementPaint['table']>['rows']): void {
-  const at = new Map<string, TableCell>();
-  for (const [r, row] of rows.entries())
-    for (const cell of row.cells)
-      for (let rr = r; rr < r + cell.rows; rr += 1)
-        for (let cc = cell.col; cc < cell.col + cell.cols; cc += 1) at.set(`${rr}:${cc}`, cell);
-  const across = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
-  type Line = NonNullable<TableCell['border'][Side]>;
-  // Whether `own` gives way to `other` across `side` (`HasPriority`).
-  const yields = (own: Line, other: Line | null | undefined, side: Side) => {
-    if (!other) return false;
-    if (Math.abs(other.width - own.width) > 1e-6) return other.width > own.width;
-    if (!!other.double !== !!own.double) return !!other.double;
-    return side === 'right' || side === 'bottom';
-  };
-  const gone: [TableCell, Side][] = [];
-  for (const [r, row] of rows.entries())
-    for (const cell of row.cells) {
-      const places: Record<Side, [number, number][]> = { top: [], right: [], bottom: [], left: [] };
-      for (let cc = cell.col; cc < cell.col + cell.cols; cc += 1) {
-        places.top.push([r - 1, cc]);
-        places.bottom.push([r + cell.rows, cc]);
-      }
-      for (let rr = r; rr < r + cell.rows; rr += 1) {
-        places.left.push([rr, cell.col - 1]);
-        places.right.push([rr, cell.col + cell.cols]);
-      }
-      for (const side of SIDES) {
-        const own = cell.border[side];
-        if (
-          own &&
-          places[side].every(([rr, cc]) =>
-            yields(own, at.get(`${rr}:${cc}`)?.border[across[side]], side),
-          )
-        )
-          gone.push([cell, side]);
-      }
-    }
-  for (const [cell, side] of gone) cell.border = { ...cell.border, [side]: null };
-}
-
-/** Shares of the box: as Impress stretches its columns and rows over its frame. */
-function share(values: (number | null)[]): number[] {
-  const known = values.filter((value): value is number => value !== null && value > 0);
-  const fill = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 1;
-  const sizes = values.map((value) =>
-    value !== null && value > 0 ? value : value === 0 ? 0 : fill,
-  );
-  const sum = sizes.reduce((a, b) => a + b, 0) || 1;
-  return sizes.map((size) => Number((size / sum).toFixed(6)));
 }
