@@ -7,6 +7,7 @@ import {
   drawnWhole,
   picturesInFile,
   slideParts,
+  tableWithSizes,
   withChildren,
   type EditableElement,
   type DeckEditState,
@@ -134,12 +135,7 @@ function EditorSlide({ slideId, rounded, open, after, still, part, entrance }: S
   const enabled =
     editing.available &&
     (editing.active || (after && composable(slideParts({ elements, masterElements }))));
-  const parts = useComposedLayers(
-    deck.id,
-    slideId,
-    editing.state?.seq,
-    enabled,
-  ).data;
+  const parts = useComposedLayers(deck.id, slideId, editing.state?.seq, enabled).data;
   const read = useCallback((path: string) => pictureUrl(deck.id, path), [deck.id]);
   if (!enabled || !parts) return null;
   const source: ComposeSource = {
@@ -469,7 +465,8 @@ function Composed({
   };
 
   /** One of the slide's elements as it shows now. */
-  const drawElement = (element: EditableElement): ReactNode => {
+  const drawElement = (given: EditableElement): ReactNode => {
+    const element = sizedTable(given, preview, peers.drags.get(given.id));
     const frame = shownFrame(element, preview, peers.drags.get(element.id));
     const typing =
       source.textEditing === element.id
@@ -732,6 +729,33 @@ function shownFrame(
     return { bbox: { x, y, w, h }, rotation, flip: element.flip };
   }
   return element;
+}
+
+/**
+ * A table whose line is dragged – here or by someone else – with its columns' or rows' shares as
+ * they are now (no step yet); any other element as it is.
+ */
+function sizedTable(
+  element: EditableElement,
+  preview: ElementPreview | null,
+  peerDrag?: LiveDrag,
+): EditableElement {
+  const table = element.paint?.table;
+  if (!table) return element;
+  const sizes =
+    preview?.elementId === element.id
+      ? preview.table
+      : peerDrag && (peerDrag.columns || peerDrag.rows)
+        ? { columns: peerDrag.columns, rows: peerDrag.rows }
+        : undefined;
+  if (!sizes) return element;
+  const sized = tableWithSizes(table, {
+    type: 'setTableSizes',
+    elementId: element.id,
+    ...(sizes.columns && { columns: [...sizes.columns] }),
+    ...(sizes.rows && { rows: [...sizes.rows] }),
+  });
+  return sized ? { ...element, paint: { ...element.paint!, table: sized } } : element;
 }
 
 /** The page and where its pictures are read, for the items drawn by the browser. */

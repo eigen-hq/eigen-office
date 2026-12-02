@@ -222,6 +222,8 @@ export interface ElementPreview {
   tilt?: ElementTilt | null;
   /** Mirrored by the drag (a corner pulled over the opposite side, tilted over the edge). */
   flip?: ElementFlip | null;
+  /** A table's line dragged (`TableHandles`): its columns' or rows' shares as they are now. */
+  table?: TableSizes;
   /**
    * Elements picked together (`Editing.group`) dragged with it, this one among them: each moved
    * as far (of the slide).
@@ -241,6 +243,12 @@ export interface ElementPreview {
      */
     frame?: Rect;
   };
+}
+
+/** A table's columns' or rows' shares while a line of it is dragged. */
+export interface TableSizes {
+  columns?: readonly number[];
+  rows?: readonly number[];
 }
 
 /**

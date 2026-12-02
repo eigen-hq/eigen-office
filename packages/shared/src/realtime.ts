@@ -91,6 +91,9 @@ export const liveDragSchema = z.object({
   w: z.number().min(0).max(20),
   h: z.number().min(0).max(20),
   rotation: z.number().min(-720).max(720),
+  /** A table's line dragged: its columns' or rows' shares as they are now. */
+  columns: z.array(z.number().min(0).max(1)).max(256).optional(),
+  rows: z.array(z.number().min(0).max(1)).max(256).optional(),
 });
 export type LiveDrag = z.infer<typeof liveDragSchema>;
 

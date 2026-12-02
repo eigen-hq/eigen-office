@@ -50,6 +50,7 @@ import { canFrame, canMove } from './live/model';
 import { pictureFit } from './picture-fit';
 import { fillToCrop, useCropFill } from './fills/useCropFill';
 import { PictureFitLayer } from './PictureFitLayer';
+import { TableHandles } from './tables/TableHandles';
 import { PickedCells, TableTyping } from './tables/TableTyping';
 import { cellAt } from './tables/table-cells';
 
@@ -501,13 +502,26 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
               onClick={(event) => event.stopPropagation()}
               onDoubleClick={(event) => event.stopPropagation()}
             >
-              <TableTyping element={{ ...element, bbox: rect }} table={table} pointOf={pointOf} />
+              <TableTyping
+                element={{ ...element, bbox: rect }}
+                table={table}
+                pointOf={pointOf}
+                layerRef={layerRef}
+              />
               {canMove(element) && (
                 <EditableFrame
                   key="frame"
                   {...frameProps}
                   edgesOnly
                   className="z-(--z-typing-frame)"
+                />
+              )}
+              {canMove(element) && (
+                <TableHandles
+                  slideId={slideId}
+                  element={{ ...element, bbox: rect }}
+                  table={table}
+                  layerRef={layerRef}
                 />
               )}
             </div>
@@ -588,7 +602,19 @@ function EditLayerView({ slideId, color, boxes, onHover }: EditLayerProps) {
           },
           onBlur: () => setFocused((id) => (id === element.id ? null : id)),
         };
-        const cellsPicked = table && isPicked && <PickedCells element={element} table={table} />;
+        const cellsPicked = table && isPicked && (
+          <>
+            <PickedCells element={{ ...element, bbox: rect }} table={table} layerRef={layerRef} />
+            {canMove(element) && (
+              <TableHandles
+                slideId={slideId}
+                element={{ ...element, bbox: rect }}
+                table={table}
+                layerRef={layerRef}
+              />
+            )}
+          </>
+        );
         if (element.movable) {
           // Dragged at once, picked or not; its handles show once picked, or in box mode under
           // the pointer. Kept as it is when typing in it starts or stops (as a tilt does): a

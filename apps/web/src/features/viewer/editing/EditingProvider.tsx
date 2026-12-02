@@ -902,6 +902,8 @@ export function EditingProvider({ children }: { children: ReactNode }) {
                   elementId: preview.elementId,
                   ...preview.rect,
                   rotation: preview.rotation ?? element.rotation,
+                  ...(preview.table?.columns && { columns: [...preview.table.columns] }),
+                  ...(preview.table?.rows && { rows: [...preview.table.rows] }),
                 }
               : null,
         });
@@ -1295,8 +1297,13 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       // A key typed into a search open anywhere (symbols, photos): the search's, not a picked
       // text box's.
       if (event.defaultPrevented || typedIntoField(event)) return;
-      // A menu open (right click): Esc closes that, the element stays picked.
-      if (event.key === 'Escape' && document.querySelector('[role="menu"]')) return;
+      // A menu open (right click) or a panel's popover (a colour, a table's designs): Esc closes
+      // that, the element stays picked.
+      if (
+        event.key === 'Escape' &&
+        document.querySelector('[role="menu"], [aria-haspopup="dialog"][aria-expanded="true"]')
+      )
+        return;
       const mod = event.metaKey || event.ctrlKey;
       // A panel's text field takes ⌘↵ itself; any other field gives up its value on blur.
       const textarea = event.target instanceof HTMLTextAreaElement;
