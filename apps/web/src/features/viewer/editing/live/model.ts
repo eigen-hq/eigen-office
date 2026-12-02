@@ -9,11 +9,17 @@ import {
   NO_EFFECTS,
   NEW_LINES,
   NEW_SHAPES,
+  newTablePaint,
+  tableWithCells,
+  tableWithHeader,
+  tableWithLine,
+  tableWithoutLine,
   textAreaInset,
   turnedCorners,
   turnedLine,
   type AddElementOperation,
   type AddImageOperation,
+  type AddTableOperation,
   type EditableElement,
   type FillLayer,
   type GroupElementsOperation,
@@ -487,6 +493,26 @@ export function applyToElement(
         },
       };
     case 'setRichText':
+      if (operation.cellId !== undefined) {
+        const { cellId } = operation;
+        return withTable(element, (table) => ({
+          ...table,
+          rows: table.rows.map((row) => ({
+            ...row,
+            cells: row.cells.map((cell) =>
+              cell.id === cellId
+                ? {
+                    ...cell,
+                    live: {
+                      ...cell.live,
+                      paragraphs: liveFromRich(cell.live.paragraphs, operation.paragraphs),
+                    },
+                  }
+                : cell,
+            ),
+          })),
+        }));
+      }
       return {
         ...element,
         paragraphs: operation.paragraphs.map(paragraphText),
@@ -593,10 +619,52 @@ export function applyToElement(
             },
           }
         : element;
+    case 'setTableCells':
+      return withTable(element, (table) => tableWithCells(table, operation));
+    case 'setTableHeader':
+      return withTable(element, (table) => tableWithHeader(table, operation));
+    case 'insertTableLine':
+      return withTable(element, (table) => tableWithLine(table, operation));
+    case 'deleteTableLine':
+      return withTable(element, (table) => tableWithoutLine(table, operation));
     default:
       return element;
   }
 }
+
+/** A table's drawing changed by `change` (`@slider/shared`'s `tableWith…`); not changed: as it was. */
+function withTable(
+  element: EditableElement,
+  change: (
+    table: NonNullable<NonNullable<EditableElement['paint']>['table']>,
+  ) => NonNullable<NonNullable<EditableElement['paint']>['table']> | null,
+): EditableElement {
+  const table = element.paint?.table;
+  const next = table && change(table);
+  return next ? { ...element, paint: { ...element.paint!, table: next } } : element;
+}
+
+/**
+ * A new table as the editor adds it (`addTable`): drawn as the file reads it back
+ * (`newTablePaint`), each cell's text empty in the look it starts with.
+ */
+export const addedTable = (operation: AddTableOperation): EditableElement => ({
+  id: operation.elementId,
+  kind: 'table',
+  name: 'Tabelle',
+  role: null,
+  bbox: operation.box,
+  rotation: 0,
+  paragraphs: null,
+  movable: true,
+  resizable: true,
+  live: null,
+  credit: null,
+  look: null,
+  tilt: null,
+  flip: null,
+  paint: { outline: 'table', radius: 0, table: newTablePaint(operation, plainParagraph) },
+});
 
 /** An operation on an element in a group, applied to it there; the group unchanged without it. */
 function applyInGroup(
@@ -915,7 +983,7 @@ export const addedImage = (operation: AddImageOperation): EditableElement => ({
  * unturned, so a turn follows in the same apply (one step, one undo).
  */
 export function addedTurned(
-  operation: AddElementOperation | AddImageOperation,
+  operation: AddElementOperation | AddImageOperation | AddTableOperation,
   rotation: number,
 ): SlideOperation[] {
   if (rotation % 360 === 0) return [operation];

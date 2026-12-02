@@ -75,7 +75,36 @@ function inverseOne(
   switch (operation.type) {
     case 'addElement':
     case 'addImage':
+    case 'addTable':
       return [{ type: 'deleteElement', elementId: operation.elementId }];
+    case 'insertTableLine':
+      return [
+        {
+          type: 'deleteTableLine',
+          elementId: operation.elementId,
+          axis: operation.axis,
+          cellId: operation.cellIds[0]!,
+        },
+      ];
+    case 'setTableCells':
+      return tableCellsBack(operation, element(operation.elementId));
+    case 'setTableHeader': {
+      const table = element(operation.elementId)?.paint?.table;
+      const cell = table?.rows[0]?.cells[0];
+      if (!table || !cell) return null;
+      const first = cell.live.paragraphs[0];
+      const look = first?.runs[0] ?? first?.mark;
+      return [
+        {
+          type: 'setTableHeader',
+          elementId: operation.elementId,
+          header: !!table.header,
+          fill: cell.live.fill,
+          color: look?.color ?? operation.color,
+          bold: look?.bold ?? false,
+        },
+      ];
+    }
     case 'copyElement': {
       // Pasted again by redo from the element as it was copied.
       const source = element(operation.elementId);
@@ -166,6 +195,20 @@ function inverseOne(
     case 'setText':
     case 'setRichText': {
       const was = element(operation.elementId);
+      if (operation.type === 'setRichText' && operation.cellId !== undefined) {
+        const cell = was?.paint?.table?.rows
+          .flatMap((row) => row.cells)
+          .find((one) => one.id === operation.cellId);
+        if (!cell?.typable) return null;
+        return [
+          {
+            type: 'setRichText',
+            elementId: operation.elementId,
+            cellId: operation.cellId,
+            paragraphs: richFromLive(cell.live.paragraphs),
+          },
+        ];
+      }
       // Only text the live editor reads comes back whole, with its formatting.
       if (!was?.live) return null;
       return [
@@ -290,6 +333,39 @@ function inverseOne(
     default:
       return null;
   }
+}
+
+/** Most cells whose look an undo sets back one by one; more: the server takes the step back. */
+const MOST_CELLS_BACK = 64;
+
+/**
+ * Cells' area and alignment as they were, each cell its own operation; their lines (drawn
+ * collapsed, not as the file has them) the server takes back (`null`).
+ */
+function tableCellsBack(
+  operation: Extract<SlideOperation, { type: 'setTableCells' }>,
+  was: EditableElement | null | undefined,
+): SlideOperation[] | null {
+  const table = was?.paint?.table;
+  if (!table || operation.lines || operation.cellIds.length > MOST_CELLS_BACK) return null;
+  const cells = table.rows.flatMap((row) => row.cells);
+  const back: SlideOperation[] = [];
+  for (const cellId of operation.cellIds) {
+    const cell = cells.find((one) => one.id === cellId);
+    if (!cell) return null;
+    const aligns = new Set(cell.live.paragraphs.map((paragraph) => paragraph.align));
+    if ((operation.fill !== undefined && cell.area) || (operation.align && aligns.size > 1))
+      return null;
+    back.push({
+      type: 'setTableCells',
+      elementId: operation.elementId,
+      cellIds: [cellId],
+      ...(operation.fill !== undefined && { fill: cell.live.fill }),
+      ...(operation.verticalAlign && { verticalAlign: cell.live.verticalAlign }),
+      ...(operation.align && { align: [...aligns][0] ?? 'left' }),
+    });
+  }
+  return back;
 }
 
 /** Stands for the id a restored element gets once its way back is sent (`freshIds`). */

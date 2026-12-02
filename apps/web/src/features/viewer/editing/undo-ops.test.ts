@@ -2,13 +2,14 @@ import {
   findElement,
   parentOf,
   type AddElementOperation,
+  type AddTableOperation,
   type EditableElement,
   type EditSlide,
   type GroupElementsOperation,
   type SlideOperation,
 } from '@slider/shared';
 import { describe, expect, it } from 'vitest';
-import { addedElement, applyToElement, enteredIn, groupedElement } from './live/model';
+import { addedElement, addedTable, applyToElement, enteredIn, groupedElement } from './live/model';
 import {
   changedSince,
   freshIds,
@@ -304,5 +305,91 @@ describe('undo in the browser', () => {
     ).toBeNull();
     const pending = { ...w.context(), slidePending: () => true };
     expect(inverseOf([{ type: 'setSlideHidden', pageId: 'p1', hidden: true }], pending)).toBeNull();
+
+    // A table: back by its cells as shown – their area, alignment, text; a row added goes again.
+    const add: AddTableOperation = {
+      type: 'addTable',
+      pageId: 'p1',
+      elementId: 'sltable-0001',
+      box: { x: 0.1, y: 0.1, w: 0.6, h: 0.3 },
+      rows: 2,
+      cols: 2,
+      header: true,
+      headerFill: '#2563eb',
+      headerColor: '#ffffff',
+      fill: null,
+      line: { color: '#000000', width: 1 },
+      text: {
+        font: 'Inter',
+        size: 18,
+        color: '#111111',
+        bold: false,
+        italic: false,
+        underline: false,
+      },
+    };
+    const t = world([addedTable(add)]);
+    const cell = (r: number, c: number) => `sltable-0001-c${r}-${c}`;
+    expect(inverseOf([add], t.context())!.operations).toEqual([
+      { type: 'deleteElement', elementId: 'sltable-0001' },
+    ]);
+    const filled: SlideOperation = {
+      type: 'setTableCells',
+      elementId: 'sltable-0001',
+      cellIds: [cell(0, 0), cell(1, 1)],
+      fill: '#ff0000',
+      verticalAlign: 'middle',
+    };
+    expect(inverseOf([filled], t.context())!.operations).toEqual([
+      {
+        type: 'setTableCells',
+        elementId: 'sltable-0001',
+        cellIds: [cell(0, 0)],
+        fill: '#2563eb',
+        verticalAlign: 'top',
+      },
+      {
+        type: 'setTableCells',
+        elementId: 'sltable-0001',
+        cellIds: [cell(1, 1)],
+        fill: null,
+        verticalAlign: 'top',
+      },
+    ]);
+    const typed = inverseOf(
+      [{ type: 'setRichText', elementId: 'sltable-0001', cellId: cell(1, 0), paragraphs: [] }],
+      t.context(),
+    )!.operations[0];
+    expect(typed).toMatchObject({ type: 'setRichText', cellId: cell(1, 0) });
+    expect(
+      inverseOf(
+        [
+          {
+            type: 'insertTableLine',
+            elementId: 'sltable-0001',
+            axis: 'row',
+            cellId: cell(1, 0),
+            side: 'after',
+            cellIds: ['slnew-0001', 'slnew-0002'],
+          },
+        ],
+        t.context(),
+      )!.operations,
+    ).toEqual([
+      { type: 'deleteTableLine', elementId: 'sltable-0001', axis: 'row', cellId: 'slnew-0001' },
+    ]);
+    // Its lines (drawn collapsed) and a row deleted: the server takes those back.
+    expect(
+      inverseOf(
+        [{ ...filled, lines: { which: 'none', line: { color: '#000000', width: 1 } } }],
+        t.context(),
+      ),
+    ).toBeNull();
+    expect(
+      inverseOf(
+        [{ type: 'deleteTableLine', elementId: 'sltable-0001', axis: 'row', cellId: cell(1, 0) }],
+        t.context(),
+      ),
+    ).toBeNull();
   });
 });

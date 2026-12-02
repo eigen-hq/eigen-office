@@ -57,10 +57,17 @@ export async function liveParagraphsOf(
 /** {@link liveParagraphsOf} in a file's slides; `null` when the element has no live text there. */
 function liveParagraphsIn(slides: readonly OdpSlide[], elementId: string): LiveParagraph[] | null {
   // One in a group too (typed in once the group is entered).
-  const live = withChildren(slides.flatMap((slide) => slide.elements)).find(
-    (item) => item.id === elementId,
-  )?.live;
-  return live ? typedParagraphs(live) : null;
+  const elements = withChildren(slides.flatMap((slide) => slide.elements));
+  const live = elements.find((item) => item.id === elementId)?.live;
+  if (live) return typedParagraphs(live);
+  // A table's cell, typed under its own id (`TableCell.id`).
+  for (const item of elements) {
+    const cell = item.paint?.table?.rows
+      .flatMap((row) => row.cells)
+      .find((one) => one.id === elementId);
+    if (cell) return cell.typable ? typedParagraphs(cell.live) : null;
+  }
+  return null;
 }
 
 /**
@@ -84,7 +91,9 @@ export function syncLiveTexts(
   if (!texts || typing.length === 0) return;
   const saved = new Set(
     operations.flatMap((operation) =>
-      operation.type === 'setRichText' && operation.typed ? [operation.elementId] : [],
+      operation.type === 'setRichText' && operation.typed
+        ? [operation.cellId ?? operation.elementId]
+        : [],
     ),
   );
   for (const elementId of typing) {

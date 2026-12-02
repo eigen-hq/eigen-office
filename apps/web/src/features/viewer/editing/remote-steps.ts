@@ -4,7 +4,14 @@ import {
   type LiveStep,
   type SlideOperation,
 } from '@slider/shared';
-import { addedElement, addedImage, applyToElement, copiedElement, withCopyIn } from './live/model';
+import {
+  addedElement,
+  addedImage,
+  addedTable,
+  applyToElement,
+  copiedElement,
+  withCopyIn,
+} from './live/model';
 
 /*
  * Someone else's step, shown at once (`LiveStep`, sent with the live stream's `slides` event):
@@ -37,7 +44,11 @@ export interface RemoteContext {
 
 /** The ids `operation` changes or makes. */
 export function idsOf(operation: SlideOperation): string[] {
-  if (operation.type === 'addElement' || operation.type === 'addImage')
+  if (
+    operation.type === 'addElement' ||
+    operation.type === 'addImage' ||
+    operation.type === 'addTable'
+  )
     return [operation.elementId];
   if (operation.type === 'copyElement') return [operation.newElementId];
   if (operation.type === 'groupElements') return [operation.newElementId, ...operation.elementIds];
@@ -63,13 +74,19 @@ export function withRemoteStep(
   const aspect = context.pageSize.width / context.pageSize.height;
   const topOf = (id: string) => context.topOf?.(id) ?? id;
   for (const operation of step.operations) {
-    if (operation.type === 'addElement' || operation.type === 'addImage') {
+    if (
+      operation.type === 'addElement' ||
+      operation.type === 'addImage' ||
+      operation.type === 'addTable'
+    ) {
       const slideId = context.slideOfPage(operation.pageId);
       if (!slideId) continue;
       const element =
         operation.type === 'addImage'
           ? addedImage(operation)
-          : addedElement(operation, context.pageSize);
+          : operation.type === 'addTable'
+            ? addedTable(operation)
+            : addedElement(operation, context.pageSize);
       next.set(operation.elementId, { slideId, element, seq: step.seq });
       touched.push(operation.elementId);
       continue;
@@ -154,6 +171,7 @@ export function rebased(
     const made =
       operation.type === 'addElement' ||
       operation.type === 'addImage' ||
+      operation.type === 'addTable' ||
       operation.type === 'copyElement' ||
       (operation.type === 'groupElements' && operation.newElementId === id);
     if (made) return undefined;
