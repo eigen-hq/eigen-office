@@ -319,33 +319,41 @@ export async function createTodo(
   const now = deps.clock.now();
   for (let attempt = 0; ; attempt++) {
     try {
-      const [row] = await deps.db
-        .insert(todos)
-        .values({
-          id: crypto.randomUUID(),
-          workspaceId,
-          ...place,
-          number: sql`(select coalesce(max(${todos.number}), 0) + 1 from ${todos} where ${todos.workspaceId} = ${workspaceId})`,
-          position: lastPosition(workspaceId),
-          title: input.title.trim(),
-          description: input.description ?? '',
-          status,
-          priority: input.priority ?? 0,
-          assigneeId: input.assigneeId ?? null,
-          assigneeAgentId: input.assigneeAgentId ?? null,
-          startOn: input.startOn ?? null,
-          dueOn: input.dueOn ?? null,
-          milestoneId: input.milestoneId ?? null,
-          source: input.source ?? null,
-          createdBy: userId,
-          createdByAgent: agentId,
-          completedAt: isOpenTodo(status) ? null : now,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning();
-      await tellTodos(deps, row!);
-      const [todo] = await toTodos(deps, ctx, [row!]);
+      // Its files taken with it, in one go: refused, neither the to-do nor a file is left taken.
+      const row = await deps.db.transaction(async (tx) => {
+        const files = input.attachments?.length
+          ? await claimAttachments(tx, now, userId, workspaceId, input.attachments)
+          : [];
+        const [made] = await tx
+          .insert(todos)
+          .values({
+            id: crypto.randomUUID(),
+            workspaceId,
+            ...place,
+            number: sql`(select coalesce(max(${todos.number}), 0) + 1 from ${todos} where ${todos.workspaceId} = ${workspaceId})`,
+            position: lastPosition(workspaceId),
+            title: input.title.trim(),
+            description: input.description ?? '',
+            status,
+            priority: input.priority ?? 0,
+            assigneeId: input.assigneeId ?? null,
+            assigneeAgentId: input.assigneeAgentId ?? null,
+            startOn: input.startOn ?? null,
+            dueOn: input.dueOn ?? null,
+            milestoneId: input.milestoneId ?? null,
+            source: input.source ?? null,
+            attachments: files,
+            createdBy: userId,
+            createdByAgent: agentId,
+            completedAt: isOpenTodo(status) ? null : now,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+        return made!;
+      });
+      await tellTodos(deps, row);
+      const [todo] = await toTodos(deps, ctx, [row]);
       return todo!;
     } catch (error) {
       // Two at once took the same number: the next one.

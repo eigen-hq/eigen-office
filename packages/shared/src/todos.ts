@@ -185,6 +185,8 @@ export const todoInputSchema = z.object({
   startOn: todoFields.startOn.optional(),
   dueOn: todoFields.dueOn.optional(),
   milestoneId: todoFields.milestoneId.optional(),
+  /** Files put up for it (ids, the writer's own uploads or Cloud files pointed to): taken with it. */
+  attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS).optional(),
   source: z
     .object({
       kind: z.literal('mail'),
@@ -202,6 +204,21 @@ export const todoInputSchema = z.object({
     .optional(),
 });
 export type TodoInput = z.infer<typeof todoInputSchema>;
+
+/**
+ * ⌘↵ in the field over the to-dos: the workspace's quick model writes the to-do from what was
+ * typed and the files put on it – what was said in a voice message or video too.
+ */
+export const todoWriteSchema = z.object({
+  text: z.string().max(MAX_TODO_DESCRIPTION),
+  attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
+});
+export type TodoWriteInput = z.infer<typeof todoWriteSchema>;
+/** The to-do as the AI wrote it: its title, and its description in Markdown (may be empty). */
+export interface TodoWritten {
+  title: string;
+  description: string;
+}
 
 /**
  * A change: any of the fields; `areaId` moves it (to one's own: `null`) – and drops what it waits

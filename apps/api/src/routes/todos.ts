@@ -6,6 +6,7 @@ import {
   projectInputSchema,
   todoChangeSchema,
   todoInputSchema,
+  todoWriteSchema,
   type AccountAuthor,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
@@ -31,6 +32,7 @@ import {
   updateProject,
   updateTodo,
 } from '../services/todos';
+import { writeTodo } from '../services/todo-write';
 
 /**
  * To-dos (`services/todos.ts`): a workspace's overview (one's own and the areas' one sees), an
@@ -41,6 +43,8 @@ export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   // „Losschicken“ starts an agent's run: counted as the agents' orders are.
   const asks = aiLimits(deps).chatAnswers;
+  // A to-do written by the AI: counted as the AI's quick orders are.
+  const writes = aiLimits(deps).aiRequests;
   const TOO_MANY = 'Zu viele Aufträge auf einmal. Bitte warte einen Moment.';
   const me = (c: { var: ViewerEnv['Variables'] }) => {
     requireOwner(c.var.viewer);
@@ -60,6 +64,17 @@ export function todoRoutes(deps: AppDeps) {
         await createTodo(deps, me(c), c.req.param('workspaceId'), input, { viewer: c.var.viewer }),
         201,
       );
+    })
+    .post('/workspaces/:workspaceId/todos/write', viewer, async (c) => {
+      // ⌘↵ in the field over the list: the quick model writes it (`services/todo-write.ts`).
+      const userId = me(c);
+      assertWithinLimit(
+        c,
+        writes.hit(userId),
+        'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
+      );
+      const input = await readJson(c, todoWriteSchema);
+      return c.json(await writeTodo(deps, userId, c.req.param('workspaceId'), input));
     })
     .get('/todos/:todoId', viewer, async (c) =>
       c.json(await getTodo(deps, me(c), c.req.param('todoId'))),

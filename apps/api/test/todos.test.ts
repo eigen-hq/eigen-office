@@ -7,6 +7,7 @@ import type {
   Todo,
   TodoMilestone,
   TodoProject,
+  TodoWritten,
   WorkspaceRole,
 } from '@slider/shared';
 import JSZip from 'jszip';
@@ -451,6 +452,32 @@ describe('To-dos', () => {
         await ok<Todo>(send('PATCH', `/todos/${lost.id}`, { attachments: [lost.file] }))
       ).attachments?.map((one) => one.id),
     ).toEqual([lost.file]);
+    // ⌘↵ in the field over the list: the quick model writes it from the words and its files (their
+    // names, what was said in them) – then it is made with its file in one go; taken, not twice.
+    const jotted = await upload('Notiz.txt');
+    plan.push({
+      name: 'write_todo',
+      input: { title: 'Messestand planen', description: '- Fläche buchen' },
+    });
+    const written = await ok<TodoWritten>(
+      send('POST', `/workspaces/${ctx.workspaceId}/todos/write`, {
+        text: 'messestand, fläche buchen',
+        attachments: [jotted],
+      }),
+    );
+    expect(written).toEqual({ title: 'Messestand planen', description: '- Fläche buchen' });
+    expect(told.at(-1)).toContain('Notiz.txt');
+    const filed = await make({ ...written, status: 'backlog', attachments: [jotted] });
+    expect(filed.attachments?.map((one) => one.id)).toEqual([jotted]);
+    expect(
+      (
+        await send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
+          title: 'X',
+          attachments: [jotted],
+        })
+      ).status,
+    ).toBe(400);
+    await ok(send('DELETE', `/todos/${filed.id}`), 204);
     // One a person may only see: refused before a project of theirs is made for it.
     expect(
       await app('update_todo', { todo: standNumber, area: null, project: 'Privat' }, vera.user.id),

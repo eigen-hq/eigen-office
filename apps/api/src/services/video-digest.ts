@@ -195,6 +195,18 @@ export async function videoBlocks(
   return blocks;
 }
 
+/** Waits – at most `ms` – till the sound of these files is heard (their words in `spokenWords`). */
+export async function heard(ids: readonly string[], ms: number): Promise<void> {
+  const jobs = ids.flatMap((id) => hearing.get(id)?.job ?? []);
+  if (jobs.length === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.allSettled(jobs),
+    new Promise((done) => (timer = setTimeout(done, ms))),
+  ]);
+  clearTimeout(timer);
+}
+
 /**
  * What was said in the voice messages and videos on a message, for a line of text (an app's or an
  * agent's `read_conversation`): by attachment id, „voice message, 0:12: …“ – as heard so far,
