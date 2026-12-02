@@ -8,6 +8,7 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from 'react';
 import {
   EVERYONE_TAG,
@@ -138,6 +139,8 @@ export function Composer({
   rich = true,
   onAsk,
   askLabel,
+  memoWithWords = false,
+  leading,
 }: {
   /** Drafts are kept per conversation. */
   conversationId: string;
@@ -224,6 +227,13 @@ export function Composer({
   onAsk?: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
   /** The spark's name: „Senden und die KI fragen“ (the AI's own name, where it has one). */
   askLabel?: string;
+  /**
+   * A voice message goes with the words and files in the field, as one (a to-do: its words in the
+   * title, the memo on it) – not alone; ⌘↵ or the spark on a finished memo send it as `onAsk`.
+   */
+  memoWithWords?: boolean;
+  /** At the field's start, inside it (the to-dos' „where it lands“ picker). */
+  leading?: ReactNode;
 }) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   // The rich field: its editable element (measured, typed into from outside) and its handle.
@@ -395,19 +405,24 @@ export function Composer({
   // Words or files – and nothing still on its way up.
   const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
   // The memo going up, sent (or planned) once it is: how many files were up before it.
-  const memoGoing = useRef<{ name: string; conversationId: string; at?: Date } | null>(null);
+  const memoGoing = useRef<{
+    name: string;
+    conversationId: string;
+    at?: Date;
+    ask?: boolean;
+  } | null>(null);
   const canSend = voice ? !!memo && !memoRunning && !busy : sendable;
-  const sendMemo = (at?: Date) => {
+  const sendMemo = (at?: Date, ask?: boolean) => {
     if (!memo || !canSend || !attach) return;
     const file = recordingFile(memo.blob, 'audio');
-    memoGoing.current = { name: file.name, conversationId, at };
+    memoGoing.current = { name: file.name, conversationId, at, ask };
     attach.add([file]);
     closeVoice();
     focusField();
   };
   const deliver = (go: (text: string, files: Attachment[]) => void | Promise<boolean>) => {
     const text = rich ? markupTrim(body) : body.trim();
-    if (voice) return sendMemo();
+    if (voice) return sendMemo(undefined, go === onAsk);
     if (!sendable) return;
     change('');
     setMention(null);
@@ -428,6 +443,8 @@ export function Composer({
     if (!going || !attach || attach.busy) return;
     memoGoing.current = null;
     if (going.conversationId !== conversationId) return;
+    // With the words and the other files, as one.
+    if (memoWithWords && !going.at) return deliver(going.ask && onAsk ? onAsk : onSend);
     // The newest of that name: one recorded the same minute may still wait in the field.
     const sent = attach.ready.findLast((one) => one.name === going.name);
     if (!sent) return;
@@ -742,7 +759,19 @@ export function Composer({
             />
           </FloatingPanel>
         )}
-        <div className={cn('flex min-w-0 flex-1 flex-col py-[5px]', tall && 'basis-full pr-2')}>
+        {/* Taller than a line: it stays at the start of the buttons' row below the words. */}
+        {leading && (
+          <div className={cn('-ml-2 flex shrink-0 items-center self-end', tall && 'mr-auto')}>
+            {leading}
+          </div>
+        )}
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 flex-col py-[5px]',
+            tall && 'basis-full pr-2',
+            tall && leading && 'order-first',
+          )}
+        >
           {voice && (
             <VoiceMemoBar
               onChange={setMemo}
@@ -751,7 +780,7 @@ export function Composer({
                 closeVoice();
                 focusField();
               }}
-              onSend={() => send()}
+              onSend={({ askAi }) => (memoWithWords && askAi && onAsk ? deliver(onAsk) : send())}
               onSendNow={{
                 run: () => {
                   sendWhenRecorded.current = true;
@@ -936,7 +965,7 @@ export function Composer({
         {working && onStop && (
           <IconButton icon="stop" label="Stoppen" size="compact" onClick={onStop} />
         )}
-        {onAsk && !voice && (
+        {onAsk && (!voice || (memoWithWords && !memoRunning)) && (
           <IconButton
             icon="autoAwesome"
             label={askLabel ?? 'Senden und die KI fragen'}

@@ -10,6 +10,8 @@ import type {
   TodoInput,
   TodoMilestone,
   TodoProject,
+  TodoWriteInput,
+  TodoWritten,
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
@@ -60,6 +62,13 @@ export function useCreateTodo(workspaceId: string) {
     onSettled: settle(queryClient, workspaceId),
   });
 }
+
+/** ⌘↵ in the field over the list: the quick model writes the to-do (made by `useCreateTodo`). */
+export const useWriteTodo = (workspaceId: string) =>
+  useMutation({
+    mutationFn: (input: TodoWriteInput) =>
+      api.post<TodoWritten>(`/workspaces/${workspaceId}/todos/write`, input),
+  });
 
 /** A change shows at once – status, priority, who, due date, words. */
 export function useUpdateTodo(workspaceId: string) {

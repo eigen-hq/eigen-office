@@ -5,8 +5,9 @@ import { typesCharacter } from './keyboard';
 /**
  * While `active`, a character typed with the focus on no field (a chat just picked in the side
  * bar, the page itself) writes into `fieldRef`: focused, the caret at its end, the key goes on in
- * there. Not Space (it presses what is focused), not ⌘ keys, not over a dialog or menu, not while
- * the field waits (`readOnly`, a rich one not editable). The chat composers' – Sender's and an agent's.
+ * there. Not Space (it presses what is focused), not ⌘ keys, not over a dialog or menu, not from
+ * another side panel, not while the field waits (`readOnly`, a rich one not editable). The chat
+ * composers' – Sender's, an agent's – and the field over the to-dos.
  */
 export function useTypeInto(
   fieldRef: RefObject<HTMLTextAreaElement | HTMLElement | null>,
@@ -19,7 +20,13 @@ export function useTypeInto(
       if (!typesCharacter(event) || event.key === ' ') return;
       if (document.querySelector('dialog[open], [role="menu"]')) return;
       const field = fieldRef.current;
-      if (!field) return;
+      // Hidden (under a bar of picks): nothing to type into.
+      if (!field || field.getClientRects().length === 0) return;
+      // Keys on another panel's buttons (a to-do's beside the list) stay there.
+      const panel =
+        event.target instanceof Element &&
+        event.target.closest('[data-side-panel], [role="dialog"]');
+      if (panel && !panel.contains(field)) return;
       if (field instanceof HTMLTextAreaElement) {
         if (field.readOnly || field.disabled) return;
         field.focus({ preventScroll: true });

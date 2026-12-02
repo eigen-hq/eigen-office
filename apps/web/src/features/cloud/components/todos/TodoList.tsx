@@ -3,6 +3,8 @@ import {
   isOpenTodo,
   markdownToRich,
   MAX_MILESTONE_NAME,
+  MAX_TODO_DESCRIPTION,
+  MAX_TODO_TITLE,
   MAX_PROJECT_NAME,
   richPlainText,
   searchFold,
@@ -53,10 +55,10 @@ import {
   useTodos,
   useUpdateProject,
   useUpdateTodo,
+  useWriteTodo,
 } from '@/lib/api';
 import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { isTextTarget } from '@/lib/dom';
-import { typesCharacter } from '@/lib/keyboard';
 import {
   CLOUD_CALL_PARAM,
   CLOUD_EVENT_PARAM,
@@ -66,7 +68,7 @@ import {
 } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useDeckContextMenu } from '@/features/reviews';
-import { ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/features/sender';
+import { Composer, ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/features/sender';
 import { RichText } from '@/features/viewer';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
@@ -87,7 +89,7 @@ import {
   PopoverPanel,
   SegmentedControl,
   SidePanel,
-  TextField,
+  Spinner,
   TextLink,
   cn,
   selectedRowClass,
@@ -301,7 +303,24 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         {canAdd && (
           <QuickAdd
             focusOn={openAdd}
-            onAdd={(title, status) => addTodo(title, { ...newFields, status })}
+            onAdd={({ title, description, files }, status) =>
+              create
+                .mutateAsync({
+                  title,
+                  ...(description ? { description } : {}),
+                  ...(files.length > 0 ? { attachments: files.map((one) => one.id) } : {}),
+                  ...(mineOnly ? { assigneeId: ui.userId } : {}),
+                  ...newFields,
+                  status,
+                })
+                .then(
+                  () => true,
+                  (error: Error) => {
+                    ui.notify(error.message, 'danger');
+                    return false;
+                  },
+                )
+            }
           />
         )}
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
@@ -969,9 +988,20 @@ function Group({
 const QUICK_STATUSES = ['backlog', 'todo', 'in_progress'] as const;
 type QuickStatus = (typeof QUICK_STATUSES)[number];
 
+/** What the field over the list makes: its title, the rest of the words, its files. */
+interface QuickTodo {
+  title: string;
+  description?: string;
+  files: Attachment[];
+}
+
 /**
- * The field over the list, at the page's top: a new to-do typed, Enter puts it in where the page
- * stands and stays for the next one; its status picked at the field's start („Backlog“ first).
+ * The field over the list, at the page's top, as wide as the page: a new to-do typed, Enter puts
+ * it in where the page stands and stays for the next one (the first line its title, the rest its
+ * description); its status picked at the field's start („Backlog“ first). Files, a video or a
+ * voice message go onto it, never into its title. ⌘↵ (or the spark) has the workspace's quick
+ * model write it – title and description – from the words and what was said in the recordings;
+ * a recording or files sent alone too.
  */
 function QuickAdd({
   focusOn,
@@ -979,88 +1009,108 @@ function QuickAdd({
 }: {
   /** Changed: the field takes the focus, ready to type („Neu › Neue Aufgabe“). */
   focusOn: string | null;
-  onAdd: (title: string, status: QuickStatus) => void;
+  /** Made, or `false` (refused, said): the words and files go back into the field. */
+  onAdd: (todo: QuickTodo, status: QuickStatus) => Promise<boolean>;
 }) {
-  const [title, setTitle] = useState('');
+  const ui = useCloud();
   const [status, setStatus] = useState<QuickStatus>('backlog');
-  const field = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (focusOn) field.current?.focus();
+    if (focusOn) box.current?.querySelector('textarea')?.focus();
   }, [focusOn]);
-  // Typing on the page, nothing to type into focused: the key goes into the field (as Linear's
-  // and the Finder's type-ahead). Not a space (a button's), not in a menu, a dialog or the side
-  // panel beside the list, not while the field is hidden under the picks' bar.
-  const onType = useEffectEvent((event: KeyboardEvent) => {
-    const input = field.current;
-    if (!input?.offsetParent || event.defaultPrevented || event.isComposing) return;
-    if (!typesCharacter(event) || event.key === ' ' || isTextTarget(event.target)) return;
-    if (
-      event.target instanceof Element &&
-      event.target.closest('[data-side-panel], [role="dialog"]')
-    )
-      return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
-    input.focus();
+  const attach = useAttachments({
+    workspaceId: ui.workspace.id,
+    keep: `todos:${ui.workspace.id}`,
+    onError: (text) => ui.notify(text, 'danger'),
   });
-  useEffect(() => {
-    window.addEventListener('keydown', onType);
-    return () => window.removeEventListener('keydown', onType);
-  }, []);
+  const write = useWriteTodo(ui.workspace.id);
+  // How many the AI is writing right now: shown under the field till they stand in the list.
+  const [writing, setWriting] = useState(0);
+  const byAi = async (text: string, files: Attachment[]) => {
+    const at = status;
+    setWriting((now) => now + 1);
+    try {
+      const written = await write.mutateAsync({ text, attachments: files.map((one) => one.id) });
+      return await onAdd({ ...written, files }, at);
+    } catch (error) {
+      ui.notify(error instanceof Error ? error.message : 'Fehler', 'danger');
+      return false;
+    } finally {
+      setWriting((now) => now - 1);
+    }
+  };
+  const plain = (text: string, files: Attachment[]) => {
+    // A recording or files with no words: the AI names it.
+    if (!text) return byAi(text, files);
+    const [first = '', ...rest] = text.split('\n');
+    const long = first.trim().length > MAX_TODO_TITLE;
+    return onAdd(
+      {
+        title: long ? `${first.trim().slice(0, MAX_TODO_TITLE - 1)}…` : first.trim(),
+        description: (long ? text : rest.join('\n')).trim() || undefined,
+        files,
+      },
+      status,
+    );
+  };
   return (
-    <TextField
-      ref={field}
-      aria-label="Neue Aufgabe"
-      placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[status]}“ …`}
-      value={title}
-      maxLength={300}
-      onChange={(event) => setTitle(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && title) {
-          event.preventDefault();
-          setTitle('');
+    <div ref={box} className="flex w-full min-w-0 flex-col gap-1.5">
+      <Composer
+        conversationId={`todos:${ui.workspace.id}`}
+        keepDraft={false}
+        rich={false}
+        variant="top"
+        label="Neue Aufgabe"
+        placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[status]}“ …`}
+        people={[]}
+        attach={attach}
+        maxLength={MAX_TODO_DESCRIPTION}
+        maxHeight={200}
+        focusOnOpen={false}
+        memoWithWords
+        onSend={plain}
+        onAsk={byAi}
+        askLabel="Von der KI als Aufgabe schreiben lassen"
+        leading={
+          <Picker
+            label={`Neue Aufgaben in: ${TODO_STATUS_LABELS[status]}`}
+            disabled={false}
+            trigger={
+              <>
+                <StatusMark status={status} />
+                <span className="text-fg-muted">{TODO_STATUS_LABELS[status]}</span>
+                <Icon name="expandMore" size={16} className="text-fg-subtle" />
+              </>
+            }
+            className="px-1.5"
+          >
+            {(close) =>
+              QUICK_STATUSES.map((each) => (
+                <MenuItem
+                  key={each}
+                  role="menuitemradio"
+                  aria-checked={status === each}
+                  icon={<StatusMark status={each} />}
+                  selected={status === each}
+                  onClick={() => {
+                    close();
+                    setStatus(each);
+                  }}
+                >
+                  {TODO_STATUS_LABELS[each]}
+                </MenuItem>
+              ))
+            }
+          </Picker>
         }
-        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-        const text = title.trim();
-        if (!text) return;
-        event.preventDefault();
-        setTitle('');
-        onAdd(text, status);
-      }}
-      className="w-96 max-w-full min-w-56 shrink max-sm:w-full"
-      fieldClassName="pl-1.5"
-      leading={
-        <Picker
-          label={`Neue Aufgaben in: ${TODO_STATUS_LABELS[status]}`}
-          disabled={false}
-          trigger={
-            <>
-              <StatusMark status={status} />
-              <span className="text-fg-muted">{TODO_STATUS_LABELS[status]}</span>
-              <Icon name="expandMore" size={16} className="text-fg-subtle" />
-            </>
-          }
-          className="px-1.5"
-        >
-          {(close) =>
-            QUICK_STATUSES.map((each) => (
-              <MenuItem
-                key={each}
-                role="menuitemradio"
-                aria-checked={status === each}
-                icon={<StatusMark status={each} />}
-                selected={status === each}
-                onClick={() => {
-                  close();
-                  setStatus(each);
-                }}
-              >
-                {TODO_STATUS_LABELS[each]}
-              </MenuItem>
-            ))
-          }
-        </Picker>
-      }
-    />
+      />
+      {writing > 0 && (
+        <p role="status" className="flex items-center gap-2 px-3 text-caption text-fg-subtle">
+          <Spinner size={14} />
+          Die KI schreibt die Aufgabe …
+        </p>
+      )}
+    </div>
   );
 }
 
