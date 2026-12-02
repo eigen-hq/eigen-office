@@ -254,9 +254,11 @@ einen Zug durch Vite-Hot-Update aus fremdem Commit (e2e-Vite ohne Datei-Beobacht
 ### Entschieden vom User (2026-12-02)
 
 - **KI-Chat:** bleibt wie er ist – das Panel zeigt, was die KI tut, Aufträge gibt man auf einer Folie.
-- **Aufräumen B, Schema-Teil (PowerPoint):** freigegeben („pptx kann weg“) – wird als Migration
-  `0206_powerpoint_out` auf dem aktuellen Stand neu gebaut (`revisions.pptx_key` → `file_key`,
-  `slide_versions.pptx_sld_id` und `deleted_pptx_comments` weg, PPTX-Decks gelöscht).
+- **Aufräumen B, Schema-Teil (PowerPoint):** freigegeben („pptx kann weg“), umgesetzt als Migration
+  `0206_powerpoint_out` (67cda23d, a174aa6a): `revisions.pptx_key` → `file_key`, `slide_versions.pptx_sld_id`
+  und `deleted_pptx_comments` weg, Master nur `'odp'`, Sync ordnet nur nach Inhalt zu; dev: 2 PPTX-Decks
+  gelöscht. Übrig (immer `null`, bräuchte 0207): `slide_versions.creation_id`; `matchedBy: 'sldId'` bleibt
+  für gespeicherte Revisions-Unterschiede.
 - **`CLAUDE.md`:** angepasst (62bd6186) – e2e läuft wie die App, „Gotchas (Impress as the reference, …)“.
 - **`.env`:** `LIBREOFFICE_LAYERS` entfernt.
 - **Desktop-Daten:** Zurücksetzen freigegeben; nachgesehen: Deck `a7d24662…` steht auf der aktuellen
