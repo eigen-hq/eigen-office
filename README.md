@@ -3,7 +3,7 @@
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
 account and one AI, self-hosted or on [office.bertro.dev](https://office.bertro.dev).
 
-- **Slider** – presentations everyone gets a say in. Link a deck from Nextcloud or a plain link,
+- **Slider** – presentations everyone gets a say in. Link a deck from a plain link
   or upload a `.pptx`; your team pins comments, frames, arrows and drawings to the exact spot on
   a slide, replies and ticks them off. Edit the slides in the browser and let the AI turn the
   comments into the next version.
@@ -30,7 +30,7 @@ docker compose up -d --build
 docker compose logs slider    # setup page address and "Setup token: …"
 ```
 
-Open the setup page, enter the setup token and add a login (Microsoft, Google, Nextcloud or
+Open the setup page, enter the setup token and add a login (Microsoft, Google or
 OIDC). Then sign in and enter the token once more to become admin.
 
 Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).

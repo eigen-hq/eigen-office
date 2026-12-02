@@ -1331,6 +1331,23 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   updater (strict mode runs it twice → „Präs entation“).
 - Deck creation: limit 45 min, 3 M tokens.
 
+## Nextcloud – removed (2026-12-02, the user's call)
+
+- No Nextcloud any more – neither as a login („Weiter mit Nextcloud“, its setup card, the
+  `NEXTCLOUD_*` env, `/konto-bestaetigen`) nor as a file source (connect, picker on „Neue
+  Präsentation“, Konto's storage section, share links `…/s/<token>`, sync). Like Google Drive
+  and OneDrive before: `retireFileConnections` (`services/retired-connections.ts`, at start, in
+  the background) deletes each app password at its Nextcloud (`DELETE
+  /ocs/v2.php/core/apppassword` with the stored server URL, 401 = gone already; unreachable or
+  5xx/429 stays for the next start), then the rows; decks synced through one keep their last
+  state and stop pulling (`nextcloud_connection_id` set null). Nextcloud identities and the
+  saved `NEXTCLOUD_URL/_CLIENT_ID/_CLIENT_SECRET` settings are deleted too; who signed in only
+  with Nextcloud comes back by mail code (needs SMTP) or another provider.
+- Stays on purpose: the table `nextcloud_connections`, the column, `'nextcloud'` in
+  `deckSourceSchema` and `IdentityProvider` (old rows still parse), the domains guard. Leftover
+  `NEXTCLOUD_*` env is stripped by the config schema and ignored on the setup page. Sync errors
+  carry no `loginUrl` any more (only Nextcloud ever made one).
+
 ## Word and Excel – removed (2026-11-30, „Aufräumen W“)
 
 - No Word or Excel support any more: no Writer import of `.docx/.docm/.doc` (Writer takes `.odt`,
@@ -1756,7 +1773,7 @@ one setting for all.
   since 2026-11-22 (the user), in the app wherever the software, the instance or the account is
   meant: „Office einrichten“, „diese Office-Instanz“, „wer Office betreibt“, „bei Office
   anmelden“, „dein Konto“ (never „Slider-Konto“), the privacy template, the passkey's RP name,
-  Nextcloud's app password (`DEVICE_NAME`), the OAuth client name towards foreign MCP servers,
+  the OAuth client name towards foreign MCP servers,
   and since 2026-11-25 (the user: „slider ist ja nicht mehr die hauptbrand“) our own MCP connector –
   „… mit Office verbinden?“, `serverInfo` `office`/„Office“, `resource_name`, the 401 text, the
   instructions' opening, „Search Office“, `claude mcp add … office`; its icons are Cloud's (Office
@@ -1783,8 +1800,7 @@ one setting for all.
   means the software, the instance or the account now says „Eigen Office“, compounds with hyphens
   („Eigen-Office-Instanz“, „Eigen-Office-Server“, „Eigen-Office-Adresse“, „Eigen-Office-App“):
   setup, sign-in, system mails (head and „– Eigen Office“), the privacy template, the passkey's RP
-  name, `DEVICE_NAME` (Nextcloud shows „Eigen Office (<host>)“; app passwords made before are
-  „Office“ or „Slider“, the remove hint names both), the OAuth `client_name` and `clientInfo`
+  name, the OAuth `client_name` and `clientInfo`
   towards foreign MCP servers, our connector's `serverInfo` title, `resource_name`, the 401, the
   instructions and „Search Eigen Office“, the AI's prompts, the calendar feed's `PRODID`, the
   desktop guard's and desktop service's errors. Still „Office“: the built-in fonts („Office“/
@@ -1813,14 +1829,12 @@ one setting for all.
   provider or a lapsed proof/plan (`companyLoginRequired` → `findSsoForWorkspace`), so nobody is
   shut out with no way in. A proof for another domain (`verifyWorkspaceSso`) turns it off like
   another provider does. Before anything is written the new login is refused: a mailed link or
-  code before `signInWithEmail`, Google/Microsoft/OIDC/Nextcloud in `signInWithIdentity` after a
-  known identity and before account, domain join or attach (also before a Nextcloud confirmation
-  mail); `/auth/email/start` counts against its limit before that check (it may ask the domain's
+  code before `signInWithEmail`, Google/Microsoft/OIDC in `signInWithIdentity` after a
+  known identity and before account, domain join or attach; `/auth/email/start` counts against its limit before that check (it may ask the domain's
   DNS). Still open: a provider broken at its own end does not turn it off (by design – an outage
   must not lower the rule): admins with an open session turn it off (needs no provider); with all
   admins at the domain signed out, only removing the TXT record (off within 7 days) or the
-  operator helps. A same-provider save with a wrong new secret keeps it on; the Nextcloud flow
-  keeps the grant (`keepAccess`) before `startSession` refuses a known account.
+  operator helps. A same-provider save with a wrong new secret keeps it on.
 - Login by mail (`services/email-login.ts`, since 2026-11-24 after the user's report of a login
   mail without code): every account of the address gets link + code, also one that signs in with
   Microsoft/Google/passkey (`signInWithEmail` adds „E-Mail“ to its logins; removing it on /konto
