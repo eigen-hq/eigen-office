@@ -59,7 +59,11 @@ it('steps with Tab and types on the picked kind wherever the focus is – not on
   fireEvent.keyDown(document.body, { key: 'Tab' });
   expect(view.getByTestId('kind').textContent).toBe('symbol');
   fireEvent.keyDown(document.body, { key: 'Tab' });
+  expect(view.getByTestId('kind').textContent).toBe('table');
+  fireEvent.keyDown(document.body, { key: 'Tab' });
   expect(view.getByTestId('kind').textContent).toBe('text');
+  fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+  expect(view.getByTestId('kind').textContent).toBe('table');
   fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
   expect(view.getByTestId('kind').textContent).toBe('symbol');
   fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
