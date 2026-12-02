@@ -56,6 +56,7 @@ import {
 } from '@/lib/api';
 import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { isTextTarget } from '@/lib/dom';
+import { typesCharacter } from '@/lib/keyboard';
 import {
   CLOUD_CALL_PARAM,
   CLOUD_EVENT_PARAM,
@@ -986,6 +987,25 @@ function QuickAdd({
   useEffect(() => {
     if (focusOn) field.current?.focus();
   }, [focusOn]);
+  // Typing on the page, nothing to type into focused: the key goes into the field (as Linear's
+  // and the Finder's type-ahead). Not a space (a button's), not in a menu, a dialog or the side
+  // panel beside the list, not while the field is hidden under the picks' bar.
+  const onType = useEffectEvent((event: KeyboardEvent) => {
+    const input = field.current;
+    if (!input?.offsetParent || event.defaultPrevented || event.isComposing) return;
+    if (!typesCharacter(event) || event.key === ' ' || isTextTarget(event.target)) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-side-panel], [role="dialog"]')
+    )
+      return;
+    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    input.focus();
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onType);
+    return () => window.removeEventListener('keydown', onType);
+  }, []);
   return (
     <TextField
       ref={field}
