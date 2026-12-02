@@ -38,8 +38,8 @@ import { usePageHost } from './PageHost';
  */
 
 const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string; key?: string }> = {
-  view: { icon: 'cursor', label: 'Ansehen', key: 'V' },
-  select: { icon: 'textFields', label: 'Schreiben', key: 'T' },
+  view: { icon: 'visibility', label: 'Ansehen', key: 'V' },
+  select: { icon: 'edit', label: 'Schreiben', key: 'T' },
   pen: { icon: 'gesture', label: 'Stift' },
   marker: { icon: 'marker', label: 'Marker' },
   eraser: { icon: 'eraser', label: 'Radierer' },
