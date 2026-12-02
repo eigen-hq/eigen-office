@@ -133,7 +133,7 @@ export async function readPdfDeck(
           ?.text.split('\n')[0]
           ?.slice(0, 200) ?? null;
       slides.push({
-        // No PowerPoint id: `isPdfPage` keeps it out of matching and storage.
+        // A page (`PAGE_PATH`): it has no slide id and is matched by its content.
         index: number - 1,
         path: `${PAGE_PATH}${number}`,
         hidden: false,

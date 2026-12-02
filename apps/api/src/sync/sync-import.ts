@@ -66,8 +66,6 @@ const parsedFingerprint = (
 ): SlideFingerprint =>
   fingerprintFromShapes({
     key: known.key,
-    // Matched by what they show: an ODP's slides and a PDF's pages have no stable id.
-    sldId: null,
     position: known.position,
     title: slide.title,
     layoutName: slide.layoutName,
@@ -208,7 +206,6 @@ export async function importSyncRevision(deps: ImportDeps, job: ImportJob): Prom
       }
       return fingerprintFromShapes({
         key: row.slideId,
-        sldId: null,
         position: row.position,
         title: row.title,
         layoutName: row.layoutName,

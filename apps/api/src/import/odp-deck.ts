@@ -82,7 +82,7 @@ export function odpShapes(slide: OdpSlide): ParsedShape[] {
 export function odpParsedSlide(slide: OdpSlide, guides: Guide[] = []): ParsedSlide {
   const shapes = odpShapes(slide);
   return {
-    // No slide id: `PAGE_PATH` makes it a page that is matched by its content (`isPdfPage`).
+    // A page (`PAGE_PATH`): it has no slide id and is matched by its content.
     index: slide.index,
     path: `${PAGE_PATH}${slide.index + 1}`,
     hidden: slide.hidden,
