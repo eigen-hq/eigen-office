@@ -2990,15 +2990,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`navigate(-1)`).
 - Picked blocks (table, diagram, live block) are ProseMirror `NodeSelection`s (`useBlockPick`):
   a click picks, ⌫/Entf deletes, a click into the text after puts the caret there at once.
-- Agent bar (`AgentBar.tsx`, `PageAgent.tsx`): not rendered on pages since 2026-11-30 (the
-  user; the component stays). When it was: fixed at the bottom, centred on the page column – measured in a `useEffect`, not a layout effect: the column's ref is set after
-  its children's, so a page opened in Bearbeiten (`?neu`) measured null and showed no bar. A
-  typed ask is Writer's ✨: a document comment at the caret (`$anchorOf`, `look.ts`: line id +
-  offset, `lib/look.ts`) + `createDocumentAiProposal`; files, a recorded video and a voice memo
-  go on as comment attachments (the AI reads them). Refused (no AI, 409): the comment is deleted
-  again. Pages show no comments, so each ask stays only on the file. Its field is Sender's
-  `Composer`, as every field an AI is written to (the user, 2026-12-02: one can type, speak – a
-  voice memo – and film, nothing more; no „Mit … sprechen“ live voice in a field, anywhere).
+- Pages have no agent bar: hidden since 2026-11-30, deleted 2026-12-02 (the user) with its live
+  voice and `lib/look.ts`. Every field an AI is written to is Sender's `Composer`: one types,
+  speaks (a voice memo) and films, nothing more – no „Mit … sprechen“ live voice in a field.
 - Drawing by hand („/Zeichnung“, `lib/ink.ts`, `components/InkBlock.tsx`): a fenced block
   ` ```ink <height> ` kept byte-exact as a `rawBlock` (`raw: 'ink'`) like a table – a
   stroke drawn is one line more before the fence, a stroke wiped one line less, so the file gets

@@ -1,7 +1,6 @@
 import type { WriterAiAsk } from '@slider/shared';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { PAGE_AGENT_STATE, type PageAgentArrival } from '@/features/pages';
 import { useSenderOrNull } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { cn, Icon } from '@/ui';
@@ -89,13 +88,7 @@ export function AiSessions({
                     ? routes.cloudPage(workspaceId, ask.documentId)
                     : routes.document(ask.documentId, ask.commentId)
                 }
-                // A page opens in Bearbeiten with the ask's state in its bar.
                 state={ASK_STATES[ask.status]}
-                linkState={
-                  page
-                    ? { [PAGE_AGENT_STATE]: { asked: ask.id } satisfies PageAgentArrival }
-                    : undefined
-                }
                 leading={
                   <span className="relative mt-px flex size-6 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-muted">
                     <Icon name={page ? 'noteStack' : 'article'} size={16} />
@@ -122,7 +115,6 @@ export function AiSessions({
 
 function SessionRow({
   to,
-  linkState,
   leading,
   title,
   state,
@@ -131,7 +123,6 @@ function SessionRow({
   onPicked,
 }: {
   to: string;
-  linkState?: unknown;
   leading: ReactNode;
   title: string;
   state: string;
@@ -142,7 +133,6 @@ function SessionRow({
   return (
     <Link
       to={to}
-      state={linkState}
       onClick={onPicked}
       className="flex items-start gap-2.5 rounded-control px-2 py-1.5 transition-colors hover:bg-hover focus-visible:-outline-offset-2"
     >
