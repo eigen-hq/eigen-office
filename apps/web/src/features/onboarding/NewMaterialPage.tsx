@@ -56,7 +56,7 @@ export function Component() {
       <main
         className={cn(
           'flex flex-1 justify-center pt-2 pb-16',
-          !library.cloud && 'px-4 sm:px-8 lg:px-12',
+          !library.cloud && 'px-4',
         )}
       >
         <div className="flex w-full flex-col gap-8">

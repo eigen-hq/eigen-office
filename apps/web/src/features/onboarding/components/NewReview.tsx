@@ -143,7 +143,7 @@ export function NewReview({ workspace }: { workspace: Workspace }) {
       <title>{appTitle('Neue Präsentation | Slider', app)}</title>
       <AppHeader />
 
-      <main className="flex flex-1 justify-center px-4 pt-2 pb-16 sm:px-8 lg:px-12">
+      <main className="flex flex-1 justify-center px-4 pt-2 pb-16">
         <div className="flex w-full flex-col gap-8">
           {/* Like the settings pages: mark and title over the column, no subtitle. The workspace's
               mark, as on its settings: the deck goes there. */}

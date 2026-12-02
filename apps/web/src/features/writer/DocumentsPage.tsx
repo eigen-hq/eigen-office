@@ -298,7 +298,7 @@ export function Component() {
         }}
       />
 
-      <main className="@container flex flex-col gap-6 px-4 pt-2 pb-16 md:px-8">
+      <main className="@container flex flex-col gap-6 px-4 pt-2 pb-16">
         <PageHeader
           layout="inline"
           subtitleSize="body"

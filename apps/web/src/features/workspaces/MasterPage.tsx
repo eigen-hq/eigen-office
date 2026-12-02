@@ -81,7 +81,7 @@ export function Component() {
       <main
         className={cn(
           '@container flex flex-col gap-6 pt-2 pb-16',
-          !library.cloud && 'px-4 md:px-8',
+          !library.cloud && 'px-4',
         )}
       >
         <PageHeader
