@@ -2,12 +2,11 @@ import type { WriterAiProposal, WriterAnchor } from '@slider/shared';
 import { createDocumentAiProposal, createDocumentComment, deleteDocumentComment } from '@/lib/api';
 import { fetchDocument } from '@/lib/api/writer';
 
-/* Asking a page's AI – from its agent bar, or from Notizen' for a note it makes. */
+/* Asking a page's AI – from its agent bar. */
 
-/** What a note made from Notizen' agent bar arrives with (router state): asked, or to be spoken to. */
+/** What a page opened from the side bar's „Agenten“ arrives with (router state): the ask to show. */
 export interface PageAgentArrival {
   asked?: string;
-  speak?: boolean;
 }
 export const PAGE_AGENT_STATE = 'pageAgent';
 
