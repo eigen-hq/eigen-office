@@ -49,11 +49,11 @@ const sizeClasses: Record<ButtonSize, string> = {
   xs: 'h-6 px-2 text-xs gap-1 rounded-badge',
   sm: 'h-8 px-3 text-body gap-1.5 rounded-control-sm',
   md: 'h-9 px-4 text-sm gap-2 rounded-control',
-  /** Next to a 40px `TextField` / `Select`. */
-  field: 'h-10 px-4 text-sm gap-2 rounded-control',
+  /** Next to a 36px `TextField` / `Select` (as tall as md, kept as the name for that place). */
+  field: 'h-9 px-4 text-sm gap-2 rounded-control',
   lg: 'h-11 px-5 text-sm gap-2 rounded-control',
-  /** Matches a glass toolbar pill (`p-1` around `h-8` segments). */
-  toolbar: 'h-10 px-3.5 text-body gap-1.5 rounded-panel',
+  /** Matches a page's row of choices (`SegmentedControl` md: `p-0.5` round `h-8` segments, 36px). */
+  toolbar: 'h-9 px-3.5 text-body gap-1.5 rounded-panel',
 };
 
 export const BUTTON_ICON_PX: Record<ButtonSize, number> = {

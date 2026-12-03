@@ -18,9 +18,10 @@ export interface Segment<T extends string> {
 }
 
 /**
- * md (default): 32px segments in a 40px pill – pages, settings, dialogs, beside the other 40px
- * controls, and bare in a `Toolbar` beside its 32px buttons. sm: 28px segments in a 36px pill –
- * only in dense floating panels (the editors' format panels, a menu, the side bar).
+ * md (default): 32px segments in a 36px pill (2px round them) – pages, settings, dialogs, beside
+ * the other 36px controls (fields, `Select`, side bar rows), and bare in a `Toolbar` beside its
+ * 32px buttons. sm: 28px segments in a 36px pill – only in dense floating panels (the editors'
+ * format panels, a menu, the side bar).
  */
 export type SegmentSize = 'sm' | 'md';
 
@@ -52,14 +53,15 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * The one pill every row of choices sits in (`GlassPanel` + `p-1`), concentric with its
- * segments (docs §5): md 12 + 4 = 16, sm 8 + 4 = 12. Too narrow for its choices (a phone), it
- * stays one line and scrolls sideways.
+ * The one pill every row of choices sits in (`GlassPanel`), 36px high at either size: md 2px
+ * round 32px segments (12 + 2, under the panel's 16 – the closest radius there is), sm 4px round
+ * 28px ones (8 + 4 = 12, docs §5). Too narrow for its choices (a phone), it stays one line and
+ * scrolls sideways.
  */
-const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
+const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto';
 const pillClasses: Record<SegmentSize, string> = {
-  sm: cn(PILL, 'rounded-control'),
-  md: cn(PILL, 'rounded-panel'),
+  sm: cn(PILL, 'rounded-control p-1'),
+  md: cn(PILL, 'rounded-panel p-0.5'),
 };
 
 /**

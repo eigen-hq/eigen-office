@@ -45,7 +45,7 @@ export function TextField({
         className={cn(
           'glass focus-field flex items-center gap-3 rounded-control px-3 transition-[background-color,box-shadow,backdrop-filter]',
           'has-[input:disabled]:opacity-40',
-          size === 'lg' ? 'h-11' : 'h-10',
+          size === 'lg' ? 'h-11' : 'h-9',
           error && 'shadow-[inset_0_0_0_1px_var(--color-danger)]!',
           fieldClassName,
         )}

@@ -25,7 +25,7 @@ interface SelectProps<T extends string> extends Omit<
   value: T;
   onChange: (value: T) => void;
   options: readonly SelectOption<T>[];
-  /** `toolbar` matches a glass toolbar pill (`p-1` around `h-8` segments). */
+  /** `toolbar` matches a page's row of choices (`SegmentedControl` md, 36px). */
   size?: 'sm' | 'md' | 'toolbar';
   /** What the button shows instead of the option's label: a compact field (an icon, a number). */
   shown?: ReactNode;
@@ -223,7 +223,7 @@ export function Select<T extends string>({
                 size === 'sm'
                   ? 'h-7 rounded-chip pl-2.5 text-xs'
                   : size === 'toolbar'
-                    ? 'h-10 rounded-panel pl-3.5 text-body'
+                    ? 'h-9 rounded-panel pl-3.5 text-body'
                     : 'h-9 rounded-control pl-3.5 text-body',
               ],
           triggerClassName,

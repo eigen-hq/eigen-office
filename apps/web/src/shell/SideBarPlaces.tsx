@@ -157,7 +157,7 @@ export function SideBarPlaces({
                 setDragging(null);
               }}
               className={cn(
-                'flex h-[34px] shrink-0 items-center gap-1 rounded-chip pr-2 text-sm',
+                'flex h-9 shrink-0 items-center gap-1 rounded-chip pr-2 text-sm',
                 dragging?.id === place.id ? 'bg-selected' : 'hover:bg-hover',
               )}
             >

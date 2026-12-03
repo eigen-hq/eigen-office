@@ -36,14 +36,14 @@ export const sideBarNav = (folded: boolean) =>
   );
 
 /**
- * A row's look: a place (34px high, as „Post“) or – `h-8` added – an area or a chat. Unread, it
+ * A row's look: a place (36px high, as a page's fields and rows of choices) or – `h-8` added – an area or a chat. Unread, it
  * is bold.
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
-    'flex h-[34px] shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
     isActive
       ? 'bg-selected font-medium text-fg'
       : unread
@@ -99,8 +99,8 @@ export function SideBarLine() {
 
 /** How many areas show by default; the chats below take the rest. */
 export const SIDEBAR_AREAS_SHOWN = 8;
-/** A row's height in the bar (`h-[34px]`): the areas never drag smaller than one. */
-export const SIDEBAR_ROW_HEIGHT = 34;
+/** A row's height in the bar (`h-9`): the areas never drag smaller than one. */
+export const SIDEBAR_ROW_HEIGHT = 36;
 
 export interface SideBarSizes {
   /** The places' height; `null`: whole. */
