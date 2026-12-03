@@ -652,7 +652,7 @@ export function Composer({
         className={cn(
           'relative flex shrink-0 items-end gap-0.5 rounded-control pr-1 pl-3',
           variant === 'top'
-            ? 'glass focus-field min-h-10 py-1.5 transition-shadow'
+            ? 'glass focus-field min-h-9 py-1 transition-shadow'
             : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'py-1'),
           // More than a line: the words take the whole width, the buttons a row of their own below.
           tall && 'flex-wrap justify-end',
