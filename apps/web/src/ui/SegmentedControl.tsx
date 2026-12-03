@@ -18,8 +18,8 @@ export interface Segment<T extends string> {
 }
 
 /**
- * md (default): 32px segments in a 36px pill (2px round them) – pages, settings, dialogs, beside
- * the other 36px controls (fields, `Select`, side bar rows), and bare in a `Toolbar` beside its
+ * md (default): pages, settings, dialogs – 28px segments in a 36px pill (4px round them), beside
+ * the other 36px controls (fields, `Select`, side bar rows); bare in a `Toolbar` 32px, beside its
  * 32px buttons. sm: 28px segments in a 36px pill – only in dense floating panels (the editors'
  * format panels, a menu, the side bar).
  */
@@ -33,10 +33,12 @@ interface SegmentedControlProps<T extends string> {
   label: string;
   size?: SegmentSize;
   /**
-   * It already stands in a pill that holds more (a `Toolbar`, the mail's folder pill with
-   * „Weitere“, a floating bar): that pill is its own, so it draws none. Never for a look of its own.
+   * It already stands in a pill that holds more, so it draws none: `true` a `Toolbar` or a
+   * floating bar (32px segments, as the bar's buttons); `pill` a page's 36px pill (the mail's
+   * folders with „Weitere“, the to-dos' projects – `p-1` round 28px segments, as its own pill).
+   * Never for a look of its own.
    */
-  bare?: boolean;
+  bare?: boolean | 'pill';
   /**
    * `radio` (default): a radio group of filter chips. `tabs`: a tab list. Both have roving focus
    * (one Tab stop; arrow keys, Home/End select and focus the next segment, disabled ones are
@@ -53,15 +55,14 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * The one pill every row of choices sits in (`GlassPanel`), 36px high at either size: md 2px
- * round 32px segments (12 + 2, under the panel's 16 – the closest radius there is), sm 4px round
- * 28px ones (8 + 4 = 12, docs §5). Too narrow for its choices (a phone), it stays one line and
- * scrolls sideways.
+ * The one pill every row of choices sits in (`GlassPanel`), 36px high at either size: 4px round
+ * 28px segments, concentric – md 12 + 4 = 16 (the panel's), sm 8 + 4 = 12 (docs §5). Too narrow
+ * for its choices (a phone), it stays one line and scrolls sideways.
  */
-const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto';
+const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
 const pillClasses: Record<SegmentSize, string> = {
-  sm: cn(PILL, 'rounded-control p-1'),
-  md: cn(PILL, 'rounded-panel p-0.5'),
+  sm: cn(PILL, 'rounded-control'),
+  md: cn(PILL, 'rounded-panel'),
 };
 
 /**
@@ -145,6 +146,7 @@ export function SegmentedControl<T extends string>({
           role={tabs ? 'tab' : 'radio'}
           tabIndex={segment.value === focusable ? 0 : -1}
           fill={fill}
+          inPill={bare !== true}
           iconOnly={iconOnly || segment.iconOnly}
         >
           {segment.label}
@@ -173,15 +175,15 @@ interface FilterChipProps {
   fill?: boolean | undefined;
   /** Hides the label: it names the chip (`aria-label`) and is its tooltip unless `title` is set. */
   iconOnly?: boolean | undefined;
+  /** In a 36px pill of choices: 28px at md too (in a `Toolbar` or a `GlassPanel` `p-1`, 32). */
+  inPill?: boolean | undefined;
 }
 
 /** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
-  sm: 'h-7 gap-1.5 rounded-chip text-body',
-  md: 'h-8 gap-1.5 rounded-control text-body',
+  sm: 'gap-1.5 rounded-chip text-body',
+  md: 'gap-1.5 rounded-control text-body',
 };
-/** Only an icon: square, as the tool bar's `IconButton` beside it. */
-const squareClasses: Record<SegmentSize, string> = { sm: 'w-7', md: 'w-8' };
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 
@@ -205,7 +207,9 @@ export function FilterChip({
   value,
   fill = false,
   iconOnly = false,
+  inPill = false,
 }: FilterChipProps) {
+  const short = size === 'sm' || inPill;
   const tab = role === 'tab';
   const square = iconOnly && count === undefined && !fill;
   return (
@@ -226,7 +230,8 @@ export function FilterChip({
       className={cn(
         'inline-flex shrink-0 items-center whitespace-nowrap transition-colors',
         sizeClasses[size],
-        square ? cn(squareClasses[size], 'justify-center') : 'px-2.5',
+        short ? 'h-7' : 'h-8',
+        square ? cn(short ? 'w-7' : 'w-8', 'justify-center') : 'px-2.5',
         fill && 'flex-auto justify-center',
         disabled
           ? 'cursor-not-allowed text-fg-muted opacity-40'

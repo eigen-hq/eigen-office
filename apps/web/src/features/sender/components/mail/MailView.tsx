@@ -220,7 +220,7 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
     <GlassPanel data-mail-folders className="flex w-fit max-w-full shrink-0 items-center gap-1 p-1">
       <SegmentedControl
         label="Ordner"
-        bare
+        bare="pill"
         value={folder}
         onChange={setFolder}
         segments={special.map((each) => ({
@@ -235,8 +235,8 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
           label={picked ? `Ordner: ${picked.name}` : 'Weitere Ordner'}
           className="min-w-0"
           triggerClassName={cn(
-            // A segment's look (`FilterChip`, md): picked backed, else bare until hover.
-            'flex h-8 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
+            // A segment's look (`FilterChip`, md in a pill): picked backed, else bare until hover.
+            'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
             picked
               ? 'bg-selected font-medium text-fg'
               : 'text-fg-muted hover:bg-hover hover:text-fg',

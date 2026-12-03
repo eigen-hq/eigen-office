@@ -2251,7 +2251,7 @@ function ProjectTabs({
           <SegmentedControl
             label="Projekte"
             mode="tabs"
-            bare
+            bare="pill"
             segments={[
               { value: '', label: DEFAULT_PROJECT_NAME },
               ...projects.map((each) => ({ value: each.id, label: each.name })),
@@ -2353,9 +2353,10 @@ function NewProject({
       <IconButton
         icon="add"
         label="Neues Projekt"
-        size="sm"
+        size="compact"
         onClick={() => setTyping(true)}
-        className="shrink-0"
+        // As the segments beside it: 28px, 12 round in the 36px pill.
+        className="shrink-0 rounded-control"
       />
     );
   return (
@@ -2382,7 +2383,7 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="h-8 w-44 shrink-0 rounded-control bg-surface-1 px-3 text-body text-fg outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-focus"
+      className="h-7 w-44 shrink-0 rounded-control bg-surface-1 px-3 text-body text-fg outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-focus"
     />
   );
 }
