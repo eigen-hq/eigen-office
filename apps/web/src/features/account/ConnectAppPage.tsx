@@ -90,8 +90,8 @@ export function Component() {
           <>
             {clientName} handelt dann {me?.user ? `als ${me.user.name}` : 'in deinem Namen'}, mit
             allen deinen Rechten: Es darf Präsentationen, Dokumente, Dateien und Kommentare lesen,
-            ändern und löschen, sie teilen und ändern, wer sie sehen darf. Zurück
-            geht es an <strong className="font-medium text-fg">{redirectHost}</strong>.
+            ändern und löschen, sie teilen und ändern, wer sie sehen darf. Zurück geht es an{' '}
+            <strong className="font-medium text-fg">{redirectHost}</strong>.
           </>
         }
       >

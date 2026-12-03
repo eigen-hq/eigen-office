@@ -580,14 +580,9 @@
    nothing outside it – the page's text showed sharp through the menu (the mail's „Weitere“ in its
    folder pill, the @ list over a composer). While one is open in it, the surface leaves its own
    blur, its tint stays. Unlayered, so it wins over the utilities. */
-:is(
-  .glass,
-  .glass-panel,
-  .glass-control,
-  .glass-elevated,
-  .glass-dark,
-  .glass-dark-strong
-):has([data-popover-panel]) {
+:is(.glass, .glass-panel, .glass-control, .glass-elevated, .glass-dark, .glass-dark-strong):has(
+  [data-popover-panel]
+) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
