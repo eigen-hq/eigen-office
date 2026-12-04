@@ -25,7 +25,6 @@ import {
   SideBarFolded as Folded,
   sideBarFoldedRow as foldedRow,
   sideBarHide as foldedHide,
-  SideBarLine,
   sideBarNav,
   sideBarRow as rowClass,
   useAreasRoom,
@@ -792,20 +791,6 @@ export function CloudSidebar({
               },
             ]}
           />
-          {/* The places first, then what is shared, set apart by a line – only where something
-                is shared: a presentation open to chosen people lies there. */}
-          {(home?.sharing || home?.shared) && (
-            <>
-              <SideBarLine />
-              <NavRow
-                to={routes.cloudShared(workspace.id)}
-                icon="folderShared"
-                count={home.counts.sharedNew}
-              >
-                Geteilt
-              </NavRow>
-            </>
-          )}
           {home && home.pins.length > 0 && (
             <>
               <p

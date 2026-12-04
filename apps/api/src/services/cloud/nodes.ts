@@ -413,6 +413,7 @@ async function listFolder(
     ? authorIn(await authorsOf(deps.db, [target.sharedRoot.ownerId]), target.sharedRoot.ownerId)
     : null;
   if (target.folder) await touchRecent(deps.db, ctx.userId, target.folder.id, deps.clock.now());
+  if (target.sharedRoot) await seeShare(deps, ctx.userId, target.sharedRoot);
   return {
     scope: 'folder',
     area: target.sharedRoot ? null : (area ?? null),
@@ -533,6 +534,25 @@ async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
   return [...own, ...shared].sort((a, b) =>
     a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1,
   );
+}
+
+/** A share opened – its folder stepped into, its file looked at – is seen: „Für dich“ lets it go. */
+export async function seeShare(
+  deps: Pick<CloudDeps, 'db' | 'clock'>,
+  userId: string,
+  root: CloudNodeRow,
+): Promise<void> {
+  await deps.db
+    .update(cloudShares)
+    .set({ seenAt: deps.clock.now() })
+    .where(
+      and(
+        eq(cloudShares.nodeId, root.id),
+        eq(cloudShares.kind, 'user'),
+        eq(cloudShares.userId, userId),
+        isNull(cloudShares.seenAt),
+      ),
+    );
 }
 
 /** What others shared with the caller; listing it marks it as seen (`seen`). */

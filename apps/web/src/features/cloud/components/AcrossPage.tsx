@@ -16,14 +16,13 @@ import { Empty, LoadFailed } from './Empty';
 import { FileBrowser, FileBrowserSkeleton, type BrowserMode, type CloudItems } from './FileBrowser';
 import { ListToolbar } from './ListToolbar';
 
-/** A list across folders – „Geteilt“, „Papierkorb“: where each thing lies beside it. */
+/** A list across folders – „Papierkorb“: where each thing lies beside it. */
 export function AcrossPage({
   scope,
   title,
   mode = 'across',
   empty,
   actions,
-  lead,
   search,
   above,
   items,
@@ -39,8 +38,6 @@ export function AcrossPage({
   mode?: BrowserMode;
   empty: { icon: IconName; title: string; message: string };
   actions?: (nodes: readonly CloudNode[]) => ReactNode;
-  /** First in the toolbar, e.g. the tabs of „Geteilt“. */
-  lead?: ReactNode;
   /** The page's search field (`ViewSearch`), right in the toolbar. */
   search?: ReactNode;
   /** Between toolbar and list. */
@@ -81,7 +78,6 @@ export function AcrossPage({
       actions={actions?.(all)}
       toolbar={
         <ListToolbar
-          lead={lead}
           search={search}
           filter={filter}
           onFilterChange={onFilterChange}

@@ -168,7 +168,7 @@ function Place({
     if (from) {
       crumbs.push({ label: 'Dateien', to: from });
     } else if (data.sharedBy) {
-      crumbs.push({ label: 'Geteilt', to: routes.cloudShared(workspace.id) });
+      // Shared by someone: nothing above it is one's own to see – the path starts at it.
     } else if (area) {
       // The workspace first, never „Bereiche“ (one of its tabs); the area itself where a folder
       // of it is open. The workspace's own at its top: its name alone, as on every page.
@@ -192,13 +192,13 @@ function Place({
   }
 
   // The side bar lights where it lies, as the path starts: an area's folder its area, one's own
-  // „Dateien“, a shared one „Geteilt“ – on „Dateien“ itself its address says it.
+  // „Dateien“, a shared one nothing – on „Dateien“ itself its address says it.
   const barRow = overview
     ? undefined
     : from
       ? routes.cloudFiles(workspace.id)
       : data?.sharedBy
-        ? routes.cloudShared(workspace.id)
+        ? undefined
         : area
           ? routes.cloudArea(workspace.id, area.id)
           : folder

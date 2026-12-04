@@ -340,7 +340,6 @@ function CommandBody({
           page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),
           page('calendar', 'Kalender', 'event', routes.cloudCalendar(workspace.id), 'termine'),
           page('mail', 'Post', 'mail', routes.cloudMail(workspace.id), 'mails e-mail'),
-          page('shared', 'Geteilt', 'folderShared', routes.cloudShared(workspace.id)),
           page('drafts', 'Entwürfe', 'edit', routes.cloudDrafts(workspace.id)),
           page('connections', 'Verbindungen', 'link', routes.cloudConnections(workspace.id)),
           page('trash', 'Papierkorb', 'delete', routes.cloudTrash(workspace.id), 'gelöscht'),

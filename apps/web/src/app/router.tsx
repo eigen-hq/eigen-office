@@ -154,7 +154,6 @@ export const router = createBrowserRouter([
                   },
                   { path: 'chat/:channelId', lazy: () => import('@/features/cloud/ChatPage') },
                   { path: 'ordner/:folderId', lazy: () => import('@/features/cloud/FilesPage') },
-                  { path: 'geteilt', lazy: () => import('@/features/cloud/SharedPage') },
                   { path: 'geloescht', lazy: () => import('@/features/cloud/TrashPage') },
                   { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
                   { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },

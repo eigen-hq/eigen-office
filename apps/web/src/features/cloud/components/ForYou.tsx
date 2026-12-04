@@ -73,8 +73,7 @@ function useHref() {
       case 'todo':
         return `${routes.cloudTodos(workspaceId)}?${CLOUD_TODO_PARAM}=${encodeURIComponent(target.id)}`;
       case 'node':
-        // Something newly shared opens among „Geteilt“: there it counts as seen and goes.
-        if (item.app === 'share') return routes.cloudShared(workspaceId);
+        // Something newly shared opens itself – opened, it counts as seen and goes.
         return target.nodeKind === 'folder'
           ? routes.cloudFolder(workspaceId, target.id)
           : routes.cloudFile(workspaceId, target.id);

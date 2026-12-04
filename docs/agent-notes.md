@@ -1910,7 +1910,9 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   workspace's, rights come from role and area alone: `viewer`/`reviewer` look everywhere and have
   no own files (`looksOnly`, `home.ownFiles`), sharing by hand is off unless `CLOUD_SHARING=true`
   (`cloudSharing`, `home.sharing`; the share rows stay as the mirror of a presentation's chosen
-  people, „Geteilt“ shows only where some exist, `home.shared`). No guests, and links for people
+  people). No page „Geteilt“ any more (2026-12-04 the user's call: what is shared is shared through
+  areas, the workspace or chats – no route, side bar row or command; a shared folder's path starts
+  at itself, and stepping into it or opening its file marks the share seen, `seeShare`). No guests, and links for people
   outside are off unless `CLOUD_PUBLIC_LINKS=true`
   (`cloudPublicLinks`; `home.links` tells the web, which then shows the link part of „Teilen“).
   A presentation has one file: its Cloud node's version points at Slider's key (`decks/…`,
@@ -2637,8 +2639,8 @@ last word is not one's own and that name one (`mentionsIn` on the decrypted bodi
 or lie on one's own deck/document – one entry per deck/document. Calendars read no attendees,
 so there are no invitations to answer yet. The web shows `plain` at once (every 60 s) and joins
 the AI's lines by key; the server keeps its answer while only some entries went, but once one of
-the two it names first is gone the headline is the count again. A share row opens „Geteilt“
-(listing it marks the share seen); a mailbox calendar slower than 3 s leaves the day out; the
+the two it names first is gone the headline is the count again. A share row opens the shared
+folder or file itself (opening it marks the share seen, `seeShare`); a mailbox calendar slower than 3 s leaves the day out; the
 list is asked anew each time „Zuletzt“ opens.
 
 „Zuletzt“ is widgets (`features/cloud/home/`, user 2026-11-25: „so frei wie möglich“, as Apple /

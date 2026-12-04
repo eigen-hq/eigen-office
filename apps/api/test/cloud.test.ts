@@ -3566,12 +3566,20 @@ describe('Cloud – the workspace’s files', () => {
     const all = await list({ scope: 'all' }, vera.cookie);
     expect(all.nodes.find((node) => node.name === 'Entwürfe')).toMatchObject({ access: 'view' });
     expect(names(await list({ scope: 'all' }, anna.cookie))).toContain('Entwürfe');
+    // Stepping into it is seeing it – no list of shares has to be opened for that.
+    const reached = await list({ folder: drafts.id }, vera.cookie);
+    expect(reached).toMatchObject({ access: 'view', sharedBy: { name: 'Anna' }, area: null });
+    expect(
+      cloudHomeSchema.parse(
+        await (
+          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: vera.cookie })
+        ).json(),
+      ).counts.sharedNew,
+    ).toBe(0);
     const shared = await list({ scope: 'shared' }, vera.cookie);
     expect(shared.nodes).toMatchObject([
       { name: 'Entwürfe', access: 'view', owner: { name: 'Anna' } },
     ]);
-    const reached = await list({ folder: drafts.id }, vera.cookie);
-    expect(reached).toMatchObject({ access: 'view', sharedBy: { name: 'Anna' }, area: null });
     expect(reached.path.map((each) => each.name)).toEqual(['Entwürfe']);
     expect((await content(draft.node.id, { cookie: vera.cookie })).status).toBe(200);
     expect((await content(diary.node.id, { cookie: vera.cookie })).status).toBe(404);
