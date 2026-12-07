@@ -334,8 +334,18 @@ export const sessions = pgTable(
     lastSeenAt: timestamptz('last_seen_at').notNull().defaultNow(),
     expiresAt: timestamptz('expires_at').notNull(),
     userAgent: text('user_agent'),
+    /**
+     * Accounts run by the OIDC provider (`OIDC_MANAGED`, migration 0207): the provider's session
+     * this one came from (`sid`, which its back-channel logout names), its refresh and ID token
+     * (encrypted JSON – the refresh token proves every few minutes that the provider still lets
+     * the person in, the ID token names the session when signing out there), and when that was
+     * last proven (`auth/managed-session`). `null` everywhere else.
+     */
+    oidcSid: text('oidc_sid'),
+    oidcTokens: text('oidc_tokens'),
+    oidcCheckedAt: timestamptz('oidc_checked_at'),
   },
-  (t) => [index('sessions_user_idx').on(t.userId)],
+  (t) => [index('sessions_user_idx').on(t.userId), index('sessions_oidc_sid_idx').on(t.oidcSid)],
 );
 
 /**
@@ -1526,6 +1536,7 @@ export const deckCreations = pgTable('deck_creations', {
 export type DeckCreationRow = typeof deckCreations.$inferSelect;
 
 export type UserRow = typeof users.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
 export type NextcloudConnectionRow = typeof nextcloudConnections.$inferSelect;
 /**
  * Settings saved on the setup page (`/einrichtung`), keyed by their env name (`MS_CLIENT_ID`, …).

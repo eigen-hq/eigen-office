@@ -4,6 +4,7 @@ import type {
   LoginIdentity,
   Passkey,
   SignedInAccount,
+  SignOutResult,
   SsoLogin,
   StartEmailLoginInput,
 } from '@slider/shared';
@@ -145,8 +146,9 @@ export function useSignOutAccount() {
       const account = currentAccount();
       const signedOut = account ? { userId: account } : null;
       leavingAccount(true);
+      let result: SignOutResult | undefined;
       try {
-        await api.post<void>('/auth/accounts/logout');
+        result = await api.post<SignOutResult>('/auth/accounts/logout');
       } catch (error) {
         leavingAccount(false);
         throw error;
@@ -154,6 +156,8 @@ export function useSignOutAccount() {
       // Its drafts go with it; the other accounts' stay theirs.
       await forgetOffline(signedOut);
       announceAccountChange();
+      // Accounts run by the login provider: sign out there too (else its login signs back in).
+      return result?.redirectTo ?? null;
     },
   });
 }
@@ -191,9 +195,11 @@ export function followAccountSwitches(): void {
 export const useLogout = () =>
   useMutation({
     mutationFn: async () => {
-      await api.post<void>('/auth/logout');
+      const result = await api.post<SignOutResult>('/auth/logout');
       // Every account signed in here is signed out.
       await forgetOffline('everyone');
       announceAccountChange();
+      // Accounts run by the login provider: sign out there too (else its login signs back in).
+      return result?.redirectTo ?? null;
     },
   });

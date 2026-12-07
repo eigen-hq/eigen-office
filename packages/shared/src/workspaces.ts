@@ -77,6 +77,14 @@ export const authProvidersSchema = z.object({
 export type AuthProviders = z.infer<typeof authProvidersSchema>;
 
 /**
+ * `POST /auth/logout`, `/auth/accounts/logout`: where the browser goes next – the login
+ * provider's sign-out where it runs the accounts (`AuthProviders.managed`), so its session ends
+ * too; `null`: the page's own way on.
+ */
+export const signOutResultSchema = z.object({ redirectTo: z.string().nullable() });
+export type SignOutResult = z.infer<typeof signOutResultSchema>;
+
+/**
  * `?error=` on `/login` after a failed sign-in:
  * `signup_closed` (no account and no invitation), `account_exists` (the e-mail belongs to an
  * account that signs in another way), `no_email`/`email_unverified` (the provider sent no usable

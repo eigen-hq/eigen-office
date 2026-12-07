@@ -341,7 +341,8 @@ describe('sessions', () => {
     expect(sessionCookieFrom(await ctx.request('/api/me', { cookie }))).toBeNull();
 
     const logout = await ctx.request('/api/auth/logout', { method: 'POST', cookie });
-    expect(logout.status).toBe(204);
+    // Own accounts: no provider to sign out at – the page goes on its own way.
+    expect(await logout.json()).toEqual({ redirectTo: null });
     expect(logout.headers.getSetCookie().join()).toMatch(/slider_session=;/);
     expect(await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id))).toEqual(
       [],
@@ -1000,7 +1001,7 @@ describe('OIDC login', () => {
       method: 'POST',
       cookie: `${mia.cookie}; slider_accounts=${annaToken}`,
     });
-    expect(one.status).toBe(204);
+    expect(one.status).toBe(200);
     expect((await me(mia.cookie)).status).toBe(401);
     // … and of another one signed in here: it goes, the one in use stays.
     const noa = await signedInUser(ctx, { name: 'Noa', email: 'noa@firma.de' });
@@ -1010,13 +1011,13 @@ describe('OIDC login', () => {
       cookie: `${sessionCookieFrom(both)}; slider_accounts=${noaToken}`,
       json: { userId: noa.user.id },
     });
-    expect(other.status).toBe(204);
+    expect(other.status).toBe(200);
     expect((await me(noa.cookie)).status).toBe(401);
     expect(sessionCookieFrom(one)).toBe(sessionCookieFrom(both));
     expect((await me(asAnna)).body.user?.id).toBe(body.user?.id);
 
     expect((await ctx.request('/api/auth/logout', { method: 'POST', cookie: asLena })).status).toBe(
-      204,
+      200,
     );
     expect((await me(asLena)).status).toBe(401);
     expect((await me(asAnna)).status).toBe(401);
@@ -1182,6 +1183,142 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       email: 'anna.becker@firma.de',
     });
     expect(await role(annaId)).toEqual(['member']);
+  });
+
+  it("binds a session to the provider's: checked every few minutes, signed out there too, ended by its back-channel logout", async () => {
+    const keys = await crypto.subtle.generateKey(
+      {
+        name: 'RSASSA-PKCS1-v1_5',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+      },
+      true,
+      ['sign', 'verify'],
+    );
+    const jwk = {
+      ...(await crypto.subtle.exportKey('jwk', keys.publicKey)),
+      kid: 'k1',
+      use: 'sig',
+    };
+    const idp = fakeOidc({ groups: ['cell-admins'], sid: 'kc-session-1' });
+    let refreshes = 0;
+    let denyRefresh = false;
+    const base = idp.fetch;
+    idp.fetch = async (input, init) => {
+      const url = String(input);
+      if (url === `${ISSUER}/.well-known/openid-configuration`) {
+        return Response.json({
+          issuer: ISSUER,
+          authorization_endpoint: 'https://sso.example.com/authorize',
+          token_endpoint: 'https://sso.example.com/token',
+          end_session_endpoint: 'https://sso.example.com/logout',
+          jwks_uri: 'https://sso.example.com/jwks',
+        });
+      }
+      if (url === 'https://sso.example.com/jwks') return Response.json({ keys: [jwk] });
+      const params = new URLSearchParams(String(init?.body ?? ''));
+      if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
+        refreshes += 1;
+        if (denyRefresh) return Response.json({ error: 'invalid_grant' }, { status: 400 });
+        return Response.json({
+          id_token: fakeJwt({
+            ...idp.claims,
+            exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
+          }),
+          refresh_token: `refresh-${refreshes}`,
+        });
+      }
+      if (url !== 'https://sso.example.com/token') return base(input, init);
+      // The test's clock runs ahead: the ID token's expiry follows it.
+      const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
+      return Response.json({
+        id_token: fakeJwt({ exp, nonce: idp.nonce, ...idp.claims }),
+        refresh_token: 'refresh-0',
+      });
+    };
+    await managedContext(idp);
+    const signLogout = async (claims: Record<string, unknown>, alg = 'RS256') => {
+      const head = Buffer.from(JSON.stringify({ alg, kid: 'k1', typ: 'logout+jwt' })).toString(
+        'base64url',
+      );
+      const body = Buffer.from(
+        JSON.stringify({
+          iss: ISSUER,
+          aud: 'slider',
+          iat: Math.floor(ctx.clock.now().getTime() / 1000),
+          jti: crypto.randomUUID(),
+          events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
+          ...claims,
+        }),
+      ).toString('base64url');
+      const signature = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        keys.privateKey,
+        new TextEncoder().encode(`${head}.${body}`),
+      );
+      return `${head}.${body}.${Buffer.from(signature).toString('base64url')}`;
+    };
+    const backchannel = (token: string) =>
+      ctx.request('/api/auth/oidc/backchannel-logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ logout_token: token }).toString(),
+      });
+
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const [session] = await ctx.deps.db.select().from(sessions);
+    expect(session).toMatchObject({ oidcSid: 'kc-session-1' });
+    expect(session?.oidcTokens).not.toContain('refresh-0');
+
+    // Within five minutes nothing asks; after them one request does – and the new token's groups apply.
+    expect((await me(cookie)).status).toBe(200);
+    expect(refreshes).toBe(0);
+    ctx.clock.advance(6 * 60_000);
+    idp.claims = { ...idp.claims, groups: [] };
+    expect((await me(cookie)).status).toBe(200);
+    expect(refreshes).toBe(1);
+    expect(
+      (await ctx.deps.db.select().from(users).where(eq(users.email, 'anna@firma.de')))[0]
+        ?.isInstanceAdmin,
+    ).toBe(false);
+    // The provider turns the next one down (logged out, locked, idle): the session ends.
+    ctx.clock.advance(6 * 60_000);
+    denyRefresh = true;
+    expect((await me(cookie)).status).toBe(401);
+    expect(await ctx.deps.db.select().from(sessions)).toEqual([]);
+
+    // Signing out here sends the browser to the provider's sign-out, naming its session.
+    denyRefresh = false;
+    const again = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const out = (await (
+      await ctx.request('/api/auth/logout', { method: 'POST', cookie: again })
+    ).json()) as {
+      redirectTo: string;
+    };
+    const target = new URL(out.redirectTo);
+    expect(target.origin + target.pathname).toBe('https://sso.example.com/logout');
+    expect(Object.fromEntries(target.searchParams)).toMatchObject({
+      client_id: 'slider',
+      post_logout_redirect_uri: 'http://localhost:5173/login?abgemeldet=1',
+    });
+    expect(target.searchParams.get('id_token_hint')).toBeTruthy();
+
+    // The provider's back-channel logout ends the session it names at once; unsigned, forged or
+    // stale tokens change nothing.
+    const third = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const forged = (await signLogout({ sid: 'kc-session-1' })).replace(/\.[^.]+$/, '.AAAA');
+    const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ iss: ISSUER, aud: 'slider', sid: 'kc-session-1' })).toString('base64url')}.`;
+    const stale = await signLogout({
+      sid: 'kc-session-1',
+      iat: Math.floor(ctx.clock.now().getTime() / 1000) - 3600,
+    });
+    const nonce = await signLogout({ sid: 'kc-session-1', nonce: 'n' });
+    for (const token of [forged, none, stale, nonce])
+      expect((await backchannel(token)).status).toBe(400);
+    expect((await me(third)).status).toBe(200);
+    expect((await backchannel(await signLogout({ sid: 'kc-session-1' }))).status).toBe(200);
+    expect((await me(third)).status).toBe(401);
   });
 
   it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {

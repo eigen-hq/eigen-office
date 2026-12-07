@@ -55,7 +55,9 @@ export function useSignOut() {
   const accounts = useAccountSwitch();
 
   const leave = () =>
-    logout.mutate(undefined, { onSuccess: () => window.location.assign(routes.login()) });
+    logout.mutate(undefined, {
+      onSuccess: (redirectTo) => window.location.assign(redirectTo ?? routes.login()),
+    });
   const signOutHere = async () => {
     if (checking || logout.isPending) return;
     setChecking(true);

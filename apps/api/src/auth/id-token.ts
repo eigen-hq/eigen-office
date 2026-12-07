@@ -49,7 +49,8 @@ export function validateIdToken(
     /** Exact issuer, or a check for multi-tenant issuers (Microsoft `common`). */
     issuer: string | ((iss: string, claims: Record<string, unknown>) => boolean);
     clientId: string;
-    nonce: string;
+    /** `null`: a refreshed ID token, which carries the login's nonce or none (OIDC Core 12.2). */
+    nonce: string | null;
     now: Date;
   },
 ): IdTokenClaims {
@@ -68,7 +69,9 @@ export function validateIdToken(
   if (typeof exp !== 'number' || exp + CLOCK_SKEW_S < expected.now.getTime() / 1000) {
     throw new IdTokenError('ID token expired');
   }
-  if (nonce !== expected.nonce) throw new IdTokenError('ID token nonce mismatch');
+  if (expected.nonce !== null && nonce !== expected.nonce) {
+    throw new IdTokenError('ID token nonce mismatch');
+  }
   return claims as IdTokenClaims;
 }
 
