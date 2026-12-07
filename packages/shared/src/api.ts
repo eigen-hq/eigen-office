@@ -176,6 +176,11 @@ export const ERROR_CODES = [
   'account_blocked',
   /** The address's workspace allows its company login alone („Nur Firmen-Login“). */
   'sso_required',
+  /**
+   * The OIDC provider runs the accounts (`OIDC_MANAGED`): other logins, sign-up, invitations and
+   * deleting or blocking accounts are its business, not Eigen Office's.
+   */
+  'managed_login',
   /** Deleting the account needs a fresh sign-in: sign out and in again first. */
   'reauth_required',
   /**

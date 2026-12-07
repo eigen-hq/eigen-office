@@ -3,6 +3,7 @@ import { API_PREFIX } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { instanceClaimed, setupGrant, setupGrantMatches } from '../services/instance-settings';
+import { managedLoginOnly } from '../services/managed-accounts';
 import { readCookie, writeCookie } from './cookies';
 import { loadSessionUser } from './session';
 
@@ -35,20 +36,32 @@ export class InstanceGate {
     return this.claimedSeen;
   }
 
+  /**
+   * No setup token where the provider runs the accounts (`OIDC_MANAGED`): its admin group makes
+   * admins, so there is nothing to claim.
+   */
+  private get open(): boolean {
+    return this.deps.config.auth.devLogin || this.deps.config.auth.managed != null;
+  }
+
   /** Whether signing in and up is closed: no admin yet, and this browser has no setup grant. */
   async setupPending(c: Context): Promise<boolean> {
-    if (this.deps.config.auth.devLogin || (await this.claimed())) return false;
+    if (this.open || (await this.claimed())) return false;
     return !hasSetupGrant(c, this.deps);
   }
 
   /** Whether this request comes from a signed-in account that has to claim the instance first. */
   async mustClaim(c: Context): Promise<boolean> {
-    if (this.deps.config.auth.devLogin || this.claimedSeen) return false;
+    if (this.open || this.claimedSeen) return false;
     if (await this.claimed()) return false;
     return (await loadSessionUser(c, this.deps, { readOnly: true })) !== null;
   }
 
   readonly middleware: MiddlewareHandler = async (c, next) => {
+    const { managed, oidc } = this.deps.config.auth;
+    if (managed && ownAccountsOnly(c.req.method, c.req.path)) {
+      throw managedLoginOnly(oidc?.label ?? 'SSO');
+    }
     if (signsIn(c.req.path) && (await this.setupPending(c))) {
       // Login buttons and provider callbacks are page loads: to the setup page, not JSON.
       if (c.req.method === 'GET') return c.redirect(`${this.deps.config.webOrigin}${SETUP_PAGE}`);
@@ -102,4 +115,33 @@ function isOpen(method: string, path: string): boolean {
   if (route.startsWith('/auth/')) return true;
   if (route === '/me' || route === '/legal') return method === 'GET';
   return route === '/setup' || route === '/setup/claim' || route === '/health';
+}
+
+/**
+ * What only an instance with accounts of its own does – where the provider runs them
+ * (`OIDC_MANAGED`) these are refused, whatever the stored settings still say: other logins and
+ * passkeys, claiming the instance, sign-up by invitation or domain, a company login of a
+ * workspace, deleting or blocking accounts and data requests (the provider retires people).
+ */
+function ownAccountsOnly(method: string, path: string): boolean {
+  if (!path.startsWith(`${API_PREFIX}/`)) return false;
+  const route = path.slice(API_PREFIX.length);
+  if (
+    /^\/auth\/(sso|email|passkey)\//.test(route) ||
+    route === '/auth/microsoft/login' ||
+    route === '/auth/google/login' ||
+    route.startsWith('/passkeys/register/') ||
+    route === '/setup/claim' ||
+    route.startsWith('/data-requests') ||
+    /^\/join\/[^/]+$/.test(route)
+  ) {
+    return true;
+  }
+  if (method === 'GET') return false;
+  return (
+    (method === 'DELETE' && (route === '/me' || route.startsWith('/me/identities/'))) ||
+    /^\/instance\/users\/[^/]+\/blocked$/.test(route) ||
+    /^\/workspaces\/[^/]+\/(invites|domain|domain-join|sso)(\/|$)/.test(route) ||
+    /^\/workspace-invites\/[^/]+\/accept$/.test(route)
+  );
 }

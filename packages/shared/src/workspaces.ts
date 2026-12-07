@@ -67,6 +67,12 @@ export const authProvidersSchema = z.object({
    * is set up here.
    */
   calendarOAuth: z.array(z.enum(['microsoft', 'google'])),
+  /**
+   * The OIDC provider runs the accounts (`OIDC_MANAGED`, a platform hosting Eigen Office): its
+   * login is the only way in, so the login page goes there at once – not after a sign-out or an
+   * error, which it shows with the one button. Account and sign-up texts don't apply.
+   */
+  managed: z.boolean(),
 });
 export type AuthProviders = z.infer<typeof authProvidersSchema>;
 

@@ -46,6 +46,7 @@ import { readJson } from '../http/validate';
 import { hasLogin } from '../config';
 import { calendarOAuthConfigured, mailOAuthConfigured } from '../mail/oauth';
 import { finishMailOAuth, isMailOAuthState } from '../services/mail-oauth';
+import { applyProfile, profileOf } from '../services/managed-accounts';
 import {
   inviteTokenFromPath,
   linkIdentity,
@@ -267,7 +268,9 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     const client = provider.client();
     if (!client) throw notFound(provider.notConfigured);
     const current = c.var.viewer;
-    const connect = c.req.query('intent') === 'connect' && current?.kind === 'owner';
+    // Managed accounts have the provider's login alone: nothing to link.
+    const connect =
+      c.req.query('intent') === 'connect' && current?.kind === 'owner' && !config.auth.managed;
     const returnTo = safeReturnTo(c.req.query('returnTo'), DEFAULT_LOGIN_RETURN_TO);
     const pkce = await createPkce();
     let url: string;
@@ -315,10 +318,12 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
       deps.log.warn(`${id} token exchange failed`, error);
       return fail('failed');
     }
-    const identity = oidcIdentity(id, claims, inviteTokenFromPath(returnTo));
+    const managed = id === 'oidc' && config.auth.managed != null;
+    const identity = oidcIdentity(id, claims, inviteTokenFromPath(returnTo), managed);
     if (!identity.ok) return fail(identity.error);
 
     if (connect) {
+      if (managed) return fail('failed');
       const current = c.var.viewer;
       if (current?.kind !== 'owner' || current.author.id !== saved.userId) return fail('failed');
       const linked = await linkIdentity(deps, current.author.id, identity.value);
@@ -327,6 +332,7 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     }
     const signIn = await signInWithIdentity(deps, identity.value);
     if (!signIn.ok) return loginFailed(c, signIn.error, returnTo);
+    if (managed) await applyProfile(deps, signIn.user.id, profileOf(claims));
     return loggedIn(c, signIn.user.id, returnTo);
   };
 
@@ -380,7 +386,8 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     new Hono<OptionalViewerEnv>()
       .get('/auth/providers', async (c) => {
         const providers: LoginProvider[] = [];
-        if (config.microsoft) {
+        const managed = config.auth.managed != null;
+        if (config.microsoft && !managed) {
           providers.push({
             id: 'microsoft',
             label: 'Weiter mit Microsoft',
@@ -388,7 +395,7 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
             loginUrl: '/api/auth/microsoft/login',
           });
         }
-        if (deps.google) {
+        if (deps.google && !managed) {
           providers.push({
             id: 'google',
             label: 'Weiter mit Google',
@@ -412,10 +419,11 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
           signup: config.auth.devLogin || (await gate.claimed()) ? config.auth.signup : 'open',
           needsSetup: !config.auth.devLogin && !hasLogin(config),
           setupPending: await gate.setupPending(c),
-          sso: await anyWorkspaceSso(deps),
-          emailLogin: deps.mailer.configured,
+          sso: !managed && (await anyWorkspaceSso(deps)),
+          emailLogin: !managed && deps.mailer.configured,
           mailOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => mailOAuthConfigured(config, id)),
           calendarOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => calendarOAuthConfigured(config, id)),
+          managed,
         });
       })
 
@@ -726,11 +734,17 @@ function oidcIdentity(
   id: OidcProviderId,
   claims: IdTokenClaims,
   inviteToken: string | null,
+  /**
+   * The provider runs the accounts (`OIDC_MANAGED`): its addresses count as vouched for, whatever
+   * `email_verified` says – it created them (Keycloak leaves accounts it made unverified).
+   */
+  managed = false,
 ): { ok: true; value: IdentityInput } | { ok: false; error: LoginError } {
   if (typeof claims.email !== 'string' || !claims.email.includes('@')) {
     return { ok: false, error: 'no_email' };
   }
-  const verified = id === 'google' ? claims.email_verified === true : !emailVerifiedFalse(claims);
+  const verified =
+    managed || (id === 'google' ? claims.email_verified === true : !emailVerifiedFalse(claims));
   if (!verified) return { ok: false, error: 'email_unverified' };
   return {
     ok: true,

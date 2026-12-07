@@ -175,9 +175,12 @@ export async function signInWithIdentity(
   }
 
   if (!email) return { ok: false, error: 'no_email' };
+  // Accounts run by the provider (`OIDC_MANAGED`): its word is the account – no sign-up rules,
+  // no company login, an earlier account with the address is theirs (`services/managed-accounts`).
+  const managed = input.provider === 'oidc' && deps.config.auth.managed != null;
   // „Nur Firmen-Login“: refused before anything is written – no account, no domain join, no new
   // login; `startSession` would refuse only the session, afterwards.
-  if (input.provider !== 'sso' && (await companyLoginRequired(deps, email))) {
+  if (!managed && input.provider !== 'sso' && (await companyLoginRequired(deps, email))) {
     return { ok: false, error: 'sso_required' };
   }
   const attach = async (user: UserRow, executor: Executor = db) => {
@@ -191,16 +194,18 @@ export async function signInWithIdentity(
     return { ok: true as const, user, created: true };
   };
 
-  if (!input.emailVerified) return { ok: false, error: 'email_unverified' };
+  if (!input.emailVerified && !managed) return { ok: false, error: 'email_unverified' };
 
-  const allowed = () => signUpAllowed(deps, email, input);
+  const allowed = async () => (managed ? { viaInvite: true } : signUpAllowed(deps, email, input));
 
   const existing = await findUserByEmail(db, email);
   if (existing) {
     if (existing.blockedAt) return { ok: false, error: 'account_blocked' };
     // A passkey is a login too: a passkey-only account is never attached to by another
     // provider's address (a mailed login link does, `signInWithEmail`).
-    if ((await loginCount(db, existing.id)) > 0) return { ok: false, error: 'account_exists' };
+    if (!managed && (await loginCount(db, existing.id)) > 0) {
+      return { ok: false, error: 'account_exists' };
+    }
     // An account from before logins existed: it may be claimed like a new sign-up.
     if (!(await allowed())) return { ok: false, error: 'signup_closed' };
     return attach(existing);
@@ -235,6 +240,7 @@ export async function signInWithIdentity(
   const result = { ok: true as const, user, created: true };
   // Invited people land in the inviting workspace (the onboarding offers their invitations);
   // everyone else gets one of their own, unless their company already has one (BER-148).
+  // Managed accounts join the company workspace (`applyProfile`, after every login).
   if (!signup.viaInvite) await foundAtSignUp(deps, user);
   return result;
 }

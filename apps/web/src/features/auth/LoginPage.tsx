@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
@@ -6,7 +7,7 @@ import { appOfTarget, useCurrentApp, type AppId } from '@/lib/apps';
 import { LoginErrorBanner, SignupHint } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
-import { isLoginError, safeReturnTo } from './lib/return-to';
+import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
 
 /**
  * The title over the login: the slogan of the app it leads to (the website's line for it);
@@ -46,6 +47,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   // something to say is still adding – else the reason would never show.
   const adding =
     Boolean(me.data?.user) && (searchParams.get('add') === '1' || isLoginError(errorCode));
+  // Accounts run by the platform's login (`managed`): straight there – not after a sign-out
+  // (`?abgemeldet`) or a refusal, which would only bounce back; those show its one button.
+  const managedLogin =
+    providers.data?.managed &&
+    !adding &&
+    !isLoginError(errorCode) &&
+    !searchParams.has('abgemeldet')
+      ? providers.data.providers.find((provider) => provider.id === 'oidc')
+      : undefined;
+  const signedIn = Boolean(me.data?.user);
+  useEffect(() => {
+    if (!managedLogin || signedIn || me.isPending) return;
+    window.location.replace(providerLoginUrl(`${managedLogin.loginUrl}?intent=login`, returnTo));
+  }, [managedLogin, signedIn, me.isPending, returnTo]);
   // Already signed in (or the dev login is on): straight on.
   if (me.data?.user && !adding) return <Navigate to={returnTo} replace />;
 
@@ -78,7 +93,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   : 'Melde dich bei deinem Konto an.'}
             </p>
           </div>
-          {providers.isPending ? (
+          {providers.isPending || managedLogin ? (
             <Spinner size={24} className="text-fg-subtle" />
           ) : providers.isError ? (
             <p className="text-sm text-danger">{providers.error.message}</p>
@@ -91,7 +106,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             Abbrechen
           </TextLink>
         ) : (
-          providers.data && (
+          providers.data &&
+          !providers.data.managed && (
             <SignupHint signup={providers.data.signup} mode={mode} returnTo={returnTo} />
           )
         )}

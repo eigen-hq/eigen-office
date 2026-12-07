@@ -11,10 +11,12 @@ import {
   deckEditStateSchema,
   DESKTOP_SECRET_HEADER,
   SETUP_TOKEN_HEADER,
+  type AuthProviders,
   type CloudSession,
   type CloudStatus,
   type DeckEditState,
   type MeResponse,
+  type SetupStatus,
 } from '@slider/shared';
 import { z } from 'zod';
 import { createSession, DESKTOP_USER_AGENT, SESSION_MAX_AGE_MS } from '../src/auth/session';
@@ -30,6 +32,7 @@ import {
   sessions,
   userIdentities,
   users,
+  workspaceMembers,
 } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
 import { CloudSync } from '../src/services/cloud-sync';
@@ -226,6 +229,7 @@ describe('GET /api/auth/providers', () => {
       mailOAuth: ['microsoft'],
       // Calendars alone through every login's client set up – no GOOGLE_MAILBOXES asked.
       calendarOAuth: ['microsoft'],
+      managed: false,
     });
 
     // Open sign-up while the instance has no admin, then SIGNUP again.
@@ -1107,6 +1111,114 @@ describe('OIDC login', () => {
   });
 });
 
+describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
+  const MANAGED = { adminGroup: 'cell-admins', scimToken: 'scim-token-scim-token-scim-token-1' };
+  const managedContext = async (idp: FakeIdp) => {
+    ctx = await createTestContext({
+      config: {
+        env: 'production',
+        ...authConfig({ oidc: OIDC, signup: 'invite', managed: MANAGED }),
+      },
+      fetch: idp.fetch,
+      instance: { env: {}, restart: null },
+    });
+  };
+  const role = async (userId: string) =>
+    (
+      await ctx.deps.db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, userId))
+    ).map((row) => row.role);
+
+  it('signs in with the provider alone: no setup token, no sign-up rules, its addresses trusted, its groups make admins', async () => {
+    // Keycloak leaves accounts it made unverified; SIGNUP=invite and no admin yet don't matter.
+    const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
+    await managedContext(idp);
+    const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
+    expect(providers).toMatchObject({
+      managed: true,
+      setupPending: false,
+      emailLogin: false,
+      sso: false,
+    });
+    expect(providers.providers.map((p) => p.id)).toEqual(['oidc']);
+
+    const anna = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const annaMe = (await me(anna)).body;
+    expect(annaMe.user).toMatchObject({ name: 'Anna Becker', email: 'anna@firma.de' });
+    const annaId = annaMe.user?.id ?? '';
+    const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
+    expect(annaRow?.isInstanceAdmin).toBe(true);
+    expect(await role(annaId)).toEqual(['admin']);
+
+    // A second person lands in the same company workspace, as member.
+    idp.claims = {
+      ...idp.claims,
+      sub: 'oidc-user-2',
+      email: 'ben@firma.de',
+      name: 'Ben',
+      groups: ['vertrieb'],
+    };
+    const ben = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const benMe = (await me(ben)).body;
+    expect(benMe.workspaces?.map((w) => w.id)).toEqual(annaMe.workspaces?.map((w) => w.id));
+    expect(await role(benMe.user?.id ?? '')).toEqual(['member']);
+
+    // A token without the groups claim changes no role; one without the admin group demotes,
+    // and name and address follow the provider.
+    idp.claims = {
+      ...idp.claims,
+      sub: 'oidc-user-1',
+      email: 'anna.becker@firma.de',
+      name: 'Anna B.',
+    };
+    delete idp.claims['groups'];
+    await redirectLogin('oidc', idp);
+    expect(await role(annaId)).toEqual(['admin']);
+    idp.claims = { ...idp.claims, groups: ['vertrieb'] };
+    await redirectLogin('oidc', idp);
+    const [demoted] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
+    expect(demoted).toMatchObject({
+      isInstanceAdmin: false,
+      name: 'Anna B.',
+      email: 'anna.becker@firma.de',
+    });
+    expect(await role(annaId)).toEqual(['member']);
+  });
+
+  it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {
+    const idp = fakeOidc({ groups: ['cell-admins'] });
+    await managedContext(idp);
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const refused: [string, string, string?][] = [
+      ['POST', '/api/auth/email/start'],
+      ['POST', '/api/auth/passkey/options'],
+      ['POST', '/api/auth/sso/discover'],
+      ['GET', '/api/auth/google/login'],
+      ['POST', '/api/passkeys/register/options', cookie],
+      ['POST', '/api/setup/claim', cookie],
+      ['DELETE', '/api/me', cookie],
+      ['POST', '/api/data-requests'],
+      ['PUT', '/api/instance/users/someone/blocked', cookie],
+      ['POST', '/api/workspaces/w1/invites', cookie],
+      ['POST', '/api/join/some-token', cookie],
+    ];
+    for (const [method, url, auth] of refused) {
+      const res = await ctx.request(url, {
+        method,
+        cookie: auth,
+        ...(method === 'GET' ? {} : { json: {} }),
+      });
+      expect([
+        url,
+        res.status,
+        ((await res.json()) as { error?: { code?: string } }).error?.code,
+      ]).toEqual([url, 403, 'managed_login']);
+    }
+    // The admin group opens the setup page – no token needed or taken.
+    const setup = (await (await ctx.request('/api/setup', { cookie })).json()) as SetupStatus;
+    expect(setup).toMatchObject({ authorized: true, claimable: false });
+  });
+});
+
 describe('Microsoft login', () => {
   const msContext = async (
     idp: FakeIdp,
@@ -1183,13 +1295,11 @@ describe('Microsoft login', () => {
       ncUserId: 'anna',
       appPassword: await encryptToken(secret, 'app-pw', 'nextcloud-app-password'),
     });
-    await ctx.deps.db
-      .insert(userIdentities)
-      .values({
-        provider: 'nextcloud',
-        subject: 'https://cloud.example.org:anna',
-        userId: ctx.ownerId,
-      });
+    await ctx.deps.db.insert(userIdentities).values({
+      provider: 'nextcloud',
+      subject: 'https://cloud.example.org:anna',
+      userId: ctx.ownerId,
+    });
     await ctx.deps.db
       .insert(instanceSettings)
       .values({ key: 'NEXTCLOUD_URL', value: 'https://cloud.example.org' });

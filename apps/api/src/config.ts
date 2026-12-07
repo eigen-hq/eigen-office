@@ -255,6 +255,21 @@ export interface AuthConfig {
   googleMailboxes: boolean;
   /** Session lifetime; renewed on use (at most once a day). */
   sessionTtlDays: number;
+  /**
+   * `OIDC_MANAGED`: the OIDC provider runs the accounts – a platform that hosts Eigen Office sets
+   * it in the app's manifest, nobody by hand. Then it is the only way in (no setup token, no
+   * other logins, no sign-up rules), its `groups` claim says who is admin, its sessions bound
+   * ours (`auth/managed-session`), and it creates, changes and retires people over SCIM
+   * (`routes/scim`). `null`: Eigen Office runs its own accounts.
+   */
+  managed?: ManagedAccountsConfig | null;
+}
+
+export interface ManagedAccountsConfig {
+  /** `OIDC_ADMIN_GROUP`: members of this group (`groups` claim) are instance and workspace admins. */
+  adminGroup: string;
+  /** `SCIM_TOKEN`: the bearer token the provider sends to `/api/scim/v2`; `null`: SCIM is off. */
+  scimToken: string | null;
 }
 
 export interface OidcConfig {
@@ -344,6 +359,9 @@ const envSchema = z.object({
   OIDC_CLIENT_SECRET: z.string().optional(),
   OIDC_LABEL: z.string().min(1).default('Weiter mit SSO'),
   OIDC_SCOPES: z.string().min(1).default('openid profile email'),
+  OIDC_MANAGED: booleanEnv.optional(),
+  OIDC_ADMIN_GROUP: z.string().min(1).optional(),
+  SCIM_TOKEN: z.string().min(32).optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_MAILBOXES: booleanEnv.optional(),
@@ -517,6 +535,16 @@ export function loadConfig(
   if (parsed.OIDC_ISSUER && !oidc) {
     throw new Error('OIDC_ISSUER needs OIDC_CLIENT_ID and OIDC_CLIENT_SECRET.');
   }
+  if (parsed.OIDC_MANAGED && (!oidc || !parsed.OIDC_ADMIN_GROUP)) {
+    // No setup token there: without the group nobody could ever become admin.
+    throw new Error(
+      'OIDC_MANAGED needs OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_GROUP.',
+    );
+  }
+  const managed: ManagedAccountsConfig | null =
+    parsed.OIDC_MANAGED && parsed.OIDC_ADMIN_GROUP
+      ? { adminGroup: parsed.OIDC_ADMIN_GROUP, scimToken: parsed.SCIM_TOKEN ?? null }
+      : null;
   if (Boolean(parsed.GOOGLE_CLIENT_ID) !== Boolean(parsed.GOOGLE_CLIENT_SECRET)) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   }
@@ -608,6 +636,7 @@ export function loadConfig(
       google,
       googleMailboxes: parsed.GOOGLE_MAILBOXES ?? false,
       sessionTtlDays: parsed.SESSION_TTL_DAYS,
+      managed,
     },
     smtp,
     contactEmail: parsed.CONTACT_EMAIL ?? null,

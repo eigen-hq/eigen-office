@@ -192,6 +192,14 @@ export function setupGrantMatches(secret: string, dataDir: string, given: string
  * With dev login (development only) one info line: the dev owner acts without signing in.
  */
 export async function announceSetup(config: Config, db: Executor, log: Logger): Promise<void> {
+  // The provider runs the accounts (`OIDC_MANAGED`): its admin group makes admins – no token.
+  if (config.auth.managed) {
+    removeSetupToken(config.dataDir);
+    log.info(
+      `Accounts come from ${config.auth.oidc?.issuer}; admins are its group ${config.auth.managed.adminGroup}.`,
+    );
+    return;
+  }
   if (await instanceClaimed(db)) {
     removeSetupToken(config.dataDir);
     if (!hasLogin(config) && !config.auth.devLogin) {
