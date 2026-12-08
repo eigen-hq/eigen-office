@@ -100,6 +100,27 @@ Passkeys brauchen keine Einrichtung. „Mit E-Mail fortfahren“ (Konto per Logi
 Passwort) ist an, sobald E-Mail-Versand eingerichtet ist. Workspaces können ihren eigenen
 Firmen-Login (SSO) in ihren Einstellungen verbinden.
 
+### Konten von der Plattform (`OIDC_MANAGED`)
+
+Läuft Eigen Office auf einer Plattform mit eigenem Login (Keycloak o. ä.), übernimmt deren
+Anbieter die Konten ganz: `OIDC_MANAGED=true` und `OIDC_ADMIN_GROUP=<Gruppe>` zum OIDC-Client.
+Dann gilt:
+
+- Kein Setup-Token. Die Login-Seite leitet gleich zum Anbieter weiter; andere Logins, Passkeys,
+  E-Mail-Links, Einladungen, Beitritt per Domain, Workspace-SSO, Konto löschen und Sperren sind
+  aus.
+- Wer in der Admin-Gruppe ist, ist Instanz-Admin und Admin im Firmen-Workspace, alle anderen
+  Mitglied – bei jedem Login und alle 5 Minuten neu (Claim `groups`, Keycloak: Mapper „Group
+  Membership“, ohne vollen Pfad). Alle landen im selben Firmen-Workspace.
+- Name und Adresse kommen vom Anbieter. Eine Sitzung lebt nicht länger als dort: alle 5 Minuten
+  tauscht sie ihr Refresh-Token, Abmelden meldet auch dort ab (Post-Logout-URI
+  `https://slider.firma.de/login?abgemeldet=1`), und der Back-Channel-Logout
+  `https://slider.firma.de/api/auth/oidc/backchannel-logout` beendet sie sofort.
+- Mit `SCIM_TOKEN` (mind. 32 Zeichen) legt der Anbieter Personen über SCIM 2.0 an, bevor sie sich
+  anmelden, ändert und deaktiviert sie: Basis `https://slider.firma.de/api/scim/v2`, Bearer-Token,
+  `externalId` = `sub` des Anbieters. `active: false` oder `DELETE` sperrt die Person überall (auch
+  Desktop-App, Kalender-Links, KI-Apps); ihre Daten bleiben.
+
 ## Desktop-App
 
 Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig bei
@@ -463,6 +484,8 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `GOOGLE_MAILBOXES`                                              | Postfächer        | `true`: „Mit Google anmelden“ auch für Gmail-Postfächer und ihre Kalender. Erst nach Googles Prüfung (eingeschränkter Scope) für alle.       |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`           | Login (Seite)     | OIDC-Anbieter, z. B. `https://auth.firma.de/realms/firma`.                                                                                   |
 | `OIDC_LABEL`, `OIDC_SCOPES`                                     | nein (Seite)      | Button-Text; Scopes (Standard `openid profile email`).                                                                                       |
+| `OIDC_MANAGED`, `OIDC_ADMIN_GROUP`                              | nein              | `true`: Der OIDC-Anbieter führt die Konten, seine Gruppe macht Admins ([mehr](#konten-von-der-plattform-oidc_managed)).                      |
+| `SCIM_TOKEN`                                                    | nein              | Bearer-Token für SCIM 2.0 unter `/api/scim/v2` (nur mit `OIDC_MANAGED`), mind. 32 Zeichen.                                                   |
 | `SMTP_URL`, `MAIL_FROM`                                         | nein (Seite)      | E-Mail-Versand, nur zusammen.                                                                                                                |
 | `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
 | `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |

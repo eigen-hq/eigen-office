@@ -1159,6 +1159,48 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
 - Prettier only on your own files, never on a directory: `prettier --write apps/web/src/features/x`
   reformatted three other agents' files once (undo with `git diff -- f | git apply -R`).
 
+## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
+
+- Direction: on eigen-platform Eigen Office is only the programs; accounts, admins, how long a
+  sign-in lasts and who exists belong to the platform's OIDC provider (Keycloak realm `cell`,
+  admin group `cell-admins`). Self-hosted on its own Eigen Office need not be corporate-complete –
+  what the platform brings is not rebuilt here. Env: `OIDC_MANAGED=true`, `OIDC_ADMIN_GROUP`,
+  `OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/LABEL`, `OFFICE_URL`, optional `SCIM_TOKEN` (≥ 32).
+- Platform contract (what eigen-platform's manifest has to give the client): redirect
+  `/api/auth/oidc/callback`, post-logout `/login?abgemeldet=1`, back-channel logout
+  `/api/auth/oidc/backchannel-logout` (signed `logout_token`, `sid` or `sub`), the `groups` claim
+  in the ID token (short names; a leading `/` is stripped), offline-capable refresh tokens. SCIM
+  base `/api/scim/v2` (Users only, Bearer `SCIM_TOKEN`, `externalId` = the provider's `sub`, an
+  e-mail required; `active:false`/`DELETE` retire, data stays). SCIM carries no groups – admin
+  comes from the token alone.
+- Refusals are server-side first: `instance-gate.ts` `ownAccountsOnly` (path list) and
+  `leavesCompany` (DELETE of the company workspace or a membership in it), code `managed_login`.
+  The web app only hides what the server refuses: `useAuthProviders().data.managed` (passkeys,
+  other accounts, invites, deleting the account) and `useAccount().companyWorkspace` (`/me`
+  `limits.companyWorkspace`, sent only when managed: leave, remove, delete, admin role). A new
+  menu or route that invites, joins, deletes accounts or adds logins needs both.
+- `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
+  the mapper would demote every admin. Roles change only on a token that has the claim.
+- Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
+  anyway (`signInWithIdentity` `managed`) and attaches to an existing account of that address.
+- Sessions: `sessions.oidc_sid/oidc_tokens/oidc_checked_at` (migration 0207). `managedSessionHolds`
+  claims the check in the database (one request per session per 5 min), `invalid_grant` or a
+  different `sub` ends the session, an unreachable provider keeps it. Desktop-app sessions carry no
+  tokens – only SCIM retirement or a back-channel logout by `sub` ends them.
+- The back-channel route is exempt from `sameOriginWrites` (`app.ts`); its token is checked against
+  the provider's JWKS (RS/PS/ES only, one refetch on an unknown `kid`).
+- The company workspace (`instance_settings.managed_workspace_id`) has no creator
+  (`workspaces.created_by` null) and its first person is no admin by founding it.
+- Logout answers `{ redirectTo }` (the provider's end-session URL or `null`); the web follows it.
+- Looking at it locally without Keycloak: a fake provider (discovery, an HTML page to pick a
+  person, unsigned ID tokens from the token endpoint, refresh, `/logout`), the API with its own
+  `DATA_DIR` and port and **`bun --no-env-file`** (Bun loads the repo's `.env` from the working
+  directory by itself), web vite with `OFFICE_API_URL` on another port. Tests:
+  `test/auth.test.ts` „accounts run by the OIDC provider“.
+- Not yet tried against the real Keycloak: that `groups` arrives in the ID token, that
+  `email_verified` is false, that locking a user there fires the back-channel logout (needs the
+  URL on the client).
+
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
