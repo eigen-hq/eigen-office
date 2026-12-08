@@ -1,7 +1,8 @@
 import type { Workspace, WorkspaceMember, WorkspaceRole } from '@slider/shared';
 import { WORKSPACE_ROLES } from '@slider/shared';
 import { useState } from 'react';
-import { useMembers, useRemoveMember, useUpdateMemberRole } from '@/lib/api';
+import { useAuthProviders, useMembers, useRemoveMember, useUpdateMemberRole } from '@/lib/api';
+import { useAccount } from '@/features/auth';
 import {
   Avatar,
   Badge,
@@ -44,7 +45,11 @@ export function MembersSection({
   const [removing, setRemoving] = useState<WorkspaceMember | null>(null);
   const list = members.data ?? [];
   const adminCount = list.filter((member) => member.role === 'admin').length;
-  const canInvite = canManageMembers(workspace.role);
+  // Where the login provider runs the accounts nobody is invited; in the company workspace it
+  // also decides who belongs and who is admin.
+  const managed = useAuthProviders().data?.managed ?? false;
+  const company = useAccount().companyWorkspace === workspace.id;
+  const canInvite = canManageMembers(workspace.role) && !managed;
   const seats = seatState(workspace.usage);
 
   return (
@@ -77,6 +82,7 @@ export function MembersSection({
               member={member}
               self={member.userId === userId}
               adminCount={adminCount}
+              company={company}
               onRemove={() => setRemoving(member)}
               onNotify={onNotify}
             />
@@ -140,6 +146,7 @@ function MemberRow({
   member,
   self,
   adminCount,
+  company,
   onRemove,
   onNotify,
 }: {
@@ -147,6 +154,8 @@ function MemberRow({
   member: WorkspaceMember;
   self: boolean;
   adminCount: number;
+  /** The company workspace: the provider's admin group makes admins, nobody is removed. */
+  company: boolean;
   onRemove: () => void;
   onNotify: ShowToast;
 }) {
@@ -154,7 +163,10 @@ function MemberRow({
   // second role change would swallow the first one's error.
   const updateRole = useUpdateMemberRole(workspace.id);
   const lastAdmin = isLastAdmin(member.role, adminCount);
-  const roles = lastAdmin ? [] : assignableRoles(workspace.role);
+  const roles =
+    lastAdmin || (company && member.role === 'admin')
+      ? []
+      : assignableRoles(workspace.role).filter((role) => !company || role !== 'admin');
 
   // Giving up one's own admin role can only be undone by another admin: ask first.
   const [demoting, setDemoting] = useState<WorkspaceRole | null>(null);
@@ -219,6 +231,7 @@ function MemberRow({
         }
         actionSlot={
           !self &&
+          !company &&
           canRemoveMember(workspace.role) && (
             <IconButton
               icon="close"

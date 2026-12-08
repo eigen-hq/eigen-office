@@ -73,7 +73,9 @@ const titleOf = (tab: SettingsTab) =>
  */
 export function Component() {
   const workspace = useWorkspace();
-  const { user, domainJoin } = useAccount();
+  const { user, domainJoin, companyWorkspace } = useAccount();
+  // The company workspace's members are the login provider's to decide: nobody leaves or deletes it.
+  const company = companyWorkspace === workspace.id;
   const [toast, showToast] = useToast();
   const { hash } = useLocation();
   const navigate = useNavigate();
@@ -158,10 +160,12 @@ export function Component() {
           <Part section={SECTIONS.members}>
             <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
           </Part>
-          <Part section={SECTIONS.leave}>
-            <LeaveSection workspace={workspace} userId={user.id} />
-          </Part>
-          {canDeleteWorkspace(workspace.role) && (
+          {!company && (
+            <Part section={SECTIONS.leave}>
+              <LeaveSection workspace={workspace} userId={user.id} />
+            </Part>
+          )}
+          {canDeleteWorkspace(workspace.role) && !company && (
             <Part section={SECTIONS.delete}>
               <DeleteSection workspace={workspace} />
             </Part>

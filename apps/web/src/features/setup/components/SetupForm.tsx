@@ -13,7 +13,7 @@ import {
 } from '@slider/shared';
 import { routes } from '@/lib/routes';
 import { apiRequest } from '@/lib/api-client';
-import { queryKeys, workspaceKeys } from '@/lib/api';
+import { queryKeys, useAuthProviders, workspaceKeys } from '@/lib/api';
 import {
   LEGAL_LABELS,
   LegalTextsSection,
@@ -124,6 +124,9 @@ export function SetupForm({
   onTabChange: (tab: SetupTab) => void;
 }) {
   const queryClient = useQueryClient();
+  // The login provider runs the accounts (a platform hosting Eigen Office): logins and sign-up
+  // are set up there, not here.
+  const managed = useAuthProviders().data?.managed ?? false;
   const { fields } = settings;
   const [draft, setDraft] = useState<SetupDraft>(() => initialDraft(fields));
   // Filled with the saved server, port and user; the password stays empty ("keep").
@@ -359,7 +362,7 @@ export function SetupForm({
               <SaveState phase={phase} />
             </div>
           </div>
-          {!status.claimed && status.loginConfigured && (
+          {!managed && !status.claimed && status.loginConfigured && (
             <Notice tone="info" title="Noch kein Admin">
               Bis es einen Admin gibt, kann sich nur in diesem Browser jemand anmelden. Melde dich
               an und bestätige danach hier den Setup-Token – damit wirst du Admin dieser Instanz.{' '}
@@ -369,94 +372,108 @@ export function SetupForm({
             </Notice>
           )}
 
-          <Group
-            {...GROUPS.login}
-            description="Wie man sich bei Eigen Office anmeldet. Mindestens ein Weg muss eingerichtet sein; Passkeys gehen zusätzlich immer."
-          >
-            <Section
-              title="Microsoft"
-              description="„Weiter mit Microsoft“. App registrieren unter entra.microsoft.com → App-Registrierungen, Plattform „Web“."
-              aside={aside(MICROSOFT_KEYS)}
+          {managed ? (
+            <Group
+              {...GROUPS.login}
+              description="Anmeldung und Konten kommen von eurer Firmen-Anmeldung. Dort legt ihr fest, wer Eigen Office nutzt und wer Admin ist; wer dort geht, kommt auch hier nicht mehr hinein."
+            />
+          ) : (
+            <Group
+              {...GROUPS.login}
+              description="Wie man sich bei Eigen Office anmeldet. Mindestens ein Weg muss eingerichtet sein; Passkeys gehen zusätzlich immer."
             >
-              <RedirectUri uri={settings.redirectUris.microsoft} />
-              {fromEnv(
-                MICROSOFT_KEYS,
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {field('MS_CLIENT_ID')}
-                  {field('MS_CLIENT_SECRET', { secret: true })}
-                  {field('MS_TENANT', {
-                    placeholder: 'common',
-                    hint: 'common = alle Microsoft-Konten; sonst die Verzeichnis-ID der Firma.',
-                  })}
-                </div>,
-              )}
-            </Section>
+              <Section
+                title="Microsoft"
+                description="„Weiter mit Microsoft“. App registrieren unter entra.microsoft.com → App-Registrierungen, Plattform „Web“."
+                aside={aside(MICROSOFT_KEYS)}
+              >
+                <RedirectUri uri={settings.redirectUris.microsoft} />
+                {fromEnv(
+                  MICROSOFT_KEYS,
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {field('MS_CLIENT_ID')}
+                    {field('MS_CLIENT_SECRET', { secret: true })}
+                    {field('MS_TENANT', {
+                      placeholder: 'common',
+                      hint: 'common = alle Microsoft-Konten; sonst die Verzeichnis-ID der Firma.',
+                    })}
+                  </div>,
+                )}
+              </Section>
 
-            <Section
-              title="Google"
-              description="„Weiter mit Google“. OAuth-Client (Webanwendung) anlegen unter console.cloud.google.com → Google Auth Platform → Clients."
-              aside={aside(GOOGLE_KEYS)}
-            >
-              <RedirectUri uri={settings.redirectUris.google} />
-              {fromEnv(
-                GOOGLE_KEYS,
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {field('GOOGLE_CLIENT_ID')}
-                  {field('GOOGLE_CLIENT_SECRET', { secret: true })}
-                </div>,
-              )}
-            </Section>
+              <Section
+                title="Google"
+                description="„Weiter mit Google“. OAuth-Client (Webanwendung) anlegen unter console.cloud.google.com → Google Auth Platform → Clients."
+                aside={aside(GOOGLE_KEYS)}
+              >
+                <RedirectUri uri={settings.redirectUris.google} />
+                {fromEnv(
+                  GOOGLE_KEYS,
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {field('GOOGLE_CLIENT_ID')}
+                    {field('GOOGLE_CLIENT_SECRET', { secret: true })}
+                  </div>,
+                )}
+              </Section>
 
-            <Section
-              title="Firmen-Login (SSO)"
-              description="Jeder OpenID-Connect-Anbieter: Authentik, Keycloak, Okta, Zitadel, …"
-              aside={aside(OIDC_KEYS)}
-            >
-              <RedirectUri uri={settings.redirectUris.oidc} />
-              {fromEnv(
-                OIDC_KEYS,
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {field('OIDC_ISSUER', {
-                    placeholder: 'https://auth.firma.de/application/o/slider/',
-                    className: 'sm:col-span-2',
-                  })}
-                  {field('OIDC_CLIENT_ID')}
-                  {field('OIDC_CLIENT_SECRET', { secret: true })}
-                  {field('OIDC_LABEL', { placeholder: 'Weiter mit SSO' })}
-                </div>,
-              )}
-            </Section>
-          </Group>
+              <Section
+                title="Firmen-Login (SSO)"
+                description="Jeder OpenID-Connect-Anbieter: Authentik, Keycloak, Okta, Zitadel, …"
+                aside={aside(OIDC_KEYS)}
+              >
+                <RedirectUri uri={settings.redirectUris.oidc} />
+                {fromEnv(
+                  OIDC_KEYS,
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {field('OIDC_ISSUER', {
+                      placeholder: 'https://auth.firma.de/application/o/slider/',
+                      className: 'sm:col-span-2',
+                    })}
+                    {field('OIDC_CLIENT_ID')}
+                    {field('OIDC_CLIENT_SECRET', { secret: true })}
+                    {field('OIDC_LABEL', { placeholder: 'Weiter mit SSO' })}
+                  </div>,
+                )}
+              </Section>
+            </Group>
+          )}
 
-          <Group {...GROUPS.access} description="Wer ein Konto anlegen darf.">
-            <Section
-              title="Registrierung"
-              description="Gilt für alle ohne Einladung. Eingeladene Personen dürfen immer."
-              aside={fields.SIGNUP.source === 'env' ? <EnvBadge /> : undefined}
-            >
-              {fromEnv(
-                signup === 'domains' ? ['SIGNUP', 'SIGNUP_DOMAINS'] : ['SIGNUP'],
-                <>
-                  {fields.SIGNUP.source !== 'env' && (
-                    <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
-                      Neue Konten
-                      <Select<SignupMode>
-                        value={signup}
-                        onChange={set('SIGNUP')}
-                        options={SIGNUP_MODES.map((value) => ({
-                          value,
-                          label: SIGNUP_LABELS[value],
-                        }))}
-                      />
-                    </label>
-                  )}
-                  {signup === 'domains' &&
-                    field('SIGNUP_DOMAINS', { placeholder: 'firma.de, firma.com' })}
-                </>,
-              )}
-              <p className="text-xs text-fg-subtle">{SIGNUP_HINTS[signup]}</p>
-            </Section>
-          </Group>
+          {managed ? (
+            <Group
+              {...GROUPS.access}
+              description="Konten legt eure Firmen-Anmeldung an – jede Person dort landet im Workspace eurer Firma."
+            />
+          ) : (
+            <Group {...GROUPS.access} description="Wer ein Konto anlegen darf.">
+              <Section
+                title="Registrierung"
+                description="Gilt für alle ohne Einladung. Eingeladene Personen dürfen immer."
+                aside={fields.SIGNUP.source === 'env' ? <EnvBadge /> : undefined}
+              >
+                {fromEnv(
+                  signup === 'domains' ? ['SIGNUP', 'SIGNUP_DOMAINS'] : ['SIGNUP'],
+                  <>
+                    {fields.SIGNUP.source !== 'env' && (
+                      <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
+                        Neue Konten
+                        <Select<SignupMode>
+                          value={signup}
+                          onChange={set('SIGNUP')}
+                          options={SIGNUP_MODES.map((value) => ({
+                            value,
+                            label: SIGNUP_LABELS[value],
+                          }))}
+                        />
+                      </label>
+                    )}
+                    {signup === 'domains' &&
+                      field('SIGNUP_DOMAINS', { placeholder: 'firma.de, firma.com' })}
+                  </>,
+                )}
+                <p className="text-xs text-fg-subtle">{SIGNUP_HINTS[signup]}</p>
+              </Section>
+            </Group>
+          )}
 
           <Group
             {...GROUPS.mail}
@@ -736,7 +753,8 @@ function Group({
   /** The same as in the nav at the side. */
   icon?: IconName;
   description: ReactNode;
-  children: ReactNode;
+  /** None: the description says it all (what the login provider runs, for one). */
+  children?: ReactNode;
 }) {
   const headingId = useId();
   return (
