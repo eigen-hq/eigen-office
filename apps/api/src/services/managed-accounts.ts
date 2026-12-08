@@ -7,6 +7,7 @@ import {
   sessions,
   users,
   workspaceMembers,
+  workspaces,
 } from '../db/schema';
 import type { UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -70,7 +71,9 @@ export async function companyWorkspaceId(
     nameFromDomain(emailDomain(founder.email)),
     now,
   );
-  // Its founder is no admin by founding it: the admin group decides, at their login.
+  // The company's, not its first person's: no creator (who would count it as theirs), and its
+  // founder is no admin by founding it – the admin group decides, at their login.
+  await tx.update(workspaces).set({ createdBy: null }).where(eq(workspaces.id, workspace.id));
   await tx
     .update(workspaceMembers)
     .set({ role: 'member' })
@@ -133,7 +136,7 @@ export async function applyProfile(deps: AppDeps, userId: string, profile: Provi
     await deps.db.update(users).set({ isInstanceAdmin: admin }).where(eq(users.id, userId));
     deps.log.info(`Managed accounts: ${userId} is ${admin ? 'now' : 'no longer'} instance admin`);
   }
-  const workspaceId = await readCompanyWorkspace(deps.db);
+  const workspaceId = await companyWorkspaceOf(deps.db);
   if (!workspaceId) return;
   const [member] = await deps.db
     .select({ role: workspaceMembers.role })
@@ -151,7 +154,8 @@ export async function applyProfile(deps: AppDeps, userId: string, profile: Provi
   }
 }
 
-async function readCompanyWorkspace(db: Executor): Promise<string | null> {
+/** The company workspace's id, `null` until its first person signed in. */
+export async function companyWorkspaceOf(db: Executor): Promise<string | null> {
   const [setting] = await db
     .select({ value: instanceSettings.value })
     .from(instanceSettings)

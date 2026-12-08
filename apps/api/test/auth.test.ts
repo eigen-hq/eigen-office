@@ -33,6 +33,7 @@ import {
   userIdentities,
   users,
   workspaceMembers,
+  workspaces,
 } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
 import { CloudSync } from '../src/services/cloud-sync';
@@ -1429,7 +1430,17 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const idp = fakeOidc({ groups: ['cell-admins'] });
     await managedContext(idp);
     const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    // The company workspace is the company's: no creator, nobody leaves it, nobody deletes it.
+    const annaMe = (await me(cookie)).body;
+    const company = annaMe.workspaces?.[0]?.id ?? '';
+    const [companyRow] = await ctx.deps.db
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.id, company));
+    expect(companyRow?.createdBy).toBeNull();
     const refused: [string, string, string?][] = [
+      ['DELETE', `/api/workspaces/${company}`, cookie],
+      ['DELETE', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, cookie],
       ['POST', '/api/auth/email/start'],
       ['POST', '/api/auth/passkey/options'],
       ['POST', '/api/auth/sso/discover'],
@@ -1446,7 +1457,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       const res = await ctx.request(url, {
         method,
         cookie: auth,
-        ...(method === 'GET' ? {} : { json: {} }),
+        ...(method === 'GET' || method === 'DELETE' ? {} : { json: {} }),
       });
       expect([
         url,

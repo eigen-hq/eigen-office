@@ -427,6 +427,12 @@ export const meLimitsSchema = z.object({
   canCreateWorkspace: z.boolean(),
   /** Workspaces can be opened to a company domain on this instance (`SIGNUP` is not `invite`). */
   domainJoin: z.boolean(),
+  /**
+   * Where the login provider runs the accounts (`OIDC_MANAGED`): the company workspace everyone
+   * lands in. The provider decides its members – nobody leaves it, is removed from it or deletes
+   * it. Sent only then.
+   */
+  companyWorkspace: z.string().nullable().optional(),
 });
 export type MeLimits = z.infer<typeof meLimitsSchema>;
 
