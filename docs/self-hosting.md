@@ -108,10 +108,11 @@ Dann gilt:
 
 - Kein Setup-Token. Die Login-Seite leitet gleich zum Anbieter weiter; andere Logins, Passkeys,
   E-Mail-Links, Einladungen, Beitritt per Domain, Workspace-SSO, Konto löschen und Sperren sind
-  aus.
+  aus; „Ungenutzte Daten löschen“ löscht keine Konten.
 - Wer in der Admin-Gruppe ist, ist Instanz-Admin und Admin im Firmen-Workspace, alle anderen
   Mitglied – bei jedem Login und alle 5 Minuten neu (Claim `groups`, Keycloak: Mapper „Group
-  Membership“, ohne vollen Pfad). Alle landen im selben Firmen-Workspace.
+  Membership“, ohne vollen Pfad). Alle landen im selben Firmen-Workspace. Kein Scope
+  `offline_access`: ein Offline-Token überlebt das Abmelden beim Anbieter.
 - Name und Adresse kommen vom Anbieter. Eine Sitzung lebt nicht länger als dort: alle 5 Minuten
   tauscht sie ihr Refresh-Token, Abmelden meldet auch dort ab (Post-Logout-URI
   `https://slider.firma.de/login?abgemeldet=1`), und der Back-Channel-Logout

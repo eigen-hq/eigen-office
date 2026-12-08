@@ -1169,12 +1169,17 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
 - Platform contract (what eigen-platform's manifest has to give the client): redirect
   `/api/auth/oidc/callback`, post-logout `/login?abgemeldet=1`, back-channel logout
   `/api/auth/oidc/backchannel-logout` (signed `logout_token`, `sid` or `sub`), the `groups` claim
-  in the ID token (short names; a leading `/` is stripped), offline-capable refresh tokens. SCIM
+  in the ID token (short names; a leading `/` is stripped), plain refresh tokens bound to the SSO
+  session – never `offline_access` (an offline token outlives a logout there, so the 5-minute
+  check would never hear `invalid_grant`). SCIM
   base `/api/scim/v2` (Users only, Bearer `SCIM_TOKEN`, `externalId` = the provider's `sub`, an
   e-mail required; `active:false`/`DELETE` retire, data stays). SCIM carries no groups – admin
   comes from the token alone.
 - Refusals are server-side first: `instance-gate.ts` `ownAccountsOnly` (path list) and
-  `leavesCompany` (DELETE of the company workspace or a membership in it), code `managed_login`.
+  `leavesCompany` (DELETE of the company workspace or a membership in it),
+  `assertCompanyRoleChange` (nobody made or unmade admin there by hand), `assertOwnName`
+  (`PATCH /me` name), code `managed_login`; `sweepUnusedAccounts` deletes no account (SCIM may
+  make people who never sign in).
   The web app only hides what the server refuses: `useAuthProviders().data.managed` (passkeys,
   other accounts, invites, deleting the account) and `useAccount().companyWorkspace` (`/me`
   `limits.companyWorkspace`, sent only when managed: leave, remove, delete, admin role). A new
