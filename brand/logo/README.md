@@ -68,4 +68,4 @@ To resize only the Composer export into the web app's icons, run
 `apps/web/public/cloud.webmanifest` (its Slider shortcut) and `apps/web/src/lib/apps.ts`
 (`APP_TAB_ICONS`) to avoid stale browser caches.
 
-The name and logo of Slider are not licensed under the EUPL: all rights reserved.
+The name and logo of Slider are not licensed under the AGPL: all rights reserved.

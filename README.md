@@ -76,13 +76,12 @@ Office's commercial licenses. Please run `bun run lint && bun run typecheck && b
 
 ## License
 
-Eigen Office is open source under the [European Union Public Licence v1.2](LICENSE) (EUPL-1.2). You
-may use, change and host it, including commercially. If you distribute a changed version or offer
-it to others over a network, you must share its source code under the EUPL or one of the
-compatible licenses it lists. All 23 language versions of the EUPL are equally valid; the German
-one is in [LICENSE.de.txt](LICENSE.de.txt).
+Eigen Office is open source under the [GNU Affero General Public License v3.0](LICENSE)
+(AGPL-3.0-only). You may use, change and host it, including commercially. If you distribute it, or
+let others use a changed version over a network, you must offer them its complete source code
+under the same license. Versions published before December 2026 were licensed under the EUPL-1.2.
 
-The EUPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
+The AGPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
 texts and pictures (repository eigen-hq/eigen-website) are not licensed under it: all rights reserved.
 
 Support, hosting and operation for public administrations and companies, as well as a commercial

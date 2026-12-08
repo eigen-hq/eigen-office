@@ -3,7 +3,7 @@
   "productName": "Slider",
   "version": "0.1.0",
   "private": true,
-  "license": "EUPL-1.2",
+  "license": "AGPL-3.0-only",
   "author": {
     "name": "bertro",
     "email": "office@bertro.dev"

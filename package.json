@@ -1,7 +1,7 @@
 {
   "name": "slider",
   "private": true,
-  "license": "EUPL-1.2",
+  "license": "AGPL-3.0-only",
   "description": "Review PowerPoint decks precisely: mark, comment, version.",
   "type": "module",
   "packageManager": "bun@1.3.13",
