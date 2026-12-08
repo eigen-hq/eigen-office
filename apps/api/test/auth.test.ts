@@ -267,6 +267,8 @@ describe('sessions', () => {
       (method === 'GET' && route === '/api/calendar-feed/:file') ||
       // LiveKit's webhook: signed with the key pair it shares with the server (`calls.test.ts`).
       (method === 'POST' && route === '/api/calls/livekit') ||
+      // SCIM: the login provider's bearer token (`SCIM_TOKEN`), not there without it (404).
+      route.startsWith('/api/scim/v2/') ||
       (method === 'POST' &&
         /^\/api\/live\/:key(?:\/leave|\/text\/:elementId(?:\/leave)?)?$/.test(route));
     const privateRoutes = new Map(
