@@ -542,7 +542,11 @@ export function SetupForm({
           <Group {...GROUPS.privacy} description="Wie lange Eigen Office ungenutzte Daten aufhebt.">
             <Section
               title="Ungenutzte Daten löschen"
-              description="Konten und Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht."
+              description={
+                managed
+                  ? 'Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Konten nicht: die führt eure Firmen-Anmeldung. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
+                  : 'Konten und Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
+              }
               aside={fields.DELETE_UNUSED.source === 'env' ? <EnvBadge /> : undefined}
             >
               {fromEnv(
