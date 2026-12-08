@@ -154,6 +154,44 @@ export async function applyProfile(deps: AppDeps, userId: string, profile: Provi
   }
 }
 
+/**
+ * In the company workspace the admin group makes admins: nobody is made admin there by hand, and
+ * an admin's role isn't changed by hand either (the next check would undo both). Other roles –
+ * member, reviewer, viewer – are the workspace admins' to give.
+ */
+export async function assertCompanyRoleChange(
+  deps: Pick<AppDeps, 'config' | 'db'>,
+  workspaceId: string,
+  targetId: string,
+  role: string,
+): Promise<void> {
+  if (!deps.config.auth.managed) return;
+  if (workspaceId !== (await companyWorkspaceOf(deps.db))) return;
+  const [member] = await deps.db
+    .select({ role: workspaceMembers.role })
+    .from(workspaceMembers)
+    .where(
+      and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetId)),
+    );
+  if (role === 'admin' || member?.role === 'admin') {
+    throw new ApiError(
+      403,
+      'managed_login',
+      'Wer im Firmen-Workspace Admin ist, legt eure Firmen-Anmeldung fest.',
+    );
+  }
+}
+
+/** Name and address come from the provider: refuses changing the name by hand. */
+export function assertOwnName(deps: Pick<AppDeps, 'config'>): void {
+  if (!deps.config.auth.managed) return;
+  throw new ApiError(
+    403,
+    'managed_login',
+    'Name und Adresse kommen von eurer Firmen-Anmeldung und werden dort geändert.',
+  );
+}
+
 /** The company workspace's id, `null` until its first person signed in. */
 export async function companyWorkspaceOf(db: Executor): Promise<string | null> {
   const [setting] = await db

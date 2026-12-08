@@ -1465,6 +1465,19 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         ((await res.json()) as { error?: { code?: string } }).error?.code,
       ]).toEqual([url, 403, 'managed_login']);
     }
+    // Name and the company workspace's admins are the provider's; other changes stay open.
+    const byHand: [string, string, object][] = [
+      ['PATCH', '/api/me', { name: 'Anders' }],
+      ['PATCH', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, { role: 'member' }],
+    ];
+    for (const [method, url, json] of byHand) {
+      const res = await ctx.request(url, { method, cookie, json });
+      expect([url, res.status]).toEqual([url, 403]);
+    }
+    expect(
+      (await ctx.request('/api/me', { method: 'PATCH', cookie, json: { phone: '+49 30 1' } }))
+        .status,
+    ).toBe(200);
     // The admin group opens the setup page – no token needed or taken.
     const setup = (await (await ctx.request('/api/setup', { cookie })).json()) as SetupStatus;
     expect(setup).toMatchObject({ authorized: true, claimable: false });

@@ -34,7 +34,7 @@ import {
 } from '../services/users';
 import { requireOwner } from '../auth/access';
 import { ApiError, badRequest, notFound } from '../http/errors';
-import { companyWorkspaceOf } from '../services/managed-accounts';
+import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
 import { canCreateWorkspace } from '../services/plans';
 import { domainWorkspaceFor, listWorkspaces, pendingInvitesFor } from '../services/workspaces';
 
@@ -112,6 +112,8 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
         const { color, name, showExtensions, meetingNoticeMinutes, companion, phone, birthday } =
           await readJson(c, updateMeInputSchema);
         let viewer = c.var.viewer;
+        // Before anything is written: a refused name leaves the rest as it was too.
+        if (name && name !== viewer.author.name) assertOwnName(deps);
         if (color) viewer = await updateViewerColor(deps.db, viewer, color);
         if (showExtensions !== undefined)
           await setShowExtensions(deps.db, viewer.author.id, showExtensions);

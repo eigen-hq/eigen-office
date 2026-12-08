@@ -17,7 +17,7 @@ import { laterOf, unusedDeletionSince } from './unused-deletion';
  *   it on at the earliest (`unused-deletion`): the reminders all go out first.
  * - Deleted after 18 months whatever the mails did: they only inform. Without mail delivery there
  *   are none; missed reminders are not made up (`retentionStep`).
- * - Instance admins and the dev login's account are never deleted.
+ * - Instance admins and the dev login's account are never deleted; with `OIDC_MANAGED` none is.
  * - Where the account is the only admin, the longest-standing member with the highest role takes
  *   over (`'automatic'`), a viewer only if nobody else is left.
  */
@@ -42,6 +42,9 @@ export async function sweepUnusedAccounts(
 ): Promise<{ reminded: string[]; deleted: string[] }> {
   const reminded: string[] = [];
   const deleted: string[] = [];
+  // Where the login provider runs the accounts it decides who exists (and retires them over
+  // SCIM): people it made here who never signed in must not go.
+  if (deps.config.auth.managed) return { reminded, deleted };
   const since = await unusedDeletionSince(deps);
   if (!since) return { reminded, deleted };
   const now = deps.clock.now();
