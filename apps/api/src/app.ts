@@ -23,6 +23,7 @@ import {
 } from './routes/app-connections';
 import { serveWebApp } from './http/static';
 import { authRoutes } from './routes/auth';
+import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
 import { desktopFilesRoutes } from './routes/desktop-files';
 import { desktopLoginRoutes } from './routes/desktop-login';
@@ -171,6 +172,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', siteLiveRoutes(site))
     .route('/', legalRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
+    .route('/', scimRoutes(deps))
     .route('/', deckTusRoutes(deps))
     .route('/', decksRoutes(deps))
     .route('/', syncRoutes(deps))

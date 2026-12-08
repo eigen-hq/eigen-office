@@ -1321,6 +1321,108 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect((await me(third)).status).toBe(401);
   });
 
+  it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
+    const idp = fakeOidc({ groups: ['vertrieb'], sub: 'kc-anna' });
+    await managedContext(idp);
+    const scim = (url: string, init: { method?: string; json?: unknown; token?: string } = {}) =>
+      ctx.request(`/api/scim/v2${url}`, {
+        method: init.method ?? 'GET',
+        headers: { Authorization: `Bearer ${init.token ?? MANAGED.scimToken}` },
+        ...(init.json === undefined ? {} : { json: init.json }),
+      });
+    expect((await scim('/Users', { token: 'wrong' })).status).toBe(401);
+
+    // Created before signing in: in the company workspace already, found by the provider's id.
+    const created = await scim('/Users', {
+      method: 'POST',
+      json: {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
+        externalId: 'kc-anna',
+        userName: 'anna',
+        name: { givenName: 'Anna', familyName: 'Becker' },
+        emails: [{ value: 'Anna@Firma.de', primary: true }],
+        active: true,
+      },
+    });
+    expect(created.status).toBe(201);
+    const anna = (await created.json()) as {
+      id: string;
+      userName: string;
+      displayName: string;
+      active: boolean;
+    };
+    expect(anna).toMatchObject({
+      userName: 'anna@firma.de',
+      displayName: 'Anna Becker',
+      active: true,
+    });
+    expect(await role(anna.id)).toEqual(['member']);
+    const found = (await (await scim('/Users?filter=externalId%20eq%20%22kc-anna%22')).json()) as {
+      totalResults: number;
+      Resources: { id: string }[];
+    };
+    expect(found).toMatchObject({ totalResults: 1, Resources: [{ id: anna.id }] });
+    expect(
+      (
+        await scim('/Users', {
+          method: 'POST',
+          json: { externalId: 'kc-anna', emails: [{ value: 'x@firma.de' }] },
+        })
+      ).status,
+    ).toBe(409);
+
+    // Their first login signs into that account.
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    expect((await me(cookie)).body.user?.id).toBe(anna.id);
+
+    // Retired: every way in ends at once, and logging in is refused; active again lets them in.
+    const patchActive = (active: boolean) =>
+      scim(`/Users/${anna.id}`, {
+        method: 'PATCH',
+        json: {
+          schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+          Operations: [{ op: 'Replace', path: 'active', value: active }],
+        },
+      });
+    expect(((await (await patchActive(false)).json()) as { active: boolean }).active).toBe(false);
+    expect((await me(cookie)).status).toBe(401);
+    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
+      /error=account_blocked/,
+    );
+    await patchActive(true);
+    expect(sessionCookieFrom(await redirectLogin('oidc', idp))).toBeTruthy();
+
+    // A name changed there follows here.
+    const replaced = await scim(`/Users/${anna.id}`, {
+      method: 'PUT',
+      json: {
+        externalId: 'kc-anna',
+        displayName: 'Anna Schmidt',
+        emails: [{ value: 'anna@firma.de' }],
+      },
+    });
+    expect(((await replaced.json()) as { displayName: string }).displayName).toBe('Anna Schmidt');
+
+    // Removed there: retired here, the account and its work stay with the company; added again
+    // with the address, the same account comes back.
+    expect((await scim(`/Users/${anna.id}`, { method: 'DELETE' })).status).toBe(204);
+    expect((await scim(`/Users/${anna.id}`)).status).toBe(404);
+    const [kept] = await ctx.deps.db.select().from(users).where(eq(users.id, anna.id));
+    expect(kept?.blockedAt).not.toBeNull();
+    const back = await scim('/Users', {
+      method: 'POST',
+      json: {
+        externalId: 'kc-anna-2',
+        emails: [{ value: 'anna@firma.de' }],
+        displayName: 'Anna Schmidt',
+      },
+    });
+    expect((await back.json()) as { id: string; active: boolean }).toMatchObject({
+      id: anna.id,
+      active: true,
+    });
+  });
+
   it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {
     const idp = fakeOidc({ groups: ['cell-admins'] });
     await managedContext(idp);
