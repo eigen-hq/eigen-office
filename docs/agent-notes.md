@@ -4770,7 +4770,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
 - Keep registered while the old host lives: DNS of slider.bertro.dev (Cloudflare, proxied) and
   its old redirect URIs at Google/Microsoft beside the new ones. Cloud connections (Slider as MCP
   client) registered with the old callback register anew on their next sign-in.
-- The website (bertro.dev: `/office`, `/slider`, …, `/me`) left this repository on 2026-11-30:
+- The website (then on bertro.dev: `/office`, `/slider`, …, `/me`) left this repository on 2026-11-30:
   it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
   `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
   It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
@@ -4782,7 +4782,12 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   The personal page at `/me` went one step further (same day): its own public repository
   Root-Bert/bertro-web (`~/Developer/bertro-web`), image `bertro-web:local`, service `bertro-web`
   in `docker-compose.website.yml`, routed by the site's `website.caddy`, deployed by its own
-  workflow to `/opt/bertro-web`; `deploy.sh` stops while that image is missing too.
+  workflow to `/opt/bertro-web`. Since 2026-12-09 it has nothing to do with this stack: it is
+  served by GitHub Pages at the root of bertro.dev (DNS only at Cloudflare), its service, image
+  check and deploy workflow are gone, and bertro.dev is no longer the product website's
+  `WEBSITE_DOMAIN` – the site needs a domain of its own before it is served again. Nothing in
+  this repository links to bertro.dev any more (only office.bertro.dev, office@bertro.dev, the
+  former slider.bertro.dev and Brevo's send.bertro.dev).
 
 ## Desktop app (`desktop/`)
 

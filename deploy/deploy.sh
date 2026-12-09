@@ -76,12 +76,6 @@ if grep -qx website <<<"$services" &&
   echo "the website is enabled but slider-website:local is missing: deploy eigen-website first" >&2
   exit 1
 fi
-# The same for the personal page at /me (repository Root-Bert/bertro-web, its own deploy.sh).
-if grep -qx bertro-web <<<"$services" &&
-  ! docker image inspect bertro-web:local >/dev/null 2>&1; then
-  echo "the website is enabled but bertro-web:local is missing: deploy bertro-web first" >&2
-  exit 1
-fi
 # Spam filter: its resolver's image is small and built each time (cached), as Rspamd needs it.
 if grep -qx rspamd-dns <<<"$services"; then
   docker compose build rspamd-dns

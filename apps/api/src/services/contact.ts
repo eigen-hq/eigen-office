@@ -3,7 +3,7 @@ import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 
 /**
- * The website's contact form (bertro.dev/slider/kontakt): a plain-text mail to `CONTACT_EMAIL`,
+ * The website's contact form (`/slider/kontakt`): a plain-text mail to `CONTACT_EMAIL`,
  * with the sender as Reply-To – answering is just replying. Nothing is stored. A filled-in
  * honeypot (`website`) looks sent to the bot, but nothing goes out.
  */

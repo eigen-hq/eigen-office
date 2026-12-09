@@ -16,8 +16,6 @@ account and one AI, self-hosted or on [office.bertro.dev](https://office.bertro.
 Collect research beside the work and ask about it, work offline in the desktop apps, and connect
 Claude or ChatGPT over MCP.
 
-Website: [bertro.dev/office](https://bertro.dev/office/)
-
 ## Run it yourself
 
 Needs a Linux server with Docker and a domain that points at it.
