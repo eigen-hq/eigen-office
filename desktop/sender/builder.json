@@ -1,5 +1,5 @@
 {
-  "appId": "dev.bertro.sender",
+  "appId": "eigen.office.sender",
   "productName": "Sender",
   "artifactName": "Sender-${arch}.${ext}",
   "directories": {

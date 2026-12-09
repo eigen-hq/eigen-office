@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
-  FORMER_HOSTED_URLS,
   HOSTED_URL,
   MAX_MEDIA_BYTES,
   MAX_UPLOAD_BYTES,
@@ -42,7 +41,7 @@ export interface Config {
   desktop?: boolean;
   /**
    * `OFFICE_CLOUD_URL`, desktop only: the Slider server „Anmelden“ signs in to (BER-201), by
-   * default `https://office.bertro.dev` (`HOSTED_URL`); `null` off the desktop.
+   * default `HOSTED_URL`; `null` off the desktop.
    */
   cloudUrl?: string | null;
   /**
@@ -433,8 +432,8 @@ const envSchema = z.object({
 const limitFromEnv = (value: number | undefined, fallback: number | null) =>
   value === undefined ? fallback : value === 0 ? null : value;
 
-/** The hosted demo, at its address and the one it had before; every other is self-hosted. */
-export const DEMO_HOSTS = [HOSTED_URL, ...FORMER_HOSTED_URLS].map((url) => new URL(url).hostname);
+/** The hosted demo, at its address; every other is self-hosted. */
+export const DEMO_HOSTS = [HOSTED_URL].map((url) => new URL(url).hostname);
 
 /**
  * Limits only apply on the hosted demo, where hosting costs money: recognised by its address,

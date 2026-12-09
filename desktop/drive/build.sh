@@ -4,7 +4,7 @@
 #
 #   DRIVE_IDENTITY  the signing identity (name or hash); `-` signs without one (ad hoc)
 #   DRIVE_VERSION   the version the extension says it is (default 0.1.0; the app's, for a release)
-#   DRIVE_BUNDLE_ID the app's bundle id the extension belongs to (default dev.bertro.slider)
+#   DRIVE_BUNDLE_ID the app's bundle id the extension belongs to (default eigen.office.slider)
 #   $1              where to put them (default desktop/build/drive)
 #
 # With `--dev-app` a small app of its own is made around both, to try the drive without
@@ -15,7 +15,7 @@ dev=0
 if [ "${1:-}" = "--dev-app" ]; then dev=1; shift; fi
 out=${1:-"$here/../build/drive"}
 identity=${DRIVE_IDENTITY:?the signing identity, as `security find-identity -v -p codesigning` lists it}
-bundle=${DRIVE_BUNDLE_ID:-dev.bertro.slider}
+bundle=${DRIVE_BUNDLE_ID:-eigen.office.slider}
 # macOS lists a revoked certificate among the valid ones; what it signs is blocked as malware.
 if [ "$identity" != - ] &&
   security find-identity -v -p codesigning | grep -F "$identity" | grep -q REVOKED; then

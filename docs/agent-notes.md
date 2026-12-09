@@ -1887,14 +1887,12 @@ one setting for all.
   Microsoft/Google/passkey (`signInWithEmail` adds „E-Mail“ to its logins; removing it on /konto
   does not lock mail out) – no „Du hast schon ein Konto“ mail any more. The link only works in the
   browser that asked (login CSRF); mail apps on phones open links in their own browser, so the
-  code is the way there. Brevo (the SMTP of bertro.dev) rewrites links to click-tracking redirects
-  over the own domain `r.send.bertro.dev` (CNAME at Cloudflare, DNS only, valid certificate,
-  checked 2026-11-24) – no reason for failing links; no header turns it off per mail.
-  `img.send.bertro.dev` (Brevo's images and open pixel) had an expired certificate then (still
-  2026-11-25): its CNAME `send-bertro-dev.img.brand.brevosend.com` leads on to Brevo's generic
-  `img.mailin.fr`, which serves `CN=ssl867385.cloudflaressl.com`, expired 2020-10-15 – Brevo never
-  issued one for our name; only Brevo (support) can fix it, our DNS is right. Known and settled
-  with the user (2026-11-26): not an open point, don't list it as a to-do in reports.
+  code is the way there. Brevo (the hosted instance's SMTP) rewrites links to click-tracking
+  redirects over an own domain `r.send.<domain>` (CNAME at Cloudflare, DNS only) – no reason for
+  failing links; no header turns it off per mail. Its `img.send.<domain>` (Brevo's images and open
+  pixel) leads on to Brevo's generic `img.mailin.fr` with an expired certificate (2026-11) – only
+  Brevo (support) can fix it. Known and settled with the user (2026-11-26): not an open point,
+  don't list it as a to-do in reports.
 - Cut shadows and focus rings: every Cloud page's content scrolls in `CloudPage`'s scroll box, and
   a scroll box cuts what reaches past its padding – `shadow-float` (`glass-elevated`, the agents'
   order field, tooltips) reaches 24 px up, 32 px sideways, 40 px down; a focus ring 4 px. The box
@@ -2482,7 +2480,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   hand against a scratch server (dev login, own port): list, open, create, rename, move, change,
   delete, the server's changes after `signal`, and a change on both sides (the server's stays,
   the Mac's goes up as „… (Konflikt)“). No automated test. In zsh `log` is a builtin: read the system log with `/usr/bin/log`.
-- Cloud desktop: `desktop/cloud/` – an app of its own beside Slider (`dev.bertro.cloud`), a
+- Cloud desktop: `desktop/cloud/` – an app of its own beside Slider (`eigen.office.cloud`), a
   window on the server's `/cloud` in Slider's tab window (`tabs.mjs` with `app`: home is the files, a
   folder a tab of its own, the tab follows into folders and closes on leaving them) plus the drive; no local API, nothing kept but the session
   (safeStorage). Signs in like Slider through `/desktop-anmelden`, with `app=cloud` so the code
@@ -2490,7 +2488,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   `bun run --cwd desktop cloud` (`CLOUD_SERVER`, `CLOUD_USER_DATA`; `CLOUD_NO_BROWSER=1`
   prints the sign-in link instead of opening it). Packed: `cloud:app` (`cloud/builder.json`);
   its `after-pack.cjs` takes the drive from `desktop/build/drive` when built with
-  `DRIVE_BUNDLE_ID=dev.bertro.cloud` – electron-builder signing over the extension's own
+  `DRIVE_BUNDLE_ID=eigen.office.cloud` – electron-builder signing over the extension's own
   entitlements (sandbox, network) is untried. The app calls `cloud-drive` only when it lies beside its binary.
 - In the Finder the place is called „The Office Cloud“ (the user's call, 2026-11-17): the app's
   and the drive extension's `CFBundleDisplayName` (`cloud/builder.json` → `mac.extendInfo`,
@@ -2500,7 +2498,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   finds its helper apps by it („Unable to find helper app“). `app.setName('Cloud')` stays – the
   data folder (`Application Support/Cloud`) and safeStorage's keychain key go by it, another
   name signs the user out. Built that way on 2026-11-17 (`drive/build.sh` with
-  `DRIVE_BUNDLE_ID=dev.bertro.cloud`, `cloud:app`, `cloud/sign-dev.sh`, started with
+  `DRIVE_BUNDLE_ID=eigen.office.cloud`, `cloud:app`, `cloud/sign-dev.sh`, started with
   `open --env CLOUD_SERVER=… "The Office Cloud.app"`); the Finder itself no agent has looked
   at. An app built under an older name keeps its place in the Finder until its drive is removed
   (its own helper's `signout`), `pluginkit -r <appex>`, `lsregister -u <app>` and the build is deleted.
@@ -4739,7 +4737,8 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `context.clock.install()` + `fastForward`, ~15 s). Other agents' edits reload the e2e dev server
   (HMR) – a long real-time wait there is flaky, use the clock.
 
-## Hosted instance – office.bertro.dev, formerly slider.bertro.dev
+## Hosted instance
+
 
 - A new release reaches an app left open (an installed one, for days) by `lib/app-version.ts`:
   the page's release (first `version` seen, `/me` or `/api/health`) against the server's,
@@ -4750,27 +4749,16 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   checkout has no `OFFICE_VERSION`, so nothing happens in dev. Desktop on the Mac (ad-hoc signed)
   does not update itself – the web pages inside do, by the same check.
 
-- Moved with 1.7: `OFFICE_DOMAIN=office.bertro.dev`, `OFFICE_OLD_DOMAINS=slider.bertro.dev` in
-  the repo variable `DEPLOY_SETTINGS` (a key there wins over the `DEPLOY_ENV` secret's line,
-  `deploy.yml`). On the old host Caddy 308s browser page loads only (GET/HEAD, `Sec-Fetch-Mode`
-  navigate or none, `/api/*` only when navigate; never `/.well-known`, never `Electron/` in the
-  User-Agent); the rest is proxied as before. Measured with a local caddy and curl per kind of
-  client; the API needs no setting for it (same-origin pages, bearer tokens, MCP tokens do not
-  look at the host).
-- Old clients on slider.bertro.dev: desktop apps ≤ 1.6 (Electron) keep their pages there – their
-  windows refuse any other origin and their cookie is for that host; only Slider updates itself,
-  Cloud/Reader/Sender/Writer must be installed anew. From 1.7 every app moves a session, links
-  and tabs kept for the old host to the new one (`desktop/hosted.mjs`, `movedServer` in
-  `@slider/shared`, `CloudSync.followMove`). MCP clients go on with their tokens there (refresh
-  idle 180 days); a new connection should use office.bertro.dev – the old host's metadata names
-  the new resource. Not on the old host: sign-ins through Google/Microsoft started in an old
-  desktop window (state cookie on the old host, callback on the new), passkeys (rpID = host;
-  made on slider.bertro.dev they work nowhere now – the login page offers the other ways), a
-  browser's session (sign in again).
-- Keep registered while the old host lives: DNS of slider.bertro.dev (Cloudflare, proxied) and
-  its old redirect URIs at Google/Microsoft beside the new ones. Cloud connections (Slider as MCP
-  client) registered with the old callback register anew on their next sign-in.
-- The website (then on bertro.dev: `/office`, `/slider`, …, `/me`) left this repository on 2026-11-30:
+- The hosted office's address is one constant per platform, a placeholder (`office.example.com`)
+  until its domain is set: `HOSTED_URL` (`packages/shared/src/desktop.ts`), `HOSTED_SERVER`
+  (`desktop/hosted.mjs`), `OFFICE_SERVER` (`mobile/ios/project.yml`, `Session.swift`) and
+  `officeServer` (`mobile/android/app/build.gradle.kts`) – store builds sign in there, self-hosted
+  ones set their own at build time or with „Server ändern“. `HOSTED_URL` also marks the demo with
+  limits (`DEMO_HOSTS`). Since 2026-12-09 nothing of the former hosts is left: no migration of
+  sessions, links or tabs from an older address (`movedServer` & co. are gone), app ids are
+  `eigen.office.*` (desktop) and `eigen.office` (iPad, Android) – a new app for the stores and the
+  systems, installed builds with the old ids do not update to it.
+- The website left this repository on 2026-11-30:
   it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
   `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
   It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
@@ -4779,15 +4767,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   that checkout at `/opt/slider-site`) and the API routes the site calls (`/api/contact`,
   `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
   change both). `deploy.sh` no longer builds the site's image: it stops while it is missing.
-  The personal page at `/me` went one step further (same day): its own public repository
-  Root-Bert/bertro-web (`~/Developer/bertro-web`), image `bertro-web:local`, service `bertro-web`
-  in `docker-compose.website.yml`, routed by the site's `website.caddy`, deployed by its own
-  workflow to `/opt/bertro-web`. Since 2026-12-09 it has nothing to do with this stack: it is
-  served by GitHub Pages at the root of bertro.dev (DNS only at Cloudflare), its service, image
-  check and deploy workflow are gone, and bertro.dev is no longer the product website's
-  `WEBSITE_DOMAIN` – the site needs a domain of its own before it is served again. Nothing in
-  this repository links to bertro.dev any more (only office.bertro.dev, office@bertro.dev, the
-  former slider.bertro.dev and Brevo's send.bertro.dev).
+  The site needs a domain of its own (`WEBSITE_DOMAIN`) before it is served again.
 
 ## Desktop app (`desktop/`)
 
@@ -4807,7 +4787,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
   last (kept in `cloud.json` after signing out, too), else `OFFICE_CLOUD_URL` (default
-  office.bertro.dev); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
+  `HOSTED_URL`); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
   server starts the links (`cloud-sync.json`) afresh. Dev: `OFFICE_CLOUD_URL=http://localhost:5173
 bun run desktop`, or type `http://localhost:5173` there. `slider://`
@@ -5031,7 +5011,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
 
 ## Tablet app (`mobile/ios`)
 
-- The iPad app „Eigen Office“ (`dev.bertro.office`): a SwiftUI shell around one `WKWebView` on the
+- The iPad app „Eigen Office“ (`eigen.office`): a SwiftUI shell around one `WKWebView` on the
   server's own pages, as the thin desktop apps (Cloud, Sender) – no bundled web app, no offline.
   `cd mobile/ios && xcodegen generate` makes `Office.xcodeproj` (not in git; `brew install
 xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Team under Signing,
@@ -5105,7 +5085,7 @@ launch`; build with `CODE_SIGN_IDENTITY=-` – unsigned, the keychain keeps noth
 - The iPad app's twin for Android tablets: one Activity (`MainActivity.kt`) with a WebView of the
   server's pages (`OfficeWebView.kt`), no Compose, no AppCompat. AGP 9.5 (its built-in Kotlin, no
   kotlin plugin), Gradle 9.9 wrapper in the repo, compileSdk/targetSdk 37, minSdk 30 (the insets code needs 30; `./gradlew :app:lintDebug` catches such – `assembleRelease` does not), id
-  `dev.bertro.office`. Build with Android Studio's JDK:
+  `eigen.office`. Build with Android Studio's JDK:
   `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug`
   (`local.properties` with `sdk.dir` is not in git). `assembleRelease` signs only with
   `ANDROID_KEYSTORE` (+ `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`)
@@ -5152,15 +5132,15 @@ tcp:29222 localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverC
   stylus (palm, pressure) not. Chrome 145 on Android has no Handwriting Recognition API, so without the app Android
   reads nothing.
 - Trying it on the emulator (arm64 image with Google Play services – ML Kit needs them; `Probe.kt`,
-  DEBUG only, intent extras of `adb shell am start -n dev.bertro.office/.MainActivity --es …`,
+  DEBUG only, intent extras of `adb shell am start -n eigen.office/.MainActivity --es …`,
   answers in `adb logcat -s OFFICE`): `signInTo <server>`, `noBrowser 1` (prints `OFFICE_SIGN_IN
 <url>`; post its `challenge` to `/api/auth/desktop/code` on a dev-login scratch server, then
   `adb shell am start -a android.intent.action.VIEW -d 'slider-tablet://auth?code=…&state=…'`),
   `open <path>`, `inkProbe <file>` / `js <file>` (a file in the app's `files/`: `adb shell "cat
-/data/local/tmp/x | run-as dev.bertro.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
+/data/local/tmp/x | run-as eigen.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
   start page load – guard it to run once), `signOutProbe 1`, `changeServer 1` (start screen's
   „Server ändern“ open). An emulator with a release build installed (or its data kept) refuses the
-  debug APK (signature, version code): `adb shell pm uninstall dev.bertro.office` first. A scratch web server on the Mac is
+  debug APK (signature, version code): `adb shell pm uninstall eigen.office` first. A scratch web server on the Mac is
   `http://localhost:<port>` in the emulator after `adb reverse tcp:<port> tcp:<port>`. Each page
   logs `OFFICE_PAGE` and `OFFICE_COOKIES` (names only). Chrome's first-run screen comes up before
   the first Custom Tab („Stay signed out“). Tablet size: `adb shell wm size 1600x2560` and

@@ -17,10 +17,10 @@ const electron = createRequire(import.meta.url)('electron');
  * `slider-reader://`), `--sender` Sender.app (`sender/main.mjs`, `slider-sender://`).
  */
 const OTHER = {
-  '--cloud': { name: 'Cloud', id: 'dev.bertro.cloud.dev', folder: '../cloud/' },
-  '--writer': { name: 'Writer', id: 'dev.bertro.writer.dev', folder: '../writer/' },
-  '--reader': { name: 'Reader', id: 'dev.bertro.reader.dev', folder: '../reader/' },
-  '--sender': { name: 'Sender', id: 'dev.bertro.sender.dev', folder: '../sender/' },
+  '--cloud': { name: 'Cloud', id: 'eigen.office.cloud.dev', folder: '../cloud/' },
+  '--writer': { name: 'Writer', id: 'eigen.office.writer.dev', folder: '../writer/' },
+  '--reader': { name: 'Reader', id: 'eigen.office.reader.dev', folder: '../reader/' },
+  '--sender': { name: 'Sender', id: 'eigen.office.sender.dev', folder: '../sender/' },
 };
 const other = OTHER[process.argv[2]] ?? null;
 const NAME = other?.name ?? 'Slider';

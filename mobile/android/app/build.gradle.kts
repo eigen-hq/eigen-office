@@ -8,17 +8,17 @@ val appVersion = System.getenv("APP_VERSION") ?: "0.0.0"
 // OFFICE_SERVER for a self-hosted build, else the hosted office.
 val officeServer = (findProperty("officeServer") as String?)?.takeIf { it.isNotEmpty() }
   ?: System.getenv("OFFICE_SERVER")?.takeIf { it.isNotEmpty() }
-  ?: "https://office.bertro.dev"
+  ?: "https://office.example.com"
 // The signing key (release.yml, from the repository's secrets): without it the release builds
 // unsigned. Keep the key – an app signed by another one does not update, it must be removed first.
 val keystore = System.getenv("ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
 
 android {
-  namespace = "dev.bertro.office"
+  namespace = "eigen.office"
   compileSdk = 37
 
   defaultConfig {
-    applicationId = "dev.bertro.office"
+    applicationId = "eigen.office"
     minSdk = 30
     targetSdk = 37
     // 1.2.3 → 10203: each release above the one before.

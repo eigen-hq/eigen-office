@@ -5,8 +5,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "author": {
-    "name": "bertro",
-    "email": "office@bertro.dev"
+    "name": "Eigen"
   },
   "homepage": "https://github.com/eigen-hq/eigen-office",
   "description": "Slider as a desktop app: works offline on this machine, AI with your own keys.",
@@ -40,7 +39,7 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "dev.bertro.slider",
+    "appId": "eigen.office.slider",
     "productName": "Slider",
     "artifactName": "Slider-${arch}.${ext}",
     "directories": {

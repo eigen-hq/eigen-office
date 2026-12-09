@@ -1,4 +1,4 @@
-package dev.bertro.office
+package eigen.office
 
 import android.app.Activity
 import android.net.Uri
@@ -9,7 +9,7 @@ import java.io.File
 import org.json.JSONObject
 
 // Trying the app on the emulator (DEBUG builds only): switches as intent extras of
-// `adb shell am start -n dev.bertro.office/.MainActivity --es … …`, answers in logcat (`OFFICE`).
+// `adb shell am start -n eigen.office/.MainActivity --es … …`, answers in logcat (`OFFICE`).
 // The code comes back with `adb shell am start -a android.intent.action.VIEW -d 'slider-tablet://auth?…'`.
 
 object Probe {

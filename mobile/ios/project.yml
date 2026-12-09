@@ -1,7 +1,7 @@
 # Eigen Office for the iPad – `xcodegen generate` makes Office.xcodeproj (not kept in git).
 name: Office
 options:
-  bundleIdPrefix: dev.bertro
+  bundleIdPrefix: eigen
   deploymentTarget:
     iOS: "17.0"
 targets:
@@ -28,7 +28,7 @@ targets:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft,
            UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
-          - CFBundleURLName: dev.bertro.office.auth
+          - CFBundleURLName: eigen.office.auth
             CFBundleURLSchemes: [slider-tablet]
         NSCameraUsageDescription: Für Videoanrufe und Videokommentare.
         NSMicrophoneUsageDescription: Für Anrufe, Sprach- und Videokommentare und um mit der KI zu sprechen.
@@ -38,8 +38,8 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       # A self-hosted build: `xcodebuild … OFFICE_SERVER=https://office.firma.de`.
-      OFFICE_SERVER: https://office.bertro.dev
-      PRODUCT_BUNDLE_IDENTIFIER: dev.bertro.office
+      OFFICE_SERVER: https://office.example.com
+      PRODUCT_BUNDLE_IDENTIFIER: eigen.office
       PRODUCT_NAME: Office
       TARGETED_DEVICE_FAMILY: "1,2"
       SWIFT_VERSION: "5.0"

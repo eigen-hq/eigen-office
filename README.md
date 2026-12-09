@@ -1,7 +1,7 @@
 # Eigen Office
 
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
-account and one AI, self-hosted or on [office.bertro.dev](https://office.bertro.dev).
+account and one AI, self-hosted or hosted by Eigen.
 
 - **Slider** – presentations everyone gets a say in. Link a deck from a plain link
   or upload a `.pptx`; your team pins comments, frames, arrows and drawings to the exact spot on
@@ -37,7 +37,7 @@ Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
 
 Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
 deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
-works offline, keeps presentations on your computer and can sign in to office.bertro.dev or your
+works offline, keeps presentations on your computer and can sign in to the hosted office or your
 own server („Server ändern“ on the account page).
 
 ## Develop
@@ -81,6 +81,3 @@ under the same license. Versions published before December 2026 were licensed un
 
 The AGPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
 texts and pictures (repository eigen-hq/eigen-website) are not licensed under it: all rights reserved.
-
-Support, hosting and operation for public administrations and companies, as well as a commercial
-license for those who need other terms: office@bertro.dev.

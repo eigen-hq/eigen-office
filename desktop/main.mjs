@@ -780,7 +780,7 @@ function serviceEnv(port, keys) {
     OFFICE_DATA_KEY: keys.dataKey,
     DEV_OWNER_NAME: fullName(),
     DEV_OWNER_EMAIL: 'ich@slider.desktop',
-    // The Slider server „Anmelden“ signs in to; unset: office.bertro.dev.
+    // The Slider server „Anmelden“ signs in to; unset: the hosted office (`HOSTED_URL`).
     ...(process.env.OFFICE_CLOUD_URL && { OFFICE_CLOUD_URL: process.env.OFFICE_CLOUD_URL }),
     // The release (CI sets it from the tag); from the repo package.json's 0.1.0 would mislead.
     ...(app.isPackaged && { OFFICE_VERSION: app.getVersion() }),

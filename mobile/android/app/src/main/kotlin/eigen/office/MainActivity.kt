@@ -1,4 +1,4 @@
-package dev.bertro.office
+package eigen.office
 
 import android.annotation.SuppressLint
 import android.app.Activity

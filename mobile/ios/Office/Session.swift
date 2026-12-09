@@ -15,7 +15,7 @@ import WebKit
 let hostedServer =
   (Bundle.main.object(forInfoDictionaryKey: "OfficeServer") as? String).flatMap {
     $0.isEmpty ? nil : $0
-  } ?? "https://office.bertro.dev"
+  } ?? "https://office.example.com"
 let callbackScheme = "slider-tablet"
 
 struct SignedIn: Codable, Equatable {
@@ -217,7 +217,7 @@ final class Session: NSObject, ObservableObject, ASWebAuthenticationPresentation
 enum Keychain {
   private static let query: [String: Any] = [
     kSecClass as String: kSecClassGenericPassword,
-    kSecAttrService as String: "dev.bertro.office.session",
+    kSecAttrService as String: "eigen.office.session",
   ]
 
   static func load() -> SignedIn? {

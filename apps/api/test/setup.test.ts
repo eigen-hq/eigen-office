@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SETUP_TOKEN_HEADER, type SetupStatus } from '@slider/shared';
+import { HOSTED_URL, SETUP_TOKEN_HEADER, type SetupStatus } from '@slider/shared';
 import {
   decks,
   instanceSettings,
@@ -336,14 +336,12 @@ describe('server start', () => {
     expect(desktop.auth.devLogin).toBe(true);
     expect(desktop.host).toBe('127.0.0.1');
     expect(desktop.retention.deleteUnused).toBe(false);
-    // „Anmelden“ goes to the hosted Slider; it has its limits at its new address and the old one.
-    expect(desktop.cloudUrl).toBe('https://office.bertro.dev');
+    // „Anmelden“ goes to the hosted office; it has its limits there.
+    expect(desktop.cloudUrl).toBe(HOSTED_URL);
     expect(desktop.limited).toBe(false);
-    for (const url of ['https://office.bertro.dev', 'https://slider.bertro.dev']) {
-      expect(
-        loadConfig({ ...env, OFFICE_URL: url, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
-      ).toBe(true);
-    }
+    expect(
+      loadConfig({ ...env, OFFICE_URL: HOSTED_URL, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
+    ).toBe(true);
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.

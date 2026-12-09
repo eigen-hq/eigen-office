@@ -124,14 +124,14 @@ Dann gilt:
 
 ## Desktop-App
 
-Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig bei
-office.bertro.dev an. Für die eigene Instanz: in der App unter Konto → **Server ändern** die
+Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig beim
+gehosteten Eigen Office an. Für die eigene Instanz: in der App unter Konto → **Server ändern** die
 Adresse eintragen, z. B. `https://slider.firma.de` (https). Die Anmeldung öffnet
 den Browser mit den Logins der Instanz; danach liegen die Workspaces und Präsentationen des Kontos
 als Kopien auf dem Computer und werden abgeglichen. Auf dem Server ist nichts einzurichten.
 
 Cloud, Writer, Sender, Reader und die Tablet-Apps (iPad, Android) starten mit **Anmelden** beim
-zuletzt benutzten Server, sonst bei office.bertro.dev; **Server ändern** darunter nimmt eine
+zuletzt benutzten Server, sonst beim gehosteten Eigen Office; **Server ändern** darunter nimmt eine
 andere Adresse. Wer die Apps selbst baut, setzt den Standard beim Bauen: iPad mit dem
 Build-Setting `OFFICE_SERVER` (`mobile/ios/project.yml`, oder
 `xcodebuild … OFFICE_SERVER=https://slider.firma.de`), Android mit `./gradlew assembleRelease -PofficeServer=https://slider.firma.de` oder der

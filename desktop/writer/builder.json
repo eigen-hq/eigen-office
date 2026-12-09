@@ -1,5 +1,5 @@
 {
-  "appId": "dev.bertro.writer",
+  "appId": "eigen.office.writer",
   "productName": "Writer",
   "artifactName": "Writer-${arch}.${ext}",
   "directories": { "output": "dist/writer" },
