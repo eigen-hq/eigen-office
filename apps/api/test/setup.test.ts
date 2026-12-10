@@ -127,6 +127,7 @@ describe('setup page before the first account', () => {
     expect(body.settings?.features).toEqual({
       payments: false,
       stockPhotos: false,
+      platform: false,
     });
     // The token file stays until the server sees the first account.
     expect(readSetupToken(dataDir)).toBe(token);

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useRef, useState, type ReactNode } from 'react';
 import {
   API_PREFIX,
   healthSchema,
@@ -323,336 +323,369 @@ export function SetupForm({
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <SegmentedControl<SetupTab>
-        label="Einstellungen, Integrationen oder Umgebungsvariablen"
-        mode="tabs"
-        value={tab}
-        onChange={onTabChange}
-        segments={[
-          { value: 'settings', label: 'Einstellungen', icon: 'settings' },
-          { value: 'integrations', label: 'Integrationen', icon: 'link' },
-          // The address always comes from there.
-          { value: 'env', label: 'Umgebungsvariablen', icon: 'lock', count: envKeys.length + 1 },
-        ]}
-        className="self-start"
-      />
-      {tab === 'env' ? (
-        <EnvTab settings={settings} />
-      ) : tab === 'integrations' ? (
-        <IntegrationsTab />
-      ) : (
-        // The draft lives in this component, not the form: switching tabs keeps what was typed.
-        <form
-          className="relative flex flex-col gap-10"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (changed && !busy) setConfirming(true);
-          }}
-        >
-          {/* Beside the 720px column, where the wide screen has room; out of the flow. */}
-          <div className="absolute inset-y-0 right-full mr-12 hidden w-44 xl:block">
-            <SectionNav sections={NAV_SECTIONS} />
-          </div>
-          {/* Across from the nav: one „Speichern“ for the whole page, always in reach. */}
-          <div className="absolute inset-y-0 left-full ml-12 hidden w-44 xl:block">
-            <div className="sticky top-8 flex flex-col gap-3">
-              {resetButton('w-full')}
-              {saveButton('w-full')}
-              <SaveState phase={phase} />
+    <OnPlatform.Provider value={settings.features.platform}>
+      <div className="flex flex-col gap-8">
+        <SegmentedControl<SetupTab>
+          label="Einstellungen, Integrationen oder Umgebungsvariablen"
+          mode="tabs"
+          value={tab}
+          onChange={onTabChange}
+          segments={[
+            { value: 'settings', label: 'Einstellungen', icon: 'settings' },
+            { value: 'integrations', label: 'Integrationen', icon: 'link' },
+            // The address always comes from there.
+            { value: 'env', label: 'Umgebungsvariablen', icon: 'lock', count: envKeys.length + 1 },
+          ]}
+          className="self-start"
+        />
+        {tab === 'env' ? (
+          <EnvTab settings={settings} />
+        ) : tab === 'integrations' ? (
+          <IntegrationsTab />
+        ) : (
+          // The draft lives in this component, not the form: switching tabs keeps what was typed.
+          <form
+            className="relative flex flex-col gap-10"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (changed && !busy) setConfirming(true);
+            }}
+          >
+            {/* Beside the 720px column, where the wide screen has room; out of the flow. */}
+            <div className="absolute inset-y-0 right-full mr-12 hidden w-44 xl:block">
+              <SectionNav sections={NAV_SECTIONS} />
             </div>
-          </div>
-          {!managed && !status.claimed && status.loginConfigured && (
-            <Notice tone="info" title="Noch kein Admin">
-              Bis es einen Admin gibt, kann sich nur in diesem Browser jemand anmelden. Melde dich
-              an und bestätige danach hier den Setup-Token – damit wirst du Admin dieser Instanz.{' '}
-              <TextLink href={routes.login(SETUP_PATH)} variant="inline" weight="medium">
-                Zur Anmeldung
-              </TextLink>
-            </Notice>
-          )}
+            {/* Across from the nav: one „Speichern“ for the whole page, always in reach. */}
+            <div className="absolute inset-y-0 left-full ml-12 hidden w-44 xl:block">
+              <div className="sticky top-8 flex flex-col gap-3">
+                {resetButton('w-full')}
+                {saveButton('w-full')}
+                <SaveState phase={phase} />
+              </div>
+            </div>
+            {!managed && !status.claimed && status.loginConfigured && (
+              <Notice tone="info" title="Noch kein Admin">
+                Bis es einen Admin gibt, kann sich nur in diesem Browser jemand anmelden. Melde dich
+                an und bestätige danach hier den Setup-Token – damit wirst du Admin dieser Instanz.{' '}
+                <TextLink href={routes.login(SETUP_PATH)} variant="inline" weight="medium">
+                  Zur Anmeldung
+                </TextLink>
+              </Notice>
+            )}
 
-          {managed ? (
+            {managed ? (
+              <Group
+                {...GROUPS.login}
+                description="Anmeldung und Konten kommen von eurer Firmen-Anmeldung. Dort legt ihr fest, wer Eigen Office nutzt und wer Admin ist; wer dort geht, kommt auch hier nicht mehr hinein."
+              />
+            ) : (
+              <Group
+                {...GROUPS.login}
+                description="Wie man sich bei Eigen Office anmeldet. Mindestens ein Weg muss eingerichtet sein; Passkeys gehen zusätzlich immer."
+              >
+                <Section
+                  title="Microsoft"
+                  description="„Weiter mit Microsoft“. App registrieren unter entra.microsoft.com → App-Registrierungen, Plattform „Web“."
+                  aside={aside(MICROSOFT_KEYS)}
+                >
+                  <RedirectUri uri={settings.redirectUris.microsoft} />
+                  {fromEnv(
+                    MICROSOFT_KEYS,
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {field('MS_CLIENT_ID')}
+                      {field('MS_CLIENT_SECRET', { secret: true })}
+                      {field('MS_TENANT', {
+                        placeholder: 'common',
+                        hint: 'common = alle Microsoft-Konten; sonst die Verzeichnis-ID der Firma.',
+                      })}
+                    </div>,
+                  )}
+                </Section>
+
+                <Section
+                  title="Google"
+                  description="„Weiter mit Google“. OAuth-Client (Webanwendung) anlegen unter console.cloud.google.com → Google Auth Platform → Clients."
+                  aside={aside(GOOGLE_KEYS)}
+                >
+                  <RedirectUri uri={settings.redirectUris.google} />
+                  {fromEnv(
+                    GOOGLE_KEYS,
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {field('GOOGLE_CLIENT_ID')}
+                      {field('GOOGLE_CLIENT_SECRET', { secret: true })}
+                    </div>,
+                  )}
+                </Section>
+
+                <Section
+                  title="Firmen-Login (SSO)"
+                  description="Jeder OpenID-Connect-Anbieter: Authentik, Keycloak, Okta, Zitadel, …"
+                  aside={aside(OIDC_KEYS)}
+                >
+                  <RedirectUri uri={settings.redirectUris.oidc} />
+                  {fromEnv(
+                    OIDC_KEYS,
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {field('OIDC_ISSUER', {
+                        placeholder: 'https://auth.firma.de/application/o/slider/',
+                        className: 'sm:col-span-2',
+                      })}
+                      {field('OIDC_CLIENT_ID')}
+                      {field('OIDC_CLIENT_SECRET', { secret: true })}
+                      {field('OIDC_LABEL', { placeholder: 'Weiter mit SSO' })}
+                    </div>,
+                  )}
+                </Section>
+              </Group>
+            )}
+
+            {managed ? (
+              <Group
+                {...GROUPS.access}
+                description="Konten legt eure Firmen-Anmeldung an – jede Person dort landet im Workspace eurer Firma."
+              />
+            ) : (
+              <Group {...GROUPS.access} description="Wer ein Konto anlegen darf.">
+                <Section
+                  title="Registrierung"
+                  description="Gilt für alle ohne Einladung. Eingeladene Personen dürfen immer."
+                  aside={fields.SIGNUP.source === 'env' ? <EnvBadge /> : undefined}
+                >
+                  {fromEnv(
+                    signup === 'domains' ? ['SIGNUP', 'SIGNUP_DOMAINS'] : ['SIGNUP'],
+                    <>
+                      {fields.SIGNUP.source !== 'env' && (
+                        <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
+                          Neue Konten
+                          <Select<SignupMode>
+                            value={signup}
+                            onChange={set('SIGNUP')}
+                            options={SIGNUP_MODES.map((value) => ({
+                              value,
+                              label: SIGNUP_LABELS[value],
+                            }))}
+                          />
+                        </label>
+                      )}
+                      {signup === 'domains' &&
+                        field('SIGNUP_DOMAINS', { placeholder: 'firma.de, firma.com' })}
+                    </>,
+                  )}
+                  <p className="text-xs text-fg-subtle">{SIGNUP_HINTS[signup]}</p>
+                </Section>
+              </Group>
+            )}
+
             <Group
-              {...GROUPS.login}
-              description="Anmeldung und Konten kommen von eurer Firmen-Anmeldung. Dort legt ihr fest, wer Eigen Office nutzt und wer Admin ist; wer dort geht, kommt auch hier nicht mehr hinein."
-            />
-          ) : (
-            <Group
-              {...GROUPS.login}
-              description="Wie man sich bei Eigen Office anmeldet. Mindestens ein Weg muss eingerichtet sein; Passkeys gehen zusätzlich immer."
+              {...GROUPS.mail}
+              description={
+                settings.features.platform
+                  ? 'Mails verschickt Eigen Office über den Mailserver der Plattform.'
+                  : 'Optional. Ohne Mailserver gibt es für Einladungen einen Link zum Weitergeben.'
+              }
             >
               <Section
-                title="Microsoft"
-                description="„Weiter mit Microsoft“. App registrieren unter entra.microsoft.com → App-Registrierungen, Plattform „Web“."
-                aside={aside(MICROSOFT_KEYS)}
-              >
-                <RedirectUri uri={settings.redirectUris.microsoft} />
-                {fromEnv(
-                  MICROSOFT_KEYS,
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {field('MS_CLIENT_ID')}
-                    {field('MS_CLIENT_SECRET', { secret: true })}
-                    {field('MS_TENANT', {
-                      placeholder: 'common',
-                      hint: 'common = alle Microsoft-Konten; sonst die Verzeichnis-ID der Firma.',
-                    })}
-                  </div>,
-                )}
-              </Section>
-
-              <Section
-                title="Google"
-                description="„Weiter mit Google“. OAuth-Client (Webanwendung) anlegen unter console.cloud.google.com → Google Auth Platform → Clients."
-                aside={aside(GOOGLE_KEYS)}
-              >
-                <RedirectUri uri={settings.redirectUris.google} />
-                {fromEnv(
-                  GOOGLE_KEYS,
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {field('GOOGLE_CLIENT_ID')}
-                    {field('GOOGLE_CLIENT_SECRET', { secret: true })}
-                  </div>,
-                )}
-              </Section>
-
-              <Section
-                title="Firmen-Login (SSO)"
-                description="Jeder OpenID-Connect-Anbieter: Authentik, Keycloak, Okta, Zitadel, …"
-                aside={aside(OIDC_KEYS)}
-              >
-                <RedirectUri uri={settings.redirectUris.oidc} />
-                {fromEnv(
-                  OIDC_KEYS,
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {field('OIDC_ISSUER', {
-                      placeholder: 'https://auth.firma.de/application/o/slider/',
-                      className: 'sm:col-span-2',
-                    })}
-                    {field('OIDC_CLIENT_ID')}
-                    {field('OIDC_CLIENT_SECRET', { secret: true })}
-                    {field('OIDC_LABEL', { placeholder: 'Weiter mit SSO' })}
-                  </div>,
-                )}
-              </Section>
-            </Group>
-          )}
-
-          {managed ? (
-            <Group
-              {...GROUPS.access}
-              description="Konten legt eure Firmen-Anmeldung an – jede Person dort landet im Workspace eurer Firma."
-            />
-          ) : (
-            <Group {...GROUPS.access} description="Wer ein Konto anlegen darf.">
-              <Section
-                title="Registrierung"
-                description="Gilt für alle ohne Einladung. Eingeladene Personen dürfen immer."
-                aside={fields.SIGNUP.source === 'env' ? <EnvBadge /> : undefined}
+                title="Mailserver"
+                description={
+                  settings.features.platform
+                    ? 'Einladungen und Erinnerungen gehen über den Mailserver der Zelle, mit der Absenderadresse, die die Plattform Eigen Office gibt.'
+                    : 'Verschickt Einladungen direkt per Mail. Jeder SMTP-Zugang passt, z. B. Brevo oder das Postfach beim Domain-Hoster.'
+                }
+                aside={aside(MAIL_KEYS)}
               >
                 {fromEnv(
-                  signup === 'domains' ? ['SIGNUP', 'SIGNUP_DOMAINS'] : ['SIGNUP'],
+                  MAIL_KEYS,
                   <>
-                    {fields.SIGNUP.source !== 'env' && (
-                      <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
-                        Neue Konten
-                        <Select<SignupMode>
-                          value={signup}
-                          onChange={set('SIGNUP')}
-                          options={SIGNUP_MODES.map((value) => ({
-                            value,
-                            label: SIGNUP_LABELS[value],
-                          }))}
+                    {smtpFromEnv ? null : (
+                      <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+                        <TextField
+                          label="SMTP-Server"
+                          disabled={smtpRemoved}
+                          placeholder="smtp-relay.brevo.com"
+                          value={smtp.host}
+                          onChange={(e) => setSmtpPart('host')(e.target.value)}
                         />
-                      </label>
+                        <TextField
+                          label="Port"
+                          disabled={smtpRemoved}
+                          inputMode="numeric"
+                          value={smtp.port}
+                          hint={smtp.port === '465' ? 'TLS' : 'STARTTLS'}
+                          onChange={(e) => setSmtpPart('port')(e.target.value)}
+                        />
+                        <TextField
+                          label="Benutzer"
+                          disabled={smtpRemoved}
+                          autoComplete="off"
+                          value={smtp.user}
+                          onChange={(e) => setSmtpPart('user')(e.target.value)}
+                        />
+                        <TextField
+                          label="Passwort"
+                          disabled={smtpRemoved}
+                          type="password"
+                          autoComplete="new-password"
+                          placeholder={
+                            savedSmtp && !smtpNeedsPassword
+                              ? 'Gespeichert – leer lassen zum Behalten'
+                              : ''
+                          }
+                          hint={
+                            smtpRemoved
+                              ? 'Wird beim Speichern entfernt'
+                              : smtpNeedsPassword && !smtp.password
+                                ? 'Neuer Benutzer – Passwort eingeben'
+                                : undefined
+                          }
+                          value={smtp.password}
+                          onChange={(e) => setSmtpPart('password')(e.target.value)}
+                        />
+                      </div>
                     )}
-                    {signup === 'domains' &&
-                      field('SIGNUP_DOMAINS', { placeholder: 'firma.de, firma.com' })}
+                    {field('MAIL_FROM', { placeholder: 'Eigen Office <office@firma.de>' })}
                   </>,
                 )}
-                <p className="text-xs text-fg-subtle">{SIGNUP_HINTS[signup]}</p>
               </Section>
             </Group>
-          )}
 
-          <Group
-            {...GROUPS.mail}
-            description="Optional. Ohne Mailserver gibt es für Einladungen einen Link zum Weitergeben."
-          >
-            <Section
-              title="Mailserver"
-              description="Verschickt Einladungen direkt per Mail. Jeder SMTP-Zugang passt, z. B. Brevo oder das Postfach beim Domain-Hoster."
-              aside={aside(MAIL_KEYS)}
+            <Group
+              {...GROUPS.privacy}
+              description="Wie lange Eigen Office ungenutzte Daten aufhebt."
             >
-              {fromEnv(
-                MAIL_KEYS,
-                <>
-                  {smtpFromEnv ? null : (
-                    <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
-                      <TextField
-                        label="SMTP-Server"
-                        disabled={smtpRemoved}
-                        placeholder="smtp-relay.brevo.com"
-                        value={smtp.host}
-                        onChange={(e) => setSmtpPart('host')(e.target.value)}
-                      />
-                      <TextField
-                        label="Port"
-                        disabled={smtpRemoved}
-                        inputMode="numeric"
-                        value={smtp.port}
-                        hint={smtp.port === '465' ? 'TLS' : 'STARTTLS'}
-                        onChange={(e) => setSmtpPart('port')(e.target.value)}
-                      />
-                      <TextField
-                        label="Benutzer"
-                        disabled={smtpRemoved}
-                        autoComplete="off"
-                        value={smtp.user}
-                        onChange={(e) => setSmtpPart('user')(e.target.value)}
-                      />
-                      <TextField
-                        label="Passwort"
-                        disabled={smtpRemoved}
-                        type="password"
-                        autoComplete="new-password"
-                        placeholder={
-                          savedSmtp && !smtpNeedsPassword
-                            ? 'Gespeichert – leer lassen zum Behalten'
-                            : ''
-                        }
-                        hint={
-                          smtpRemoved
-                            ? 'Wird beim Speichern entfernt'
-                            : smtpNeedsPassword && !smtp.password
-                              ? 'Neuer Benutzer – Passwort eingeben'
-                              : undefined
-                        }
-                        value={smtp.password}
-                        onChange={(e) => setSmtpPart('password')(e.target.value)}
-                      />
-                    </div>
-                  )}
-                  {field('MAIL_FROM', { placeholder: 'Eigen Office <office@firma.de>' })}
-                </>,
-              )}
-            </Section>
-          </Group>
-
-          <Group {...GROUPS.privacy} description="Wie lange Eigen Office ungenutzte Daten aufhebt.">
-            <Section
-              title="Ungenutzte Daten löschen"
-              description={
-                managed
-                  ? 'Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Konten nicht: die führt eure Firmen-Anmeldung. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
-                  : 'Konten und Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
-              }
-              aside={fields.DELETE_UNUSED.source === 'env' ? <EnvBadge /> : undefined}
-            >
-              {fromEnv(
-                ['DELETE_UNUSED'],
-                <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
-                  Automatisch löschen
-                  <Select<'true' | 'false'>
-                    value={deleteUnused}
-                    onChange={set('DELETE_UNUSED')}
-                    options={(['false', 'true'] as const).map((value) => ({
-                      value,
-                      label: DELETE_UNUSED_LABELS[value],
-                    }))}
-                  />
-                </label>,
-              )}
-              {deleteUnused === 'true' && (
-                <p className="text-xs text-fg-subtle">
-                  Erinnerungen vor dem Löschen kommen nur per Mail, also nur mit eingerichtetem
-                  Mailserver. Ohne wird trotzdem gelöscht, nur unangekündigt.
-                </p>
-              )}
-            </Section>
-          </Group>
-
-          <Group {...GROUPS.legal} description="Werden für sich gespeichert, ohne Neustart.">
-            {/* Authorized and claimed: the signed-in instance admin, whom `PUT /legal` requires. */}
-            {status.claimed ? (
-              <LegalTextsSection legal={legal} settings={settings} />
-            ) : (
               <Section
-                title="Impressum & Datenschutz"
-                description="Pflegst du hier, sobald du als Admin dieser Instanz angemeldet bist."
+                title="Ungenutzte Daten löschen"
+                description={
+                  managed
+                    ? 'Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Konten nicht: die führt eure Firmen-Anmeldung. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
+                    : 'Konten und Präsentationen, die 18 Monate niemand genutzt hat, werden gelöscht. Die Frist zählt frühestens ab dem Einschalten, vorher wird nichts gelöscht.'
+                }
+                aside={fields.DELETE_UNUSED.source === 'env' ? <EnvBadge /> : undefined}
               >
-                {null}
+                {fromEnv(
+                  ['DELETE_UNUSED'],
+                  <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
+                    Automatisch löschen
+                    <Select<'true' | 'false'>
+                      value={deleteUnused}
+                      onChange={set('DELETE_UNUSED')}
+                      options={(['false', 'true'] as const).map((value) => ({
+                        value,
+                        label: DELETE_UNUSED_LABELS[value],
+                      }))}
+                    />
+                  </label>,
+                )}
+                {deleteUnused === 'true' && (
+                  <p className="text-xs text-fg-subtle">
+                    Erinnerungen vor dem Löschen kommen nur per Mail, also nur mit eingerichtetem
+                    Mailserver. Ohne wird trotzdem gelöscht, nur unangekündigt.
+                  </p>
+                )}
               </Section>
-            )}
-          </Group>
+            </Group>
 
-          {legal.error && (
-            <Notice tone="danger" role="alert">
-              {legal.error.message}
-            </Notice>
-          )}
-          {save.isError && (
-            <Notice tone="danger" role="alert">
-              {save.error.message}
-            </Notice>
-          )}
-          {/* The result sits next to the button that was pressed, at the bottom of a long form. */}
-          {phase === 'saved' && (
-            <Saved status={status} manual={settings.restart === 'manual'} changes={saved} />
-          )}
-          {phase === 'unreachable' && (
-            <Notice
-              tone="warning"
-              role="alert"
-              title="Eigen Office antwortet noch nicht"
-              footer={
-                <Button size="sm" variant="secondary" icon="refresh" onClick={() => void reload()}>
-                  Erneut prüfen
-                </Button>
-              }
-            >
-              Die Änderungen sind gespeichert, aber der Server ist nach dem Neustart nicht
-              erreichbar. Prüfe das Server-Log, zum Beispiel mit <Code>docker logs slider</Code>.
-            </Notice>
-          )}
-          <div className="flex flex-wrap items-center justify-end gap-3 xl:hidden">
-            {phase === 'restarting' && (
-              <span className="flex items-center gap-2 text-body text-fg-subtle">
-                <Spinner size="md" /> Eigen Office startet neu …
-              </span>
+            <Group {...GROUPS.legal} description="Werden für sich gespeichert, ohne Neustart.">
+              {/* Authorized and claimed: the signed-in instance admin, whom `PUT /legal` requires. */}
+              {status.claimed ? (
+                <LegalTextsSection legal={legal} settings={settings} />
+              ) : (
+                <Section
+                  title="Impressum & Datenschutz"
+                  description="Pflegst du hier, sobald du als Admin dieser Instanz angemeldet bist."
+                >
+                  {null}
+                </Section>
+              )}
+            </Group>
+
+            {legal.error && (
+              <Notice tone="danger" role="alert">
+                {legal.error.message}
+              </Notice>
             )}
-            {resetButton()}
-            {saveButton()}
-          </div>
-          {confirming && (
-            <ConfirmDialog
-              tone="primary"
-              title="Änderungen speichern?"
-              description={
-                settingsChanged
-                  ? settings.restart === 'manual'
-                    ? 'Danach musst du den Eigen-Office-Server neu starten, damit sie gelten.'
-                    : 'Eigen Office startet danach kurz neu.'
-                  : undefined
-              }
-              confirmLabel="Speichern"
-              onConfirm={() => void submit()}
-              onClose={() => setConfirming(false)}
-            >
-              <ChangeList changes={pending} />
-            </ConfirmDialog>
-          )}
-        </form>
-      )}
-    </div>
+            {save.isError && (
+              <Notice tone="danger" role="alert">
+                {save.error.message}
+              </Notice>
+            )}
+            {/* The result sits next to the button that was pressed, at the bottom of a long form. */}
+            {phase === 'saved' && (
+              <Saved status={status} manual={settings.restart === 'manual'} changes={saved} />
+            )}
+            {phase === 'unreachable' && (
+              <Notice
+                tone="warning"
+                role="alert"
+                title="Eigen Office antwortet noch nicht"
+                footer={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon="refresh"
+                    onClick={() => void reload()}
+                  >
+                    Erneut prüfen
+                  </Button>
+                }
+              >
+                Die Änderungen sind gespeichert, aber der Server ist nach dem Neustart nicht
+                erreichbar. Prüfe das Server-Log, zum Beispiel mit <Code>docker logs slider</Code>.
+              </Notice>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-3 xl:hidden">
+              {phase === 'restarting' && (
+                <span className="flex items-center gap-2 text-body text-fg-subtle">
+                  <Spinner size="md" /> Eigen Office startet neu …
+                </span>
+              )}
+              {resetButton()}
+              {saveButton()}
+            </div>
+            {confirming && (
+              <ConfirmDialog
+                tone="primary"
+                title="Änderungen speichern?"
+                description={
+                  settingsChanged
+                    ? settings.restart === 'manual'
+                      ? 'Danach musst du den Eigen-Office-Server neu starten, damit sie gelten.'
+                      : 'Eigen Office startet danach kurz neu.'
+                    : undefined
+                }
+                confirmLabel="Speichern"
+                onConfirm={() => void submit()}
+                onClose={() => setConfirming(false)}
+              >
+                <ChangeList changes={pending} />
+              </ConfirmDialog>
+            )}
+          </form>
+        )}
+      </div>
+    </OnPlatform.Provider>
   );
 }
+
+/** Run by eigen-platform: what the environment sets comes from the platform (`features.platform`). */
+const OnPlatform = createContext(false);
 
 /**
  * In place of a card's fields that come from the environment – all of them, or `partly` below the
  * ones still set here.
  */
 function FromEnv({ partly, onShow }: { partly?: boolean; onShow: () => void }) {
+  const platform = useContext(OnPlatform);
+  if (platform) {
+    return (
+      <p className="text-body text-fg-subtle">
+        {partly ? 'Weitere Werte kommen' : 'Kommt'} von der Plattform und {partly ? 'sind' : 'ist'}{' '}
+        nur dort änderbar.{' '}
+        <TextLink variant="inline" weight="medium" onClick={onShow}>
+          Werte ansehen
+        </TextLink>
+      </p>
+    );
+  }
   return (
     <p className="text-body text-fg-subtle">
       {partly ? 'Weitere Werte stehen' : 'Steht komplett'} in der <Code>.env</Code> des Servers und
@@ -781,6 +814,15 @@ function Group({
 }
 
 function EnvBadge() {
+  const platform = useContext(OnPlatform);
+  if (platform) {
+    return (
+      <Badge tone="info" title="Kommt von der Plattform – nur dort änderbar">
+        <Icon name="lock" size={12} />
+        Plattform
+      </Badge>
+    );
+  }
   return (
     <Badge tone="info" title="Steht in der .env des Servers – nur dort änderbar">
       <Icon name="lock" size={12} />

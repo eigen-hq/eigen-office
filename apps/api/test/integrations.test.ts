@@ -588,6 +588,16 @@ describe('a workspace’s AI keys', () => {
         const res = await context.request('/api/instance/integrations');
         const { areas } = integrationsSchema.parse(await res.json());
         expect(areas.ai.keys).toMatchObject([{ id: 'platform-ai', active: true }]);
+        // A workspace has the platform's, nothing of its own, no rule to choose.
+        const mine = integrationsSchema.parse(
+          await (
+            await context.request(`/api/workspaces/${context.workspaceId}/integrations`)
+          ).json(),
+        );
+        expect(mine.platform).toBe(true);
+        expect(mine.areas.ai).toMatchObject({ keys: [], rule: { ownKeys: false } });
+        expect(mine.areas.ai.inherited).toMatchObject({ provider: 'anthropic', model: 'default' });
+        expect(mine.areas.speech.inherited).toBeNull();
         const add = await context.request('/api/instance/integrations/keys', {
           method: 'POST',
           json: anthropicKey,

@@ -72,6 +72,8 @@ const NO_PICK = 'Das Modell dafür legt der Instanz-Admin fest.';
 const ON_PLATFORM =
   'In dieser Zelle verwaltet die Plattform alle Schlüssel – der Admin trägt sie in ihrer Konsole ein.';
 
+const ON_PLATFORM_RULE: IntegrationRule = { ownKeys: false, inherit: 'all' };
+
 /** On a platform nobody sets a key or a model here: the platform keeps them (`platform-keys`). */
 function notOnPlatform(deps: AppDeps): void {
   if (deps.config.platform) throw forbidden(ON_PLATFORM);
@@ -201,7 +203,12 @@ async function toDto(deps: AppDeps, place: Place): Promise<Integrations> {
   const nameOf = new Map(names.map((row) => [row.id, row.name]));
   const area = async (kind: IntegrationKind): Promise<IntegrationArea> => {
     const own = rows.filter((row) => row.kind === kind);
-    const rule = place ? ruleFor(policy, kind, place) : policy[kind].rule;
+    // On a platform its key for everyone, nobody's own (`platform-keys`).
+    const rule = deps.config.platform
+      ? ON_PLATFORM_RULE
+      : place
+        ? ruleFor(policy, kind, place)
+        : policy[kind].rule;
     const active = (place ? instanceRows : own).find((row) => row.kind === kind && row.active);
     const instance =
       place && active && rule.inherit !== 'none'
@@ -252,6 +259,7 @@ async function toDto(deps: AppDeps, place: Place): Promise<Integrations> {
     aiName: place ? aiNameOf(workspace?.aiName) : null,
     callNotes: place ? (workspace?.callNotes ?? true) : null,
     callModel: place ? (workspace?.callModel ?? 'review') : null,
+    platform: deps.config.platform ?? false,
   };
 }
 

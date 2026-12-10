@@ -97,7 +97,7 @@ describe('defaults', () => {
       url: 'https://slider.example',
       restart: 'automatic',
       redirectUris: { microsoft: '', google: '', oidc: '' },
-      features: { payments: true, stockPhotos: false },
+      features: { payments: true, stockPhotos: false, platform: false },
       fields: {
         MS_CLIENT_ID: field('id'),
         GOOGLE_CLIENT_ID: field(null),

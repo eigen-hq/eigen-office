@@ -80,6 +80,8 @@ export const setupStatusSchema = z.object({
       features: z.object({
         payments: z.boolean(),
         stockPhotos: z.boolean(),
+        /** Run by eigen-platform: what its environment sets comes from the platform. */
+        platform: z.boolean(),
       }),
     })
     .optional(),

@@ -183,6 +183,7 @@ export function setupRoutes(deps: AppDeps) {
             features: {
               payments: deps.config.billing !== null,
               stockPhotos: Boolean(deps.config.unsplash) || instancePhotos.length > 0,
+              platform: deps.config.platform ?? false,
             },
           },
         });
