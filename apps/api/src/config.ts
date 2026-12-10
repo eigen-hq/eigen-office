@@ -294,6 +294,15 @@ export interface OidcConfig {
 
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
 
+/** `SMTP_URL` with `SMTP_USER`/`SMTP_PASSWORD` as its login, percent-encoded (`@` in an address). */
+export function smtpUrlWithLogin(url: string, user?: string, password?: string): string {
+  if (!user || !password) return url;
+  const withLogin = new URL(url);
+  withLogin.username = encodeURIComponent(user);
+  withLogin.password = encodeURIComponent(password);
+  return withLogin.toString();
+}
+
 export interface SmtpConfig {
   /** e.g. `smtps://user:pass@mail.example.com:465` */
   url: string;
@@ -368,6 +377,10 @@ const envSchema = z.object({
     .string()
     .regex(/^smtps?:\/\//, 'SMTP_URL muss mit smtp:// oder smtps:// beginnen.')
     .optional(),
+  /** Login for SMTP_URL kept apart (a platform's mail login is a full address, its password from
+   * a secret): put into the URL encoded, so no character of them has to fit into a URL. */
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(3).optional(),
   CONTACT_EMAIL: z.email().optional(),
   MEDIA_DIR: z.string().min(1).optional(),
@@ -563,8 +576,19 @@ export function loadConfig(
   if (Boolean(parsed.SMTP_URL) !== Boolean(parsed.MAIL_FROM)) {
     throw new Error('SMTP_URL and MAIL_FROM must be set together.');
   }
+  if (Boolean(parsed.SMTP_USER) !== Boolean(parsed.SMTP_PASSWORD)) {
+    throw new Error('SMTP_USER and SMTP_PASSWORD must be set together.');
+  }
+  if (parsed.SMTP_USER && !parsed.SMTP_URL) {
+    throw new Error('SMTP_USER needs SMTP_URL (the server it signs in to).');
+  }
   const smtp =
-    parsed.SMTP_URL && parsed.MAIL_FROM ? { url: parsed.SMTP_URL, from: parsed.MAIL_FROM } : null;
+    parsed.SMTP_URL && parsed.MAIL_FROM
+      ? {
+          url: smtpUrlWithLogin(parsed.SMTP_URL, parsed.SMTP_USER, parsed.SMTP_PASSWORD),
+          from: parsed.MAIL_FROM,
+        }
+      : null;
   const hasLoginProvider = Boolean(microsoft || oidc || google);
   // Production without any login starts anyway: the setup page (`/einrichtung`) configures one.
   const desktop = parsed.OFFICE_DESKTOP ?? false;

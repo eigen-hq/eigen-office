@@ -342,6 +342,20 @@ describe('server start', () => {
     expect(
       loadConfig({ ...env, OFFICE_URL: HOSTED_URL, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
     ).toBe(true);
+    // A platform's mail login comes apart from SMTP_URL (an address, a password from a secret)
+    // and goes into it encoded; half of it, or a login without a server, does not boot.
+    const mailEnv = { ...desktopEnv, SMTP_URL: 'smtp://mail.cell:2525', MAIL_FROM: 'o@firma.de' };
+    expect(
+      loadConfig({ ...mailEnv, SMTP_USER: 'office@firma.de', SMTP_PASSWORD: 'p@ss:w/rd' }, () => {})
+        .smtp?.url,
+    ).toBe('smtp://office%40firma.de:p%40ss%3Aw%2Frd@mail.cell:2525');
+    expect(loadConfig(mailEnv, () => {}).smtp?.url).toBe('smtp://mail.cell:2525');
+    expect(() => loadConfig({ ...mailEnv, SMTP_USER: 'office@firma.de' }, () => {})).toThrow(
+      /SMTP_PASSWORD/,
+    );
+    expect(() =>
+      loadConfig({ ...desktopEnv, SMTP_USER: 'office@firma.de', SMTP_PASSWORD: 'x' }, () => {}),
+    ).toThrow(/SMTP_URL/);
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.
