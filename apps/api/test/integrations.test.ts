@@ -7,6 +7,7 @@ import { deckSchema, integrationsSchema } from '@slider/shared';
 import { aiUsage, instanceSettings, integrationKeys, workspaces } from '../src/db/schema';
 import {
   anthropicClient,
+  contextWindow,
   failureMessage,
   keyProblem,
   ProviderHttpError,
@@ -494,13 +495,18 @@ describe('a workspace’s AI keys', () => {
         model?: string;
         beta?: string;
         keys?: string[];
+        roles?: string[];
       }[] = [];
       let limited = false;
       const gateway = createServer((req, res) => {
         let body = '';
         req.on('data', (chunk: Buffer) => (body += chunk.toString()));
         req.on('end', () => {
-          const sent = JSON.parse(body || '{}') as { model?: string; stream?: boolean };
+          const sent = JSON.parse(body || '{}') as {
+            model?: string;
+            stream?: boolean;
+            messages?: { role: string }[];
+          };
           seen.push({
             path: req.url,
             auth: req.headers.authorization,
@@ -508,6 +514,7 @@ describe('a workspace’s AI keys', () => {
             model: sent.model,
             beta: req.headers['anthropic-beta'] as string | undefined,
             keys: Object.keys(sent).sort(),
+            roles: sent.messages?.map((message) => message.role),
           });
           if (req.method === 'GET') {
             res.statusCode = 404;
@@ -674,6 +681,21 @@ describe('a workspace’s AI keys', () => {
         expect(streamed.path).toBe('/v1/messages');
         expect(streamed.beta).toBeUndefined();
         expect(streamed.keys).toEqual(['max_tokens', 'messages', 'model', 'stream', 'system']);
+        expect(seen.filter((request) => request.path?.startsWith('/v1/models'))).toEqual([]);
+        // A cell whose model is named like Claude: still no effort message, no window lookup.
+        const named = { ...connection!, model: 'claude-opus-5-5' };
+        await runTurn(context.deps, named, {
+          system: 'Du bist hilfreich.',
+          tools: [],
+          messages: [
+            { role: 'user', content: 'Hallo' },
+            { role: 'system', content: [], output_config: { effort: 'low' } } as never,
+          ],
+          taskBudgetTokens: 20_000,
+          signal: AbortSignal.timeout(10_000),
+        });
+        expect(seen.at(-1)!.roles).toEqual(['user']);
+        expect(await contextWindow(context.deps, named)).toBeNull();
         expect(seen.filter((request) => request.path?.startsWith('/v1/models'))).toEqual([]);
         // A quick request too: the plain endpoint, the one model.
         await runToolCall(context.deps, connection!, {

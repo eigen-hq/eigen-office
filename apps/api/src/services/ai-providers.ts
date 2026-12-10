@@ -1411,7 +1411,8 @@ export async function contextWindow(
   deps: Pick<AppDeps, 'anthropic'>,
   connection: AiConnection,
 ): Promise<number | null> {
-  if (connection.provider !== 'anthropic') return null;
+  // A gateway's model has no entry in Anthropic's Models API.
+  if (connection.provider !== 'anthropic' || viaGateway(connection)) return null;
   const known = windowOf.get(connection.model);
   if (known) return known;
   await maxTokens(anthropicClient(deps, connection), connection.model);
@@ -1510,7 +1511,8 @@ async function anthropicTurnAt(
   const client = anthropicClient(deps, connection);
   const tools = toolsFor(connection, request.tools);
   const clear = request.clearToolResults;
-  const turnEffort = TURN_EFFORT_MODELS.test(connection.model);
+  // Through a gateway the plain Messages API: no mid-conversation effort, whatever the name.
+  const turnEffort = !viaGateway(connection) && TURN_EFFORT_MODELS.test(connection.model);
   const messages = turnEffort
     ? request.messages
     : request.messages.filter((message) => !isEffortMessage(message));
