@@ -296,6 +296,12 @@ export async function personOfAccessToken(
   } catch {
     return null;
   }
+  // Not an ID token (its `nonce`; the browser holds ours as `id_token_hint`), not a logout token,
+  // not one issued to Office itself (`azp`): only a token another client got for us. Which
+  // claim marks the gateway's for sure waits for eigen-platform#413.
+  if ('nonce' in claims || 'events' in claims) return null;
+  if (claims['azp'] === deps.oidc?.config.clientId) return null;
+  if (typeof claims['typ'] === 'string' && claims['typ'].toLowerCase() !== 'bearer') return null;
   const now = deps.clock.now().getTime() / 1000;
   const { exp, nbf, sub } = claims;
   if (typeof exp !== 'number' || exp + ACCESS_TOKEN_SKEW_S < now) return null;

@@ -1308,8 +1308,9 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         headers: { Accept: 'application/json, text/event-stream', ...headers },
         json: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
       });
+    // Exchanged for us by the gateway's client: no logout event, its own `azp`.
     const bearer = async (claims: Record<string, unknown>) => ({
-      Authorization: `Bearer ${await signLogout({ sub: 'oidc-user-1', exp, ...claims })}`,
+      Authorization: `Bearer ${await signLogout({ sub: 'oidc-user-1', exp, events: undefined, azp: 'cell-mcp', typ: 'Bearer', ...claims })}`,
     });
     expect((await mcp(await bearer({}))).status).toBe(401);
     ctx.deps.config.platform = true;
@@ -1318,6 +1319,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       await bearer({ aud: 'other-app' }),
       await bearer({ exp: exp - 3600 }),
       await bearer({ sub: 'nobody' }),
+      // An ID token (the browser has ours), a logout token, one issued to Office itself.
+      await bearer({ nonce: 'n', typ: 'ID' }),
+      await bearer({ events: { 'http://schemas.openid.net/event/backchannel-logout': {} } }),
+      await bearer({ azp: 'slider' }),
       { Authorization: `Bearer ${none}` },
       { 'X-Auth-Request-Preferred-Username': 'anna@firma.de' },
     ])
