@@ -709,9 +709,10 @@ describe('a workspace’s AI keys', () => {
         expect(seen.at(-1)).toMatchObject({ path: '/v1/messages', model: 'default' });
         expect(seen.at(-1)!.beta).toBeUndefined();
         limited = true;
-        const startedAt = Date.now();
+        const asked = seen.length;
         const refused = await ask().catch((error: unknown) => error);
-        expect(Date.now() - startedAt).toBeLessThan(3_000);
+        // Told at once: no retry waiting out the hour.
+        expect(seen.length - asked).toBe(1);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
         expect(keyProblem(refused, connection!)).toBeNull();
 
