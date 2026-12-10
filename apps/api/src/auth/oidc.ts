@@ -41,6 +41,8 @@ export class OidcSessionEnded extends Error {
 
 /** Discovery documents rarely change; re-read them after this long. */
 const DISCOVERY_TTL_MS = 60 * 60 * 1000;
+/** How soon a token with an unknown key may make us read the keys again. */
+const JWKS_REFETCH_MS = 60_000;
 
 export class OidcError extends Error {
   constructor(message: string) {
@@ -183,6 +185,16 @@ export class OidcClient {
   async signingKeys(): Promise<JsonWebKey[]> {
     const now = this.clock.now().getTime();
     if (this.jwks && now - this.jwks.at < DISCOVERY_TTL_MS) return this.jwks.keys;
+    // Many at once (a burst of tokens with an unknown key) share one fetch.
+    this.jwksFetch ??= this.fetchSigningKeys(now).finally(() => {
+      this.jwksFetch = null;
+    });
+    return this.jwksFetch;
+  }
+
+  private jwksFetch: Promise<JsonWebKey[]> | null = null;
+
+  private async fetchSigningKeys(now: number): Promise<JsonWebKey[]> {
     const { jwks_uri } = await this.discover();
     if (!jwks_uri) throw new OidcError('OIDC provider names no jwks_uri');
     const response = await this.fetch(jwks_uri, {
@@ -198,8 +210,12 @@ export class OidcClient {
     return keys;
   }
 
-  /** Forgets the cached keys: a token signed with a key we don't know yet asks again (rotation). */
+  /**
+   * Forgets the cached keys: a token signed with a key we don't know yet asks again (rotation).
+   * At most once a minute – anyone can send a token with a made-up key (`/api/mcp`, logout).
+   */
   forgetSigningKeys(): void {
+    if (this.jwks && this.clock.now().getTime() - this.jwks.at < JWKS_REFETCH_MS) return;
     this.jwks = null;
   }
 

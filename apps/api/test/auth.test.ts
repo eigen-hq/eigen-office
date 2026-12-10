@@ -1183,6 +1183,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const idp = fakeOidc({ groups: ['cell-admins'], sid: 'kc-session-1' });
     let refreshes = 0;
     let denyRefresh = false;
+    let jwksReads = 0;
     const base = idp.fetch;
     idp.fetch = async (input, init) => {
       const url = String(input);
@@ -1195,7 +1196,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
           jwks_uri: 'https://sso.example.com/jwks',
         });
       }
-      if (url === 'https://sso.example.com/jwks') return Response.json({ keys: [jwk] });
+      if (url === 'https://sso.example.com/jwks') {
+        jwksReads += 1;
+        return Response.json({ keys: [jwk] });
+      }
       const params = new URLSearchParams(String(init?.body ?? ''));
       if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
         refreshes += 1;
@@ -1327,6 +1331,17 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       { 'X-Auth-Request-Preferred-Username': 'anna@firma.de' },
     ])
       expect((await mcp(refused)).status).toBe(401);
+    // Made-up keys from anyone: the provider's keys are read again at most once a minute, once
+    // for a burst.
+    const unknownKey = `${Buffer.from('{"alg":"RS256","kid":"made-up"}').toString('base64url')}.e30.AAAA`;
+    const burst = () =>
+      Promise.all(Array.from({ length: 5 }, () => mcp({ Authorization: `Bearer ${unknownKey}` })));
+    const readsBefore = jwksReads;
+    expect((await burst()).map((response) => response.status)).toEqual(Array(5).fill(401));
+    expect(jwksReads).toBe(readsBefore);
+    ctx.clock.advance(61_000);
+    await burst();
+    expect(jwksReads).toBe(readsBefore + 1);
   });
 
   it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
