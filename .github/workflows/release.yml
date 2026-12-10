@@ -2,12 +2,12 @@ name: Release
 
 # What a release builds and puts out, once publish.yml (Publish) has passed every check on its tag:
 # the container image (ghcr.io/eigen-hq/eigen-office) and the desktop apps on the GitHub release
-# with their update feeds – Linux (x64, arm64) always, the Mac (Apple Silicon only) signed once the
-# Apple secrets are set (see the desktop job) – and the Android tablet app's APK. Once the image is
-# tagged, the job `deploy` (deploy.yml) puts that image on the server – nothing is built there; a
-# run by hand deploys nothing. A
-# Mac that fails to notarize keeps nothing from going live, and the server never waits for the
-# apps.
+# with their update feeds – the Mac (Apple Silicon only), signed once the Apple secrets are set
+# (see the desktop job) – and the Android tablet app's APK. No Linux apps while in development:
+# add their rows to the apps' matrices again. Once the image is tagged, the job `deploy`
+# (deploy.yml) puts that image on the server – nothing is built there; a run by hand deploys
+# nothing. A Mac that fails to notarize keeps nothing from going live, and the server never waits
+# for the apps.
 #
 # Again for a release (e.g. after a fix of this file): Actions → Release → Run workflow with its
 # tag. Runs only in eigen-hq/eigen-office, never in a fork.
@@ -175,14 +175,6 @@ jobs:
             arch: arm64
             runner: macos-15
             targets: dmg zip
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-            targets: AppImage deb
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
-            targets: AppImage deb
     steps:
       - uses: actions/checkout@v5
         with:
@@ -284,12 +276,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
@@ -348,12 +334,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
@@ -421,12 +401,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
