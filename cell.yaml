@@ -24,7 +24,7 @@ spec:
   title: Eigen Office
   # The first release with the platform settings below. A deploy pins the image by digest; the
   # catalog entry adds `digests` per version.
-  version: "0.1.4"
+  version: '0.1.4'
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -32,76 +32,76 @@ spec:
       repository: ghcr.io/eigen-hq/eigen-office
       env:
         - name: OFFICE_URL
-          value: "{{ .access.url }}"
+          value: '{{ .access.url }}'
         - name: TRUST_PROXY
-          value: "true"
+          value: 'true'
         # Database: the password apart, so no character of it has to fit into a URL
         # (postgres.js reads PGPASSWORD).
         - name: DATABASE_URL
-          value: "postgresql://{{ .database.user }}@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require"
+          value: 'postgresql://{{ .database.user }}@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require'
         - name: PGPASSWORD
           valueFrom:
             secretKeyRef:
-              name: "{{ .database.secretName }}"
+              name: '{{ .database.secretName }}'
               key: password
         # Accounts belong to the cell (docs/self-hosting.md, „Konten von der Plattform“): no setup
         # token, no other login, admins from the group cell-admins.
         - name: OIDC_MANAGED
-          value: "true"
+          value: 'true'
         - name: OIDC_ADMIN_GROUP
           value: cell-admins
         - name: OIDC_ISSUER
-          value: "{{ .auth.issuer }}"
+          value: '{{ .auth.issuer }}'
         - name: OIDC_CLIENT_ID
-          value: "{{ .auth.clientId }}"
+          value: '{{ .auth.clientId }}'
         - name: OIDC_CLIENT_SECRET
           valueFrom:
             secretKeyRef:
-              name: "{{ .auth.secretName }}"
+              name: '{{ .auth.secretName }}'
               key: clientSecret
         - name: OIDC_LABEL
           value: Mit dem Firmenkonto anmelden
         - name: SCIM_TOKEN
           valueFrom:
             secretKeyRef:
-              name: "{{ .secrets.scim }}"
+              name: '{{ .secrets.scim }}'
               key: password
         # System mail through the cell's mail server, as the office's own address.
         - name: SMTP_URL
-          value: "smtp://{{ .mail.host }}:{{ .mail.port }}"
+          value: 'smtp://{{ .mail.host }}:{{ .mail.port }}'
         - name: SMTP_USER
-          value: "{{ .mail.username }}"
+          value: '{{ .mail.username }}'
         - name: SMTP_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: "{{ .mail.secretName }}"
+              name: '{{ .mail.secretName }}'
               key: password
         - name: MAIL_FROM
-          value: "Eigen Office <{{ .mail.from }}>"
+          value: 'Eigen Office <{{ .mail.from }}>'
         # Models through the cell's gateway, with the office's own key and limit.
         - name: AI_GATEWAY_URL
-          value: "{{ .models.url }}"
+          value: '{{ .models.url }}'
         - name: AI_GATEWAY_OPENAI_URL
-          value: "{{ .models.openaiUrl }}"
+          value: '{{ .models.openaiUrl }}'
         - name: AI_GATEWAY_MODEL
-          value: "{{ .models.model }}"
+          value: '{{ .models.model }}'
         - name: AI_GATEWAY_KEY
           valueFrom:
             secretKeyRef:
-              name: "{{ .models.secretName }}"
+              name: '{{ .models.secretName }}'
               key: apiKey
         # Calls: the cell's TURN server, credentials for each caller from its secret.
         - name: CALL_ICE_SERVERS
-          value: "{{ .turn.iceServers }}"
+          value: '{{ .turn.iceServers }}'
         - name: CALL_TURN_SECRET
           valueFrom:
             secretKeyRef:
-              name: "{{ .turn.secretName }}"
+              name: '{{ .turn.secretName }}'
               key: secret
       # The server Chrome draws slides and PDFs (RENDER_WORKERS pages).
       resources:
-        requests: {cpu: 500m, memory: 1Gi}
-        limits: {memory: 4Gi}
+        requests: { cpu: 500m, memory: 1Gi }
+        limits: { memory: 4Gi }
   needs:
     database:
       engine: postgres
@@ -119,9 +119,9 @@ spec:
     turn: true
     # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
-      - {port: 993, purpose: IMAP of people's mail providers}
-      - {port: 465, purpose: SMTP of people's mail providers}
-      - {port: 587, purpose: SMTP submission of people's mail providers}
+      - { port: 993, purpose: IMAP of people's mail providers }
+      - { port: 465, purpose: SMTP of people's mail providers }
+      - { port: 587, purpose: SMTP submission of people's mail providers }
   firstSignIn:
     way: cell
   provisioning:
