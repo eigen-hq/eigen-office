@@ -703,6 +703,8 @@ function FromEnv({ partly, onShow }: { partly?: boolean; onShow: () => void }) {
  */
 function EnvTab({ settings }: { settings: Settings }) {
   const { fields } = settings;
+  const { platform } = settings.features;
+  const from = platform ? 'von der Plattform' : 'aus der .env';
   const cards = ENV_CARDS.map((card) => ({
     ...card,
     keys: card.keys.filter((key) => fields[key].source === 'env'),
@@ -717,7 +719,10 @@ function EnvTab({ settings }: { settings: Settings }) {
 
   return (
     <div className="flex flex-col gap-10">
-      <Group title="Server" description="Steht immer in der .env.">
+      <Group
+        title="Server"
+        description={platform ? 'Gibt immer die Plattform vor.' : 'Steht immer in der .env.'}
+      >
         <Section
           title="Adresse"
           description="Alle Links und Weiterleitungen zeigen dorthin."
@@ -728,11 +733,11 @@ function EnvTab({ settings }: { settings: Settings }) {
       </Group>
       <Group
         title="Einstellungen"
-        description="Was die .env hier festlegt – unter Einstellungen ist es gesperrt."
+        description={`Was ${platform ? 'die Plattform' : 'die .env'} hier festlegt – unter Einstellungen ist es gesperrt.`}
       >
         {cards.length === 0 ? (
           <Notice tone="info" variant="tinted">
-            Sonst kommt nichts aus der .env – alles Weitere stellst du unter Einstellungen ein.
+            Sonst kommt nichts {from} – alles Weitere stellst du unter Einstellungen ein.
           </Notice>
         ) : (
           cards.map((card) => (
@@ -847,7 +852,7 @@ function LockedField({
       value={value}
       readOnly
       trailing={<Icon name="lock" size={16} className="shrink-0 text-fg-subtle" />}
-      hint="Nur in der .env änderbar"
+      hint={useContext(OnPlatform) ? 'Nur auf der Plattform änderbar' : 'Nur in der .env änderbar'}
       className={className}
     />
   );

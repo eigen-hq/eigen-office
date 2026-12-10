@@ -383,7 +383,7 @@ const MISSING_ON_PLATFORM = {
   speech:
     'Sprache zu Text gibt es in dieser Zelle noch nicht – die Plattform liefert sie noch nicht.',
   images:
-    'Bildgenerierung gibt es in dieser Zelle noch nicht – ihren Schlüssel trägt der Admin in der Konsole der Plattform ein.',
+    'Bildgenerierung gibt es in dieser Zelle noch nicht – ihren Key trägt der Admin in der Konsole der Plattform ein.',
 } as const;
 
 /** Why a workspace has nothing of a kind to run on (German). */

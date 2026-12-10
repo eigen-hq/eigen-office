@@ -5,7 +5,9 @@ import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { AppTabs } from '@/shell/AppTabs';
 import { useToast, type IconName } from '@/ui';
 import { useAccount } from '@/features/auth';
+import { useIntegrations } from '@/lib/api';
 import {
+  hearsCallsOf,
   INTEGRATION_GROUPS,
   IntegrationsPanel,
   workspaceIntegrationsNav,
@@ -83,6 +85,8 @@ export function Component() {
   const integrations = canManageIntegrations(workspace.role);
   const tab: SettingsTab =
     tabParam && tabParam in TAB_PATHS ? TAB_PATHS[tabParam as keyof typeof TAB_PATHS] : 'workspace';
+  // The same query the panel reads: whether its call notes are there to list.
+  const loaded = useIntegrations(workspace.id, integrations && tab !== 'workspace');
 
   // `#einladen` from the share dialog: React Router doesn't scroll to anchors by itself.
   useEffect(() => {
@@ -110,7 +114,11 @@ export function Component() {
       leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
       back="app"
       header="none"
-      nav={tab === 'workspace' ? NAV : workspaceIntegrationsNav(tab)}
+      nav={
+        tab === 'workspace'
+          ? NAV
+          : workspaceIntegrationsNav(tab, !loaded.data || hearsCallsOf(loaded.data))
+      }
       toast={toast}
     >
       {integrations && (

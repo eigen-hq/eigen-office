@@ -70,7 +70,7 @@ const ADMINS_ONLY = 'Die Integrationen des Workspace verwalten nur Admins.';
 const LOCKED = 'Eigene Keys dafür erlaubt der Instanz-Admin in diesem Workspace nicht.';
 const NO_PICK = 'Das Modell dafür legt der Instanz-Admin fest.';
 const ON_PLATFORM =
-  'In dieser Zelle verwaltet die Plattform alle Schlüssel – der Admin trägt sie in ihrer Konsole ein.';
+  'In dieser Zelle verwaltet die Plattform alle Keys – der Admin trägt sie in ihrer Konsole ein.';
 
 const ON_PLATFORM_RULE: IntegrationRule = { ownKeys: false, inherit: 'all' };
 
