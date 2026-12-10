@@ -69,8 +69,8 @@ Playwright's headless shell is used); without it decks show a built-in preview.
 ## Contributing
 
 Issues and pull requests are welcome; Eigen Office is developed in this repository. By opening
-one you agree that your contribution may be used under this repository's license and under Eigen
-Office's commercial licenses. Please run `bun run lint && bun run typecheck && bun run test` first.
+one you agree that your contribution is licensed under this repository's license (AGPL-3.0-only).
+Please run `bun run lint && bun run typecheck && bun run test` first.
 
 ## License
 
