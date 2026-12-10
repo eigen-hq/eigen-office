@@ -1,5 +1,4 @@
 import type { AuthProviders, LoginError } from '@slider/shared';
-import { useLegalTexts } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { Notice, TextLink } from '@/ui';
 import { loginErrorCopy, loginPath, signupHintCopy } from '../lib/return-to';
@@ -34,7 +33,6 @@ export function SignupHint({
           </TextLink>
         </p>
       )}
-      <PrivacyNote />
       <p className="mt-3">
         <TextLink to={routes.dataRequestForm()}>
           Kein Zugang mehr? Daten anfragen oder löschen
@@ -44,17 +42,3 @@ export function SignupHint({
   );
 }
 
-/** Signing in creates the account (BER-130), so the privacy policy applies from here (BER-141). */
-function PrivacyNote() {
-  const privacy = useLegalTexts().data?.privacy;
-  if (!privacy) return null;
-  return (
-    <p className="mt-2">
-      Mit der Anmeldung gilt die{' '}
-      <TextLink to={routes.privacy()} tone="muted">
-        Datenschutzerklärung
-      </TextLink>
-      .
-    </p>
-  );
-}

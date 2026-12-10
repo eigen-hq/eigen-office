@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cn, IconTile } from '@/ui';
 import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
-import { LegalLinks } from '@/features/legal';
 import { LogoHeader } from './LogoHeader';
 
 export interface CenteredLayoutProps {
@@ -58,7 +57,6 @@ export function CenteredLayout({
           {children}
         </div>
       </main>
-      <LegalLinks className="px-4 pb-6" />
     </div>
   );
 }

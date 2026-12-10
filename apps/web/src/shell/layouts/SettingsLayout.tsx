@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { To } from 'react-router';
 import { cn, PageHeader, Toast, type IconName, type ToastMessage } from '@/ui';
-import { LegalLinks } from '@/features/legal';
 import { appHome, appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { useActiveWorkspace } from '@/features/workspaces';
@@ -112,7 +111,6 @@ export function SettingsLayout({
           ) : (
             children
           )}
-          <LegalLinks className="pt-4" />
         </div>
       </main>
       {toast !== undefined && <Toast toast={toast} />}
