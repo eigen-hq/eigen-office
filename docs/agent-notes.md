@@ -1226,7 +1226,8 @@ a scratch clone) plus Office's tests.
   `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), `messageStream`
   uses the plain `/v1/messages` (no `?beta=true`, no `anthropic-beta`; whether agentgateway passes
   betas on is open even in the platform's E-80), turns and quick requests send the plain Messages
-  API only (`max_tokens` the default, no Models API lookup) (no betas, `fallbacks`, `output_config`, caching, context management –
+  API only (`max_tokens` the default, no Models API lookup, no context window, no
+  mid-conversation effort message even when the cell's model is named like Claude) (no betas, `fallbacks`, `output_config`, caching, context management –
   the gateway may translate to another provider), tool search and web search are off (both
   already need `baseUrl === null`). One model name for everything (`AI_GATEWAY_MODEL`, default
   `default`; the gateway maps every name of an app key to the declared model). 429 = the app's
@@ -1240,7 +1241,9 @@ a scratch clone) plus Office's tests.
   (`personOfAccessToken`: provider keys, asymmetric algorithms, `iss`, `aud` = our client, `exp`,
   `sub` → `user_identities`; refused: a `nonce` (ID token – the browser holds ours as
   `id_token_hint`), `events` (logout token), `azp` = our client, a `typ` other than `Bearer`).
-  Which claim marks the gateway's token for sure (its client as `azp`?) is settled with #413. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
+  Which claim marks the gateway's token for sure (its client as `azp`?) is settled with #413.
+  A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
+  for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
   - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
