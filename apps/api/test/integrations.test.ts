@@ -553,8 +553,9 @@ describe('a workspace’s AI keys', () => {
           }
           res.setHeader('content-type', 'application/json');
           if (limited) {
-            res.statusCode = 429;
-            res.end('{"type":"error","error":{"type":"rate_limit_error","message":"limit"}}');
+            // As agentgateway at its hourly limit: plain text, the wait until the bucket fills.
+            res.writeHead(429, { 'content-type': 'text/plain', 'retry-after': '3546' });
+            res.end('rate limit exceeded');
             return;
           }
           res.end(
@@ -708,7 +709,9 @@ describe('a workspace’s AI keys', () => {
         expect(seen.at(-1)).toMatchObject({ path: '/v1/messages', model: 'default' });
         expect(seen.at(-1)!.beta).toBeUndefined();
         limited = true;
+        const startedAt = Date.now();
         const refused = await ask().catch((error: unknown) => error);
+        expect(Date.now() - startedAt).toBeLessThan(3_000);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
         expect(keyProblem(refused, connection!)).toBeNull();
 

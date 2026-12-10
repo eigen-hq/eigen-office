@@ -122,8 +122,28 @@ export const anthropicClient = (
         authToken: connection.apiKey,
         baseURL: connection.baseUrl,
         maxRetries: 2,
+        fetch: gatewayFetch,
       })
     : new Anthropic({ apiKey: connection.apiKey, authToken: null, maxRetries: 2 }));
+
+/**
+ * The platform's gateway at its hourly limit answers 429 with `Retry-After` until the bucket
+ * fills (up to an hour), and the SDK waits that long before it tries again – the request hangs.
+ * A wait longer than {@link LONGEST_RETRY_WAIT_MS} is not retried: the limit is told at once.
+ */
+const gatewayFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (response.status !== 429) return response;
+  const ms = Number(response.headers.get('retry-after-ms'));
+  const seconds = Number(response.headers.get('retry-after'));
+  const wait = ms > 0 ? ms : seconds > 0 ? seconds * 1000 : 0;
+  if (wait <= LONGEST_RETRY_WAIT_MS) return response;
+  const headers = new Headers(response.headers);
+  headers.set('x-should-retry', 'false');
+  return new Response(response.body, { status: 429, statusText: response.statusText, headers });
+};
+
+const LONGEST_RETRY_WAIT_MS = 10_000;
 
 // ── Errors ───────────────────────────────────────────────────────────────
 
