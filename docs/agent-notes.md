@@ -1221,7 +1221,11 @@ a scratch clone) plus Office's tests.
   start by `syncPlatformKeys` (`services/platform-keys.ts`) from the environment; every other key
   (instance's and workspaces') is set inactive, kept. `effectiveKey`/`keyRows` read only those;
   `integrations.ts` refuses adding, changing, removing keys and policies (`notOnPlatform`).
-  `markKeyRefused` never marks a platform key – nothing in Office could clear it.
+  `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
+  moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows; `toDeckDtos`
+  (`keyWorks`) counts the platform's key for every workspace, whatever policy was stored before.
+  Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
+  admin turns one on again.
 - **Model gateway:** an Anthropic connection with a `baseUrl` is the gateway (`viaGateway`):
   `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), `messageStream`
   uses the plain `/v1/messages` (no `?beta=true`, no `anthropic-beta`; whether agentgateway passes
@@ -1239,8 +1243,9 @@ a scratch clone) plus Office's tests.
   `X-Auth-Request-Preferred-Username`; Office is reachable on its public ingress too, so it never
   trusts that header. `/api/mcp` takes, with `EIGEN_PLATFORM`, a provider access token
   (`personOfAccessToken`: provider keys, asymmetric algorithms, `iss`, `aud` = our client, `exp`,
-  `sub` → `user_identities`; refused: a `nonce` (ID token – the browser holds ours as
-  `id_token_hint`), `events` (logout token), `azp` = our client, a `typ` other than `Bearer`).
+  `sub` → `user_identities`; refused: a `typ` other than `Bearer` (Keycloak's ID, refresh and
+  logout tokens), `events` (logout token), `azp` = our client (our own ID token – the browser
+  holds one as `id_token_hint`). Not `nonce`: Keycloak may copy it into access tokens).
   Which claim marks the gateway's token for sure (its client as `azp`?) is settled with #413.
   A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
   for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.

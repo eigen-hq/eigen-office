@@ -140,7 +140,9 @@ verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niema
 - **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
   „Gibt es in dieser Zelle noch nicht“. Schlüssel anlegen, ändern und löschen lehnt der Server ab,
   ältere Schlüssel bleiben inaktiv liegen. Fotos (`UNSPLASH_ACCESS_KEY` oder `PEXELS_API_KEY`) und
-  Bilder (`BFL_API_KEY`) gibt es, sobald die Plattform sie in die Umgebung gibt.
+  Bilder (`BFL_API_KEY`) gibt es, sobald die Plattform sie in die Umgebung gibt. Zieht die
+  Installation von der Zelle weg (ohne `EIGEN_PLATFORM`), fallen die Keys der Plattform beim Start
+  weg; die eigenen bleiben inaktiv, bis ein Admin einen wieder einschaltet.
 - **Noch aus** (siehe Issues eigen-platform#410 bis #418): Sprache zu Text und Live-Mitschrift,
   damit auch Notizen in Anrufen, Freistellen, LiveKit, Spamfilter, MS/Google-Postfächer und
   -Kalender (IMAP mit Passwort und CalDAV gehen), KI-Apps über das MCP-Gateway der Zelle. Für
