@@ -27,6 +27,7 @@ import {
   type AiUsageReport,
 } from './ai-providers';
 import { usageMeter } from './ai-usage';
+import { platformKey, platformKeyRows } from './platform-keys';
 
 /*
  * Which key an integration runs on. Per kind, the instance and each workspace keep several keys
@@ -275,6 +276,8 @@ export async function keyRows(
   workspaceId: string | null,
   kind?: IntegrationKind,
 ): Promise<IntegrationKeyRow[]> {
+  // On a platform: its keys, the instance's only (`platform-keys`).
+  if (deps.config.platform) return workspaceId ? [] : platformKeyRows(deps, kind);
   if (workspaceId) await moveOldKey(deps, workspaceId);
   else await importEnvKeys(deps);
   if (!kind || kind === 'live') await adoptLiveKey(deps, workspaceId);
@@ -306,6 +309,11 @@ export async function effectiveKey(
   workspaceId: string,
   kind: IntegrationKind,
 ): Promise<EffectiveKey> {
+  if (deps.config.platform) {
+    // The platform's key for everyone, or none: nobody else's runs.
+    const row = await platformKey(deps, kind);
+    return row ? { row, from: 'instance' } : { row: null, why: 'locked' };
+  }
   if (kind === 'ai') await moveOldKey(deps, workspaceId);
   await importEnvKeys(deps, kind);
   if (kind === 'live') {
@@ -369,6 +377,22 @@ const MISSING = {
   },
 } as const;
 
+/** On a platform: what it does not give yet, per kind (German). */
+const MISSING_ON_PLATFORM = {
+  ai: 'In dieser Zelle ist keine KI eingerichtet – die Plattform gibt Eigen Office noch kein Modell.',
+  speech:
+    'Sprache zu Text gibt es in dieser Zelle noch nicht – die Plattform liefert sie noch nicht.',
+  images:
+    'Bildgenerierung gibt es in dieser Zelle noch nicht – ihren Schlüssel trägt der Admin in der Konsole der Plattform ein.',
+} as const;
+
+/** Why a workspace has nothing of a kind to run on (German). */
+const missing = (
+  deps: Pick<AppDeps, 'config'>,
+  kind: keyof typeof MISSING,
+  why: 'locked' | 'none' | 'inactive',
+) => (deps.config.platform ? MISSING_ON_PLATFORM[kind] : MISSING[kind][why]);
+
 /** `keyId`: the key it runs on. */
 export type WorkspaceConnection =
   { connection: AiConnection; keyId: string; error: null } | { connection: null; error: string };
@@ -383,7 +407,7 @@ async function workspaceConnection(
   kind: 'ai' | 'speech' | 'images',
 ): Promise<WorkspaceConnection> {
   const found = await effectiveKey(deps, workspaceId, kind);
-  if (!found.row) return { connection: null, error: MISSING[kind][found.why] };
+  if (!found.row) return { connection: null, error: missing(deps, kind, found.why) };
   return usableConnection(deps, workspaceId, found.row);
 }
 
@@ -447,7 +471,7 @@ export async function aiConnectionFor(
   purpose: AiPurpose = 'review',
 ): Promise<WorkspaceConnection> {
   const found = await effectiveKey(deps, workspaceId, 'ai');
-  if (!found.row) return { connection: null, error: MISSING.ai[found.why] };
+  if (!found.row) return { connection: null, error: missing(deps, 'ai', found.why) };
   const usable = usableConnection(deps, workspaceId, found.row);
   if (purpose === 'review' || !usable.connection) return usable;
   const { meter } = usable.connection;
@@ -474,7 +498,7 @@ export async function callModelConnection(
   role: CallModel = 'review',
 ): Promise<WorkspaceConnection> {
   const found = await effectiveKey(deps, workspaceId, 'ai');
-  if (!found.row) return { connection: null, error: MISSING.ai[found.why] };
+  if (!found.row) return { connection: null, error: missing(deps, 'ai', found.why) };
   const usable = usableConnection(deps, workspaceId, found.row);
   if (role === 'review' || !usable.connection) return usable;
   const model =

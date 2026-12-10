@@ -106,8 +106,24 @@ export function keyHint(key: string): string {
   return `${start}…${key.slice(-4)}`;
 }
 
-export const anthropicClient = (deps: Pick<AppDeps, 'anthropic'>, apiKey: string): Anthropic =>
-  deps.anthropic?.(apiKey) ?? new Anthropic({ apiKey, maxRetries: 2 });
+/**
+ * The Anthropic client for a connection: Anthropic's own API with the key, or – with an address,
+ * a platform's model gateway – that address with the key as `Authorization: Bearer` (as the
+ * gateway takes every key; never `x-api-key`, never one from the server's environment).
+ */
+export const anthropicClient = (
+  deps: Pick<AppDeps, 'anthropic'>,
+  connection: Pick<AiConnection, 'apiKey' | 'baseUrl'>,
+): Anthropic =>
+  deps.anthropic?.(connection.apiKey, connection.baseUrl) ??
+  (connection.baseUrl
+    ? new Anthropic({
+        apiKey: null,
+        authToken: connection.apiKey,
+        baseURL: connection.baseUrl,
+        maxRetries: 2,
+      })
+    : new Anthropic({ apiKey: connection.apiKey, authToken: null, maxRetries: 2 }));
 
 // ── Errors ───────────────────────────────────────────────────────────────
 
@@ -123,6 +139,10 @@ export class ProviderHttpError extends Error {
   }
 }
 
+/** Anthropic's API through a platform's model gateway (`platform-keys`), not Anthropic's own. */
+export const viaGateway = (connection: Pick<AiConnection, 'provider' | 'baseUrl'>) =>
+  connection.provider === 'anthropic' && connection.baseUrl !== null;
+
 /** An OpenAI-compatible service could not be reached at all. */
 export class ProviderUnreachable extends Error {}
 
@@ -135,6 +155,13 @@ export function keyProblem(
   connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
 ): string | null {
   const name = providerName(connection);
+  if (viaGateway(connection) && error instanceof Anthropic.APIError) {
+    // The platform keeps the key: nothing here to fix, the admin looks in its console.
+    if (error.status === 401 || error.status === 403) {
+      return 'Die Plattform hat den Schlüssel von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.';
+    }
+    return null;
+  }
   if (error instanceof Anthropic.AuthenticationError) {
     return 'Anthropic hat den API-Key abgelehnt – vielleicht gelöscht oder falsch kopiert.';
   }
@@ -202,6 +229,15 @@ export function failureMessage(
   connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
 ): string {
   const name = providerName(connection);
+  if (viaGateway(connection) && error instanceof Anthropic.APIError) {
+    if (error instanceof Anthropic.RateLimitError) {
+      return 'Die KI hat ihr Stundenlimit in dieser Zelle erreicht – bitte in einer Weile nochmal senden.';
+    }
+    if (error instanceof Anthropic.InternalServerError) {
+      return 'Die KI der Plattform ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
+    }
+    return `Die KI der Plattform hat den Auftrag nicht angenommen: ${error.message.slice(0, 300)}`;
+  }
   if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
     return 'Anthropic ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
   }
@@ -447,7 +483,7 @@ export async function listModels(
   connection: Omit<AiConnection, 'model'>,
 ): Promise<AiModel[]> {
   if (connection.provider === 'anthropic') {
-    const client = anthropicClient(deps, connection.apiKey);
+    const client = anthropicClient(deps, connection);
     const models: AiModel[] = [];
     for await (const model of client.models.list({ limit: 100 })) {
       models.push({ id: model.id, name: model.display_name || model.id });
@@ -1364,7 +1400,7 @@ export async function contextWindow(
   if (connection.provider !== 'anthropic') return null;
   const known = windowOf.get(connection.model);
   if (known) return known;
-  await maxTokens(anthropicClient(deps, connection.apiKey), connection.model);
+  await maxTokens(anthropicClient(deps, connection), connection.model);
   return windowOf.get(connection.model) ?? null;
 }
 
@@ -1457,7 +1493,7 @@ async function anthropicTurnAt(
   request: TurnRequest,
   fast: boolean,
 ): Promise<TurnResult> {
-  const client = anthropicClient(deps, connection.apiKey);
+  const client = anthropicClient(deps, connection);
   const tools = toolsFor(connection, request.tools);
   const clear = request.clearToolResults;
   const turnEffort = TURN_EFFORT_MODELS.test(connection.model);
@@ -1804,7 +1840,7 @@ export async function runToolCall(
 ): Promise<unknown> {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(QUICK_TIMEOUT_MS)]);
   if (connection.provider === 'anthropic') {
-    const client = anthropicClient(deps, connection.apiKey);
+    const client = anthropicClient(deps, connection);
     const ask = async (model: string) => {
       const message = await client.beta.messages
         .stream(

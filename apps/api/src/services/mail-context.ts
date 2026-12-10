@@ -351,7 +351,7 @@ async function lookUp(
   question: string,
 ): Promise<{ facts: string[]; links: MailContextLink[] } | null> {
   if (connection.provider !== 'anthropic' || connection.baseUrl !== null) return null;
-  const client = anthropicClient(deps, connection.apiKey);
+  const client = anthropicClient(deps, connection);
   const model = quickModelOf(connection);
   const signal = AbortSignal.timeout(LOOK_UP_MS);
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: question }];

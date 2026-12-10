@@ -1,9 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deckSchema, integrationsSchema } from '@slider/shared';
 import { aiUsage, instanceSettings, integrationKeys, workspaces } from '../src/db/schema';
 import {
+  anthropicClient,
+  failureMessage,
   keyProblem,
   ProviderHttpError,
   quickModelOf,
@@ -15,6 +19,7 @@ import {
   workspaceAiConnection,
   workspaceSpeechConnection,
 } from '../src/services/integration-keys';
+import { syncPlatformKeys } from '../src/services/platform-keys';
 import { photoSource, searchPhotos } from '../src/services/stock-photos';
 import { createReadyDeck, createTestContext, type TestContext } from './helpers';
 
@@ -476,6 +481,125 @@ describe('a workspace’s AI keys', () => {
       }
       expect(next.voice.keys[0]!.active).toBe(true);
       expect(next.live.keys[0]!.active).toBe(true);
+    }
+    {
+      // On a platform: the AI runs on its model gateway – Bearer, its address, its model name –
+      // and its keys are the only ones; nobody enters one here.
+      const seen: { path?: string; auth?: string; apiKey?: string; model?: string }[] = [];
+      let limited = false;
+      const gateway = createServer((req, res) => {
+        let body = '';
+        req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        req.on('end', () => {
+          seen.push({
+            path: req.url,
+            auth: req.headers.authorization,
+            apiKey: req.headers['x-api-key'] as string | undefined,
+            model: (JSON.parse(body || '{}') as { model?: string }).model,
+          });
+          res.setHeader('content-type', 'application/json');
+          if (limited) {
+            res.statusCode = 429;
+            res.end('{"type":"error","error":{"type":"rate_limit_error","message":"limit"}}');
+            return;
+          }
+          res.end(
+            JSON.stringify({
+              id: 'msg_1',
+              type: 'message',
+              role: 'assistant',
+              model: 'claude-sonnet-5-5',
+              content: [{ type: 'text', text: 'Hallo' }],
+              stop_reason: 'end_turn',
+              stop_sequence: null,
+              usage: { input_tokens: 1, output_tokens: 1 },
+            }),
+          );
+        });
+      });
+      await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', resolve));
+      const url = `http://127.0.0.1:${(gateway.address() as AddressInfo).port}`;
+      try {
+        await ctx?.cleanup();
+        ctx = await createTestContext({
+          aiFetch,
+          instanceAdmin: true,
+          config: {
+            platform: true,
+            aiGateway: { url, key: 'cell-app-key-1234', model: 'default' },
+            pexelsApiKey: 'pexels-cell-12345678',
+            anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
+          },
+        });
+        const context = ctx;
+        // A key from before the platform, the workspace's own: kept, no longer active.
+        await context.deps.db.insert(integrationKeys).values({
+          id: 'own-ai',
+          workspaceId: context.workspaceId,
+          kind: 'ai',
+          provider: 'openai',
+          apiKey: 'sk-proj-own-1234567',
+          hint: 'sk-…4567',
+          model: 'gpt-5',
+          active: true,
+          setAt: new Date(),
+        });
+        await syncPlatformKeys(context.deps);
+        await syncPlatformKeys(context.deps);
+        const ai = await effectiveKey(context.deps, context.workspaceId, 'ai');
+        expect(ai).toMatchObject({
+          from: 'instance',
+          row: { id: 'platform-ai', baseUrl: url, model: 'default', setByName: 'Plattform' },
+        });
+        const own = await context.deps.db
+          .select({ active: integrationKeys.active })
+          .from(integrationKeys)
+          .where(eq(integrationKeys.id, 'own-ai'));
+        expect(own).toEqual([{ active: false }]);
+        expect((await effectiveKey(context.deps, context.workspaceId, 'photos')).row).toMatchObject(
+          { provider: 'pexels', apiKey: 'pexels-cell-12345678' },
+        );
+        expect((await workspaceSpeechConnection(context.deps, context.workspaceId)).error).toMatch(
+          /gibt es in dieser Zelle noch nicht/,
+        );
+        const { connection } = await workspaceAiConnection(context.deps, context.workspaceId);
+        expect(connection).toMatchObject({ provider: 'anthropic', baseUrl: url, model: 'default' });
+
+        const client = anthropicClient(context.deps, connection!);
+        const ask = () =>
+          client.messages.create({
+            model: connection!.model,
+            max_tokens: 10,
+            messages: [{ role: 'user', content: 'Hallo' }],
+          });
+        await ask();
+        expect(seen.at(-1)).toEqual({
+          path: '/v1/messages',
+          auth: 'Bearer cell-app-key-1234',
+          apiKey: undefined,
+          model: 'default',
+        });
+        limited = true;
+        const refused = await ask().catch((error: unknown) => error);
+        expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
+        expect(keyProblem(refused, connection!)).toBeNull();
+
+        // The settings list the platform's keys; adding, changing, removing is refused.
+        const res = await context.request('/api/instance/integrations');
+        const { areas } = integrationsSchema.parse(await res.json());
+        expect(areas.ai.keys).toMatchObject([{ id: 'platform-ai', active: true }]);
+        const add = await context.request('/api/instance/integrations/keys', {
+          method: 'POST',
+          json: anthropicKey,
+        });
+        expect(add.status).toBe(403);
+        const remove = await context.request('/api/instance/integrations/keys/platform-ai', {
+          method: 'DELETE',
+        });
+        expect(remove.status).toBe(403);
+      } finally {
+        gateway.close();
+      }
     }
   });
 });

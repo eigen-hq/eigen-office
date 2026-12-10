@@ -69,6 +69,13 @@ type Place = string | null;
 const ADMINS_ONLY = 'Die Integrationen des Workspace verwalten nur Admins.';
 const LOCKED = 'Eigene Keys dafür erlaubt der Instanz-Admin in diesem Workspace nicht.';
 const NO_PICK = 'Das Modell dafür legt der Instanz-Admin fest.';
+const ON_PLATFORM =
+  'In dieser Zelle verwaltet die Plattform alle Schlüssel – der Admin trägt sie in ihrer Konsole ein.';
+
+/** On a platform nobody sets a key or a model here: the platform keeps them (`platform-keys`). */
+function notOnPlatform(deps: AppDeps): void {
+  if (deps.config.platform) throw forbidden(ON_PLATFORM);
+}
 
 const ofPlace = (place: Place) =>
   place !== null ? eq(integrationKeys.workspaceId, place) : isNull(integrationKeys.workspaceId);
@@ -374,6 +381,7 @@ export async function setIntegrationPolicy(
   createModel?: string | null,
   quickModel?: string | null,
 ): Promise<Integrations> {
+  notOnPlatform(deps);
   const input: ModelInput = { model, createModel, quickModel };
   onlyAiModels(kind, input);
   if (workspaceId) {
@@ -412,6 +420,7 @@ async function pickableKey(
   workspaceId: string,
   kind: IntegrationKind,
 ): Promise<IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> }> {
+  notOnPlatform(deps);
   await allowed(deps, viewer, workspaceId);
   const rule = ruleFor(await readPolicy(deps), kind, workspaceId);
   if (kind === 'photos' || rule.inherit !== 'key') throw forbidden(NO_PICK);
@@ -475,6 +484,7 @@ export async function addIntegrationKey(
   place: Place,
   input: AddIntegrationKeyInput,
 ): Promise<Integrations> {
+  notOnPlatform(deps);
   await allowed(deps, viewer, place, input.kind);
   const address = providerAddress(input.provider);
   const connection = {
@@ -539,6 +549,7 @@ export async function updateIntegrationKey(
   keyId: string,
   input: UpdateIntegrationKeyInput,
 ): Promise<Integrations> {
+  notOnPlatform(deps);
   await allowed(deps, viewer, place);
   const row = await keyRow(deps, place, keyId);
   await allowed(deps, viewer, place, row.kind);
@@ -610,6 +621,7 @@ export async function removeIntegrationKey(
   place: Place,
   keyId: string,
 ): Promise<Integrations> {
+  notOnPlatform(deps);
   await allowed(deps, viewer, place);
   const row = await keyRow(deps, place, keyId);
   await allowed(deps, viewer, place, row.kind);
@@ -628,5 +640,7 @@ export async function integrationKeyModels(
   const row = await keyRow(deps, place, keyId);
   await allowed(deps, viewer, place, row.kind);
   if (row.kind === 'photos') return { models: [] };
+  // The gateway answers every name with the office's model: that one is all there is.
+  if (deps.config.platform) return { models: [{ id: row.model, name: row.model }] };
   return { models: await checkedModels(deps, row.kind, connectionOf(row)) };
 }

@@ -9,6 +9,7 @@ import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
 import { dataPaths, loadBootConfig } from './config';
 import { openDatabase } from './db/client';
+import { syncPlatformKeys } from './services/platform-keys';
 import { moveAgentChats } from './db/move-agent-chats';
 import { GUARDED_EXIT_CODE, holdData } from './desktop-apps';
 import { users } from './db/schema';
@@ -273,6 +274,8 @@ async function main(): Promise<void> {
     },
   };
   serveDeps = deps;
+  // On a platform its keys are the only ones (models through its gateway), as it gives them now.
+  await syncPlatformKeys(deps);
   blankDecks.warm();
   // Presentations and their folders from before Cloud get their place there, once.
   placeOlderDecks(deps)

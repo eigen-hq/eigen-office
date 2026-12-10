@@ -356,6 +356,25 @@ describe('server start', () => {
     expect(() =>
       loadConfig({ ...desktopEnv, SMTP_USER: 'office@firma.de', SMTP_PASSWORD: 'x' }, () => {}),
     ).toThrow(/SMTP_URL/);
+    // The platform's model gateway: address without a trailing slash, its model `default` unless
+    // named; half of it does not boot, nor EIGEN_PLATFORM without managed accounts.
+    const gatewayEnv = {
+      ...desktopEnv,
+      AI_GATEWAY_URL: 'http://cell-models/',
+      AI_GATEWAY_KEY: 'k',
+    };
+    expect(loadConfig(gatewayEnv, () => {}).aiGateway).toEqual({
+      url: 'http://cell-models',
+      key: 'k',
+      model: 'default',
+    });
+    expect(loadConfig(gatewayEnv, () => {}).platform).toBe(false);
+    expect(() => loadConfig({ ...desktopEnv, AI_GATEWAY_KEY: 'k' }, () => {})).toThrow(
+      /AI_GATEWAY_URL/,
+    );
+    expect(() => loadConfig({ ...gatewayEnv, EIGEN_PLATFORM: 'true' }, () => {})).toThrow(
+      /OIDC_MANAGED/,
+    );
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.

@@ -95,7 +95,7 @@ export interface AppDeps {
   /** Passkey ceremonies; defaults to `@simplewebauthn/server` (tests inject fakes). */
   webauthn?: WebAuthn;
   /** Makes the Anthropic client for a workspace's key (BER-183); tests inject a fake. */
-  anthropic?: (apiKey: string) => Anthropic;
+  anthropic?: (apiKey: string, baseUrl: string | null) => Anthropic;
   /**
    * How the integrations' services are reached – the OpenAI-compatible AI services
    * (`ai-providers`) and the photo services of stored keys; `fetch` when absent.
