@@ -63,6 +63,8 @@ export function IntegrationsPanel({
   if (integrations.isError) return <ErrorText>{integrations.error.message}</ErrorText>;
   if (!integrations.data) return <LoadingState padding="lg" />;
   const { areas, aiName, callNotes, callModel, platform } = integrations.data;
+  // Notes in calls need the spoken words: in a cell only once the platform gives speech.
+  const hearsCalls = !platform || Boolean(areas.speech.inherited ?? areas.live.inherited);
   const kinds: readonly IntegrationKind[] = group
     ? INTEGRATION_GROUPS[group].kinds
     : INTEGRATION_KINDS;
@@ -76,7 +78,7 @@ export function IntegrationsPanel({
           <NameForm workspaceId={workspaceId} name={aiName} onNotify={onNotify} />
         </Section>
       )}
-      {workspaceId && callNotes !== null && (!group || group === 'ki') && (
+      {workspaceId && callNotes !== null && hearsCalls && (!group || group === 'ki') && (
         <Section
           {...CALL_NOTES_SECTION}
           description="In jedem Anruf in einer Unterhaltung schreibt ein Agent mit und antwortet, wenn man ihn anspricht. Danach stehen Notizen, Beschlüsse und Aufgaben beim Anruf. Er braucht einen Key für Live-Mitschrift (Sprache) und einen für die KI."
