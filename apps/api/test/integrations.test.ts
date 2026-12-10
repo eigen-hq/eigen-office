@@ -19,6 +19,7 @@ import {
 import {
   aiConnectionFor,
   effectiveKey,
+  markKeyRefused,
   workspaceAiConnection,
   workspaceSpeechConnection,
 } from '../src/services/integration-keys';
@@ -654,7 +655,7 @@ describe('a workspace’s AI keys', () => {
           path: '/v1/chat/completions',
           auth: 'Bearer cell-app-key-1234',
           model: 'default',
-          keys: ['messages', 'model'],
+          keys: ['max_tokens', 'messages', 'model'],
           roles: ['system', 'user'],
         });
         expect(await contextWindow(context.deps, connection!)).toBeNull();
@@ -684,6 +685,12 @@ describe('a workspace’s AI keys', () => {
         expect(seen.length - asked).toBe(1);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
         expect(keyProblem(refused, connection!)).toBeNull();
+        // Not even a refused key is marked: the platform keeps it, the decks keep their AI.
+        await markKeyRefused(context.deps, 'platform-ai', 'abgelehnt');
+        expect((await effectiveKey(context.deps, context.workspaceId, 'ai')).row).toMatchObject({
+          id: 'platform-ai',
+          error: null,
+        });
 
         // The settings list the platform's keys; adding, changing, removing is refused.
         const res = await context.request('/api/instance/integrations');

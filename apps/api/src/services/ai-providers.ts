@@ -1752,6 +1752,9 @@ async function openAiTurn(
       body: {
         model: connection.model,
         messages: chatMessages(request.system, request.messages),
+        // The gateway puts 4096 where none is said (agentgateway, towards Anthropic): a deck's
+        // tool call would be cut off.
+        ...(connection.gateway ? { max_tokens: DEFAULT_MAX_TOKENS } : {}),
         // Some compatible services refuse an empty list.
         ...(tools.length > 0
           ? { tools, ...(request.answerOnly ? { tool_choice: 'none' } : {}) }
