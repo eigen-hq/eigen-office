@@ -48,6 +48,9 @@ spec:
         # token, no other login, admins from the group cell-admins.
         - name: OIDC_MANAGED
           value: 'true'
+        # Every key comes from the platform (models through its gateway); none is entered in Office.
+        - name: EIGEN_PLATFORM
+          value: 'true'
         - name: OIDC_ADMIN_GROUP
           value: cell-admins
         - name: OIDC_ISSUER
