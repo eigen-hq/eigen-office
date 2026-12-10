@@ -1319,6 +1319,8 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect((await mcp(await bearer({}))).status).toBe(401);
     ctx.deps.config.platform = true;
     expect((await mcp(await bearer({}))).status).toBe(200);
+    // A `nonce` copied into the access token is no ID token.
+    expect((await mcp(await bearer({ nonce: 'n' }))).status).toBe(200);
     for (const refused of [
       await bearer({ aud: 'other-app' }),
       await bearer({ exp: exp - 3600 }),
