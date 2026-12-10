@@ -1237,6 +1237,15 @@ a scratch clone) plus Office's tests.
   `default`; the gateway maps every name of an app key to the declared model). 429 = the app's
   hourly limit, its own text. A direct Anthropic key can never carry a `baseUrl`
   (`providerAddress` → `none`).
+- **Checked against agentgateway v1.7.0** (2026-12-10, the binary of the release, the config
+  from the platform's own `modelsConfig` in a scratch Go test, stand-in providers behind it):
+  turns with tools, forced tool calls, a tool history, streaming, `default` → the provider's
+  model, the platform's provider key swapped in, a wrong app key 401. Behind an
+  OpenAI-compatible provider the gateway speaks the **Responses API** (`/v1/responses`, not Chat
+  Completions) – the cell's own llama.cpp (b12921) serves it; a provider without it would leave
+  Office's AI empty. At the hourly limit it answers 429 `Retry-After: <seconds to the refill>`:
+  the SDK would wait that long, so `gatewayFetch` marks a wait over 10 s `x-should-retry: false`
+  and the limit is told at once.
 - **Secrets that stay files:** `OFFICE_SECRET` and the data key live in `/data` – generated
   platform secrets are not restored into a new cell.
 - **MCP:** the platform's MCP gateway strips `Authorization` and sends only
