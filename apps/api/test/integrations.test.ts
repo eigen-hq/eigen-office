@@ -591,7 +591,41 @@ describe('a workspace’s AI keys', () => {
           active: true,
           setAt: new Date(),
         });
+        // Before the platform: a key in the old column, a policy that takes nothing over.
+        await context.deps.db
+          .update(workspaces)
+          .set({ aiApiKey: 'sk-ant-api03-old-AbCdEfGhWxYz', aiKeySetByName: 'Alte Admin' })
+          .where(eq(workspaces.id, context.workspaceId));
+        await context.deps.db.insert(instanceSettings).values({
+          key: 'INTEGRATION_POLICY',
+          value: '{"ai":{"ownKeys":true,"inherit":"none"}}',
+          updatedAt: new Date(),
+        });
         await syncPlatformKeys(context.deps);
+        await syncPlatformKeys(context.deps);
+        const [workspace] = await context.deps.db
+          .select({ old: workspaces.aiApiKey })
+          .from(workspaces)
+          .where(eq(workspaces.id, context.workspaceId));
+        expect(workspace).toEqual({ old: null });
+        expect(
+          (await context.deps.db.select().from(integrationKeys))
+            .filter((row) => row.apiKey === 'sk-ant-api03-old-AbCdEfGhWxYz')
+            .map((row) => ({ active: row.active, by: row.setByName })),
+        ).toEqual([{ active: false, by: 'Alte Admin' }]);
+        // The platform's AI for every deck, whatever the policy said before.
+        const { deckId } = await createReadyDeck(context);
+        expect(
+          deckSchema.parse(await (await context.request(`/api/decks/${deckId}`)).json()).ai,
+        ).toEqual({ name: 'KI', available: true });
+        // Started off the platform: its keys go, nobody else's.
+        const off = { ...context.deps, config: { ...context.deps.config, platform: false } };
+        await syncPlatformKeys(off);
+        expect(
+          (await context.deps.db.select({ id: integrationKeys.id }).from(integrationKeys))
+            .map((row) => row.id)
+            .filter((id) => id.startsWith('platform-')),
+        ).toEqual([]);
         await syncPlatformKeys(context.deps);
         const ai = await effectiveKey(context.deps, context.workspaceId, 'ai');
         expect(ai).toMatchObject({

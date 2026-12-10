@@ -1,9 +1,9 @@
-import { and, eq, like, not, notInArray } from 'drizzle-orm';
+import { and, eq, isNotNull, like, not, notInArray } from 'drizzle-orm';
 import type { IntegrationKind } from '@slider/shared';
 import type { Config } from '../config';
-import { integrationKeys, type IntegrationKeyRow } from '../db/schema';
+import { integrationKeys, workspaces, type IntegrationKeyRow } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { keyHint } from './ai-providers';
+import { DEFAULT_ANTHROPIC_MODEL, keyHint } from './ai-providers';
 
 /*
  * On a platform (eigen-platform, `config.platform`) every key is the platform's: the AI runs on
@@ -68,11 +68,51 @@ export function platformKeys(config: Config): PlatformKey[] {
  * restart.
  */
 export async function syncPlatformKeys(deps: Pick<AppDeps, 'db' | 'config' | 'clock'>) {
-  if (!deps.config.platform) return;
+  const theirs = like(integrationKeys.id, `${PREFIX}%`);
+  // Off the platform its keys are no one's: its gateway is out of reach, its console gone.
+  if (!deps.config.platform) {
+    await deps.db.delete(integrationKeys).where(theirs);
+    return;
+  }
   const keys = platformKeys(deps.config);
   const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
-    const theirs = like(integrationKeys.id, `${PREFIX}%`);
+    // A workspace's key from before `integration_keys` (`moveOldKey` moves it on first use, which
+    // never comes here): kept as its row, inactive like every other.
+    const old = await tx
+      .select()
+      .from(workspaces)
+      .where(isNotNull(workspaces.aiApiKey))
+      .for('update');
+    for (const workspace of old) {
+      if (!workspace.aiApiKey) continue;
+      await tx.insert(integrationKeys).values({
+        id: crypto.randomUUID(),
+        workspaceId: workspace.id,
+        kind: 'ai',
+        provider: 'anthropic',
+        baseUrl: null,
+        apiKey: workspace.aiApiKey,
+        hint: keyHint(workspace.aiApiKey),
+        model: DEFAULT_ANTHROPIC_MODEL,
+        active: false,
+        setById: workspace.aiKeySetById,
+        setByName: workspace.aiKeySetByName,
+        setAt: workspace.aiKeySetAt ?? now,
+        error: workspace.aiKeyError,
+      });
+      await tx
+        .update(workspaces)
+        .set({
+          aiApiKey: null,
+          aiKeyHint: null,
+          aiKeySetById: null,
+          aiKeySetByName: null,
+          aiKeySetAt: null,
+          aiKeyError: null,
+        })
+        .where(eq(workspaces.id, workspace.id));
+    }
     // Inactive first: one key of a kind is active at a time.
     await tx
       .update(integrationKeys)

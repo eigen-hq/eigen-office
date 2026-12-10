@@ -48,6 +48,7 @@ import type { AppDeps } from '../deps';
 import { sha256Hex } from '../import/common';
 import { purgeRow } from './cloud/nodes';
 import { readPolicy, ruleFor } from './integration-keys';
+import { PLATFORM_KEY_PREFIX } from './platform-keys';
 import { deckFileExtension } from '../import/odp-deck';
 import { pdfMakerOf } from '../import/pdf-maker';
 import { insertReadySlides, storeReadyPictures, type ReadyImport } from '../import/ready-blank';
@@ -160,7 +161,11 @@ export async function toDeckDtos(
       .from(workspaces)
       .where(inArray(workspaces.id, workspaceIds)),
     db
-      .select({ workspaceId: integrationKeys.workspaceId, error: integrationKeys.error })
+      .select({
+        id: integrationKeys.id,
+        workspaceId: integrationKeys.workspaceId,
+        error: integrationKeys.error,
+      })
       .from(integrationKeys)
       .where(
         and(
@@ -211,6 +216,8 @@ export async function toDeckDtos(
   const instanceKey = activeKeys.find((key) => key.workspaceId === null);
   const ownKeys = new Map(activeKeys.map((key) => [key.workspaceId, key]));
   const keyWorks = (workspaceId: string) => {
+    // On a platform its key is everyone's, whatever the policy stored before says.
+    if (instanceKey?.id.startsWith(PLATFORM_KEY_PREFIX)) return !instanceKey.error;
     const rule = ruleFor(policy, 'ai', workspaceId);
     const key =
       (rule.ownKeys && ownKeys.get(workspaceId)) ||
