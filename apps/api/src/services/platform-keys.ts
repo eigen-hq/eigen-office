@@ -13,7 +13,8 @@ import { keyHint } from './ai-providers';
  * (`integrations` refuses). A kind the environment does not give is not there.
  */
 
-const PREFIX = 'platform-';
+export const PLATFORM_KEY_PREFIX = 'platform-';
+const PREFIX = PLATFORM_KEY_PREFIX;
 
 export const platformKeyId = (kind: IntegrationKind) => `${PREFIX}${kind}`;
 

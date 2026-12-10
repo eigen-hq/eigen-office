@@ -11,6 +11,7 @@ import {
   keyProblem,
   ProviderHttpError,
   quickModelOf,
+  runTurn,
   transcribe,
 } from '../src/services/ai-providers';
 import {
@@ -485,18 +486,63 @@ describe('a workspace’s AI keys', () => {
     {
       // On a platform: the AI runs on its model gateway – Bearer, its address, its model name –
       // and its keys are the only ones; nobody enters one here.
-      const seen: { path?: string; auth?: string; apiKey?: string; model?: string }[] = [];
+      const seen: {
+        path?: string;
+        auth?: string;
+        apiKey?: string;
+        model?: string;
+        beta?: string;
+        keys?: string[];
+      }[] = [];
       let limited = false;
       const gateway = createServer((req, res) => {
         let body = '';
         req.on('data', (chunk: Buffer) => (body += chunk.toString()));
         req.on('end', () => {
+          const sent = JSON.parse(body || '{}') as { model?: string; stream?: boolean };
           seen.push({
             path: req.url,
             auth: req.headers.authorization,
             apiKey: req.headers['x-api-key'] as string | undefined,
-            model: (JSON.parse(body || '{}') as { model?: string }).model,
+            model: sent.model,
+            beta: req.headers['anthropic-beta'] as string | undefined,
+            keys: Object.keys(sent).sort(),
           });
+          if (req.method === 'GET') {
+            res.statusCode = 404;
+            res.end('{"type":"error","error":{"type":"not_found_error","message":"no"}}');
+            return;
+          }
+          if (sent.stream && !limited) {
+            res.setHeader('content-type', 'text/event-stream');
+            const event = (type: string, data: object) =>
+              res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+            event('message_start', {
+              message: {
+                id: 'msg_2',
+                type: 'message',
+                role: 'assistant',
+                model: 'claude-sonnet-5-5',
+                content: [],
+                stop_reason: null,
+                stop_sequence: null,
+                usage: { input_tokens: 3, output_tokens: 0 },
+              },
+            });
+            event('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+            event('content_block_delta', {
+              index: 0,
+              delta: { type: 'text_delta', text: 'Erledigt' },
+            });
+            event('content_block_stop', { index: 0 });
+            event('message_delta', {
+              delta: { stop_reason: 'end_turn', stop_sequence: null },
+              usage: { output_tokens: 2 },
+            });
+            event('message_stop', {});
+            res.end();
+            return;
+          }
           res.setHeader('content-type', 'application/json');
           if (limited) {
             res.statusCode = 429;
@@ -573,12 +619,26 @@ describe('a workspace’s AI keys', () => {
             messages: [{ role: 'user', content: 'Hallo' }],
           });
         await ask();
-        expect(seen.at(-1)).toEqual({
+        expect(seen.at(-1)).toMatchObject({
           path: '/v1/messages',
           auth: 'Bearer cell-app-key-1234',
           apiKey: undefined,
           model: 'default',
         });
+        // A turn as the AI runs it: streamed, the plain Messages API – no betas or Anthropic extras.
+        const turn = await runTurn(context.deps, connection!, {
+          system: 'Du bist hilfreich.',
+          tools: [],
+          messages: [{ role: 'user', content: 'Hallo' }],
+          taskBudgetTokens: 20_000,
+          signal: AbortSignal.timeout(10_000),
+        });
+        expect(JSON.stringify(turn)).toContain('Erledigt');
+        const streamed = seen.at(-1)!;
+        expect(streamed).toMatchObject({ auth: 'Bearer cell-app-key-1234', model: 'default' });
+        expect(streamed.path).toMatch(/^\/v1\/messages/);
+        expect(streamed.beta).toBeUndefined();
+        expect(streamed.keys).toEqual(['max_tokens', 'messages', 'model', 'stream', 'system']);
         limited = true;
         const refused = await ask().catch((error: unknown) => error);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);

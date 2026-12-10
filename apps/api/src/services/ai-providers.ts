@@ -1501,47 +1501,54 @@ async function anthropicTurnAt(
     ? request.messages
     : request.messages.filter((message) => !isEffortMessage(message));
   const startedAt = Date.now();
+  const base = {
+    model: connection.model,
+    max_tokens: await maxTokens(client, connection.model),
+    system: request.system,
+    ...(tools.length > 0
+      ? { tools, ...(request.answerOnly ? { tool_choice: { type: 'none' as const } } : {}) }
+      : {}),
+    messages,
+  };
+  // A platform's gateway may hand the turn to another provider's model, translated: the plain
+  // Messages API only – none of Anthropic's own extras (effort, budgets, caching, betas).
   const stream = client.beta.messages.stream(
-    {
-      model: connection.model,
-      max_tokens: await maxTokens(client, connection.model),
-      system: request.system,
-      ...(tools.length > 0
-        ? { tools, ...(request.answerOnly ? { tool_choice: { type: 'none' as const } } : {}) }
-        : {}),
-      messages,
-      output_config: {
-        effort: request.effort ?? 'medium',
-        task_budget: { type: 'tokens', total: request.taskBudgetTokens },
-      },
-      cache_control: { type: 'ephemeral' },
-      ...(fast ? { speed: 'fast' as const } : {}),
-      ...(clear
-        ? {
-            context_management: {
-              edits: [
-                {
-                  type: 'clear_tool_uses_20250919' as const,
-                  trigger: { type: 'input_tokens' as const, value: clear.trigger },
-                  keep: { type: 'tool_uses' as const, value: clear.keep },
-                  clear_at_least: { type: 'input_tokens' as const, value: clear.clearAtLeast },
-                  exclude_tools: clear.exclude,
+    viaGateway(connection)
+      ? base
+      : {
+          ...base,
+          output_config: {
+            effort: request.effort ?? 'medium',
+            task_budget: { type: 'tokens', total: request.taskBudgetTokens },
+          },
+          cache_control: { type: 'ephemeral' },
+          ...(fast ? { speed: 'fast' as const } : {}),
+          ...(clear
+            ? {
+                context_management: {
+                  edits: [
+                    {
+                      type: 'clear_tool_uses_20250919' as const,
+                      trigger: { type: 'input_tokens' as const, value: clear.trigger },
+                      keep: { type: 'tool_uses' as const, value: clear.keep },
+                      clear_at_least: { type: 'input_tokens' as const, value: clear.clearAtLeast },
+                      exclude_tools: clear.exclude,
+                    },
+                  ],
                 },
-              ],
-            },
-          }
-        : {}),
-      betas: [
-        'server-side-fallback-2026-07-01',
-        'task-budgets-2026-03-13',
-        ...(clear ? ['context-management-2025-06-27'] : []),
-        ...(fast ? ['fast-mode-2026-02-01'] : []),
-        ...(turnEffort && messages.some(isEffortMessage)
-          ? ['mid-conversation-output-config-2026-07-01']
-          : []),
-      ],
-      fallbacks: 'default',
-    },
+              }
+            : {}),
+          betas: [
+            'server-side-fallback-2026-07-01',
+            'task-budgets-2026-03-13',
+            ...(clear ? ['context-management-2025-06-27'] : []),
+            ...(fast ? ['fast-mode-2026-02-01'] : []),
+            ...(turnEffort && messages.some(isEffortMessage)
+              ? ['mid-conversation-output-config-2026-07-01']
+              : []),
+          ],
+          fallbacks: 'default',
+        },
     { signal: request.signal },
   );
   let firstTokenAt: number | null = null;

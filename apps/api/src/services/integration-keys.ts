@@ -27,7 +27,7 @@ import {
   type AiUsageReport,
 } from './ai-providers';
 import { usageMeter } from './ai-usage';
-import { platformKey, platformKeyRows } from './platform-keys';
+import { PLATFORM_KEY_PREFIX, platformKey, platformKeyRows } from './platform-keys';
 
 /*
  * Which key an integration runs on. Per kind, the instance and each workspace keep several keys
@@ -548,6 +548,8 @@ export const workspaceImageConnection = (deps: AppDeps, workspaceId: string) =>
 
 /** Remembers that the service refused the key, so the settings show why it stopped. */
 export async function markKeyRefused(deps: AppDeps, keyId: string, problem: string): Promise<void> {
+  // The platform's keys stay: nothing here could set them right again, it keeps them.
+  if (keyId.startsWith(PLATFORM_KEY_PREFIX)) return;
   await deps.db
     .update(integrationKeys)
     .set({ error: problem })
