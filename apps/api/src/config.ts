@@ -160,8 +160,11 @@ export interface Config {
   /** `PEXELS_API_KEY`: stock photos from Pexels – on a platform, where Unsplash's is not set. */
   pexelsApiKey?: string | null;
   /**
-   * The platform's model gateway (`AI_GATEWAY_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`): the
-   * office's AI runs there, with the office's own key and limit (eigen-platform `needs.models`).
+   * The platform's model gateway (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`):
+   * the office's AI runs there, with the office's own key and limit (eigen-platform
+   * `needs.models`) – in Chat Completions, which the gateway translates for every provider (its
+   * Messages API reaches an OpenAI-compatible one only through the Responses API, which the
+   * cell's own llama.cpp does not answer as the gateway reads it).
    */
   aiGateway?: AiGatewayConfig | null;
   /**
@@ -202,7 +205,7 @@ export interface Config {
 }
 
 export interface AiGatewayConfig {
-  /** The Anthropic Messages address (the SDK's `baseURL`, without `/v1`). */
+  /** The OpenAI-compatible address, up to `/v1`. */
   url: string;
   /** Sent as `Authorization: Bearer`. */
   key: string;
@@ -322,16 +325,16 @@ export interface OidcConfig {
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 function aiGatewayFrom(parsed: {
-  AI_GATEWAY_URL?: string;
+  AI_GATEWAY_OPENAI_URL?: string;
   AI_GATEWAY_KEY?: string;
   AI_GATEWAY_MODEL: string;
 }): AiGatewayConfig | null {
-  if (Boolean(parsed.AI_GATEWAY_URL) !== Boolean(parsed.AI_GATEWAY_KEY)) {
-    throw new Error('AI_GATEWAY_URL and AI_GATEWAY_KEY must be set together.');
+  if (Boolean(parsed.AI_GATEWAY_OPENAI_URL) !== Boolean(parsed.AI_GATEWAY_KEY)) {
+    throw new Error('AI_GATEWAY_OPENAI_URL and AI_GATEWAY_KEY must be set together.');
   }
-  return parsed.AI_GATEWAY_URL && parsed.AI_GATEWAY_KEY
+  return parsed.AI_GATEWAY_OPENAI_URL && parsed.AI_GATEWAY_KEY
     ? {
-        url: parsed.AI_GATEWAY_URL.replace(/\/+$/, ''),
+        url: parsed.AI_GATEWAY_OPENAI_URL.replace(/\/+$/, ''),
         key: parsed.AI_GATEWAY_KEY,
         model: parsed.AI_GATEWAY_MODEL,
       }
@@ -454,7 +457,6 @@ const envSchema = z.object({
   PEXELS_API_KEY: z.string().min(10).optional(),
   EIGEN_PLATFORM: booleanEnv.optional(),
   MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
-  AI_GATEWAY_URL: z.url().optional(),
   /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),

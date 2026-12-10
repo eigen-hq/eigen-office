@@ -1226,28 +1226,28 @@ a scratch clone) plus Office's tests.
   (`keyWorks`) counts the platform's key for every workspace, whatever policy was stored before.
   Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
-- **Model gateway:** an Anthropic connection with a `baseUrl` is the gateway (`viaGateway`):
-  `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), `messageStream`
-  uses the plain `/v1/messages` (no `?beta=true`, no `anthropic-beta`; whether agentgateway passes
-  betas on is open even in the platform's E-80), turns and quick requests send the plain Messages
-  API only (`max_tokens` the default, no Models API lookup, no context window, no
-  mid-conversation effort message even when the cell's model is named like Claude) (no betas, `fallbacks`, `output_config`, caching, context management –
-  the gateway may translate to another provider), tool search and web search are off (both
-  already need `baseUrl === null`). One model name for everything (`AI_GATEWAY_MODEL`, default
-  `default`; the gateway maps every name of an app key to the declared model). 429 = the app's
-  hourly limit, its own text. A direct Anthropic key can never carry a `baseUrl`
-  (`providerAddress` → `none`).
-- **Checked against agentgateway v1.7.0** (2026-12-10, the binary of the release, the config
-  from the platform's own `modelsConfig` in a scratch Go test, stand-in providers behind it):
-  turns with tools, forced tool calls, a tool history, streaming, `default` → the provider's
-  model, the platform's provider key swapped in, a wrong app key 401. Behind an
-  OpenAI-compatible provider the gateway speaks the **Responses API** (`/v1/responses`, not Chat
-  Completions) – llama.cpp b12921 (the cell's own model) has the route; whether its stream passes
-  the gateway's parser is not checked. When the gateway cannot parse a provider's stream, Office
-  gets 200 with an empty answer and no tokens, no error. Proven against stand-ins, not a real
-  provider. A tool call the model picks comes back as `tool_use` both ways. At the hourly limit it answers 429 `Retry-After: <seconds to the refill>`:
-  the SDK would wait that long, so `gatewayFetch` marks a wait over 10 s `x-should-retry: false`
-  and the limit is told at once.
+- **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
+  `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
+  Bearer, one model name for everything (`AI_GATEWAY_MODEL`, default `default`; the gateway maps
+  every name of an app key to the declared model). Its internal plain-http address is trusted
+  without `AI_ALLOW_INTERNAL_URLS` (it comes from the environment, nobody types it). Refusals
+  are the platform's (`keyProblem`/`failureMessage`): 401/403 the platform refused our key, 429
+  the app's hourly limit, 502–504 busy, anything else the model's own refusal with its text.
+  The Chat path neither streams nor retries, so a 429 `Retry-After: <seconds to the refill>` is
+  told at once. Tool search, web search and Anthropic's extras are off (OpenAI-compatible path).
+  A direct Anthropic key can never carry a `baseUrl` (`providerAddress` → `none`).
+- **Why Chat Completions, not Messages** (agentgateway v1.7.0, 2026-12-10, the release binary,
+  config from the platform's own `modelsConfig` in a scratch Go test): the gateway's Messages API
+  reaches an OpenAI-compatible provider only through the **Responses API**, and llama.cpp
+  b12921's Responses stream fails its parser (`missing field sequence_number` /
+  `output_tokens_details`: Office gets an empty 200), its `tool_choice` shape a 400 (`key
+  'function' not found`). Chat Completions is translated for every provider: checked end to end
+  against the cell's own model (llama.cpp b12921, Qwen3-4B-Instruct-2507 Q4_K_M, the platform's
+  args) – text, a tool the model picks, a tool history, a forced tool call – and against an
+  Anthropic stand-in behind the gateway (`/v1/messages`, the provider key swapped in, pictures in
+  messages and tool results arrive as `image` blocks, a forced tool as `tool_choice: any`). The
+  cell's Qwen3-4B reads no pictures (llama.cpp without `mmproj`): requests with one are refused
+  with the model's text. Not checked: a real Anthropic key behind the gateway, a live cell.
 - **Secrets that stay files:** `OFFICE_SECRET` and the data key live in `/data` – generated
   platform secrets are not restored into a new cell.
 - **MCP:** the platform's MCP gateway strips `Authorization` and sends only
@@ -1266,7 +1266,7 @@ a scratch clone) plus Office's tests.
   - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
     `platform-ai` key (today one model for all three).
   - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
-    (`AI_GATEWAY_OPENAI_URL`); call notes then show again (`hearsCalls`).
+    (same `AI_GATEWAY_OPENAI_URL` as the AI); call notes then show again (`hearsCalls`).
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
     client) to `cell.yaml`.
   - #414 mailboxes → connect the person's cell mailbox automatically.

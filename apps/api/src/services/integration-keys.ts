@@ -434,6 +434,7 @@ function connectionOf(
       model: row.model,
       ...(row.kind === 'ai' && { quickModel: row.quickModel }),
       instance: row.workspaceId === null,
+      ...(row.kind === 'ai' && row.id.startsWith(PLATFORM_KEY_PREFIX) && { gateway: true }),
       ...(usage && {
         meter: usageMeter(usage.deps, {
           workspaceId: usage.workspaceId,

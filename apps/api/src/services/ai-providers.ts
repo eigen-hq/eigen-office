@@ -46,6 +46,11 @@ export interface AiConnection {
    * workspace's admins must not make the server reach into its own network.
    */
   instance?: boolean;
+  /**
+   * The platform's model gateway (`platform-keys`): OpenAI-compatible (`custom`), in the cell's
+   * own network, its key and limit kept by the platform – refusals told as the platform's.
+   */
+  gateway?: boolean;
   /** Told what each request used (`ai-usage`) – a workspace's connections only, not key checks. */
   meter?: AiMeter;
   /** Speech (`speechStream`): the voice it reads with; unset: {@link automaticVoice}. */
@@ -106,44 +111,8 @@ export function keyHint(key: string): string {
   return `${start}…${key.slice(-4)}`;
 }
 
-/**
- * The Anthropic client for a connection: Anthropic's own API with the key, or – with an address,
- * a platform's model gateway – that address with the key as `Authorization: Bearer` (as the
- * gateway takes every key; never `x-api-key`, never one from the server's environment).
- */
-export const anthropicClient = (
-  deps: Pick<AppDeps, 'anthropic'>,
-  connection: Pick<AiConnection, 'apiKey' | 'baseUrl'>,
-): Anthropic =>
-  deps.anthropic?.(connection.apiKey, connection.baseUrl) ??
-  (connection.baseUrl
-    ? new Anthropic({
-        apiKey: null,
-        authToken: connection.apiKey,
-        baseURL: connection.baseUrl,
-        maxRetries: 2,
-        fetch: gatewayFetch,
-      })
-    : new Anthropic({ apiKey: connection.apiKey, authToken: null, maxRetries: 2 }));
-
-/**
- * The platform's gateway at its hourly limit answers 429 with `Retry-After` until the bucket
- * fills (up to an hour), and the SDK waits that long before it tries again – the request hangs.
- * A wait longer than {@link LONGEST_RETRY_WAIT_MS} is not retried: the limit is told at once.
- */
-const gatewayFetch: typeof fetch = async (input, init) => {
-  const response = await fetch(input, init);
-  if (response.status !== 429) return response;
-  const ms = Number(response.headers.get('retry-after-ms'));
-  const seconds = Number(response.headers.get('retry-after'));
-  const wait = ms > 0 ? ms : seconds > 0 ? seconds * 1000 : 0;
-  if (wait <= LONGEST_RETRY_WAIT_MS) return response;
-  const headers = new Headers(response.headers);
-  headers.set('x-should-retry', 'false');
-  return new Response(response.body, { status: 429, statusText: response.statusText, headers });
-};
-
-const LONGEST_RETRY_WAIT_MS = 10_000;
+export const anthropicClient = (deps: Pick<AppDeps, 'anthropic'>, apiKey: string): Anthropic =>
+  deps.anthropic?.(apiKey) ?? new Anthropic({ apiKey, maxRetries: 2 });
 
 // ── Errors ───────────────────────────────────────────────────────────────
 
@@ -159,24 +128,6 @@ export class ProviderHttpError extends Error {
   }
 }
 
-/** Anthropic's API through a platform's model gateway (`platform-keys`), not Anthropic's own. */
-export const viaGateway = (connection: Pick<AiConnection, 'provider' | 'baseUrl'>) =>
-  connection.provider === 'anthropic' && connection.baseUrl !== null;
-
-/**
- * Where a connection's messages stream: Anthropic's beta endpoint, or through a gateway the plain
- * one (`/v1/messages`, no `?beta=true`, no beta headers) – the same stream and answer shape.
- */
-export const messageStream = (
-  client: Anthropic,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
-): Anthropic['beta']['messages']['stream'] =>
-  viaGateway(connection)
-    ? (client.messages.stream.bind(
-        client.messages,
-      ) as unknown as Anthropic['beta']['messages']['stream'])
-    : client.beta.messages.stream.bind(client.beta.messages);
-
 /** An OpenAI-compatible service could not be reached at all. */
 export class ProviderUnreachable extends Error {}
 
@@ -186,16 +137,17 @@ export class ProviderUnreachable extends Error {}
  */
 export function keyProblem(
   error: unknown,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'gateway'>,
 ): string | null {
-  const name = providerName(connection);
-  if (viaGateway(connection) && error instanceof Anthropic.APIError) {
+  if (connection.gateway) {
     // The platform keeps the key: nothing here to fix, the admin looks in its console.
-    if (error.status === 401 || error.status === 403) {
-      return 'Die Plattform hat den Key von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.';
-    }
-    return null;
+    const refused =
+      error instanceof ProviderHttpError && (error.status === 401 || error.status === 403);
+    return refused
+      ? 'Die Plattform hat den Key von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.'
+      : null;
   }
+  const name = providerName(connection);
   if (error instanceof Anthropic.AuthenticationError) {
     return 'Anthropic hat den API-Key abgelehnt – vielleicht gelöscht oder falsch kopiert.';
   }
@@ -260,18 +212,23 @@ export function refusesKey(error: unknown): boolean {
 /** Why an AI request failed, for the person – in German. */
 export function failureMessage(
   error: unknown,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'gateway'>,
 ): string {
-  const name = providerName(connection);
-  if (viaGateway(connection) && error instanceof Anthropic.APIError) {
-    if (error instanceof Anthropic.RateLimitError) {
+  if (connection.gateway && error instanceof ProviderHttpError) {
+    // The gateway's own limit per app (`tokensPerHour`): its 429 says no more this hour.
+    if (error.status === 429) {
       return 'Die KI hat ihr Stundenlimit in dieser Zelle erreicht – bitte in einer Weile nochmal senden.';
     }
-    if (error instanceof Anthropic.InternalServerError) {
+    // Busy or not there; anything else is the model's own refusal (the cell's reads no pictures).
+    if (error.status === 502 || error.status === 503 || error.status === 504) {
       return 'Die KI der Plattform ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
     }
     return `Die KI der Plattform hat den Auftrag nicht angenommen: ${error.message.slice(0, 300)}`;
   }
+  if (connection.gateway && error instanceof ProviderUnreachable) {
+    return 'Die KI der Plattform ist gerade nicht erreichbar – bitte gleich nochmal senden.';
+  }
+  const name = providerName(connection);
   if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
     return 'Anthropic ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
   }
@@ -318,7 +275,7 @@ export const isProviderError = (error: unknown): boolean =>
  */
 async function serviceRequest(
   deps: Pick<AppDeps, 'config'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'instance' | 'gateway'>,
   path: string,
   init: RequestInit,
   fetchImpl: FetchLike,
@@ -328,10 +285,12 @@ async function serviceRequest(
   const url = new URL(`${base.replace(/\/+$/, '')}${path}`);
   // The services' own addresses are known; one a key names is checked.
   if (!connection.baseUrl) return { url, init };
-  // The instance's self-hosted service sits in its own network by its very nature.
+  // The instance's self-hosted service sits in its own network by its very nature, the
+  // platform's gateway in the cell's (its address from the environment, never typed in).
   const internalAllowed =
-    connection.instance &&
-    (deps.config.aiAllowInternalUrls || connection.provider === SERVER_PROVIDER);
+    connection.gateway ||
+    (connection.instance &&
+      (deps.config.aiAllowInternalUrls || connection.provider === SERVER_PROVIDER));
   if (internalAllowed) return { url, init };
   const addresses = await assertPublicHttpsUrl(url, dnsLookup).catch(() => {
     throw new ApiError(
@@ -377,7 +336,7 @@ async function readLimited(response: Response): Promise<string> {
  */
 async function fetchService(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance' | 'gateway'>,
   path: string,
   init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal },
 ): Promise<Response> {
@@ -459,7 +418,7 @@ const unreachableFor = (signal: AbortSignal) => (error: unknown) => {
 
 async function requestJson<S extends z.ZodType>(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance' | 'gateway'>,
   path: string,
   /** `body`: sent as JSON – or as it is, a form (a recording to transcribe). */
   init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal },
@@ -517,7 +476,7 @@ export async function listModels(
   connection: Omit<AiConnection, 'model'>,
 ): Promise<AiModel[]> {
   if (connection.provider === 'anthropic') {
-    const client = anthropicClient(deps, connection);
+    const client = anthropicClient(deps, connection.apiKey);
     const models: AiModel[] = [];
     for await (const model of client.models.list({ limit: 100 })) {
       models.push({ id: model.id, name: model.display_name || model.id });
@@ -1431,11 +1390,10 @@ export async function contextWindow(
   deps: Pick<AppDeps, 'anthropic'>,
   connection: AiConnection,
 ): Promise<number | null> {
-  // A gateway's model has no entry in Anthropic's Models API.
-  if (connection.provider !== 'anthropic' || viaGateway(connection)) return null;
+  if (connection.provider !== 'anthropic') return null;
   const known = windowOf.get(connection.model);
   if (known) return known;
-  await maxTokens(anthropicClient(deps, connection), connection.model);
+  await maxTokens(anthropicClient(deps, connection.apiKey), connection.model);
   return windowOf.get(connection.model) ?? null;
 }
 
@@ -1528,66 +1486,55 @@ async function anthropicTurnAt(
   request: TurnRequest,
   fast: boolean,
 ): Promise<TurnResult> {
-  const client = anthropicClient(deps, connection);
+  const client = anthropicClient(deps, connection.apiKey);
   const tools = toolsFor(connection, request.tools);
   const clear = request.clearToolResults;
-  // Through a gateway the plain Messages API: no mid-conversation effort, whatever the name.
-  const turnEffort = !viaGateway(connection) && TURN_EFFORT_MODELS.test(connection.model);
+  const turnEffort = TURN_EFFORT_MODELS.test(connection.model);
   const messages = turnEffort
     ? request.messages
     : request.messages.filter((message) => !isEffortMessage(message));
   const startedAt = Date.now();
-  const base = {
-    model: connection.model,
-    // The gateway's model has no entry in Anthropic's Models API to ask.
-    max_tokens: viaGateway(connection)
-      ? DEFAULT_MAX_TOKENS
-      : await maxTokens(client, connection.model),
-    system: request.system,
-    ...(tools.length > 0
-      ? { tools, ...(request.answerOnly ? { tool_choice: { type: 'none' as const } } : {}) }
-      : {}),
-    messages,
-  };
-  // A platform's gateway may hand the turn to another provider's model, translated: the plain
-  // Messages API only – none of Anthropic's own extras (effort, budgets, caching, betas).
-  const stream = messageStream(client, connection)(
-    viaGateway(connection)
-      ? base
-      : {
-          ...base,
-          output_config: {
-            effort: request.effort ?? 'medium',
-            task_budget: { type: 'tokens', total: request.taskBudgetTokens },
-          },
-          cache_control: { type: 'ephemeral' },
-          ...(fast ? { speed: 'fast' as const } : {}),
-          ...(clear
-            ? {
-                context_management: {
-                  edits: [
-                    {
-                      type: 'clear_tool_uses_20250919' as const,
-                      trigger: { type: 'input_tokens' as const, value: clear.trigger },
-                      keep: { type: 'tool_uses' as const, value: clear.keep },
-                      clear_at_least: { type: 'input_tokens' as const, value: clear.clearAtLeast },
-                      exclude_tools: clear.exclude,
-                    },
-                  ],
+  const stream = client.beta.messages.stream(
+    {
+      model: connection.model,
+      max_tokens: await maxTokens(client, connection.model),
+      system: request.system,
+      ...(tools.length > 0
+        ? { tools, ...(request.answerOnly ? { tool_choice: { type: 'none' as const } } : {}) }
+        : {}),
+      messages,
+      output_config: {
+        effort: request.effort ?? 'medium',
+        task_budget: { type: 'tokens', total: request.taskBudgetTokens },
+      },
+      cache_control: { type: 'ephemeral' },
+      ...(fast ? { speed: 'fast' as const } : {}),
+      ...(clear
+        ? {
+            context_management: {
+              edits: [
+                {
+                  type: 'clear_tool_uses_20250919' as const,
+                  trigger: { type: 'input_tokens' as const, value: clear.trigger },
+                  keep: { type: 'tool_uses' as const, value: clear.keep },
+                  clear_at_least: { type: 'input_tokens' as const, value: clear.clearAtLeast },
+                  exclude_tools: clear.exclude,
                 },
-              }
-            : {}),
-          betas: [
-            'server-side-fallback-2026-07-01',
-            'task-budgets-2026-03-13',
-            ...(clear ? ['context-management-2025-06-27'] : []),
-            ...(fast ? ['fast-mode-2026-02-01'] : []),
-            ...(turnEffort && messages.some(isEffortMessage)
-              ? ['mid-conversation-output-config-2026-07-01']
-              : []),
-          ],
-          fallbacks: 'default',
-        },
+              ],
+            },
+          }
+        : {}),
+      betas: [
+        'server-side-fallback-2026-07-01',
+        'task-budgets-2026-03-13',
+        ...(clear ? ['context-management-2025-06-27'] : []),
+        ...(fast ? ['fast-mode-2026-02-01'] : []),
+        ...(turnEffort && messages.some(isEffortMessage)
+          ? ['mid-conversation-output-config-2026-07-01']
+          : []),
+      ],
+      fallbacks: 'default',
+    },
     { signal: request.signal },
   );
   let firstTokenAt: number | null = null;
@@ -1886,19 +1833,21 @@ export async function runToolCall(
 ): Promise<unknown> {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(QUICK_TIMEOUT_MS)]);
   if (connection.provider === 'anthropic') {
-    const client = anthropicClient(deps, connection);
+    const client = anthropicClient(deps, connection.apiKey);
     const ask = async (model: string) => {
-      const message = await messageStream(client, connection)(
-        {
-          model,
-          max_tokens: request.maxTokens,
-          system: request.system,
-          tools: [request.tool],
-          tool_choice: { type: 'tool', name: request.tool.name },
-          messages: [{ role: 'user', content: request.user }],
-        },
-        { signal },
-      ).finalMessage();
+      const message = await client.beta.messages
+        .stream(
+          {
+            model,
+            max_tokens: request.maxTokens,
+            system: request.system,
+            tools: [request.tool],
+            tool_choice: { type: 'tool', name: request.tool.name },
+            messages: [{ role: 'user', content: request.user }],
+          },
+          { signal },
+        )
+        .finalMessage();
       connection.meter?.({
         feature: request.feature ?? 'voice',
         model: message.model || model,

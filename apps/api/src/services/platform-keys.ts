@@ -32,10 +32,11 @@ export function platformKeys(config: Config): PlatformKey[] {
   const keys: PlatformKey[] = [];
   const gateway = config.aiGateway;
   if (gateway) {
-    // One model for everything: the gateway gives the office one (eigen-platform#411).
+    // One model for everything: the gateway gives the office one (eigen-platform#411). Spoken
+    // to as an OpenAI-compatible service (`config.aiGateway`), `gateway` on its connection.
     keys.push({
       kind: 'ai',
-      provider: 'anthropic',
+      provider: 'custom',
       apiKey: gateway.key,
       baseUrl: gateway.url,
       model: gateway.model,

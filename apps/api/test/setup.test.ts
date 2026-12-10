@@ -361,17 +361,17 @@ describe('server start', () => {
     // named; half of it does not boot, nor EIGEN_PLATFORM without managed accounts.
     const gatewayEnv = {
       ...desktopEnv,
-      AI_GATEWAY_URL: 'http://cell-models/',
+      AI_GATEWAY_OPENAI_URL: 'http://cell-models/v1/',
       AI_GATEWAY_KEY: 'k',
     };
     expect(loadConfig(gatewayEnv, () => {}).aiGateway).toEqual({
-      url: 'http://cell-models',
+      url: 'http://cell-models/v1',
       key: 'k',
       model: 'default',
     });
     expect(loadConfig(gatewayEnv, () => {}).platform).toBe(false);
     expect(() => loadConfig({ ...desktopEnv, AI_GATEWAY_KEY: 'k' }, () => {})).toThrow(
-      /AI_GATEWAY_URL/,
+      /AI_GATEWAY_OPENAI_URL/,
     );
     expect(() => loadConfig({ ...gatewayEnv, EIGEN_PLATFORM: 'true' }, () => {})).toThrow(
       /OIDC_MANAGED/,

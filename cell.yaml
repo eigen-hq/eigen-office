@@ -82,8 +82,6 @@ spec:
         - name: MAIL_FROM
           value: 'Eigen Office <{{ .mail.from }}>'
         # Models through the cell's gateway, with the office's own key and limit.
-        - name: AI_GATEWAY_URL
-          value: '{{ .models.url }}'
         - name: AI_GATEWAY_OPENAI_URL
           value: '{{ .models.openaiUrl }}'
         - name: AI_GATEWAY_MODEL

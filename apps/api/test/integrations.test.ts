@@ -486,16 +486,15 @@ describe('a workspace’s AI keys', () => {
       expect(next.live.keys[0]!.active).toBe(true);
     }
     {
-      // On a platform: the AI runs on its model gateway – Bearer, its address, its model name –
-      // and its keys are the only ones; nobody enters one here.
+      // On a platform: the AI runs on its model gateway – OpenAI-compatible, Bearer, its address,
+      // its model name – and its keys are the only ones; nobody enters one here.
       const seen: {
         path?: string;
         auth?: string;
-        apiKey?: string;
         model?: string;
-        beta?: string;
         keys?: string[];
         roles?: string[];
+        toolChoice?: unknown;
       }[] = [];
       let limited = false;
       const gateway = createServer((req, res) => {
@@ -504,80 +503,63 @@ describe('a workspace’s AI keys', () => {
         req.on('end', () => {
           const sent = JSON.parse(body || '{}') as {
             model?: string;
-            stream?: boolean;
             messages?: { role: string }[];
+            tools?: { function: { name: string } }[];
+            tool_choice?: unknown;
           };
           seen.push({
             path: req.url,
             auth: req.headers.authorization,
-            apiKey: req.headers['x-api-key'] as string | undefined,
             model: sent.model,
-            beta: req.headers['anthropic-beta'] as string | undefined,
             keys: Object.keys(sent).sort(),
             roles: sent.messages?.map((message) => message.role),
+            toolChoice: sent.tool_choice,
           });
-          if (req.method === 'GET') {
-            res.statusCode = 404;
-            res.end('{"type":"error","error":{"type":"not_found_error","message":"no"}}');
-            return;
-          }
-          if (sent.stream && !limited) {
-            res.setHeader('content-type', 'text/event-stream');
-            const event = (type: string, data: object) =>
-              res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
-            event('message_start', {
-              message: {
-                id: 'msg_2',
-                type: 'message',
-                role: 'assistant',
-                model: 'claude-sonnet-5-5',
-                content: [],
-                stop_reason: null,
-                stop_sequence: null,
-                usage: { input_tokens: 3, output_tokens: 0 },
-              },
-            });
-            event('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
-            event('content_block_delta', {
-              index: 0,
-              delta: { type: 'text_delta', text: 'Erledigt' },
-            });
-            event('content_block_stop', { index: 0 });
-            event('message_delta', {
-              delta: { stop_reason: 'end_turn', stop_sequence: null },
-              usage: { output_tokens: 2 },
-            });
-            event('message_stop', {});
-            res.end();
-            return;
-          }
-          res.setHeader('content-type', 'application/json');
           if (limited) {
             // As agentgateway at its hourly limit: plain text, the wait until the bucket fills.
             res.writeHead(429, { 'content-type': 'text/plain', 'retry-after': '3546' });
             res.end('rate limit exceeded');
             return;
           }
+          const forced = sent.tools && sent.tool_choice && sent.tool_choice !== 'none';
+          res.setHeader('content-type', 'application/json');
           res.end(
             JSON.stringify({
-              id: 'msg_1',
-              type: 'message',
-              role: 'assistant',
-              model: 'claude-sonnet-5-5',
-              content: [{ type: 'text', text: 'Hallo' }],
-              stop_reason: 'end_turn',
-              stop_sequence: null,
-              usage: { input_tokens: 1, output_tokens: 1 },
+              id: 'chatcmpl-1',
+              object: 'chat.completion',
+              model: 'default',
+              choices: [
+                {
+                  index: 0,
+                  finish_reason: forced ? 'tool_calls' : 'stop',
+                  message: forced
+                    ? {
+                        role: 'assistant',
+                        content: null,
+                        tool_calls: [
+                          {
+                            id: 'call_1',
+                            type: 'function',
+                            function: { name: sent.tools![0]!.function.name, arguments: '{}' },
+                          },
+                        ],
+                      }
+                    : { role: 'assistant', content: 'Erledigt' },
+                },
+              ],
+              usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
             }),
           );
         });
       });
       await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', resolve));
-      const url = `http://127.0.0.1:${(gateway.address() as AddressInfo).port}`;
+      const url = `http://127.0.0.1:${(gateway.address() as AddressInfo).port}/v1`;
       try {
         await ctx?.cleanup();
         ctx = await createTestContext({
-          aiFetch,
+          // The gateway answers itself; every other service is the fake's.
+          aiFetch: (address, init) =>
+            address.startsWith(url) ? fetch(address, init) : aiFetch(address, init),
           instanceAdmin: true,
           config: {
             platform: true,
@@ -652,23 +634,14 @@ describe('a workspace’s AI keys', () => {
           /gibt es in dieser Zelle noch nicht/,
         );
         const { connection } = await workspaceAiConnection(context.deps, context.workspaceId);
-        expect(connection).toMatchObject({ provider: 'anthropic', baseUrl: url, model: 'default' });
-
-        const client = anthropicClient(context.deps, connection!);
-        const ask = () =>
-          client.messages.create({
-            model: connection!.model,
-            max_tokens: 10,
-            messages: [{ role: 'user', content: 'Hallo' }],
-          });
-        await ask();
-        expect(seen.at(-1)).toMatchObject({
-          path: '/v1/messages',
-          auth: 'Bearer cell-app-key-1234',
-          apiKey: undefined,
+        // Its address is the cell's own (internal, plain http): trusted, as it is no typed one.
+        expect(connection).toMatchObject({
+          provider: 'custom',
+          baseUrl: url,
           model: 'default',
+          gateway: true,
         });
-        // A turn as the AI runs it: streamed, the plain Messages API – no betas or Anthropic extras.
+        // A turn as the AI runs it: Chat Completions, the gateway's key, its one model.
         const turn = await runTurn(context.deps, connection!, {
           system: 'Du bist hilfreich.',
           tools: [],
@@ -677,40 +650,36 @@ describe('a workspace’s AI keys', () => {
           signal: AbortSignal.timeout(10_000),
         });
         expect(JSON.stringify(turn)).toContain('Erledigt');
-        const streamed = seen.at(-1)!;
-        expect(streamed).toMatchObject({ auth: 'Bearer cell-app-key-1234', model: 'default' });
-        expect(streamed.path).toBe('/v1/messages');
-        expect(streamed.beta).toBeUndefined();
-        expect(streamed.keys).toEqual(['max_tokens', 'messages', 'model', 'stream', 'system']);
-        expect(seen.filter((request) => request.path?.startsWith('/v1/models'))).toEqual([]);
-        // A cell whose model is named like Claude: still no effort message, no window lookup.
-        const named = { ...connection!, model: 'claude-opus-5-5' };
-        await runTurn(context.deps, named, {
-          system: 'Du bist hilfreich.',
-          tools: [],
-          messages: [
-            { role: 'user', content: 'Hallo' },
-            { role: 'system', content: [], output_config: { effort: 'low' } } as never,
-          ],
-          taskBudgetTokens: 20_000,
-          signal: AbortSignal.timeout(10_000),
+        expect(seen.at(-1)).toMatchObject({
+          path: '/v1/chat/completions',
+          auth: 'Bearer cell-app-key-1234',
+          model: 'default',
+          keys: ['messages', 'model'],
+          roles: ['system', 'user'],
         });
-        expect(seen.at(-1)!.roles).toEqual(['user']);
-        expect(await contextWindow(context.deps, named)).toBeNull();
-        expect(seen.filter((request) => request.path?.startsWith('/v1/models'))).toEqual([]);
-        // A quick request too: the plain endpoint, the one model.
-        await runToolCall(context.deps, connection!, {
-          system: 'Kurz.',
-          tool: { name: 'answer', input_schema: { type: 'object', properties: {} } },
-          user: 'Hallo',
-          maxTokens: 100,
-          signal: AbortSignal.timeout(10_000),
-        });
-        expect(seen.at(-1)).toMatchObject({ path: '/v1/messages', model: 'default' });
-        expect(seen.at(-1)!.beta).toBeUndefined();
+        expect(await contextWindow(context.deps, connection!)).toBeNull();
+        // A quick request too: the one model, the tool forced.
+        expect(
+          await runToolCall(context.deps, connection!, {
+            system: 'Kurz.',
+            tool: { name: 'answer', input_schema: { type: 'object', properties: {} } },
+            user: 'Hallo',
+            maxTokens: 100,
+            signal: AbortSignal.timeout(10_000),
+          }),
+        ).toEqual({});
+        expect(seen.at(-1)).toMatchObject({ path: '/v1/chat/completions', model: 'default' });
+        expect(seen.at(-1)!.toolChoice).toBeTruthy();
+        expect(seen.filter((request) => !request.path?.endsWith('/chat/completions'))).toEqual([]);
         limited = true;
         const asked = seen.length;
-        const refused = await ask().catch((error: unknown) => error);
+        const refused = await runTurn(context.deps, connection!, {
+          system: 'Du bist hilfreich.',
+          tools: [],
+          messages: [{ role: 'user', content: 'Hallo' }],
+          taskBudgetTokens: 20_000,
+          signal: AbortSignal.timeout(10_000),
+        }).catch((error: unknown) => error);
         // Told at once: no retry waiting out the hour.
         expect(seen.length - asked).toBe(1);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
@@ -728,7 +697,7 @@ describe('a workspace’s AI keys', () => {
         );
         expect(mine.platform).toBe(true);
         expect(mine.areas.ai).toMatchObject({ keys: [], rule: { ownKeys: false } });
-        expect(mine.areas.ai.inherited).toMatchObject({ provider: 'anthropic', model: 'default' });
+        expect(mine.areas.ai.inherited).toMatchObject({ provider: 'custom', model: 'default' });
         expect(mine.areas.speech.inherited).toBeNull();
         const add = await context.request('/api/instance/integrations/keys', {
           method: 'POST',
