@@ -1223,8 +1223,10 @@ a scratch clone) plus Office's tests.
   `integrations.ts` refuses adding, changing, removing keys and policies (`notOnPlatform`).
   `markKeyRefused` never marks a platform key – nothing in Office could clear it.
 - **Model gateway:** an Anthropic connection with a `baseUrl` is the gateway (`viaGateway`):
-  `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), turns send the
-  plain Messages API only (no betas, `fallbacks`, `output_config`, caching, context management –
+  `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), `messageStream`
+  uses the plain `/v1/messages` (no `?beta=true`, no `anthropic-beta`; whether agentgateway passes
+  betas on is open even in the platform's E-80), turns and quick requests send the plain Messages
+  API only (`max_tokens` the default, no Models API lookup) (no betas, `fallbacks`, `output_config`, caching, context management –
   the gateway may translate to another provider), tool search and web search are off (both
   already need `baseUrl === null`). One model name for everything (`AI_GATEWAY_MODEL`, default
   `default`; the gateway maps every name of an app key to the declared model). 429 = the app's
@@ -1236,7 +1238,9 @@ a scratch clone) plus Office's tests.
   `X-Auth-Request-Preferred-Username`; Office is reachable on its public ingress too, so it never
   trusts that header. `/api/mcp` takes, with `EIGEN_PLATFORM`, a provider access token
   (`personOfAccessToken`: provider keys, asymmetric algorithms, `iss`, `aud` = our client, `exp`,
-  `sub` → `user_identities`). `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
+  `sub` → `user_identities`; refused: a `nonce` (ID token – the browser holds ours as
+  `id_token_hint`), `events` (logout token), `azp` = our client, a `typ` other than `Bearer`).
+  Which claim marks the gateway's token for sure (its client as `azp`?) is settled with #413. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
   - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
