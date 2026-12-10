@@ -143,6 +143,20 @@ export class ProviderHttpError extends Error {
 export const viaGateway = (connection: Pick<AiConnection, 'provider' | 'baseUrl'>) =>
   connection.provider === 'anthropic' && connection.baseUrl !== null;
 
+/**
+ * Where a connection's messages stream: Anthropic's beta endpoint, or through a gateway the plain
+ * one (`/v1/messages`, no `?beta=true`, no beta headers) – the same stream and answer shape.
+ */
+export const messageStream = (
+  client: Anthropic,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
+): Anthropic['beta']['messages']['stream'] =>
+  viaGateway(connection)
+    ? (client.messages.stream.bind(
+        client.messages,
+      ) as unknown as Anthropic['beta']['messages']['stream'])
+    : client.beta.messages.stream.bind(client.beta.messages);
+
 /** An OpenAI-compatible service could not be reached at all. */
 export class ProviderUnreachable extends Error {}
 
@@ -158,7 +172,7 @@ export function keyProblem(
   if (viaGateway(connection) && error instanceof Anthropic.APIError) {
     // The platform keeps the key: nothing here to fix, the admin looks in its console.
     if (error.status === 401 || error.status === 403) {
-      return 'Die Plattform hat den Schlüssel von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.';
+      return 'Die Plattform hat den Key von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.';
     }
     return null;
   }
@@ -1503,7 +1517,10 @@ async function anthropicTurnAt(
   const startedAt = Date.now();
   const base = {
     model: connection.model,
-    max_tokens: await maxTokens(client, connection.model),
+    // The gateway's model has no entry in Anthropic's Models API to ask.
+    max_tokens: viaGateway(connection)
+      ? DEFAULT_MAX_TOKENS
+      : await maxTokens(client, connection.model),
     system: request.system,
     ...(tools.length > 0
       ? { tools, ...(request.answerOnly ? { tool_choice: { type: 'none' as const } } : {}) }
@@ -1512,7 +1529,7 @@ async function anthropicTurnAt(
   };
   // A platform's gateway may hand the turn to another provider's model, translated: the plain
   // Messages API only – none of Anthropic's own extras (effort, budgets, caching, betas).
-  const stream = client.beta.messages.stream(
+  const stream = messageStream(client, connection)(
     viaGateway(connection)
       ? base
       : {
@@ -1849,19 +1866,17 @@ export async function runToolCall(
   if (connection.provider === 'anthropic') {
     const client = anthropicClient(deps, connection);
     const ask = async (model: string) => {
-      const message = await client.beta.messages
-        .stream(
-          {
-            model,
-            max_tokens: request.maxTokens,
-            system: request.system,
-            tools: [request.tool],
-            tool_choice: { type: 'tool', name: request.tool.name },
-            messages: [{ role: 'user', content: request.user }],
-          },
-          { signal },
-        )
-        .finalMessage();
+      const message = await messageStream(client, connection)(
+        {
+          model,
+          max_tokens: request.maxTokens,
+          system: request.system,
+          tools: [request.tool],
+          tool_choice: { type: 'tool', name: request.tool.name },
+          messages: [{ role: 'user', content: request.user }],
+        },
+        { signal },
+      ).finalMessage();
       connection.meter?.({
         feature: request.feature ?? 'voice',
         model: message.model || model,

@@ -11,6 +11,7 @@ import {
   keyProblem,
   ProviderHttpError,
   quickModelOf,
+  runToolCall,
   runTurn,
   transcribe,
 } from '../src/services/ai-providers';
@@ -636,9 +637,20 @@ describe('a workspace’s AI keys', () => {
         expect(JSON.stringify(turn)).toContain('Erledigt');
         const streamed = seen.at(-1)!;
         expect(streamed).toMatchObject({ auth: 'Bearer cell-app-key-1234', model: 'default' });
-        expect(streamed.path).toMatch(/^\/v1\/messages/);
+        expect(streamed.path).toBe('/v1/messages');
         expect(streamed.beta).toBeUndefined();
         expect(streamed.keys).toEqual(['max_tokens', 'messages', 'model', 'stream', 'system']);
+        expect(seen.filter((request) => request.path?.startsWith('/v1/models'))).toEqual([]);
+        // A quick request too: the plain endpoint, the one model.
+        await runToolCall(context.deps, connection!, {
+          system: 'Kurz.',
+          tool: { name: 'answer', input_schema: { type: 'object', properties: {} } },
+          user: 'Hallo',
+          maxTokens: 100,
+          signal: AbortSignal.timeout(10_000),
+        });
+        expect(seen.at(-1)).toMatchObject({ path: '/v1/messages', model: 'default' });
+        expect(seen.at(-1)!.beta).toBeUndefined();
         limited = true;
         const refused = await ask().catch((error: unknown) => error);
         expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
