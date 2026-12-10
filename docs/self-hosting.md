@@ -122,6 +122,31 @@ Dann gilt:
   `externalId` = `sub` des Anbieters. `active: false` oder `DELETE` sperrt die Person überall (auch
   Desktop-App, Kalender-Links, KI-Apps); ihre Daten bleiben.
 
+### Auf eigen-platform
+
+Auf einer Zelle von [eigen-platform](https://github.com/eigen-hq/eigen-platform) installiert sich
+Eigen Office aus `cell.yaml` im Repo. Die Plattform gibt alles, wofür ein Dienst laufen muss, und
+verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niemand einen Schlüssel ein.
+
+- **Konten:** wie oben (`OIDC_MANAGED`, Gruppe `cell-admins`, SCIM, Back-Channel-Logout).
+- **Datenbank:** Postgres der Zelle, das Passwort als `PGPASSWORD` neben `DATABASE_URL`.
+- **Mail:** Mailserver der Zelle (`SMTP_URL` ohne Login, `SMTP_USER`/`SMTP_PASSWORD` daneben),
+  Absender fest von der Plattform.
+- **KI:** über das Modell-Gateway der Zelle (`AI_GATEWAY_URL`, `AI_GATEWAY_KEY`,
+  `AI_GATEWAY_MODEL`) mit dem eigenen Schlüssel und Limit von Eigen Office. Es ist ein Modell für
+  alles. Tool-Suche, Websuche und Anthropics Extras sind dort aus, weil das Gateway an andere
+  Anbieter übersetzen kann.
+- **Calls:** TURN der Zelle (`CALL_ICE_SERVERS`, `CALL_TURN_SECRET`).
+- **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
+  „Gibt es in dieser Zelle noch nicht“. Schlüssel anlegen, ändern und löschen lehnt der Server ab,
+  ältere Schlüssel bleiben inaktiv liegen. Fotos (`UNSPLASH_ACCESS_KEY` oder `PEXELS_API_KEY`) und
+  Bilder (`BFL_API_KEY`) gibt es, sobald die Plattform sie in die Umgebung gibt.
+- **Noch aus** (siehe Issues eigen-platform#410 bis #418): Sprache zu Text und Live-Mitschrift,
+  damit auch Notizen in Anrufen, Freistellen, LiveKit, Spamfilter, MS/Google-Postfächer und
+  -Kalender (IMAP mit Passwort und CalDAV gehen), KI-Apps über das MCP-Gateway der Zelle. Für
+  Letzteres nimmt `/api/mcp` schon signierte Tokens des Zellen-Logins an (`aud` = Client von
+  Eigen Office), sobald das Gateway sie weiterreicht (eigen-platform#413).
+
 ## Desktop-App
 
 Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig beim
@@ -488,6 +513,12 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `OIDC_MANAGED`, `OIDC_ADMIN_GROUP`                              | nein              | `true`: Der OIDC-Anbieter führt die Konten, seine Gruppe macht Admins ([mehr](#konten-von-der-plattform-oidc_managed)).                      |
 | `SCIM_TOKEN`                                                    | nein              | Bearer-Token für SCIM 2.0 unter `/api/scim/v2` (nur mit `OIDC_MANAGED`), mind. 32 Zeichen.                                                   |
 | `SMTP_URL`, `MAIL_FROM`                                         | nein (Seite)      | E-Mail-Versand, nur zusammen.                                                                                                                |
+| `SMTP_USER`, `SMTP_PASSWORD`                                    | nein              | Login des Mailservers neben `SMTP_URL` (ein `@` im Login darf so roh bleiben), nur zusammen.                                                 |
+| `EIGEN_PLATFORM`                                                | nein              | `true`: läuft auf eigen-platform, alle Schlüssel von dort ([mehr](#auf-eigen-platform)). Nur mit `OIDC_MANAGED`.                             |
+| `AI_GATEWAY_URL`, `AI_GATEWAY_KEY`                              | nein              | Modell-Gateway der Plattform (Anthropic Messages API, Schlüssel als Bearer), nur zusammen, wirkt mit `EIGEN_PLATFORM`.                       |
+| `AI_GATEWAY_MODEL`                                              | nein              | Modellname am Gateway, Standard `default`.                                                                                                   |
+| `AI_GATEWAY_OPENAI_URL`                                         | nein              | OpenAI-kompatible Adresse des Gateways, für Sprache und Bilder, sobald die Plattform sie gibt.                                               |
+| `PEXELS_API_KEY`                                                | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
 | `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
 | `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
 | `INVITE_RATE_LIMIT`                                             | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |

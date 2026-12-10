@@ -87,6 +87,22 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 - **Ohne Zelle:** Manifest gegen CRD und Go-Typen validiert, Office-Tests grün. Im Bericht steht dann
   ehrlich „nicht live getestet".
 
+## Stand (2026-12-10)
+
+Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418 (je
+`https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
+
+Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
+CRD per envtest validiert, Office-Tests grün). Abweichungen vom Plan:
+
+- Schalter ist `EIGEN_PLATFORM=true` (setzt `cell.yaml`), nicht `OIDC_MANAGED` allein – eine
+  verwaltete Installation mit eigenem Keycloak behält ihre Schlüssel.
+- Phase 6 braucht kaum Code: Freistellen, LiveKit, Spamfilter, Sprache und MS/Google-Postfächer
+  hängen an Umgebungsvariablen, die `cell.yaml` nicht setzt. Notizen in Anrufen sind ohne Sprache
+  ausgeblendet.
+- Phase 5 ist Vorarbeit: `mcp` steht erst nach #413 im Manifest.
+
 ## Issue-Entwürfe für eigen-hq/eigen-platform
 
 Auf Englisch wie das Repo. Jedes beginnt mit dem Anwendungsfall, so wie es die `CLAUDE.md` der

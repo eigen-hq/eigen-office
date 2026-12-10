@@ -1206,6 +1206,50 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   `email_verified` is false, that locking a user there fires the back-channel logout (needs the
   URL on the client).
 
+## eigen-platform – `cell.yaml`, `EIGEN_PLATFORM` (2026-12-10, the user's call)
+
+Office is an app of eigen-platform: `cell.yaml` (an `App` of `cell.internal/v1alpha1`) declares
+what it needs, the platform gives it as environment. Plan and the issue texts:
+`docs/plan-platform.md`. Not tested live on a cell – validated against the CRD (envtest dry run in
+a scratch clone) plus Office's tests.
+
+- **The rule:** whatever needs a running service (Postgres, mail, TURN, speech, rembg, SFU, spam
+  filter) and every key (models and external APIs) comes from the platform. External APIs as
+  product features (Unsplash, Pexels, link previews, MCP connections, IMAP at other providers)
+  stay in Office. What the platform does not give yet is off in a cell – no fallback in Office.
+- **Keys:** with `EIGEN_PLATFORM` the instance's keys are `platform-<kind>` rows, written at each
+  start by `syncPlatformKeys` (`services/platform-keys.ts`) from the environment; every other key
+  (instance's and workspaces') is set inactive, kept. `effectiveKey`/`keyRows` read only those;
+  `integrations.ts` refuses adding, changing, removing keys and policies (`notOnPlatform`).
+  `markKeyRefused` never marks a platform key – nothing in Office could clear it.
+- **Model gateway:** an Anthropic connection with a `baseUrl` is the gateway (`viaGateway`):
+  `anthropicClient` sends the key as `Authorization: Bearer` (never `x-api-key`), turns send the
+  plain Messages API only (no betas, `fallbacks`, `output_config`, caching, context management –
+  the gateway may translate to another provider), tool search and web search are off (both
+  already need `baseUrl === null`). One model name for everything (`AI_GATEWAY_MODEL`, default
+  `default`; the gateway maps every name of an app key to the declared model). 429 = the app's
+  hourly limit, its own text. A direct Anthropic key can never carry a `baseUrl`
+  (`providerAddress` → `none`).
+- **Secrets that stay files:** `OFFICE_SECRET` and the data key live in `/data` – generated
+  platform secrets are not restored into a new cell.
+- **MCP:** the platform's MCP gateway strips `Authorization` and sends only
+  `X-Auth-Request-Preferred-Username`; Office is reachable on its public ingress too, so it never
+  trusts that header. `/api/mcp` takes, with `EIGEN_PLATFORM`, a provider access token
+  (`personOfAccessToken`: provider keys, asymmetric algorithms, `iss`, `aud` = our client, `exp`,
+  `sub` → `user_identities`). `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
+- **After the issues** (eigen-platform):
+  - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
+  - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
+    `platform-ai` key (today one model for all three).
+  - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
+    (`AI_GATEWAY_OPENAI_URL`); call notes then show again (`hearsCalls`).
+  - #413 MCP identity → add `mcp: {path: /api/mcp}` to `cell.yaml`.
+  - #414 mailboxes → connect the person's cell mailbox automatically.
+  - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
+  - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
+    (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
+  - #418 rembg and LiveKit → `REMBG_URL`, `LIVEKIT_*` from the platform.
+
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
