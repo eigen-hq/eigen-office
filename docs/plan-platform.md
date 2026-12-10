@@ -10,16 +10,17 @@ Der Vertrag ist das App-Manifest der Plattform (`docs/app-manifest.md` dort). Of
 Office liefert das Manifest als `cell.yaml` im Repo-Wurzelordner (E-187: ein Deploy liest es) und als
 Vorlage für den Katalog.
 
-## Offene Frage zuerst
+## Entscheidung (2026-12-10)
 
-Für fünf Dinge hat die Plattform heute noch nichts: Sprache (Diktat, Vorlesen, Live-Transkript),
-Bildgenerierung, Stockfotos (Unsplash/Pexels), Freistellen (rembg) und Zugriff auf die Postfächer
-der Leute (Sender). Wie soll Office sich in der Zelle verhalten, bis es sie gibt?
-
-- **A (Empfehlung):** Brücke. Der Admin kann wie heute eigene Schlüssel in Office eintragen (unter
-  Einrichtung → Integrationen). Modelle für Text kommen immer vom Gateway, der Admin kann sie nicht
-  ändern. Sobald die Plattform ein Feature liefert, übernimmt sie es, und das Feld verschwindet.
-- **B:** streng. Was die Plattform nicht liefert, gibt es in der Zelle nicht, bis ihr Issue umgesetzt ist.
+- **Externe APIs als Produktfeature bleiben** (Unsplash, Pexels, Linkvorschau, MCP-Verbindungen in
+  Cloud, IMAP-Konten bei fremden Anbietern).
+- **Alles, wofür ein Dienst oder Container läuft, kommt von der Plattform** (Postgres, Mail, TURN,
+  Sprache, Freistellen, SFU, Spamfilter). Office startet in der Zelle nichts Eigenes daneben.
+- **Schlüssel für Modelle und APIs verwaltet die Plattform zentral**, auch der Unsplash-Schlüssel und
+  die App-Registrierungen für Microsoft/Google. In der Zelle trägt niemand Schlüssel in Office ein,
+  weder Admin noch Workspace.
+- **Was die Plattform noch nicht liefert, ist in der Zelle aus**, bis ihr Issue umgesetzt ist.
+  Office zeigt dann, dass es fehlt, und bietet keinen Ersatz an.
 
 ## Abgleich
 
@@ -31,12 +32,12 @@ der Leute (Sender). Wie soll Office sich in der Zelle verhalten, bis es sie gibt
 | Schlüssel | `OFFICE_SECRET`, `OFFICE_DATA_KEY` als Dateien in `/data` | `needs.secrets` (48 Hex) | **keine**: generierte Secrets kommen beim Restore in eine neue Zelle nicht zurück, die Dateien im Volume schon. Beide bleiben Dateien | – |
 | Systemmail | `SMTP_URL`, `MAIL_FROM` | `needs.mail`: Port 2525 ohne TLS, AUTH LOGIN, Login = volle Adresse, Absender fest | `SMTP_USER`/`SMTP_PASSWORD` neben `SMTP_URL` (das `@` im Login gehört nicht roh in eine URL); Absender immer `.mail.from`, Antworten über Reply-To | Mail blockiert die Installation auf Zellen ohne eigenen Mailserver → **P1** |
 | KI (Text) | Schlüssel in DB (Instanz/Workspace), Anthropic-SDK ohne `baseURL`, Sonnet + Haiku | `needs.models`: Anthropic-Messages- und OpenAI-Adresse, Key als `Authorization: Bearer`, ein Modell je App, Stundenlimit je App | neue Quelle „Plattform": `AI_GATEWAY_URL`, `AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`; Anthropic-Client mit `baseURL` + `authToken`; in der Admin-Oberfläche fest und ohne Bearbeiten; eigene Workspace-Schlüssel aus; Tool-Search und serverseitiges `web_search` hinter dem Gateway aus; 429 → klare Meldung | ein Modell für jeden Namen → **P2** |
-| Sprache | Mistral (STT, TTS, Live über `wss` aus dem Browser), Whisper selbst gehostet | Sprachmodell und Stimme in der Zelle, aber nur `/v0/transcriptions`, `/v0/speech` für Leute (Admins), nicht für App-Keys | je nach Antwort A/B | **P3** |
-| Bilder | Black Forest Labs | – | je nach Antwort A/B | **P4** |
-| Stockfotos | Unsplash/Pexels-Schlüssel | – (`needs.credentials` blockiert die Installation, bis jemand einträgt) | bleiben Office-Einstellung (Inhaltsquelle, keine Infrastruktur) | – |
-| Freistellen | rembg-Container | `source.image.containers` | später als zweiter Container im Pod, falls gewollt | – |
-| Calls | Mesh + `CALL_ICE_SERVERS`/`CALL_TURN_SECRET`, LiveKit optional | `needs.turn` mit `.turn.iceServers` und Secret `secret` | nur Manifest; LiveKit erst später (Container + `access.ports` + `access.hosts`) | TURN blockiert die Installation auf lokalen/NAT-Zellen → **P1** |
-| Sender | IMAP/SMTP je Person, MS/Google-OAuth, Rspamd | Postfächer der Leute auf Stalwart (IMAP 993, SMTP 465, App-Passwort) | `needs.outbound` 993/465/587 für fremde Anbieter; Rspamd in der Zelle aus (Stalwart filtert); Brücke je nach Antwort: Firmenpostfach-Vorlage aus der Umgebung, die Person trägt ein App-Passwort ein | App-Zugriff auf Postfächer der Leute → **P6** |
+| Sprache | Mistral (STT, TTS, Live über `wss` aus dem Browser), Whisper selbst gehostet | Sprachmodell und Stimme in der Zelle, aber nur `/v0/transcriptions`, `/v0/speech` für Leute (Admins), nicht für App-Keys | in der Zelle aus, bis P3 da ist; dann über `AI_GATEWAY_OPENAI_URL` | **P3** |
+| Bilder | Black Forest Labs | – | in der Zelle aus, bis P4 da ist | **P4** |
+| Stockfotos | Unsplash/Pexels-Schlüssel in der DB | `needs.credentials` gibt es, blockiert aber die Installation, bis jemand einträgt | Feature bleibt; Schlüssel aus der Umgebung (`UNSPLASH_ACCESS_KEY`, neu `PEXELS_API_KEY`), in der Zelle ohne Eingabe in Office; bis P9 aus | **P9** |
+| Freistellen | rembg-Container | heute nur als Container im Office-Pod (`source.image.containers`) | aus, bis klar ist: Container im Pod oder Baustein der Zelle (Frage in P10) | **P10** |
+| Calls | Mesh + `CALL_ICE_SERVERS`/`CALL_TURN_SECRET`, LiveKit optional | `needs.turn` mit `.turn.iceServers` und Secret `secret` | nur Manifest; LiveKit (SFU) aus, bis die Plattform eine SFU liefert (Frage in P10) | TURN blockiert die Installation auf lokalen/NAT-Zellen → **P1**; SFU → **P10** |
+| Sender | IMAP/SMTP je Person, MS/Google-OAuth, Rspamd | Postfächer der Leute auf Stalwart (IMAP 993, SMTP 465, App-Passwort) | IMAP-Konten mit Passwort bleiben (Produktfeature), `needs.outbound` 993/465/587; MS/Google-OAuth aus, bis die Plattform deren App-Registrierung verwaltet (P9); Rspamd aus (Stalwart filtert die Postfächer der Zelle) | Postfach der Zelle automatisch → **P6** |
 | MCP | `/api/mcp`, eigenes OAuth, nur Bearer | Gateway `mcp.<domain>`; gibt der App kein Token, nur einen Benutzernamen-Header | Office prüft in der Zelle Zugriffstokens des Zellen-Issuers mit Audience = Office-Client (Standard, unabhängig von Marcels Wahl). `mcp` erst ins Manifest, wenn **P5** da ist; einem Header vertraut Office nie (die öffentliche Ingress-Route nimmt ihn auch an) | **P5** |
 | Kontext | – | `needs.context` (E-239) | später, deine Entscheidung: Office verschlüsselt Inhalte im Ruhezustand, der Index bekäme Klartext | – |
 | Launcher, Anfragen | – | Apps je Person, Requests-API (offen) | später | Office ruft die API im Namen der Person auf → **P8** |
@@ -60,13 +61,16 @@ Jede Phase wird einzeln committet, auf `main` ohne Push, nach den Regeln in `CLA
    Stripe und Demo bleiben aus. Gate: Screenshot der Einrichtungsseite.
 5. **MCP mit Zellen-Tokens:** `/api/mcp` nimmt im verwalteten Modus auch JWTs des Issuers an
    (JWKS, `aud`, `sub` → Konto). Gate: Auth-Test mit selbst signiertem JWKS.
-6. **Brücken (nur bei A):** Sprache, Bilder und Firmenpostfach-Vorlage. Danach `MailHostBlocked`
-   für die Postfach-Adresse der Zelle prüfen.
+6. **Aus, was fehlt:** In der Zelle (`OIDC_MANAGED` + Gateway) sind Sprache, Bilder, Stockfotos ohne
+   Schlüssel, Freistellen, LiveKit, MS/Google-Postfächer und eigene Schlüssel aus. Die
+   Integrationsseite zeigt je Feature „kommt von der Plattform" oder „gibt es in dieser Zelle noch
+   nicht". Gate: Screenshot und API-Test (Schlüssel anlegen wird abgelehnt).
 7. **Doku:** `docs/self-hosting.md` bekommt den Abschnitt „Auf eigen-platform"; `docs/agent-notes.md`
    den Vertrag und was nach P1–P8 nachzuziehen ist.
 
 Nach den Issues: `mcp` ins Manifest (P5), Haiku als zweites Modell (P2), Sprache und Bilder über das
-Gateway (P3/P4), Postfächer automatisch verbunden (P6), Launcher (P8), LiveKit, Kontext.
+Gateway (P3/P4), Stockfotos und MS/Google-Postfächer mit zentralen Schlüsseln (P9), Freistellen und
+SFU (P10), Postfächer automatisch verbunden (P6), Launcher (P8), Kontext.
 
 ## Abnahme
 
@@ -124,3 +128,17 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   per person, "API running") and later the requests API. Office's token has Office as its audience,
   not `cell-api`. Want: token exchange or an audience so Office may call the API as that person,
   with only their rights.
+- **P9 – Central keys for apps: optional credentials managed in the console.** Use case: the admin
+  keeps every API key of the company in one place (the console), for example the Unsplash key for
+  stock photos in Slider, or the Microsoft/Google app registration that lets Sender and the
+  calendar connect people's Microsoft 365 or Gmail accounts. Today `needs.credentials` makes the
+  install wait until each is entered (E-199). Want: credentials marked `optional` that do not block
+  the install; the app starts without them and gets them (restart via `.credentials.version`) once
+  the admin enters one. Office reads them as env (`UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`,
+  `MS_CLIENT_ID`/`MS_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`).
+- **P10 – Services Office would otherwise run itself: background removal and a call SFU.** Use cases:
+  in Slider people cut a person out of a photo with one click (rembg today); a company meeting with
+  more than 8 people needs an SFU (LiveKit today, mesh otherwise). The platform could run them as
+  building blocks of the cell (E-230) or Office could declare them as extra containers in its own
+  pod (`source.image.containers`, plus `access.ports` and `access.hosts` for LiveKit). Question to
+  decide: which one, and if a building block, which API (rembg's HTTP API, LiveKit's server API).
