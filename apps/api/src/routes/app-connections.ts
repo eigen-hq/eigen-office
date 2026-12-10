@@ -15,7 +15,9 @@ import {
   approveAppInputSchema,
   createAppTokenInputSchema,
 } from '@slider/shared';
+import { personOfAccessToken } from '../auth/managed-session';
 import { userViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
+import type { UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { notFound } from '../http/errors';
@@ -155,11 +157,23 @@ export function appConnectionsRoutes(deps: AppDeps, live = new DocumentLive()) {
    * Who calls `/mcp`, before a byte of the body is read: without a token (or past the calls a
    * minute) the answer needs none, and a body held for a stranger is memory given away.
    */
+  /**
+   * A token of Office's own (an app connection), or – on eigen-platform – the login provider's
+   * for the person the platform's MCP gateway calls for (`personOfAccessToken`); that one holds
+   * no workspace, the tools pick the person's own.
+   */
+  const mcpCallerOf = async (token: string) => {
+    const app = await authenticateAppToken(deps, token);
+    if (app) return { user: app.user, workspaceId: app.connection.workspaceId };
+    if (!deps.config.platform) return null;
+    const user = await personOfAccessToken(deps, token);
+    return user ? { user, workspaceId: null } : null;
+  };
   const mcpCaller = createMiddleware<{
-    Variables: { app: NonNullable<Awaited<ReturnType<typeof authenticateAppToken>>> };
+    Variables: { app: { user: UserRow; workspaceId: string | null } };
   }>(async (c, next) => {
     const given = /^Bearer\s+(\S+)\s*$/i.exec(c.req.header('authorization') ?? '')?.[1];
-    const found = given ? await authenticateAppToken(deps, given) : null;
+    const found = given ? await mcpCallerOf(given) : null;
     if (!found) {
       const challenge = [
         `Bearer resource_metadata="${resourceMetadataUrl(deps)}"`,
@@ -269,7 +283,7 @@ export function appConnectionsRoutes(deps: AppDeps, live = new DocumentLive()) {
         const found = c.var.app;
         const caller = {
           viewer: userViewer(found.user),
-          workspaceId: found.connection.workspaceId,
+          workspaceId: found.workspaceId,
         };
         // The mark the app shows for the connector once connected (MCP `icons`); before that it
         // only has the site's favicon.

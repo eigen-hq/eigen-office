@@ -1298,6 +1298,30 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect((await me(third)).status).toBe(200);
     expect((await backchannel(await signLogout({ sid: 'kc-session-1' }))).status).toBe(200);
     expect((await me(third)).status).toBe(401);
+
+    // On eigen-platform its MCP gateway calls for a person with the provider's token for us
+    // (eigen-platform#413): signed, ours, not expired, a known sign-in – never a username header.
+    const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
+    const mcp = (headers: Record<string, string>) =>
+      ctx.request('/api/mcp', {
+        method: 'POST',
+        headers: { Accept: 'application/json, text/event-stream', ...headers },
+        json: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      });
+    const bearer = async (claims: Record<string, unknown>) => ({
+      Authorization: `Bearer ${await signLogout({ sub: 'oidc-user-1', exp, ...claims })}`,
+    });
+    expect((await mcp(await bearer({}))).status).toBe(401);
+    ctx.deps.config.platform = true;
+    expect((await mcp(await bearer({}))).status).toBe(200);
+    for (const refused of [
+      await bearer({ aud: 'other-app' }),
+      await bearer({ exp: exp - 3600 }),
+      await bearer({ sub: 'nobody' }),
+      { Authorization: `Bearer ${none}` },
+      { 'X-Auth-Request-Preferred-Username': 'anna@firma.de' },
+    ])
+      expect((await mcp(refused)).status).toBe(401);
   });
 
   it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {

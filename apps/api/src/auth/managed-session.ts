@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
-import { sessions, userIdentities } from '../db/schema';
+import { sessions, userIdentities, users } from '../db/schema';
 import type { SessionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { applyProfile, profileOf } from '../services/managed-accounts';
@@ -182,27 +182,27 @@ const LOGOUT_TOKEN_MAX_AGE_S = 5 * 60;
 export class LogoutTokenError extends Error {}
 
 /**
- * Checks a back-channel logout token (OIDC Back-Channel Logout 1.0, 2.6): signed by the
- * provider with one of its keys, for us, recent, the logout event, no nonce, `sid` or `sub`.
- * Unlike an ID token from the token endpoint it comes from anyone who can reach us, so the
- * signature is what counts.
+ * A token signed by the login provider with one of its keys (`jwks_uri`), from it (`iss`), for
+ * us (`aud`): its claims – the rest each kind checks itself. Comes from anyone who can reach us,
+ * so the signature is what counts: an allowed asymmetric algorithm only, never `none` or HMAC.
  */
-export async function verifyLogoutToken(
+async function verifiedClaims(
   deps: AppDeps,
   token: string,
-): Promise<{ sid: string | null; sub: string | null }> {
+  fail: (message: string) => Error,
+): Promise<Record<string, unknown>> {
   const client = deps.oidc;
-  if (!client) throw new LogoutTokenError('No OIDC provider');
+  if (!client) throw fail('No OIDC provider');
   const [headerPart, payloadPart, signaturePart] = token.split('.');
-  if (!headerPart || !payloadPart || !signaturePart) throw new LogoutTokenError('Malformed token');
+  if (!headerPart || !payloadPart || !signaturePart) throw fail('Malformed token');
   let header: { alg?: unknown; kid?: unknown };
   try {
     header = JSON.parse(Buffer.from(headerPart, 'base64url').toString('utf8')) as typeof header;
   } catch {
-    throw new LogoutTokenError('Malformed header');
+    throw fail('Malformed header');
   }
   const algorithm = typeof header.alg === 'string' ? ALGORITHMS[header.alg] : undefined;
-  if (!algorithm) throw new LogoutTokenError(`Algorithm ${String(header.alg)} not allowed`);
+  if (!algorithm) throw fail(`Algorithm ${String(header.alg)} not allowed`);
   const verifyWith = async (refetch: boolean) => {
     if (refetch) client.forgetSigningKeys();
     const keys = (await client.signingKeys()).filter(
@@ -239,18 +239,28 @@ export async function verifyLogoutToken(
     return false;
   };
   // A key we don't know yet (the provider rotated): ask for the keys once more.
-  if (!(await verifyWith(false)) && !(await verifyWith(true))) {
-    throw new LogoutTokenError('Bad signature');
-  }
+  if (!(await verifyWith(false)) && !(await verifyWith(true))) throw fail('Bad signature');
   const claims = decodeJwtPayload(token);
   const issuer = client.config.issuer.replace(/\/+$/, '');
   if (typeof claims['iss'] !== 'string' || claims['iss'].replace(/\/+$/, '') !== issuer) {
-    throw new LogoutTokenError('Wrong issuer');
+    throw fail('Wrong issuer');
   }
   const aud = claims['aud'];
   if (!(Array.isArray(aud) ? aud : [aud]).includes(client.config.clientId)) {
-    throw new LogoutTokenError('Wrong audience');
+    throw fail('Wrong audience');
   }
+  return claims;
+}
+
+/**
+ * Checks a back-channel logout token (OIDC Back-Channel Logout 1.0, 2.6): signed by the
+ * provider, for us (`verifiedClaims`), recent, the logout event, no nonce, `sid` or `sub`.
+ */
+export async function verifyLogoutToken(
+  deps: AppDeps,
+  token: string,
+): Promise<{ sid: string | null; sub: string | null }> {
+  const claims = await verifiedClaims(deps, token, (message) => new LogoutTokenError(message));
   const iat = claims['iat'];
   const now = deps.clock.now().getTime() / 1000;
   if (typeof iat !== 'number' || Math.abs(now - iat) > LOGOUT_TOKEN_MAX_AGE_S) {
@@ -265,4 +275,42 @@ export async function verifyLogoutToken(
   const sub = typeof claims['sub'] === 'string' ? claims['sub'] : null;
   if (!sid && !sub) throw new LogoutTokenError('Neither sid nor sub');
   return { sid, sub };
+}
+
+/** Clock skew allowed on an access token's `exp` and `nbf`. */
+const ACCESS_TOKEN_SKEW_S = 60;
+
+/**
+ * The person an access token of the login provider names – on eigen-platform, the token its MCP
+ * gateway passes on for the person who asks (RFC 8693 token exchange, `aud` our client;
+ * eigen-platform#413): signed by the provider, for us, not expired, its `sub` one of our
+ * people's sign-ins. `null` for anything else – never a username header.
+ */
+export async function personOfAccessToken(
+  deps: AppDeps,
+  token: string,
+): Promise<typeof users.$inferSelect | null> {
+  let claims: Record<string, unknown>;
+  try {
+    claims = await verifiedClaims(deps, token, (message) => new Error(message));
+  } catch {
+    return null;
+  }
+  const now = deps.clock.now().getTime() / 1000;
+  const { exp, nbf, sub } = claims;
+  if (typeof exp !== 'number' || exp + ACCESS_TOKEN_SKEW_S < now) return null;
+  if (typeof nbf === 'number' && nbf - ACCESS_TOKEN_SKEW_S > now) return null;
+  if (typeof sub !== 'string' || !sub) return null;
+  const [found] = await deps.db
+    .select({ user: users })
+    .from(userIdentities)
+    .innerJoin(users, eq(users.id, userIdentities.userId))
+    .where(
+      and(
+        eq(userIdentities.provider, 'oidc'),
+        eq(userIdentities.subject, sub),
+        isNull(users.blockedAt),
+      ),
+    );
+  return found?.user ?? null;
 }
