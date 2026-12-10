@@ -170,6 +170,11 @@ export interface Config {
    * enters a key in the office; what the platform does not give is not there.
    */
   platform?: boolean;
+  /**
+   * `MCP_TOKEN_CLIENT`: on a platform, `/api/mcp` takes only tokens this client got for us
+   * (`azp`, the cell's MCP gateway – eigen-platform#413); `null`: any other client's.
+   */
+  mcpTokenClient?: string | null;
   /** The AI cuts pictures out (rembg); `null` (or absent) until REMBG_URL is set. */
   rembg?: RembgConfig | null;
   /**
@@ -448,6 +453,7 @@ const envSchema = z.object({
   BFL_API_KEY: z.string().min(10).optional(),
   PEXELS_API_KEY: z.string().min(10).optional(),
   EIGEN_PLATFORM: booleanEnv.optional(),
+  MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
   AI_GATEWAY_URL: z.url().optional(),
   /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
@@ -755,6 +761,7 @@ export function loadConfig(
     pexelsApiKey: parsed.PEXELS_API_KEY ?? null,
     aiGateway: aiGatewayFrom(parsed),
     platform: parsed.EIGEN_PLATFORM ?? false,
+    mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,
     rembg: parsed.REMBG_URL ? { url: parsed.REMBG_URL, model: parsed.REMBG_MODEL } : null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,

@@ -298,11 +298,13 @@ export async function personOfAccessToken(
   }
   // Only an access token another client got for us: Keycloak (the platform's, E-235) marks ID,
   // refresh and logout tokens by `typ`, a logout token also by `events`, and an ID token of ours
-  // (the browser holds one as `id_token_hint`) names Office as `azp`. Which claim marks the
-  // gateway's for sure waits for eigen-platform#413. Not `nonce`: Keycloak may copy it into
-  // access tokens.
+  // (the browser holds one as `id_token_hint`) names Office as `azp`. With `MCP_TOKEN_CLIENT`
+  // only that client's (the cell's MCP gateway, eigen-platform#413). Not `nonce`: Keycloak may
+  // copy it into access tokens.
   if ('events' in claims) return null;
   if (claims['azp'] === deps.oidc?.config.clientId) return null;
+  const only = deps.config.mcpTokenClient;
+  if (only && claims['azp'] !== only) return null;
   if (typeof claims['typ'] === 'string' && claims['typ'].toLowerCase() !== 'bearer') return null;
   const now = deps.clock.now().getTime() / 1000;
   const { exp, nbf, sub } = claims;

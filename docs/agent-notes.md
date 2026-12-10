@@ -1246,7 +1246,8 @@ a scratch clone) plus Office's tests.
   `sub` → `user_identities`; refused: a `typ` other than `Bearer` (Keycloak's ID, refresh and
   logout tokens), `events` (logout token), `azp` = our client (our own ID token – the browser
   holds one as `id_token_hint`). Not `nonce`: Keycloak may copy it into access tokens).
-  Which claim marks the gateway's token for sure (its client as `azp`?) is settled with #413.
+  `MCP_TOKEN_CLIENT` pins `azp` to the gateway's client; unset, any other client's token for us
+  passes – asked of #413 to be the gateway's client.
   A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
   for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
 - **After the issues** (eigen-platform):
@@ -1255,7 +1256,8 @@ a scratch clone) plus Office's tests.
     `platform-ai` key (today one model for all three).
   - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
     (`AI_GATEWAY_OPENAI_URL`); call notes then show again (`hearsCalls`).
-  - #413 MCP identity → add `mcp: {path: /api/mcp}` to `cell.yaml`.
+  - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
+    client) to `cell.yaml`.
   - #414 mailboxes → connect the person's cell mailbox automatically.
   - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
   - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
