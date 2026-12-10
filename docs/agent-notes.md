@@ -1242,8 +1242,10 @@ a scratch clone) plus Office's tests.
   turns with tools, forced tool calls, a tool history, streaming, `default` → the provider's
   model, the platform's provider key swapped in, a wrong app key 401. Behind an
   OpenAI-compatible provider the gateway speaks the **Responses API** (`/v1/responses`, not Chat
-  Completions) – the cell's own llama.cpp (b12921) serves it; a provider without it would leave
-  Office's AI empty. At the hourly limit it answers 429 `Retry-After: <seconds to the refill>`:
+  Completions) – llama.cpp b12921 (the cell's own model) has the route; whether its stream passes
+  the gateway's parser is not checked. When the gateway cannot parse a provider's stream, Office
+  gets 200 with an empty answer and no tokens, no error. Proven against stand-ins, not a real
+  provider. A tool call the model picks comes back as `tool_use` both ways. At the hourly limit it answers 429 `Retry-After: <seconds to the refill>`:
   the SDK would wait that long, so `gatewayFetch` marks a wait over 10 s `x-should-retry: false`
   and the limit is told at once.
 - **Secrets that stay files:** `OFFICE_SECRET` and the data key live in `/data` – generated
