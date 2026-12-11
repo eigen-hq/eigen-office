@@ -5,10 +5,12 @@ import {
   MAX_AI_NAME_LENGTH,
   INTEGRATION_KIND_LABELS,
   INTEGRATION_KINDS,
+  PROVIDER_LABELS,
   updateWorkspaceAiInputSchema,
   type CallModel,
   type IntegrationArea,
   type IntegrationKind,
+  type Integrations,
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
 import {
@@ -61,7 +63,8 @@ export function IntegrationsPanel({
   const integrations = useIntegrations(workspaceId);
   if (integrations.isError) return <ErrorText>{integrations.error.message}</ErrorText>;
   if (!integrations.data) return <LoadingState padding="lg" />;
-  const { areas, aiName, callNotes, callModel } = integrations.data;
+  const { areas, aiName, callNotes, callModel, platform } = integrations.data;
+  const hearsCalls = hearsCallsOf(integrations.data);
   const kinds: readonly IntegrationKind[] = group
     ? INTEGRATION_GROUPS[group].kinds
     : INTEGRATION_KINDS;
@@ -75,7 +78,7 @@ export function IntegrationsPanel({
           <NameForm workspaceId={workspaceId} name={aiName} onNotify={onNotify} />
         </Section>
       )}
-      {workspaceId && callNotes !== null && (!group || group === 'ki') && (
+      {workspaceId && callNotes !== null && hearsCalls && (!group || group === 'ki') && (
         <Section
           {...CALL_NOTES_SECTION}
           description="In jedem Anruf in einer Unterhaltung schreibt ein Agent mit und antwortet, wenn man ihn anspricht. Danach stehen Notizen, Beschlüsse und Aufgaben beim Anruf. Er braucht einen Key für Live-Mitschrift (Sprache) und einen für die KI."
@@ -86,10 +89,63 @@ export function IntegrationsPanel({
           )}
         </Section>
       )}
-      {kinds.map((kind) => (
-        <AreaSection key={kind} workspaceId={workspaceId} area={areas[kind]} onNotify={onNotify} />
-      ))}
+      {kinds.map((kind) =>
+        platform ? (
+          <PlatformArea key={kind} area={areas[kind]} instance={workspaceId === null} />
+        ) : (
+          <AreaSection
+            key={kind}
+            workspaceId={workspaceId}
+            area={areas[kind]}
+            onNotify={onNotify}
+          />
+        ),
+      )}
     </>
+  );
+}
+
+/** Notes in calls need the spoken words: in a cell only once the platform gives speech. */
+export const hearsCallsOf = ({ platform, areas }: Integrations) =>
+  !platform || Boolean(areas.speech.inherited ?? areas.live.inherited);
+
+/** What the platform has not given yet, per kind. */
+const NOT_ON_PLATFORM: Record<IntegrationKind, string> = {
+  ai: 'Die Plattform gibt Eigen Office noch kein Modell.',
+  speech: 'Die Plattform liefert Sprache zu Text noch nicht.',
+  voice: 'Die Plattform liefert das noch nicht – bis dahin gibt es kein Sprechen mit der KI.',
+  live: 'Die Plattform liefert das noch nicht – das Gesprochene erscheint nicht live.',
+  photos: 'Den Key für Unsplash oder Pexels trägt der Admin in der Konsole der Plattform ein.',
+  images: 'Den Key dafür trägt der Admin in der Konsole der Plattform ein.',
+};
+
+/**
+ * One kind on eigen-platform: it keeps every key, so nothing is stored or picked here – only
+ * whether the platform gives it.
+ */
+function PlatformArea({ area, instance }: { area: IntegrationArea; instance: boolean }) {
+  const { kind } = area;
+  const given = instance
+    ? (area.keys.find((key) => key.active) ?? null)
+    : area.inherited && { provider: area.inherited.provider };
+  return (
+    <Section
+      id={`integration-${kind}`}
+      title={INTEGRATION_KIND_LABELS[kind]}
+      icon={KINDS[kind].icon}
+    >
+      {given ? (
+        <Notice tone="neutral" variant="plain" size="sm" title="Kommt von der Plattform">
+          {kind === 'ai'
+            ? 'Die KI läuft über die Plattform, auf dem Modell, das sie dieser Zelle gibt. Ihr Limit legt der Admin in der Konsole der Plattform fest.'
+            : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
+        </Notice>
+      ) : (
+        <Notice tone="neutral" variant="plain" size="sm" title="Gibt es in dieser Zelle noch nicht">
+          {NOT_ON_PLATFORM[kind]}
+        </Notice>
+      )}
+    </Section>
   );
 }
 

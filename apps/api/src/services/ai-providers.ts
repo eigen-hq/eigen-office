@@ -46,6 +46,11 @@ export interface AiConnection {
    * workspace's admins must not make the server reach into its own network.
    */
   instance?: boolean;
+  /**
+   * The platform's model gateway (`platform-keys`): OpenAI-compatible (`custom`), in the cell's
+   * own network, its key and limit kept by the platform – refusals told as the platform's.
+   */
+  gateway?: boolean;
   /** Told what each request used (`ai-usage`) – a workspace's connections only, not key checks. */
   meter?: AiMeter;
   /** Speech (`speechStream`): the voice it reads with; unset: {@link automaticVoice}. */
@@ -132,8 +137,16 @@ export class ProviderUnreachable extends Error {}
  */
 export function keyProblem(
   error: unknown,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'gateway'>,
 ): string | null {
+  if (connection.gateway) {
+    // The platform keeps the key: nothing here to fix, the admin looks in its console.
+    const refused =
+      error instanceof ProviderHttpError && (error.status === 401 || error.status === 403);
+    return refused
+      ? 'Die Plattform hat den Key von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.'
+      : null;
+  }
   const name = providerName(connection);
   if (error instanceof Anthropic.AuthenticationError) {
     return 'Anthropic hat den API-Key abgelehnt – vielleicht gelöscht oder falsch kopiert.';
@@ -199,8 +212,22 @@ export function refusesKey(error: unknown): boolean {
 /** Why an AI request failed, for the person – in German. */
 export function failureMessage(
   error: unknown,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'gateway'>,
 ): string {
+  if (connection.gateway && error instanceof ProviderHttpError) {
+    // The gateway's own limit per app (`tokensPerHour`): its 429 says no more this hour.
+    if (error.status === 429) {
+      return 'Die KI hat ihr Stundenlimit in dieser Zelle erreicht – bitte in einer Weile nochmal senden.';
+    }
+    // Busy or not there; anything else is the model's own refusal (the cell's reads no pictures).
+    if (error.status === 502 || error.status === 503 || error.status === 504) {
+      return 'Die KI der Plattform ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
+    }
+    return `Die KI der Plattform hat den Auftrag nicht angenommen: ${error.message.slice(0, 300)}`;
+  }
+  if (connection.gateway && error instanceof ProviderUnreachable) {
+    return 'Die KI der Plattform ist gerade nicht erreichbar – bitte gleich nochmal senden.';
+  }
   const name = providerName(connection);
   if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
     return 'Anthropic ist gerade überlastet – bitte den Auftrag gleich nochmal senden.';
@@ -248,7 +275,7 @@ export const isProviderError = (error: unknown): boolean =>
  */
 async function serviceRequest(
   deps: Pick<AppDeps, 'config'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'instance' | 'gateway'>,
   path: string,
   init: RequestInit,
   fetchImpl: FetchLike,
@@ -258,10 +285,12 @@ async function serviceRequest(
   const url = new URL(`${base.replace(/\/+$/, '')}${path}`);
   // The services' own addresses are known; one a key names is checked.
   if (!connection.baseUrl) return { url, init };
-  // The instance's self-hosted service sits in its own network by its very nature.
+  // The instance's self-hosted service sits in its own network by its very nature, the
+  // platform's gateway in the cell's (its address from the environment, never typed in).
   const internalAllowed =
-    connection.instance &&
-    (deps.config.aiAllowInternalUrls || connection.provider === SERVER_PROVIDER);
+    connection.gateway ||
+    (connection.instance &&
+      (deps.config.aiAllowInternalUrls || connection.provider === SERVER_PROVIDER));
   if (internalAllowed) return { url, init };
   const addresses = await assertPublicHttpsUrl(url, dnsLookup).catch(() => {
     throw new ApiError(
@@ -307,7 +336,7 @@ async function readLimited(response: Response): Promise<string> {
  */
 async function fetchService(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance' | 'gateway'>,
   path: string,
   init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal },
 ): Promise<Response> {
@@ -389,7 +418,7 @@ const unreachableFor = (signal: AbortSignal) => (error: unknown) => {
 
 async function requestJson<S extends z.ZodType>(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
-  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance'>,
+  connection: Pick<AiConnection, 'provider' | 'baseUrl' | 'apiKey' | 'instance' | 'gateway'>,
   path: string,
   /** `body`: sent as JSON – or as it is, a form (a recording to transcribe). */
   init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal },
@@ -1723,6 +1752,9 @@ async function openAiTurn(
       body: {
         model: connection.model,
         messages: chatMessages(request.system, request.messages),
+        // The gateway puts 4096 where none is said (agentgateway, towards Anthropic): a deck's
+        // tool call would be cut off.
+        ...(connection.gateway ? { max_tokens: DEFAULT_MAX_TOKENS } : {}),
         // Some compatible services refuse an empty list.
         ...(tools.length > 0
           ? { tools, ...(request.answerOnly ? { tool_choice: 'none' } : {}) }

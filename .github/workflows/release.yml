@@ -2,12 +2,13 @@ name: Release
 
 # What a release builds and puts out, once publish.yml (Publish) has passed every check on its tag:
 # the container image (ghcr.io/eigen-hq/eigen-office) and the desktop apps on the GitHub release
-# with their update feeds – Linux (x64, arm64) always, the Mac (Apple Silicon only) signed once the
-# Apple secrets are set (see the desktop job) – and the Android tablet app's APK. Once the image is
-# tagged, the job `deploy` (deploy.yml) puts that image on the server – nothing is built there; a
-# run by hand deploys nothing. A
-# Mac that fails to notarize keeps nothing from going live, and the server never waits for the
-# apps.
+# with their update feeds – the Mac (Apple Silicon only), signed once the Apple secrets are set
+# (see the desktop job) – and the Android tablet app's APK. While in development only the image:
+# the apps build when the repository variable RELEASE_APPS is `true`, and no Linux apps (add their
+# rows to the apps' matrices again). Once the image is tagged, the job `deploy`
+# (deploy.yml) puts that image on the server – nothing is built there; a run by hand deploys
+# nothing. A Mac that fails to notarize keeps nothing from going live, and the server never waits
+# for the apps.
 #
 # Again for a release (e.g. after a fix of this file): Actions → Release → Run workflow with its
 # tag. Runs only in eigen-hq/eigen-office, never in a fork.
@@ -62,6 +63,15 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
+      # An eigen-platform cell pulls the image of the version cell.yaml names: a release whose tag
+      # differs builds an image no cell asks for, and leaves them asking for one never built.
+      - name: cell.yaml names this version
+        run: |
+          named=$(sed -n "s/^  version: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p" cell.yaml)
+          if [ "$named" != "${TAG#v}" ]; then
+            echo "::error file=cell.yaml::cell.yaml names version '$named', the tag is $TAG: set spec.version to '${TAG#v}' and tag again."
+            exit 1
+          fi
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -153,7 +163,7 @@ jobs:
   desktop:
     name: Desktop app ${{ matrix.os }} ${{ matrix.arch }}
     if: >-
-      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+      vars.RELEASE_APPS == 'true' && github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -166,14 +176,6 @@ jobs:
             arch: arm64
             runner: macos-15
             targets: dmg zip
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-            targets: AppImage deb
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
-            targets: AppImage deb
     steps:
       - uses: actions/checkout@v5
         with:
@@ -262,7 +264,7 @@ jobs:
   cloud-desktop:
     name: Cloud app ${{ matrix.os }} ${{ matrix.arch }}
     if: >-
-      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+      vars.RELEASE_APPS == 'true' && github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -275,12 +277,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
@@ -327,7 +323,7 @@ jobs:
   writer-desktop:
     name: Writer app ${{ matrix.os }} ${{ matrix.arch }}
     if: >-
-      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+      vars.RELEASE_APPS == 'true' && github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -339,12 +335,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
@@ -400,7 +390,7 @@ jobs:
   sender-desktop:
     name: Sender app ${{ matrix.os }} ${{ matrix.arch }}
     if: >-
-      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+      vars.RELEASE_APPS == 'true' && github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -412,12 +402,6 @@ jobs:
           - os: mac
             arch: arm64
             runner: macos-15
-          - os: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
         with:
@@ -474,7 +458,7 @@ jobs:
   android:
     name: Android app
     if: >-
-      github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
+      vars.RELEASE_APPS == 'true' && github.repository == 'eigen-hq/eigen-office' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

@@ -21,7 +21,7 @@ fi
 drive=${CLOUD_DRIVE_DIR:-"$here/../build/drive"}
 app="$out/mac-arm64/The Office Cloud.app"
 
-DRIVE_IDENTITY="$identity" DRIVE_BUNDLE_ID=dev.bertro.cloud DRIVE_VERSION="$version" \
+DRIVE_IDENTITY="$identity" DRIVE_BUNDLE_ID=eigen.office.cloud DRIVE_VERSION="$version" \
   sh drive/build.sh "$drive"
 pack() {
   npx electron-builder --mac "$@" --arm64 --publish never -c cloud/builder.json \

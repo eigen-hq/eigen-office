@@ -1,4 +1,4 @@
-package dev.bertro.office
+package eigen.office
 
 import android.content.Context
 import android.net.Uri
@@ -179,7 +179,7 @@ class Session(private val context: Context) {
 
 /** The signed-in account, encrypted with a key that never leaves this device's Keystore. */
 private object Vault {
-  private const val KEY = "dev.bertro.office.session"
+  private const val KEY = "eigen.office.session"
 
   private fun key(): SecretKey {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

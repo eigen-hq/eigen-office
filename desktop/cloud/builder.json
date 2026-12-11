@@ -1,5 +1,5 @@
 {
-  "appId": "dev.bertro.cloud",
+  "appId": "eigen.office.cloud",
   "productName": "The Office Cloud",
   "artifactName": "Cloud-${arch}.${ext}",
   "directories": { "output": "dist/cloud" },

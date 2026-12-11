@@ -97,7 +97,8 @@ export function setupRoutes(deps: AppDeps) {
    * claims the instance with it instead.
    */
   const authorized = async (c: Context<OptionalViewerEnv>, claimed: boolean) => {
-    if (!claimed) return claimant(c) === null && tokenGiven(c);
+    // Managed accounts: no token ever opens the page – their admin group's members do.
+    if (!claimed && !deps.config.auth.managed) return claimant(c) === null && tokenGiven(c);
     return isInstanceAdmin(deps.db, c.var.viewer);
   };
 
@@ -131,7 +132,7 @@ export function setupRoutes(deps: AppDeps) {
         const status: SetupStatus = {
           authorized: await authorized(c, claimed),
           claimed,
-          claimable: !claimed && claimant(c) !== null,
+          claimable: !claimed && !deps.config.auth.managed && claimant(c) !== null,
           loginConfigured: hasLogin(deps.config),
         };
         c.header('Cache-Control', 'no-store');
@@ -181,7 +182,11 @@ export function setupRoutes(deps: AppDeps) {
             fields,
             features: {
               payments: deps.config.billing !== null,
-              stockPhotos: Boolean(deps.config.unsplash) || instancePhotos.length > 0,
+              stockPhotos:
+                Boolean(deps.config.unsplash) ||
+                instancePhotos.length > 0 ||
+                Boolean(deps.config.platform && deps.config.pexelsApiKey),
+              platform: deps.config.platform ?? false,
             },
           },
         });

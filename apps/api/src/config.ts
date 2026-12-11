@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
-  FORMER_HOSTED_URLS,
   HOSTED_URL,
   MAX_MEDIA_BYTES,
   MAX_UPLOAD_BYTES,
@@ -42,7 +41,7 @@ export interface Config {
   desktop?: boolean;
   /**
    * `OFFICE_CLOUD_URL`, desktop only: the Slider server „Anmelden“ signs in to (BER-201), by
-   * default `https://office.bertro.dev` (`HOSTED_URL`); `null` off the desktop.
+   * default `HOSTED_URL`; `null` off the desktop.
    */
   cloudUrl?: string | null;
   /**
@@ -158,6 +157,27 @@ export interface Config {
   mistralApiKey?: string | null;
   /** `BFL_API_KEY`: taken over for generating pictures (Black Forest Labs). */
   bflApiKey?: string | null;
+  /** `PEXELS_API_KEY`: stock photos from Pexels – on a platform, where Unsplash's is not set. */
+  pexelsApiKey?: string | null;
+  /**
+   * The platform's model gateway (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`):
+   * the office's AI runs there, with the office's own key and limit (eigen-platform
+   * `needs.models`) – in Chat Completions, which the gateway translates for every provider (its
+   * Messages API reaches an OpenAI-compatible one only through the Responses API, which the
+   * cell's own llama.cpp does not answer as the gateway reads it).
+   */
+  aiGateway?: AiGatewayConfig | null;
+  /**
+   * `EIGEN_PLATFORM`: run by eigen-platform (with `OIDC_MANAGED`): it keeps every key – models through its
+   * gateway, the keys of other services in the environment it gives (`platform-keys`). Nobody
+   * enters a key in the office; what the platform does not give is not there.
+   */
+  platform?: boolean;
+  /**
+   * `MCP_TOKEN_CLIENT`: on a platform, `/api/mcp` takes only tokens this client got for us
+   * (`azp`, the cell's MCP gateway – eigen-platform#413); `null`: any other client's.
+   */
+  mcpTokenClient?: string | null;
   /** The AI cuts pictures out (rembg); `null` (or absent) until REMBG_URL is set. */
   rembg?: RembgConfig | null;
   /**
@@ -182,6 +202,15 @@ export interface Config {
    * otherwise reach into its own network for whoever administers a workspace.
    */
   aiAllowInternalUrls?: boolean;
+}
+
+export interface AiGatewayConfig {
+  /** The OpenAI-compatible address, up to `/v1`. */
+  url: string;
+  /** Sent as `Authorization: Bearer`. */
+  key: string;
+  /** The model name to ask for (`default`: the cell's model). */
+  model: string;
 }
 
 export interface UnsplashConfig {
@@ -255,6 +284,21 @@ export interface AuthConfig {
   googleMailboxes: boolean;
   /** Session lifetime; renewed on use (at most once a day). */
   sessionTtlDays: number;
+  /**
+   * `OIDC_MANAGED`: the OIDC provider runs the accounts – a platform that hosts Eigen Office sets
+   * it in the app's manifest, nobody by hand. Then it is the only way in (no setup token, no
+   * other logins, no sign-up rules), its `groups` claim says who is admin, its sessions bound
+   * ours (`auth/managed-session`), and it creates, changes and retires people over SCIM
+   * (`routes/scim`). `null`: Eigen Office runs its own accounts.
+   */
+  managed?: ManagedAccountsConfig | null;
+}
+
+export interface ManagedAccountsConfig {
+  /** `OIDC_ADMIN_GROUP`: members of this group (`groups` claim) are instance and workspace admins. */
+  adminGroup: string;
+  /** `SCIM_TOKEN`: the bearer token the provider sends to `/api/scim/v2`; `null`: SCIM is off. */
+  scimToken: string | null;
 }
 
 export interface OidcConfig {
@@ -279,6 +323,32 @@ export interface OidcConfig {
 }
 
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
+
+function aiGatewayFrom(parsed: {
+  AI_GATEWAY_OPENAI_URL?: string;
+  AI_GATEWAY_KEY?: string;
+  AI_GATEWAY_MODEL: string;
+}): AiGatewayConfig | null {
+  if (Boolean(parsed.AI_GATEWAY_OPENAI_URL) !== Boolean(parsed.AI_GATEWAY_KEY)) {
+    throw new Error('AI_GATEWAY_OPENAI_URL and AI_GATEWAY_KEY must be set together.');
+  }
+  return parsed.AI_GATEWAY_OPENAI_URL && parsed.AI_GATEWAY_KEY
+    ? {
+        url: parsed.AI_GATEWAY_OPENAI_URL.replace(/\/+$/, ''),
+        key: parsed.AI_GATEWAY_KEY,
+        model: parsed.AI_GATEWAY_MODEL,
+      }
+    : null;
+}
+
+/** `SMTP_URL` with `SMTP_USER`/`SMTP_PASSWORD` as its login, percent-encoded (`@` in an address). */
+export function smtpUrlWithLogin(url: string, user?: string, password?: string): string {
+  if (!user || !password) return url;
+  const withLogin = new URL(url);
+  withLogin.username = encodeURIComponent(user);
+  withLogin.password = encodeURIComponent(password);
+  return withLogin.toString();
+}
 
 export interface SmtpConfig {
   /** e.g. `smtps://user:pass@mail.example.com:465` */
@@ -344,6 +414,9 @@ const envSchema = z.object({
   OIDC_CLIENT_SECRET: z.string().optional(),
   OIDC_LABEL: z.string().min(1).default('Weiter mit SSO'),
   OIDC_SCOPES: z.string().min(1).default('openid profile email'),
+  OIDC_MANAGED: booleanEnv.optional(),
+  OIDC_ADMIN_GROUP: z.string().min(1).optional(),
+  SCIM_TOKEN: z.string().min(32).optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_MAILBOXES: booleanEnv.optional(),
@@ -351,6 +424,10 @@ const envSchema = z.object({
     .string()
     .regex(/^smtps?:\/\//, 'SMTP_URL muss mit smtp:// oder smtps:// beginnen.')
     .optional(),
+  /** Login for SMTP_URL kept apart (a platform's mail login is a full address, its password from
+   * a secret): put into the URL encoded, so no character of them has to fit into a URL. */
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(3).optional(),
   CONTACT_EMAIL: z.email().optional(),
   MEDIA_DIR: z.string().min(1).optional(),
@@ -377,6 +454,13 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
   BFL_API_KEY: z.string().min(10).optional(),
+  PEXELS_API_KEY: z.string().min(10).optional(),
+  EIGEN_PLATFORM: booleanEnv.optional(),
+  MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
+  /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
+  AI_GATEWAY_OPENAI_URL: z.url().optional(),
+  AI_GATEWAY_KEY: z.string().min(1).optional(),
+  AI_GATEWAY_MODEL: z.string().min(1).default('default'),
   REMBG_URL: z.url().optional(),
   REMBG_MODEL: z.string().min(1).default('isnet-general-use'),
   RSPAMD_URL: z.url().optional(),
@@ -415,8 +499,8 @@ const envSchema = z.object({
 const limitFromEnv = (value: number | undefined, fallback: number | null) =>
   value === undefined ? fallback : value === 0 ? null : value;
 
-/** The hosted demo, at its address and the one it had before; every other is self-hosted. */
-export const DEMO_HOSTS = [HOSTED_URL, ...FORMER_HOSTED_URLS].map((url) => new URL(url).hostname);
+/** The hosted demo, at its address; every other is self-hosted. */
+export const DEMO_HOSTS = [HOSTED_URL].map((url) => new URL(url).hostname);
 
 /**
  * Limits only apply on the hosted demo, where hosting costs money: recognised by its address,
@@ -517,6 +601,19 @@ export function loadConfig(
   if (parsed.OIDC_ISSUER && !oidc) {
     throw new Error('OIDC_ISSUER needs OIDC_CLIENT_ID and OIDC_CLIENT_SECRET.');
   }
+  if (parsed.OIDC_MANAGED && (!oidc || !parsed.OIDC_ADMIN_GROUP)) {
+    // No setup token there: without the group nobody could ever become admin.
+    throw new Error(
+      'OIDC_MANAGED needs OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_GROUP.',
+    );
+  }
+  const managed: ManagedAccountsConfig | null =
+    parsed.OIDC_MANAGED && parsed.OIDC_ADMIN_GROUP
+      ? { adminGroup: parsed.OIDC_ADMIN_GROUP, scimToken: parsed.SCIM_TOKEN ?? null }
+      : null;
+  if (parsed.EIGEN_PLATFORM && !managed) {
+    throw new Error('EIGEN_PLATFORM needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
+  }
   if (Boolean(parsed.GOOGLE_CLIENT_ID) !== Boolean(parsed.GOOGLE_CLIENT_SECRET)) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   }
@@ -536,8 +633,19 @@ export function loadConfig(
   if (Boolean(parsed.SMTP_URL) !== Boolean(parsed.MAIL_FROM)) {
     throw new Error('SMTP_URL and MAIL_FROM must be set together.');
   }
+  if (Boolean(parsed.SMTP_USER) !== Boolean(parsed.SMTP_PASSWORD)) {
+    throw new Error('SMTP_USER and SMTP_PASSWORD must be set together.');
+  }
+  if (parsed.SMTP_USER && !parsed.SMTP_URL) {
+    throw new Error('SMTP_USER needs SMTP_URL (the server it signs in to).');
+  }
   const smtp =
-    parsed.SMTP_URL && parsed.MAIL_FROM ? { url: parsed.SMTP_URL, from: parsed.MAIL_FROM } : null;
+    parsed.SMTP_URL && parsed.MAIL_FROM
+      ? {
+          url: smtpUrlWithLogin(parsed.SMTP_URL, parsed.SMTP_USER, parsed.SMTP_PASSWORD),
+          from: parsed.MAIL_FROM,
+        }
+      : null;
   const hasLoginProvider = Boolean(microsoft || oidc || google);
   // Production without any login starts anyway: the setup page (`/einrichtung`) configures one.
   const desktop = parsed.OFFICE_DESKTOP ?? false;
@@ -608,6 +716,7 @@ export function loadConfig(
       google,
       googleMailboxes: parsed.GOOGLE_MAILBOXES ?? false,
       sessionTtlDays: parsed.SESSION_TTL_DAYS,
+      managed,
     },
     smtp,
     contactEmail: parsed.CONTACT_EMAIL ?? null,
@@ -651,6 +760,10 @@ export function loadConfig(
     anthropicApiKey: parsed.ANTHROPIC_API_KEY ?? null,
     mistralApiKey: parsed.MISTRAL_API_KEY ?? null,
     bflApiKey: parsed.BFL_API_KEY ?? null,
+    pexelsApiKey: parsed.PEXELS_API_KEY ?? null,
+    aiGateway: aiGatewayFrom(parsed),
+    platform: parsed.EIGEN_PLATFORM ?? false,
+    mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,
     rembg: parsed.REMBG_URL ? { url: parsed.REMBG_URL, model: parsed.REMBG_MODEL } : null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,

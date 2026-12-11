@@ -8,7 +8,7 @@ import { sendContactMessage } from '../services/contact';
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * The website's contact form. The site lives on another host (bertro.dev/slider); its Caddy
+ * The website's contact form. The site lives on another host (`WEBSITE_DOMAIN`); its Caddy
  * proxies `/slider/api/contact` here, so the browser posts same-origin – no CORS exception.
  */
 export function contactRoutes(deps: AppDeps) {

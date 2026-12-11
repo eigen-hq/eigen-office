@@ -1,5 +1,5 @@
 {
-  "appId": "dev.bertro.reader",
+  "appId": "eigen.office.reader",
   "productName": "Reader",
   "artifactName": "Reader-${arch}.${ext}",
   "directories": { "output": "dist/reader" },

@@ -67,8 +67,22 @@ export const authProvidersSchema = z.object({
    * is set up here.
    */
   calendarOAuth: z.array(z.enum(['microsoft', 'google'])),
+  /**
+   * The OIDC provider runs the accounts (`OIDC_MANAGED`, a platform hosting Eigen Office): its
+   * login is the only way in, so the login page goes there at once – not after a sign-out or an
+   * error, which it shows with the one button. Account and sign-up texts don't apply.
+   */
+  managed: z.boolean(),
 });
 export type AuthProviders = z.infer<typeof authProvidersSchema>;
+
+/**
+ * `POST /auth/logout`, `/auth/accounts/logout`: where the browser goes next – the login
+ * provider's sign-out where it runs the accounts (`AuthProviders.managed`), so its session ends
+ * too; `null`: the page's own way on.
+ */
+export const signOutResultSchema = z.object({ redirectTo: z.string().nullable() });
+export type SignOutResult = z.infer<typeof signOutResultSchema>;
 
 /**
  * `?error=` on `/login` after a failed sign-in:
@@ -413,6 +427,12 @@ export const meLimitsSchema = z.object({
   canCreateWorkspace: z.boolean(),
   /** Workspaces can be opened to a company domain on this instance (`SIGNUP` is not `invite`). */
   domainJoin: z.boolean(),
+  /**
+   * Where the login provider runs the accounts (`OIDC_MANAGED`): the company workspace everyone
+   * lands in. The provider decides its members – nobody leaves it, is removed from it or deletes
+   * it. Sent only then.
+   */
+  companyWorkspace: z.string().nullable().optional(),
 });
 export type MeLimits = z.infer<typeof meLimitsSchema>;
 

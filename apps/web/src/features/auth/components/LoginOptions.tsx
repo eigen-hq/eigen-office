@@ -36,7 +36,9 @@ const providerName = (label: string) => label.replace(/^Weiter mit\s+/, '');
 export function LoginOptions({ config, returnTo }: { config: AuthProviders; returnTo: string }) {
   const providers = config.providers.toSorted((a, b) => rank(a.id) - rank(b.id));
   // Passkeys only sign into existing accounts, which need one of the other logins first.
-  const [passkeys] = useState(passkeysSupported);
+  // Where the login provider runs the accounts its login is the only way in.
+  const [supported] = useState(passkeysSupported);
+  const passkeys = supported && !config.managed;
   // The glowing button only when there is one way in – next to each other, all look alike.
   const single = providers.length === 1;
   const hasButtons = providers.length > 0;

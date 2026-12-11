@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Live comments on the product website (bertro.dev/slider): visitors see each other's pointers
+ * Live comments on the product website (eigen-hq/eigen-website, `/slider`): visitors see each other's pointers
  * and leave short comments anywhere on a page. Nothing is stored – a comment lives
  * {@link SITE_COMMENT_TTL_MS} after the last time someone touched it (opened, hovered, answered).
  * Server → browser over SSE (`GET /site-live?page=…`), browser → server as small posts

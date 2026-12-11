@@ -61,7 +61,10 @@ export function useAccountSwitch(): {
     });
   const signOut = () =>
     void guarded(
-      () => signOutAccount.mutate(undefined, { onSuccess: () => window.location.assign('/') }),
+      () =>
+        signOutAccount.mutate(undefined, {
+          onSuccess: (redirectTo) => window.location.assign(redirectTo ?? '/'),
+        }),
       true,
     );
 

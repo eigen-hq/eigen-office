@@ -1,20 +1,29 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deckSchema, integrationsSchema } from '@slider/shared';
 import { aiUsage, instanceSettings, integrationKeys, workspaces } from '../src/db/schema';
 import {
+  anthropicClient,
+  contextWindow,
+  failureMessage,
   keyProblem,
   ProviderHttpError,
   quickModelOf,
+  runToolCall,
+  runTurn,
   transcribe,
 } from '../src/services/ai-providers';
 import {
   aiConnectionFor,
   effectiveKey,
+  markKeyRefused,
   workspaceAiConnection,
   workspaceSpeechConnection,
 } from '../src/services/integration-keys';
+import { syncPlatformKeys } from '../src/services/platform-keys';
 import { photoSource, searchPhotos } from '../src/services/stock-photos';
 import { createReadyDeck, createTestContext, type TestContext } from './helpers';
 
@@ -476,6 +485,239 @@ describe('a workspace’s AI keys', () => {
       }
       expect(next.voice.keys[0]!.active).toBe(true);
       expect(next.live.keys[0]!.active).toBe(true);
+    }
+    {
+      // On a platform: the AI runs on its model gateway – OpenAI-compatible, Bearer, its address,
+      // its model name – and its keys are the only ones; nobody enters one here.
+      const seen: {
+        path?: string;
+        auth?: string;
+        model?: string;
+        keys?: string[];
+        roles?: string[];
+        toolChoice?: unknown;
+      }[] = [];
+      let limited = false;
+      const gateway = createServer((req, res) => {
+        let body = '';
+        req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        req.on('end', () => {
+          const sent = JSON.parse(body || '{}') as {
+            model?: string;
+            messages?: { role: string }[];
+            tools?: { function: { name: string } }[];
+            tool_choice?: unknown;
+          };
+          seen.push({
+            path: req.url,
+            auth: req.headers.authorization,
+            model: sent.model,
+            keys: Object.keys(sent).sort(),
+            roles: sent.messages?.map((message) => message.role),
+            toolChoice: sent.tool_choice,
+          });
+          if (limited) {
+            // As agentgateway at its hourly limit: plain text, the wait until the bucket fills.
+            res.writeHead(429, { 'content-type': 'text/plain', 'retry-after': '3546' });
+            res.end('rate limit exceeded');
+            return;
+          }
+          const forced = sent.tools && sent.tool_choice && sent.tool_choice !== 'none';
+          res.setHeader('content-type', 'application/json');
+          res.end(
+            JSON.stringify({
+              id: 'chatcmpl-1',
+              object: 'chat.completion',
+              model: 'default',
+              choices: [
+                {
+                  index: 0,
+                  finish_reason: forced ? 'tool_calls' : 'stop',
+                  message: forced
+                    ? {
+                        role: 'assistant',
+                        content: null,
+                        tool_calls: [
+                          {
+                            id: 'call_1',
+                            type: 'function',
+                            function: { name: sent.tools![0]!.function.name, arguments: '{}' },
+                          },
+                        ],
+                      }
+                    : { role: 'assistant', content: 'Erledigt' },
+                },
+              ],
+              usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
+            }),
+          );
+        });
+      });
+      await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', resolve));
+      const url = `http://127.0.0.1:${(gateway.address() as AddressInfo).port}/v1`;
+      try {
+        await ctx?.cleanup();
+        ctx = await createTestContext({
+          // The gateway answers itself; every other service is the fake's.
+          aiFetch: (address, init) =>
+            address.startsWith(url) ? fetch(address, init) : aiFetch(address, init),
+          instanceAdmin: true,
+          config: {
+            platform: true,
+            aiGateway: { url, key: 'cell-app-key-1234', model: 'default' },
+            pexelsApiKey: 'pexels-cell-12345678',
+            anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
+          },
+        });
+        const context = ctx;
+        // A key from before the platform, the workspace's own: kept, no longer active.
+        await context.deps.db.insert(integrationKeys).values({
+          id: 'own-ai',
+          workspaceId: context.workspaceId,
+          kind: 'ai',
+          provider: 'openai',
+          apiKey: 'sk-proj-own-1234567',
+          hint: 'sk-…4567',
+          model: 'gpt-5',
+          active: true,
+          setAt: new Date(),
+        });
+        // Before the platform: a key in the old column, a policy that takes nothing over.
+        await context.deps.db
+          .update(workspaces)
+          .set({ aiApiKey: 'sk-ant-api03-old-AbCdEfGhWxYz', aiKeySetByName: 'Alte Admin' })
+          .where(eq(workspaces.id, context.workspaceId));
+        await context.deps.db.insert(instanceSettings).values({
+          key: 'INTEGRATION_POLICY',
+          value: '{"ai":{"ownKeys":true,"inherit":"none"}}',
+          updatedAt: new Date(),
+        });
+        await syncPlatformKeys(context.deps);
+        await syncPlatformKeys(context.deps);
+        const [workspace] = await context.deps.db
+          .select({ old: workspaces.aiApiKey })
+          .from(workspaces)
+          .where(eq(workspaces.id, context.workspaceId));
+        expect(workspace).toEqual({ old: null });
+        expect(
+          (await context.deps.db.select().from(integrationKeys))
+            .filter((row) => row.apiKey === 'sk-ant-api03-old-AbCdEfGhWxYz')
+            .map((row) => ({ active: row.active, by: row.setByName })),
+        ).toEqual([{ active: false, by: 'Alte Admin' }]);
+        // The platform's AI for every deck, whatever the policy said before.
+        const { deckId } = await createReadyDeck(context);
+        expect(
+          deckSchema.parse(await (await context.request(`/api/decks/${deckId}`)).json()).ai,
+        ).toEqual({ name: 'KI', available: true });
+        // Started off the platform: its keys go, nobody else's.
+        const off = { ...context.deps, config: { ...context.deps.config, platform: false } };
+        await syncPlatformKeys(off);
+        expect(
+          (await context.deps.db.select({ id: integrationKeys.id }).from(integrationKeys))
+            .map((row) => row.id)
+            .filter((id) => id.startsWith('platform-')),
+        ).toEqual([]);
+        await syncPlatformKeys(context.deps);
+        const ai = await effectiveKey(context.deps, context.workspaceId, 'ai');
+        expect(ai).toMatchObject({
+          from: 'instance',
+          row: { id: 'platform-ai', baseUrl: url, model: 'default', setByName: 'Plattform' },
+        });
+        const own = await context.deps.db
+          .select({ active: integrationKeys.active })
+          .from(integrationKeys)
+          .where(eq(integrationKeys.id, 'own-ai'));
+        expect(own).toEqual([{ active: false }]);
+        expect((await effectiveKey(context.deps, context.workspaceId, 'photos')).row).toMatchObject(
+          { provider: 'pexels', apiKey: 'pexels-cell-12345678' },
+        );
+        expect((await workspaceSpeechConnection(context.deps, context.workspaceId)).error).toMatch(
+          /gibt es in dieser Zelle noch nicht/,
+        );
+        const { connection } = await workspaceAiConnection(context.deps, context.workspaceId);
+        // Its address is the cell's own (internal, plain http): trusted, as it is no typed one.
+        expect(connection).toMatchObject({
+          provider: 'custom',
+          baseUrl: url,
+          model: 'default',
+          gateway: true,
+        });
+        // A turn as the AI runs it: Chat Completions, the gateway's key, its one model.
+        const turn = await runTurn(context.deps, connection!, {
+          system: 'Du bist hilfreich.',
+          tools: [],
+          messages: [{ role: 'user', content: 'Hallo' }],
+          taskBudgetTokens: 20_000,
+          signal: AbortSignal.timeout(10_000),
+        });
+        expect(JSON.stringify(turn)).toContain('Erledigt');
+        expect(seen.at(-1)).toMatchObject({
+          path: '/v1/chat/completions',
+          auth: 'Bearer cell-app-key-1234',
+          model: 'default',
+          keys: ['max_tokens', 'messages', 'model'],
+          roles: ['system', 'user'],
+        });
+        expect(await contextWindow(context.deps, connection!)).toBeNull();
+        // A quick request too: the one model, the tool forced.
+        expect(
+          await runToolCall(context.deps, connection!, {
+            system: 'Kurz.',
+            tool: { name: 'answer', input_schema: { type: 'object', properties: {} } },
+            user: 'Hallo',
+            maxTokens: 100,
+            signal: AbortSignal.timeout(10_000),
+          }),
+        ).toEqual({});
+        expect(seen.at(-1)).toMatchObject({ path: '/v1/chat/completions', model: 'default' });
+        expect(seen.at(-1)!.toolChoice).toBeTruthy();
+        expect(seen.filter((request) => !request.path?.endsWith('/chat/completions'))).toEqual([]);
+        limited = true;
+        const asked = seen.length;
+        const refused = await runTurn(context.deps, connection!, {
+          system: 'Du bist hilfreich.',
+          tools: [],
+          messages: [{ role: 'user', content: 'Hallo' }],
+          taskBudgetTokens: 20_000,
+          signal: AbortSignal.timeout(10_000),
+        }).catch((error: unknown) => error);
+        // Told at once: no retry waiting out the hour.
+        expect(seen.length - asked).toBe(1);
+        expect(failureMessage(refused, connection!)).toMatch(/Stundenlimit/);
+        expect(keyProblem(refused, connection!)).toBeNull();
+        // Not even a refused key is marked: the platform keeps it, the decks keep their AI.
+        await markKeyRefused(context.deps, 'platform-ai', 'abgelehnt');
+        expect((await effectiveKey(context.deps, context.workspaceId, 'ai')).row).toMatchObject({
+          id: 'platform-ai',
+          error: null,
+        });
+
+        // The settings list the platform's keys; adding, changing, removing is refused.
+        const res = await context.request('/api/instance/integrations');
+        const { areas } = integrationsSchema.parse(await res.json());
+        expect(areas.ai.keys).toMatchObject([{ id: 'platform-ai', active: true }]);
+        // A workspace has the platform's, nothing of its own, no rule to choose.
+        const mine = integrationsSchema.parse(
+          await (
+            await context.request(`/api/workspaces/${context.workspaceId}/integrations`)
+          ).json(),
+        );
+        expect(mine.platform).toBe(true);
+        expect(mine.areas.ai).toMatchObject({ keys: [], rule: { ownKeys: false } });
+        expect(mine.areas.ai.inherited).toMatchObject({ provider: 'custom', model: 'default' });
+        expect(mine.areas.speech.inherited).toBeNull();
+        const add = await context.request('/api/instance/integrations/keys', {
+          method: 'POST',
+          json: anthropicKey,
+        });
+        expect(add.status).toBe(403);
+        const remove = await context.request('/api/instance/integrations/keys/platform-ai', {
+          method: 'DELETE',
+        });
+        expect(remove.status).toBe(403);
+      } finally {
+        gateway.close();
+      }
     }
   });
 });

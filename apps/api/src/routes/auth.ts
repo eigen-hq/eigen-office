@@ -14,6 +14,7 @@ import {
   type LoginError,
   type LoginProvider,
   type SignedInAccount,
+  type SignOutResult,
   type SsoLogin,
 } from '@slider/shared';
 import { emailVerifiedFalse, type IdTokenClaims } from '../auth/id-token';
@@ -29,6 +30,7 @@ import {
 import { browserKey, readSignedCookie, removeCookie, writeSignedCookie } from '../auth/cookies';
 import { DEFAULT_LOGIN_RETURN_TO, loginErrorPath } from '../auth/login-paths';
 import {
+  currentSession,
   endAllSessions,
   endOtherAccount,
   endSession,
@@ -46,6 +48,14 @@ import { readJson } from '../http/validate';
 import { hasLogin } from '../config';
 import { calendarOAuthConfigured, mailOAuthConfigured } from '../mail/oauth';
 import { finishMailOAuth, isMailOAuthState } from '../services/mail-oauth';
+import { applyProfile, profileOf } from '../services/managed-accounts';
+import {
+  endProviderSessions,
+  LogoutTokenError,
+  sessionIdToken,
+  verifyLogoutToken,
+} from '../auth/managed-session';
+import { OidcError, type OidcTokens } from '../auth/oidc';
 import {
   inviteTokenFromPath,
   linkIdentity,
@@ -223,9 +233,15 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     toWeb(c, loginErrorPath(error, returnTo));
 
   /** Signs the account in on this browser – refused where only the company login may. */
-  const loggedIn = async (c: Context, userId: string, returnTo: string, companyLogin = false) => {
+  const loggedIn = async (
+    c: Context,
+    userId: string,
+    returnTo: string,
+    companyLogin = false,
+    oidc?: OidcTokens,
+  ) => {
     try {
-      await startSession(c, deps, userId, { companyLogin });
+      await startSession(c, deps, userId, { companyLogin, oidc });
     } catch (error) {
       if (!companyOnly(error)) throw error;
       return loginFailed(c, 'sso_required', returnTo);
@@ -267,7 +283,9 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     const client = provider.client();
     if (!client) throw notFound(provider.notConfigured);
     const current = c.var.viewer;
-    const connect = c.req.query('intent') === 'connect' && current?.kind === 'owner';
+    // Managed accounts have the provider's login alone: nothing to link.
+    const connect =
+      c.req.query('intent') === 'connect' && current?.kind === 'owner' && !config.auth.managed;
     const returnTo = safeReturnTo(c.req.query('returnTo'), DEFAULT_LOGIN_RETURN_TO);
     const pkce = await createPkce();
     let url: string;
@@ -308,17 +326,20 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     }
     if (!query['code']) return fail('failed');
 
-    let claims: IdTokenClaims;
+    let tokens: OidcTokens;
     try {
-      claims = await client.exchangeCode(query['code'], saved.verifier, saved.nonce);
+      tokens = await client.exchangeCodeForTokens(query['code'], saved.verifier, saved.nonce);
     } catch (error) {
       deps.log.warn(`${id} token exchange failed`, error);
       return fail('failed');
     }
-    const identity = oidcIdentity(id, claims, inviteTokenFromPath(returnTo));
+    const { claims } = tokens;
+    const managed = id === 'oidc' && config.auth.managed != null;
+    const identity = oidcIdentity(id, claims, inviteTokenFromPath(returnTo), managed);
     if (!identity.ok) return fail(identity.error);
 
     if (connect) {
+      if (managed) return fail('failed');
       const current = c.var.viewer;
       if (current?.kind !== 'owner' || current.author.id !== saved.userId) return fail('failed');
       const linked = await linkIdentity(deps, current.author.id, identity.value);
@@ -327,7 +348,27 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     }
     const signIn = await signInWithIdentity(deps, identity.value);
     if (!signIn.ok) return loginFailed(c, signIn.error, returnTo);
-    return loggedIn(c, signIn.user.id, returnTo);
+    if (!managed) return loggedIn(c, signIn.user.id, returnTo);
+    // The session lives no longer than the provider's (`auth/managed-session`).
+    await applyProfile(deps, signIn.user.id, profileOf(claims));
+    return loggedIn(c, signIn.user.id, returnTo, false, tokens);
+  };
+
+  /**
+   * Managed accounts: where the browser goes after signing out here – the provider's sign-out,
+   * so its session ends too and the login page doesn't sign straight back in; back to the
+   * login page (`?abgemeldet`), which then waits for a click. `null` otherwise.
+   */
+  const providerSignOut = async (c: Context): Promise<string | null> => {
+    if (!config.auth.managed || !deps.oidc) return null;
+    const row = await currentSession(c, deps);
+    const back = new URL('/login?abgemeldet=1', config.webOrigin).toString();
+    try {
+      return await deps.oidc.endSessionUrl(row ? await sessionIdToken(deps, row) : null, back);
+    } catch (error) {
+      deps.log.warn('Provider sign-out unavailable', error);
+      return null;
+    }
   };
 
   /** Linking from /konto failed: back there with `?linkError=`. */
@@ -380,7 +421,8 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
     new Hono<OptionalViewerEnv>()
       .get('/auth/providers', async (c) => {
         const providers: LoginProvider[] = [];
-        if (config.microsoft) {
+        const managed = config.auth.managed != null;
+        if (config.microsoft && !managed) {
           providers.push({
             id: 'microsoft',
             label: 'Weiter mit Microsoft',
@@ -388,7 +430,7 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
             loginUrl: '/api/auth/microsoft/login',
           });
         }
-        if (deps.google) {
+        if (deps.google && !managed) {
           providers.push({
             id: 'google',
             label: 'Weiter mit Google',
@@ -412,16 +454,38 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
           signup: config.auth.devLogin || (await gate.claimed()) ? config.auth.signup : 'open',
           needsSetup: !config.auth.devLogin && !hasLogin(config),
           setupPending: await gate.setupPending(c),
-          sso: await anyWorkspaceSso(deps),
-          emailLogin: deps.mailer.configured,
+          sso: !managed && (await anyWorkspaceSso(deps)),
+          emailLogin: !managed && deps.mailer.configured,
           mailOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => mailOAuthConfigured(config, id)),
           calendarOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => calendarOAuthConfigured(config, id)),
+          managed,
         });
       })
 
       .post('/auth/logout', async (c) => {
+        const redirectTo = await providerSignOut(c);
         await endAllSessions(c, deps);
-        return c.body(null, 204);
+        return c.json<SignOutResult>({ redirectTo });
+      })
+
+      // The provider ended a session (OIDC Back-Channel Logout 1.0): a signed logout token,
+      // posted by the provider's server – no cookie, no origin. Ours of it end at once.
+      .post('/auth/oidc/backchannel-logout', async (c) => {
+        c.header('Cache-Control', 'no-store');
+        if (!config.auth.managed || !deps.oidc) throw notFound();
+        const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+        const token = form['logout_token'];
+        if (typeof token !== 'string') return c.json({ error: 'invalid_request' }, 400);
+        try {
+          const named = await verifyLogoutToken(deps, token);
+          const ended = await endProviderSessions(deps, named);
+          deps.log.info(`Back-channel logout: ${ended} session(s) ended`);
+        } catch (error) {
+          if (!(error instanceof LogoutTokenError || error instanceof OidcError)) throw error;
+          deps.log.warn(`Back-channel logout refused: ${error.message}`);
+          return c.json({ error: 'invalid_request' }, 400);
+        }
+        return c.body(null, 200);
       })
 
       // ── More accounts on one browser ─────────────────────────────────────
@@ -446,11 +510,14 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
         const { userId } = await readJson(c, signOutAccountInputSchema, undefined, {
           allowEmpty: true,
         });
-        if (!userId) await endSession(c, deps);
-        else if (!(await endOtherAccount(c, deps, userId))) {
+        let redirectTo: string | null = null;
+        if (!userId) {
+          redirectTo = await providerSignOut(c);
+          await endSession(c, deps);
+        } else if (!(await endOtherAccount(c, deps, userId))) {
           throw notFound('Dieses Konto ist hier nicht mehr angemeldet.');
         }
-        return c.body(null, 204);
+        return c.json<SignOutResult>({ redirectTo });
       })
 
       .post('/auth/accounts/switch', viewerMiddleware(deps), async (c) => {
@@ -726,11 +793,17 @@ function oidcIdentity(
   id: OidcProviderId,
   claims: IdTokenClaims,
   inviteToken: string | null,
+  /**
+   * The provider runs the accounts (`OIDC_MANAGED`): its addresses count as vouched for, whatever
+   * `email_verified` says – it created them (Keycloak leaves accounts it made unverified).
+   */
+  managed = false,
 ): { ok: true; value: IdentityInput } | { ok: false; error: LoginError } {
   if (typeof claims.email !== 'string' || !claims.email.includes('@')) {
     return { ok: false, error: 'no_email' };
   }
-  const verified = id === 'google' ? claims.email_verified === true : !emailVerifiedFalse(claims);
+  const verified =
+    managed || (id === 'google' ? claims.email_verified === true : !emailVerifiedFalse(claims));
   if (!verified) return { ok: false, error: 'email_unverified' };
   return {
     ok: true,

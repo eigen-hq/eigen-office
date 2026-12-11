@@ -4,7 +4,6 @@
 import { app, safeStorage, session } from 'electron';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { movedSession } from './hosted.mjs';
 
 const sessionFile = () => path.join(app.getPath('userData'), 'session.bin');
 /** The server signed in to last, kept after signing out: the start screen's next time. */
@@ -13,11 +12,7 @@ const serverFile = () => path.join(app.getPath('userData'), 'server.txt');
 export function readSession() {
   try {
     if (!existsSync(sessionFile()) || !safeStorage.isEncryptionAvailable()) return null;
-    // Kept for the hosted Slider's old address: its new one (`hosted.mjs`).
-    return movedSession(
-      JSON.parse(safeStorage.decryptString(readFileSync(sessionFile()))),
-      keepSession,
-    );
+    return JSON.parse(safeStorage.decryptString(readFileSync(sessionFile())));
   } catch {
     return null;
   }
@@ -47,7 +42,8 @@ export function lastServer() {
 }
 
 /** The server's session cookie, as it names it itself (apps/api/src/auth/cookies.ts). */
-export const cookieName = (server) => `${server.startsWith('https://') ? '__Host-' : ''}slider_session`;
+export const cookieName = (server) =>
+  `${server.startsWith('https://') ? '__Host-' : ''}slider_session`;
 
 export async function setCookie({ server, token }) {
   await session.defaultSession.cookies.set({

@@ -1,5 +1,5 @@
 // macOS: puts the Finder's drive into the app when it was built (`drive/build.sh` with
-// DRIVE_BUNDLE_ID=dev.bertro.cloud into `build/drive`): the extension into Contents/PlugIns, its
+// DRIVE_BUNDLE_ID=eigen.office.cloud into `build/drive`): the extension into Contents/PlugIns, its
 // helper beside the app's binary. The extension comes signed with entitlements of its own; without them the app is a window on the server only.
 const { execFileSync } = require('node:child_process');
 const { existsSync, mkdirSync } = require('node:fs');

@@ -2,12 +2,14 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { ACCOUNT_HEADER } from '@slider/shared';
-import { sessions, users, type UserRow } from '../db/schema';
+import { sessions, users, type SessionRow, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { markActive } from '../services/users';
 import { companyLoginRequired } from '../services/workspaces/sso';
 import { readCookie, removeCookie, writeCookie } from './cookies';
+import { managedSessionColumns, managedSessionHolds } from './managed-session';
+import type { OidcTokens } from './oidc';
 
 /**
  * Login sessions (BER-129). The cookie carries 256 random bits; the database only knows their
@@ -70,6 +72,8 @@ export async function createSession(
   deps: AppDeps,
   userId: string,
   userAgent: string | undefined,
+  /** A managed login's tokens (`OIDC_MANAGED`): the session lives no longer than the provider's. */
+  oidc?: OidcTokens,
 ): Promise<{ token: string; now: Date; expiresAt: Date }> {
   const [user] = await deps.db
     .select({ blockedAt: users.blockedAt })
@@ -87,6 +91,7 @@ export async function createSession(
     lastSeenAt: now,
     expiresAt,
     userAgent: userAgent?.slice(0, 500) ?? null,
+    ...(oidc ? await managedSessionColumns(deps, oidc) : {}),
   });
   await markActive(deps.db, userId, now);
   return { token, now, expiresAt };
@@ -110,7 +115,7 @@ export async function startSession(
   c: Context,
   deps: AppDeps,
   userId: string,
-  { companyLogin = false }: { companyLogin?: boolean } = {},
+  { companyLogin = false, oidc }: { companyLogin?: boolean; oidc?: OidcTokens } = {},
 ): Promise<void> {
   if (!companyLogin) {
     const [user] = await deps.db
@@ -120,7 +125,7 @@ export async function startSession(
     if (user && (await companyLoginRequired(deps, user.email))) throw companyLoginOnly();
   }
   const previous = readCookie(c, deps.config, SESSION_COOKIE);
-  const { token } = await createSession(deps, userId, c.req.header('user-agent'));
+  const { token } = await createSession(deps, userId, c.req.header('user-agent'), oidc);
   setSessionCookie(c, deps, token);
   await keepAccounts(c, deps, [...(previous ? [previous] : []), ...otherTokens(c, deps)], userId);
 }
@@ -289,7 +294,13 @@ export async function loadSessionUser(
         isNull(users.blockedAt),
       ),
     );
-  if (!row) {
+  // Accounts run by the provider: a session lives no longer than the provider's (asked every few
+  // minutes, `auth/managed-session`). Not on a look only – that answer is being sent already.
+  const holds =
+    !row ||
+    readOnly ||
+    (await managedSessionHolds(deps, row.session, row.session.userAgent === DESKTOP_USER_AGENT));
+  if (!row || !holds) {
     // Expired, logged out elsewhere or unknown: drop the stale cookie – on to another account
     // signed in here, if there is one. Never under a page loaded for an account
     // (`ACCOUNT_HEADER`): it gets 401 and loads anew, and only that load hands over.
@@ -362,6 +373,17 @@ export async function endOtherSessions(c: Context, deps: AppDeps, userId: string
         token ? ne(sessions.tokenHash, hashToken(token)) : undefined,
       ),
     );
+}
+
+/** The session in use on this browser, as stored – `null` without one. */
+export async function currentSession(c: Context, deps: AppDeps): Promise<SessionRow | null> {
+  const token = readCookie(c, deps.config, SESSION_COOKIE);
+  if (!token) return null;
+  const [row] = await deps.db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.tokenHash, hashToken(token)));
+  return row ?? null;
 }
 
 /** When this browser signed in – `null` without a session (the dev login). */

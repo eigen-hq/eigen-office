@@ -1159,6 +1159,122 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
 - Prettier only on your own files, never on a directory: `prettier --write apps/web/src/features/x`
   reformatted three other agents' files once (undo with `git diff -- f | git apply -R`).
 
+## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
+
+- Direction: on eigen-platform Eigen Office is only the programs; accounts, admins, how long a
+  sign-in lasts and who exists belong to the platform's OIDC provider (Keycloak realm `cell`,
+  admin group `cell-admins`). Self-hosted on its own Eigen Office need not be corporate-complete –
+  what the platform brings is not rebuilt here. Env: `OIDC_MANAGED=true`, `OIDC_ADMIN_GROUP`,
+  `OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/LABEL`, `OFFICE_URL`, optional `SCIM_TOKEN` (≥ 32).
+- Platform contract (what eigen-platform's manifest has to give the client): redirect
+  `/api/auth/oidc/callback`, post-logout `/login?abgemeldet=1`, back-channel logout
+  `/api/auth/oidc/backchannel-logout` (signed `logout_token`, `sid` or `sub`), the `groups` claim
+  in the ID token (short names; a leading `/` is stripped), plain refresh tokens bound to the SSO
+  session – never `offline_access` (an offline token outlives a logout there, so the 5-minute
+  check would never hear `invalid_grant`). SCIM
+  base `/api/scim/v2` (Users only, Bearer `SCIM_TOKEN`, `externalId` = the provider's `sub`, an
+  e-mail required; `active:false`/`DELETE` retire, data stays). SCIM carries no groups – admin
+  comes from the token alone.
+- Refusals are server-side first: `instance-gate.ts` `ownAccountsOnly` (path list) and
+  `leavesCompany` (DELETE of the company workspace or a membership in it),
+  `assertCompanyRoleChange` (nobody made or unmade admin there by hand), `assertOwnName`
+  (`PATCH /me` name), code `managed_login`; `sweepUnusedAccounts` deletes no account (SCIM may
+  make people who never sign in).
+  The web app only hides what the server refuses: `useAuthProviders().data.managed` (passkeys,
+  other accounts, invites, deleting the account) and `useAccount().companyWorkspace` (`/me`
+  `limits.companyWorkspace`, sent only when managed: leave, remove, delete, admin role). A new
+  menu or route that invites, joins, deletes accounts or adds logins needs both.
+- `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
+  the mapper would demote every admin. Roles change only on a token that has the claim.
+- Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
+  anyway (`signInWithIdentity` `managed`) and attaches to an existing account of that address.
+- Sessions: `sessions.oidc_sid/oidc_tokens/oidc_checked_at` (migration 0207). `managedSessionHolds`
+  claims the check in the database (one request per session per 5 min), `invalid_grant` or a
+  different `sub` ends the session, an unreachable provider keeps it. Desktop-app sessions carry no
+  tokens – only SCIM retirement or a back-channel logout by `sub` ends them.
+- The back-channel route is exempt from `sameOriginWrites` (`app.ts`); its token is checked against
+  the provider's JWKS (RS/PS/ES only, one refetch on an unknown `kid`).
+- The company workspace (`instance_settings.managed_workspace_id`) has no creator
+  (`workspaces.created_by` null) and its first person is no admin by founding it.
+- Logout answers `{ redirectTo }` (the provider's end-session URL or `null`); the web follows it.
+- Looking at it locally without Keycloak: a fake provider (discovery, an HTML page to pick a
+  person, unsigned ID tokens from the token endpoint, refresh, `/logout`), the API with its own
+  `DATA_DIR` and port and **`bun --no-env-file`** (Bun loads the repo's `.env` from the working
+  directory by itself), web vite with `OFFICE_API_URL` on another port. Tests:
+  `test/auth.test.ts` „accounts run by the OIDC provider“.
+- Not yet tried against the real Keycloak: that `groups` arrives in the ID token, that
+  `email_verified` is false, that locking a user there fires the back-channel logout (needs the
+  URL on the client).
+
+## eigen-platform – `cell.yaml`, `EIGEN_PLATFORM` (2026-12-10, the user's call)
+
+Office is an app of eigen-platform: `cell.yaml` (an `App` of `cell.internal/v1alpha1`) declares
+what it needs, the platform gives it as environment. Plan and the issue texts:
+`docs/plan-platform.md`. Not tested live on a cell – validated against the CRD (envtest dry run in
+a scratch clone) plus Office's tests.
+
+- **The rule:** whatever needs a running service (Postgres, mail, TURN, speech, rembg, SFU, spam
+  filter) and every key (models and external APIs) comes from the platform. External APIs as
+  product features (Unsplash, Pexels, link previews, MCP connections, IMAP at other providers)
+  stay in Office. What the platform does not give yet is off in a cell – no fallback in Office.
+- **Keys:** with `EIGEN_PLATFORM` the instance's keys are `platform-<kind>` rows, written at each
+  start by `syncPlatformKeys` (`services/platform-keys.ts`) from the environment; every other key
+  (instance's and workspaces') is set inactive, kept. `effectiveKey`/`keyRows` read only those;
+  `integrations.ts` refuses adding, changing, removing keys and policies (`notOnPlatform`).
+  `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
+  moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows; `toDeckDtos`
+  (`keyWorks`) counts the platform's key for every workspace, whatever policy was stored before.
+  Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
+  admin turns one on again.
+- **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
+  `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
+  Bearer, one model name for everything (`AI_GATEWAY_MODEL`, default `default`; the gateway maps
+  every name of an app key to the declared model). Its internal plain-http address is trusted
+  without `AI_ALLOW_INTERNAL_URLS` (it comes from the environment, nobody types it). Refusals
+  are the platform's (`keyProblem`/`failureMessage`): 401/403 the platform refused our key, 429
+  the app's hourly limit, 502–504 busy, anything else the model's own refusal with its text.
+  The Chat path neither streams nor retries, so a 429 `Retry-After: <seconds to the refill>` is
+  told at once. Tool search, web search and Anthropic's extras are off (OpenAI-compatible path).
+  A direct Anthropic key can never carry a `baseUrl` (`providerAddress` → `none`).
+- **Why Chat Completions, not Messages** (agentgateway v1.7.0, 2026-12-10, the release binary,
+  config from the platform's own `modelsConfig` in a scratch Go test): the gateway's Messages API
+  reaches an OpenAI-compatible provider only through the **Responses API**, and llama.cpp
+  b12921's Responses stream fails its parser (`missing field sequence_number` /
+  `output_tokens_details`: Office gets an empty 200), its `tool_choice` shape a 400 (`key
+  'function' not found`). Chat Completions is translated for every provider: checked end to end
+  against the cell's own model (llama.cpp b12921, Qwen3-4B-Instruct-2507 Q4_K_M, the platform's
+  args) – text, a tool the model picks, a tool history, a forced tool call – and against an
+  Anthropic stand-in behind the gateway (`/v1/messages`, the provider key swapped in, pictures in
+  messages and tool results arrive as `image` blocks, a forced tool as `tool_choice: any`). The
+  cell's Qwen3-4B reads no pictures (llama.cpp without `mmproj`): requests with one are refused
+  with the model's text. Not checked: a real Anthropic key behind the gateway, a live cell.
+- **Secrets that stay files:** `OFFICE_SECRET` and the data key live in `/data` – generated
+  platform secrets are not restored into a new cell.
+- **MCP:** the platform's MCP gateway strips `Authorization` and sends only
+  `X-Auth-Request-Preferred-Username`; Office is reachable on its public ingress too, so it never
+  trusts that header. `/api/mcp` takes, with `EIGEN_PLATFORM`, a provider access token
+  (`personOfAccessToken`: provider keys, asymmetric algorithms, `iss`, `aud` = our client, `exp`,
+  `sub` → `user_identities`; refused: a `typ` other than `Bearer` (Keycloak's ID, refresh and
+  logout tokens), `events` (logout token), `azp` = our client (our own ID token – the browser
+  holds one as `id_token_hint`). Not `nonce`: Keycloak may copy it into access tokens).
+  `MCP_TOKEN_CLIENT` pins `azp` to the gateway's client; unset, any other client's token for us
+  passes – asked of #413 to be the gateway's client.
+  A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
+  for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
+- **After the issues** (eigen-platform):
+  - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
+  - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
+    `platform-ai` key (today one model for all three).
+  - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
+    (same `AI_GATEWAY_OPENAI_URL` as the AI); call notes then show again (`hearsCalls`).
+  - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
+    client) to `cell.yaml`.
+  - #414 mailboxes → connect the person's cell mailbox automatically.
+  - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
+  - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
+    (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
+  - #418 rembg and LiveKit → `REMBG_URL`, `LIVEKIT_*` from the platform.
+
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
@@ -1840,14 +1956,12 @@ one setting for all.
   Microsoft/Google/passkey (`signInWithEmail` adds „E-Mail“ to its logins; removing it on /konto
   does not lock mail out) – no „Du hast schon ein Konto“ mail any more. The link only works in the
   browser that asked (login CSRF); mail apps on phones open links in their own browser, so the
-  code is the way there. Brevo (the SMTP of bertro.dev) rewrites links to click-tracking redirects
-  over the own domain `r.send.bertro.dev` (CNAME at Cloudflare, DNS only, valid certificate,
-  checked 2026-11-24) – no reason for failing links; no header turns it off per mail.
-  `img.send.bertro.dev` (Brevo's images and open pixel) had an expired certificate then (still
-  2026-11-25): its CNAME `send-bertro-dev.img.brand.brevosend.com` leads on to Brevo's generic
-  `img.mailin.fr`, which serves `CN=ssl867385.cloudflaressl.com`, expired 2020-10-15 – Brevo never
-  issued one for our name; only Brevo (support) can fix it, our DNS is right. Known and settled
-  with the user (2026-11-26): not an open point, don't list it as a to-do in reports.
+  code is the way there. Brevo (the hosted instance's SMTP) rewrites links to click-tracking
+  redirects over an own domain `r.send.<domain>` (CNAME at Cloudflare, DNS only) – no reason for
+  failing links; no header turns it off per mail. Its `img.send.<domain>` (Brevo's images and open
+  pixel) leads on to Brevo's generic `img.mailin.fr` with an expired certificate (2026-11) – only
+  Brevo (support) can fix it. Known and settled with the user (2026-11-26): not an open point,
+  don't list it as a to-do in reports.
 - Cut shadows and focus rings: every Cloud page's content scrolls in `CloudPage`'s scroll box, and
   a scroll box cuts what reaches past its padding – `shadow-float` (`glass-elevated`, the agents'
   order field, tooltips) reaches 24 px up, 32 px sideways, 40 px down; a focus ring 4 px. The box
@@ -2437,7 +2551,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   hand against a scratch server (dev login, own port): list, open, create, rename, move, change,
   delete, the server's changes after `signal`, and a change on both sides (the server's stays,
   the Mac's goes up as „… (Konflikt)“). No automated test. In zsh `log` is a builtin: read the system log with `/usr/bin/log`.
-- Cloud desktop: `desktop/cloud/` – an app of its own beside Slider (`dev.bertro.cloud`), a
+- Cloud desktop: `desktop/cloud/` – an app of its own beside Slider (`eigen.office.cloud`), a
   window on the server's `/cloud` in Slider's tab window (`tabs.mjs` with `app`: home is the files, a
   folder a tab of its own, the tab follows into folders and closes on leaving them) plus the drive; no local API, nothing kept but the session
   (safeStorage). Signs in like Slider through `/desktop-anmelden`, with `app=cloud` so the code
@@ -2445,7 +2559,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   `bun run --cwd desktop cloud` (`CLOUD_SERVER`, `CLOUD_USER_DATA`; `CLOUD_NO_BROWSER=1`
   prints the sign-in link instead of opening it). Packed: `cloud:app` (`cloud/builder.json`);
   its `after-pack.cjs` takes the drive from `desktop/build/drive` when built with
-  `DRIVE_BUNDLE_ID=dev.bertro.cloud` – electron-builder signing over the extension's own
+  `DRIVE_BUNDLE_ID=eigen.office.cloud` – electron-builder signing over the extension's own
   entitlements (sandbox, network) is untried. The app calls `cloud-drive` only when it lies beside its binary.
 - In the Finder the place is called „The Office Cloud“ (the user's call, 2026-11-17): the app's
   and the drive extension's `CFBundleDisplayName` (`cloud/builder.json` → `mac.extendInfo`,
@@ -2455,7 +2569,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   finds its helper apps by it („Unable to find helper app“). `app.setName('Cloud')` stays – the
   data folder (`Application Support/Cloud`) and safeStorage's keychain key go by it, another
   name signs the user out. Built that way on 2026-11-17 (`drive/build.sh` with
-  `DRIVE_BUNDLE_ID=dev.bertro.cloud`, `cloud:app`, `cloud/sign-dev.sh`, started with
+  `DRIVE_BUNDLE_ID=eigen.office.cloud`, `cloud:app`, `cloud/sign-dev.sh`, started with
   `open --env CLOUD_SERVER=… "The Office Cloud.app"`); the Finder itself no agent has looked
   at. An app built under an older name keeps its place in the Finder until its drive is removed
   (its own helper's `signout`), `pluginkit -r <appex>`, `lsregister -u <app>` and the build is deleted.
@@ -4694,7 +4808,8 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `context.clock.install()` + `fastForward`, ~15 s). Other agents' edits reload the e2e dev server
   (HMR) – a long real-time wait there is flaky, use the clock.
 
-## Hosted instance – office.bertro.dev, formerly slider.bertro.dev
+## Hosted instance
+
 
 - A new release reaches an app left open (an installed one, for days) by `lib/app-version.ts`:
   the page's release (first `version` seen, `/me` or `/api/health`) against the server's,
@@ -4705,27 +4820,16 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   checkout has no `OFFICE_VERSION`, so nothing happens in dev. Desktop on the Mac (ad-hoc signed)
   does not update itself – the web pages inside do, by the same check.
 
-- Moved with 1.7: `OFFICE_DOMAIN=office.bertro.dev`, `OFFICE_OLD_DOMAINS=slider.bertro.dev` in
-  the repo variable `DEPLOY_SETTINGS` (a key there wins over the `DEPLOY_ENV` secret's line,
-  `deploy.yml`). On the old host Caddy 308s browser page loads only (GET/HEAD, `Sec-Fetch-Mode`
-  navigate or none, `/api/*` only when navigate; never `/.well-known`, never `Electron/` in the
-  User-Agent); the rest is proxied as before. Measured with a local caddy and curl per kind of
-  client; the API needs no setting for it (same-origin pages, bearer tokens, MCP tokens do not
-  look at the host).
-- Old clients on slider.bertro.dev: desktop apps ≤ 1.6 (Electron) keep their pages there – their
-  windows refuse any other origin and their cookie is for that host; only Slider updates itself,
-  Cloud/Reader/Sender/Writer must be installed anew. From 1.7 every app moves a session, links
-  and tabs kept for the old host to the new one (`desktop/hosted.mjs`, `movedServer` in
-  `@slider/shared`, `CloudSync.followMove`). MCP clients go on with their tokens there (refresh
-  idle 180 days); a new connection should use office.bertro.dev – the old host's metadata names
-  the new resource. Not on the old host: sign-ins through Google/Microsoft started in an old
-  desktop window (state cookie on the old host, callback on the new), passkeys (rpID = host;
-  made on slider.bertro.dev they work nowhere now – the login page offers the other ways), a
-  browser's session (sign in again).
-- Keep registered while the old host lives: DNS of slider.bertro.dev (Cloudflare, proxied) and
-  its old redirect URIs at Google/Microsoft beside the new ones. Cloud connections (Slider as MCP
-  client) registered with the old callback register anew on their next sign-in.
-- The website (bertro.dev: `/office`, `/slider`, …, `/me`) left this repository on 2026-11-30:
+- The hosted office's address is one constant per platform, a placeholder (`office.example.com`)
+  until its domain is set: `HOSTED_URL` (`packages/shared/src/desktop.ts`), `HOSTED_SERVER`
+  (`desktop/hosted.mjs`), `OFFICE_SERVER` (`mobile/ios/project.yml`, `Session.swift`) and
+  `officeServer` (`mobile/android/app/build.gradle.kts`) – store builds sign in there, self-hosted
+  ones set their own at build time or with „Server ändern“. `HOSTED_URL` also marks the demo with
+  limits (`DEMO_HOSTS`). Since 2026-12-09 nothing of the former hosts is left: no migration of
+  sessions, links or tabs from an older address (`movedServer` & co. are gone), app ids are
+  `eigen.office.*` (desktop) and `eigen.office` (iPad, Android) – a new app for the stores and the
+  systems, installed builds with the old ids do not update to it.
+- The website left this repository on 2026-11-30:
   it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
   `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
   It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
@@ -4734,10 +4838,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   that checkout at `/opt/slider-site`) and the API routes the site calls (`/api/contact`,
   `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
   change both). `deploy.sh` no longer builds the site's image: it stops while it is missing.
-  The personal page at `/me` went one step further (same day): its own public repository
-  Root-Bert/bertro-web (`~/Developer/bertro-web`), image `bertro-web:local`, service `bertro-web`
-  in `docker-compose.website.yml`, routed by the site's `website.caddy`, deployed by its own
-  workflow to `/opt/bertro-web`; `deploy.sh` stops while that image is missing too.
+  The site needs a domain of its own (`WEBSITE_DOMAIN`) before it is served again.
 
 ## Desktop app (`desktop/`)
 
@@ -4757,7 +4858,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
   last (kept in `cloud.json` after signing out, too), else `OFFICE_CLOUD_URL` (default
-  office.bertro.dev); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
+  `HOSTED_URL`); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
   server starts the links (`cloud-sync.json`) afresh. Dev: `OFFICE_CLOUD_URL=http://localhost:5173
 bun run desktop`, or type `http://localhost:5173` there. `slider://`
@@ -4981,7 +5082,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
 
 ## Tablet app (`mobile/ios`)
 
-- The iPad app „Eigen Office“ (`dev.bertro.office`): a SwiftUI shell around one `WKWebView` on the
+- The iPad app „Eigen Office“ (`eigen.office`): a SwiftUI shell around one `WKWebView` on the
   server's own pages, as the thin desktop apps (Cloud, Sender) – no bundled web app, no offline.
   `cd mobile/ios && xcodegen generate` makes `Office.xcodeproj` (not in git; `brew install
 xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Team under Signing,
@@ -5055,7 +5156,7 @@ launch`; build with `CODE_SIGN_IDENTITY=-` – unsigned, the keychain keeps noth
 - The iPad app's twin for Android tablets: one Activity (`MainActivity.kt`) with a WebView of the
   server's pages (`OfficeWebView.kt`), no Compose, no AppCompat. AGP 9.5 (its built-in Kotlin, no
   kotlin plugin), Gradle 9.9 wrapper in the repo, compileSdk/targetSdk 37, minSdk 30 (the insets code needs 30; `./gradlew :app:lintDebug` catches such – `assembleRelease` does not), id
-  `dev.bertro.office`. Build with Android Studio's JDK:
+  `eigen.office`. Build with Android Studio's JDK:
   `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug`
   (`local.properties` with `sdk.dir` is not in git). `assembleRelease` signs only with
   `ANDROID_KEYSTORE` (+ `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`)
@@ -5102,15 +5203,15 @@ tcp:29222 localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverC
   stylus (palm, pressure) not. Chrome 145 on Android has no Handwriting Recognition API, so without the app Android
   reads nothing.
 - Trying it on the emulator (arm64 image with Google Play services – ML Kit needs them; `Probe.kt`,
-  DEBUG only, intent extras of `adb shell am start -n dev.bertro.office/.MainActivity --es …`,
+  DEBUG only, intent extras of `adb shell am start -n eigen.office/.MainActivity --es …`,
   answers in `adb logcat -s OFFICE`): `signInTo <server>`, `noBrowser 1` (prints `OFFICE_SIGN_IN
 <url>`; post its `challenge` to `/api/auth/desktop/code` on a dev-login scratch server, then
   `adb shell am start -a android.intent.action.VIEW -d 'slider-tablet://auth?code=…&state=…'`),
   `open <path>`, `inkProbe <file>` / `js <file>` (a file in the app's `files/`: `adb shell "cat
-/data/local/tmp/x | run-as dev.bertro.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
+/data/local/tmp/x | run-as eigen.office sh -c 'cat > files/x'"`; `js` runs 4 s after each
   start page load – guard it to run once), `signOutProbe 1`, `changeServer 1` (start screen's
   „Server ändern“ open). An emulator with a release build installed (or its data kept) refuses the
-  debug APK (signature, version code): `adb shell pm uninstall dev.bertro.office` first. A scratch web server on the Mac is
+  debug APK (signature, version code): `adb shell pm uninstall eigen.office` first. A scratch web server on the Mac is
   `http://localhost:<port>` in the emulator after `adb reverse tcp:<port> tcp:<port>`. Each page
   logs `OFFICE_PAGE` and `OFFICE_COOKIES` (names only). Chrome's first-run screen comes up before
   the first Custom Tab („Stay signed out“). Tablet size: `adb shell wm size 1600x2560` and

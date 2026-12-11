@@ -23,6 +23,7 @@ import {
 } from './routes/app-connections';
 import { serveWebApp } from './http/static';
 import { authRoutes } from './routes/auth';
+import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
 import { desktopFilesRoutes } from './routes/desktop-files';
 import { desktopLoginRoutes } from './routes/desktop-login';
@@ -145,7 +146,14 @@ export function createApp(appDeps: AppDeps) {
   app.use((c, next) => (isOpenPath(c.req.path) ? openCors(c, next) : appCors(c, next)));
   // Browsers post CSP reports on their own (Origin missing or `null`); a report changes nothing.
   // AI apps call with a bearer token, never the session cookie: no CSRF there.
-  app.use(sameOriginWrites(deps.config.webOrigin, [CSP_REPORT_PATH, ...OPEN_PATHS]));
+  // The login provider's back-channel logout comes from its server (`routes/auth`), signed.
+  app.use(
+    sameOriginWrites(deps.config.webOrigin, [
+      CSP_REPORT_PATH,
+      `${API_PREFIX}/auth/oidc/backchannel-logout`,
+      ...OPEN_PATHS,
+    ]),
+  );
   if (deps.config.hosting?.trustProxy) app.use(trustProxy());
   // Before the instance gate: reports come from any page, also before the instance is claimed.
   app.route(API_PREFIX, cspReportRoutes(deps));
@@ -164,6 +172,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', siteLiveRoutes(site))
     .route('/', legalRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
+    .route('/', scimRoutes(deps))
     .route('/', deckTusRoutes(deps))
     .route('/', decksRoutes(deps))
     .route('/', syncRoutes(deps))

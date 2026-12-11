@@ -18,6 +18,8 @@ export function useAccount() {
     canCreateWorkspace: data.limits?.canCreateWorkspace ?? true,
     /** Workspaces can be opened to a company domain (`SIGNUP` is not `invite`, BER-148). */
     domainJoin: data.limits?.domainJoin ?? false,
+    /** The company workspace whose members the login provider decides (`OIDC_MANAGED`). */
+    companyWorkspace: data.limits?.companyWorkspace ?? null,
     /** The release the server runs; `null` from a checkout or an older server. */
     version: data.version ?? null,
   };

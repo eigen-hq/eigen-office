@@ -5,7 +5,13 @@ import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { dismissPasskeyHint, passkeyHintDismissed, passkeysSupported } from '@/lib/passkeys';
-import { useMe, useSignOutOtherAccount, usePasskeys, useStartCloudSignIn } from '@/lib/api';
+import {
+  useAuthProviders,
+  useMe,
+  useSignOutOtherAccount,
+  usePasskeys,
+  useStartCloudSignIn,
+} from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import {
   Avatar,
@@ -48,6 +54,7 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  */
 export function AccountMenu() {
   const { data: me } = useMe();
+  const managed = useAuthProviders().data?.managed ?? false;
   const {
     dialog: signOutDialog,
     desktop,
@@ -70,7 +77,8 @@ export function AccountMenu() {
   const [hintWanted, setHintWanted] = useState(
     () => passkeysSupported() && !passkeyHintDismissed(),
   );
-  const passkeys = usePasskeys(Boolean(me?.user) && hintWanted);
+  // No passkeys where the login provider runs the accounts: its login is the only way in.
+  const passkeys = usePasskeys(Boolean(me?.user) && hintWanted && !managed);
   const [theme, setTheme] = useThemePreference();
   const workspace = useActiveWorkspace();
   // As Cloud gives own files (and so something to delete): members and admins.
@@ -142,7 +150,7 @@ export function AccountMenu() {
               </div>
             </SidePanelHeader>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-              {!desktop && hintWanted && passkeys.data?.length === 0 && (
+              {!desktop && !managed && hintWanted && passkeys.data?.length === 0 && (
                 // A card of its own, set in from the panel's edge; its mark on the rows' icons.
                 <div
                   data-passkey-hint
@@ -225,9 +233,11 @@ export function AccountMenu() {
                     </div>
                   ))}
                   {/* Cloud's app (`window.cloudDesktop`) is one account's, as its place in the
-                    Finder: no second one there. */}
-                  {(bridge && !bridge.addAccount) || window.cloudDesktop ? null : others.length <
-                    MAX_OTHER_ACCOUNTS ? (
+                    Finder: no second one there. Nor where the login provider runs the accounts:
+                    its login would only bring back the one signed in there. */}
+                  {(bridge && !bridge.addAccount) ||
+                  window.cloudDesktop ||
+                  managed ? null : others.length < MAX_OTHER_ACCOUNTS ? (
                     <MenuItem
                       size="md"
                       icon="personAdd"

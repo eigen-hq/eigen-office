@@ -4147,13 +4147,13 @@ describe('Sender – the workspace’s messages', () => {
     // no unsubscribing, no http or mailto; a plain mail's addresses without trailing stops.
     expect(
       mailLinks({
-        html: '<p><a href="https://search.google.com/search-console/performance?resource_id=sc-domain:bertro.dev&amp;utm=x" target="_blank"><b>Häufigste</b>  Seiten anzeigen</a> <a href="https://search.google.com/search-console/performance?resource_id=sc-domain:bertro.dev&amp;utm=x">nochmal</a> <a href="http://plain.example">alt</a> <a href="mailto:a@b.de">Mail</a> <a href="https://google.com/unsub?x=1">Abmelden</a></p>',
+        html: '<p><a href="https://search.google.com/search-console/performance?resource_id=sc-domain:example.com&amp;utm=x" target="_blank"><b>Häufigste</b>  Seiten anzeigen</a> <a href="https://search.google.com/search-console/performance?resource_id=sc-domain:example.com&amp;utm=x">nochmal</a> <a href="http://plain.example">alt</a> <a href="mailto:a@b.de">Mail</a> <a href="https://google.com/unsub?x=1">Abmelden</a></p>',
         text: 'egal',
       }),
     ).toEqual([
       {
         label: 'Häufigste Seiten anzeigen',
-        url: 'https://search.google.com/search-console/performance?resource_id=sc-domain:bertro.dev&utm=x',
+        url: 'https://search.google.com/search-console/performance?resource_id=sc-domain:example.com&utm=x',
       },
     ]);
     expect(mailLinks({ html: null, text: 'Bericht: https://acme.com/r/5. Danke' })).toEqual([

@@ -100,16 +100,66 @@ Passkeys brauchen keine Einrichtung. „Mit E-Mail fortfahren“ (Konto per Logi
 Passwort) ist an, sobald E-Mail-Versand eingerichtet ist. Workspaces können ihren eigenen
 Firmen-Login (SSO) in ihren Einstellungen verbinden.
 
+### Konten von der Plattform (`OIDC_MANAGED`)
+
+Läuft Eigen Office auf einer Plattform mit eigenem Login (Keycloak o. ä.), übernimmt deren
+Anbieter die Konten ganz: `OIDC_MANAGED=true` und `OIDC_ADMIN_GROUP=<Gruppe>` zum OIDC-Client.
+Dann gilt:
+
+- Kein Setup-Token. Die Login-Seite leitet gleich zum Anbieter weiter; andere Logins, Passkeys,
+  E-Mail-Links, Einladungen, Beitritt per Domain, Workspace-SSO, Konto löschen und Sperren sind
+  aus; „Ungenutzte Daten löschen“ löscht keine Konten.
+- Wer in der Admin-Gruppe ist, ist Instanz-Admin und Admin im Firmen-Workspace, alle anderen
+  Mitglied – bei jedem Login und alle 5 Minuten neu (Claim `groups`, Keycloak: Mapper „Group
+  Membership“, ohne vollen Pfad). Alle landen im selben Firmen-Workspace. Kein Scope
+  `offline_access`: ein Offline-Token überlebt das Abmelden beim Anbieter.
+- Name und Adresse kommen vom Anbieter. Eine Sitzung lebt nicht länger als dort: alle 5 Minuten
+  tauscht sie ihr Refresh-Token, Abmelden meldet auch dort ab (Post-Logout-URI
+  `https://slider.firma.de/login?abgemeldet=1`), und der Back-Channel-Logout
+  `https://slider.firma.de/api/auth/oidc/backchannel-logout` beendet sie sofort.
+- Mit `SCIM_TOKEN` (mind. 32 Zeichen) legt der Anbieter Personen über SCIM 2.0 an, bevor sie sich
+  anmelden, ändert und deaktiviert sie: Basis `https://slider.firma.de/api/scim/v2`, Bearer-Token,
+  `externalId` = `sub` des Anbieters. `active: false` oder `DELETE` sperrt die Person überall (auch
+  Desktop-App, Kalender-Links, KI-Apps); ihre Daten bleiben.
+
+### Auf eigen-platform
+
+Auf einer Zelle von [eigen-platform](https://github.com/eigen-hq/eigen-platform) installiert sich
+Eigen Office aus `cell.yaml` im Repo. Die Plattform gibt alles, wofür ein Dienst laufen muss, und
+verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niemand einen Schlüssel ein.
+
+- **Konten:** wie oben (`OIDC_MANAGED`, Gruppe `cell-admins`, SCIM, Back-Channel-Logout).
+- **Datenbank:** Postgres der Zelle, das Passwort als `PGPASSWORD` neben `DATABASE_URL`.
+- **Mail:** Mailserver der Zelle (`SMTP_URL` ohne Login, `SMTP_USER`/`SMTP_PASSWORD` daneben),
+  Absender fest von der Plattform.
+- **KI:** über das Modell-Gateway der Zelle (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`,
+  `AI_GATEWAY_MODEL`) mit dem eigenen Schlüssel und Limit von Eigen Office, OpenAI-kompatibel
+  (Chat Completions), was das Gateway für jeden Anbieter übersetzt. Es ist ein Modell für alles.
+  Tool-Suche, Websuche und Anthropics Extras sind dort aus. Das eigene Modell der Zelle
+  (Qwen3-4B) liest keine Bilder.
+- **Calls:** TURN der Zelle (`CALL_ICE_SERVERS`, `CALL_TURN_SECRET`).
+- **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
+  „Gibt es in dieser Zelle noch nicht“. Schlüssel anlegen, ändern und löschen lehnt der Server ab,
+  ältere Schlüssel bleiben inaktiv liegen. Fotos (`UNSPLASH_ACCESS_KEY` oder `PEXELS_API_KEY`) und
+  Bilder (`BFL_API_KEY`) gibt es, sobald die Plattform sie in die Umgebung gibt. Zieht die
+  Installation von der Zelle weg (ohne `EIGEN_PLATFORM`), fallen die Keys der Plattform beim Start
+  weg; die eigenen bleiben inaktiv, bis ein Admin einen wieder einschaltet.
+- **Noch aus** (siehe Issues eigen-platform#410 bis #418): Sprache zu Text und Live-Mitschrift,
+  damit auch Notizen in Anrufen, Freistellen, LiveKit, Spamfilter, MS/Google-Postfächer und
+  -Kalender (IMAP mit Passwort und CalDAV gehen), KI-Apps über das MCP-Gateway der Zelle. Für
+  Letzteres nimmt `/api/mcp` schon signierte Tokens des Zellen-Logins an (`aud` = Client von
+  Eigen Office), sobald das Gateway sie weiterreicht (eigen-platform#413).
+
 ## Desktop-App
 
-Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig bei
-office.bertro.dev an. Für die eigene Instanz: in der App unter Konto → **Server ändern** die
+Die Desktop-App (Mac, Linux; Download unter den GitHub-Releases) meldet sich standardmäßig beim
+gehosteten Eigen Office an. Für die eigene Instanz: in der App unter Konto → **Server ändern** die
 Adresse eintragen, z. B. `https://slider.firma.de` (https). Die Anmeldung öffnet
 den Browser mit den Logins der Instanz; danach liegen die Workspaces und Präsentationen des Kontos
 als Kopien auf dem Computer und werden abgeglichen. Auf dem Server ist nichts einzurichten.
 
 Cloud, Writer, Sender, Reader und die Tablet-Apps (iPad, Android) starten mit **Anmelden** beim
-zuletzt benutzten Server, sonst bei office.bertro.dev; **Server ändern** darunter nimmt eine
+zuletzt benutzten Server, sonst beim gehosteten Eigen Office; **Server ändern** darunter nimmt eine
 andere Adresse. Wer die Apps selbst baut, setzt den Standard beim Bauen: iPad mit dem
 Build-Setting `OFFICE_SERVER` (`mobile/ios/project.yml`, oder
 `xcodebuild … OFFICE_SERVER=https://slider.firma.de`), Android mit `./gradlew assembleRelease -PofficeServer=https://slider.firma.de` oder der
@@ -463,7 +513,15 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `GOOGLE_MAILBOXES`                                              | Postfächer        | `true`: „Mit Google anmelden“ auch für Gmail-Postfächer und ihre Kalender. Erst nach Googles Prüfung (eingeschränkter Scope) für alle.       |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`           | Login (Seite)     | OIDC-Anbieter, z. B. `https://auth.firma.de/realms/firma`.                                                                                   |
 | `OIDC_LABEL`, `OIDC_SCOPES`                                     | nein (Seite)      | Button-Text; Scopes (Standard `openid profile email`).                                                                                       |
+| `OIDC_MANAGED`, `OIDC_ADMIN_GROUP`                              | nein              | `true`: Der OIDC-Anbieter führt die Konten, seine Gruppe macht Admins ([mehr](#konten-von-der-plattform-oidc_managed)).                      |
+| `SCIM_TOKEN`                                                    | nein              | Bearer-Token für SCIM 2.0 unter `/api/scim/v2` (nur mit `OIDC_MANAGED`), mind. 32 Zeichen.                                                   |
 | `SMTP_URL`, `MAIL_FROM`                                         | nein (Seite)      | E-Mail-Versand, nur zusammen.                                                                                                                |
+| `SMTP_USER`, `SMTP_PASSWORD`                                    | nein              | Login des Mailservers neben `SMTP_URL` (ein `@` im Login darf so roh bleiben), nur zusammen.                                                 |
+| `EIGEN_PLATFORM`                                                | nein              | `true`: läuft auf eigen-platform, alle Schlüssel von dort ([mehr](#auf-eigen-platform)). Nur mit `OIDC_MANAGED`.                             |
+| `AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`                       | nein              | Modell-Gateway der Plattform (OpenAI-kompatibel bis `/v1`, Schlüssel als Bearer), nur zusammen, wirkt mit `EIGEN_PLATFORM`.                  |
+| `AI_GATEWAY_MODEL`                                              | nein              | Modellname am Gateway, Standard `default`.                                                                                                   |
+| `PEXELS_API_KEY`                                                | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
+| `MCP_TOKEN_CLIENT`                                              | nein              | Auf eigen-platform: `/api/mcp` nimmt nur Tokens an, die dieser Client (`azp`, das MCP-Gateway der Zelle) für Eigen Office bekommen hat.      |
 | `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
 | `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
 | `INVITE_RATE_LIMIT`                                             | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |

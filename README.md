@@ -1,7 +1,7 @@
 # Eigen Office
 
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
-account and one AI, self-hosted or on [office.bertro.dev](https://office.bertro.dev).
+account and one AI, self-hosted or hosted by Eigen.
 
 - **Slider** – presentations everyone gets a say in. Link a deck from a plain link
   or upload a `.pptx`; your team pins comments, frames, arrows and drawings to the exact spot on
@@ -15,8 +15,6 @@ account and one AI, self-hosted or on [office.bertro.dev](https://office.bertro.
 
 Collect research beside the work and ask about it, work offline in the desktop apps, and connect
 Claude or ChatGPT over MCP.
-
-Website: [bertro.dev/office](https://bertro.dev/office/)
 
 ## Run it yourself
 
@@ -39,7 +37,7 @@ Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
 
 Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
 deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
-works offline, keeps presentations on your computer and can sign in to office.bertro.dev or your
+works offline, keeps presentations on your computer and can sign in to the hosted office or your
 own server („Server ändern“ on the account page).
 
 ## Develop
@@ -71,19 +69,15 @@ Playwright's headless shell is used); without it decks show a built-in preview.
 ## Contributing
 
 Issues and pull requests are welcome; Eigen Office is developed in this repository. By opening
-one you agree that your contribution may be used under this repository's license and under Eigen
-Office's commercial licenses. Please run `bun run lint && bun run typecheck && bun run test` first.
+one you agree that your contribution is licensed under this repository's license (AGPL-3.0-only).
+Please run `bun run lint && bun run typecheck && bun run test` first.
 
 ## License
 
-Eigen Office is open source under the [European Union Public Licence v1.2](LICENSE) (EUPL-1.2). You
-may use, change and host it, including commercially. If you distribute a changed version or offer
-it to others over a network, you must share its source code under the EUPL or one of the
-compatible licenses it lists. All 23 language versions of the EUPL are equally valid; the German
-one is in [LICENSE.de.txt](LICENSE.de.txt).
+Eigen Office is open source under the [GNU Affero General Public License v3.0](LICENSE)
+(AGPL-3.0-only). You may use, change and host it, including commercially. If you distribute it, or
+let others use a changed version over a network, you must offer them its complete source code
+under the same license. Versions published before December 2026 were licensed under the EUPL-1.2.
 
-The EUPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
+The AGPL covers the code. The names Eigen, Eigen Office and Slider, their logos and the website's
 texts and pictures (repository eigen-hq/eigen-website) are not licensed under it: all rights reserved.
-
-Support, hosting and operation for public administrations and companies, as well as a commercial
-license for those who need other terms: office@bertro.dev.

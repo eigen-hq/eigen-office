@@ -34,6 +34,7 @@ import {
 } from '../services/users';
 import { requireOwner } from '../auth/access';
 import { ApiError, badRequest, notFound } from '../http/errors';
+import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
 import { canCreateWorkspace } from '../services/plans';
 import { domainWorkspaceFor, listWorkspaces, pendingInvitesFor } from '../services/workspaces';
 
@@ -51,12 +52,15 @@ async function meResponse(
   const version = deps.config.version ?? null;
   const [user] = await deps.db.select().from(users).where(eq(users.id, viewer.author.id));
   if (!user) return { viewer, instanceClaimed, version };
-  const [workspaces, pendingInvites, domainWorkspace, mayFound] = await Promise.all([
-    listWorkspaces(deps, user.id),
-    pendingInvitesFor(deps.db, user, deps.clock.now()),
-    domainWorkspaceFor(deps, user),
-    canCreateWorkspace(deps.db, deps.config, user.id),
-  ]);
+  const managed = deps.config.auth.managed != null;
+  const [workspaces, pendingInvites, domainWorkspace, mayFound, companyWorkspace] =
+    await Promise.all([
+      listWorkspaces(deps, user.id),
+      pendingInvitesFor(deps.db, user, deps.clock.now()),
+      domainWorkspaceFor(deps, user),
+      canCreateWorkspace(deps.db, deps.config, user.id),
+      managed ? companyWorkspaceOf(deps.db) : null,
+    ]);
   return {
     viewer,
     user: {
@@ -76,7 +80,9 @@ async function meResponse(
     domainWorkspace,
     limits: {
       canCreateWorkspace: mayFound,
-      domainJoin: domainJoinAllowed(deps.config.auth.signup),
+      // The provider decides who belongs where: no workspace opens to a domain.
+      domainJoin: !managed && domainJoinAllowed(deps.config.auth.signup),
+      ...(managed ? { companyWorkspace } : {}),
     },
     instanceClaimed,
     version,
@@ -106,6 +112,8 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
         const { color, name, showExtensions, meetingNoticeMinutes, companion, phone, birthday } =
           await readJson(c, updateMeInputSchema);
         let viewer = c.var.viewer;
+        // Before anything is written: a refused name leaves the rest as it was too.
+        if (name && name !== viewer.author.name) assertOwnName(deps);
         if (color) viewer = await updateViewerColor(deps.db, viewer, color);
         if (showExtensions !== undefined)
           await setShowExtensions(deps.db, viewer.author.id, showExtensions);

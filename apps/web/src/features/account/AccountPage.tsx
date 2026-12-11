@@ -31,8 +31,12 @@ export function Component() {
   const [toast, showToast] = useToast();
   const [searchParams] = useSearchParams();
   const linkError = searchParams.get('linkError');
+  const providers = useAuthProviders().data;
   // The desktop app signs in to its Slider server, not to this local one (BER-201).
-  const desktop = useAuthProviders().data?.desktop ?? false;
+  const desktop = providers?.desktop ?? false;
+  // The login provider runs the accounts (a platform hosting Eigen Office): name, address, how
+  // one signs in and whether the account exists are its business – shown, not changed here.
+  const managed = providers?.managed ?? false;
 
   return (
     <SettingsLayout
@@ -46,33 +50,48 @@ export function Component() {
 
       <Section
         title="Profil"
-        description="Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst."
+        description={
+          managed
+            ? 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Name und Adresse kommen von eurer Firmen-Anmeldung und werden dort geändert. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'
+            : 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'
+        }
       >
         <ProfilePicture author={viewer.author} onNotify={showToast} />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <NameField name={user.name} />
+          {managed ? (
+            <TextField label="Name" value={user.name} readOnly />
+          ) : (
+            <NameField name={user.name} />
+          )}
           <TextField label="E-Mail" value={user.email} readOnly />
           <ContactFields phone={user.phone} birthday={user.birthday} />
         </div>
       </Section>
 
-      <Section title="Anmeldung" description="Mit jedem dieser Wege kommst du in dieses Konto.">
-        {desktop ? (
-          // A passkey here would guard nothing: this local server has no login.
-          <CloudLoginSection />
-        ) : (
-          <div className={GROUPS}>
-            <LoginsSection />
-            <PasskeysSection onNotify={showToast} />
-          </div>
-        )}
-      </Section>
+      {managed ? (
+        <Section
+          title="Anmeldung"
+          description="Du meldest dich über eure Firmen-Anmeldung an. Dort ändert ihr Passwort und Konto, dort endet auch der Zugang."
+        />
+      ) : (
+        <Section title="Anmeldung" description="Mit jedem dieser Wege kommst du in dieses Konto.">
+          {desktop ? (
+            // A passkey here would guard nothing: this local server has no login.
+            <CloudLoginSection />
+          ) : (
+            <div className={GROUPS}>
+              <LoginsSection />
+              <PasskeysSection onNotify={showToast} />
+            </div>
+          )}
+        </Section>
+      )}
 
       <LinkedAccountsSection />
 
       <AppConnectionsSection onNotify={showToast} />
       <ExportDataSection />
-      <DeleteAccountSection email={user.email} />
+      {!managed && <DeleteAccountSection email={user.email} />}
     </SettingsLayout>
   );
 }

@@ -48,7 +48,10 @@ export function WorkspaceSwitcher() {
   const invites = me?.pendingInvites ?? [];
   const company = me?.domainWorkspace ?? null;
   const canCreate = me?.limits?.canCreateWorkspace ?? true;
-  const desktop = useAuthProviders().data?.desktop ?? false;
+  const providers = useAuthProviders().data;
+  const desktop = providers?.desktop ?? false;
+  // Where the login provider runs the accounts there are no invitations to join with.
+  const managed = providers?.managed ?? false;
   const others = useOtherAccounts(Boolean(me?.user) && !desktop).data ?? [];
   const elsewhere = others.filter((other) => other.workspaces.length > 0);
   const accounts = useAccountSwitch();
@@ -115,7 +118,7 @@ export function WorkspaceSwitcher() {
                       </span>
                     </MenuItem>
                     <div className="absolute top-1/2 right-1 flex -translate-y-1/2 gap-0.5">
-                      {canManageMembers(workspace.role) && (
+                      {canManageMembers(workspace.role) && !managed && (
                         <IconButton
                           icon="personAdd"
                           label={`Mitglieder zu ${workspace.name} einladen`}
@@ -171,6 +174,7 @@ export function WorkspaceSwitcher() {
             <MenuDivider />
             <NewWorkspaceFlyout
               canCreate={canCreate}
+              canJoin={!managed}
               onPick={(choice) => {
                 close();
                 setDialog(choice);
@@ -208,9 +212,11 @@ export function WorkspaceSwitcher() {
  */
 function NewWorkspaceFlyout({
   canCreate,
+  canJoin,
   onPick,
 }: {
   canCreate: boolean;
+  canJoin: boolean;
   onPick: (choice: 'create' | 'join') => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -219,9 +225,11 @@ function NewWorkspaceFlyout({
 
   const choices = (
     <>
-      <MenuItem icon="link" onClick={() => onPick('join')}>
-        Mit Einladung beitreten
-      </MenuItem>
+      {canJoin && (
+        <MenuItem icon="link" onClick={() => onPick('join')}>
+          Mit Einladung beitreten
+        </MenuItem>
+      )}
       {canCreate ? (
         <MenuItem icon="add" onClick={() => onPick('create')}>
           Eigenen erstellen

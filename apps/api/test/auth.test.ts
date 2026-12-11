@@ -11,10 +11,12 @@ import {
   deckEditStateSchema,
   DESKTOP_SECRET_HEADER,
   SETUP_TOKEN_HEADER,
+  type AuthProviders,
   type CloudSession,
   type CloudStatus,
   type DeckEditState,
   type MeResponse,
+  type SetupStatus,
 } from '@slider/shared';
 import { z } from 'zod';
 import { createSession, DESKTOP_USER_AGENT, SESSION_MAX_AGE_MS } from '../src/auth/session';
@@ -30,9 +32,10 @@ import {
   sessions,
   userIdentities,
   users,
+  workspaceMembers,
+  workspaces,
 } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
-import { CloudSync } from '../src/services/cloud-sync';
 import { retireFileConnections } from '../src/services/retired-connections';
 import { ensureSetupToken, setupGrant } from '../src/services/instance-settings';
 import { purgeStaleRows } from '../src/services/retention';
@@ -226,6 +229,7 @@ describe('GET /api/auth/providers', () => {
       mailOAuth: ['microsoft'],
       // Calendars alone through every login's client set up – no GOOGLE_MAILBOXES asked.
       calendarOAuth: ['microsoft'],
+      managed: false,
     });
 
     // Open sign-up while the instance has no admin, then SIGNUP again.
@@ -263,6 +267,8 @@ describe('sessions', () => {
       (method === 'GET' && route === '/api/calendar-feed/:file') ||
       // LiveKit's webhook: signed with the key pair it shares with the server (`calls.test.ts`).
       (method === 'POST' && route === '/api/calls/livekit') ||
+      // SCIM: the login provider's bearer token (`SCIM_TOKEN`), not there without it (404).
+      route.startsWith('/api/scim/v2/') ||
       (method === 'POST' &&
         /^\/api\/live\/:key(?:\/leave|\/text\/:elementId(?:\/leave)?)?$/.test(route));
     const privateRoutes = new Map(
@@ -337,7 +343,8 @@ describe('sessions', () => {
     expect(sessionCookieFrom(await ctx.request('/api/me', { cookie }))).toBeNull();
 
     const logout = await ctx.request('/api/auth/logout', { method: 'POST', cookie });
-    expect(logout.status).toBe(204);
+    // Own accounts: no provider to sign out at – the page goes on its own way.
+    expect(await logout.json()).toEqual({ redirectTo: null });
     expect(logout.headers.getSetCookie().join()).toMatch(/slider_session=;/);
     expect(await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id))).toEqual(
       [],
@@ -808,29 +815,6 @@ describe('sessions', () => {
       expect(JSON.parse(await readFile(path.join(dataDir, 'cloud.json'), 'utf8'))).toEqual({
         server: 'http://localhost:7',
       });
-      // The hosted Slider moved: the session and links kept for its old address are its new
-      // one's at the next start.
-      const kept = (file: string) => path.join(dataDir, file);
-      const account = { name: 'Dana Desk', email: 'dana@example.org', color: 'blue' };
-      await writeFile(
-        kept('cloud.json'),
-        JSON.stringify({ server: 'https://slider.bertro.dev', token: 'slenc3:x', account }),
-      );
-      const links = JSON.parse(await readFile(kept('cloud-sync.json'), 'utf8')) as object;
-      await writeFile(
-        kept('cloud-sync.json'),
-        JSON.stringify({ ...links, server: 'https://slider.bertro.dev' }),
-      );
-      expect(new CloudSync(local.deps).server).toBe('https://office.bertro.dev');
-      expect(JSON.parse(await readFile(kept('cloud.json'), 'utf8'))).toEqual({
-        server: 'https://office.bertro.dev',
-        token: 'slenc3:x',
-        account,
-      });
-      expect(JSON.parse(await readFile(kept('cloud-sync.json'), 'utf8'))).toEqual({
-        ...links,
-        server: 'https://office.bertro.dev',
-      });
     } finally {
       await local.cleanup();
       await cloud.cleanup();
@@ -996,7 +980,7 @@ describe('OIDC login', () => {
       method: 'POST',
       cookie: `${mia.cookie}; slider_accounts=${annaToken}`,
     });
-    expect(one.status).toBe(204);
+    expect(one.status).toBe(200);
     expect((await me(mia.cookie)).status).toBe(401);
     // … and of another one signed in here: it goes, the one in use stays.
     const noa = await signedInUser(ctx, { name: 'Noa', email: 'noa@firma.de' });
@@ -1006,13 +990,13 @@ describe('OIDC login', () => {
       cookie: `${sessionCookieFrom(both)}; slider_accounts=${noaToken}`,
       json: { userId: noa.user.id },
     });
-    expect(other.status).toBe(204);
+    expect(other.status).toBe(200);
     expect((await me(noa.cookie)).status).toBe(401);
     expect(sessionCookieFrom(one)).toBe(sessionCookieFrom(both));
     expect((await me(asAnna)).body.user?.id).toBe(body.user?.id);
 
     expect((await ctx.request('/api/auth/logout', { method: 'POST', cookie: asLena })).status).toBe(
-      204,
+      200,
     );
     expect((await me(asLena)).status).toBe(401);
     expect((await me(asAnna)).status).toBe(401);
@@ -1107,6 +1091,427 @@ describe('OIDC login', () => {
   });
 });
 
+describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
+  const MANAGED = { adminGroup: 'cell-admins', scimToken: 'scim-token-scim-token-scim-token-1' };
+  const managedContext = async (idp: FakeIdp) => {
+    ctx = await createTestContext({
+      config: {
+        env: 'production',
+        ...authConfig({ oidc: OIDC, signup: 'invite', managed: MANAGED }),
+      },
+      fetch: idp.fetch,
+      instance: { env: {}, restart: null },
+    });
+  };
+  const role = async (userId: string) =>
+    (
+      await ctx.deps.db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, userId))
+    ).map((row) => row.role);
+
+  it('signs in with the provider alone: no setup token, no sign-up rules, its addresses trusted, its groups make admins', async () => {
+    // Keycloak leaves accounts it made unverified; SIGNUP=invite and no admin yet don't matter.
+    const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
+    await managedContext(idp);
+    const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
+    expect(providers).toMatchObject({
+      managed: true,
+      setupPending: false,
+      emailLogin: false,
+      sso: false,
+    });
+    expect(providers.providers.map((p) => p.id)).toEqual(['oidc']);
+
+    const anna = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const annaMe = (await me(anna)).body;
+    expect(annaMe.user).toMatchObject({ name: 'Anna Becker', email: 'anna@firma.de' });
+    const annaId = annaMe.user?.id ?? '';
+    const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
+    expect(annaRow?.isInstanceAdmin).toBe(true);
+    expect(await role(annaId)).toEqual(['admin']);
+
+    // A second person lands in the same company workspace, as member.
+    idp.claims = {
+      ...idp.claims,
+      sub: 'oidc-user-2',
+      email: 'ben@firma.de',
+      name: 'Ben',
+      groups: ['vertrieb'],
+    };
+    const ben = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const benMe = (await me(ben)).body;
+    expect(benMe.workspaces?.map((w) => w.id)).toEqual(annaMe.workspaces?.map((w) => w.id));
+    expect(await role(benMe.user?.id ?? '')).toEqual(['member']);
+
+    // A token without the groups claim changes no role; one without the admin group demotes,
+    // and name and address follow the provider.
+    idp.claims = {
+      ...idp.claims,
+      sub: 'oidc-user-1',
+      email: 'anna.becker@firma.de',
+      name: 'Anna B.',
+    };
+    delete idp.claims['groups'];
+    await redirectLogin('oidc', idp);
+    expect(await role(annaId)).toEqual(['admin']);
+    idp.claims = { ...idp.claims, groups: ['vertrieb'] };
+    await redirectLogin('oidc', idp);
+    const [demoted] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
+    expect(demoted).toMatchObject({
+      isInstanceAdmin: false,
+      name: 'Anna B.',
+      email: 'anna.becker@firma.de',
+    });
+    expect(await role(annaId)).toEqual(['member']);
+  });
+
+  it("binds a session to the provider's: checked every few minutes, signed out there too, ended by its back-channel logout", async () => {
+    const keys = await crypto.subtle.generateKey(
+      {
+        name: 'RSASSA-PKCS1-v1_5',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+      },
+      true,
+      ['sign', 'verify'],
+    );
+    const jwk = {
+      ...(await crypto.subtle.exportKey('jwk', keys.publicKey)),
+      kid: 'k1',
+      use: 'sig',
+    };
+    const idp = fakeOidc({ groups: ['cell-admins'], sid: 'kc-session-1' });
+    let refreshes = 0;
+    let denyRefresh = false;
+    let jwksReads = 0;
+    const base = idp.fetch;
+    idp.fetch = async (input, init) => {
+      const url = String(input);
+      if (url === `${ISSUER}/.well-known/openid-configuration`) {
+        return Response.json({
+          issuer: ISSUER,
+          authorization_endpoint: 'https://sso.example.com/authorize',
+          token_endpoint: 'https://sso.example.com/token',
+          end_session_endpoint: 'https://sso.example.com/logout',
+          jwks_uri: 'https://sso.example.com/jwks',
+        });
+      }
+      if (url === 'https://sso.example.com/jwks') {
+        jwksReads += 1;
+        return Response.json({ keys: [jwk] });
+      }
+      const params = new URLSearchParams(String(init?.body ?? ''));
+      if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
+        refreshes += 1;
+        if (denyRefresh) return Response.json({ error: 'invalid_grant' }, { status: 400 });
+        return Response.json({
+          id_token: fakeJwt({
+            ...idp.claims,
+            exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
+          }),
+          refresh_token: `refresh-${refreshes}`,
+        });
+      }
+      if (url !== 'https://sso.example.com/token') return base(input, init);
+      // The test's clock runs ahead: the ID token's expiry follows it.
+      const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
+      return Response.json({
+        id_token: fakeJwt({ exp, nonce: idp.nonce, ...idp.claims }),
+        refresh_token: 'refresh-0',
+      });
+    };
+    await managedContext(idp);
+    const signLogout = async (claims: Record<string, unknown>, alg = 'RS256') => {
+      const head = Buffer.from(JSON.stringify({ alg, kid: 'k1', typ: 'logout+jwt' })).toString(
+        'base64url',
+      );
+      const body = Buffer.from(
+        JSON.stringify({
+          iss: ISSUER,
+          aud: 'slider',
+          iat: Math.floor(ctx.clock.now().getTime() / 1000),
+          jti: crypto.randomUUID(),
+          events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
+          ...claims,
+        }),
+      ).toString('base64url');
+      const signature = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        keys.privateKey,
+        new TextEncoder().encode(`${head}.${body}`),
+      );
+      return `${head}.${body}.${Buffer.from(signature).toString('base64url')}`;
+    };
+    const backchannel = (token: string) =>
+      ctx.request('/api/auth/oidc/backchannel-logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ logout_token: token }).toString(),
+      });
+
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const [session] = await ctx.deps.db.select().from(sessions);
+    expect(session).toMatchObject({ oidcSid: 'kc-session-1' });
+    expect(session?.oidcTokens).not.toContain('refresh-0');
+
+    // Within five minutes nothing asks; after them one request does – and the new token's groups apply.
+    expect((await me(cookie)).status).toBe(200);
+    expect(refreshes).toBe(0);
+    ctx.clock.advance(6 * 60_000);
+    idp.claims = { ...idp.claims, groups: [] };
+    expect((await me(cookie)).status).toBe(200);
+    expect(refreshes).toBe(1);
+    expect(
+      (await ctx.deps.db.select().from(users).where(eq(users.email, 'anna@firma.de')))[0]
+        ?.isInstanceAdmin,
+    ).toBe(false);
+    // The provider turns the next one down (logged out, locked, idle): the session ends.
+    ctx.clock.advance(6 * 60_000);
+    denyRefresh = true;
+    expect((await me(cookie)).status).toBe(401);
+    expect(await ctx.deps.db.select().from(sessions)).toEqual([]);
+
+    // Signing out here sends the browser to the provider's sign-out, naming its session.
+    denyRefresh = false;
+    const again = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const out = (await (
+      await ctx.request('/api/auth/logout', { method: 'POST', cookie: again })
+    ).json()) as {
+      redirectTo: string;
+    };
+    const target = new URL(out.redirectTo);
+    expect(target.origin + target.pathname).toBe('https://sso.example.com/logout');
+    expect(Object.fromEntries(target.searchParams)).toMatchObject({
+      client_id: 'slider',
+      post_logout_redirect_uri: 'http://localhost:5173/login?abgemeldet=1',
+    });
+    expect(target.searchParams.get('id_token_hint')).toBeTruthy();
+
+    // The provider's back-channel logout ends the session it names at once; unsigned, forged or
+    // stale tokens change nothing.
+    const third = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const forged = (await signLogout({ sid: 'kc-session-1' })).replace(/\.[^.]+$/, '.AAAA');
+    const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ iss: ISSUER, aud: 'slider', sid: 'kc-session-1' })).toString('base64url')}.`;
+    const stale = await signLogout({
+      sid: 'kc-session-1',
+      iat: Math.floor(ctx.clock.now().getTime() / 1000) - 3600,
+    });
+    const nonce = await signLogout({ sid: 'kc-session-1', nonce: 'n' });
+    for (const token of [forged, none, stale, nonce])
+      expect((await backchannel(token)).status).toBe(400);
+    expect((await me(third)).status).toBe(200);
+    expect((await backchannel(await signLogout({ sid: 'kc-session-1' }))).status).toBe(200);
+    expect((await me(third)).status).toBe(401);
+
+    // On eigen-platform its MCP gateway calls for a person with the provider's token for us
+    // (eigen-platform#413): signed, ours, not expired, a known sign-in – never a username header.
+    const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
+    const mcp = (headers: Record<string, string>) =>
+      ctx.request('/api/mcp', {
+        method: 'POST',
+        headers: { Accept: 'application/json, text/event-stream', ...headers },
+        json: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      });
+    // Exchanged for us by the gateway's client: no logout event, its own `azp`.
+    const bearer = async (claims: Record<string, unknown>) => ({
+      Authorization: `Bearer ${await signLogout({ sub: 'oidc-user-1', exp, events: undefined, azp: 'cell-mcp', typ: 'Bearer', ...claims })}`,
+    });
+    expect((await mcp(await bearer({}))).status).toBe(401);
+    ctx.deps.config.platform = true;
+    expect((await mcp(await bearer({}))).status).toBe(200);
+    // A `nonce` copied into the access token is no ID token.
+    expect((await mcp(await bearer({ nonce: 'n' }))).status).toBe(200);
+    // `MCP_TOKEN_CLIENT`: only the cell's MCP gateway's tokens.
+    ctx.deps.config.mcpTokenClient = 'cell-mcp';
+    expect((await mcp(await bearer({}))).status).toBe(200);
+    expect((await mcp(await bearer({ azp: 'other-client' }))).status).toBe(401);
+    expect((await mcp(await bearer({ azp: undefined }))).status).toBe(401);
+    ctx.deps.config.mcpTokenClient = null;
+    for (const refused of [
+      await bearer({ aud: 'other-app' }),
+      await bearer({ exp: exp - 3600 }),
+      await bearer({ sub: 'nobody' }),
+      // An ID token (the browser has ours), a logout token, one issued to Office itself.
+      await bearer({ nonce: 'n', typ: 'ID' }),
+      await bearer({ events: { 'http://schemas.openid.net/event/backchannel-logout': {} } }),
+      await bearer({ azp: 'slider' }),
+      { Authorization: `Bearer ${none}` },
+      { 'X-Auth-Request-Preferred-Username': 'anna@firma.de' },
+    ])
+      expect((await mcp(refused)).status).toBe(401);
+    // Made-up keys from anyone: the provider's keys are read again at most once a minute, once
+    // for a burst.
+    const unknownKey = `${Buffer.from('{"alg":"RS256","kid":"made-up"}').toString('base64url')}.e30.AAAA`;
+    const burst = () =>
+      Promise.all(Array.from({ length: 5 }, () => mcp({ Authorization: `Bearer ${unknownKey}` })));
+    const readsBefore = jwksReads;
+    expect((await burst()).map((response) => response.status)).toEqual(Array(5).fill(401));
+    expect(jwksReads).toBe(readsBefore);
+    ctx.clock.advance(61_000);
+    await burst();
+    expect(jwksReads).toBe(readsBefore + 1);
+  });
+
+  it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
+    const idp = fakeOidc({ groups: ['vertrieb'], sub: 'kc-anna' });
+    await managedContext(idp);
+    const scim = (url: string, init: { method?: string; json?: unknown; token?: string } = {}) =>
+      ctx.request(`/api/scim/v2${url}`, {
+        method: init.method ?? 'GET',
+        headers: { Authorization: `Bearer ${init.token ?? MANAGED.scimToken}` },
+        ...(init.json === undefined ? {} : { json: init.json }),
+      });
+    expect((await scim('/Users', { token: 'wrong' })).status).toBe(401);
+
+    // Created before signing in: in the company workspace already, found by the provider's id.
+    const created = await scim('/Users', {
+      method: 'POST',
+      json: {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
+        externalId: 'kc-anna',
+        userName: 'anna',
+        name: { givenName: 'Anna', familyName: 'Becker' },
+        emails: [{ value: 'Anna@Firma.de', primary: true }],
+        active: true,
+      },
+    });
+    expect(created.status).toBe(201);
+    const anna = (await created.json()) as {
+      id: string;
+      userName: string;
+      displayName: string;
+      active: boolean;
+    };
+    expect(anna).toMatchObject({
+      userName: 'anna@firma.de',
+      displayName: 'Anna Becker',
+      active: true,
+    });
+    expect(await role(anna.id)).toEqual(['member']);
+    const found = (await (await scim('/Users?filter=externalId%20eq%20%22kc-anna%22')).json()) as {
+      totalResults: number;
+      Resources: { id: string }[];
+    };
+    expect(found).toMatchObject({ totalResults: 1, Resources: [{ id: anna.id }] });
+    expect(
+      (
+        await scim('/Users', {
+          method: 'POST',
+          json: { externalId: 'kc-anna', emails: [{ value: 'x@firma.de' }] },
+        })
+      ).status,
+    ).toBe(409);
+
+    // Their first login signs into that account.
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    expect((await me(cookie)).body.user?.id).toBe(anna.id);
+
+    // Retired: every way in ends at once, and logging in is refused; active again lets them in.
+    const patchActive = (active: boolean) =>
+      scim(`/Users/${anna.id}`, {
+        method: 'PATCH',
+        json: {
+          schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+          Operations: [{ op: 'Replace', path: 'active', value: active }],
+        },
+      });
+    expect(((await (await patchActive(false)).json()) as { active: boolean }).active).toBe(false);
+    expect((await me(cookie)).status).toBe(401);
+    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
+      /error=account_blocked/,
+    );
+    await patchActive(true);
+    expect(sessionCookieFrom(await redirectLogin('oidc', idp))).toBeTruthy();
+
+    // A name changed there follows here.
+    const replaced = await scim(`/Users/${anna.id}`, {
+      method: 'PUT',
+      json: {
+        externalId: 'kc-anna',
+        displayName: 'Anna Schmidt',
+        emails: [{ value: 'anna@firma.de' }],
+      },
+    });
+    expect(((await replaced.json()) as { displayName: string }).displayName).toBe('Anna Schmidt');
+
+    // Removed there: retired here, the account and its work stay with the company; added again
+    // with the address, the same account comes back.
+    expect((await scim(`/Users/${anna.id}`, { method: 'DELETE' })).status).toBe(204);
+    expect((await scim(`/Users/${anna.id}`)).status).toBe(404);
+    const [kept] = await ctx.deps.db.select().from(users).where(eq(users.id, anna.id));
+    expect(kept?.blockedAt).not.toBeNull();
+    const back = await scim('/Users', {
+      method: 'POST',
+      json: {
+        externalId: 'kc-anna-2',
+        emails: [{ value: 'anna@firma.de' }],
+        displayName: 'Anna Schmidt',
+      },
+    });
+    expect((await back.json()) as { id: string; active: boolean }).toMatchObject({
+      id: anna.id,
+      active: true,
+    });
+  });
+
+  it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {
+    const idp = fakeOidc({ groups: ['cell-admins'] });
+    await managedContext(idp);
+    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    // The company workspace is the company's: no creator, nobody leaves it, nobody deletes it.
+    const annaMe = (await me(cookie)).body;
+    const company = annaMe.workspaces?.[0]?.id ?? '';
+    const [companyRow] = await ctx.deps.db
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.id, company));
+    expect(companyRow?.createdBy).toBeNull();
+    const refused: [string, string, string?][] = [
+      ['DELETE', `/api/workspaces/${company}`, cookie],
+      ['DELETE', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, cookie],
+      ['POST', '/api/auth/email/start'],
+      ['POST', '/api/auth/passkey/options'],
+      ['POST', '/api/auth/sso/discover'],
+      ['GET', '/api/auth/google/login'],
+      ['POST', '/api/passkeys/register/options', cookie],
+      ['POST', '/api/setup/claim', cookie],
+      ['DELETE', '/api/me', cookie],
+      ['POST', '/api/data-requests'],
+      ['PUT', '/api/instance/users/someone/blocked', cookie],
+      ['POST', '/api/workspaces/w1/invites', cookie],
+      ['POST', '/api/join/some-token', cookie],
+    ];
+    for (const [method, url, auth] of refused) {
+      const res = await ctx.request(url, {
+        method,
+        cookie: auth,
+        ...(method === 'GET' || method === 'DELETE' ? {} : { json: {} }),
+      });
+      expect([
+        url,
+        res.status,
+        ((await res.json()) as { error?: { code?: string } }).error?.code,
+      ]).toEqual([url, 403, 'managed_login']);
+    }
+    // Name and the company workspace's admins are the provider's; other changes stay open.
+    const byHand: [string, string, object][] = [
+      ['PATCH', '/api/me', { name: 'Anders' }],
+      ['PATCH', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, { role: 'member' }],
+    ];
+    for (const [method, url, json] of byHand) {
+      const res = await ctx.request(url, { method, cookie, json });
+      expect([url, res.status]).toEqual([url, 403]);
+    }
+    expect(
+      (await ctx.request('/api/me', { method: 'PATCH', cookie, json: { phone: '+49 30 1' } }))
+        .status,
+    ).toBe(200);
+    // The admin group opens the setup page – no token needed or taken.
+    const setup = (await (await ctx.request('/api/setup', { cookie })).json()) as SetupStatus;
+    expect(setup).toMatchObject({ authorized: true, claimable: false });
+  });
+});
+
 describe('Microsoft login', () => {
   const msContext = async (
     idp: FakeIdp,
@@ -1183,13 +1588,11 @@ describe('Microsoft login', () => {
       ncUserId: 'anna',
       appPassword: await encryptToken(secret, 'app-pw', 'nextcloud-app-password'),
     });
-    await ctx.deps.db
-      .insert(userIdentities)
-      .values({
-        provider: 'nextcloud',
-        subject: 'https://cloud.example.org:anna',
-        userId: ctx.ownerId,
-      });
+    await ctx.deps.db.insert(userIdentities).values({
+      provider: 'nextcloud',
+      subject: 'https://cloud.example.org:anna',
+      userId: ctx.ownerId,
+    });
     await ctx.deps.db
       .insert(instanceSettings)
       .values({ key: 'NEXTCLOUD_URL', value: 'https://cloud.example.org' });

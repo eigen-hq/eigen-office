@@ -33,6 +33,7 @@ import { cancelSubscriptions } from '../services/billing-owner';
 import { deleteAttachments } from '../services/attachments';
 import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
 import { revokeCloudConnection } from '../services/cloud-connections';
+import { assertCompanyRoleChange } from '../services/managed-accounts';
 import {
   deleteWorkspaceFonts,
   listWorkspaceFonts,
@@ -347,6 +348,7 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       })
       .patch('/workspaces/:id/members/:userId', viewer, async (c) => {
         const { role } = await readJson(c, updateMemberInputSchema);
+        await assertCompanyRoleChange(deps, c.req.param('id'), c.req.param('userId'), role);
         return c.json(
           await updateMemberRole(
             deps.db,

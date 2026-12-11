@@ -51,7 +51,11 @@ export function Component() {
       header="logo"
       docTitle="Einrichtung | Slider"
       title="Eigen Office einrichten"
-      subtitle={status.data?.settings ? SUBTITLES[tab] : SUBTITLES.settings}
+      subtitle={
+        status.data?.settings
+          ? (status.data.settings.features.platform && ON_PLATFORM[tab]) || SUBTITLES[tab]
+          : SUBTITLES.settings
+      }
       back="app"
       truncate={false}
     >
@@ -89,6 +93,13 @@ export function Component() {
     </SettingsLayout>
   );
 }
+
+/** On eigen-platform, where it says otherwise. */
+const ON_PLATFORM: Partial<Record<SetupTab, string>> = {
+  integrations:
+    'KI-Modell, Sprache zu Text, Bildquellen und Bildgenerierung – was die Plattform Eigen Office davon gibt.',
+  env: 'Was die Plattform festlegt – nur dort änderbar.',
+};
 
 /** Under the title: what the open tab holds. */
 const SUBTITLES: Record<SetupTab, string> = {

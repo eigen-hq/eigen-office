@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SETUP_TOKEN_HEADER, type SetupStatus } from '@slider/shared';
+import { HOSTED_URL, SETUP_TOKEN_HEADER, type SetupStatus } from '@slider/shared';
 import {
   decks,
   instanceSettings,
@@ -127,6 +127,7 @@ describe('setup page before the first account', () => {
     expect(body.settings?.features).toEqual({
       payments: false,
       stockPhotos: false,
+      platform: false,
     });
     // The token file stays until the server sees the first account.
     expect(readSetupToken(dataDir)).toBe(token);
@@ -336,14 +337,45 @@ describe('server start', () => {
     expect(desktop.auth.devLogin).toBe(true);
     expect(desktop.host).toBe('127.0.0.1');
     expect(desktop.retention.deleteUnused).toBe(false);
-    // „Anmelden“ goes to the hosted Slider; it has its limits at its new address and the old one.
-    expect(desktop.cloudUrl).toBe('https://office.bertro.dev');
+    // „Anmelden“ goes to the hosted office; it has its limits there.
+    expect(desktop.cloudUrl).toBe(HOSTED_URL);
     expect(desktop.limited).toBe(false);
-    for (const url of ['https://office.bertro.dev', 'https://slider.bertro.dev']) {
-      expect(
-        loadConfig({ ...env, OFFICE_URL: url, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
-      ).toBe(true);
-    }
+    expect(
+      loadConfig({ ...env, OFFICE_URL: HOSTED_URL, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
+    ).toBe(true);
+    // A platform's mail login comes apart from SMTP_URL (an address, a password from a secret)
+    // and goes into it encoded; half of it, or a login without a server, does not boot.
+    const mailEnv = { ...desktopEnv, SMTP_URL: 'smtp://mail.cell:2525', MAIL_FROM: 'o@firma.de' };
+    expect(
+      loadConfig({ ...mailEnv, SMTP_USER: 'office@firma.de', SMTP_PASSWORD: 'p@ss:w/rd' }, () => {})
+        .smtp?.url,
+    ).toBe('smtp://office%40firma.de:p%40ss%3Aw%2Frd@mail.cell:2525');
+    expect(loadConfig(mailEnv, () => {}).smtp?.url).toBe('smtp://mail.cell:2525');
+    expect(() => loadConfig({ ...mailEnv, SMTP_USER: 'office@firma.de' }, () => {})).toThrow(
+      /SMTP_PASSWORD/,
+    );
+    expect(() =>
+      loadConfig({ ...desktopEnv, SMTP_USER: 'office@firma.de', SMTP_PASSWORD: 'x' }, () => {}),
+    ).toThrow(/SMTP_URL/);
+    // The platform's model gateway: address without a trailing slash, its model `default` unless
+    // named; half of it does not boot, nor EIGEN_PLATFORM without managed accounts.
+    const gatewayEnv = {
+      ...desktopEnv,
+      AI_GATEWAY_OPENAI_URL: 'http://cell-models/v1/',
+      AI_GATEWAY_KEY: 'k',
+    };
+    expect(loadConfig(gatewayEnv, () => {}).aiGateway).toEqual({
+      url: 'http://cell-models/v1',
+      key: 'k',
+      model: 'default',
+    });
+    expect(loadConfig(gatewayEnv, () => {}).platform).toBe(false);
+    expect(() => loadConfig({ ...desktopEnv, AI_GATEWAY_KEY: 'k' }, () => {})).toThrow(
+      /AI_GATEWAY_OPENAI_URL/,
+    );
+    expect(() => loadConfig({ ...gatewayEnv, EIGEN_PLATFORM: 'true' }, () => {})).toThrow(
+      /OIDC_MANAGED/,
+    );
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.

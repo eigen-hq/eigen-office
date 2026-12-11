@@ -262,6 +262,11 @@ export const integrationsSchema = z.object({
   callNotes: z.boolean().nullable(),
   /** The model a call's agent thinks on (`CALL_MODELS`); `null` for the instance. */
   callModel: z.enum(CALL_MODELS).nullable(),
+  /**
+   * Run by eigen-platform: it keeps every key (its console), nobody stores one here – each kind
+   * has the platform's key, or is not there yet.
+   */
+  platform: z.boolean(),
 });
 export type Integrations = z.infer<typeof integrationsSchema>;
 

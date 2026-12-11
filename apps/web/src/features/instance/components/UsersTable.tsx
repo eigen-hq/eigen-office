@@ -1,5 +1,5 @@
 import type { InstanceUser } from '@slider/shared';
-import { useInstanceUsers, useSetUserBlocked } from '@/lib/api';
+import { useAuthProviders, useInstanceUsers, useSetUserBlocked } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { Avatar, Badge, cn, Menu, type ShowToast } from '@/ui';
 import { useConfirmedAction, type ConfirmedAction } from '../hooks/useConfirmedAction';
@@ -16,6 +16,8 @@ export function UsersTable({ userId, onNotify }: { userId: string; onNotify: Sho
   const search = useListSearch();
   const list = useInstanceUsers(search.q, search.offset);
   const block = useSetUserBlocked();
+  // Where the login provider runs the accounts it retires people, not this list.
+  const managed = useAuthProviders().data?.managed ?? false;
   const confirm = useConfirmedAction(onNotify, [block]);
   const toggle = (user: InstanceUser): ConfirmedAction => {
     const blocking = user.blockedAt === null;
@@ -54,6 +56,7 @@ export function UsersTable({ userId, onNotify }: { userId: string; onNotify: Sho
           key={user.id}
           user={user}
           self={user.id === userId}
+          canBlock={!managed}
           onToggle={() => confirm.ask(toggle(user))}
         />
       )}
@@ -74,10 +77,12 @@ const COLUMNS = {
 function UserRow({
   user,
   self,
+  canBlock,
   onToggle,
 }: {
   user: InstanceUser;
   self: boolean;
+  canBlock: boolean;
   onToggle: () => void;
 }) {
   const blocked = user.blockedAt !== null;
@@ -109,7 +114,7 @@ function UserRow({
         {formatRelativeTime(user.lastActiveAt)}
       </td>
       <td className={cell(COLUMNS.actions)}>
-        {!user.isInstanceAdmin && (
+        {!user.isInstanceAdmin && canBlock && (
           <Menu
             label={`Aktionen für ${user.name}`}
             actions={[

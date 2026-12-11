@@ -143,10 +143,10 @@ export const CALL_NOTES_SECTION = {
 
 /**
  * A workspace's nav for one group: with the AI its name and the call notes first – the instance
- * has neither to give.
+ * has neither to give. `callNotes` false: not shown (a cell without speech, `hearsCalls`).
  */
-export const workspaceIntegrationsNav = (group: IntegrationGroup) => [
-  ...(group === 'ki' ? [AI_NAME_SECTION, CALL_NOTES_SECTION] : []),
+export const workspaceIntegrationsNav = (group: IntegrationGroup, callNotes = true) => [
+  ...(group === 'ki' ? [AI_NAME_SECTION, ...(callNotes ? [CALL_NOTES_SECTION] : [])] : []),
   ...navOf(INTEGRATION_GROUPS[group].kinds),
 ];
 

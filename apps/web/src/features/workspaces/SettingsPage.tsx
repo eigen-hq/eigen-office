@@ -5,7 +5,9 @@ import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { AppTabs } from '@/shell/AppTabs';
 import { useToast, type IconName } from '@/ui';
 import { useAccount } from '@/features/auth';
+import { useIntegrations } from '@/lib/api';
 import {
+  hearsCallsOf,
   INTEGRATION_GROUPS,
   IntegrationsPanel,
   workspaceIntegrationsNav,
@@ -73,7 +75,9 @@ const titleOf = (tab: SettingsTab) =>
  */
 export function Component() {
   const workspace = useWorkspace();
-  const { user, domainJoin } = useAccount();
+  const { user, domainJoin, companyWorkspace } = useAccount();
+  // The company workspace's members are the login provider's to decide: nobody leaves or deletes it.
+  const company = companyWorkspace === workspace.id;
   const [toast, showToast] = useToast();
   const { hash } = useLocation();
   const navigate = useNavigate();
@@ -81,6 +85,8 @@ export function Component() {
   const integrations = canManageIntegrations(workspace.role);
   const tab: SettingsTab =
     tabParam && tabParam in TAB_PATHS ? TAB_PATHS[tabParam as keyof typeof TAB_PATHS] : 'workspace';
+  // The same query the panel reads: whether its call notes are there to list.
+  const loaded = useIntegrations(workspace.id, integrations && tab !== 'workspace');
 
   // `#einladen` from the share dialog: React Router doesn't scroll to anchors by itself.
   useEffect(() => {
@@ -108,7 +114,11 @@ export function Component() {
       leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
       back="app"
       header="none"
-      nav={tab === 'workspace' ? NAV : workspaceIntegrationsNav(tab)}
+      nav={
+        tab === 'workspace'
+          ? NAV
+          : workspaceIntegrationsNav(tab, !loaded.data || hearsCallsOf(loaded.data))
+      }
       toast={toast}
     >
       {integrations && (
@@ -158,10 +168,12 @@ export function Component() {
           <Part section={SECTIONS.members}>
             <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
           </Part>
-          <Part section={SECTIONS.leave}>
-            <LeaveSection workspace={workspace} userId={user.id} />
-          </Part>
-          {canDeleteWorkspace(workspace.role) && (
+          {!company && (
+            <Part section={SECTIONS.leave}>
+              <LeaveSection workspace={workspace} userId={user.id} />
+            </Part>
+          )}
+          {canDeleteWorkspace(workspace.role) && !company && (
             <Part section={SECTIONS.delete}>
               <DeleteSection workspace={workspace} />
             </Part>
