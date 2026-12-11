@@ -85,8 +85,10 @@ spec:
         # Models through the cell's gateway, with the office's own key and limit.
         - name: AI_GATEWAY_OPENAI_URL
           value: '{{ .models.openaiUrl }}'
+        # The gateway's name for the entry `default` of needs.models (`office/default`): an admin
+        # points it at another model without touching the office.
         - name: AI_GATEWAY_MODEL
-          value: '{{ .models.model }}'
+          value: '{{ .models.names.default }}'
         - name: AI_GATEWAY_KEY
           valueFrom:
             secretKeyRef:
@@ -117,7 +119,10 @@ spec:
     secrets:
       - scim
     mail: true
-    models: default
+    # One model for agent and quick work alike, the cell's usual one (eigen-platform#411 lets an
+    # app name more; Office reads one today).
+    models:
+      - name: default
     turn: true
     # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
