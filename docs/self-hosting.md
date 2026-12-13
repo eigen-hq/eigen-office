@@ -131,24 +131,32 @@ verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niema
 - **Konten:** wie oben (`OIDC_MANAGED`, Gruppe `cell-admins`, SCIM, Back-Channel-Logout).
 - **Datenbank:** Postgres der Zelle, das Passwort als `PGPASSWORD` neben `DATABASE_URL`.
 - **Mail:** Mailserver der Zelle (`SMTP_URL` ohne Login, `SMTP_USER`/`SMTP_PASSWORD` daneben),
-  Absender fest von der Plattform.
+  Absender fest von der Plattform. Optional: Ohne eigenen Mailserver läuft Eigen Office ohne Mail
+  (die Zelle gibt dann `smtp://:` und `Eigen Office <>`, das zählt als nicht gesetzt) und bekommt
+  sie, sobald die Zelle einen hat.
 - **KI:** über das Modell-Gateway der Zelle (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`,
   `AI_GATEWAY_MODEL`) mit dem eigenen Schlüssel und Limit von Eigen Office, OpenAI-kompatibel
   (Chat Completions), was das Gateway für jeden Anbieter übersetzt. Es ist ein Modell für alles.
   Tool-Suche, Websuche und Anthropics Extras sind dort aus. Das eigene Modell der Zelle
   (Qwen3-4B) liest keine Bilder.
-- **Calls:** TURN der Zelle (`CALL_ICE_SERVERS`, `CALL_TURN_SECRET`).
+- **Calls:** TURN der Zelle (`CALL_ICE_SERVERS`, `CALL_TURN_SECRET`), optional wie die Mail:
+  ohne eigene Adresse der Zelle gehen Anrufe direkt von Browser zu Browser.
+- **Schlüssel für Fotos und Bilder:** optionale Zugangsdaten der Zelle (`UNSPLASH_ACCESS_KEY`,
+  `PEXELS_API_KEY`, `BFL_API_KEY`), die ein Admin in der Konsole einträgt; Eigen Office startet
+  dann neu und hat sie.
+- **KI-Apps (MCP):** Das MCP-Gateway der Zelle reicht für jede Person ein Token für Eigen Office
+  weiter; `/api/mcp` nimmt nur Tokens dieses Gateways an (`MCP_TOKEN_CLIENT` = `azp`).
 - **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
   „Gibt es in dieser Zelle noch nicht“. Schlüssel anlegen, ändern und löschen lehnt der Server ab,
   ältere Schlüssel bleiben inaktiv liegen. Fotos (`UNSPLASH_ACCESS_KEY` oder `PEXELS_API_KEY`) und
   Bilder (`BFL_API_KEY`) gibt es, sobald die Plattform sie in die Umgebung gibt. Zieht die
   Installation von der Zelle weg (ohne `EIGEN_PLATFORM`), fallen die Keys der Plattform beim Start
   weg; die eigenen bleiben inaktiv, bis ein Admin einen wieder einschaltet.
-- **Noch aus** (siehe Issues eigen-platform#410 bis #418): Sprache zu Text und Live-Mitschrift,
-  damit auch Notizen in Anrufen, Freistellen, LiveKit, Spamfilter, MS/Google-Postfächer und
-  -Kalender (IMAP mit Passwort und CalDAV gehen), KI-Apps über das MCP-Gateway der Zelle. Für
-  Letzteres nimmt `/api/mcp` schon signierte Tokens des Zellen-Logins an (`aud` = Client von
-  Eigen Office), sobald das Gateway sie weiterreicht (eigen-platform#413).
+- **Noch aus:** Sprache zu Text und Live-Mitschrift, damit auch Notizen in Anrufen
+  (`needs.speech`, eigen-platform#412), LiveKit (`needs.sfu`, #418), Postfächer der Leute aus der
+  Zelle (`needs.mailboxes`, #414) – die Zelle gibt sie, Eigen Office liest sie noch nicht.
+  Freistellen, Spamfilter, MS/Google-Postfächer und -Kalender sind aus (IMAP mit Passwort und
+  CalDAV gehen).
 
 ## Desktop-App
 

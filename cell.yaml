@@ -3,16 +3,17 @@
 # accounts, database, data volume, models, system mail and TURN come from the cell. The plan and
 # the open platform issues: docs/plan-platform.md.
 #
-# What is left out on purpose, until the platform gives it:
-# - mcp: {path: /api/mcp} – the gateway passes only a username header, which an app with its own
-#   login cannot trust (eigen-platform#413).
+# Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
+# address the office runs without them (no invitation mails, calls without the cell's TURN) and
+# gets them once the cell has them. Keys for stock photos and pictures are optional credentials an
+# admin enters in the console (#417); the MCP gateway hands people's assistants a token for the
+# office (#413).
+#
+# What is left out on purpose for now:
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
-# - keys for stock photos and image generation (UNSPLASH_ACCESS_KEY, PEXELS_API_KEY, BFL_API_KEY)
-#   – optional credentials block the install today (eigen-platform#417).
-# - speech, cutting out pictures and the call server (LiveKit) – services the cell runs
-#   (eigen-platform#412, #418). Calls run browser to browser through the cell's TURN.
-# needs.mail and needs.turn make the install wait on a cell without its own mail server or public
-# address (eigen-platform#410).
+# - needs.speech, needs.sfu, needs.mailboxes – the cell gives them (#412, #418, #414); the office
+#   does not read them yet (speech with the gateway's key, LiveKit's key from the cell, people's
+#   mailboxes by OAUTHBEARER). Calls run browser to browser.
 apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:
@@ -63,6 +64,9 @@ spec:
             secretKeyRef:
               name: '{{ .auth.secretName }}'
               key: clientSecret
+        # The MCP gateway's client: the only one whose tokens /api/mcp takes (azp, E-445).
+        - name: MCP_TOKEN_CLIENT
+          value: '{{ .auth.gatewayClientId }}'
         - name: OIDC_LABEL
           value: Mit dem Firmenkonto anmelden
         - name: SCIM_TOKEN
@@ -70,7 +74,9 @@ spec:
             secretKeyRef:
               name: '{{ .secrets.scim }}'
               key: password
-        # System mail through the cell's mail server, as the office's own address.
+        # System mail through the cell's mail server, as the office's own address. Without one
+        # (needs.optional) every value is empty – `smtp://:`, `Eigen Office <>` – and the office
+        # sends no mail (stripEmpty in apps/api/src/config.ts).
         - name: SMTP_URL
           value: 'smtp://{{ .mail.host }}:{{ .mail.port }}'
         - name: SMTP_USER
@@ -124,6 +130,22 @@ spec:
     models:
       - name: default
     turn: true
+    optional: [mail, turn]
+    # Keys of other services, entered by an admin in the console; each arrives as the env variable
+    # of its name. Unsplash wins over Pexels when both are set.
+    credentials:
+      - name: UNSPLASH_ACCESS_KEY
+        description: Access key of an Unsplash app, for stock photos in Slider and Writer.
+        optional: true
+        without: No stock photos
+      - name: PEXELS_API_KEY
+        description: Pexels API key, for stock photos when no Unsplash key is set.
+        optional: true
+        without: No stock photos
+      - name: BFL_API_KEY
+        description: Black Forest Labs API key, for generating pictures with the AI.
+        optional: true
+        without: No generated pictures
     # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
       - { port: 993, purpose: IMAP of people's mail providers }
@@ -144,6 +166,9 @@ spec:
         - /api/auth/oidc/callback
       backchannelLogout:
         path: /api/auth/oidc/backchannel-logout
+  # Tools for people's own assistants through the cell's MCP gateway, as the person (E-445).
+  mcp:
+    path: /api/mcp
   health:
     path: /api/health
     # The first start runs every migration.
