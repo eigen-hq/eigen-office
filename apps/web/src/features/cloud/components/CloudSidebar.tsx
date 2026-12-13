@@ -888,19 +888,14 @@ export function CloudSidebar({
         >
           {home && (
             <>
-              {/* A row's box: its text where the rows' icons begin, as high as the ring's folded. */}
+              {/* A row's box: its text where the rows' icons begin, as high as the ring's folded. No
+                  backing, hovered or open: „Speicher“ and its bar (folded its ring) are enough. */}
               <div className={cn(folded && foldedHide)}>
                 {overviewTo ? (
                   <NavLink
                     to={overviewTo}
                     title="Übersicht öffnen"
-                    className={({ isActive }) =>
-                      cn(
-                        'block rounded-chip transition-colors',
-                        FOOT_BOX,
-                        isActive ? 'bg-selected' : 'hover:bg-hover',
-                      )
-                    }
+                    className={cn('block rounded-chip', FOOT_BOX)}
                   >
                     <StorageMeter storage={home.storage} />
                   </NavLink>
@@ -911,19 +906,15 @@ export function CloudSidebar({
                 )}
               </div>
               {/* Folded there is no room for the bar: the same parts as a ring, in the middle of the
-                  icons' column (the tooltip's box is that wide, its content not by itself). */}
+                  icons' column (the tooltip's box is that wide, its content not by itself). The
+                  bubble starts at the bar's edge and runs over the page – centred it left the window. */}
               {folded && (
-                <Tooltip label={`Speicher | ${usedText(home.storage)}`} decorative>
+                <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
                   {overviewTo ? (
                     <NavLink
                       to={overviewTo}
                       aria-label="Übersicht öffnen"
-                      className={({ isActive }) =>
-                        cn(
-                          'hidden h-[46px] w-full items-center justify-center rounded-chip transition-colors lg:flex',
-                          isActive ? 'bg-selected' : 'hover:bg-hover',
-                        )
-                      }
+                      className="hidden h-[46px] w-full items-center justify-center rounded-chip lg:flex"
                     >
                       <StorageRing storage={home.storage} />
                     </NavLink>
