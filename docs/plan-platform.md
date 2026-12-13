@@ -90,7 +90,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -166,3 +166,9 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   blocks, E-230) and gives the app their address and a key in the manifest, like the database
   (`needs.cutout`, `needs.sfu` or similar): rembg's HTTP API, LiveKit's server API plus the ports
   callers reach (TCP 7881, UDP 7882; TURN is already the cell's).
+- **P10 – Every person who may open an app has an address** (2026-12-13, #585). Der Start-Admin
+  `admin` hat keine E-Mail (`deploy/base/identity.yaml`), People erlaubt Leute ohne Adresse; Office
+  lehnt deren Login ab („Keine E-Mail-Adresse erhalten“), SCIM lässt sie aus (`provision.go`).
+  Entscheidung: Office bleibt bei der Adresse als Schlüssel (wie SCIM `userName`), die Plattform
+  gibt jeder Person eine – die eigene aus People, sonst `<username>@<mail domain>` –, im Token und
+  in SCIM. Office erfindet keine Adressen. Bis dahin: Adresse unter People, Bearbeiten.
