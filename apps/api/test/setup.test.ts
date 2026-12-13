@@ -351,6 +351,13 @@ describe('server start', () => {
         .smtp?.url,
     ).toBe('smtp://office%40firma.de:p%40ss%3Aw%2Frd@mail.cell:2525');
     expect(loadConfig(mailEnv, () => {}).smtp?.url).toBe('smtp://mail.cell:2525');
+    // A cell without a mail server (needs.optional) gives every part empty: no mail, still boots.
+    expect(
+      loadConfig(
+        { ...desktopEnv, SMTP_URL: 'smtp://:', MAIL_FROM: 'Eigen Office <>', SMTP_USER: '' },
+        () => {},
+      ).smtp,
+    ).toBeNull();
     expect(() => loadConfig({ ...mailEnv, SMTP_USER: 'office@firma.de' }, () => {})).toThrow(
       /SMTP_PASSWORD/,
     );

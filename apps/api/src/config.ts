@@ -783,9 +783,18 @@ function expandHome(dir: string): string {
   return dir === '~' || dir.startsWith('~/') ? path.join(homedir(), dir.slice(1)) : dir;
 }
 
-/** `KEY=` lines in `.env` arrive as empty strings; treat them like unset keys so defaults apply. */
+/**
+ * `KEY=` lines in `.env` arrive as empty strings; treat them like unset keys so defaults apply.
+ * A platform cell without a mail server (`needs.optional: [mail]` in cell.yaml) fills each of its
+ * values empty, so its SMTP_URL is `smtp://:` and its MAIL_FROM `Eigen Office <>`: no mail then.
+ */
 export function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  const set = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  if (set.SMTP_URL && /^smtps?:\/\/:?\d*\/?$/.test(set.SMTP_URL)) {
+    delete set.SMTP_URL;
+    if (set.MAIL_FROM && /<\s*>\s*$/.test(set.MAIL_FROM)) delete set.MAIL_FROM;
+  }
+  return set;
 }
 
 /** Whether anyone can sign in at all: Microsoft, Google or OIDC. */
