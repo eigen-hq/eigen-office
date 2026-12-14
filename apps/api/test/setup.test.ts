@@ -397,6 +397,14 @@ describe('server start', () => {
       'Becker GmbH',
       'x'.repeat(80),
     ]);
+    // Other apps' tools (access.appTools): the cell's gateway, only with managed accounts.
+    expect(
+      loadConfig({ ...managedEnv, APP_TOOLS_URL: 'https://mcp.cell.test/mcp' }, () => {}).appTools,
+    ).toEqual({ url: 'https://mcp.cell.test/mcp', scope: 'cell-app-tools' });
+    expect(loadConfig(managedEnv, () => {}).appTools).toBeNull();
+    expect(() =>
+      loadConfig({ ...desktopEnv, APP_TOOLS_URL: 'https://mcp.cell.test/mcp' }, () => {}),
+    ).toThrow(/APP_TOOLS_URL needs OIDC_MANAGED/);
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.

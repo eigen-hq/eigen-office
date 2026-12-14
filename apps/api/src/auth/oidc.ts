@@ -3,7 +3,7 @@ import type { webcrypto } from 'node:crypto';
 type JsonWebKey = webcrypto.JsonWebKey;
 import type { Clock } from '../clock';
 import type { OidcConfig } from '../config';
-import { validateIdToken, type IdTokenClaims } from './id-token';
+import { decodeJwtPayload, validateIdToken, type IdTokenClaims } from './id-token';
 
 /**
  * Generic OpenID Connect login (BER-129) – Authentik, Keycloak, Zitadel, … – and the built-in
@@ -29,6 +29,38 @@ export interface OidcTokens {
   idToken: string;
   /** `null`: the provider gave none (or, on a refresh, kept the old one valid). */
   refreshToken: string | null;
+  /** The access token of the sign-in and when it ends (ms) – `null` when none came. */
+  accessToken?: string | null;
+  accessExpiresAt?: number | null;
+}
+
+/** What a refresh gave: the ID token's claims when it sent one, and the access token. */
+export interface RefreshedTokens {
+  claims: IdTokenClaims | null;
+  idToken: string | null;
+  refreshToken: string;
+  /** `null`: the provider sent none. */
+  accessToken: string | null;
+  /** When it ends (ms); `null` with no access token or no `expires_in`. */
+  accessExpiresAt: number | null;
+}
+
+/** An answer's access token and when it ends – by `expires_in`, else its own `exp`. */
+function accessOf(
+  body: { access_token?: string; expires_in?: number },
+  now: number,
+): { accessToken: string | null; accessExpiresAt: number | null } {
+  const token =
+    typeof body.access_token === 'string' && body.access_token ? body.access_token : null;
+  if (!token) return { accessToken: null, accessExpiresAt: null };
+  if (typeof body.expires_in === 'number' && body.expires_in > 0)
+    return { accessToken: token, accessExpiresAt: now + body.expires_in * 1000 };
+  try {
+    const exp = decodeJwtPayload(token)['exp'];
+    return { accessToken: token, accessExpiresAt: typeof exp === 'number' ? exp * 1000 : null };
+  } catch {
+    return { accessToken: token, accessExpiresAt: null };
+  }
 }
 
 /** A refresh the provider turned down for good (`invalid_grant`): its session is over. */
@@ -53,7 +85,8 @@ export class OidcError extends Error {
 
 export class OidcClient {
   private discovery: { value: Discovery; at: number } | null = null;
-  private readonly fetch: Fetch;
+  /** Also how calls made with its tokens go out (the MCP gateway, `services/app-tools`). */
+  readonly fetch: Fetch;
 
   constructor(
     readonly config: OidcConfig,
@@ -142,6 +175,7 @@ export class OidcClient {
       claims: await this.validate(body.id_token, nonce),
       idToken: body.id_token,
       refreshToken: body.refresh_token ?? null,
+      ...accessOf(body, this.clock.now().getTime()),
     };
   }
 
@@ -151,20 +185,46 @@ export class OidcClient {
    * out, locked, removed, idle too long) – any other failure is an {@link OidcError}, which says
    * nothing about the person. A new ID token must name the same person (OIDC Core 12.2).
    */
-  async refresh(
-    refreshToken: string,
-    sub: string,
-  ): Promise<{ claims: IdTokenClaims | null; idToken: string | null; refreshToken: string }> {
+  async refresh(refreshToken: string, sub: string): Promise<RefreshedTokens> {
     const body = await this.tokenRequest(
       { grant_type: 'refresh_token', refresh_token: refreshToken },
       10_000,
     );
     // Rotated or kept: the provider decides (Keycloak rotates by default).
     const next = body.refresh_token ?? refreshToken;
-    if (!body.id_token) return { claims: null, idToken: null, refreshToken: next };
+    const access = accessOf(body, this.clock.now().getTime());
+    if (!body.id_token) return { claims: null, idToken: null, refreshToken: next, ...access };
     const claims = await this.validate(body.id_token, null);
     if (claims.sub !== sub) throw new OidcSessionEnded('Refreshed ID token names someone else');
-    return { claims, idToken: body.id_token, refreshToken: next };
+    return { claims, idToken: body.id_token, refreshToken: next, ...access };
+  }
+
+  /**
+   * Trades a person's access token for one with `scope` (OAuth 2.0 Token Exchange, RFC 8693),
+   * as this client – on eigen-platform for its MCP gateway (`cell-app-tools`, E-529), with no
+   * `audience`, which would drop the person's app roles the gateway checks. A refusal is an
+   * {@link OidcError}: it says nothing about the person's session.
+   */
+  async exchangeToken(
+    subjectToken: string,
+    scope: string,
+  ): Promise<{ accessToken: string; accessExpiresAt: number }> {
+    const body = await this.tokenRequest(
+      {
+        grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+        subject_token: subjectToken,
+        subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+        scope,
+      },
+      10_000,
+    ).catch((error: unknown) => {
+      if (error instanceof OidcSessionEnded) throw new OidcError(error.message);
+      throw error;
+    });
+    const { accessToken, accessExpiresAt } = accessOf(body, this.clock.now().getTime());
+    if (!accessToken || !accessExpiresAt)
+      throw new OidcError('OIDC token exchange returned no access token');
+    return { accessToken, accessExpiresAt };
   }
 
   /**
@@ -251,6 +311,8 @@ export class OidcClient {
     const body = (await response.json().catch(() => ({}))) as {
       id_token?: string;
       refresh_token?: string;
+      access_token?: string;
+      expires_in?: number;
       error?: string;
       error_description?: string;
     };

@@ -37,6 +37,9 @@ import {
 } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
 import { retireFileConnections } from '../src/services/retired-connections';
+import { appToolsOf, callAppTool, forgetAppTools } from '../src/services/app-tools';
+import { runConnectionTool } from '../src/services/cloud-connections';
+import { companyWorkspaceOf } from '../src/services/managed-accounts';
 import { ensureSetupToken, setupGrant } from '../src/services/instance-settings';
 import { purgeStaleRows } from '../src/services/retention';
 import type { FetchLike } from '../src/sources/safe-fetch';
@@ -1210,9 +1213,49 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
           id_token: fakeJwt({
             ...idp.claims,
             exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
+    // The cell's MCP gateway for other apps' tools (access.appTools), and the tokens traded for it.
+    const GATEWAY = 'https://mcp.cell.test/mcp';
+    const exchanges: string[] = [];
+    const gatewayCalls: string[] = [];
+    let gatewayRefuses = false;
           }),
           refresh_token: `refresh-${refreshes}`,
         });
+      if (url === GATEWAY) {
+        const rpc = JSON.parse(String(init?.body)) as { id?: number; method: string };
+        gatewayCalls.push(`${rpc.method} ${new Headers(init?.headers).get('authorization')}`);
+        if (gatewayRefuses) return new Response(null, { status: 401 });
+        if (rpc.id === undefined) return new Response(null, { status: 202 });
+        const result =
+          rpc.method === 'initialize'
+            ? { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'gw' } }
+            : rpc.method === 'tools/list'
+              ? {
+                  tools: [
+                    {
+                      name: 'forgejo_list_issues',
+                      description: 'Issues',
+                      inputSchema: { type: 'object' },
+                      annotations: { readOnlyHint: true },
+                    },
+                    { name: 'forgejo_create_issue', inputSchema: { type: 'object' } },
+                  ],
+                }
+              : { content: [{ type: 'text', text: '#1 Bug' }], structuredContent: { issues: [1] } };
+        return Response.json({ jsonrpc: '2.0', id: rpc.id, result });
+      }
+      if (
+        url === 'https://sso.example.com/token' &&
+        new URLSearchParams(String(init?.body ?? '')).get('grant_type') ===
+          'urn:ietf:params:oauth:grant-type:token-exchange'
+      ) {
+        const params = new URLSearchParams(String(init?.body ?? ''));
+        // The person's access token, for the gateway's scope alone – no audience.
+        exchanges.push(
+          `${params.get('subject_token')} ${params.get('scope')} ${params.has('audience')}`,
+        );
+        return Response.json({ access_token: `gateway-${exchanges.length}`, expires_in: 300 });
+      }
       }
       if (url !== 'https://sso.example.com/token') return base(input, init);
       // The test's clock runs ahead: the ID token's expiry follows it.
@@ -1236,6 +1279,8 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
           events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
           ...claims,
         }),
+          access_token: `access-${refreshes}`,
+          expires_in: 300,
       ).toString('base64url');
       const signature = await crypto.subtle.sign(
         'RSASSA-PKCS1-v1_5',
@@ -1376,6 +1421,55 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         emails: [{ value: 'Anna@Firma.de', primary: true }],
         active: true,
       },
+
+    // The other way (access.appTools, E-529): the agents use other apps of the cell as the
+    // person – their access token traded for one of the gateway – and only with a browser sign-in.
+    ctx.deps.config.appTools = { url: GATEWAY, scope: 'cell-app-tools' };
+    denyRefresh = false;
+    forgetAppTools();
+    const [anna] = await ctx.deps.db.select().from(users).where(eq(users.email, 'anna@firma.de'));
+    const annaId = anna?.id ?? '';
+    await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
+    await expect(appToolsOf(ctx.deps, annaId)).rejects.toMatchObject({ code: 'not_signed_in' });
+    await redirectLogin('oidc', idp);
+    const tools = await appToolsOf(ctx.deps, annaId);
+    expect(tools.map((tool) => tool.name)).toEqual(['forgejo_list_issues', 'forgejo_create_issue']);
+    expect(exchanges).toEqual([`access-${refreshes} cell-app-tools false`]);
+    expect(gatewayCalls[0]).toBe('initialize Bearer gateway-1');
+    expect(await callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).toEqual({
+      content: [{ type: 'text', text: '#1 Bug' }],
+      structuredContent: { issues: [1] },
+    });
+    // As connections of the agents: reading only, changing refused.
+    const company = (await companyWorkspaceOf(ctx.deps.db)) ?? '';
+    const listing = await runConnectionTool(ctx.deps, annaId, company, 'list_connections', {});
+    expect(listing.content).toContain(
+      'connection cell:forgejo „forgejo“ – works, reading only; 2 tools',
+    );
+    const used = await runConnectionTool(ctx.deps, annaId, company, 'use_connection', {
+      connection: 'cell:forgejo',
+      tool: 'list_issues',
+    });
+    expect(used.content).toContain('#1 Bug');
+    await expect(
+      runConnectionTool(ctx.deps, annaId, company, 'use_connection', {
+        connection: 'forgejo',
+        tool: 'forgejo_create_issue',
+      }),
+    ).rejects.toThrow(/not open from Eigen Office yet/);
+    // A token the gateway turns down is traded once more, then the refusal stands.
+    gatewayRefuses = true;
+    await expect(callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).rejects.toMatchObject({
+      code: 'refused',
+    });
+    expect(exchanges).toHaveLength(2);
+    gatewayRefuses = false;
+    // Signed out: what was traded for them is used no more.
+    await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
+    await expect(callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).rejects.toMatchObject({
+      code: 'not_signed_in',
+    });
+    ctx.deps.config.appTools = null;
     });
     expect(created.status).toBe(201);
     const anna = (await created.json()) as {

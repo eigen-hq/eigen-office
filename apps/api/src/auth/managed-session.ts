@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { sessions, userIdentities, users } from '../db/schema';
 import type { SessionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -30,7 +30,13 @@ interface StoredTokens {
   sub: string;
   idToken: string;
   refreshToken: string | null;
+  /** The last access token and when it ends (ms): for calls made as the person (E-529). */
+  accessToken?: string | null;
+  accessExpiresAt?: number | null;
 }
+
+/** An access token this close to its end is not handed out any more. */
+const ACCESS_MARGIN_MS = 60_000;
 
 /** The columns a new session of a managed login gets (`sessions.oidc_*`). */
 export async function managedSessionColumns(
@@ -41,6 +47,8 @@ export async function managedSessionColumns(
     sub: tokens.claims.sub,
     idToken: tokens.idToken,
     refreshToken: tokens.refreshToken,
+    accessToken: tokens.accessToken ?? null,
+    accessExpiresAt: tokens.accessExpiresAt ?? null,
   };
   return {
     oidcSid: typeof tokens.claims['sid'] === 'string' ? tokens.claims['sid'] : null,
@@ -99,38 +107,130 @@ export async function managedSessionHolds(
     .returning({ id: sessions.id });
   // Another request is asking right now: the session holds until it hears otherwise.
   if (!claimed) return true;
-  const stored = await readTokens(deps, row);
-  if (!stored?.refreshToken) {
-    // Nothing to ask with (the provider gave no refresh token): the back-channel logout and
-    // retiring the person are all there is.
-    return true;
-  }
   try {
-    const next = await client.refresh(stored.refreshToken, stored.sub);
-    const updated: StoredTokens = {
-      sub: stored.sub,
-      idToken: next.idToken ?? stored.idToken,
-      refreshToken: next.refreshToken,
-    };
-    await deps.db
-      .update(sessions)
-      .set({
-        oidcTokens: await encryptToken(deps.config.secret, JSON.stringify(updated), TOKENS_PURPOSE),
-      })
-      .where(eq(sessions.id, row.id));
-    if (next.claims) await applyProfile(deps, row.userId, profileOf(next.claims));
+    await refreshSession(deps, row.id, row.userId);
     return true;
   } catch (error) {
-    if (error instanceof OidcSessionEnded) {
-      await deps.db.delete(sessions).where(eq(sessions.id, row.id));
-      deps.log.info(`Managed session of ${row.userId} ended at the provider`);
-      return false;
-    }
+    if (error instanceof OidcSessionEnded) return false;
     // Unreachable or confused: says nothing about the person – ask again next window.
     if (error instanceof OidcError) deps.log.warn('Managed session check failed', error);
     else throw error;
     return true;
   }
+}
+
+/** The refresh running for a session, in this process. */
+const refreshing = new Map<string, Promise<StoredTokens | null>>();
+
+/**
+ * The one way a session's tokens are refreshed – the check above and an access token for a call
+ * made as the person alike. One at a time per session (Eigen Office runs one API process per
+ * instance), read from the row first: a refresh token another refresh just rotated is never sent
+ * again, and the new one is saved before anyone reads it. `null`: nothing to refresh with (the
+ * provider gave no refresh token). The provider ending the session ({@link OidcSessionEnded})
+ * deletes it and is thrown; an {@link OidcError} says nothing about the person.
+ */
+function refreshSession(
+  deps: AppDeps,
+  sessionId: string,
+  userId: string,
+): Promise<StoredTokens | null> {
+  const running = refreshing.get(sessionId);
+  if (running) return running;
+  const work = (async () => {
+    const client = deps.oidc;
+    if (!client) return null;
+    const [row] = await deps.db
+      .select({ oidcTokens: sessions.oidcTokens })
+      .from(sessions)
+      .where(eq(sessions.id, sessionId));
+    if (!row) throw new OidcSessionEnded('The session is gone');
+    const stored = await readTokens(deps, row);
+    if (!stored?.refreshToken) return stored;
+    let next;
+    try {
+      next = await client.refresh(stored.refreshToken, stored.sub);
+    } catch (error) {
+      if (error instanceof OidcSessionEnded) {
+        await deps.db.delete(sessions).where(eq(sessions.id, sessionId));
+        deps.log.info(`Managed session of ${userId} ended at the provider`);
+      }
+      throw error;
+    }
+    const updated: StoredTokens = {
+      sub: stored.sub,
+      idToken: next.idToken ?? stored.idToken,
+      refreshToken: next.refreshToken,
+      accessToken: next.accessToken,
+      accessExpiresAt: next.accessExpiresAt,
+    };
+    await deps.db
+      .update(sessions)
+      .set({
+        oidcTokens: await encryptToken(deps.config.secret, JSON.stringify(updated), TOKENS_PURPOSE),
+        oidcCheckedAt: deps.clock.now(),
+      })
+      .where(eq(sessions.id, sessionId));
+    if (next.claims) await applyProfile(deps, userId, profileOf(next.claims));
+    return updated;
+  })().finally(() => refreshing.delete(sessionId));
+  refreshing.set(sessionId, work);
+  return work;
+}
+
+/** Whether `userId` has a session that holds the provider's tokens (a browser sign-in). */
+export async function holdsProviderSession(deps: AppDeps, userId: string): Promise<boolean> {
+  const [row] = await deps.db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        isNotNull(sessions.oidcTokens),
+        gt(sessions.expiresAt, deps.clock.now()),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * A current access token of `userId` at the login provider, from their latest session that holds
+ * tokens – for calls made as them (eigen-platform's MCP gateway, E-529). `null` when there is
+ * none: not signed in in a browser (the desktop app's sessions carry no tokens), or the provider
+ * gave no refresh token. An {@link OidcError} – the provider unreachable – is thrown.
+ */
+export async function personAccessToken(deps: AppDeps, userId: string): Promise<string | null> {
+  if (!deps.config.auth.managed || !deps.oidc) return null;
+  const now = deps.clock.now();
+  const rows = await deps.db
+    .select({ id: sessions.id, oidcTokens: sessions.oidcTokens })
+    .from(sessions)
+    .where(
+      and(eq(sessions.userId, userId), isNotNull(sessions.oidcTokens), gt(sessions.expiresAt, now)),
+    )
+    .orderBy(desc(sessions.lastSeenAt))
+    .limit(3);
+  const fresh = (tokens: StoredTokens | null) =>
+    tokens?.accessToken &&
+    tokens.accessExpiresAt &&
+    tokens.accessExpiresAt - ACCESS_MARGIN_MS > now.getTime()
+      ? tokens.accessToken
+      : null;
+  for (const row of rows) {
+    const stored = await readTokens(deps, row);
+    const kept = fresh(stored);
+    if (kept) return kept;
+    if (!stored?.refreshToken) continue;
+    try {
+      const made = fresh(await refreshSession(deps, row.id, userId));
+      if (made) return made;
+    } catch (error) {
+      // That sign-in is over: perhaps another still holds.
+      if (!(error instanceof OidcSessionEnded)) throw error;
+    }
+  }
+  return null;
 }
 
 /**

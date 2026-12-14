@@ -178,6 +178,12 @@ export interface Config {
    * (`azp`, the cell's MCP gateway – eigen-platform#413); `null`: any other client's.
    */
   mcpTokenClient?: string | null;
+  /**
+   * `APP_TOOLS_URL`, `APP_TOOLS_SCOPE`: on eigen-platform, the cell's MCP gateway for other apps'
+   * tools (`access.appTools`, E-529) – the agents use the apps an admin granted, as the person
+   * who asks; `null` (or absent): none. Needs `OIDC_MANAGED`.
+   */
+  appTools?: { url: string; scope: string } | null;
   /** The AI cuts pictures out (rembg); `null` (or absent) until REMBG_URL is set. */
   rembg?: RembgConfig | null;
   /**
@@ -469,6 +475,8 @@ const envSchema = z.object({
   PEXELS_API_KEY: z.string().min(10).optional(),
   EIGEN_PLATFORM: booleanEnv.optional(),
   MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
+  APP_TOOLS_URL: z.url().optional(),
+  APP_TOOLS_SCOPE: z.string().trim().min(1).default('cell-app-tools'),
   /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),
@@ -630,6 +638,10 @@ export function loadConfig(
   if (parsed.EIGEN_PLATFORM && !managed) {
     throw new Error('EIGEN_PLATFORM needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
   }
+  if (parsed.APP_TOOLS_URL && !managed) {
+    // The gateway is called with the person's token at the provider: only managed accounts hold one.
+    throw new Error('APP_TOOLS_URL needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
+  }
   if (Boolean(parsed.GOOGLE_CLIENT_ID) !== Boolean(parsed.GOOGLE_CLIENT_SECRET)) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   }
@@ -780,6 +792,9 @@ export function loadConfig(
     aiGateway: aiGatewayFrom(parsed),
     platform: parsed.EIGEN_PLATFORM ?? false,
     mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,
+    appTools: parsed.APP_TOOLS_URL
+      ? { url: parsed.APP_TOOLS_URL, scope: parsed.APP_TOOLS_SCOPE }
+      : null,
     rembg: parsed.REMBG_URL ? { url: parsed.REMBG_URL, model: parsed.REMBG_MODEL } : null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,
