@@ -221,7 +221,9 @@ describe('KI-Apps over MCP', () => {
     // The tools: a comment under the person's name, found again by search and fetch.
     const { body: listed } = await rpc(tokens.access_token, 'tools/list');
     const names = (listed?.result.tools ?? []).map((tool) => tool.name);
-    expect(names).toEqual(expect.arrayContaining(['search', 'fetch', 'add_comment', 'edit_slides']));
+    expect(names).toEqual(
+      expect.arrayContaining(['search', 'fetch', 'add_comment', 'edit_slides']),
+    );
     // Material is gone (2026-11-30): none of its tools is offered any more.
     for (const gone of ['list_materials', 'read_material', 'add_note', 'add_file', 'delete_item'])
       expect(names).not.toContain(gone);
@@ -279,7 +281,10 @@ describe('KI-Apps over MCP', () => {
     });
     expect(
       JSON.parse((await call(tokens.access_token, 'fetch', { id: found.results[0].id })).text),
-    ).toMatchObject({ id: `presentation:${deck.deckId}`, text: expect.stringContaining('Slides (2)') });
+    ).toMatchObject({
+      id: `presentation:${deck.deckId}`,
+      text: expect.stringContaining('Slides (2)'),
+    });
     // A blocked workspace (BER-167) is out of reach for apps too – lists and search included.
     const block = (blockedAt: Date | null) =>
       ctx.deps.db.update(workspaces).set({ blockedAt }).where(eq(workspaces.id, ctx.workspaceId));
@@ -453,6 +458,56 @@ describe('KI-Apps over MCP', () => {
       error: true,
       text: expect.stringMatching(/^Say what to change/),
     });
+    // A sub-area under it, and the area's pages: its Startseite made with the first, a sub-page
+    // linked at the end of its page, written anew; one's own pages in „Notizen“.
+    expect(
+      (await call(tokens.access_token, 'create_area', { name: 'Doku', parent: teamId })).text,
+    ).toMatch(/^Made: area \S+ „Doku“ – /);
+    expect((await call(tokens.access_token, 'list_pages', { area: teamId })).text).toMatch(
+      /^No pages here yet/,
+    );
+    const pageMade = (
+      await call(tokens.access_token, 'create_page', {
+        title: 'Office',
+        content: '# Office\n\nLorem ipsum\n\n> [!NOTE]\n> Hinweis',
+        area: teamId,
+      })
+    ).text;
+    expect(pageMade).toMatch(
+      /^Created „Office“ \(page id \S+\): http\S+\/dateien\/seite\/\S+\nLinked at the end of „Startseite“ \(page id \S+\)\.$/,
+    );
+    const officePage = /page id (\S+)\)/.exec(pageMade)?.[1] ?? '';
+    const subMade = (
+      await call(tokens.access_token, 'create_page', { title: 'Unterseite', under: officePage })
+    ).text;
+    expect(subMade).toMatch(/\nLinked at the end of „Office“ \(page id /);
+    const subPage = /page id (\S+)\)/.exec(subMade)?.[1] ?? '';
+    expect((await call(tokens.access_token, 'list_pages', { area: teamId })).text).toMatch(
+      /^page \S+ „Startseite“ \(Startseite\): http\S+(\npage \S+ „(Office|Unterseite)“: http\S+){2}$/,
+    );
+    expect(
+      (await call(tokens.access_token, 'read_document', { document: officePage })).text,
+    ).toMatch(new RegExp(`Lorem ipsum[\\s\\S]*${subPage}`));
+    expect(
+      await call(tokens.access_token, 'create_page', { title: 'Startseite', area: teamId }),
+    ).toMatchObject({ error: true, text: expect.stringMatching(/has its Startseite already/) });
+    expect(
+      (
+        await call(tokens.access_token, 'write_page', {
+          page: officePage,
+          content: `# Office neu\n\n[[file:${subPage}|Unterseite.md]]\n`,
+        })
+      ).text,
+    ).toMatch(/^Written: „Office“/);
+    expect(
+      (await call(tokens.access_token, 'read_document', { document: officePage })).text,
+    ).toContain('Office neu');
+    expect(
+      (await call(tokens.access_token, 'create_page', { title: 'Notiz', own: true })).text,
+    ).toMatch(/\nLinked at the end of „Startseite“/);
+    expect((await call(tokens.access_token, 'list_pages', {})).text).toMatch(
+      /^page \S+ „Startseite“ \(Startseite\): \S+\npage \S+ „Notiz“: /,
+    );
     // A text document (Writer): made with its text in that area, read, changed by paragraph.
     const docMade = await call(tokens.access_token, 'create_document', {
       title: 'Protokoll',

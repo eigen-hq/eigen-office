@@ -34,7 +34,7 @@ import {
   WRITER_KINDS,
   isWriterMarkdown,
 } from '@slider/shared';
-import { senderChannels } from '../db/schema';
+import { cloudVersions, senderChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, forbidden } from '../http/errors';
 import { runSettingsTool, SETTINGS_TOOLS, type SettingsToolName } from './agent-settings';
@@ -232,6 +232,10 @@ const peopleProperty = {
   items: { type: 'string' },
   description: 'People of the workspace, each by name, e-mail address or id.',
 } as const;
+/** A page's title: its file's name without „.md“. */
+const PAGE_TITLE_CHARS = 120;
+/** How a page is written: Markdown, as Cloud shows it (`@slider/shared/page`). */
+const PAGE_MARKDOWN = `Markdown as Cloud's pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, a diagram by the line create_diagram gives, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
 /** As much of a document as one answer carries. */
 const DOCUMENT_CHARS = 100_000;
 /** A new document's text: as many paragraphs as one step writes. */
@@ -297,7 +301,16 @@ const INPUTS = {
     name: cloudAreaNameSchema,
     people_only: z.boolean().optional(),
     members: people.optional(),
+    parent: id.optional(),
   }),
+  list_pages: z.object(placeInput),
+  create_page: z.object({
+    title: z.string().trim().min(1).max(PAGE_TITLE_CHARS),
+    content: z.string().max(MAX_CLOUD_AGENT_FILE_CHARS).optional(),
+    under: id.optional(),
+    ...placeInput,
+  }),
+  write_page: z.object({ page: id, content: z.string().max(MAX_CLOUD_AGENT_FILE_CHARS) }),
   update_area: z.object({
     area: id,
     name: cloudAreaNameSchema.optional(),
@@ -401,13 +414,44 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'create_area',
     'Create an area',
-    'Files (Cloud): makes a new area at the top, with the person as its first member – open to everyone in the workspace, or with `people_only: true` seen only by its people (`members`, besides the person). Its name must be free. Returns its id: put things there with area.',
+    'Files (Cloud): makes a new area, with the person as its first member – at the top (the side bar lists it under the workspace’s own area), or with `parent` an area under that one („Unterbereich“: its own people, colour and files). Open to everyone in the workspace, or with `people_only: true` seen only by its people (`members`, besides the person). Its name must be free. Returns its id: put things there with area, write its pages with create_page.',
     {
       name: { type: 'string', maxLength: 60 },
       people_only: { type: 'boolean' },
       members: peopleProperty,
+      parent: { type: 'string', description: 'An area id: the new one lies under it.' },
     },
     ['name'],
+  ),
+  tool(
+    'list_pages',
+    'List the pages of an area',
+    'Pages („Seiten“, as Notion’s): the pages of an area (area), of a folder (folder) or the person’s own (own: true, the default) – each with its id, its title and its link, the place’s Startseite first. Pages are Markdown files no list of the files shows; read one with read_document, change a few paragraphs with edit_document, all of it with write_page.',
+    placeProperties,
+    [],
+    read,
+  ),
+  tool(
+    'create_page',
+    'Create a page or sub-page',
+    `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. Titled „Startseite“, it is the place's Startseite itself (the page an area opens on) – one each. Returns its id and link.`,
+    {
+      title: { type: 'string', maxLength: PAGE_TITLE_CHARS },
+      content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
+      under: { type: 'string', description: 'A page id: the new page is its sub-page.' },
+      ...placeProperties,
+    },
+    ['title'],
+  ),
+  tool(
+    'write_page',
+    'Write a page anew',
+    `Pages („Seiten“): writes a page's whole text anew – ${PAGE_MARKDOWN}. Its text before stays among its versions; who has it open sees the change. Read it first (read_document), keep its links to its sub-pages ([[file:…]]) unless they are to go. For a few paragraphs, edit_document.`,
+    {
+      page: { type: 'string', description: 'The page’s id.' },
+      content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
+    },
+    ['page', 'content'],
   ),
   tool(
     'update_area',
@@ -981,6 +1025,216 @@ function textChanges(text: string, firstId: string, replaceFirst: boolean) {
 }
 
 /** Writes changes into a document as one step of its own; what does not fit is said. */
+// ── Pages ────────────────────────────────────────────────────────────────────
+
+/** A place's Startseite: the page an area (one's own pages, a folder) opens on. */
+const HOME_PAGE = 'Startseite.md';
+/** The folder at the top of one's own files one's own pages lie in. */
+const NOTES_FOLDER = 'Notizen';
+const isPage = (node: { kind: string; name: string }) =>
+  node.kind === 'file' && /\.(md|markdown)$/i.test(node.name);
+const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '');
+const isHome = (name: string) => name.toLowerCase() === HOME_PAGE.toLowerCase();
+const pageLink = (deps: AppDeps, workspaceId: string, pageId: string) =>
+  `${deps.config.webOrigin}/w/${workspaceId}/dateien/seite/${pageId}`;
+/** A page under another: its link on a line of its own, as the editor writes it. */
+const subPageLine = (page: { id: string; name: string }) =>
+  `[[file:${page.id}|${page.name.replace(/[\]|\n]/g, ' ')}]]`;
+/** A title as a page's file name: what a name may not hold becomes a dash. */
+const pageFileName = (title: string) =>
+  // eslint-disable-next-line no-control-regex
+  `${title.replace(/[\\/\u0000-\u001f\u007f]/g, '-').trim() || 'Neue Seite'}.md`;
+
+/** Where a page tool works: an area's top, a folder, or one's own pages („Notizen“). */
+interface PagePlace {
+  workspaceId: string;
+  areaId?: string;
+  parentId?: string;
+  /** One's own: the folder „Notizen“, made with the first page. */
+  own: boolean;
+}
+
+async function pagePlace(
+  call: Call,
+  input: { folder?: string; area?: string; own?: boolean },
+): Promise<PagePlace> {
+  if ([input.folder, input.area, input.own].filter((each) => each !== undefined).length > 1)
+    throw new ToolChatError('Say one place: folder, area or own.');
+  const workspaceId = await call.workspaceId();
+  if (input.area) {
+    const area = await areaOf(call, input.area);
+    return { workspaceId: area.workspaceId, areaId: area.id, own: false };
+  }
+  if (input.folder) {
+    const { node } = await nodeOf(call, input.folder);
+    if (node.kind !== 'folder') throw new ToolChatError(`No folder with id ${input.folder}.`);
+    return { workspaceId: node.workspaceId, parentId: node.id, own: false };
+  }
+  return { workspaceId, own: true };
+}
+
+/** The pages lying in a place (own: in „Notizen“, none yet if it is not there). */
+async function pagesIn(call: Call, place: PagePlace) {
+  const list = (query: { folder?: string; area?: string }) =>
+    listNodes(call.deps, call.userId, place.workspaceId, {
+      scope: 'folder',
+      ...query,
+      app: 'pages',
+    });
+  if (!place.own) {
+    const { nodes } = await list(
+      place.areaId ? { area: place.areaId } : { folder: place.parentId! },
+    );
+    return { nodes: nodes.filter(isPage), parentId: place.parentId };
+  }
+  const top = await list({});
+  const notes = top.nodes.find((each) => each.kind === 'folder' && each.name === NOTES_FOLDER);
+  if (!notes) return { nodes: [], parentId: undefined };
+  const { nodes } = await list({ folder: notes.id });
+  return { nodes: nodes.filter(isPage), parentId: notes.id };
+}
+
+/** A page's Markdown as it stands. */
+async function pageText(call: Call, pageId: string, min: 'view' | 'edit' = 'view') {
+  const { node } = await nodeOf(call, pageId, min);
+  if (!isPage(node)) throw new ToolChatError(`${pageId} is no page – list_pages shows them.`);
+  const [version] = node.currentVersionId
+    ? await call.deps.db
+        .select({ storageKey: cloudVersions.storageKey })
+        .from(cloudVersions)
+        .where(eq(cloudVersions.id, node.currentVersionId))
+    : [];
+  const bytes = version ? await call.deps.storage.get(version.storageKey) : null;
+  return { node, text: bytes ? new TextDecoder().decode(bytes) : '' };
+}
+
+/** Bytes as an upload: a page made, or its next version. */
+const pageBytes = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  return {
+    data: (async function* () {
+      yield bytes;
+    })(),
+    size: bytes.byteLength,
+    mimeType: 'text/markdown',
+  };
+};
+
+/** A page's next version: who has it open gets it read in (`page-live.ts`). */
+async function writePageText(
+  call: Call,
+  page: { id: string; name: string; workspaceId: string },
+  text: string,
+) {
+  await storeUpload(
+    call.deps,
+    call.userId,
+    page.workspaceId,
+    { name: page.name, nodeId: page.id },
+    pageBytes(text),
+  );
+}
+
+async function runPageTool(
+  call: Call,
+  name: 'list_pages' | 'create_page' | 'write_page',
+  raw: unknown,
+): Promise<string> {
+  const { deps } = call;
+  if (name === 'list_pages') {
+    const place = await pagePlace(call, INPUTS.list_pages.parse(raw));
+    const { nodes } = await pagesIn(call, place);
+    const sorted = [...nodes].sort((a, b) => Number(isHome(b.name)) - Number(isHome(a.name)));
+    return (
+      sorted
+        .map(
+          (each) =>
+            `page ${each.id} „${pageTitle(each.name)}“${isHome(each.name) ? ' (Startseite)' : ''}: ${pageLink(deps, place.workspaceId, each.id)}`,
+        )
+        .join('\n') || 'No pages here yet – create_page makes the first.'
+    );
+  }
+  if (name === 'write_page') {
+    const input = INPUTS.write_page.parse(raw);
+    const { node } = await pageText(call, input.page, 'edit');
+    await writePageText(call, node, input.content);
+    return `Written: „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, node.workspaceId, node.id)}`;
+  }
+  const input = INPUTS.create_page.parse(raw);
+  const home = input.title.trim().toLowerCase() === pageTitle(HOME_PAGE).toLowerCase();
+  if (input.under && (input.folder || input.area || input.own !== undefined))
+    throw new ToolChatError('A sub-page lies beside its page: say under or a place, not both.');
+  if (input.under && home)
+    throw new ToolChatError('„Startseite“ is a place’s own page, not a sub-page.');
+  // Where it lies and which page links it: the page named, else the place's Startseite.
+  let parent: { id: string; name: string; workspaceId: string } | null = null;
+  let at: { workspaceId: string; areaId?: string; parentId?: string; path?: string };
+  if (input.under) {
+    const { node } = await pageText(call, input.under, 'edit');
+    parent = node;
+    at = node.parentId
+      ? { workspaceId: node.workspaceId, parentId: node.parentId }
+      : { workspaceId: node.workspaceId, areaId: node.areaId ?? undefined };
+  } else {
+    const place = await pagePlace(call, input);
+    const { nodes, parentId } = await pagesIn(call, place);
+    at = place.own
+      ? parentId
+        ? { workspaceId: place.workspaceId, parentId }
+        : { workspaceId: place.workspaceId, path: NOTES_FOLDER }
+      : { workspaceId: place.workspaceId, areaId: place.areaId, parentId: place.parentId };
+    const existing = nodes.find((each) => isHome(each.name));
+    if (home && existing)
+      throw new ToolChatError(
+        `This place has its Startseite already (page ${existing.id}) – change it with write_page or edit_document.`,
+      );
+    if (!home) {
+      if (existing) parent = { ...existing, workspaceId: place.workspaceId };
+      else {
+        // None yet: the place's Startseite is made, so the new page is reached from it.
+        const title = place.areaId ? (await areaOf(call, place.areaId)).name : 'Seiten';
+        const { node } = await storeUpload(
+          deps,
+          call.userId,
+          at.workspaceId,
+          { name: HOME_PAGE, ifVersion: 'none', app: 'pages', ...placeOf(at) },
+          pageBytes(`# ${title}\n`),
+        );
+        parent = { ...node, workspaceId: at.workspaceId };
+        if (at.path) at = { workspaceId: at.workspaceId, parentId: node.parentId ?? undefined };
+      }
+    }
+  }
+  const { node: made } = await storeUpload(
+    deps,
+    call.userId,
+    at.workspaceId,
+    {
+      name: home ? HOME_PAGE : pageFileName(input.title),
+      app: 'pages',
+      ...(home ? { ifVersion: 'none' } : { keepBoth: true }),
+      ...placeOf(at),
+    },
+    pageBytes(input.content ?? ''),
+  );
+  if (parent) {
+    const { text } = await pageText(call, parent.id);
+    await writePageText(call, parent, `${text.replace(/\s+$/, '')}\n\n${subPageLine(made)}\n`);
+  }
+  return [
+    `Created „${pageTitle(made.name)}“ (page id ${made.id}): ${pageLink(deps, at.workspaceId, made.id)}`,
+    parent
+      ? `Linked at the end of „${pageTitle(parent.name)}“ (page id ${parent.id}).`
+      : 'It is the place’s Startseite.',
+  ].join('\n');
+}
+
+/** An upload's place: a folder, an area's top, or folders made on the way (`path`). */
+const placeOf = (at: { areaId?: string; parentId?: string; path?: string }) => ({
+  ...(at.parentId ? { parentId: at.parentId } : at.areaId ? { areaId: at.areaId } : {}),
+  ...(at.path ? { path: at.path } : {}),
+});
+
 async function writeChanges(
   call: Call,
   documentId: string,
@@ -1160,7 +1414,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
         // A colour no area has yet, as the dialog offers it.
         color: ACCENT_COLORS.find((each) => !taken.has(each)) ?? ACCENT_COLORS[0],
         visibility: input.people_only ? 'members' : 'workspace',
-        parentId: null,
+        parentId: input.parent ? (await areaOf(call, input.parent)).id : null,
       });
       const others = members.filter((each) => each.id !== userId);
       if (others.length > 0)
@@ -1170,6 +1424,10 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
         ]);
       return `Made: ${areaLine(made)}.`;
     }
+    case 'list_pages':
+    case 'create_page':
+    case 'write_page':
+      return runPageTool(call, name, raw);
     case 'update_area': {
       const input = INPUTS.update_area.parse(raw);
       if (
