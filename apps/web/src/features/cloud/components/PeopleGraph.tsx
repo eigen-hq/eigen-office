@@ -311,7 +311,7 @@ export function PeopleGraph({
                   onPointerEnter={() => setOverDot(person.key)}
                   onPointerLeave={() => setOverDot(null)}
                 >
-                  {member.id === userId || !sender ? (
+                  {!sender ? (
                     <span className="flex items-center justify-center" style={{ height: DOT }}>
                       <Avatar author={member} size={32} nativeTitle={false} />
                       <span className="sr-only">
@@ -323,7 +323,11 @@ export function PeopleGraph({
                     <button
                       type="button"
                       onClick={() => chatWith(member.id)}
-                      aria-label={`Chat mit ${member.name}${member.title ? `, ${member.title}` : ''}`}
+                      aria-label={
+                        member.id === userId
+                          ? 'Chat mit dir selbst'
+                          : `Chat mit ${member.name}${member.title ? `, ${member.title}` : ''}`
+                      }
                       className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       style={{ height: DOT, width: DOT }}
                     >

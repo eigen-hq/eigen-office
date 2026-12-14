@@ -133,14 +133,17 @@ function Mark({ channel }: { channel: SenderChannel }) {
 }
 
 function Intro({ channel }: { channel: SenderChannel }) {
+  const ui = useSender();
   const text =
-    channel.kind === 'direct'
-      ? `Der Anfang eurer Unterhaltung. Was ihr hier schreibt, lest nur ihr beide.`
-      : channel.kind === 'group'
-        ? 'Der Anfang der Gruppe. Was hier steht, lesen nur ihre Personen.'
-        : channel.kind === 'area'
-          ? `Der Anfang des Kanals. Alle, die den Bereich ${channel.name} sehen, lesen mit.`
-          : `Der Anfang von #${channel.name}. Alle, die den Bereich sehen, lesen mit.`;
+    channel.kind === 'direct' && channel.person?.id === ui.me.id
+      ? 'Dein eigener Chat: für Notizen, Links und Dateien. Was du hier schreibst, liest nur du.'
+      : channel.kind === 'direct'
+        ? `Der Anfang eurer Unterhaltung. Was ihr hier schreibt, lest nur ihr beide.`
+        : channel.kind === 'group'
+          ? 'Der Anfang der Gruppe. Was hier steht, lesen nur ihre Personen.'
+          : channel.kind === 'area'
+            ? `Der Anfang des Kanals. Alle, die den Bereich ${channel.name} sehen, lesen mit.`
+            : `Der Anfang von #${channel.name}. Alle, die den Bereich sehen, lesen mit.`;
   // Who calls an agent with @ shows it what was said before – as said, no order. In a group or a
   // direct conversation only one added to it is called; any other named is only linked.
   const agent =
@@ -504,6 +507,8 @@ export function Conversation({
       : []),
   ];
   const shownName = channel.kind === 'channel' ? `#${channel.name}` : channel.name;
+  // One's own conversation: no one to call, notes to oneself.
+  const own = channel.kind === 'direct' && channel.person?.id === ui.me.id;
   const typing = ui.typingIn(channelId);
 
   return (
@@ -559,7 +564,7 @@ export function Conversation({
           // On a phone on a line of its own, under the name.
           className="max-sm:order-last"
         />
-        <CallButtons channel={channel} />
+        {!own && <CallButtons channel={channel} />}
         <AgentsHere channel={channel} />
         {addAgentMenu()}
         {channel.kind !== 'direct' && channel.members.length > 0 && (
@@ -670,7 +675,7 @@ export function Conversation({
                   <Composer
                     conversationId={channelId}
                     target={{ kind: 'conversation', workspaceId }}
-                    placeholder={`Nachricht an ${shownName}`}
+                    placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                     people={people}
                     agents={agentsToTag(channel, callable)}
                     onNewAgent={() => bringAgent()}

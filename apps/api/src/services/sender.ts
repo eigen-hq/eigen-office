@@ -504,12 +504,21 @@ function channelDto(
   const members = memberIds
     .map((id) => look.people.get(id))
     .filter((each): each is AccountAuthor => Boolean(each));
-  const other = row.kind === 'direct' ? members.find((each) => each.id !== userId) : undefined;
+  // One's own conversation („Notizen an mich“, as Slack's): oneself, the only one in it.
+  const own = isOwnDirect(row);
+  const other =
+    row.kind === 'direct'
+      ? members.find((each) => (own ? each.id === userId : each.id !== userId))
+      : undefined;
   const name =
     row.kind === 'area'
       ? (area?.name ?? '')
       : row.kind === 'direct'
-        ? (other?.name ?? 'Nicht mehr da')
+        ? other
+          ? own
+            ? `${other.name} (Du)`
+            : other.name
+          : 'Nicht mehr da'
         : row.name ||
           members
             .filter((each) => each.id !== userId)
@@ -1183,7 +1192,7 @@ export async function checkPost(
   const found = await seen(deps, userId, channelId);
   const { row, ctx } = found;
   if (inArea(row) && ctx.role === 'viewer') throw forbidden(READS_ALONG);
-  if (row.kind === 'direct') {
+  if (row.kind === 'direct' && !isOwnDirect(row)) {
     const ids = await memberIds(deps.db, row.id);
     if (ids.length < 2) throw forbidden('Diese Person ist nicht mehr im Workspace.');
   }
@@ -2025,7 +2034,13 @@ export async function createGroup(
   return oneChannel(deps, ctx, userId, row);
 }
 
-/** The conversation with one person: the one there is, or a new one. */
+/** A direct conversation of one person with themself: its key names them twice. */
+export const isOwnDirect = (row: Pick<SenderChannelRow, 'kind' | 'directKey'>) => {
+  const [one, two] = row.directKey?.split(':') ?? [];
+  return row.kind === 'direct' && Boolean(one) && one === two;
+};
+
+/** The conversation with one person – or oneself, to note things down: the one there is, or a new one. */
 export async function openDirect(
   deps: AppDeps,
   userId: string,
@@ -2033,7 +2048,6 @@ export async function openDirect(
   otherId: string,
 ): Promise<SenderChannel> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  if (otherId === userId) throw badRequest('Wähle eine andere Person.');
   const inIt = await workspacePeople(deps.db, workspaceId, [otherId]);
   if (!inIt.has(otherId)) throw notFound('Diese Person ist nicht im Workspace.');
   const directKey = [userId, otherId].sort().join(':');
@@ -2052,10 +2066,15 @@ export async function openDirect(
     .onConflictDoNothing()
     .returning();
   if (made) {
-    await deps.db.insert(senderMembers).values([
-      { channelId: made.id, userId, createdAt: now },
-      { channelId: made.id, userId: otherId, createdAt: now },
-    ]);
+    await deps.db
+      .insert(senderMembers)
+      .values(
+        [...new Set([userId, otherId])].map((id) => ({
+          channelId: made.id,
+          userId: id,
+          createdAt: now,
+        })),
+      );
     return oneChannel(deps, ctx, userId, made);
   }
   const [found] = await deps.db

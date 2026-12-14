@@ -36,7 +36,8 @@ export function searchConversations(
     home.direct.flatMap((channel) => (channel.person ? [channel.person.id] : [])),
   );
   const people = home.people
-    .filter((person) => person.id !== meId && !talkedTo.has(person.id) && matches(person.name))
+    // Oneself too: a conversation with oneself notes things down.
+    .filter((person) => !talkedTo.has(person.id) && matches(person.name))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return [...named, ...people, ...byPeople];
 }

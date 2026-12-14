@@ -707,10 +707,30 @@ describe('Sender – the workspace’s messages', () => {
     expect(
       (await send('GET', `/sender/channels/${toAnna.id}/messages`, undefined, ben.cookie)).status,
     ).toBe(404);
+    // With oneself (to note things down): one of its own, oneself in it alone, written in, read
+    // by no one else, nothing unread from one's own words.
+    const toMe = await ok<SenderChannel>(
+      send('POST', `/workspaces/${ctx.workspaceId}/sender/direct`, { userId: ctx.ownerId }),
+    );
+    expect(toMe).toMatchObject({
+      kind: 'direct',
+      name: 'Robert Hofmann (Du)',
+      person: { id: ctx.ownerId },
+      canWrite: true,
+    });
+    expect(toMe.members.map((each) => each.id)).toEqual([ctx.ownerId]);
     expect(
-      (await send('POST', `/workspaces/${ctx.workspaceId}/sender/direct`, { userId: ctx.ownerId }))
-        .status,
-    ).toBe(400);
+      (
+        await ok<SenderChannel>(
+          send('POST', `/workspaces/${ctx.workspaceId}/sender/direct`, { userId: ctx.ownerId }),
+        )
+      ).id,
+    ).toBe(toMe.id);
+    await write(toMe.id, 'Milch kaufen');
+    expect((await home()).direct.find((each) => each.id === toMe.id)).toMatchObject({ unread: 0 });
+    expect(
+      (await send('GET', `/sender/channels/${toMe.id}/messages`, undefined, anna.cookie)).status,
+    ).toBe(404);
     // „Anpinnen“: for oneself alone, only what one sees; pinned again it keeps its place, and the
     // caller's other tabs hear of it (no one else does).
     const pin = (kind: string, id: string, pinned: boolean, cookie?: string) =>
