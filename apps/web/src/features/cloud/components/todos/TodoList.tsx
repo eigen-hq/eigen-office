@@ -1,4 +1,7 @@
 import {
+  APP_TASKS_SAID,
+  appTaskSaid,
+  appTitle,
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
   markdownToRich,
@@ -31,6 +34,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -246,7 +250,10 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const withApps =
     !area && !scope && view !== 'timeline' && !mineOnly && !filter.milestone && !filter.without;
   const fromApps = useAppTasks(withApps).data;
-  const appSources = withApps ? appTasksSaying(fromApps, query) : [];
+  const appSources = useMemo(
+    () => (withApps ? appTasksSaying(fromApps, query) : []),
+    [withApps, fromApps, query],
+  );
   const appsBring = appSources.length > 0;
   if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
@@ -925,31 +932,33 @@ function Overview({
   });
 }
 
-/** Contract progress → our status, for its mark; and the statuses one picks for it. */
+/** The statuses one picks for another app's task (one per contract progress). */
 const APP_TASK_STATUSES = ['todo', 'in_progress', 'done', 'canceled'] as const;
 
-/** An app's name in the cell as people say it: „vikunja“ → „Vikunja“. */
-const appName = (app: string) => app.charAt(0).toUpperCase() + app.slice(1);
+/** The other apps' groups the page's field leaves: an app that failed only while not searching. */
+function appTasksSaying(data: AppTasks | undefined, query: string) {
+  if (data?.reached !== 'yes') return [];
+  const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
+  return data.sources.flatMap((source) => {
+    const found =
+      words.length === 0
+        ? source.tasks
+        : source.tasks.filter((task) => {
+            const text = searchFold(
+              `${task.title} ${task.description ?? ''} ${task.list?.name ?? ''}`,
+            );
+            return words.every((word) => text.includes(word));
+          });
+    if (source.error ? words.length > 0 : found.length === 0) return [];
+    return [{ source, found }];
+  });
+}
 
 /**
  * „Aufgaben“'s overview, under one's own: the tasks of the other apps of a cell that speak the task
  * contract, one group per app, as one sees them there. A title opens it in its app; its state is
  * changed here where the app lets it. An app that could not be read says so in its group.
  */
-/** The other apps' groups the page's field leaves: an app that failed only while not searching. */
-function appTasksSaying(data: AppTasks | undefined, query: string) {
-  if (data?.reached !== 'yes') return [];
-  const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
-  return data.sources.flatMap((source) => {
-    const found = source.tasks.filter((task) => {
-      const text = searchFold(`${task.title} ${task.description ?? ''} ${task.list?.name ?? ''}`);
-      return words.every((word) => text.includes(word));
-    });
-    if (source.error ? words.length > 0 : found.length === 0) return [];
-    return [{ source, found }];
-  });
-}
-
 function AppTaskGroups({
   sources,
   reached,
@@ -962,15 +971,8 @@ function AppTaskGroups({
   // The cell's gateway itself failed: one line for all of them (nobody signed in in a browser –
   // the desktop app – stays quiet: nothing to do about it there).
   if (reached === 'refused' || reached === 'unreachable')
-    return (
-      <p className="px-3 text-sm text-fg-muted">
-        {reached === 'refused'
-          ? 'Die anderen Apps lassen Eigen Office gerade nicht hinein.'
-          : 'Die anderen Apps antworten gerade nicht.'}
-      </p>
-    );
+    return <p className="px-3 text-sm text-fg-muted">{APP_TASKS_SAID[reached]}</p>;
   return sources.map(({ source, found }) => {
-    const name = appName(source.app);
     const open = found.filter((task) => isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const finished = found.filter((task) => !isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const rows = (each: readonly ContractTask[]) =>
@@ -991,18 +993,12 @@ function AppTaskGroups({
       <Group
         key={source.app}
         lead={<Icon name="apps" size="sm" className="text-fg-faint" />}
-        title={name}
+        title={appTitle(source.app)}
         count={open.length}
       >
         {source.error ? (
           <li className="flex h-10 items-center px-3 text-sm text-fg-muted">
-            {
-              {
-                refused: `${name} lässt Eigen Office seine Aufgaben nicht lesen.`,
-                unreachable: `${name} antwortet gerade nicht.`,
-                unfit: `${name} schickt seine Aufgaben in einer Form, die Eigen Office nicht liest.`,
-              }[source.error]
-            }
+            {appTaskSaid(source.app, source.error)}
           </li>
         ) : (
           rows(open)

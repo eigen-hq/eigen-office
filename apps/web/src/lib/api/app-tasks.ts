@@ -14,6 +14,8 @@ export function useAppTasks(enabled = true) {
     queryFn: () => api.get<AppTasks>('/app-tasks'),
     enabled,
     staleTime: 60_000,
+    // Each read walks every app through the gateway: asked when the page opens, not on focus.
+    refetchOnWindowFocus: false,
     retry: false,
   });
 }
