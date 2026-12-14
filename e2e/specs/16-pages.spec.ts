@@ -215,8 +215,13 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.setViewportSize({ width: 1800, height: narrow.height });
   const entries = outline.getByRole('button');
   await expect(entries).toHaveText(['Willkommen im Team', 'Regeln', 'Neuer Abschnitt']);
-  const sheetAt = (await page.locator('.page-fit').boundingBox())!;
-  expect((await entries.nth(0).boundingBox())!.x).toBeGreaterThanOrEqual(sheetAt.x + sheetAt.width);
+  // The sheet moves to the middle as the window widens, the outline after it.
+  await expect
+    .poll(async () => {
+      const sheetAt = (await page.locator('.page-fit').boundingBox())!;
+      return (await entries.nth(0).boundingBox())!.x - (sheetAt.x + sheetAt.width);
+    })
+    .toBeGreaterThanOrEqual(0);
   const indent = (at: number) =>
     entries.nth(at).evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft));
   expect(await indent(1)).toBeGreaterThan(await indent(0));

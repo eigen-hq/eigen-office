@@ -98,13 +98,15 @@ export function ViewDefaultChoice() {
 }
 
 const PAGE_ALIGN_SEGMENTS = [
+  { value: 'screen', label: 'Fenstermitte' },
+  { value: 'center', label: 'Flächenmitte' },
   { value: 'left', label: 'Linksbündig' },
-  { value: 'center', label: 'Zentriert' },
 ] as const satisfies readonly { value: PageAlign; label: string }[];
 
 /**
- * Where a page stands in a window wider than it (`usePageScale`), in this browser: left under its
- * title with the room at the right, or in the middle. Never larger than its own size either way.
+ * Where a page stands in a window wider than it (`usePageScale`), in this browser: in the middle of
+ * the window (the text stays put as the side bar folds), in the middle of the room beside the side
+ * bar, or left under its title. Never larger than its own size either way.
  */
 export function PageAlignChoice() {
   const [choice, setChoice] = useState(readPageAlign);
@@ -117,7 +119,8 @@ export function PageAlignChoice() {
       <span className="text-sm text-fg">
         Seiten im breiten Fenster
         <span className="block text-xs text-fg-subtle">
-          In ihrer eigenen Größe, links mit Platz daneben oder in der Mitte – in diesem Browser
+          In der Mitte des Fensters, sodass der Text beim Ein- und Ausklappen der Seitenleiste
+          stehen bleibt, in der Mitte der Fläche daneben oder links – in diesem Browser
         </span>
       </span>
       <SegmentedControl

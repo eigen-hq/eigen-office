@@ -51,7 +51,8 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
- * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
+ * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan. The dots behind it
+ * clear under the sheet and fade in round it (`dot-grid`'s `--dot-clear-*`).
  */
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
@@ -70,7 +71,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
-    const centred = readPageAlign() === 'center';
+    const align = readPageAlign();
+    // The dots behind the page (`dot-grid`) clear under the sheet, fading out round it.
+    const ground = room.closest<HTMLElement>('.dot-grid');
 
     const measure = () => {
       const at = room.getBoundingClientRect();
@@ -88,11 +91,30 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
-      box.style.width = `${PAGE_WIDTH * scale}px`;
-      box.style.marginLeft = centred ? `${Math.max(0, (wide - PAGE_WIDTH * scale) / 2)}px` : '';
+      const drawn = PAGE_WIDTH * scale;
+      box.style.width = `${drawn}px`;
+      // Its left edge from the room's (its margin out beside the title), as set: the middle of the
+      // window – never past the room's edges –, the middle of the room, or none.
+      const free = Math.max(0, wide - drawn);
+      const fromLeft =
+        align === 'screen'
+          ? Math.min(
+              free,
+              Math.max(0, window.innerWidth / 2 - drawn / 2 - (at.left - PAGE_MARGIN * fitted)),
+            )
+          : align === 'center'
+            ? free / 2
+            : 0;
+      box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
       box.style.height = `${tallOf(page) * scale}px`;
       if (zoom > 1) area.dataset.zoomed = '';
       else delete area.dataset.zoomed;
+      if (ground) {
+        const sheetAt = box.getBoundingClientRect();
+        const groundLeft = ground.getBoundingClientRect().left;
+        ground.style.setProperty('--dot-clear-l', `${Math.round(sheetAt.left - groundLeft)}px`);
+        ground.style.setProperty('--dot-clear-r', `${Math.round(sheetAt.right - groundLeft)}px`);
+      }
     };
 
     /** Zoomed to `next`, the page's point under (x, y) kept there. */
@@ -210,6 +232,8 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       inked.disconnect();
       cancelAnimationFrame(frameId);
       if (scroller) scroller.style.scrollbarGutter = gutter;
+      ground?.style.removeProperty('--dot-clear-l');
+      ground?.style.removeProperty('--dot-clear-r');
       window.removeEventListener('pointerdown', penDown, true);
       window.removeEventListener('pointerup', penUp, true);
       window.removeEventListener('pointercancel', penUp, true);
