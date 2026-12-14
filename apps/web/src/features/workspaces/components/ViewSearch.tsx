@@ -86,10 +86,12 @@ export function ViewSearch({
         placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        // Folded, the input lies over the whole field: a click anywhere on it opens it.
+        // Only the magnifier, folded and open: no glass, no ring – the caret and the text say it is
+        // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
         fieldClassName={cn(
-          'relative overflow-hidden [transition:background-color_150ms,box-shadow_150ms,padding_420ms_var(--ease-emphasized)]',
-          !open && 'sm:cursor-pointer sm:px-2',
+          'relative overflow-hidden px-2 bg-transparent! shadow-none! [backdrop-filter:none]!',
+          '[&>:first-child]:transition-colors hover:[&>:first-child]:text-fg',
+          !open && 'sm:cursor-pointer',
         )}
         inputClassName={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}
         onKeyDown={(event) => {
