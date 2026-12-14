@@ -110,6 +110,8 @@ async function sourceFor(
   account: MailAccountRow,
 ): Promise<(CalendarSource & Partial<CalendarWriter>) | null> {
   if (deps.mailCalendars) return deps.mailCalendars(account);
+  // The cell's mailboxes come without calendars here.
+  if (account.auth === 'cell') return null;
   if (account.auth === 'password') {
     if (!account.password) return null;
     return caldavSource({
@@ -338,13 +340,20 @@ export async function calendarConnections(
       ),
     )
     .orderBy(mailAccounts.createdAt);
-  return rows.map((row) => ({
-    accountId: row.id,
-    address: row.address,
-    label: row.label || null,
-    signIn: row.auth,
-    signedOut: row.state === 'signin',
-  }));
+  // A mailbox of the cell is never a calendar alone (it brings none here).
+  return rows.flatMap((row) =>
+    row.auth === 'cell'
+      ? []
+      : [
+          {
+            accountId: row.id,
+            address: row.address,
+            label: row.label || null,
+            signIn: row.auth,
+            signedOut: row.state === 'signin',
+          },
+        ],
+  );
 }
 
 /** The events of these mail calendars (the caller's own) overlapping [from, to). */

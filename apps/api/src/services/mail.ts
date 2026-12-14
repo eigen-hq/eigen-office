@@ -55,6 +55,7 @@ import {
   type MailThreadRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
+import { CELL_MAIL_AWAY, cellMailToken } from '../mail/cell-mailbox';
 import { alignedWith, dkimDomains, topField } from '../mail/dkim';
 import { unsubscribeOf } from '../mail/unsubscribe';
 import { ApiError, badRequest, notFound } from '../http/errors';
@@ -165,6 +166,25 @@ const loginOf = (row: MailLogin): MailLogin => ({
  */
 export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<MailLogin> {
   if (row.auth === 'password') return loginOf(row);
+  if (row.auth === 'cell') {
+    // The person's own token, while they are signed in; the servers as the platform names them now.
+    const box = deps.config.cellMailboxes;
+    const cell = box ? await cellMailToken(deps, row.userId) : null;
+    if (!box || !cell || cell.address !== row.address.toLowerCase())
+      throw new MailSignInNeeded(null, CELL_MAIL_AWAY);
+    return {
+      ...loginOf(row),
+      imapHost: box.imapHost,
+      imapPort: box.imapPort,
+      imapSecure: true,
+      smtpHost: box.smtpHost,
+      smtpPort: box.smtpPort,
+      smtpSecure: true,
+      password: '',
+      accessToken: cell.token,
+      internal: true,
+    };
+  }
   return { ...loginOf(row), password: '', accessToken: await mailAccessToken(deps, row) };
 }
 
@@ -189,6 +209,7 @@ export async function listMailAccounts(
   workspaceId: string,
 ): Promise<MailAccount[]> {
   await cloudContext(deps.db, workspaceId, userId);
+  await ensureCellMailbox(deps, userId, workspaceId);
   const rows = await deps.db
     .select()
     .from(mailAccounts)
@@ -202,6 +223,60 @@ export async function listMailAccounts(
     )
     .orderBy(mailAccounts.createdAt);
   return rows.map(accountDto);
+}
+
+/** Who was looked at for a mailbox of the cell lately (`ensureCellMailbox`), until when. */
+const cellLooked = new Map<string, number>();
+/** How long one look holds: a token lacking the scope may have it a sign-in later. */
+const CELL_LOOK_MS = 10 * 60_000;
+
+/**
+ * The person's own mailbox on the cell (`Config.cellMailboxes`) is there by itself: once their
+ * token says they have one, it is added – no form, no password – and read at once. Nothing when
+ * it is there already (its address with a password counts) or nobody can sign in to it now.
+ */
+export async function ensureCellMailbox(deps: AppDeps, userId: string, workspaceId: string) {
+  const box = deps.config.cellMailboxes;
+  if (!box) return;
+  const key = `${userId}:${workspaceId}`;
+  const now = deps.clock.now();
+  if ((cellLooked.get(key) ?? 0) > now.getTime()) return;
+  cellLooked.set(key, now.getTime() + CELL_LOOK_MS);
+  const mine = await deps.db
+    .select({ auth: mailAccounts.auth, address: mailAccounts.address })
+    .from(mailAccounts)
+    .where(and(eq(mailAccounts.workspaceId, workspaceId), eq(mailAccounts.userId, userId)));
+  if (mine.some((one) => one.auth === 'cell')) return;
+  const cell = await cellMailToken(deps, userId).catch(() => null);
+  if (!cell) return;
+  if (mine.some((one) => one.address.toLowerCase() === cell.address)) return;
+  const [person] = await deps.db
+    .select({ name: users.name })
+    .from(users)
+    .where(eq(users.id, userId));
+  const [row] = await deps.db
+    .insert(mailAccounts)
+    .values({
+      id: crypto.randomUUID(),
+      workspaceId,
+      userId,
+      address: cell.address,
+      name: person?.name || cell.address,
+      imapHost: box.imapHost,
+      imapPort: box.imapPort,
+      imapSecure: true,
+      smtpHost: box.smtpHost,
+      smtpPort: box.smtpPort,
+      smtpSecure: true,
+      username: cell.address,
+      password: '',
+      auth: 'cell',
+      state: 'new',
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning();
+  if (row) later(deps, () => syncMailAccount(deps, row.id));
 }
 
 /** Tries a mailbox's sign-in; the SMTP way that worked instead of the one given goes into it. */
@@ -389,6 +464,9 @@ async function dropAccount(deps: AppDeps, row: MailAccountRow) {
  */
 export async function deleteMailAccount(deps: AppDeps, userId: string, accountId: string) {
   const row = await ownAccount(deps, userId, accountId, { calendar: true });
+  // It comes with one's account at the firm: there by itself, it would only be back.
+  if (row.auth === 'cell')
+    throw badRequest('Dein Postfach der Firma bleibt – es gehört zu deinem Konto.');
   const [calendar] = row.withCalendars
     ? await deps.db
         .select({ id: calendars.id })
@@ -453,6 +531,8 @@ export async function addMailCalendars(
 ): Promise<{ signIn: boolean }> {
   const row = await ownAccount(deps, userId, accountId);
   if (row.withCalendars) return { signIn: false };
+  if (row.auth === 'cell')
+    throw badRequest('Das Postfach der Firma bringt keinen Kalender mit, den Eigen Office liest.');
   if (row.auth !== 'password') {
     if (row.state === 'signin' || !row.refreshToken) return { signIn: true };
     try {

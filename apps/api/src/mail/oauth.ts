@@ -178,8 +178,9 @@ export class MailOAuthUnreachable extends Error {}
 
 /** The provider ended the mailbox's sign-in: its person signs in anew (state `signin`). */
 export class MailSignInNeeded extends Error {
-  constructor(provider: MailOAuthProvider) {
-    super(signInAgainText(provider));
+  /** `message`: said instead, for a mailbox of the cell (`mail/cell-mailbox.ts`). */
+  constructor(provider: MailOAuthProvider | null, message?: string) {
+    super(message ?? signInAgainText(provider ?? 'microsoft'));
     this.name = 'MailSignInNeeded';
   }
 }

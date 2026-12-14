@@ -1,4 +1,5 @@
 import {
+  isMailOAuth,
   MAIL_OAUTH_LABELS,
   MAX_MAILBOX_LABEL,
   type Calendar,
@@ -186,12 +187,12 @@ function useSignIn() {
       returnTo: returnHere(),
     });
   const renew = (account: CalendarAccount) => {
-    if (account.signIn === 'password') return;
+    if (!isMailOAuth(account.signIn)) return;
     if (account.connection) return connect(account.signIn, account.id);
     go({ provider: account.signIn, accountId: account.id, returnTo: returnHere() });
   };
   const mailboxOf = (account: CalendarAccount) => {
-    if (account.signIn !== 'password')
+    if (isMailOAuth(account.signIn))
       go({ provider: account.signIn, accountId: account.id, returnTo: returnHere() });
   };
   return { leaving, connect, renew, mailboxOf };
@@ -345,9 +346,9 @@ function stateLine(account: CalendarAccount, signIns: ReadonlySet<string>) {
 
 /** Where the provider keeps it all: said when its calendars are removed here. */
 const keptAt = (signIn: MailAccount['signIn']) =>
-  signIn === 'password'
-    ? 'Auf dem Server bleibt alles.'
-    : `Bei ${MAIL_OAUTH_LABELS[signIn]} bleibt alles.`;
+  isMailOAuth(signIn)
+    ? `Bei ${MAIL_OAUTH_LABELS[signIn]} bleibt alles.`
+    : 'Auf dem Server bleibt alles.';
 
 /**
  * „Konten“ of the calendar: the accounts whose calendars stand in it – how each is doing, signed in
@@ -378,10 +379,12 @@ export function CalendarAccounts() {
   // Calendars alone become a mailbox: through the provider where its mailboxes are set up here,
   // with the password kept for its calendars otherwise.
   const canAddMailbox = (account: CalendarAccount) =>
-    account.connection && (account.signIn === 'password' || mailOAuth.includes(account.signIn));
+    account.connection &&
+    (account.signIn === 'password' ||
+      (isMailOAuth(account.signIn) && mailOAuth.includes(account.signIn)));
   const actionsFor = (account: CalendarAccount): MenuAction[] => {
     const all: (MenuAction | null)[] = [
-      ...(account.signIn !== 'password'
+      ...(isMailOAuth(account.signIn)
         ? [{ label: 'Neu anmelden', icon: 'key' as const, onSelect: () => renew(account) }]
         : []),
       { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(account.id) },
@@ -415,11 +418,12 @@ export function CalendarAccounts() {
   };
   if (!accounts || !mailboxes) return null;
   // Mailboxes whose calendars were removed here: to bring back.
-  const off = mailboxes.filter((mailbox) => !mailbox.calendars);
+  // The cell's mailbox brings no calendars here: nothing to bring back.
+  const off = mailboxes.filter((mailbox) => !mailbox.calendars && mailbox.signIn !== 'cell');
   const turnOn = (mailbox: MailAccount) =>
     addCalendars.mutate(mailbox.id, {
       onSuccess: ({ signIn }) => {
-        if (signIn && mailbox.signIn !== 'password') connect(mailbox.signIn, mailbox.id);
+        if (signIn && isMailOAuth(mailbox.signIn)) connect(mailbox.signIn, mailbox.id);
         else ui.notify(`Kalender von ${mailbox.address} verbunden`);
       },
       onError: fail,

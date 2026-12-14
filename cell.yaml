@@ -11,9 +11,12 @@
 #
 # What is left out on purpose for now:
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
-# - needs.speech, needs.sfu, needs.mailboxes – the cell gives them (#412, #418, #414); the office
-#   does not read them yet (speech with the gateway's key, LiveKit's key from the cell, people's
-#   mailboxes by OAUTHBEARER). Calls run browser to browser.
+# - needs.speech, needs.sfu – the cell gives them (#412, #418); the office does not read them yet
+#   (speech with the gateway's key, LiveKit's key from the cell). Calls run browser to browser.
+#
+# People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in Sender
+# by itself, signed in with their own token (XOAUTH2). The platform cannot make this need optional
+# (only mail and turn): on a cell without its own mail server the office waits for one.
 # - COMPANY_NAME – the office names the company workspace after it; the cell has no company name
 #   to give yet (eigen-platform#603), so the office guesses it once from the first address.
 # - APP_TOOLS_URL, APP_TOOLS_SCOPE – the agents use other apps of the cell an admin granted
@@ -114,6 +117,17 @@ spec:
             secretKeyRef:
               name: '{{ .turn.secretName }}'
               key: secret
+        # People's own mailboxes on the cell's mail server (needs.mailboxes).
+        - name: CELL_MAIL_IMAP_HOST
+          value: '{{ .mailboxes.imapHost }}'
+        - name: CELL_MAIL_IMAP_PORT
+          value: '{{ .mailboxes.imapPort }}'
+        - name: CELL_MAIL_SMTP_HOST
+          value: '{{ .mailboxes.smtpHost }}'
+        - name: CELL_MAIL_SMTP_PORT
+          value: '{{ .mailboxes.smtpPort }}'
+        - name: CELL_MAIL_DOMAIN
+          value: '{{ .mailboxes.domain }}'
       # The server Chrome draws slides and PDFs (RENDER_WORKERS pages).
       resources:
         requests: { cpu: 500m, memory: 1Gi }
@@ -135,6 +149,7 @@ spec:
     secrets:
       - scim
     mail: true
+    mailboxes: true
     # One model for agent and quick work alike, the cell's usual one (eigen-platform#411 lets an
     # app name more; Office reads one today).
     models:

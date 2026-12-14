@@ -26,6 +26,16 @@ export interface SfuConfig {
   apiSecret: string;
 }
 
+/** People's mailboxes on the cell's mail server (`Config.cellMailboxes`): implicit TLS both. */
+export interface CellMailboxes {
+  imapHost: string;
+  imapPort: number;
+  smtpHost: string;
+  smtpPort: number;
+  /** The mail domain of people's addresses: `<username>@<domain>`. */
+  domain: string;
+}
+
 export interface Config {
   env: 'development' | 'production' | 'test';
   port: number;
@@ -184,6 +194,12 @@ export interface Config {
    * who asks; `null` (or absent): none. Needs `OIDC_MANAGED`.
    */
   appTools?: { url: string; scope: string } | null;
+  /**
+   * `CELL_MAIL_*`: on eigen-platform, people's own mailboxes on the cell's mail server
+   * (`needs.mailboxes`, E-446) – each person's `<username>@<domain>` is set up in Sender by itself,
+   * signed in with their own access token (XOAUTH2); `null` (or absent): none. Needs `OIDC_MANAGED`.
+   */
+  cellMailboxes?: CellMailboxes | null;
   /** The AI cuts pictures out (rembg); `null` (or absent) until REMBG_URL is set. */
   rembg?: RembgConfig | null;
   /**
@@ -477,6 +493,11 @@ const envSchema = z.object({
   MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
   APP_TOOLS_URL: z.url().optional(),
   APP_TOOLS_SCOPE: z.string().trim().min(1).default('cell-app-tools'),
+  CELL_MAIL_IMAP_HOST: z.string().trim().min(1).optional(),
+  CELL_MAIL_IMAP_PORT: z.coerce.number().int().min(1).max(65535).default(993),
+  CELL_MAIL_SMTP_HOST: z.string().trim().min(1).optional(),
+  CELL_MAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  CELL_MAIL_DOMAIN: z.string().trim().min(1).optional(),
   /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),
@@ -642,6 +663,10 @@ export function loadConfig(
     // The gateway is called with the person's token at the provider: only managed accounts hold one.
     throw new Error('APP_TOOLS_URL needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
   }
+  if (parsed.CELL_MAIL_IMAP_HOST && !managed) {
+    // Each mailbox signs in with its person's token at the provider: only managed accounts hold one.
+    throw new Error('CELL_MAIL_IMAP_HOST needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
+  }
   if (Boolean(parsed.GOOGLE_CLIENT_ID) !== Boolean(parsed.GOOGLE_CLIENT_SECRET)) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   }
@@ -795,6 +820,16 @@ export function loadConfig(
     appTools: parsed.APP_TOOLS_URL
       ? { url: parsed.APP_TOOLS_URL, scope: parsed.APP_TOOLS_SCOPE }
       : null,
+    cellMailboxes:
+      parsed.CELL_MAIL_IMAP_HOST && parsed.CELL_MAIL_SMTP_HOST && parsed.CELL_MAIL_DOMAIN
+        ? {
+            imapHost: parsed.CELL_MAIL_IMAP_HOST,
+            imapPort: parsed.CELL_MAIL_IMAP_PORT,
+            smtpHost: parsed.CELL_MAIL_SMTP_HOST,
+            smtpPort: parsed.CELL_MAIL_SMTP_PORT,
+            domain: parsed.CELL_MAIL_DOMAIN.toLowerCase(),
+          }
+        : null,
     rembg: parsed.REMBG_URL ? { url: parsed.REMBG_URL, model: parsed.REMBG_MODEL } : null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,

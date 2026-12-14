@@ -37,6 +37,7 @@ const SIGN_IN_LABELS: Record<MailSignIn, string> = {
   microsoft: 'Microsoft',
   google: 'Google',
   password: 'Mail-Server',
+  cell: 'Firma',
 };
 
 /** Logins and mail accounts of one address at one provider, together. */

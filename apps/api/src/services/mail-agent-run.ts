@@ -76,7 +76,12 @@ const personWords = (person: { name: string; address: string }) =>
  * One of the person's conversations in this workspace – anyone else's, or one of theirs in
  * another workspace, is none (the same words, nothing told of it).
  */
-export async function theirThread(deps: AppDeps, userId: string, workspaceId: string, threadId: string) {
+export async function theirThread(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  threadId: string,
+) {
   const none = () =>
     new ToolChatError(`No mail conversation "${threadId}" of the person here (search_mail).`);
   const found = await ownThread(deps, userId, threadId).catch((error: unknown) => {
@@ -132,7 +137,11 @@ function threadText(thread: MailThreadRow, address: string, rows: readonly MailM
 
 const secured = (secure: boolean) => (secure ? 'TLS' : 'STARTTLS');
 const signInWords = (account: Pick<MailAccount, 'signIn'>) =>
-  account.signIn === 'password' ? 'password' : `through ${MAIL_OAUTH_LABELS[account.signIn]}`;
+  account.signIn === 'password'
+    ? 'password'
+    : account.signIn === 'cell'
+      ? "the person's sign-in to the company (their mailbox there)"
+      : `through ${MAIL_OAUTH_LABELS[account.signIn]}`;
 
 function mailboxLine(account: MailAccount, label: string) {
   const state =
@@ -440,9 +449,7 @@ export async function runMailTool(
       return told(
         rules.length === 0
           ? 'No sender rules.'
-          : rules
-              .map((rule) => `${rule.id}: ${rule.kind} ${rule.match} ${rule.value}`)
-              .join('\n'),
+          : rules.map((rule) => `${rule.id}: ${rule.kind} ${rule.match} ${rule.value}`).join('\n'),
       );
     }
     case 'add_mail_rule': {
@@ -467,9 +474,7 @@ export async function runMailTool(
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
       // Loaded here: at the top it would close a ring of imports back to `mail.ts`.
       const { unsubscribeMailThread } = await import('./mail-unsubscribe');
-      const done = await unsubscribeMailThread(deps, userId, workspaceId, thread.id).catch(
-        refused,
-      );
+      const done = await unsubscribeMailThread(deps, userId, workspaceId, thread.id).catch(refused);
       return {
         content:
           done.result === 'done'

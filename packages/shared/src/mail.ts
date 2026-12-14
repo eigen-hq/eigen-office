@@ -19,8 +19,16 @@ export const MAIL_OAUTH_LABELS: Record<MailOAuthProvider, string> = {
   microsoft: 'Microsoft',
   google: 'Google',
 };
-/** How a mailbox signs in: its password, or through its provider („Mit Microsoft anmelden“). */
-export type MailSignIn = 'password' | MailOAuthProvider;
+/**
+ * How a mailbox signs in: its password, its provider („Mit Microsoft/Google anmelden“), or – on
+ * eigen-platform – `cell`: the person's own mailbox on the cell's mail server, set up by itself and
+ * signed in with their sign-in to Eigen Office.
+ */
+export type MailSignIn = 'password' | MailOAuthProvider | 'cell';
+
+/** Signs in through Microsoft or Google: signed in anew there („Neu anmelden“). */
+export const isMailOAuth = (signIn: MailSignIn): signIn is MailOAuthProvider =>
+  (MAIL_OAUTH_PROVIDERS as readonly string[]).includes(signIn);
 
 /** A mailbox as its owner sees it – never its password. */
 export interface MailAccount {

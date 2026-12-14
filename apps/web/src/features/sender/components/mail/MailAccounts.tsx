@@ -5,6 +5,7 @@ import {
   MAIL_OAUTH_LABELS,
   MAX_MAIL_SIGNATURE,
   MAX_MAILBOX_LABEL,
+  isMailOAuth,
   mailboxDefaultLabel,
   mailboxLabels,
   mailProviderOf,
@@ -502,9 +503,9 @@ function AccountForm({
       ) : (
         taken && (
           <Notice tone="info" variant="tinted" size="sm" icon="autoAwesome">
-            {taken.signIn === 'password'
-              ? 'Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das Postfach hinzu.'
-              : `Vom Agenten eingetragen – melde dich mit ${MAIL_OAUTH_LABELS[taken.signIn]} an.`}
+            {isMailOAuth(taken.signIn)
+              ? `Vom Agenten eingetragen – melde dich mit ${MAIL_OAUTH_LABELS[taken.signIn]} an.`
+              : 'Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das Postfach hinzu.'}
           </Notice>
         )
       )}
@@ -743,7 +744,8 @@ function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => voi
 
 /**
  * A mailbox signed in through Microsoft or Google: address and servers are theirs – here only
- * its name and the AI's reading change, and it signs in anew („Neu anmelden“).
+ * its name and the AI's reading change, and it signs in anew („Neu anmelden“). The firm's own
+ * mailbox on the cell likewise, signed in with one's sign-in to Eigen Office (nothing to renew).
  */
 function SignedInForm({
   account,
@@ -756,7 +758,7 @@ function SignedInForm({
 }) {
   const ui = useSender();
   const update = useUpdateMailAccount(ui.workspace.id);
-  const via = account.signIn as MailOAuthProvider;
+  const via = isMailOAuth(account.signIn) ? account.signIn : null;
   const [name, setName] = useState(account.name === account.address ? '' : account.name);
   const [label, setLabel] = useState(account.label ?? '');
   const [signature, setSignature] = useState(account.signature ?? '');
@@ -797,7 +799,9 @@ function SignedInForm({
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold text-fg">{account.address}</h2>
         <p className="text-body text-fg-muted">
-          Meldet sich über {MAIL_OAUTH_LABELS[via]} an – Adresse und Server kommen von dort.
+          {via
+            ? `Meldet sich über ${MAIL_OAUTH_LABELS[via]} an – Adresse und Server kommen von dort.`
+            : 'Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei Eigen Office an.'}
         </p>
       </div>
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
@@ -833,18 +837,20 @@ function SignedInForm({
         <Button variant="ghost" onClick={onDone}>
           Abbrechen
         </Button>
-        <OAuthButton
-          inline
-          label="Neu anmelden"
-          input={{
-            provider: via,
-            accountId: account.id,
-            name: name.trim(),
-            label: label.trim(),
-            aiReads,
-          }}
-          onError={setError}
-        />
+        {via && (
+          <OAuthButton
+            inline
+            label="Neu anmelden"
+            input={{
+              provider: via,
+              accountId: account.id,
+              name: name.trim(),
+              label: label.trim(),
+              aiReads,
+            }}
+            onError={setError}
+          />
+        )}
         <Button type="submit" loading={update.isPending}>
           Speichern
         </Button>
@@ -1013,7 +1019,7 @@ export function MailAccounts() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MailAccount | null>(null);
   const actionsFor = (account: MailAccount): MenuAction[] => [
-    ...(account.signIn !== 'password'
+    ...(isMailOAuth(account.signIn)
       ? [
           {
             label: 'Neu anmelden',
@@ -1049,17 +1055,22 @@ export function MailAccounts() {
       icon: 'settings',
       onSelect: () => setEditing(account.id),
     },
-    {
-      label: 'Kalender verwalten',
-      icon: 'calendar',
-      onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
-    },
-    {
-      label: 'Entfernen',
-      icon: 'delete',
-      tone: 'danger',
-      onSelect: () => setDeleting(account),
-    },
+    // The firm's mailbox comes with one's account: no calendars here, none to remove.
+    ...(account.signIn === 'cell'
+      ? []
+      : [
+          {
+            label: 'Kalender verwalten',
+            icon: 'calendar' as const,
+            onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
+          },
+          {
+            label: 'Entfernen',
+            icon: 'delete' as const,
+            tone: 'danger' as const,
+            onSelect: () => setDeleting(account),
+          },
+        ]),
   ];
   // A mailbox's menu at the pointer (right click on its row) – the same as its „…“ one.
   const [menu, setMenu] = useState<{ account: MailAccount; at: { x: number; y: number } } | null>(

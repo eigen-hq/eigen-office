@@ -32,6 +32,11 @@ export interface MailLogin {
    * SASL XOAUTH2 to both servers instead of the password.
    */
   accessToken?: string;
+  /**
+   * The cell's own mail server (`Config.cellMailboxes`): reached inside the cell, by the name the
+   * platform gives – not held to public addresses as a server a person names is. Never stored.
+   */
+  internal?: boolean;
 }
 
 /**
@@ -238,7 +243,8 @@ export const imapOptions = (login: MailLogin, address: string) => ({
 });
 
 async function imap(login: MailLogin): Promise<ImapFlow> {
-  return new ImapFlow(imapOptions(login, await mailHostAddress(login.imapHost, 'IMAP')));
+  const address = login.internal ? login.imapHost : await mailHostAddress(login.imapHost, 'IMAP');
+  return new ImapFlow(imapOptions(login, address));
 }
 
 /** nodemailer's settings for a mailbox, reached at `address` (`mailHostAddress`). */
@@ -258,7 +264,8 @@ export const smtpOptions = (login: MailLogin, address: string) => ({
 });
 
 async function smtp(login: MailLogin) {
-  return createTransport(smtpOptions(login, await mailHostAddress(login.smtpHost, 'SMTP')));
+  const address = login.internal ? login.smtpHost : await mailHostAddress(login.smtpHost, 'SMTP');
+  return createTransport(smtpOptions(login, address));
 }
 
 /** A mailbox not let in: the sentence to show, the step where it stopped, the server's words. */

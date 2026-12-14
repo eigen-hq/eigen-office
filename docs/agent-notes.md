@@ -1268,7 +1268,14 @@ a scratch clone) plus Office's tests.
     (same `AI_GATEWAY_OPENAI_URL` as the AI); call notes then show again (`hearsCalls`).
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
     client) to `cell.yaml`.
-  - #414 mailboxes → connect the person's cell mailbox automatically.
+  - #414 mailboxes → done: `needs.mailboxes` in `cell.yaml`, `CELL_MAIL_*` → `config.cellMailboxes`.
+    `ensureCellMailbox` (on listing mailboxes) adds `<preferred_username>@<domain>` with `auth: 'cell'`
+    once the person's access token (`personAccessToken`, no exchange) carries the scope
+    `urn:ietf:params:oauth:scope:mail` and audience `cell-mail`; `loginFor` signs in with that token
+    (XOAUTH2) on the configured host, `internal` past the public-address guard. No browser sign-in →
+    `MailSignInNeeded` with `CELL_MAIL_AWAY`, quiet. Cannot be removed, no calendars. The platform
+    allows only `mail`/`turn` in `needs.optional`: on a cell without its own mail server the office
+    waits. Not yet tried against a real cell.
   - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
   - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
     (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.

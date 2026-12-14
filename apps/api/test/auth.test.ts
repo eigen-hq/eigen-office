@@ -27,6 +27,7 @@ import {
   decks,
   googleConnections,
   instanceSettings,
+  mailAccounts,
   microsoftConnections,
   nextcloudConnections,
   sessions,
@@ -38,6 +39,9 @@ import {
 import { silentLogger } from '../src/logger';
 import { retireFileConnections } from '../src/services/retired-connections';
 import { appToolsOf, callAppTool, forgetAppTools } from '../src/services/app-tools';
+import { deleteMailAccount, listMailAccounts, loginFor } from '../src/services/mail';
+import { CELL_MAIL_AWAY, CELL_MAIL_SCOPE } from '../src/mail/cell-mailbox';
+import type { MailServers } from '../src/mail/servers';
 import { runConnectionTool } from '../src/services/cloud-connections';
 import { companyWorkspaceOf } from '../src/services/managed-accounts';
 import { ensureSetupToken, setupGrant } from '../src/services/instance-settings';
@@ -1212,6 +1216,8 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const idp = fakeOidc({ groups: ['cell-admins'], sid: 'kc-session-1' });
     let refreshes = 0;
     let denyRefresh = false;
+    // Access tokens with the cell's mail scope and audience (a person with a mailbox, E-446).
+    let mailScope = false;
     let jwksReads = 0;
     // The cell's MCP gateway for other apps' tools (access.appTools), and the tokens traded for it.
     const GATEWAY = 'https://mcp.cell.test/mcp';
@@ -1289,7 +1295,14 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
             exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
           }),
           refresh_token: `refresh-${refreshes}`,
-          access_token: `access-${refreshes}`,
+          access_token: mailScope
+            ? fakeJwt({
+                scope: `openid ${CELL_MAIL_SCOPE}`,
+                aud: ['slider', 'cell-mail'],
+                preferred_username: 'anna',
+                exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
+              })
+            : `access-${refreshes}`,
           expires_in: 300,
         });
       }
@@ -1485,6 +1498,44 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       code: 'not_signed_in',
     });
     ctx.deps.config.appTools = null;
+
+    // People's own mailboxes on the cell (needs.mailboxes, E-446): there by itself once the
+    // person's token carries the mail scope and audience – once, signed in with that very token
+    // on the cell's own server, no password; it stays; without a browser sign-in it waits quietly.
+    ctx.deps.config.cellMailboxes = {
+      imapHost: 'mail.cell.test',
+      imapPort: 993,
+      smtpHost: 'mail.cell.test',
+      smtpPort: 465,
+      domain: 'cell.test',
+    };
+    ctx.deps.mailServers = {
+      fetch: () => Promise.reject(new Error('offline')),
+    } as unknown as MailServers;
+    await redirectLogin('oidc', idp);
+    expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
+    mailScope = true;
+    ctx.clock.advance(10 * 60_000 + 1000);
+    const [box] = await listMailAccounts(ctx.deps, annaId, company);
+    expect(box).toMatchObject({ signIn: 'cell', address: 'anna@cell.test', name: 'Anna Becker' });
+    ctx.clock.advance(10 * 60_000 + 1000);
+    expect(await listMailAccounts(ctx.deps, annaId, company)).toHaveLength(1);
+    const [boxRow] = await ctx.deps.db
+      .select()
+      .from(mailAccounts)
+      .where(eq(mailAccounts.userId, annaId));
+    expect(await loginFor(ctx.deps, boxRow!)).toMatchObject({
+      username: 'anna@cell.test',
+      imapHost: 'mail.cell.test',
+      password: '',
+      accessToken: expect.stringMatching(/\./),
+      internal: true,
+    });
+    await expect(deleteMailAccount(ctx.deps, annaId, box!.id)).rejects.toThrow(/bleibt/);
+    await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
+    await expect(loginFor(ctx.deps, boxRow!)).rejects.toThrow(CELL_MAIL_AWAY);
+    ctx.deps.config.cellMailboxes = null;
+    ctx.deps.mailServers = undefined;
   });
 
   it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
