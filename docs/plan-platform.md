@@ -90,7 +90,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605, P14 = #606 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -177,12 +177,6 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   „Gmail“. Office: `COMPANY_NAME` benennt den Firmen-Workspace und er folgt ihm (Umbenennen dann
   abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). `cell.yaml` setzt
   `COMPANY_NAME: '{{ .cell.company }}'`, sobald die Plattform den Platzhalter hat.
-- **P12 – appTools placeholders always defined** (2026-12-14, #606). Office nutzt Tools anderer
-  Apps der Zelle als die Person (`services/app-tools.ts`, `APP_TOOLS_URL`): Access-Token aus der
-  Session (ein Refresh-Weg, gesperrt pro Session), Token-Exchange mit `cell-app-tools` ohne
-  Audience, MCP ans Gateway; für Agenten als `cell:<app>` unter den Verbindungen, vorerst nur
-  lesend. `{{ .auth.appTools.* }}` gibt es erst mit einer Freigabe, die nur die Zelle kennt –
-  `cell.yaml` kann die Adresse erst setzen, wenn die Plattform sie immer nennt.
 - **P12 – Aufgaben der Katalog-Apps im Aufgaben-Vertrag `tasks/1`** (2026-12-14,
   [#604](https://github.com/eigen-hq/eigen-platform/issues/604)). Von den Katalog-Apps deklariert nur
   `office` `mcp`; Vikunja (`projects`) und Forgejo (`issues`) bieten am Gateway nichts an. Wunsch: ein
@@ -194,3 +188,9 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   `issues`) oder nach Vertrag, für heutige und künftige Apps. Danach trägt Office ihn in `cell.yaml`
   ein. Office-Seite offen: Lesen über `appTools` braucht das Access-Token der Person (siehe
   `agent-notes.md`, „Task contract“).
+- **P14 – appTools placeholders always defined** (2026-12-14, #606). Office nutzt Tools anderer
+  Apps der Zelle als die Person (`services/app-tools.ts`, `APP_TOOLS_URL`): Access-Token aus der
+  Session (ein Refresh-Weg, gesperrt pro Session), Token-Exchange mit `cell-app-tools` ohne
+  Audience, MCP ans Gateway; für Agenten als `cell:<app>` unter den Verbindungen, vorerst nur
+  lesend. `{{ .auth.appTools.* }}` gibt es erst mit einer Freigabe, die nur die Zelle kennt –
+  `cell.yaml` kann die Adresse erst setzen, wenn die Plattform sie immer nennt.
