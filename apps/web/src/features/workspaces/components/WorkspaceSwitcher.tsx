@@ -48,6 +48,7 @@ export function WorkspaceSwitcher() {
   const invites = me?.pendingInvites ?? [];
   const company = me?.domainWorkspace ?? null;
   const canCreate = me?.limits?.canCreateWorkspace ?? true;
+  const platform = me?.limits?.platform ?? false;
   const providers = useAuthProviders().data;
   const desktop = providers?.desktop ?? false;
   // Where the login provider runs the accounts there are no invitations to join with.
@@ -171,15 +172,20 @@ export function WorkspaceSwitcher() {
                 {accounts.error}
               </ErrorText>
             )}
-            <MenuDivider />
-            <NewWorkspaceFlyout
-              canCreate={canCreate}
-              canJoin={!managed}
-              onPick={(choice) => {
-                close();
-                setDialog(choice);
-              }}
-            />
+            {/* On eigen-platform the company's workspace is the only one: none to found or join. */}
+            {!platform && (
+              <>
+                <MenuDivider />
+                <NewWorkspaceFlyout
+                  canCreate={canCreate}
+                  canJoin={!managed}
+                  onPick={(choice) => {
+                    close();
+                    setDialog(choice);
+                  }}
+                />
+              </>
+            )}
             {company && (
               <>
                 <MenuDivider />

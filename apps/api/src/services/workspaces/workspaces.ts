@@ -17,7 +17,7 @@ import {
   type WorkspaceRow,
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
-import { badRequest, isUniqueViolation } from '../../http/errors';
+import { badRequest, forbidden, isUniqueViolation } from '../../http/errors';
 import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
@@ -91,6 +91,10 @@ async function insertWithFreeSlug(
   }
 }
 
+/** On eigen-platform the cell is one company: its workspace is the only one (`canCreateWorkspace`). */
+const ONE_WORKSPACE_ON_PLATFORM =
+  'In dieser Zelle gibt es nur den Workspace der Firma – für kleinere Gruppen gibt es Bereiche.';
+
 /**
  * Founds a workspace for `userId` (BER-130: on a limited instance two per account – a team's
  * and a private one – as long as they exist). Joining others by invitation is unlimited.
@@ -103,6 +107,7 @@ export async function foundWorkspace(
   return deps.db.transaction(async (tx) => {
     // The account's row, locked: two requests at once must not both take the last slot.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+    if (deps.config.platform) throw forbidden(ONE_WORKSPACE_ON_PLATFORM);
     if (!(await canCreateWorkspace(tx, deps.config, userId)))
       throw planLimit(OWN_WORKSPACE_LIMIT_MESSAGE);
     return createWorkspace(tx, userId, name, deps.clock.now());

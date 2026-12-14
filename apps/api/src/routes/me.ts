@@ -83,6 +83,7 @@ async function meResponse(
       // The provider decides who belongs where: no workspace opens to a domain.
       domainJoin: !managed && domainJoinAllowed(deps.config.auth.signup),
       ...(managed ? { companyWorkspace } : {}),
+      ...(deps.config.platform ? { platform: true } : {}),
     },
     instanceClaimed,
     version,

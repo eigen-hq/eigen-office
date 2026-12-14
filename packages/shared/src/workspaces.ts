@@ -433,6 +433,12 @@ export const meLimitsSchema = z.object({
    * it. Sent only then.
    */
   companyWorkspace: z.string().nullable().optional(),
+  /**
+   * Run by eigen-platform (`EIGEN_PLATFORM`): the cell gives accounts, keys and legal texts, so the
+   * office shows no settings for them – one company workspace, no instance setup, no imprint of
+   * its own. Sent only then.
+   */
+  platform: z.boolean().optional(),
 });
 export type MeLimits = z.infer<typeof meLimitsSchema>;
 

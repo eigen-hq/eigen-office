@@ -41,7 +41,12 @@ const SECTIONS = {
   leave: { id: 'verlassen', title: 'Verlassen', icon: 'logout' },
   delete: { id: 'loeschen', title: 'Löschen', icon: 'delete' },
 } as const satisfies Record<string, { id: string; title: string; icon: IconName }>;
-const NAV = Object.values(SECTIONS);
+type SectionKey = keyof typeof SECTIONS;
+/**
+ * On eigen-platform the cell gives what these are about – no plan, accounts and logins from its
+ * people, keys in its console – and its one workspace's members are its people: none of them here.
+ */
+const NOT_ON_PLATFORM: readonly SectionKey[] = ['usage', 'domain', 'sso'];
 /**
  * The page's tabs, by what they are about – never by app, since what the AI, speech and pictures
  * run on serves every app: the workspace itself, then the three parts of its integrations
@@ -75,14 +80,28 @@ const titleOf = (tab: SettingsTab) =>
  */
 export function Component() {
   const workspace = useWorkspace();
-  const { user, domainJoin, companyWorkspace } = useAccount();
+  const { user, domainJoin, companyWorkspace, platform } = useAccount();
   // The company workspace's members are the login provider's to decide: nobody leaves or deletes it.
   const company = companyWorkspace === workspace.id;
+  // What this page shows, in order – the side nav lists the same.
+  const shown = (Object.keys(SECTIONS) as SectionKey[]).filter((key) =>
+    platform && NOT_ON_PLATFORM.includes(key)
+      ? false
+      : key === 'members'
+        ? !(platform && company)
+        : key === 'leave'
+          ? !company
+          : key === 'delete'
+            ? canDeleteWorkspace(workspace.role) && !company
+            : true,
+  );
+  const show = (key: SectionKey) => shown.includes(key);
   const [toast, showToast] = useToast();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const { tab: tabParam } = useParams();
-  const integrations = canManageIntegrations(workspace.role);
+  // On a platform the AI, speech and pictures are the cell's (its gateway and console): no tabs.
+  const integrations = canManageIntegrations(workspace.role) && !platform;
   const tab: SettingsTab =
     tabParam && tabParam in TAB_PATHS ? TAB_PATHS[tabParam as keyof typeof TAB_PATHS] : 'workspace';
   // The same query the panel reads: whether its call notes are there to list.
@@ -116,7 +135,7 @@ export function Component() {
       header="none"
       nav={
         tab === 'workspace'
-          ? NAV
+          ? shown.map((key) => SECTIONS[key])
           : workspaceIntegrationsNav(tab, !loaded.data || hearsCallsOf(loaded.data))
       }
       toast={toast}
@@ -139,9 +158,11 @@ export function Component() {
         <IntegrationsPanel workspaceId={workspace.id} group={tab} onNotify={showToast} />
       ) : (
         <>
-          <Part section={SECTIONS.usage}>
-            <UsageSection workspace={workspace} />
-          </Part>
+          {show('usage') && (
+            <Part section={SECTIONS.usage}>
+              <UsageSection workspace={workspace} />
+            </Part>
+          )}
           <Part section={SECTIONS.general}>
             <GeneralSection key={workspace.id} workspace={workspace} onNotify={showToast} />
           </Part>
@@ -154,26 +175,32 @@ export function Component() {
           <Part section={SECTIONS.agents}>
             <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
           </Part>
-          <Part section={SECTIONS.domain}>
-            <DomainSection
-              workspace={workspace}
-              email={user.email}
-              enabled={domainJoin}
-              onNotify={showToast}
-            />
-          </Part>
-          <Part section={SECTIONS.sso}>
-            <SsoSection workspace={workspace} enabled={domainJoin} onNotify={showToast} />
-          </Part>
-          <Part section={SECTIONS.members}>
-            <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
-          </Part>
-          {!company && (
+          {show('domain') && (
+            <Part section={SECTIONS.domain}>
+              <DomainSection
+                workspace={workspace}
+                email={user.email}
+                enabled={domainJoin}
+                onNotify={showToast}
+              />
+            </Part>
+          )}
+          {show('sso') && (
+            <Part section={SECTIONS.sso}>
+              <SsoSection workspace={workspace} enabled={domainJoin} onNotify={showToast} />
+            </Part>
+          )}
+          {show('members') && (
+            <Part section={SECTIONS.members}>
+              <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
+            </Part>
+          )}
+          {show('leave') && (
             <Part section={SECTIONS.leave}>
               <LeaveSection workspace={workspace} userId={user.id} />
             </Part>
           )}
-          {canDeleteWorkspace(workspace.role) && !company && (
+          {show('delete') && (
             <Part section={SECTIONS.delete}>
               <DeleteSection workspace={workspace} />
             </Part>

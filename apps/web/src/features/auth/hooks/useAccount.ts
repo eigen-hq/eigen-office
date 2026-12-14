@@ -20,6 +20,8 @@ export function useAccount() {
     domainJoin: data.limits?.domainJoin ?? false,
     /** The company workspace whose members the login provider decides (`OIDC_MANAGED`). */
     companyWorkspace: data.limits?.companyWorkspace ?? null,
+    /** Run by eigen-platform: no instance setup, legal texts or workspaces beyond the company's. */
+    platform: data.limits?.platform ?? false,
     /** The release the server runs; `null` from a checkout or an older server. */
     version: data.version ?? null,
   };

@@ -1096,11 +1096,12 @@ describe('OIDC login', () => {
 
 describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
   const MANAGED = { adminGroup: 'cell-admins', scimToken: 'scim-token-scim-token-scim-token-1' };
-  const managedContext = async (idp: FakeIdp) => {
+  const managedContext = async (idp: FakeIdp, more: Partial<Config> = {}) => {
     ctx = await createTestContext({
       config: {
         env: 'production',
         ...authConfig({ oidc: OIDC, signup: 'invite', managed: MANAGED }),
+        ...more,
       },
       fetch: idp.fetch,
       instance: { env: {}, restart: null },
@@ -1111,10 +1112,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       await ctx.deps.db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, userId))
     ).map((row) => row.role);
 
-  it('signs in with the provider alone: no setup token, no sign-up rules, its addresses trusted, its groups make admins', async () => {
+  it('signs in with the provider alone: no setup token, no sign-up rules, its addresses trusted, its groups make admins – on a platform one workspace, no legal texts of its own', async () => {
     // Keycloak leaves accounts it made unverified; SIGNUP=invite and no admin yet don't matter.
     const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
-    await managedContext(idp);
+    await managedContext(idp, { platform: true });
     const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
     expect(providers).toMatchObject({
       managed: true,
@@ -1130,6 +1131,29 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const annaId = annaMe.user?.id ?? '';
     // No company name from the platform: guessed from the first address's domain.
     expect(annaMe.workspaces?.map((w) => w.name)).toEqual(['Firma']);
+    // On eigen-platform: the company's workspace is the only one, the cell's legal texts are its.
+    expect(annaMe.limits).toEqual({
+      canCreateWorkspace: false,
+      domainJoin: false,
+      companyWorkspace: annaMe.workspaces?.[0]?.id,
+      platform: true,
+    });
+    expect(
+      (await ctx.request('/api/workspaces', { method: 'POST', cookie: anna, json: { name: 'X' } }))
+        .status,
+    ).toBe(403);
+    await ctx.deps.db
+      .insert(instanceSettings)
+      .values({ key: 'LEGAL_IMPRINT', value: '# Von früher', updatedAt: new Date() });
+    expect(await (await ctx.request('/api/legal')).json()).toEqual({
+      privacy: null,
+      imprint: null,
+      template: null,
+    });
+    expect(
+      (await ctx.request('/api/legal', { method: 'PUT', cookie: anna, json: { imprint: '# Neu' } }))
+        .status,
+    ).toBe(403);
     const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
     expect(annaRow?.isInstanceAdmin).toBe(true);
     expect(await role(annaId)).toEqual(['admin']);
@@ -1189,38 +1213,14 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     let refreshes = 0;
     let denyRefresh = false;
     let jwksReads = 0;
-    const base = idp.fetch;
-    idp.fetch = async (input, init) => {
-      const url = String(input);
-      if (url === `${ISSUER}/.well-known/openid-configuration`) {
-        return Response.json({
-          issuer: ISSUER,
-          authorization_endpoint: 'https://sso.example.com/authorize',
-          token_endpoint: 'https://sso.example.com/token',
-          end_session_endpoint: 'https://sso.example.com/logout',
-          jwks_uri: 'https://sso.example.com/jwks',
-        });
-      }
-      if (url === 'https://sso.example.com/jwks') {
-        jwksReads += 1;
-        return Response.json({ keys: [jwk] });
-      }
-      const params = new URLSearchParams(String(init?.body ?? ''));
-      if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
-        refreshes += 1;
-        if (denyRefresh) return Response.json({ error: 'invalid_grant' }, { status: 400 });
-        return Response.json({
-          id_token: fakeJwt({
-            ...idp.claims,
-            exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
     // The cell's MCP gateway for other apps' tools (access.appTools), and the tokens traded for it.
     const GATEWAY = 'https://mcp.cell.test/mcp';
     const exchanges: string[] = [];
     const gatewayCalls: string[] = [];
     let gatewayRefuses = false;
-          }),
-          refresh_token: `refresh-${refreshes}`,
-        });
+    const base = idp.fetch;
+    idp.fetch = async (input, init) => {
+      const url = String(input);
       if (url === GATEWAY) {
         const rpc = JSON.parse(String(init?.body)) as { id?: number; method: string };
         gatewayCalls.push(`${rpc.method} ${new Headers(init?.headers).get('authorization')}`);
@@ -1256,6 +1256,32 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         );
         return Response.json({ access_token: `gateway-${exchanges.length}`, expires_in: 300 });
       }
+      if (url === `${ISSUER}/.well-known/openid-configuration`) {
+        return Response.json({
+          issuer: ISSUER,
+          authorization_endpoint: 'https://sso.example.com/authorize',
+          token_endpoint: 'https://sso.example.com/token',
+          end_session_endpoint: 'https://sso.example.com/logout',
+          jwks_uri: 'https://sso.example.com/jwks',
+        });
+      }
+      if (url === 'https://sso.example.com/jwks') {
+        jwksReads += 1;
+        return Response.json({ keys: [jwk] });
+      }
+      const params = new URLSearchParams(String(init?.body ?? ''));
+      if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
+        refreshes += 1;
+        if (denyRefresh) return Response.json({ error: 'invalid_grant' }, { status: 400 });
+        return Response.json({
+          id_token: fakeJwt({
+            ...idp.claims,
+            exp: Math.floor(ctx.clock.now().getTime() / 1000) + 300,
+          }),
+          refresh_token: `refresh-${refreshes}`,
+          access_token: `access-${refreshes}`,
+          expires_in: 300,
+        });
       }
       if (url !== 'https://sso.example.com/token') return base(input, init);
       // The test's clock runs ahead: the ID token's expiry follows it.
@@ -1279,8 +1305,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
           events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
           ...claims,
         }),
-          access_token: `access-${refreshes}`,
-          expires_in: 300,
       ).toString('base64url');
       const signature = await crypto.subtle.sign(
         'RSASSA-PKCS1-v1_5',
@@ -1397,30 +1421,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     ctx.clock.advance(61_000);
     await burst();
     expect(jwksReads).toBe(readsBefore + 1);
-  });
-
-  it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
-    const idp = fakeOidc({ groups: ['vertrieb'], sub: 'kc-anna' });
-    await managedContext(idp);
-    const scim = (url: string, init: { method?: string; json?: unknown; token?: string } = {}) =>
-      ctx.request(`/api/scim/v2${url}`, {
-        method: init.method ?? 'GET',
-        headers: { Authorization: `Bearer ${init.token ?? MANAGED.scimToken}` },
-        ...(init.json === undefined ? {} : { json: init.json }),
-      });
-    expect((await scim('/Users', { token: 'wrong' })).status).toBe(401);
-
-    // Created before signing in: in the company workspace already, found by the provider's id.
-    const created = await scim('/Users', {
-      method: 'POST',
-      json: {
-        schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
-        externalId: 'kc-anna',
-        userName: 'anna',
-        name: { givenName: 'Anna', familyName: 'Becker' },
-        emails: [{ value: 'Anna@Firma.de', primary: true }],
-        active: true,
-      },
 
     // The other way (access.appTools, E-529): the agents use other apps of the cell as the
     // person – their access token traded for one of the gateway – and only with a browser sign-in.
@@ -1470,6 +1470,30 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       code: 'not_signed_in',
     });
     ctx.deps.config.appTools = null;
+  });
+
+  it('lets the provider create, change and retire people over SCIM, before and after their first login', async () => {
+    const idp = fakeOidc({ groups: ['vertrieb'], sub: 'kc-anna' });
+    await managedContext(idp);
+    const scim = (url: string, init: { method?: string; json?: unknown; token?: string } = {}) =>
+      ctx.request(`/api/scim/v2${url}`, {
+        method: init.method ?? 'GET',
+        headers: { Authorization: `Bearer ${init.token ?? MANAGED.scimToken}` },
+        ...(init.json === undefined ? {} : { json: init.json }),
+      });
+    expect((await scim('/Users', { token: 'wrong' })).status).toBe(401);
+
+    // Created before signing in: in the company workspace already, found by the provider's id.
+    const created = await scim('/Users', {
+      method: 'POST',
+      json: {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
+        externalId: 'kc-anna',
+        userName: 'anna',
+        name: { givenName: 'Anna', familyName: 'Becker' },
+        emails: [{ value: 'Anna@Firma.de', primary: true }],
+        active: true,
+      },
     });
     expect(created.status).toBe(201);
     const anna = (await created.json()) as {

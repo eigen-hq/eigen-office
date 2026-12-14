@@ -323,13 +323,15 @@ export async function assertSeatForJoin(
  * Whether the user still may found a workspace – on a limited instance (the demo) up to
  * {@link MAX_OWN_WORKSPACES}, say a team's and a private one; self-hosted, anyone may found as
  * many as they like. "Own" means founded by the user (`createdBy`), whoever owns it now: handing
- * one over doesn't free its slot, only deleting it does.
+ * one over doesn't free its slot, only deleting it does. On a platform nobody does: the cell is one
+ * company, its workspace the one everyone is in (its areas hold the smaller groups).
  */
 export async function canCreateWorkspace(
   db: Executor,
-  config: Pick<Config, 'limited'>,
+  config: Pick<Config, 'limited' | 'platform'>,
   userId: string,
 ): Promise<boolean> {
+  if (config.platform) return false;
   if (!config.limited) return true;
   const [row] = await db
     .select({ count: count() })
