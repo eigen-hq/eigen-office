@@ -14,15 +14,7 @@ import {
 } from '@/lib/api';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { useAccount } from '@/features/auth';
-import {
-  ButtonLink,
-  cn,
-  ErrorText,
-  LoadingState,
-  Notice,
-  SegmentedControl,
-  useToast,
-} from '@/ui';
+import { ButtonLink, cn, ErrorText, LoadingState, Notice, SegmentedControl, useToast } from '@/ui';
 import { DirectoryCard } from './components/DirectoryCard';
 import { GrowthChart } from './components/GrowthChart';
 import { HistoryStrip } from './components/HistoryStrip';
@@ -54,7 +46,7 @@ const LIVE_REFRESH_MS = 30_000;
  * Workspaces never show what is in them. Logins, mail and legal texts stay on `/einrichtung`.
  */
 export function Component() {
-  const { user } = useAccount();
+  const { user, platform } = useAccount();
   const [toast, showToast] = useToast();
   const [metric, setMetric] = useState<Metric>('users');
   // `?app=cloud|slider`: one app's part of the instance; else all of it.
@@ -102,7 +94,9 @@ export function Component() {
       width="wide"
       toast={toast}
       actions={
-        user.isInstanceAdmin && (
+        // On a platform the cell sets everything up: no setup of the office's own.
+        user.isInstanceAdmin &&
+        !platform && (
           // As high as Cloud's page actions („Neuer Bereich“, „Hochladen“).
           <ButtonLink to={routes.setup()} variant="secondary" icon="settings">
             Instanz-Einstellungen
@@ -137,7 +131,12 @@ export function Component() {
           ) : !data || !timeline.data ? (
             <LoadingState padding="lg" />
           ) : scope === 'cloud' ? (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div
+              className={cn(
+                'grid grid-cols-2 gap-4',
+                platform ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+              )}
+            >
               <KpiTile
                 label="Dateien"
                 value={formatCount(data.files)}
@@ -148,13 +147,16 @@ export function Component() {
                 value={formatFileSize(data.storage.files)}
                 delta={`${share(data.storage.files, storageTotal)} des Speichers`}
               />
-              <KpiTile
-                label="Dateien je Workspace"
-                value={formatCount(
-                  data.workspaces.total > 0 ? Math.round(data.files / data.workspaces.total) : 0,
-                )}
-                delta={`${formatCount(data.workspaces.total)} Workspaces`}
-              />
+              {/* On a platform the company's workspace is the only one: no average to take. */}
+              {!platform && (
+                <KpiTile
+                  label="Dateien je Workspace"
+                  value={formatCount(
+                    data.workspaces.total > 0 ? Math.round(data.files / data.workspaces.total) : 0,
+                  )}
+                  delta={`${formatCount(data.workspaces.total)} Workspaces`}
+                />
+              )}
               <KpiTile
                 label="Größe je Datei"
                 value={formatFileSize(data.files > 0 ? data.storage.files / data.files : 0)}
@@ -164,7 +166,10 @@ export function Component() {
           ) : (
             <div className="flex flex-col gap-4">
               <div
-                className={cn('grid grid-cols-2 gap-4', all ? 'lg:grid-cols-5' : 'lg:grid-cols-2')}
+                className={cn(
+                  'grid grid-cols-2 gap-4',
+                  !all ? 'lg:grid-cols-2' : platform ? 'lg:grid-cols-4' : 'lg:grid-cols-5',
+                )}
               >
                 {all && (
                   <>
@@ -179,12 +184,14 @@ export function Component() {
                       value={formatCount(data.users.active)}
                       delta={`${share(data.users.active, data.users.total)} aller Personen`}
                     />
-                    <KpiTile
-                      label="Workspaces"
-                      value={formatCount(data.workspaces.total)}
-                      delta={added('workspaces')}
-                      trend={trend('workspaces')}
-                    />
+                    {!platform && (
+                      <KpiTile
+                        label="Workspaces"
+                        value={formatCount(data.workspaces.total)}
+                        delta={added('workspaces')}
+                        trend={trend('workspaces')}
+                      />
+                    )}
                   </>
                 )}
                 <KpiTile
@@ -225,6 +232,7 @@ export function Component() {
                     metric={metric}
                     onMetricChange={setMetric}
                     accent={accentColor(user.color)}
+                    oneWorkspace={platform}
                   >
                     {history.data && (
                       <HistoryStrip history={history.data} metric={metric} view={view} />
@@ -244,12 +252,18 @@ export function Component() {
                 <AiUsageSection
                   usage={aiUsage.data}
                   phrase={view.live ? intervalPhrase(view.interval) : 'im Zeitraum'}
+                  oneWorkspace={platform}
                 />
               )}
             </div>
           )}
           {all && (
-            <DirectoryCard plans={data?.plans ?? false} userId={user.id} onNotify={showToast} />
+            <DirectoryCard
+              plans={data?.plans ?? false}
+              userId={user.id}
+              oneWorkspace={platform}
+              onNotify={showToast}
+            />
           )}
         </>
       )}

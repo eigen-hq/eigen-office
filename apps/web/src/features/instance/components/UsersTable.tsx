@@ -12,7 +12,16 @@ import { DirectoryList } from './ListControls';
  * find someone – and when they came and last used Slider. Blocked, an account signs in nowhere;
  * nothing of it is deleted.
  */
-export function UsersTable({ userId, onNotify }: { userId: string; onNotify: ShowToast }) {
+export function UsersTable({
+  userId,
+  oneWorkspace = false,
+  onNotify,
+}: {
+  userId: string;
+  /** On eigen-platform everyone is in the company's workspace: no count of workspaces. */
+  oneWorkspace?: boolean;
+  onNotify: ShowToast;
+}) {
   const search = useListSearch();
   const list = useInstanceUsers(search.q, search.offset);
   const block = useSetUserBlocked();
@@ -47,7 +56,9 @@ export function UsersTable({ userId, onNotify }: { userId: string; onNotify: Sho
       label="Personen"
       searchLabel="Name oder E-Mail suchen"
       empty="Niemand gefunden."
-      columns={Object.values(COLUMNS)}
+      columns={Object.values(COLUMNS).filter(
+        (column) => !oneWorkspace || column !== COLUMNS.workspaces,
+      )}
       search={search}
       list={list}
       items={list.data?.users}
@@ -57,6 +68,7 @@ export function UsersTable({ userId, onNotify }: { userId: string; onNotify: Sho
           user={user}
           self={user.id === userId}
           canBlock={!managed}
+          oneWorkspace={oneWorkspace}
           onToggle={() => confirm.ask(toggle(user))}
         />
       )}
@@ -78,11 +90,13 @@ function UserRow({
   user,
   self,
   canBlock,
+  oneWorkspace,
   onToggle,
 }: {
   user: InstanceUser;
   self: boolean;
   canBlock: boolean;
+  oneWorkspace: boolean;
   onToggle: () => void;
 }) {
   const blocked = user.blockedAt !== null;
@@ -106,7 +120,7 @@ function UserRow({
           </div>
         </div>
       </td>
-      <td className={cell(COLUMNS.workspaces)}>{user.workspaceCount}</td>
+      {!oneWorkspace && <td className={cell(COLUMNS.workspaces)}>{user.workspaceCount}</td>}
       <td className={cn(cell(COLUMNS.created), 'text-fg-subtle')}>
         {formatRelativeTime(user.createdAt)}
       </td>

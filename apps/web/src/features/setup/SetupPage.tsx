@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { Navigate } from 'react-router';
 import { SETUP_TOKEN_HEADER, type SetupStatus } from '@slider/shared';
 import { apiRequest } from '@/lib/api-client';
 import { queryKeys } from '@/lib/api';
+import { routes } from '@/lib/routes';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { Button, Notice, Spinner } from '@/ui';
 import { NotAuthorized } from './components/NotAuthorized';
@@ -45,6 +47,10 @@ export function Component() {
   };
   // A token was sent and didn't open the page – unless it is kept for claiming (signed in).
   const rejected = token !== null && status.data !== undefined && !status.data.authorized;
+
+  // On eigen-platform the cell sets up all of it (logins, mail, keys, legal texts): nothing to set
+  // here – the admin's page is the dashboard.
+  if (status.data?.settings?.features.platform) return <Navigate to={routes.instance()} replace />;
 
   return (
     <SettingsLayout

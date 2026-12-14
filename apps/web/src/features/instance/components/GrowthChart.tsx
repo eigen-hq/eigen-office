@@ -51,6 +51,7 @@ export function GrowthChart({
   metric,
   onMetricChange,
   accent,
+  oneWorkspace = false,
   children,
 }: {
   timeline: readonly InstanceBucket[];
@@ -62,6 +63,8 @@ export function GrowthChart({
   onMetricChange: (metric: Metric) => void;
   /** The line's colour (the admin's own); the floating mark takes it along. */
   accent: string;
+  /** On eigen-platform: the company's workspace is the only one – no workspaces to count. */
+  oneWorkspace?: boolean;
   /** Under the chart: the history strip to move the window. */
   children?: ReactNode;
 }) {
@@ -108,7 +111,9 @@ export function GrowthChart({
         aside={
           <SegmentedControl
             label="Was zeigen"
-            segments={METRICS}
+            segments={
+              oneWorkspace ? METRICS.filter((each) => each.value !== 'workspaces') : METRICS
+            }
             value={metric}
             onChange={(next) => {
               onMetricChange(next);

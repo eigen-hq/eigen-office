@@ -325,16 +325,19 @@ export function AccountMenu() {
                 <>
                   <MenuDivider />
                   <MenuHeading>Instanz</MenuHeading>
-                  <MenuItem
-                    size="md"
-                    icon="settings"
-                    onClick={() => {
-                      close();
-                      void navigate(routes.setup());
-                    }}
-                  >
-                    Instanz-Einstellungen
-                  </MenuItem>
+                  {/* On eigen-platform the cell sets everything up: the dashboard only. */}
+                  {!me.limits?.platform && (
+                    <MenuItem
+                      size="md"
+                      icon="settings"
+                      onClick={() => {
+                        close();
+                        void navigate(routes.setup());
+                      }}
+                    >
+                      Instanz-Einstellungen
+                    </MenuItem>
+                  )}
                   <MenuItem
                     size="md"
                     icon="manageAccounts"

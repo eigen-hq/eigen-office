@@ -55,7 +55,16 @@ function amountOf(sum: AiUsageSum): string {
  * of audio and pictures as the services report them, by feature, model and workspace, and what
  * the AI did in the decks. No money: list prices would only be guesses.
  */
-export function AiUsageSection({ usage, phrase }: { usage: InstanceAiUsage; phrase: string }) {
+export function AiUsageSection({
+  usage,
+  phrase,
+  oneWorkspace = false,
+}: {
+  usage: InstanceAiUsage;
+  phrase: string;
+  /** On eigen-platform: the company's workspace is the only one – no ranking of workspaces. */
+  oneWorkspace?: boolean;
+}) {
   const { total, instanceKeys, buckets } = usage;
   const trend = (pick: (bucket: InstanceAiUsage['buckets'][number]) => number) => buckets.map(pick);
   return (
@@ -90,11 +99,11 @@ export function AiUsageSection({ usage, phrase }: { usage: InstanceAiUsage; phra
           trend={trend((bucket) => bucket.images)}
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={cn('grid gap-4 md:grid-cols-2', oneWorkspace && 'lg:grid-cols-3')}>
         <WorkCard usage={usage} />
         <FeatureCard usage={usage} />
         <ModelCard usage={usage} />
-        <WorkspaceCard usage={usage} />
+        {!oneWorkspace && <WorkspaceCard usage={usage} />}
       </div>
     </div>
   );

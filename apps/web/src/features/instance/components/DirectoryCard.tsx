@@ -20,37 +20,49 @@ const TABS = [
   },
 ] as const satisfies readonly { value: Tab; label: string; description: string }[];
 
-/** Workspaces and accounts of the instance, one table at a time, to find and act on them. */
+/**
+ * Workspaces and accounts of the instance, one table at a time, to find and act on them – on
+ * eigen-platform (`oneWorkspace`) the accounts alone: the company's workspace is the only one.
+ */
 export function DirectoryCard({
   plans,
   userId,
+  oneWorkspace = false,
   onNotify,
 }: {
   plans: boolean;
   userId: string;
+  oneWorkspace?: boolean;
   onNotify: ShowToast;
 }) {
-  const [tab, setTab] = useState<Tab>('workspaces');
+  const [picked, setTab] = useState<Tab>('workspaces');
+  const tab = oneWorkspace ? 'users' : picked;
   return (
     <Section
       title="Verzeichnis"
-      description={TABS.find((each) => each.value === tab)?.description}
+      description={
+        oneWorkspace
+          ? 'Die Konten verwaltet die Plattform: wer dort dazukommt oder geht, kommt und geht hier mit.'
+          : TABS.find((each) => each.value === tab)?.description
+      }
       density="compact"
       asideOnPhones="below"
       aside={
-        <SegmentedControl
-          label="Verzeichnis"
-          mode="tabs"
-          segments={TABS}
-          value={tab}
-          onChange={setTab}
-        />
+        !oneWorkspace && (
+          <SegmentedControl
+            label="Verzeichnis"
+            mode="tabs"
+            segments={TABS}
+            value={tab}
+            onChange={setTab}
+          />
+        )
       }
     >
       {tab === 'workspaces' ? (
         <WorkspacesTable plans={plans} onNotify={onNotify} />
       ) : (
-        <UsersTable userId={userId} onNotify={onNotify} />
+        <UsersTable userId={userId} oneWorkspace={oneWorkspace} onNotify={onNotify} />
       )}
     </Section>
   );
