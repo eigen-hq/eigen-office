@@ -121,12 +121,15 @@ spec:
   needs:
     database:
       engine: postgres
-      size: 5Gi
+      # Small to start: the platform reserves the size on a machine (also for a restore test's
+      # copy) and grows a volume or database on the app's page („Give it more room“, E-383), never
+      # shrinks one.
+      size: 2Gi
     # Files, recordings and the keys the database belongs to (secret, data-key): they stay in the
     # volume, which a restore brings back with the database (generated secrets would be new).
     volumes:
       - name: data
-        size: 20Gi
+        size: 5Gi
         mountPath: /data
     secrets:
       - scim
