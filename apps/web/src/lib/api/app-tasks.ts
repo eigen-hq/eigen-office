@@ -1,4 +1,4 @@
-import type { AppTaskChange, AppTasks, ContractTask } from '@slider/shared';
+import type { AppTaskChange, AppTasks, ContractTask, TaskProgress } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
 
@@ -18,9 +18,18 @@ export function useAppTasks(enabled = true) {
   });
 }
 
-/** Its progress changed in its app – shown at once, put back if the app refuses. */
+/**
+ * Its progress changed in its app – shown at once, put back if the app refuses. One change after
+ * another, each sent with the `updated` the last one brought back: a second click before the first
+ * is answered is no conflict with itself.
+ */
 export function useChangeAppTask() {
   const queryClient = useQueryClient();
+  const taskOf = (app: string, id: string) =>
+    queryClient
+      .getQueryData<AppTasks>(appTaskKeys.all)
+      ?.sources.find((source) => source.app === app)
+      ?.tasks.find((task) => task.id === id);
   const swap = (app: string, task: Pick<ContractTask, 'id'> & Partial<ContractTask>) =>
     queryClient.setQueryData<AppTasks>(appTaskKeys.all, (now) =>
       now
@@ -40,12 +49,15 @@ export function useChangeAppTask() {
         : now,
     );
   return useMutation({
-    mutationFn: ({ app, id, change }: { app: string; id: string; change: AppTaskChange }) =>
-      api.patch<ContractTask>(
+    scope: { id: 'app-task-change' },
+    mutationFn: ({ app, id, progress }: { app: string; id: string; progress: TaskProgress }) => {
+      const change: AppTaskChange = { progress, ifUpdated: taskOf(app, id)?.updated };
+      return api.patch<ContractTask>(
         `/app-tasks/${encodeURIComponent(app)}/${encodeURIComponent(id)}`,
         change,
-      ),
-    onMutate: ({ app, id, change }) => swap(app, { id, progress: change.progress }),
+      );
+    },
+    onMutate: ({ app, id, progress }) => swap(app, { id, progress }),
     onSuccess: (task, { app }) => swap(app, task),
     onError: () => queryClient.invalidateQueries({ queryKey: appTaskKeys.all }),
   });

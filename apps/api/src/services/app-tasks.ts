@@ -53,12 +53,44 @@ function sourcesIn(tools: readonly AppTool[]) {
   });
 }
 
-const failureOf = (error: unknown): AppTaskSource['error'] =>
-  error instanceof AppToolsError
-    ? error.code === 'unreachable'
-      ? 'unreachable'
-      : 'refused'
-    : 'unfit';
+/** A tool's call as `reach` makes it: a failure of the way there is said, anything else thrown. */
+async function callIn(
+  reach: AppTaskReach,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<AppToolResult | AppToolsError> {
+  try {
+    return await reach.call(name, args);
+  } catch (error) {
+    if (error instanceof AppToolsError) return error;
+    throw error;
+  }
+}
+
+/** What an app said with `isError`: its own words, cut short. */
+const wordsOf = (result: AppToolResult) =>
+  result.content
+    .flatMap((part) =>
+      part && typeof part === 'object' && 'text' in part && typeof part.text === 'string'
+        ? [part.text]
+        : [],
+    )
+    .join(' ')
+    .trim()
+    .slice(0, 300);
+
+/** The cell's gateway turning a change down or silent, for the person. */
+function gatewayRefusal(error: AppToolsError, whom: string): ApiError {
+  if (error.code === 'unreachable')
+    return new ApiError(502, 'source_unreachable', `${whom} antwortet gerade nicht.`);
+  return new ApiError(
+    403,
+    'forbidden',
+    error.code === 'not_signed_in'
+      ? 'Andere Apps erreicht Eigen Office nur, wenn du im Browser angemeldet bist.'
+      : `${whom} lässt Eigen Office gerade nicht hinein.`,
+  );
+}
 
 /** Whether a task links into `origin`: one of this instance's own, come back through the gateway. */
 const linksInto = (task: ContractTask, origin: string) => {
@@ -85,21 +117,29 @@ export async function collectAppTasks(reach: AppTaskReach, self?: string): Promi
   const sources = await Promise.all(
     sourcesIn(tools).map(async (source): Promise<AppTaskSource> => {
       const tasks: ContractTask[] = [];
-      try {
-        let cursor: string | undefined;
-        let pages = 0;
-        do {
-          const page = readTaskAnswer(
-            TASK_SCHEMAS.list.output,
-            await reach.call(source.list, cursor ? { cursor } : {}),
-          );
-          tasks.push(...page.tasks);
-          cursor = page.nextCursor;
-          pages += 1;
-        } while (cursor && pages < MAX_PAGES);
-      } catch (error) {
-        return { app: source.app, tasks: [], canChange: false, error: failureOf(error) };
-      }
+      const failed = (error: AppTaskSource['error']): AppTaskSource => ({
+        app: source.app,
+        tasks: [],
+        canChange: false,
+        error,
+      });
+      let cursor: string | undefined;
+      let pages = 0;
+      do {
+        const answer = await callIn(reach, source.list, cursor ? { cursor } : {});
+        if (answer instanceof AppToolsError)
+          return failed(answer.code === 'unreachable' ? 'unreachable' : 'refused');
+        if (answer.isError) return failed('refused');
+        let page;
+        try {
+          page = readTaskAnswer(TASK_SCHEMAS.list.output, answer);
+        } catch {
+          return failed('unfit');
+        }
+        tasks.push(...page.tasks);
+        cursor = page.nextCursor;
+        pages += 1;
+      } while (cursor && pages < MAX_PAGES);
       return { app: source.app, tasks, canChange: Boolean(source.update), error: null };
     }),
   );
@@ -109,7 +149,7 @@ export async function collectAppTasks(reach: AppTaskReach, self?: string): Promi
   return { reached: 'yes', sources: others.sort((a, b) => a.app.localeCompare(b.app)) };
 }
 
-/** Changes one task's progress in its app; refused there, the app's words come back. */
+/** Changes one task's progress in its app; refused there, the app's own words come back. */
 export async function changeAppTaskIn(
   reach: AppTaskReach,
   app: string,
@@ -120,33 +160,25 @@ export async function changeAppTaskIn(
   try {
     tools = await reach.tools();
   } catch (error) {
-    if (!(error instanceof AppToolsError)) throw error;
-    throw error.code === 'unreachable'
-      ? new ApiError(502, 'source_unreachable', 'Die anderen Apps antworten gerade nicht.')
-      : new ApiError(
-          403,
-          'forbidden',
-          error.code === 'not_signed_in'
-            ? 'Andere Apps erreicht Eigen Office nur, wenn du im Browser angemeldet bist.'
-            : 'Die anderen Apps lassen Eigen Office gerade nicht hinein.',
-        );
+    if (error instanceof AppToolsError) throw gatewayRefusal(error, 'Die anderen Apps');
+    throw error;
   }
   const source = sourcesIn(tools).find((each) => each.app === app);
   if (!source?.update)
     throw new ApiError(404, 'not_found', 'Diese App lässt Aufgaben von hier aus nicht ändern.');
-  let answer: AppToolResult;
-  try {
-    answer = await reach.call(source.update, { id: taskId, ...change });
-  } catch (error) {
-    throw failureOf(error) === 'unreachable'
-      ? new ApiError(502, 'source_unreachable', 'Die App antwortet gerade nicht.')
-      : new ApiError(403, 'forbidden', 'Die App hat die Änderung abgelehnt.');
-  }
+  const answer = await callIn(reach, source.update, { id: taskId, ...change });
+  if (answer instanceof AppToolsError) throw gatewayRefusal(answer, 'Die App');
+  // What the app said (changed there since, no right to it) is for the person.
+  if (answer.isError)
+    throw new ApiError(
+      403,
+      'forbidden',
+      `Die App hat die Änderung abgelehnt${wordsOf(answer) ? `: ${wordsOf(answer)}` : '.'}`,
+    );
   try {
     return readTaskAnswer(TASK_SCHEMAS.update.output, answer).task;
   } catch {
-    // What the app said (a change made there since, no right to it) is for the person.
-    throw new ApiError(403, 'forbidden', 'Die App hat die Änderung abgelehnt.');
+    throw new ApiError(502, 'source_unreachable', 'Die App antwortet nicht so, wie verabredet.');
   }
 }
 

@@ -77,7 +77,8 @@ export const appToolsOn = (deps: Pick<AppDeps, 'config' | 'oidc'>): boolean =>
 function fromOidc(error: unknown): never {
   if (error instanceof OidcError) {
     throw new AppToolsError(
-      /unreachable/i.test(error.message) ? 'unreachable' : 'refused',
+      // Silent, or failing on its side (a restart: HTTP 5xx) – not a refusal of the person.
+      /unreachable|HTTP 5\d\d/i.test(error.message) ? 'unreachable' : 'refused',
       error.message,
     );
   }
@@ -186,8 +187,16 @@ class GatewaySession {
         response.ok ? 'unreachable' : 'refused',
         `The cell’s MCP gateway does not answer as expected (${response.status}).`,
       );
-    if (answer.error)
+    if (answer.error) {
+      // A call the app could not run (no such tool, wrong arguments) is the call's failure, as MCP
+      // has tool errors – not the gateway turning the person down.
+      if (method === 'tools/call')
+        return {
+          content: [{ type: 'text', text: answer.error.message ?? 'The tool failed.' }],
+          isError: true,
+        };
       throw new AppToolsError('refused', answer.error.message ?? 'The gateway reports an error.');
+    }
     if (method === 'initialize') this.id = response.headers.get('mcp-session-id');
     return answer.result ?? {};
   }
@@ -218,7 +227,8 @@ export async function appToolsOf(deps: AppDeps, userId: string): Promise<AppTool
   if (!appToolsOn(deps)) return [];
   const now = deps.clock.now().getTime();
   const kept = listed.get(userId);
-  if (kept && kept.until > now) return kept.tools;
+  // Kept only while they are signed in, as the traded token is.
+  if (kept && kept.until > now && (await holdsProviderSession(deps, userId))) return kept.tools;
   const talk = await session(deps, userId);
   const tools: AppTool[] = [];
   let cursor: string | undefined;

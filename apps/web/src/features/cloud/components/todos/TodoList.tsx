@@ -981,11 +981,7 @@ function AppTaskGroups({
           canChange={source.canChange}
           onProgress={(status) =>
             change.mutate(
-              {
-                app: source.app,
-                id: task.id,
-                change: { progress: TODO_TO_PROGRESS[status], ifUpdated: task.updated },
-              },
+              { app: source.app, id: task.id, progress: TODO_TO_PROGRESS[status] },
               { onError: (error) => ui.notify(error.message, 'danger') },
             )
           }

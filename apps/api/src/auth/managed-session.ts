@@ -217,6 +217,7 @@ export async function personAccessToken(deps: AppDeps, userId: string): Promise<
     tokens.accessExpiresAt - ACCESS_MARGIN_MS > now.getTime()
       ? tokens.accessToken
       : null;
+  let silent: OidcError | null = null;
   for (const row of rows) {
     const stored = await readTokens(deps, row);
     const kept = fresh(stored);
@@ -226,10 +227,13 @@ export async function personAccessToken(deps: AppDeps, userId: string): Promise<
       const made = fresh(await refreshSession(deps, row.id, userId));
       if (made) return made;
     } catch (error) {
-      // That sign-in is over: perhaps another still holds.
-      if (!(error instanceof OidcSessionEnded)) throw error;
+      // That sign-in is over, or its refresh failed just now: perhaps another still holds.
+      if (error instanceof OidcSessionEnded) continue;
+      if (!(error instanceof OidcError)) throw error;
+      silent = error;
     }
   }
+  if (silent) throw silent;
   return null;
 }
 

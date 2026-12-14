@@ -1222,10 +1222,20 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     idp.fetch = async (input, init) => {
       const url = String(input);
       if (url === GATEWAY) {
-        const rpc = JSON.parse(String(init?.body)) as { id?: number; method: string };
+        const rpc = JSON.parse(String(init?.body)) as {
+          id?: number;
+          method: string;
+          params?: { name?: string };
+        };
         gatewayCalls.push(`${rpc.method} ${new Headers(init?.headers).get('authorization')}`);
         if (gatewayRefuses) return new Response(null, { status: 401 });
         if (rpc.id === undefined) return new Response(null, { status: 202 });
+        if (rpc.params?.name === 'forgejo_nope')
+          return Response.json({
+            jsonrpc: '2.0',
+            id: rpc.id,
+            error: { code: -32602, message: 'Unknown tool' },
+          });
         const result =
           rpc.method === 'initialize'
             ? { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'gw' } }
@@ -1439,6 +1449,11 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect(await callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).toEqual({
       content: [{ type: 'text', text: '#1 Bug' }],
       structuredContent: { issues: [1] },
+    });
+    // A call the app cannot run is that call's failure, not a refusal of the person.
+    expect(await callAppTool(ctx.deps, annaId, 'forgejo_nope')).toEqual({
+      content: [{ type: 'text', text: 'Unknown tool' }],
+      isError: true,
     });
     // As connections of the agents: reading only, changing refused.
     const company = (await companyWorkspaceOf(ctx.deps.db)) ?? '';

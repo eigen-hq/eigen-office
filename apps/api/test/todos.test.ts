@@ -503,7 +503,7 @@ describe('To-dos', () => {
         progress: 'needs-action',
         ifUpdated: '2000-01-01T00:00:00Z',
       }),
-    ).rejects.toMatchObject({ status: 403 });
+    ).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/: Changed since/) });
     await expect(
       changeAppTaskIn(reach, 'broken', fairTask.id, { progress: 'completed' }),
     ).rejects.toMatchObject({ status: 404 });
