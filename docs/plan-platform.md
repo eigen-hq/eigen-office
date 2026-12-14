@@ -105,7 +105,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605, P14 = #606 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605, P14 = #606, P15 = #608 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -209,3 +209,7 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   Audience, MCP ans Gateway; für Agenten als `cell:<app>` unter den Verbindungen, vorerst nur
   lesend. `{{ .auth.appTools.* }}` gibt es erst mit einer Freigabe, die nur die Zelle kennt –
   `cell.yaml` kann die Adresse erst setzen, wenn die Plattform sie immer nennt.
+- **P15 – appTools: no app granted its own tools** (2026-12-14, #608). Heute nimmt die Plattform
+  eine Freigabe einer App für sich selbst an, und das Gateway listet ihr dann ihre eigenen Tools.
+  Wunsch: Selbst-Freigabe ablehnen, das Gateway lässt sie weg. Office lässt eigene Aufgaben, die
+  so zurückkommen, schon weg (an der Adresse ihrer Links, `services/app-tasks.ts`).
