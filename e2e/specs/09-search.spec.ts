@@ -112,7 +112,7 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   // area's „Chat“.
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('leuchtturm');
-  await expect(panel.getByRole('option', { name: /Notiz\.md/ })).toContainText('Hafen');
+  await expect(panel.getByRole('option', { name: /^Notiz(?!\.md)/ })).toContainText('Hafen');
   await expect(panel.getByText('Chats und Personen', { exact: true })).toBeVisible();
   await panel.getByRole('option', { name: /^#leuchtturm/ }).click();
   await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}/chat/${channelId}`));

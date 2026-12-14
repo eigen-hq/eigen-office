@@ -667,8 +667,8 @@ describe('Cloud – the workspace’s files', () => {
     expect(await appOf(readme.node.id)).toBe(null);
 
     // „Seiten“'s own: a page made there (and „Notizen“ made on the way) and a diagram drawn on it
-    // lie in no list, count, search, Zuletzt or computer of the files – only among the place's
-    // pages, and by id.
+    // lie in no list, count, Zuletzt or computer of the files – only among the place's pages, and
+    // by id. The search finds the pages (by name and by what they say), not what is drawn on them.
     const home = await uploaded('Startseite.md', '# Meine Seite', {
       app: 'pages',
       path: 'Notizen',
@@ -700,8 +700,18 @@ describe('Cloud – the workspace’s files', () => {
       `/api/workspaces/${ctx.workspaceId}/cloud/search?q=${encodeURIComponent('Startseite')}`,
     );
     const hitIds = ((await searched.json()) as { nodes: CloudNode[] }).nodes.map((n) => n.id);
-    expect(hitIds).not.toContain(home.node.id);
-    expect(hitIds).not.toContain(oldHome.node.id);
+    expect(hitIds).toEqual(expect.arrayContaining([home.node.id, oldHome.node.id]));
+    const saying = (await (
+      await ctx.request(
+        `/api/workspaces/${ctx.workspaceId}/cloud/search?in=all&q=${encodeURIComponent('meine seite')}`,
+      )
+    ).json()) as CloudSearchResult;
+    expect(saying.nodes.map((n) => n.id)).toEqual([home.node.id]);
+    expect(saying.snippets?.[home.node.id]).toContain('Meine Seite');
+    const drawn = (await (
+      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=skizze`)
+    ).json()) as CloudSearchResult;
+    expect(drawn.nodes.map((n) => n.id)).not.toContain(sketch.id);
     const held = await changes();
     expect([...held.nodes.keys()]).not.toContain(home.node.id);
     expect([...held.nodes.keys()]).not.toContain(sketch.id);

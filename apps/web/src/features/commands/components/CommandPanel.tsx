@@ -13,6 +13,7 @@ import {
   AreaAvatar,
   cloudChatPath,
   FileIcon,
+  pageTitle,
   suiteApps,
   useOpenApp,
   whereOf,
@@ -290,7 +291,8 @@ function CommandBody({
             ) : (
               <FileIcon kind={node.kind} type={node.fileType} />
             ),
-          title: <PaletteMarked text={node.name} query={query} />,
+          // A page by its title, as Cloud's lists show it.
+          title: <PaletteMarked text={pageTitle(node.name)} query={query} />,
           // Found by what it says: where it says so, as Cloud's search shows it.
           subtitle:
             search.data?.snippets?.[node.id] ||

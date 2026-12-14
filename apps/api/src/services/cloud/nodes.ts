@@ -6,6 +6,7 @@ import {
   cloudFileType,
   cloudFreeName,
   cloudNameKey,
+  isWriterMarkdown,
   strongerCloudAccess,
   type CloudAccess,
   type CloudApp,
@@ -448,7 +449,7 @@ async function withAccess(
  * Conditions for the living files in the areas open to the caller and in their own files – an
  * app's (pages and what is drawn on them) left out: no list across folders shows them as files.
  */
-export function reachable(ctx: CloudCtx) {
+export function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } = {}) {
   const open = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
   // Who only looks has no files of their own.
   const own = looksOnly(ctx.role)
@@ -457,7 +458,8 @@ export function reachable(ctx: CloudCtx) {
   return and(
     eq(cloudNodes.workspaceId, ctx.workspaceId),
     live,
-    asFile,
+    // With `pages`, the pages of „Seiten“ too (and what is drawn on them – `searchable` sorts).
+    pages ? or(asFile, eq(cloudNodes.app, 'pages')) : asFile,
     open.length ? or(inArray(cloudNodes.areaId, open), own) : own,
   );
 }
@@ -1231,13 +1233,19 @@ export async function searchNodes(
     sharedRoots.filter((row) => row.kind === 'folder').map((row) => row.id),
   );
   const candidates = new Map<string, CloudNodeRow>();
-  // Files only: pages and what is drawn on them are found through their pages.
+  // Files and pages – a Startseite, its sub-pages, one's own; what is drawn on a page is found
+  // through its page.
+  const searchable = (row: CloudNodeRow) =>
+    isFileRow(row) || (row.app === 'pages' && row.kind === 'file' && isWriterMarkdown(row.name));
   for (const row of [...sharedRoots, ...sharedInside]) {
-    if (isFileRow(row)) candidates.set(row.id, row);
+    if (searchable(row)) candidates.set(row.id, row);
   }
-  const own = await deps.db.select().from(cloudNodes).where(reachable(ctx));
+  const own = await deps.db
+    .select()
+    .from(cloudNodes)
+    .where(reachable(ctx, { pages: true }));
   const reached = new Set(own.map((row) => row.id));
-  for (const row of own) candidates.set(row.id, row);
+  for (const row of own) if (searchable(row)) candidates.set(row.id, row);
   const where = (row: CloudNodeRow) =>
     query.area === undefined
       ? true

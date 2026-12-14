@@ -29,6 +29,7 @@ export { DestinationDialog, type Destination } from './components/DestinationDia
 export { keptText } from './lib/kept';
 export { appFor, whereOf } from './lib/kinds';
 export { cloudChatPath } from './lib/chat-path';
+export { pageTitle } from './lib/pages';
 export { FileIcon } from './components/FileIcon';
 export {
   canPlaceApps,
