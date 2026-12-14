@@ -852,16 +852,6 @@ export function CloudSidebar({
             app="cloud"
             places={[
               {
-                id: 'connections',
-                label: 'Verbindungen',
-                icon: 'link',
-                row: (
-                  <NavRow to={routes.cloudConnections(workspace.id)} icon="link">
-                    Verbindungen
-                  </NavRow>
-                ),
-              },
-              {
                 // What works shows at ✨ in the header (`AiSessions`), not here.
                 id: 'agents',
                 label: 'Agenten',

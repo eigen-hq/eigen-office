@@ -46,7 +46,10 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (plan
  * and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
  * files of their own), "Einstellungen" (its own page, kept apart from the
- * account), "Workspace-Einstellungen" (of the workspace one is in), the theme (Hell, System, Dunkel), for the instance admin "Instanz" (dashboard and setup, BER-167), sign out – and once,
+ * account), the theme (Hell, System, Dunkel), then „Workspace“: the settings and „Verbindungen“
+ * of the workspace one is in, for the instance admin its „Dashboard“ and – off eigen-platform –
+ * „Einrichtung“ (BER-167; the user, 2026-12-15: one workspace on the platform, so „Instanz“ is
+ * it), sign out – and once,
  * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
@@ -318,18 +321,6 @@ export function AccountMenu() {
               >
                 Einstellungen
               </MenuItem>
-              {workspace && (
-                <MenuItem
-                  size="md"
-                  icon="manageAccounts"
-                  onClick={() => {
-                    close();
-                    void navigate(routes.workspaceSettings(workspace.id));
-                  }}
-                >
-                  Workspace-Einstellungen
-                </MenuItem>
-              )}
               <div className="px-2 pt-2 pb-1">
                 <SegmentedControl
                   label="Darstellung"
@@ -339,12 +330,48 @@ export function AccountMenu() {
                   fill
                 />
               </div>
-              {user.isInstanceAdmin && (
+              {(workspace || user.isInstanceAdmin) && (
                 <>
                   <MenuDivider />
-                  <MenuHeading>Instanz</MenuHeading>
-                  {/* On eigen-platform the cell sets everything up: the dashboard only. */}
-                  {!me.limits?.platform && (
+                  <MenuHeading>Workspace</MenuHeading>
+                  {workspace && (
+                    <>
+                      <MenuItem
+                        size="md"
+                        icon="manageAccounts"
+                        onClick={() => {
+                          close();
+                          void navigate(routes.workspaceSettings(workspace.id));
+                        }}
+                      >
+                        Workspace-Einstellungen
+                      </MenuItem>
+                      <MenuItem
+                        size="md"
+                        icon="link"
+                        onClick={() => {
+                          close();
+                          void navigate(routes.cloudConnections(workspace.id));
+                        }}
+                      >
+                        Verbindungen
+                      </MenuItem>
+                    </>
+                  )}
+                  {user.isInstanceAdmin && (
+                    <MenuItem
+                      size="md"
+                      icon="dashboard"
+                      onClick={() => {
+                        close();
+                        void navigate(routes.instance());
+                      }}
+                    >
+                      Dashboard
+                    </MenuItem>
+                  )}
+                  {/* On eigen-platform the cell sets everything up. */}
+                  {user.isInstanceAdmin && !me.limits?.platform && (
                     <MenuItem
                       size="md"
                       icon="settings"
@@ -353,19 +380,9 @@ export function AccountMenu() {
                         void navigate(routes.setup());
                       }}
                     >
-                      Instanz-Einstellungen
+                      Einrichtung
                     </MenuItem>
                   )}
-                  <MenuItem
-                    size="md"
-                    icon="manageAccounts"
-                    onClick={() => {
-                      close();
-                      void navigate(routes.instance());
-                    }}
-                  >
-                    Instanz-Dashboard
-                  </MenuItem>
                 </>
               )}
               {/* Signing out stands at the panel's foot. */}

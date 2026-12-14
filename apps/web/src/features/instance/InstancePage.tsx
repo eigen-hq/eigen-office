@@ -87,8 +87,8 @@ export function Component() {
 
   return (
     <SettingsLayout
-      docTitle="Instanz | Slider"
-      title="Instanz"
+      docTitle="Dashboard | Slider"
+      title="Dashboard"
       subtitle={window.location.host}
       back="app"
       width="wide"
@@ -99,7 +99,7 @@ export function Component() {
         !platform && (
           // As high as Cloud's page actions („Neuer Bereich“, „Hochladen“).
           <ButtonLink to={routes.setup()} variant="secondary" icon="settings">
-            Instanz-Einstellungen
+            Einrichtung
           </ButtonLink>
         )
       }
