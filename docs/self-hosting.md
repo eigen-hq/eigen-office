@@ -144,6 +144,11 @@ verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niema
 - **Schlüssel für Fotos und Bilder:** optionale Zugangsdaten der Zelle (`UNSPLASH_ACCESS_KEY`,
   `PEXELS_API_KEY`, `BFL_API_KEY`), die ein Admin in der Konsole einträgt; Eigen Office startet
   dann neu und hat sie.
+- **Firmen-Workspace:** Jede Person landet in einem gemeinsamen Workspace. Er heißt wie die Firma,
+  sobald die Zelle ihren Namen gibt (`COMPANY_NAME`, eigen-platform#603), folgt ihm bei jeder
+  Anmeldung und lässt sich dann in Eigen Office nicht umbenennen. Bis dahin rät Eigen Office den
+  Namen einmal aus der Domain der ersten Adresse (`anna@firma.de` → „Firma“), bei Freemail
+  (Gmail, Outlook …) heißt er „Firma“; ein Admin kann ihn umbenennen.
 - **KI-Apps (MCP):** Das MCP-Gateway der Zelle reicht für jede Person ein Token für Eigen Office
   weiter; `/api/mcp` nimmt nur Tokens dieses Gateways an (`MCP_TOKEN_CLIENT` = `azp`).
 - **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
@@ -530,6 +535,7 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `AI_GATEWAY_MODEL`                                              | nein              | Modellname am Gateway, Standard `default`.                                                                                                   |
 | `PEXELS_API_KEY`                                                | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
 | `MCP_TOKEN_CLIENT`                                              | nein              | Auf eigen-platform: `/api/mcp` nimmt nur Tokens an, die dieser Client (`azp`, das MCP-Gateway der Zelle) für Eigen Office bekommen hat.      |
+| `COMPANY_NAME`                                                  | nein              | Mit `OIDC_MANAGED`: Name der Firma; der Firmen-Workspace heißt so und folgt ihm (eigen-platform#603).                                        |
 | `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
 | `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
 | `INVITE_RATE_LIMIT`                                             | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |

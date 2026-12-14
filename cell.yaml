@@ -14,6 +14,8 @@
 # - needs.speech, needs.sfu, needs.mailboxes – the cell gives them (#412, #418, #414); the office
 #   does not read them yet (speech with the gateway's key, LiveKit's key from the cell, people's
 #   mailboxes by OAUTHBEARER). Calls run browser to browser.
+# - COMPANY_NAME – the office names the company workspace after it; the cell has no company name
+#   to give yet (eigen-platform#603), so the office guesses it once from the first address.
 apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:

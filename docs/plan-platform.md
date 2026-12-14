@@ -90,7 +90,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -172,3 +172,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   Entscheidung: Office bleibt bei der Adresse als Schlüssel (wie SCIM `userName`), die Plattform
   gibt jeder Person eine – die eigene aus People, sonst `<username>@<mail domain>` –, im Token und
   in SCIM. Office erfindet keine Adressen. Bis dahin: Adresse unter People, Bearbeiten.
+- **P11 – Apps learn the company's name** (2026-12-14, #603). Die Zelle nennt Apps keinen
+  Firmennamen; Office riet ihn aus der ersten Adresse, eine Gmail-Adresse gab den Workspace
+  „Gmail“. Office: `COMPANY_NAME` benennt den Firmen-Workspace und er folgt ihm (Umbenennen dann
+  abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). `cell.yaml` setzt
+  `COMPANY_NAME: '{{ .cell.company }}'`, sobald die Plattform den Platzhalter hat.
