@@ -13,7 +13,7 @@ import type { UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, isUniqueViolation } from '../http/errors';
 import { emailDomain } from '@slider/shared';
-import { nameFromDomain } from './workspaces/domains';
+import { isCompanyMailDomain, nameFromDomain } from './workspaces/domains';
 import { createWorkspace } from './workspaces/workspaces';
 
 /**
@@ -21,7 +21,7 @@ import { createWorkspace } from './workspaces/workspaces';
  * that hosts Eigen Office owns who exists, who is admin and how long a sign-in lasts. Eigen
  * Office keeps the programs – and here, what follows from the provider's word:
  * - everyone lands in the one company workspace (created with its first person, kept in
- *   `instance_settings`);
+ *   `instance_settings`), named as the platform names the company (`COMPANY_NAME`);
  * - members of the admin group are instance admins and workspace admins, everyone else is
  *   neither – decided anew at every login and every session check, never on a token without
  *   the `groups` claim;
@@ -31,6 +31,20 @@ import { createWorkspace } from './workspaces/workspaces';
  */
 
 const COMPANY_WORKSPACE_KEY = 'managed_workspace_id';
+
+/** The company workspace's name when the platform names no company and no address tells one. */
+export const COMPANY_WORKSPACE_FALLBACK = 'Firma';
+
+/**
+ * The company workspace's name: the platform's word (`COMPANY_NAME`), else a guess from its first
+ * person's domain (`firma.de` → „Firma“) – never from a freemail one, which names no company.
+ */
+function companyName(deps: Pick<AppDeps, 'config'>, founderEmail: string): string {
+  const named = deps.config.auth.managed?.companyName;
+  if (named) return named;
+  const domain = emailDomain(founderEmail);
+  return isCompanyMailDomain(domain) ? nameFromDomain(domain) : COMPANY_WORKSPACE_FALLBACK;
+}
 
 export const managedLoginOnly = (label: string) =>
   new ApiError(403, 'managed_login', `Hier meldest du dich nur mit „${label}“ an.`);
@@ -65,12 +79,7 @@ export async function companyWorkspaceId(
     .where(eq(instanceSettings.key, COMPANY_WORKSPACE_KEY));
   if (setting) return setting.value;
   const now = deps.clock.now();
-  const workspace = await createWorkspace(
-    tx,
-    founder.id,
-    nameFromDomain(emailDomain(founder.email)),
-    now,
-  );
+  const workspace = await createWorkspace(tx, founder.id, companyName(deps, founder.email), now);
   // The company's, not its first person's: no creator (who would count it as theirs), and its
   // founder is no admin by founding it – the admin group decides, at their login.
   await tx.update(workspaces).set({ createdBy: null }).where(eq(workspaces.id, workspace.id));
@@ -87,14 +96,24 @@ export async function companyWorkspaceId(
   return workspace.id;
 }
 
-/** Puts `user` into the company workspace (as member) unless they are in it already. */
+/**
+ * Puts `user` into the company workspace (as member) unless they are in it already, and gives it
+ * the company's name when the platform changed it (`COMPANY_NAME`).
+ */
 export async function joinCompany(deps: AppDeps, user: { id: string; email: string }) {
+  const named = deps.config.auth.managed?.companyName;
   await deps.db.transaction(async (tx) => {
     const workspaceId = await companyWorkspaceId(deps, tx, user);
     await tx
       .insert(workspaceMembers)
       .values({ workspaceId, userId: user.id, role: 'member', createdAt: deps.clock.now() })
       .onConflictDoNothing();
+    if (named) {
+      await tx
+        .update(workspaces)
+        .set({ name: named })
+        .where(and(eq(workspaces.id, workspaceId), ne(workspaces.name, named)));
+    }
   });
 }
 
@@ -180,6 +199,20 @@ export async function assertCompanyRoleChange(
       'Wer im Firmen-Workspace Admin ist, legt eure Firmen-Anmeldung fest.',
     );
   }
+}
+
+/** With `COMPANY_NAME` the company workspace's name is the platform's: no renaming it here. */
+export async function assertCompanyRename(
+  deps: Pick<AppDeps, 'config' | 'db'>,
+  workspaceId: string,
+): Promise<void> {
+  if (!deps.config.auth.managed?.companyName) return;
+  if (workspaceId !== (await companyWorkspaceOf(deps.db))) return;
+  throw new ApiError(
+    403,
+    'managed_login',
+    'Der Name des Firmen-Workspace kommt von eurer Plattform und wird dort geändert.',
+  );
 }
 
 /** Name and address come from the provider: refuses changing the name by hand. */

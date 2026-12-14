@@ -1125,6 +1125,8 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const annaMe = (await me(anna)).body;
     expect(annaMe.user).toMatchObject({ name: 'Anna Becker', email: 'anna@firma.de' });
     const annaId = annaMe.user?.id ?? '';
+    // No company name from the platform: guessed from the first address's domain.
+    expect(annaMe.workspaces?.map((w) => w.name)).toEqual(['Firma']);
     const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
     expect(annaRow?.isInstanceAdmin).toBe(true);
     expect(await role(annaId)).toEqual(['admin']);
@@ -1455,7 +1457,8 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
   });
 
   it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {
-    const idp = fakeOidc({ groups: ['cell-admins'] });
+    // A freemail address names no company: the company workspace is „Firma“, not „Gmail“.
+    const idp = fakeOidc({ groups: ['cell-admins'], email: 'anna@gmail.com' });
     await managedContext(idp);
     const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
     // The company workspace is the company's: no creator, nobody leaves it, nobody deletes it.
@@ -1506,6 +1509,21 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       (await ctx.request('/api/me', { method: 'PATCH', cookie, json: { phone: '+49 30 1' } }))
         .status,
     ).toBe(200);
+    expect(annaMe.workspaces?.[0]?.name).toBe('Firma');
+    const rename = (name: string) =>
+      ctx.request(`/api/workspaces/${company}`, { method: 'PATCH', cookie, json: { name } });
+    expect((await rename('Becker GmbH')).status).toBe(200);
+    // Once the platform names the company (COMPANY_NAME), the workspace follows it at the next
+    // login, and it is no longer renamed here.
+    const managed = ctx.deps.config.auth.managed;
+    if (managed) managed.companyName = 'Becker & Söhne';
+    const again = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    expect((await me(again)).body.workspaces?.map((w) => w.name)).toEqual(['Becker & Söhne']);
+    const refusedRename = await rename('Anders');
+    expect([
+      refusedRename.status,
+      ((await refusedRename.json()) as { error?: { code?: string } }).error?.code,
+    ]).toEqual([403, 'managed_login']);
     // The admin group opens the setup page – no token needed or taken.
     const setup = (await (await ctx.request('/api/setup', { cookie })).json()) as SetupStatus;
     expect(setup).toMatchObject({ authorized: true, claimable: false });

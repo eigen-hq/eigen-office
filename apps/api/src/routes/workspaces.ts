@@ -33,7 +33,7 @@ import { cancelSubscriptions } from '../services/billing-owner';
 import { deleteAttachments } from '../services/attachments';
 import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
 import { revokeCloudConnection } from '../services/cloud-connections';
-import { assertCompanyRoleChange } from '../services/managed-accounts';
+import { assertCompanyRename, assertCompanyRoleChange } from '../services/managed-accounts';
 import {
   deleteWorkspaceFonts,
   listWorkspaceFonts,
@@ -134,6 +134,7 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       )
       .patch('/workspaces/:id', viewer, async (c) => {
         const { name } = await readJson(c, updateWorkspaceInputSchema);
+        await assertCompanyRename(deps, c.req.param('id'));
         return c.json(await renameWorkspace(deps, userId(c.var.viewer), c.req.param('id'), name));
       })
       /** How the workspace's agents look (admins). */

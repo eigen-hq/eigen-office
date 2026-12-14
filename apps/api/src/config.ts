@@ -299,6 +299,11 @@ export interface ManagedAccountsConfig {
   adminGroup: string;
   /** `SCIM_TOKEN`: the bearer token the provider sends to `/api/scim/v2`; `null`: SCIM is off. */
   scimToken: string | null;
+  /**
+   * `COMPANY_NAME`: the company's name as the platform keeps it (eigen-platform#603) – the
+   * company workspace carries it and follows it; `null`: guessed once from the first address.
+   */
+  companyName?: string | null;
 }
 
 export interface OidcConfig {
@@ -417,6 +422,13 @@ const envSchema = z.object({
   OIDC_MANAGED: booleanEnv.optional(),
   OIDC_ADMIN_GROUP: z.string().min(1).optional(),
   SCIM_TOKEN: z.string().min(32).optional(),
+  // As long as a workspace's name may be: a longer one is cut rather than stopping the start.
+  COMPANY_NAME: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((name) => name.slice(0, 80).trim())
+    .optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_MAILBOXES: booleanEnv.optional(),
@@ -609,7 +621,11 @@ export function loadConfig(
   }
   const managed: ManagedAccountsConfig | null =
     parsed.OIDC_MANAGED && parsed.OIDC_ADMIN_GROUP
-      ? { adminGroup: parsed.OIDC_ADMIN_GROUP, scimToken: parsed.SCIM_TOKEN ?? null }
+      ? {
+          adminGroup: parsed.OIDC_ADMIN_GROUP,
+          scimToken: parsed.SCIM_TOKEN ?? null,
+          companyName: parsed.COMPANY_NAME ?? null,
+        }
       : null;
   if (parsed.EIGEN_PLATFORM && !managed) {
     throw new Error('EIGEN_PLATFORM needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');

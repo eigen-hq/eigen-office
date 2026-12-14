@@ -383,6 +383,20 @@ describe('server start', () => {
     expect(() => loadConfig({ ...gatewayEnv, EIGEN_PLATFORM: 'true' }, () => {})).toThrow(
       /OIDC_MANAGED/,
     );
+    // The company's name from the platform: empty while it names none, cut to a workspace's length.
+    const managedEnv = {
+      ...env,
+      OIDC_CLIENT_SECRET: 'x',
+      OIDC_MANAGED: 'true',
+      OIDC_ADMIN_GROUP: 'a',
+    };
+    const companyOf = (name: string) =>
+      loadConfig({ ...managedEnv, COMPANY_NAME: name }, () => {}).auth.managed?.companyName;
+    expect([companyOf(''), companyOf(' Becker GmbH '), companyOf('x'.repeat(90))]).toEqual([
+      null,
+      'Becker GmbH',
+      'x'.repeat(80),
+    ]);
     // Calls for many: LiveKit at CALL_DOMAIN, its key pair made once in the data volume (the
     // file LiveKit reads – it refuses one others may read); LIVEKIT_* override it; half a pair
     // does not boot; without either the browsers send to each other.
