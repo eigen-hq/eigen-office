@@ -9,7 +9,16 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { clampCrop, pictureBox, startCrop, zoomCrop, zoomRange, type Crop } from '@/lib/image-crop';
+import {
+  centreFree,
+  clampCrop,
+  pictureBox,
+  startCrop,
+  zoomCrop,
+  zoomRange,
+  type Crop,
+} from '@/lib/image-crop';
+import { GUIDE_COLORS } from '@/lib/palette';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -38,10 +47,15 @@ function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
   );
 }
 
+/** How near (px) the picture's middle comes to the frame's before it is caught there. */
+const SNAP_PX = 8;
+
 /**
  * Choosing the part of a picture a square or round mark shows (a workspace's logo, one's own
  * picture), in the side panel right after it is picked: drag it, zoom with the wheel, the slider
- * or + / −, the arrow keys move it. The marks it makes show below as they will look. „Übernehmen“
+ * or + / −, the arrow keys move it; dragged, its middle is caught on the frame's middles (the line
+ * shown, as the editor's). „Füllen“ puts it back filling the frame, centred. The marks it makes
+ * show below as they will look. „Übernehmen“
  * hands the crop over and closes; Esc, ✕ or „Abbrechen“ close it, nothing kept.
  */
 export function CropPanel({
@@ -74,6 +88,10 @@ export function CropPanel({
   const panelRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; side: number; from: Crop } | null>(null);
+  // The middles the dragged picture is caught on: their lines show while it is.
+  const [caught, setCaught] = useState({ x: false, y: false });
+  const filling = startCrop(width, height);
+  const filled = crop.zoom === filling.zoom && crop.x === 0 && crop.y === 0;
   const titleId = useId();
 
   const close = () => {
@@ -118,11 +136,19 @@ export function CropPanel({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = drag.current;
     if (!start) return;
-    move(
-      start.from.x + (event.clientX - start.x) / start.side,
-      start.from.y + (event.clientY - start.y) / start.side,
-      start.from,
-    );
+    const x = start.from.x + (event.clientX - start.x) / start.side;
+    const y = start.from.y + (event.clientY - start.y) / start.side;
+    // Only a way the picture can move at all: one that fills it across shows no line.
+    const free = centreFree(width, height, start.from.zoom);
+    const near = SNAP_PX / start.side;
+    const onX = free.x > 0 && Math.abs(x) < near;
+    const onY = free.y > 0 && Math.abs(y) < near;
+    setCaught({ x: onX, y: onY });
+    move(onX ? 0 : x, onY ? 0 : y, start.from);
+  };
+  const letGo = () => {
+    drag.current = null;
+    setCaught({ x: false, y: false });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 0.1 : 0.01;
@@ -161,30 +187,55 @@ export function CropPanel({
           role="img"
           aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
           tabIndex={0}
-          className="aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
+          className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
           style={{ borderRadius: round ? '50%' : '18.75%' }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={() => (drag.current = null)}
-          onPointerCancel={() => (drag.current = null)}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
           onKeyDown={onKeyDown}
         >
           <CropView image={image} crop={crop} />
+          {caught.x && (
+            <span
+              data-caught-line="x"
+              className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+              style={{ background: GUIDE_COLORS.guide }}
+            />
+          )}
+          {caught.y && (
+            <span
+              data-caught-line="y"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+              style={{ background: GUIDE_COLORS.guide }}
+            />
+          )}
         </div>
-        <label className="flex items-center gap-3 text-sm text-fg">
-          Zoom
-          <input
-            type="range"
-            min={range.min}
-            max={range.max}
-            step="any"
-            value={crop.zoom}
-            onChange={(event) =>
-              setCrop(zoomCrop(width, height, crop, Number(event.target.value), cover))
-            }
-            className="min-w-0 flex-1 accent-fg"
-          />
-        </label>
+        <div className="flex items-center gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
+            Zoom
+            <input
+              type="range"
+              min={range.min}
+              max={range.max}
+              step="any"
+              value={crop.zoom}
+              onChange={(event) =>
+                setCrop(zoomCrop(width, height, crop, Number(event.target.value), cover))
+              }
+              className="min-w-0 flex-1 accent-fg"
+            />
+          </label>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={filled}
+            title="Füllt den Rahmen, mittig"
+            onClick={() => setCrop(filling)}
+          >
+            Füllen
+          </Button>
+        </div>
         <section className="flex flex-col gap-2" aria-label="Vorschau">
           <h3 className="text-xs font-medium text-fg-subtle">Vorschau</h3>
           <div className="flex items-center gap-4">

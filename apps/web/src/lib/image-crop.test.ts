@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { clampCrop, coversFrame, pictureBox, startCrop, zoomCrop, zoomRange } from './image-crop';
+import {
+  centreFree,
+  clampCrop,
+  coversFrame,
+  pictureBox,
+  startCrop,
+  zoomCrop,
+  zoomRange,
+} from './image-crop';
 
 describe('image crop', () => {
   it('starts filling the square, keeps the picture inside or covering it, zooms about a point', () => {
@@ -27,6 +35,8 @@ describe('image crop', () => {
       x: 0,
       y: -0.25,
     });
+    // Filling, only sideways is free – no line to catch on up and down.
+    expect(centreFree(200, 100, 2)).toEqual({ x: 0.5, y: 0 });
     // A round photo may not shrink below filling.
     expect(clampCrop(200, 100, { zoom: 1, x: 0, y: 0 }, true).zoom).toBe(2);
     // Zooming about the right edge keeps that edge's spot of the picture there.

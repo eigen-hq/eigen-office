@@ -38,14 +38,18 @@ export const startCrop = (width: number, height: number): Crop => ({
   y: 0,
 });
 
+/** How far the picture's middle may go off the frame's at `zoom`, each way (0: none). */
+export function centreFree(width: number, height: number, zoom: number) {
+  const size = pictureSize(width, height, zoom);
+  return { x: Math.abs(size.width - 1) / 2, y: Math.abs(size.height - 1) / 2 };
+}
+
 /** `crop` kept in its zoom range, the picture inside the frame or covering it. */
 export function clampCrop(width: number, height: number, crop: Crop, cover: boolean): Crop {
   const range = zoomRange(width, height, cover);
   const zoom = clamp(crop.zoom, range.min, range.max);
-  const size = pictureSize(width, height, zoom);
-  const freeX = Math.abs(size.width - 1) / 2;
-  const freeY = Math.abs(size.height - 1) / 2;
-  return { zoom, x: clamp(crop.x, -freeX, freeX), y: clamp(crop.y, -freeY, freeY) };
+  const free = centreFree(width, height, zoom);
+  return { zoom, x: clamp(crop.x, -free.x, free.x), y: clamp(crop.y, -free.y, free.y) };
 }
 
 /** `crop` zoomed to `zoom` about a point of the frame (off its centre, in frame widths): it stays put. */
