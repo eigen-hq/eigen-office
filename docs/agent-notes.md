@@ -1517,10 +1517,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `nativeStatus`; `ifUpdated` refuses a change made elsewhere since. Behind the cell's gateway the
   names come as `<app>_tasks_list` (`taskToolsOf`). Office offers its to-dos in it too
   (`services/task-contract-tools.ts`, in `APP_TOOLS`, not in the agents' or panel's lists – they
-  have `list_todos`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Reading other
-  apps' tasks (`access.appTools`, E-529 of eigen-platform) is not built: it needs the person's
-  access token, which managed sessions do not keep (only ID and refresh token; do not add a
-  second refresh beside `managedSessionHolds` – Keycloak rotates refresh tokens).
+  have `list_todos`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Other apps' tasks
+  are reachable through `services/app-tools.ts` (`access.appTools`, E-529 of eigen-platform:
+  `appToolsOf`, `callAppTool` raw with `structuredContent`) but not read into „Aufgaben“ yet.
 - `Waiting.foreign`: words sent as the person that are not theirs – a to-do's order
   (`sendAgentOnTodo`; area members write to-dos, mails bring them) and an app's `message_agent`.
   Such a run works, but without mail, connections and `ASKED_ONLY`, for the whole run. Slide
