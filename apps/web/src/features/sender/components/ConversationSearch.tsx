@@ -76,8 +76,10 @@ const FIELD_MIN_PX = 200;
  * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
  * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
  * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
- * the header's row. With `onAsk` (Cloud) it is the field for anything: it stands open, says only
- * „…“, and ↵ hands what is typed over – the search still shows while one types.
+ * the header's row. With `onAsk` (Cloud) it is the field for anything: it says only „…“, and ↵
+ * hands what is typed over – the search still shows while one types. Both lie quiet until one
+ * points at them, is in them or has typed (the user, 2026-12-15: „ohne Rahmen und schmaler und
+ * erst on Hover wird die breit oder halt wenn ich ⌘⇧F drücke“).
  */
 export function HeaderSearch({
   query,
@@ -110,11 +112,12 @@ export function HeaderSearch({
   const [over, setOver] = useState(false);
   const covering = narrow && over;
   const shown = hits !== undefined && open && query.trim() !== '';
-  // Not at it and nothing typed, it lies quiet: no glass, magnifier, word and key close together
-  // in the middle (`compact` wide, as measured from `ghost`). At it, it grows to its full width
-  // from there and its glass fades in.
+  // Not at it, not pointed at and nothing typed, it lies quiet: no glass, its sign, word and key
+  // close together in the middle (`compact` wide, as measured from `ghost`). At it or under the
+  // pointer, it grows to its full width from there and its glass fades in.
   const [at, setAt] = useState(false);
-  const quiet = !onAsk && !at && query === '';
+  const [pointed, setPointed] = useState(false);
+  const quiet = !at && !pointed && query === '';
   const ghost = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -211,6 +214,10 @@ export function HeaderSearch({
             quiet ? 'max-w-(--compact,fit-content)' : 'max-w-full',
           )}
           style={compact === null ? undefined : ({ '--compact': `${compact}px` } as CSSProperties)}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') setPointed(true);
+          }}
+          onPointerLeave={() => setPointed(false)}
           onFocus={() => setAt(true)}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setAt(false);
@@ -230,7 +237,7 @@ export function HeaderSearch({
             className="pointer-events-none invisible absolute top-0 left-0 flex w-max items-center gap-3 px-3 text-sm"
           >
             <span className="size-5 shrink-0" />
-            <span>Suchen</span>
+            <span>{onAsk ? '…' : 'Suchen'}</span>
             <Kbd>{searchKeyLabel('main')}</Kbd>
           </div>
           <TextField
