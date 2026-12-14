@@ -114,7 +114,12 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
       const fit = root.querySelector<HTMLElement>('.page-fit');
       if (fit !== watched) {
         if (watched) observer.unobserve(watched);
-        if (fit) observer.observe(fit);
+        moved.disconnect();
+        if (fit) {
+          observer.observe(fit);
+          // Moved without a new size: a centred sheet set in the room (`usePageScale`).
+          moved.observe(fit, { attributes: true, attributeFilter: ['style'] });
+        }
         watched = fit;
       }
       if (!fit) {
@@ -138,6 +143,7 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     const observer = new ResizeObserver(later);
+    const moved = new MutationObserver(later);
     observer.observe(scroller);
     observer.observe(root);
     // The sheet itself comes in once the page is read (`PageEditor`).
@@ -147,6 +153,7 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      moved.disconnect();
       arrived.disconnect();
     };
   }, [root, column]);
