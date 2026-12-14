@@ -54,9 +54,12 @@ const EDGE = 48;
 const MAX_COLUMNS = 4;
 /** How far into a block (px on screen) a drop still lands left beside it. */
 const SIDE_IN = 40;
-/** The grip's width and its gap to the block. */
+/**
+ * The grip's width and its gap to the block: both within the 24px the page's scroll box keeps left
+ * of the sheet (`CloudPage`), or its hover box is cut there.
+ */
 const GRIP = 20;
-const GRIP_GAP = 6;
+const GRIP_GAP = 2;
 
 /** The page's blocks, its rows of columns and their columns' blocks, top to bottom. */
 function spotsOf(editor: Editor): Spot[] {
@@ -345,7 +348,10 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       holder === null
         ? null
         : localRect(
-            rowColumnElement(rowOf(holder)!, holder - rowOf(holder)!.at - 1)!.getBoundingClientRect(),
+            rowColumnElement(
+              rowOf(holder)!,
+              holder - rowOf(holder)!.at - 1,
+            )!.getBoundingClientRect(),
           );
     const left = area?.left ?? PAGE_MARGIN;
     const width = area?.width ?? PAGE_WIDTH - 2 * PAGE_MARGIN;
