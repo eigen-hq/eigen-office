@@ -67,6 +67,11 @@ export interface PageEditorProps {
   tools?: HTMLElement | null;
   /** Just made: „Schreiben“ in hand and the caret in it at once. */
   fresh?: boolean;
+  /**
+   * What the tool it is left with is kept by for the tab (`keepPageTool`): its file, a place's
+   * Startseite its place (it has no file before it is written). None: not kept.
+   */
+  toolKey?: string;
   /** Told as the page turns typable („Schreiben“ or a drawing tool) and back („Ansehen“). */
   onWriting?: (writing: boolean) => void;
   /** The page without a file typed in (each change until it has one): what stands in it now, as Markdown. */
@@ -172,6 +177,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     label,
     tools,
     fresh = false,
+    toolKey,
     onTyped,
     onWriting,
     placeholder,
@@ -185,17 +191,11 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   useEffect(() => setSheetElement(sheet.current), [sheet]);
   const tool = usePen().tool;
   const canEdit = opened ? opened.document.permissions.canEdit : true;
-  // The page's file, now – what its tool is kept by (a Startseite gets one as it is first typed in).
-  const id = opened?.document.id ?? null;
-  const pageId = useRef(id);
-  useEffect(() => {
-    pageId.current = id;
-  }, [id]);
   // The tool it opens with: the one it was left with in this tab; the first time „Ansehen“ (a page
   // just made, a Startseite not written yet „Schreiben“).
   const [opensWith] = useState<PenTool>(
     () =>
-      (opened && canEdit && !fresh ? pageTool(opened.document.id) : undefined) ??
+      (toolKey && canEdit && !fresh ? pageTool(toolKey) : undefined) ??
       (writesAtOnce(props) ? 'select' : 'view'),
   );
   const name = opened?.document.title ?? label ?? 'Seite';
@@ -245,8 +245,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     if (canEdit && fresh) editor.commands.focus('end');
     // Any tool but „Ansehen“ makes the page typable – for who may change it.
     const follow = () => {
-      const page = pageId.current;
-      if (page && canEdit) keepPageTool(page, penState().tool);
+      if (toolKey && canEdit) keepPageTool(toolKey, penState().tool);
       const writing = canEdit && penState().tool !== 'view';
       if (writing === editor.isEditable) return;
       editor.setEditable(writing);

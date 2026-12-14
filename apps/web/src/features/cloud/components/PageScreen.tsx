@@ -46,6 +46,8 @@ export interface PageScreenProps {
   docTitle?: string;
   /** Just made: the caret in it at once. */
   fresh?: boolean;
+  /** What the tool it is left with is kept by (`PageEditor`); the page's file by default. */
+  toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
 }
@@ -59,6 +61,7 @@ export function PageScreen({
   title,
   docTitle,
   fresh = false,
+  toolKey,
   onTyped,
 }: PageScreenProps) {
   const ui = useCloud();
@@ -196,6 +199,7 @@ export function PageScreen({
                   label={docTitle}
                   tools={tools}
                   fresh={fresh}
+                  toolKey={toolKey ?? pageId ?? undefined}
                   onTyped={onTyped}
                   onSync={setSync}
                   onWriting={setWriting}

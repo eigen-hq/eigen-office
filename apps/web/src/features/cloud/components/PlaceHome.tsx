@@ -106,6 +106,8 @@ export function PlaceHome({
         key={made || !pageId ? 'new' : pageId}
         pageId={pageId}
         place={at}
+        // Kept by its place: the same before and after it has a file.
+        toolKey={`home:${at.areaId ?? at.workspaceId}`}
         crumbs={() => crumbs}
         onTyped={pageId ? undefined : (markdown) => void start(markdown)}
         {...frame}
