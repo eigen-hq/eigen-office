@@ -121,15 +121,16 @@ spec:
   needs:
     database:
       engine: postgres
-      # Small to start: the platform reserves the size on a machine (also for a restore test's
-      # copy) and grows a volume or database on the app's page („Give it more room“, E-383), never
-      # shrinks one.
-      size: 2Gi
+      # Not smaller than a cell's office has: volumes and databases only grow, an update from
+      # source asking for less is refused (`growsOnly`) – smaller once eigen-platform#636 keeps
+      # the larger sizes. The platform reserves the size on a machine (also for a restore test's
+      # copy) and grows it on the app's page („Give it more room“, E-383).
+      size: 5Gi
     # Files, recordings and the keys the database belongs to (secret, data-key): they stay in the
     # volume, which a restore brings back with the database (generated secrets would be new).
     volumes:
       - name: data
-        size: 5Gi
+        size: 20Gi
         mountPath: /data
     secrets:
       - scim
