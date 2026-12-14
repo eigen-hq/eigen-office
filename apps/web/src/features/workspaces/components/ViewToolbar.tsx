@@ -4,14 +4,24 @@ import { SegmentedControl } from '@/ui';
 export type CollectionView = 'grid' | 'list';
 
 interface ViewToolbarProps {
-  /** The filter: a `SegmentedControl` (its own pill), `iconOnly` when asked. */
-  filter: (iconOnly: boolean) => ReactNode;
+  /**
+   * The filter: a `SegmentedControl` (its own pill), `iconOnly` when asked. `measure`: for the
+   * invisible copy the row is fitted by – a count not known yet as wide as it gets, so its
+   * coming changes nothing else in the row.
+   */
+  filter: (iconOnly: boolean, measure?: boolean) => ReactNode;
   /** Right next to the filter – "Neue Präsentation", "Neues Asset"; only its icon when asked. */
   action?: ((iconOnly: boolean) => ReactNode) | undefined;
   /** Left of the sort select – a `<search>` field, 352px wide (full width below sm). */
   search: ReactNode;
   /** The sort `Select`. */
   sort: ReactNode;
+  /**
+   * What `sort` holds for each of the filter's choices (Bibliothek: whose and the sort, none for
+   * symbols). The row is fitted to the widest, so picking another choice never changes whether
+   * filter and action show their labels or how wide the search is – only the sort part morphs.
+   */
+  sortVariants?: readonly ReactNode[] | undefined;
   view: CollectionView;
   onViewChange: (view: CollectionView) => void;
   /** What is shown is a list whatever the choice (a trash): the choice waits, greyed. */
@@ -42,13 +52,15 @@ interface Fit {
  * One row as long as it fits: when it gets too narrow the filter drops its labels (icon and
  * count stay), then the action, then the search narrows (352 → 200px) – only then does anything
  * wrap. Measured on invisible copies of filter and action in either form and on the search's own
- * width, so the choice never flips back and forth.
+ * width, so the choice never flips back and forth – and with the widest sort (`sortVariants`),
+ * so it never changes with the filter's choice either.
  */
 export function ViewToolbar({
   filter,
   action,
   search,
   sort,
+  sortVariants,
   view,
   onViewChange,
   listOnly = false,
@@ -58,6 +70,7 @@ export function ViewToolbar({
   const measureRef = useRef<HTMLDivElement>(null);
   const [{ labels, search: searchWidth }, setFit] = useState<Fit>({ labels: 0 });
   const hasAction = action !== undefined;
+  const variants = sortVariants?.length ?? 0;
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -75,13 +88,21 @@ export function ViewToolbar({
       const fitting = (room: number) => levels.find((level) => left(level) <= room) ?? 2;
       // Below sm search, sort and view always take their own rows.
       if (window.matchMedia('(width < 40rem)').matches) return { labels: fitting(available) };
-      // Search, sort and view with the search at its own width, however narrow it is now.
+      // Search, sort and view with the search at its own width, however narrow it is now, and
+      // the sort as wide as it gets for any choice of the filter.
       const searchNow = right.querySelector('[data-view-part="search"]');
+      const sortNow = right.querySelector('[data-view-part="sort"]')?.getBoundingClientRect().width;
+      const sortMost = Math.max(
+        sortNow ?? 0,
+        ...Array.from({ length: variants }, (_, index) => width(`sort-${index}`)),
+      );
       const besides =
         GAP +
         right.getBoundingClientRect().width -
         (searchNow?.getBoundingClientRect().width ?? SEARCH) +
-        SEARCH;
+        SEARCH +
+        sortMost -
+        (sortNow ?? 0);
       if (left(2) + besides <= available) return { labels: fitting(available - besides) };
       const over = left(2) + besides - available;
       if (over <= SEARCH - SEARCH_MIN) return { labels: 2, search: Math.floor(SEARCH - over) };
@@ -98,7 +119,7 @@ export function ViewToolbar({
     observer.observe(right);
     for (const part of measure.children) observer.observe(part);
     return () => observer.disconnect();
-  }, [hasAction]);
+  }, [hasAction, variants]);
 
   return (
     <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-3">
@@ -144,10 +165,10 @@ export function ViewToolbar({
         className="pointer-events-none invisible absolute top-0 left-0 flex h-0 w-max overflow-hidden"
       >
         <div className="w-max shrink-0" data-measure="filter">
-          {filter(false)}
+          {filter(false, true)}
         </div>
         <div className="w-max shrink-0" data-measure="filter-icons">
-          {filter(true)}
+          {filter(true, true)}
         </div>
         {action && (
           <>
@@ -159,6 +180,11 @@ export function ViewToolbar({
             </div>
           </>
         )}
+        {sortVariants?.map((variant, index) => (
+          <div key={index} className="flex w-max shrink-0" data-measure={`sort-${index}`}>
+            {variant}
+          </div>
+        ))}
       </div>
     </div>
   );

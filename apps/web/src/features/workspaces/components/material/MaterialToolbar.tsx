@@ -10,6 +10,7 @@ import { ViewToolbar } from '../ViewToolbar';
  * along (each its own filter), the words its spell check takes as right („Passt so“).
  */
 export type MaterialKind = 'masters' | 'colors' | 'fonts' | 'icons' | 'pictograms' | 'words';
+const KINDS: MaterialKind[] = ['masters', 'colors', 'fonts', 'icons', 'pictograms', 'words'];
 /** Slider's symbols – the kinds the library's symbol sets have. */
 const isSymbols = (kind: MaterialKind) => kind === 'icons' || kind === 'pictograms';
 export type MaterialSort = 'name' | 'faces' | 'size';
@@ -130,21 +131,75 @@ export function MaterialToolbar({
   onWordSourceChange,
   action,
 }: MaterialToolbarProps) {
-  const segments: Segment<MaterialKind>[] = [
-    { value: 'masters', label: 'Vorlagen', icon: 'slideMaster', count: counts.masters },
-    { value: 'colors', label: 'Farben', icon: 'palette', count: counts.colors },
-    { value: 'fonts', label: 'Schriften', icon: 'textFields', count: counts.fonts },
-    { value: 'icons', label: 'Icons', icon: 'shapes', count: counts.icons },
-    { value: 'pictograms', label: 'Piktogramme', icon: 'image', count: counts.pictograms },
-    { value: 'words', label: 'Wörter', icon: 'spellcheck', count: counts.words },
-  ];
+  /**
+   * `measure`: the counts that come only later (symbols, words) at least four digits wide –
+   * `ViewToolbar`'s copy, the same before and after they come.
+   */
+  const segmentsOf = (measure = false): Segment<MaterialKind>[] => {
+    const counted = (count: number | undefined) => (measure ? Math.max(count ?? 0, 8888) : count);
+    return [
+      { value: 'masters', label: 'Vorlagen', icon: 'slideMaster', count: counts.masters },
+      { value: 'colors', label: 'Farben', icon: 'palette', count: counts.colors },
+      { value: 'fonts', label: 'Schriften', icon: 'textFields', count: counts.fonts },
+      { value: 'icons', label: 'Icons', icon: 'shapes', count: counted(counts.icons) },
+      {
+        value: 'pictograms',
+        label: 'Piktogramme',
+        icon: 'image',
+        count: counted(counts.pictograms),
+      },
+      { value: 'words', label: 'Wörter', icon: 'spellcheck', count: counted(counts.words) },
+    ];
+  };
+
+  // Whose and the sort, for a kind: the toolbar is measured by the widest of them (`sortVariants`).
+  const sortOf = (shown: MaterialKind) => (
+    <div className="flex items-center gap-2">
+      {shown === 'fonts' && (
+        <Select
+          aria-label="Schriften von"
+          size="toolbar"
+          value={source}
+          onChange={onSourceChange}
+          options={SOURCE_OPTIONS}
+        />
+      )}
+      {shown === 'masters' && masterSources && (
+        <Select
+          aria-label="Vorlagen von"
+          size="toolbar"
+          value={source}
+          onChange={onSourceChange}
+          options={MASTER_SOURCE_OPTIONS}
+        />
+      )}
+      {shown === 'words' && (
+        <Select
+          aria-label="Wörter von"
+          size="toolbar"
+          value={wordSource}
+          onChange={onWordSourceChange}
+          options={WORD_SOURCE_OPTIONS}
+        />
+      )}
+      {shown === 'words' || isSymbols(shown) ? null : (
+        <Select
+          aria-label="Sortieren nach"
+          size="toolbar"
+          value={byDesign(shown) && sort === 'size' ? 'name' : sort}
+          onChange={onSortChange}
+          options={sortOptions(shown)}
+        />
+      )}
+    </div>
+  );
 
   return (
     <ViewToolbar
-      filter={(iconOnly) => (
+      filter={(iconOnly, measure) => (
         <SegmentedControl
           label="Bibliothek filtern"
-          segments={segments}
+          segments={segmentsOf(measure)}
           value={kind}
           onChange={onKindChange}
           iconOnly={iconOnly}
@@ -161,46 +216,8 @@ export function MaterialToolbar({
             : { ...CONTENT_SEARCH[kind], content, onContentChange })}
         />
       }
-      sort={
-        <div className="flex items-center gap-2">
-          {kind === 'fonts' && (
-            <Select
-              aria-label="Schriften von"
-              size="toolbar"
-              value={source}
-              onChange={onSourceChange}
-              options={SOURCE_OPTIONS}
-            />
-          )}
-          {kind === 'masters' && masterSources && (
-            <Select
-              aria-label="Vorlagen von"
-              size="toolbar"
-              value={source}
-              onChange={onSourceChange}
-              options={MASTER_SOURCE_OPTIONS}
-            />
-          )}
-          {kind === 'words' && (
-            <Select
-              aria-label="Wörter von"
-              size="toolbar"
-              value={wordSource}
-              onChange={onWordSourceChange}
-              options={WORD_SOURCE_OPTIONS}
-            />
-          )}
-          {kind === 'words' || isSymbols(kind) ? null : (
-            <Select
-              aria-label="Sortieren nach"
-              size="toolbar"
-              value={byDesign(kind) && sort === 'size' ? 'name' : sort}
-              onChange={onSortChange}
-              options={sortOptions(kind)}
-            />
-          )}
-        </div>
-      }
+      sort={sortOf(kind)}
+      sortVariants={KINDS.map(sortOf)}
       view={view}
       onViewChange={onViewChange}
     />
