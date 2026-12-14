@@ -184,7 +184,7 @@ async function insertInvite(
       .where(eq(workspaces.id, workspaceId));
     // No Reply-To: the inviter's (often private) address stays out of the mail.
     const outro = `Die Einladung gilt ${days} Tage und nur für ${email}.`;
-    const shared = { to: email, url, outro, legalLinks: true };
+    const shared = { to: email, url, outro, legalLinks: !deps.config.platform };
     try {
       await deps.mailer.send(
         inviteMail(

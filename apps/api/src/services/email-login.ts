@@ -89,7 +89,8 @@ export async function sendEmailLogin(
     : await signUpBlocked(deps, emailIdentity(email, input.inviteToken));
   // An account of the address signs in by the link, whichever way it signed in so far.
   const known = blocked === 'account_exists';
-  const base = { to: email, legalLinks: true };
+  // On a platform the office has no legal texts of its own (`routes/legal.ts`): no links to them.
+  const base = { to: email, legalLinks: !deps.config.platform };
   const url = (path: string) => new URL(path, deps.config.webOrigin).toString();
 
   if (blocked && !known) {
