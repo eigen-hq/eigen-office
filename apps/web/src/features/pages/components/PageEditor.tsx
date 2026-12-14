@@ -209,10 +209,15 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   }, [collab, editor]);
 
   // ── Ansehen and Schreiben: the tool in hand ───────────────────────────────
+  // The palette only once this page's tool is in hand: drawn with the last page's „Ansehen“ first,
+  // its buttons would fade over to it.
+  const [toolSet, setToolSet] = useState(false);
   useEffect(() => {
     // A page opens with „Ansehen“ in hand (a page just made, a Startseite not written yet with
     // „Schreiben“); the pens keep their colours and sizes.
     setPen({ tool: writesAtOnce(props) ? 'select' : 'view', held: NOTHING_HELD });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the palette waits for the pen store
+    setToolSet(true);
     // Just made: the caret in it at once. Any other page opens without one, as it reads.
     if (canEdit && fresh) editor.commands.focus('end');
     // Any tool but „Ansehen“ makes the page typable – for who may change it.
@@ -347,7 +352,12 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
           </div>
         </div>
       </div>
-      <PageTools editor={editor} editing={editing} canEdit={canEdit} tools={tools} />
+      <PageTools
+        editor={editor}
+        editing={editing}
+        canEdit={canEdit}
+        tools={toolSet ? tools : null}
+      />
     </div>
   );
 }
