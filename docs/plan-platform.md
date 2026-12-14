@@ -201,8 +201,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   [#605](https://github.com/eigen-hq/eigen-platform/issues/605)). `AppTools.App` nennt eine App; Office
   kann die Aufgaben-Apps einer Firma nicht vorab nennen. Wunsch: Grant nach Job (`projects`,
   `issues`) oder nach Vertrag, für heutige und künftige Apps. Danach trägt Office ihn in `cell.yaml`
-  ein. Office ruft `appTools` schon auf (`services/app-tools.ts`, 319e257); Aufgaben anderer Apps
-  liest „Aufgaben“ noch nicht.
+  ein. Office liest Aufgaben anderer Apps über `appTools` schon in „Aufgaben“
+  (`services/app-tasks.ts`); es fehlen nur Apps, die den Vertrag sprechen, und der Grant.
 - **P14 – appTools placeholders always defined** (2026-12-14, #606). Office nutzt Tools anderer
   Apps der Zelle als die Person (`services/app-tools.ts`, `APP_TOOLS_URL`): Access-Token aus der
   Session (ein Refresh-Weg, gesperrt pro Session), Token-Exchange mit `cell-app-tools` ohne

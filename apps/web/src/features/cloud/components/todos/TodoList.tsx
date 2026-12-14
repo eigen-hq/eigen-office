@@ -2,6 +2,8 @@ import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
   markdownToRich,
+  PROGRESS_TO_TODO,
+  TODO_TO_PROGRESS,
   MAX_MILESTONE_NAME,
   MAX_TODO_DESCRIPTION,
   MAX_TODO_TITLE,
@@ -16,6 +18,7 @@ import {
   type CloudAgentSummary,
   type CloudArea,
   type CloudPerson,
+  type ContractTask,
   type Todo,
   type TodoChange,
   type TodoInput,
@@ -40,6 +43,8 @@ import {
   useAttachments,
 } from '@/features/attachments';
 import {
+  useAppTasks,
+  useChangeAppTask,
   useCloudAgents,
   useCloudPeople,
   useCreateMilestone,
@@ -236,6 +241,11 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   // Not on the timeline: its bars have their own drags, nothing picked stays there unseen.
   const { picks, dialog } = useTodoPicks(view === 'timeline' ? [] : list);
   const selection = usePagePicks(picks) ?? undefined;
+  // The overview, not filtered by milestone or by whom: the other apps' tasks under one's own.
+  const withApps =
+    !area && !scope && view !== 'timeline' && !mineOnly && !filter.milestone && !filter.without;
+  const fromApps = useAppTasks(withApps).data;
+  const appsBring = fromApps?.reached === 'yes' && fromApps.sources.length > 0;
   if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const ofPlace = (milestone: TodoMilestone) =>
@@ -375,7 +385,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           title={`Keine Treffer für „${query.trim()}“`}
           message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
         />
-      ) : list.length === 0 && !timelineAdds ? (
+      ) : list.length === 0 && !timelineAdds && !(withApps && appsBring) ? (
         <Empty
           icon="checklist"
           title="Noch keine Aufgabe"
@@ -473,6 +483,9 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           }
         />
       )}
+      {/* The other apps of the cell, each its own group under one's own (they know no milestone
+          and no one assigned here). */}
+      {withApps && <AppTaskGroups query={query} />}
       {dialog}
     </div>
   );
@@ -907,6 +920,156 @@ function Overview({
       </Group>
     );
   });
+}
+
+/** Contract progress → our status, for its mark; and the statuses one picks for it. */
+const APP_TASK_STATUSES = ['todo', 'in_progress', 'done', 'canceled'] as const;
+
+/** An app's name in the cell as people say it: „vikunja“ → „Vikunja“. */
+const appName = (app: string) => app.charAt(0).toUpperCase() + app.slice(1);
+
+/**
+ * „Aufgaben“'s overview, under one's own: the tasks of the other apps of a cell that speak the task
+ * contract, one group per app, as one sees them there. A title opens it in its app; its state is
+ * changed here where the app lets it. An app that could not be read says so in its group.
+ */
+function AppTaskGroups({ query }: { query: string }) {
+  const ui = useCloud();
+  const tasks = useAppTasks();
+  const change = useChangeAppTask();
+  const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
+  if (tasks.data?.reached !== 'yes') return null;
+  return tasks.data.sources.map((source) => {
+    const name = appName(source.app);
+    const found = source.tasks.filter((task) => {
+      const text = searchFold(`${task.title} ${task.description ?? ''} ${task.list?.name ?? ''}`);
+      return words.every((word) => text.includes(word));
+    });
+    if (words.length > 0 && found.length === 0) return null;
+    const open = found.filter((task) => isOpenTodo(PROGRESS_TO_TODO[task.progress]));
+    const finished = found.filter((task) => !isOpenTodo(PROGRESS_TO_TODO[task.progress]));
+    const rows = (each: readonly ContractTask[]) =>
+      each.map((task) => (
+        <AppTaskRow
+          key={task.id}
+          task={task}
+          canChange={source.canChange}
+          onProgress={(status) =>
+            change.mutate(
+              {
+                app: source.app,
+                id: task.id,
+                change: { progress: TODO_TO_PROGRESS[status], ifUpdated: task.updated },
+              },
+              { onError: (error) => ui.notify(error.message, 'danger') },
+            )
+          }
+        />
+      ));
+    return (
+      <Group
+        key={source.app}
+        lead={<Icon name="apps" size="sm" className="text-fg-faint" />}
+        title={name}
+        count={open.length}
+      >
+        {source.error ? (
+          <li className="flex h-10 items-center px-3 text-sm text-fg-muted">
+            {
+              {
+                refused: `${name} lässt Eigen Office seine Aufgaben nicht lesen.`,
+                unreachable: `${name} antwortet gerade nicht.`,
+                unfit: `${name} schickt seine Aufgaben in einer Form, die Eigen Office nicht liest.`,
+              }[source.error]
+            }
+          </li>
+        ) : (
+          rows(open)
+        )}
+        {finished.length > 0 && (
+          <Group nested title="Erledigt" count={finished.length} folded>
+            {rows(finished)}
+          </Group>
+        )}
+      </Group>
+    );
+  });
+}
+
+function AppTaskRow({
+  task,
+  canChange,
+  onProgress,
+}: {
+  task: ContractTask;
+  canChange: boolean;
+  onProgress: (status: (typeof APP_TASK_STATUSES)[number]) => void;
+}) {
+  const status = PROGRESS_TO_TODO[task.progress];
+  const dueOn = task.due?.slice(0, 10) ?? null;
+  const overdue = dueOn !== null && isOpenTodo(status) && dueOn < today();
+  return (
+    <li>
+      <div className="group relative flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover">
+        <Picker
+          label={`Status: ${TODO_STATUS_LABELS[status]}`}
+          disabled={!canChange}
+          className="relative z-(--z-raised)"
+          trigger={<StatusMark status={status} />}
+        >
+          {(close) =>
+            APP_TASK_STATUSES.map((each) => (
+              <MenuItem
+                key={each}
+                role="menuitemradio"
+                aria-checked={status === each}
+                icon={<StatusMark status={each} />}
+                selected={status === each}
+                onClick={() => {
+                  close();
+                  if (each !== status) onProgress(each);
+                }}
+              >
+                {TODO_STATUS_LABELS[each]}
+              </MenuItem>
+            ))
+          }
+        </Picker>
+        <a
+          href={task.url}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(
+            'min-w-0 truncate text-sm after:absolute after:inset-0',
+            isOpenTodo(status) ? 'text-fg' : 'text-fg-muted line-through decoration-fg-faint',
+          )}
+        >
+          {task.title}
+        </a>
+        <Icon
+          name="openInNew"
+          size="xs"
+          className="shrink-0 text-fg-faint opacity-0 group-hover:opacity-100"
+        />
+        {task.list && (
+          <span className="ml-auto hidden max-w-40 shrink-0 truncate text-xs text-fg-muted md:block">
+            {task.list.name}
+          </span>
+        )}
+        {dueOn && (
+          <span
+            className={cn(
+              'shrink-0 text-xs tabular-nums',
+              !task.list && 'ml-auto',
+              overdue ? 'text-danger' : 'text-fg-muted',
+            )}
+          >
+            {dueLabel(dueOn)}
+          </span>
+        )}
+      </div>
+    </li>
+  );
 }
 
 function Group({

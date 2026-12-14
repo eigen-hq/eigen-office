@@ -209,3 +209,35 @@ export function todoPriorityOf(priority: number | undefined): TodoPriority {
   if (priority <= 4) return 2;
   return priority === 5 ? 3 : 4;
 }
+
+/**
+ * „Aufgaben“'s tasks of the other apps of a cell (`GET /app-tasks`): read as the person through
+ * the cell's MCP gateway from each app that speaks the contract.
+ * - `reached`: `off` – this instance reaches no other apps (no cell, or none granted);
+ *   `not_signed_in` – only a browser sign-in holds what is traded for them (not the desktop app).
+ * - Per app: `canChange` where it offers `tasks_update`; `error` where it could not be read –
+ *   `refused` (the app or the gateway turned it down), `unreachable`, `unfit` (it answered, but
+ *   not in the contract's shape).
+ */
+export const APP_TASK_ERRORS = ['refused', 'unreachable', 'unfit'] as const;
+export type AppTaskError = (typeof APP_TASK_ERRORS)[number];
+
+export interface AppTaskSource {
+  /** The app's name in the cell (`vikunja`), as its tools carry it. */
+  app: string;
+  tasks: ContractTask[];
+  canChange: boolean;
+  error: AppTaskError | null;
+}
+
+export interface AppTasks {
+  reached: 'yes' | 'off' | 'not_signed_in';
+  sources: AppTaskSource[];
+}
+
+/** Changing one from „Aufgaben“: its progress, as read at `ifUpdated`. */
+export const appTaskChangeSchema = z.object({
+  progress: z.enum(TASK_PROGRESS),
+  ifUpdated: z.iso.datetime({ offset: true }).optional(),
+});
+export type AppTaskChange = z.infer<typeof appTaskChangeSchema>;

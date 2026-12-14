@@ -29,6 +29,8 @@ import {
 import { openAgentChat } from '../src/services/agent-chats';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
+import { changeAppTaskIn, collectAppTasks } from '../src/services/app-tasks';
+import { AppToolsError } from '../src/services/app-tools';
 import { senderLive } from '../src/services/sender';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
@@ -456,6 +458,57 @@ describe('To-dos', () => {
     expect((await contract('tasks_update', { id: 'nope' })).isError).toBe(true);
     expect(PROGRESS_TO_TODO.failed).toBe('canceled');
     expect([0, 1, 2, 4, 5, 6, 9, 12].map(todoPriorityOf)).toEqual([0, 1, 2, 2, 3, 4, 4, 0]);
+
+    // „Aufgaben“ reads other apps of a cell the same way (app-tasks.ts): Office itself behind the
+    // gateway's prefix as one app, one that answers out of shape, one that does not answer, one
+    // without the contract (left out). One failing never hides the others.
+    const gatewayTools = [
+      ...contractTools.map((each) => ({ ...each, name: `office_${each.name}` })),
+      { name: 'broken_tasks_list' },
+      { name: 'down_tasks_list' },
+      { name: 'forgejo_list_issues' },
+    ];
+    const reach = {
+      tools: async () => gatewayTools,
+      call: async (name: string, args: Record<string, unknown>) => {
+        if (name === 'broken_tasks_list') return { content: [{ type: 'text', text: '[]' }] };
+        if (name === 'down_tasks_list') throw new AppToolsError('unreachable', 'down');
+        return contract(name.replace(/^office_/, ''), args);
+      },
+    };
+    const fromApps = await collectAppTasks(reach);
+    expect(fromApps.reached).toBe('yes');
+    expect(fromApps.sources.map((each) => [each.app, each.error, each.canChange])).toEqual([
+      ['broken', 'unfit', false],
+      ['down', 'unreachable', false],
+      ['office', null, true],
+    ]);
+    expect(fromApps.sources[2]!.tasks.map((each) => each.id)).toEqual(
+      asTasks.tasks.map((each) => each.id).concat(madeTask.id),
+    );
+    const doneThere = await changeAppTaskIn(reach, 'office', fairTask.id, {
+      progress: 'completed',
+    });
+    expect(doneThere).toMatchObject({ id: fairTask.id, progress: 'completed' });
+    // Changed there meanwhile (as read before), or an app that cannot change: refused.
+    await expect(
+      changeAppTaskIn(reach, 'office', fairTask.id, {
+        progress: 'needs-action',
+        ifUpdated: '2000-01-01T00:00:00Z',
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      changeAppTaskIn(reach, 'broken', fairTask.id, { progress: 'completed' }),
+    ).rejects.toMatchObject({ status: 404 });
+    // Nobody signed in in a browser: said, not an error.
+    expect(
+      await collectAppTasks({
+        ...reach,
+        tools: () => Promise.reject(new AppToolsError('not_signed_in', 'no')),
+      }),
+    ).toEqual({ reached: 'not_signed_in', sources: [] });
+    // Not on a cell with other apps: the route answers „off“.
+    expect(await (await send('GET', '/app-tasks')).json()).toEqual({ reached: 'off', sources: [] });
 
     // Milestones: a place's own – a to-do takes only one of its place's, moved it leaves it; who
     // views changes none; deleted, its to-dos stay without it. Apps name them, start and milestone

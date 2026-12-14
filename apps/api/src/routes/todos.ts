@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  appTaskChangeSchema,
   milestoneChangeSchema,
   milestoneInputSchema,
   projectChangeSchema,
@@ -33,11 +34,13 @@ import {
   updateTodo,
 } from '../services/todos';
 import { writeTodo } from '../services/todo-write';
+import { appTasksOf, changeAppTask } from '../services/app-tasks';
 
 /**
  * To-dos (`services/todos.ts`): a workspace's overview (one's own and the areas' one sees), an
  * area's list, one to-do; making, changing, deleting them; a new agent for one, the agent given
- * one sent on it; the milestones they lead to; an area's projects. Account members only.
+ * one sent on it; the milestones they lead to; an area's projects; the person's tasks in the
+ * other apps of a cell (`services/app-tasks.ts`). Account members only.
  */
 export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
@@ -75,6 +78,13 @@ export function todoRoutes(deps: AppDeps) {
       );
       const input = await readJson(c, todoWriteSchema);
       return c.json(await writeTodo(deps, userId, c.req.param('workspaceId'), input));
+    })
+    .get('/app-tasks', viewer, async (c) => c.json(await appTasksOf(deps, me(c))))
+    .patch('/app-tasks/:app/:taskId', viewer, async (c) => {
+      const change = await readJson(c, appTaskChangeSchema);
+      return c.json(
+        await changeAppTask(deps, me(c), c.req.param('app'), c.req.param('taskId'), change),
+      );
     })
     .get('/todos/:todoId', viewer, async (c) =>
       c.json(await getTodo(deps, me(c), c.req.param('todoId'))),
