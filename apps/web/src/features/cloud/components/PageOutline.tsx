@@ -16,7 +16,8 @@ const HEADINGS = '.page-body > :is(h1, h2, h3)';
 /** Narrower than this beside the sheet: no outline. */
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 280;
-/** From the sheet's right edge (its own 48 px margin already round the text), and from the room's. */
+/** Room kept from the sheet's right edge (its own 48 px margin already round the text); the outline
+ *  stands at the room's right edge, END in. */
 const GAP = 8;
 const END = 16;
 /** Indent per level under the shallowest. */
@@ -98,19 +99,19 @@ function usePageOutline(root: HTMLElement | null, changes: number) {
 }
 
 /**
- * Where the outline stands, from its box's left edge – `null` while the room right of the sheet is
+ * Where the outline stands, from its box's right edge – `null` while the room right of the sheet is
  * too narrow. Measured as the room changes: the window, the side bar folding, a zoomed sheet.
  */
 function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
-  const [place, setPlace] = useState<{ left: number; width: number } | null>(null);
+  const [place, setPlace] = useState<{ right: number; width: number } | null>(null);
   useLayoutEffect(() => {
     const scroller = root ? scrollerOf(root) : null;
     const box = column?.parentElement;
     if (!root || !scroller || !box) return;
-    let frame = 0;
     let watched: Element | null = null;
+    // At once, not in the next frame: by then the side bar has moved on and the sheet not yet
+    // (`usePageScale` places it as the room changes), and the outline would shrink for a frame.
     const measure = () => {
-      frame = 0;
       const fit = root.querySelector<HTMLElement>('.page-fit');
       if (fit !== watched) {
         if (watched) observer.unobserve(watched);
@@ -130,28 +131,25 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
       const right = outer.left + scroller.clientLeft + scroller.clientWidth;
       const sheetRight = fit.getBoundingClientRect().right;
       const width = Math.min(MAX_WIDTH, right - sheetRight - GAP - END);
-      const left = Math.round(sheetRight + GAP - box.getBoundingClientRect().left);
+      // From the box's right edge: unmoved while the side bar folds on the left.
+      const at = Math.round(box.getBoundingClientRect().right - right + END);
       setPlace((was) =>
         width < MIN_WIDTH
           ? null
-          : was && was.left === left && was.width === Math.floor(width)
+          : was && was.right === at && was.width === Math.floor(width)
             ? was
-            : { left, width: Math.floor(width) },
+            : { right: at, width: Math.floor(width) },
       );
     };
-    const later = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    const observer = new ResizeObserver(later);
-    const moved = new MutationObserver(later);
+    const observer = new ResizeObserver(measure);
+    const moved = new MutationObserver(measure);
     observer.observe(scroller);
     observer.observe(root);
     // The sheet itself comes in once the page is read (`PageEditor`).
-    const arrived = new MutationObserver(later);
+    const arrived = new MutationObserver(measure);
     arrived.observe(root, { childList: true, subtree: true });
     measure();
     return () => {
-      cancelAnimationFrame(frame);
       observer.disconnect();
       moved.disconnect();
       arrived.disconnect();
@@ -172,7 +170,7 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
       ref={setColumn}
       aria-hidden={shown ? undefined : true}
       className="pointer-events-none absolute top-5 bottom-0"
-      style={place ? { left: place.left, width: place.width } : { display: 'none' }}
+      style={place ? { right: place.right, width: place.width } : { display: 'none' }}
     >
       {shown && (
         <nav
