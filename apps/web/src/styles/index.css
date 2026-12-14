@@ -692,6 +692,23 @@
 @utility dot-grid {
   background-color: var(--color-ground);
   background-image:
+    /* A page's sheet (`usePageScale`): no dots under it, fading in round it over
+       `--dot-clear-fade` – none while no sheet sets `--dot-clear-l/-r` (all its stops far left). */
+    linear-gradient(
+      90deg,
+      transparent calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px)),
+      color-mix(in srgb, var(--color-canvas) 25%, transparent)
+        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px) * 0.65),
+      color-mix(in srgb, var(--color-canvas) 45%, transparent)
+        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px) * 0.35),
+      var(--color-canvas) var(--dot-clear-l, -9999px),
+      var(--color-canvas) var(--dot-clear-r, -9999px),
+      color-mix(in srgb, var(--color-canvas) 45%, transparent)
+        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px) * 0.35),
+      color-mix(in srgb, var(--color-canvas) 25%, transparent)
+        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px) * 0.65),
+      transparent calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px))
+    ),
     linear-gradient(
       var(--color-canvas) var(--dot-gap-t, 0px),
       transparent calc(var(--dot-gap-t, 0px) + var(--dot-fade-t, 0px))
@@ -723,8 +740,9 @@
     auto,
     auto,
     auto,
+    auto,
     22px 22px;
-  background-attachment: scroll, scroll, scroll, fixed, scroll;
+  background-attachment: scroll, scroll, scroll, scroll, fixed, scroll;
 }
 
 /* Featured card (the company to join on the welcome page): deep space under a soft light from
