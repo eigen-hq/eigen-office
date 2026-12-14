@@ -458,7 +458,7 @@ export function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } 
   return and(
     eq(cloudNodes.workspaceId, ctx.workspaceId),
     live,
-    // With `pages`, the pages of „Seiten“ too (and what is drawn on them – `searchable` sorts).
+    // With `pages`, what belongs to „Seiten“ too – its pages and what is drawn on them.
     pages ? or(asFile, eq(cloudNodes.app, 'pages')) : asFile,
     open.length ? or(inArray(cloudNodes.areaId, open), own) : own,
   );
@@ -1199,7 +1199,7 @@ export async function emptyTrash(
 // ── Search ──────────────────────────────────────────────────────────────────
 
 /**
- * Files and folders by name, everywhere the caller may look. Names are sealed, so they are
+ * Files, folders and pages by name, everywhere the caller may look. Names are sealed, so they are
  * read and matched here: every word of the query must be in the name; names starting with it
  * come first, then the most recently changed. `in=all` adds what the files say after the names;
  * `area` and `owner` narrow where it lies and whose it is before anything is matched.

@@ -281,8 +281,8 @@ export type CloudNodeKind = z.infer<typeof cloudNodeKindSchema>;
 /**
  * An app a file belongs to instead of the files: `pages` – a page made in „Seiten“, what was drawn
  * on one (a diagram) and the folder one's own pages lie in. Such files lie in a place and are
- * shared, versioned and deleted as files are, but no list, count, search or computer of the files
- * shows them – they are reached through their pages.
+ * shared, versioned and deleted as files are, but no list, count or computer of the files shows
+ * them – they are reached through their pages; the search finds the pages themselves.
  */
 export const CLOUD_APPS = ['pages'] as const;
 export const cloudAppSchema = z.enum(CLOUD_APPS);
