@@ -1,4 +1,12 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from './cn';
 import { Icon, type IconName } from './Icon';
 
@@ -65,9 +73,14 @@ const pillClasses: Record<SegmentSize, string> = {
   md: cn(PILL, 'rounded-panel'),
 };
 
+/** How long a pick slides and a label folds (`--ease-emphasized`, as the views' morph). */
+const MORPH_MS = 420;
+
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild).
- * Rendered as a radio group or a tab list, so it is keyboard and screen-reader friendly.
+ * Rendered as a radio group or a tab list, so it is keyboard and screen-reader friendly. Every one
+ * moves alike: a new pick's backing slides over from the old one, labels fold away and back
+ * (`iconOnly`) – the pill grows and shrinks with them.
  */
 export function SegmentedControl<T extends string>({
   segments,
@@ -83,6 +96,38 @@ export function SegmentedControl<T extends string>({
   ...data
 }: SegmentedControlProps<T>) {
   const tabs = mode === 'tabs';
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pickedRef = useRef<HTMLElement | null>(null);
+  // Labels fold only from the first frame on: what a toolbar fits them to before it (`ViewToolbar`
+  // measures in a layout effect) is how the page opens, not a change to watch.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // A new pick: its backing (the chip's ::before) slides over from where the old one stood.
+  useLayoutEffect(() => {
+    const chip = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-segment]') ?? [])].find(
+      (each) => each.dataset.segment === value,
+    );
+    const before = pickedRef.current;
+    pickedRef.current = chip ?? null;
+    if (!chip || !before || before === chip || !before.isConnected || prefersReducedMotion()) {
+      return;
+    }
+    const from = before.getBoundingClientRect();
+    const to = chip.getBoundingClientRect();
+    if (from.width === 0 || to.width === 0) return;
+    const easing =
+      getComputedStyle(chip).getPropertyValue('--ease-emphasized').trim() || 'ease-out';
+    chip.animate(
+      [
+        { left: `${from.left - to.left}px`, width: `${from.width}px` },
+        { left: '0px', width: `${to.width}px` },
+      ],
+      { duration: MORPH_MS, easing, pseudoElement: '::before' },
+    );
+  }, [value]);
   const enabled = segments.filter((segment) => !segment.disabled);
   // Roving focus: the selected segment takes Tab; the first enabled one if none is selected.
   const focusable = enabled.some((segment) => segment.value === value) ? value : enabled[0]?.value;
@@ -120,6 +165,7 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
+      ref={rootRef}
       role={tabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -148,6 +194,7 @@ export function SegmentedControl<T extends string>({
           fill={fill}
           inPill={bare !== true}
           iconOnly={iconOnly || segment.iconOnly}
+          animate={settled}
         >
           {segment.label}
         </FilterChip>
@@ -177,13 +224,27 @@ interface FilterChipProps {
   iconOnly?: boolean | undefined;
   /** In a 36px pill of choices: 28px at md too (in a `Toolbar` or a `GlassPanel` `p-1`, 32). */
   inPill?: boolean | undefined;
+  /** Its label folds and its padding changes smoothly (a `SegmentedControl` once it stands). */
+  animate?: boolean | undefined;
 }
 
 /** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
-  sm: 'gap-1.5 rounded-chip text-body',
-  md: 'gap-1.5 rounded-control text-body',
+  sm: 'rounded-chip text-body',
+  md: 'rounded-control text-body',
 };
+
+/**
+ * Icon only, no count: as wide as high – the icon in the middle by its padding (not a fixed
+ * width), so folding the label away and back is one smooth change of width.
+ */
+const SQUARE_PADDING = { sm: 'px-1.5', short: 'px-[5px]', tall: 'px-[7px]' };
+
+/** Colours as quick as before, padding, margin and the label's fold as the pick's slide. */
+const CHIP_TRANSITION =
+  '[transition:color_150ms,background-color_150ms,padding_420ms_var(--ease-emphasized)]';
+const FOLD_TRANSITION =
+  'transition-[grid-template-columns,margin] duration-420 ease-(--ease-emphasized)';
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 
@@ -208,10 +269,13 @@ export function FilterChip({
   fill = false,
   iconOnly = false,
   inPill = false,
+  animate = false,
 }: FilterChipProps) {
   const short = size === 'sm' || inPill;
   const tab = role === 'tab';
   const square = iconOnly && count === undefined && !fill;
+  // Between icon, label and count; the label's folds away with it.
+  const spaced = 'ml-1.5 first:ml-0';
   return (
     <button
       type="button"
@@ -228,31 +292,62 @@ export function FilterChip({
         if (!disabled) onClick();
       }}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap transition-colors',
+        'relative isolate inline-flex shrink-0 items-center whitespace-nowrap',
+        animate ? CHIP_TRANSITION : 'transition-colors',
         sizeClasses[size],
         short ? 'h-7' : 'h-8',
-        square ? cn(short ? 'w-7' : 'w-8', 'justify-center') : 'px-2.5',
+        square
+          ? cn(
+              size === 'sm'
+                ? SQUARE_PADDING.sm
+                : short
+                  ? SQUARE_PADDING.short
+                  : SQUARE_PADDING.tall,
+              short ? 'min-w-7' : 'min-w-8',
+              'justify-center',
+            )
+          : 'px-2.5',
         fill && 'flex-auto justify-center',
+        // The pick's backing is its ::before – what slides to the next pick (`SegmentedControl`).
+        selected &&
+          !disabled &&
+          'before:absolute before:inset-y-0 before:left-0 before:-z-1 before:w-full before:rounded-[inherit] before:bg-selected',
         disabled
           ? 'cursor-not-allowed text-fg-muted opacity-40'
           : selected
-            ? 'bg-selected font-medium text-fg'
+            ? 'font-medium text-fg'
             : 'text-fg-muted hover:bg-hover hover:text-fg',
       )}
     >
       {lead ?? (icon && <Icon name={icon} size={ICON_PX[size]} />)}
-      {!iconOnly && (
-        // The selected chip is font-medium: an invisible medium copy holds that width, so
-        // selecting a segment never resizes it (or shifts its neighbours).
-        <span className="inline-grid">
-          <span className="col-start-1 row-start-1">{children}</span>
-          <span aria-hidden className="invisible col-start-1 row-start-1 font-medium">
-            {children}
+      {/* Always there, folded to nothing when only the icon shows: it folds away and back. */}
+      <span
+        aria-hidden={iconOnly || undefined}
+        className={cn(
+          'grid',
+          animate && FOLD_TRANSITION,
+          iconOnly ? 'ml-0 grid-cols-[0fr]' : cn('grid-cols-[1fr]', spaced),
+        )}
+      >
+        <span className="min-w-0 overflow-hidden">
+          {/* The selected chip is font-medium: an invisible medium copy holds that width, so
+              selecting a segment never resizes it (or shifts its neighbours). */}
+          <span className="inline-grid">
+            <span className="col-start-1 row-start-1">{children}</span>
+            <span aria-hidden className="invisible col-start-1 row-start-1 font-medium">
+              {children}
+            </span>
           </span>
         </span>
-      )}
+      </span>
       {count !== undefined && (
-        <span className={cn('text-xs font-medium', selected ? 'text-fg-muted' : 'text-fg-subtle')}>
+        <span
+          className={cn(
+            'text-xs font-medium',
+            spaced,
+            selected ? 'text-fg-muted' : 'text-fg-subtle',
+          )}
+        >
           {count}
         </span>
       )}
