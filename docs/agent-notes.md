@@ -1510,6 +1510,17 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (mail, to-dos, Sender, agents, documents, board, sharing, deleted, areas, `read_settings`),
   through `runAppTool` held to its workspace, imported lazily (`mcp-cloud` imports `cloud-chat`).
   Who only looks gets the reading ones. A new app tool that fits the panel goes into that list.
+- Task contract `tasks/1` (`shared/task-contract.ts`, user's call 2026-12-14): the one shape in
+  which any app of a cell offers tasks – `tasks_list` (required), `tasks_update`, `tasks_create`,
+  each with `outputSchema`, answering in `structuredContent` (MCP 2025-06-18), fields after
+  JSCalendar's Task (RFC 8984: `progress`, `priority` 0–9, `updated`) plus the app's own
+  `nativeStatus`; `ifUpdated` refuses a change made elsewhere since. Behind the cell's gateway the
+  names come as `<app>_tasks_list` (`taskToolsOf`). Office offers its to-dos in it too
+  (`services/task-contract-tools.ts`, in `APP_TOOLS`, not in the agents' or panel's lists – they
+  have `list_todos`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Reading other
+  apps' tasks (`access.appTools`, E-529 of eigen-platform) is not built: it needs the person's
+  access token, which managed sessions do not keep (only ID and refresh token; do not add a
+  second refresh beside `managedSessionHolds` – Keycloak rotates refresh tokens).
 - `Waiting.foreign`: words sent as the person that are not theirs – a to-do's order
   (`sendAgentOnTodo`; area members write to-dos, mails bring them) and an app's `message_agent`.
   Such a run works, but without mail, connections and `ASKED_ONLY`, for the whole run. Slide

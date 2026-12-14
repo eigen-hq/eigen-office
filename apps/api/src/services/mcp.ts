@@ -423,7 +423,7 @@ async function accessOf(deps: AppDeps, caller: McpCaller): Promise<DeckViewerAcc
 }
 
 /** The caller's workspaces – not blocked ones (BER-167), only the connection's when held to one. */
-async function workspacesOf(deps: AppDeps, caller: McpCaller) {
+export async function workspacesOf(deps: AppDeps, caller: McpCaller) {
   const all = await listWorkspaces(deps, caller.viewer.author.id);
   return all.filter(
     (each) => !each.blocked && (!caller.workspaceId || each.id === caller.workspaceId),

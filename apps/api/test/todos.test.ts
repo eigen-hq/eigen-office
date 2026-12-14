@@ -10,6 +10,13 @@ import type {
   TodoWritten,
   WorkspaceRole,
 } from '@slider/shared';
+import {
+  PROGRESS_TO_TODO,
+  readTaskAnswer,
+  TASK_SCHEMAS,
+  taskToolsOf,
+  todoPriorityOf,
+} from '@slider/shared';
 import JSZip from 'jszip';
 import {
   cloudAgentAsks,
@@ -21,7 +28,7 @@ import {
 } from '../src/db/schema';
 import { openAgentChat } from '../src/services/agent-chats';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
-import { runAppTool } from '../src/services/mcp-cloud';
+import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
 import { senderLive } from '../src/services/sender';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
@@ -347,6 +354,108 @@ describe('To-dos', () => {
       error: true,
     });
     expect((await app('read_todo', { todo: '#999' })).error).toBe(true);
+
+    // The same to-dos in the task contract (tasks/1), as another app of a cell reads them: found
+    // by name (also behind a gateway's prefix), answered in structuredContent that fits its schema.
+    const contract = (name: string, args: Record<string, unknown>) =>
+      runAppTool(
+        ctx.deps,
+        {
+          viewer: {
+            kind: 'owner',
+            author: { type: 'owner', id: ctx.ownerId, name: 'Owner', color: 'blue' },
+          },
+          workspaceId: ctx.workspaceId,
+        },
+        name,
+        args,
+      );
+    const contractTools = APP_TOOLS.filter((each) => each.name.startsWith('tasks_'));
+    expect(taskToolsOf(contractTools.map((each) => each.name))).toEqual({
+      prefix: '',
+      list: 'tasks_list',
+      update: 'tasks_update',
+      create: 'tasks_create',
+    });
+    expect(taskToolsOf(['office_tasks_list', 'office_tasks_update', 'other_tasks_create'])).toEqual(
+      {
+        prefix: 'office_',
+        list: 'office_tasks_list',
+        update: 'office_tasks_update',
+        create: undefined,
+      },
+    );
+    expect(taskToolsOf(['list_todos'])).toBeNull();
+    expect(contractTools[0]).toMatchObject({
+      outputSchema: { type: 'object', properties: { tasks: { type: 'array' } } },
+      _meta: { 'io.eigen/contract': 'tasks/1#list' },
+    });
+    const asTasks = readTaskAnswer(TASK_SCHEMAS.list.output, await contract('tasks_list', {}));
+    const fairTask = asTasks.tasks.find((each) => each.title === 'Messe planen')!;
+    expect(fairTask).toMatchObject({
+      progress: 'completed',
+      nativeStatus: 'Erledigt',
+      priority: 5,
+      assignees: [{ name: 'Anna Lenz' }],
+      list: { id: `${ctx.workspaceId}:${sales.id}`, name: 'Vertrieb' },
+    });
+    expect(fairTask.url).toMatch(new RegExp(`/dateien/bereich/${sales.id}/aufgaben\\?aufgabe=`));
+    expect(
+      readTaskAnswer(
+        TASK_SCHEMAS.list.output,
+        await contract('tasks_list', { openOnly: true }),
+      ).tasks.map((each) => each.title),
+    ).not.toContain('Messe planen');
+    expect(
+      readTaskAnswer(
+        TASK_SCHEMAS.list.output,
+        await contract('tasks_list', { changedSince: fairTask.updated }),
+      ).tasks.map((each) => each.id),
+    ).not.toContain(fairTask.id);
+    // Changed by an app: progress maps back; one read before a change elsewhere is refused.
+    const reopenedTask = readTaskAnswer(
+      TASK_SCHEMAS.update.output,
+      await contract('tasks_update', {
+        id: fairTask.id,
+        progress: 'in-process',
+        ifUpdated: fairTask.updated,
+      }),
+    ).task;
+    expect(reopenedTask).toMatchObject({ progress: 'in-process', nativeStatus: 'In Arbeit' });
+    expect(
+      await contract('tasks_update', {
+        id: fairTask.id,
+        progress: 'failed',
+        ifUpdated: '2000-01-01T00:00:00Z',
+      }),
+    ).toMatchObject({ isError: true });
+    expect(() =>
+      readTaskAnswer(TASK_SCHEMAS.update.output, {
+        isError: true,
+        content: [{ type: 'text', text: 'Nein.' }],
+      }),
+    ).toThrow('Nein.');
+    expect(() =>
+      readTaskAnswer(TASK_SCHEMAS.list.output, {
+        content: [{ type: 'text', text: '{"tasks":[{}]}' }],
+      }),
+    ).toThrow(/does not fit tasks\/1/);
+    const madeTask = readTaskAnswer(
+      TASK_SCHEMAS.create.output,
+      await contract('tasks_create', {
+        title: 'Stand bauen',
+        due: '2027-03-01T10:00:00Z',
+        list: fairTask.list!.id,
+      }),
+    ).task;
+    expect(madeTask).toMatchObject({
+      progress: 'needs-action',
+      due: '2027-03-01',
+      list: fairTask.list,
+    });
+    expect((await contract('tasks_update', { id: 'nope' })).isError).toBe(true);
+    expect(PROGRESS_TO_TODO.failed).toBe('canceled');
+    expect([0, 1, 2, 4, 5, 6, 9, 12].map(todoPriorityOf)).toEqual([0, 1, 2, 2, 3, 4, 4, 0]);
 
     // Milestones: a place's own – a to-do takes only one of its place's, moved it leaves it; who
     // views changes none; deleted, its to-dos stay without it. Apps name them, start and milestone

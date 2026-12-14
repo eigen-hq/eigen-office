@@ -56,6 +56,7 @@ export * from './companion';
 export * from './kept';
 export * from './mail';
 export * from './todos';
+export * from './task-contract';
 export * from './calendar';
 export * from './attachments';
 export * from './diagram';

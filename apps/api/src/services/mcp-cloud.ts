@@ -85,6 +85,11 @@ import {
   todoLine,
   updateTodo,
 } from './todos';
+import {
+  runTaskContractTool,
+  TASK_CONTRACT_NAMES,
+  TASK_CONTRACT_TOOLS,
+} from './task-contract-tools';
 import { deckPlaces, followArea, followMoved, followShares } from './deck-places';
 import {
   changeSchema,
@@ -874,6 +879,8 @@ export const APP_TOOLS: McpTool[] = [
   ...CLOUD_MCP_TOOLS,
   ...MORE_TOOLS,
   ...PERSON_TOOLS,
+  // The to-dos once more, in the shape every app of a cell offers its tasks in.
+  ...TASK_CONTRACT_TOOLS,
   // The calendars (`calendar/agent-tools.ts`), as the person may.
   ...CALENDAR_TOOLS.map((each): McpTool => ({
     name: each.name,
@@ -1736,6 +1743,7 @@ export async function runAppTool(
    */
   live: DocumentLive = deps.documentLive ?? new DocumentLive(),
 ): Promise<McpToolResult> {
+  if (TASK_CONTRACT_NAMES.has(name)) return runTaskContractTool(deps, caller, name, args);
   if (
     !CLOUD_NAMES.has(name) &&
     !MORE_NAMES.has(name) &&
