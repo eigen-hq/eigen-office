@@ -804,10 +804,18 @@ export function CloudSidebar({
     while ((shownAreas[draftAfter + 1]?.depth ?? -1) > parentDepth) draftAfter += 1;
     draftDepth = parentDepth + 1;
   }
-  const draftParentClosed = !!draft?.parentId && closedAreas.has(draft.parentId);
+  // Its parent and every area above it opened, so the row stands under it, not at the end.
+  const draftClosed: string[] = [];
+  for (
+    let at = draft?.parentId ? home?.areas.find((area) => area.id === draft.parentId) : undefined;
+    at;
+    at = at.parentId ? home?.areas.find((area) => area.id === at!.parentId) : undefined
+  )
+    if (closedAreas.has(at.id)) draftClosed.push(at.id);
+  const firstClosed = draftClosed[0];
   useEffect(() => {
-    if (draftParentClosed && draft?.parentId) toggleArea(draft.parentId);
-  }, [draftParentClosed, draft?.parentId, toggleArea]);
+    if (firstClosed) toggleArea(firstClosed);
+  }, [firstClosed, toggleArea]);
   const [sizes, setSizes] = useSideBarSizes(SIZES_KEY);
   const placesRef = useRef<HTMLDivElement>(null);
   const areasRef = useRef<HTMLDivElement>(null);
@@ -993,7 +1001,8 @@ export function CloudSidebar({
               ? [<NewAreaRow key="new-area" parentId={draft.parentId} depth={draftDepth} />]
               : []),
           ])}
-          {home && home.areas.length === 0 && (
+          {draft && shownAreas.length === 0 && <NewAreaRow parentId={draft.parentId} depth={0} />}
+          {home && home.areas.length === 0 && !draft && (
             <p
               className={cn('px-2.5 py-1 text-xs leading-4.5 text-fg-subtle', folded && foldedHide)}
             >
