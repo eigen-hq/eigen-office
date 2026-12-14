@@ -16,6 +16,11 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+/* Light on black reads harsh in long text: in a dark theme the body text a step softer (~80 %),
+   the headings stay at full ink. */
+:root:not([data-theme='light']) .page-frame {
+  color: color-mix(in srgb, var(--color-fg) 89%, transparent);
+}
 
 /* The sheet's room: from its left margin (out beside the title) to the scroll box's right edge
    (`usePageScale` sets both, and `.page-fit`'s left margin where the sheet stands in the middle);
@@ -76,6 +81,7 @@
   min-height: 1.5em;
 }
 .page-body :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--color-fg);
   font-weight: 600;
   margin: 0;
   padding: 3px 0;
