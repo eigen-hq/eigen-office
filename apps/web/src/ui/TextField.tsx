@@ -12,6 +12,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   size?: 'md' | 'lg';
   /** Classes for the glass field itself (around icon, input and `trailing`). */
   fieldClassName?: string;
+  /** Classes for the input itself (a page's folded search lays it over the whole field). */
+  inputClassName?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -25,6 +27,7 @@ export function TextField({
   size = 'md',
   className,
   fieldClassName,
+  inputClassName,
   id,
   ref,
   ...props
@@ -59,7 +62,10 @@ export function TextField({
           // React's own autoFocus misses a field in a <Dialog> that isn't open yet; the dialog
           // focuses it once it is (`Dialog`).
           data-autofocus={props.autoFocus || undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+          className={cn(
+            'h-full min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle',
+            inputClassName,
+          )}
           {...props}
         />
         {trailing}

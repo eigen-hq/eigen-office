@@ -1,0 +1,62 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { prefersReducedMotion } from './motion';
+
+/** As a `SegmentedControl`'s pick and fold (`--ease-emphasized`). */
+const MORPH_MS = 420;
+
+/**
+ * A part sized by what it holds (a toolbar's action that drops its label, the selects a filter
+ * brings along): when a render makes it wider or narrower, it grows or shrinks there – what holds
+ * it clipped meanwhile, its neighbours moving with it – instead of jumping. Changes from outside
+ * a render (the window) only update the width it starts from. Not in an `inert` copy that is
+ * measured (`ViewToolbar`): that one has to show the end width at once.
+ */
+export function useWidthMorph(
+  ref: RefObject<HTMLElement | null>,
+  /** The one thing in it morphs (a button in a wrapper of its own), not the wrapper. */
+  child = false,
+) {
+  const last = useRef<number | undefined>(undefined);
+  const running = useRef<Animation | undefined>(undefined);
+
+  const target = () =>
+    (child ? ref.current?.firstElementChild : ref.current) as HTMLElement | null | undefined;
+
+  useLayoutEffect(() => {
+    const element = target();
+    if (!element || element.closest('[inert]')) return;
+    // A morph still under way starts the next from where it stands.
+    const now = running.current ? element.getBoundingClientRect().width : undefined;
+    running.current?.cancel();
+    running.current = undefined;
+    const to = element.getBoundingClientRect().width;
+    const from = now ?? last.current;
+    last.current = to;
+    if (from === undefined || Math.abs(from - to) < 1 || prefersReducedMotion()) return;
+    const easing =
+      getComputedStyle(element).getPropertyValue('--ease-emphasized').trim() || 'ease-out';
+    const animation = element.animate(
+      [
+        { width: `${from}px`, overflow: 'clip' },
+        { width: `${to}px`, overflow: 'clip' },
+      ],
+      { duration: MORPH_MS, easing },
+    );
+    running.current = animation;
+    animation.onfinish = () => {
+      if (running.current === animation) running.current = undefined;
+    };
+  });
+
+  // Resized from outside (the window, the search folding): the next morph starts from there.
+  useLayoutEffect(() => {
+    const element = target();
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      if (!running.current) last.current = element.getBoundingClientRect().width;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the element is the ref's
+  }, [ref, child]);
+}

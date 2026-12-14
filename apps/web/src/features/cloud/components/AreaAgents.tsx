@@ -110,12 +110,7 @@ export function AreaAgents({
         )}
         {/* The search on the right, in the row – as Post's. */}
         {list.length > 0 && (
-          <ViewSearch
-            label="Agenten durchsuchen"
-            value={query}
-            onChange={setQuery}
-            className="min-w-36 shrink"
-          />
+          <ViewSearch label="Agenten durchsuchen" value={query} onChange={setQuery} />
         )}
         <AgentViewToggle view={view} onChange={setView} />
       </div>

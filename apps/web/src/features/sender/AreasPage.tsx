@@ -53,7 +53,7 @@ export function Component() {
           label="Person suchen"
           value={query}
           onChange={setQuery}
-          className="w-64 max-sm:order-last max-sm:w-full"
+          className="max-sm:order-last"
         />
       </header>
       <div className="flex min-h-0 flex-1 flex-col pt-2 pb-2">

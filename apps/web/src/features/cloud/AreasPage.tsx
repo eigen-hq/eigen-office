@@ -3,17 +3,8 @@ import { Link } from 'react-router';
 import type { CloudArea } from '@slider/shared';
 import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import {
-  Avatar,
-  Badge,
-  Button,
-  cn,
-  Icon,
-  Menu,
-  SegmentedControl,
-  TextField,
-  type MenuAction,
-} from '@/ui';
+import { ViewSearch } from '@/features/workspaces';
+import { Avatar, Badge, Button, cn, Icon, Menu, SegmentedControl, type MenuAction } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
@@ -288,16 +279,7 @@ export function Component() {
                         {found === 0 ? 'Niemand gefunden' : pluralize(found, 'Person', 'Personen')}
                       </span>
                     )}
-                    <div className="w-56">
-                      <TextField
-                        aria-label="Person suchen"
-                        placeholder="Person suchen"
-                        icon="search"
-                        autoComplete="off"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                      />
-                    </div>
+                    <ViewSearch label="Person suchen" value={query} onChange={setQuery} />
                   </div>
                 )}
               </div>

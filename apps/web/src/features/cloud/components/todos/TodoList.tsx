@@ -340,7 +340,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               label="Aufgaben durchsuchen"
               value={query}
               onChange={setQuery}
-              className="w-72 min-w-36 shrink max-sm:w-auto max-sm:flex-1"
+              className="max-sm:w-auto max-sm:flex-1"
             />
           )}
           <TodoViewToggle view={view} onChange={setView} />

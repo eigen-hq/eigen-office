@@ -292,7 +292,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         value={view.query}
         onChange={view.setQuery}
         // On a phone on a line of its own, under the folders – as a chat's search.
-        className="ml-auto min-w-36 shrink max-sm:order-last max-sm:ml-0"
+        className="ml-auto max-sm:order-last max-sm:ml-0"
       />
       {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>

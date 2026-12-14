@@ -557,7 +557,7 @@ export function Conversation({
           value={search}
           onChange={setSearch}
           // On a phone on a line of its own, under the name.
-          className="w-64 max-sm:order-last max-sm:w-full"
+          className="max-sm:order-last"
         />
         <CallButtons channel={channel} />
         <AgentsHere channel={channel} />

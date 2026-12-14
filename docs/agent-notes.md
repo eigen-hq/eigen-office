@@ -3493,7 +3493,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   without either leaves ⌘F to the browser. ⇧⌘F is always the header's search, the whole app's
   (`HeaderSearch`: the field, or the magnifier's field over the row where it is narrow). A page's
   own field is one component, `ViewSearch`, on ⌘F (its `Kbd` says so), always on the right in the
-  page's own row (the user's call): Präsentationen, Bibliothek, PDFs, Dokumente (`ViewToolbar`),
+  page's own row (the user's call). It is folded to its magnifier until wanted (the user's call
+  2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
+  when they narrow it – callers give no width), a query or the focus keeps it open, Esc clears,
+  then folds; below sm always open. The input lies over the folded field (opacity 0), so e2e
+  `fill()` still works. `ViewToolbar`/`ListToolbar` fit their row to it open or folded
+  (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
+  they fold away. Pages: Präsentationen, Bibliothek, PDFs, Dokumente (`ViewToolbar`),
   Meine Dateien/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
   before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Zuletzt (the
   header's is its search), Bereiche (tree/net), short lists (Verbindungen, Postfächer, Entwürfe). Mails are in every search: the header's and `SearchResults` – the header's

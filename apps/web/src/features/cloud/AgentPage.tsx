@@ -125,7 +125,7 @@ export function Component() {
               label={view === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
               value={query}
               onChange={(next) => setSearched({ agentId, query: next })}
-              className="ml-auto w-64 max-sm:w-full"
+              className="ml-auto"
             />
             {/* Without room (the AI's panel open) the cards cannot show: no toggle that does nothing. */}
             {!stacked && room && (

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SegmentedControl } from '@/ui';
+import { useWidthMorph } from '@/lib/useWidthMorph';
 
 export type CollectionView = 'grid' | 'list';
 
@@ -36,6 +37,8 @@ const GAP = 12;
 /** The search's width (`ViewSearch`, 352px) and how narrow it gets before the row wraps. */
 const SEARCH = 352;
 const SEARCH_MIN = 200;
+/** Folded to its magnifier (`ViewSearch`). */
+const SEARCH_FOLDED = 36;
 
 interface Fit {
   labels: Labels;
@@ -68,6 +71,11 @@ export function ViewToolbar({
   const rootRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
+  const actionRef = useRef<HTMLDivElement>(null);
+  const sortRef = useRef<HTMLDivElement>(null);
+  // The action dropping its label, another filter's selects: they grow and shrink, not jump.
+  useWidthMorph(actionRef, true);
+  useWidthMorph(sortRef, true);
   const [{ labels, search: searchWidth }, setFit] = useState<Fit>({ labels: 0 });
   const hasAction = action !== undefined;
   const variants = sortVariants?.length ?? 0;
@@ -88,9 +96,10 @@ export function ViewToolbar({
       const fitting = (room: number) => levels.find((level) => left(level) <= room) ?? 2;
       // Below sm search, sort and view always take their own rows.
       if (window.matchMedia('(width < 40rem)').matches) return { labels: fitting(available) };
-      // Search, sort and view with the search at its own width, however narrow it is now, and
-      // the sort as wide as it gets for any choice of the filter.
+      // Search, sort and view with the search at its own width open or folded – however narrow
+      // it is now, mid-way included – and the sort as wide as it gets for any choice of the filter.
       const searchNow = right.querySelector('[data-view-part="search"]');
+      const searchOpen = searchNow?.querySelector('search:not([data-open])') == null;
       const sortNow = right.querySelector('[data-view-part="sort"]')?.getBoundingClientRect().width;
       const sortMost = Math.max(
         sortNow ?? 0,
@@ -100,12 +109,13 @@ export function ViewToolbar({
         GAP +
         right.getBoundingClientRect().width -
         (searchNow?.getBoundingClientRect().width ?? SEARCH) +
-        SEARCH +
+        (searchOpen ? SEARCH : SEARCH_FOLDED) +
         sortMost -
         (sortNow ?? 0);
       if (left(2) + besides <= available) return { labels: fitting(available - besides) };
       const over = left(2) + besides - available;
-      if (over <= SEARCH - SEARCH_MIN) return { labels: 2, search: Math.floor(SEARCH - over) };
+      if (searchOpen && over <= SEARCH - SEARCH_MIN)
+        return { labels: 2, search: Math.floor(SEARCH - over) };
       // Not even then: they wrap into their own row, filter and action have the whole first one.
       return { labels: fitting(available) };
     };
@@ -128,7 +138,7 @@ export function ViewToolbar({
           {filter(labels >= 1)}
         </div>
         {action && (
-          <div className="flex" data-view-part="action">
+          <div ref={actionRef} className="flex" data-view-part="action">
             {action(labels >= 2)}
           </div>
         )}
@@ -137,12 +147,16 @@ export function ViewToolbar({
       <div ref={rightRef} className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap">
         <div
           className="max-sm:basis-full"
-          style={searchWidth === undefined ? undefined : { width: searchWidth }}
+          style={
+            searchWidth === undefined
+              ? undefined
+              : ({ '--view-search-width': `${searchWidth}px` } as CSSProperties)
+          }
           data-view-part="search"
         >
           {search}
         </div>
-        <div className="flex" data-view-part="sort">
+        <div ref={sortRef} className="flex" data-view-part="sort">
           {sort}
         </div>
         <SegmentedControl<CollectionView>

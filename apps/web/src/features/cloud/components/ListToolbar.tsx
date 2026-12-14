@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SegmentedControl, Select } from '@/ui';
 import {
   CLOUD_SORTS,
@@ -14,6 +14,8 @@ const GAP = 16;
 /** The search's width (`ViewSearch`, 352px) and how narrow it gets before the row wraps. */
 const SEARCH = 352;
 const SEARCH_MIN = 200;
+/** Folded to its magnifier (`ViewSearch`). */
+const SEARCH_FOLDED = 36;
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 
@@ -80,10 +82,12 @@ export function ListToolbar({
     const fit = () => {
       const available = root.getBoundingClientRect().width;
       const leadWidth = leadRef.current?.getBoundingClientRect().width ?? 0;
-      // The right side with the search at its own width, however narrow it is now.
+      // The right side with the search at its own width open or folded, however narrow it is now.
       const searchNow = searchRef.current?.getBoundingClientRect().width;
+      const searchOpen = searchRef.current?.querySelector('search:not([data-open])') == null;
       const rightWidth =
-        right.getBoundingClientRect().width + (searchNow === undefined ? 0 : SEARCH - searchNow);
+        right.getBoundingClientRect().width +
+        (searchNow === undefined ? 0 : (searchOpen ? SEARCH : SEARCH_FOLDED) - searchNow);
       const needed = (filter: number) =>
         (leadWidth > 0 ? leadWidth + GAP : 0) + (filter > 0 ? filter + GAP : 0) + rightWidth;
       const labels = needed(measure.getBoundingClientRect().width);
@@ -95,7 +99,7 @@ export function ListToolbar({
           : {
               iconOnly: true,
               searchWidth:
-                searchNow !== undefined && over > 0 && over <= SEARCH - SEARCH_MIN
+                searchNow !== undefined && searchOpen && over > 0 && over <= SEARCH - SEARCH_MIN
                   ? Math.floor(SEARCH - over)
                   : undefined,
             };
@@ -158,7 +162,11 @@ export function ListToolbar({
           <div
             ref={searchRef}
             className="min-w-0"
-            style={searchWidth === undefined ? undefined : { width: searchWidth }}
+            style={
+              searchWidth === undefined
+                ? undefined
+                : ({ '--view-search-width': `${searchWidth}px` } as CSSProperties)
+            }
           >
             {search}
           </div>
