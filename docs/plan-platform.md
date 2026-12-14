@@ -177,6 +177,12 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   „Gmail“. Office: `COMPANY_NAME` benennt den Firmen-Workspace und er folgt ihm (Umbenennen dann
   abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). `cell.yaml` setzt
   `COMPANY_NAME: '{{ .cell.company }}'`, sobald die Plattform den Platzhalter hat.
+- **P12 – appTools placeholders always defined** (2026-12-14, #606). Office nutzt Tools anderer
+  Apps der Zelle als die Person (`services/app-tools.ts`, `APP_TOOLS_URL`): Access-Token aus der
+  Session (ein Refresh-Weg, gesperrt pro Session), Token-Exchange mit `cell-app-tools` ohne
+  Audience, MCP ans Gateway; für Agenten als `cell:<app>` unter den Verbindungen, vorerst nur
+  lesend. `{{ .auth.appTools.* }}` gibt es erst mit einer Freigabe, die nur die Zelle kennt –
+  `cell.yaml` kann die Adresse erst setzen, wenn die Plattform sie immer nennt.
 - **P12 – Aufgaben der Katalog-Apps im Aufgaben-Vertrag `tasks/1`** (2026-12-14,
   [#604](https://github.com/eigen-hq/eigen-platform/issues/604)). Von den Katalog-Apps deklariert nur
   `office` `mcp`; Vikunja (`projects`) und Forgejo (`issues`) bieten am Gateway nichts an. Wunsch: ein

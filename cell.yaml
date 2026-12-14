@@ -16,6 +16,10 @@
 #   mailboxes by OAUTHBEARER). Calls run browser to browser.
 # - COMPANY_NAME – the office names the company workspace after it; the cell has no company name
 #   to give yet (eigen-platform#603), so the office guesses it once from the first address.
+# - APP_TOOLS_URL, APP_TOOLS_SCOPE – the agents use other apps of the cell an admin granted
+#   (access.appTools, E-529) as the person. The grant is the cell's, set on the office's page;
+#   {{ .auth.appTools.* }} exist only once there is one, so this manifest cannot read them yet
+#   (eigen-platform#606).
 apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:

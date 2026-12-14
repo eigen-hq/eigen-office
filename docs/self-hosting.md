@@ -151,6 +151,13 @@ verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niema
   (Gmail, Outlook …) heißt er „Firma“; ein Admin kann ihn umbenennen.
 - **KI-Apps (MCP):** Das MCP-Gateway der Zelle reicht für jede Person ein Token für Eigen Office
   weiter; `/api/mcp` nimmt nur Tokens dieses Gateways an (`MCP_TOKEN_CLIENT` = `azp`).
+- **Andere Apps der Zelle:** Mit `APP_TOOLS_URL` (MCP-Gateway der Zelle) nutzen die Agenten die
+  Tools der Apps, die ein Admin Eigen Office freigegeben hat (`access.appTools`), als die Person,
+  die fragt: deren Token beim Login-Anbieter wird gegen eins fürs Gateway getauscht
+  (`APP_TOOLS_SCOPE`, Standard `cell-app-tools`), die Rechte in der anderen App gelten. Sie stehen
+  unter den Verbindungen der Agenten als `cell:<app>`, vorerst nur lesend. Nur mit Anmeldung im
+  Browser – die Desktop-App und Arbeit im Hintergrund haben kein Token der Person. `cell.yaml`
+  setzt die Adresse, sobald die Zelle sie immer nennt (eigen-platform#606).
 - **`EIGEN_PLATFORM=true`:** Die Integrationen zeigen je Rubrik „Kommt von der Plattform“ oder
   „Gibt es in dieser Zelle noch nicht“. Schlüssel anlegen, ändern und löschen lehnt der Server ab,
   ältere Schlüssel bleiben inaktiv liegen. Fotos (`UNSPLASH_ACCESS_KEY` oder `PEXELS_API_KEY`) und
@@ -536,6 +543,7 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `PEXELS_API_KEY`                                                | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
 | `MCP_TOKEN_CLIENT`                                              | nein              | Auf eigen-platform: `/api/mcp` nimmt nur Tokens an, die dieser Client (`azp`, das MCP-Gateway der Zelle) für Eigen Office bekommen hat.      |
 | `COMPANY_NAME`                                                  | nein              | Mit `OIDC_MANAGED`: Name der Firma; der Firmen-Workspace heißt so und folgt ihm (eigen-platform#603).                                        |
+| `APP_TOOLS_URL`, `APP_TOOLS_SCOPE`                              | nein              | Mit `OIDC_MANAGED`: MCP-Gateway der Zelle für Tools anderer Apps, als die Person (Scope Standard `cell-app-tools`).                          |
 | `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
 | `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
 | `INVITE_RATE_LIMIT`                                             | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |
