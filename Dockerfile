@@ -137,6 +137,12 @@ RUN mkdir -p /data && chown bun:bun /data
 VOLUME ["/data"]
 USER bun
 
+# The release this image is (Einstellungen → Version): release.yml passes it from the tag, so every
+# place the image runs – an eigen-platform cell included – names it. Empty from a local build, which
+# the settings call „Entwicklungsversion“. Last, so a new tag keeps every layer above cached.
+ARG OFFICE_VERSION=""
+ENV OFFICE_VERSION=${OFFICE_VERSION}
+
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8787) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
