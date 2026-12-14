@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { CloudNode, Workspace } from '@slider/shared';
-import { appFor, AreaAvatar, FileIcon, suiteApps, useOpenApp, whereOf } from '@/features/cloud';
-import { useMailHits } from '@/features/sender';
+import type {
+  AccountAuthor,
+  CloudNode,
+  SenderAgent,
+  SenderChannel,
+  Workspace,
+} from '@slider/shared';
+import {
+  AgentAvatar,
+  appFor,
+  AreaAvatar,
+  cloudChatPath,
+  FileIcon,
+  suiteApps,
+  useOpenApp,
+  whereOf,
+} from '@/features/cloud';
+import { searchConversations, useMailHits } from '@/features/sender';
 import {
   canCreateDecks,
   useActiveWorkspace,
@@ -13,8 +28,10 @@ import {
   useCloudHome,
   useCloudSearch,
   useMe,
+  useOpenSenderDirect,
   useOrderCloudAgent,
   usePresentCloudNode,
+  useSenderHome,
 } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { appHome, useCurrentApp, windowForApp } from '@/lib/apps';
@@ -23,6 +40,7 @@ import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import {
+  Avatar,
   Kbd,
   PaletteBody,
   PaletteDialog,
@@ -43,13 +61,14 @@ import { pageCommands } from '../lib/registry';
 /*
  * The command panel (⌘K), in every app: what the page one is on can do (its own menus' actions,
  * lent through `usePageCommands`), where one can go, another workspace, the look, signing out –
- * and, typed, the workspace's files and folders by name, its areas and mails, as Cloud's search
- * finds them.
+ * and, typed, what Cloud's search finds: the workspace's files and pages by name and by what they
+ * say, its areas, mails, chats and people.
  */
 
 /** As many hits as fit under the commands; Cloud's search (⇧⌘F) has the rest. */
 const MAX_HITS = 8;
 const MAX_MAILS = 5;
+const MAX_CHATS = 6;
 
 /** An entry before it is filtered: `words` is what typing finds it by beside its name. */
 interface Command extends Omit<PaletteEntry, 'title' | 'leading'> {
@@ -196,9 +215,10 @@ function CommandBody({
 
   const go = (to: string) => () => void navigate(to);
 
-  // Typed: the workspace's files and folders by name – as Cloud's search, wherever one is.
+  // Typed: the workspace's files and folders by name and what they say – as Cloud's search,
+  // wherever one is.
   const settled = useDebounced(query.trim(), 150);
-  const search = useCloudSearch(workspace?.id ?? '', workspace ? settled : '');
+  const search = useCloudSearch(workspace?.id ?? '', workspace ? settled : '', { in: 'all' });
   // The areas and the mails too, as Cloud's search finds them (⇧⌘F).
   const areas = useCloudHome(workspace?.id ?? '').data?.areas ?? [];
   const mails = useMailHits(workspace?.id ?? '', workspace ? settled : '', { max: MAX_MAILS });
@@ -251,7 +271,9 @@ function CommandBody({
     workspace && query.trim() && search.data
       ? search.data.nodes.slice(0, MAX_HITS).map((node) => ({
           key: node.id,
-          group: 'Dateien',
+          // Called so, or only saying so – the latter after the areas, mails and chats: „Vertrieb“
+          // is the area „Vertrieb Nord“ before a presentation that speaks of sales.
+          group: search.data?.snippets?.[node.id] === undefined ? 'Dateien' : 'Im Inhalt',
           leading:
             present.isPending && present.variables === node.id ? (
               <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
@@ -261,9 +283,12 @@ function CommandBody({
               <FileIcon kind={node.kind} type={node.fileType} />
             ),
           title: <PaletteMarked text={node.name} query={query} />,
-          subtitle: [whereOf(node), node.updatedBy.name, formatRelativeTime(node.updatedAt)]
-            .filter(Boolean)
-            .join(' | '),
+          // Found by what it says: where it says so, as Cloud's search shows it.
+          subtitle:
+            search.data?.snippets?.[node.id] ||
+            [whereOf(node), node.updatedBy.name, formatRelativeTime(node.updatedAt)]
+              .filter(Boolean)
+              .join(' | '),
           run: () => openHit(node, workspace.id),
           stays: hitApp(node) === 'slider',
         }))
@@ -304,7 +329,100 @@ function CommandBody({
           run: go(routes.cloudMailThread(workspace.id, thread.id)),
         }))
       : [];
-  const found = [...hits, ...areaHits, ...mailHits];
+  // Chats, agents and people – an area's own chat is the area's, found above as it.
+  const senderHome = useSenderHome(workspace?.id ?? '').data;
+  const meId = me?.viewer.author.id ?? '';
+  const openDirect = useOpenSenderDirect(workspace?.id ?? '');
+  const shownAreas = new Set(areaHits.map((area) => area.key));
+  const chats = (workspace && typed ? searchConversations(senderHome, meId, query) : [])
+    .filter(
+      (chat) => !('kind' in chat && chat.kind === 'area' && shownAreas.has(chat.areaId ?? '')),
+    )
+    .slice(0, MAX_CHATS);
+  const areaName = (id: string | null) => areas.find((area) => area.id === id)?.name;
+  const chatNote = (chat: SenderChannel | SenderAgent) => {
+    const when = formatRelativeTime(chat.updatedAt);
+    if ('title' in chat) return `Agent | ${when}`;
+    if (chat.kind === 'direct') return `Direkt | ${when}`;
+    if (chat.kind === 'group') return `Gruppe, ${chat.members.length} Personen | ${when}`;
+    return [
+      chat.kind === 'area' ? 'Chat des Bereichs' : `Kanal in ${areaName(chat.areaId) ?? ''}`,
+      chat.topic,
+      when,
+    ]
+      .filter(Boolean)
+      .join(' | ');
+  };
+  const chatMark = (chat: SenderChannel | SenderAgent) => {
+    if ('title' in chat)
+      return markSlot(<AgentAvatar id={chat.id} size={32} className="rounded-chip" />);
+    if (chat.person) return markSlot(<Avatar author={chat.person} size={32} />);
+    if (chat.kind === 'group') return <PaletteMark icon="groups" />;
+    const area = areas.find((each) => each.id === chat.areaId);
+    return area && chat.kind === 'area' ? (
+      markSlot(<AreaAvatar area={area} size={32} />)
+    ) : (
+      <PaletteMark icon="chatBubble" />
+    );
+  };
+  // Someone not talked to yet: the chat is begun, then opened – the row turns meanwhile.
+  const startWith = (person: AccountAuthor) => {
+    if (!workspace || openDirect.isPending) return;
+    setRefused(null);
+    openDirect.mutateAsync(person.id).then(
+      (channel) => {
+        if (!mounted.current) return;
+        close();
+        void navigate(cloudChatPath(workspace.id, channel));
+      },
+      (error: Error) => {
+        if (mounted.current) setRefused(error.message);
+        else notify(error.message, 'danger');
+      },
+    );
+  };
+  const chatHits: PaletteEntry[] = workspace
+    ? chats.map((chat) =>
+        'type' in chat
+          ? {
+              key: chat.id,
+              group: 'Chats und Personen',
+              leading:
+                openDirect.isPending && openDirect.variables === chat.id ? (
+                  <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                    <Spinner size={18} />
+                  </span>
+                ) : (
+                  markSlot(<Avatar author={chat} size={32} />)
+                ),
+              title: <PaletteMarked text={chat.name} query={query} />,
+              subtitle: 'Noch kein Chat – ein Klick beginnt ihn',
+              run: () => startWith(chat),
+              stays: true,
+            }
+          : {
+              key: chat.id,
+              group: 'Chats und Personen',
+              leading: chatMark(chat),
+              title: (
+                <PaletteMarked text={'title' in chat ? chat.title : chat.name} query={query} />
+              ),
+              subtitle: chatNote(chat),
+              run: go(
+                'title' in chat
+                  ? routes.cloudAgent(workspace.id, chat.id)
+                  : cloudChatPath(workspace.id, chat),
+              ),
+            },
+      )
+    : [];
+  const found = [
+    ...hits.filter((hit) => hit.group === 'Dateien'),
+    ...areaHits,
+    ...mailHits,
+    ...chatHits,
+    ...hits.filter((hit) => hit.group !== 'Dateien'),
+  ];
   const page = (
     key: string,
     title: string,
@@ -407,7 +525,7 @@ function CommandBody({
       title: <PaletteMarked text={title} query={query} />,
     }),
   );
-  // A command named as typed first; else the files, areas and mails – „Angebot“ is a file, not
+  // A command named as typed first; else the files, areas, mails and chats – „Angebot“ is a file, not
   // „Verbindungen“.
   const named = commands.some((command) => (fit(command, query) ?? 2) <= 1);
   const searching =

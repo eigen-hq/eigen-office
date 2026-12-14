@@ -31,6 +31,7 @@ import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
+import { cloudChatPath } from './lib/chat-path';
 
 /**
  * Cloud – the workspace's files, below the app's header: the side bar with the places, the
@@ -76,15 +77,8 @@ export function Component() {
     },
     [touch, narrow, across],
   );
-  // Sender lives in Cloud: an area's channels are its „Chat“, people and groups under the areas.
-  const chatPath = (channel: ChannelPlace) =>
-    channel.areaId
-      ? routes.cloudAreaChat(
-          workspace.id,
-          channel.areaId,
-          channel.kind === 'area' ? undefined : channel.id,
-        )
-      : routes.cloudChat(workspace.id, channel.id);
+  // Sender lives in Cloud.
+  const chatPath = (channel: ChannelPlace) => cloudChatPath(workspace.id, channel);
   return (
     <SenderProvider
       workspace={workspace}

@@ -28,6 +28,7 @@ export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
 export { keptText } from './lib/kept';
 export { appFor, whereOf } from './lib/kinds';
+export { cloudChatPath } from './lib/chat-path';
 export { FileIcon } from './components/FileIcon';
 export {
   canPlaceApps,

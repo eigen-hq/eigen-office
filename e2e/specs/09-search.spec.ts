@@ -15,6 +15,17 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
     { headers: { 'content-type': 'application/octet-stream' }, data: sampleDeckFile().buffer },
   );
   expect(presentation.status()).toBe(201);
+  // And for ⌘K's search as Cloud's: a page found by what it says, a channel by its name.
+  const note = await page.request.post(
+    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Notiz.md')}`,
+    { data: 'Treffen am Leuchtturm im Hafen.', headers: { 'Content-Type': 'text/markdown' } },
+  );
+  expect(note.status()).toBe(201);
+  const channel = await page.request.post(`/api/workspaces/${deck.workspaceId}/sender/channels`, {
+    data: { areaId, name: 'Leuchtturm' },
+  });
+  expect(channel.status()).toBe(201);
+  const channelId = ((await channel.json()) as { id: string }).id;
   await page.goto('/slider');
   await expect(page.getByRole('heading', { level: 1, name: /Präsentationen/ })).toBeVisible();
 
@@ -97,6 +108,15 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await shot(page, 'command-panel-area');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}$`));
+  // Pages by what they say, chats and people – what Cloud's search finds: a channel opens in its
+  // area's „Chat“.
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('leuchtturm');
+  await expect(panel.getByRole('option', { name: /Notiz\.md/ })).toContainText('Hafen');
+  await expect(panel.getByText('Chats und Personen', { exact: true })).toBeVisible();
+  await panel.getByRole('option', { name: /^leuchtturm/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}/chat/${channelId}`));
+  await expect(panel).toBeHidden();
   // A presentation among the files opens in Slider, made a presentation as Cloud's „Öffnen“ does.
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('quartalszahlen');
