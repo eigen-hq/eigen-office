@@ -64,7 +64,6 @@ import {
   type MaterialSort,
 } from './components/material/MaterialToolbar';
 import { WorkspaceViews } from './components/WorkspaceViews';
-import { startFilterSwitch } from './components/viewSwitch';
 import {
   FONT_ACCEPT,
   MASTER_ACCEPT,
@@ -229,9 +228,7 @@ export function Component() {
     next: MaterialKind,
     nextSource: FontSource = 'all',
     nextWords: WordSource = 'workspace',
-  ) => {
-    // The toolbar's parts morph, the pick slides, the other kind comes in (viewSwitch.ts).
-    startFilterSwitch();
+  ) =>
     setParams(
       (current) => {
         current.set(
@@ -246,9 +243,8 @@ export function Component() {
         );
         return current;
       },
-      { replace: true, viewTransition: true },
+      { replace: true },
     );
-  };
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<MaterialSort>('name');
   // Each filter its own „Liste“ / „Kacheln“.

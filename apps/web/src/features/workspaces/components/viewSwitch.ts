@@ -61,17 +61,6 @@ export const VIEW_LINK_CLASS =
  */
 export function startViewSwitch() {
   switching = true;
-  startFilterSwitch();
-}
-
-/**
- * A pick in a view's filter that changes what the page shows in place (Bibliothek: Vorlagen,
- * Schriften, Icons …): the same transition as a switch of views – the toolbar's parts morph to
- * their new widths, the picked segment slides to its place (`view-part-pick`), what the page
- * shows now comes in – but the page keeps its scroll offset. Its navigation needs
- * `viewTransition`.
- */
-export function startFilterSwitch() {
   switchClicks += 1;
   // Picks the light switch transition instead of the import stage's (index.css).
   const root = document.documentElement;

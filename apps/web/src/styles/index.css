@@ -1577,13 +1577,6 @@
 :root[data-transition='workspace-view'] [data-view-part='view'] {
   view-transition-name: view-part-view;
 }
-/* The filter's picked segment slides from where it was to where it is now, its backing with it;
-   the pill around it only crossfades its labels. */
-:root[data-transition='workspace-view']
-  [data-view-part='filter']
-  [data-segment][aria-checked='true'] {
-  view-transition-name: view-part-pick;
-}
 /* A part's picture is taken on its own, so its glass has nothing behind it to blur (and its group
    carries no blur, below): the dots showed through the field and the blur only came back at the
    end. For the switch its glass lies on the canvas instead – the same tone, nothing to blur. */
@@ -1614,12 +1607,6 @@
 ::view-transition-group(view-part-search) {
   border-radius: var(--radius-control);
 }
-::view-transition-group(view-part-pick) {
-  overflow: clip;
-  border-radius: var(--radius-control);
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-emphasized);
-}
 ::view-transition-old(view-part-filter),
 ::view-transition-new(view-part-filter),
 ::view-transition-old(view-part-action),
@@ -1629,9 +1616,7 @@
 ::view-transition-old(view-part-sort),
 ::view-transition-new(view-part-sort),
 ::view-transition-old(view-part-view),
-::view-transition-new(view-part-view),
-::view-transition-old(view-part-pick),
-::view-transition-new(view-part-pick) {
+::view-transition-new(view-part-view) {
   width: auto;
   height: 100%;
   animation-duration: 420ms;
