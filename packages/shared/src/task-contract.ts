@@ -214,7 +214,9 @@ export function todoPriorityOf(priority: number | undefined): TodoPriority {
  * „Aufgaben“'s tasks of the other apps of a cell (`GET /app-tasks`): read as the person through
  * the cell's MCP gateway from each app that speaks the contract.
  * - `reached`: `off` – this instance reaches no other apps (no cell, or none granted);
- *   `not_signed_in` – only a browser sign-in holds what is traded for them (not the desktop app).
+ *   `not_signed_in` – only a browser sign-in holds what is traded for them (not the desktop app);
+ *   `refused` / `unreachable` – the cell's gateway (or the login provider) turned it down or did
+ *   not answer.
  * - Per app: `canChange` where it offers `tasks_update`; `error` where it could not be read –
  *   `refused` (the app or the gateway turned it down), `unreachable`, `unfit` (it answered, but
  *   not in the contract's shape).
@@ -231,7 +233,7 @@ export interface AppTaskSource {
 }
 
 export interface AppTasks {
-  reached: 'yes' | 'off' | 'not_signed_in';
+  reached: 'yes' | 'off' | 'not_signed_in' | 'refused' | 'unreachable';
   sources: AppTaskSource[];
 }
 

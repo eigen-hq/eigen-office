@@ -507,6 +507,15 @@ describe('To-dos', () => {
         tools: () => Promise.reject(new AppToolsError('not_signed_in', 'no')),
       }),
     ).toEqual({ reached: 'not_signed_in', sources: [] });
+    // The gateway turning it down or silent: said so, never a failure of the page.
+    const gatewayDown = {
+      ...reach,
+      tools: () => Promise.reject(new AppToolsError('refused', 'no')),
+    };
+    expect(await collectAppTasks(gatewayDown)).toEqual({ reached: 'refused', sources: [] });
+    await expect(
+      changeAppTaskIn(gatewayDown, 'office', fairTask.id, { progress: 'completed' }),
+    ).rejects.toMatchObject({ status: 403 });
     // Not on a cell with other apps: the route answers „off“.
     expect(await (await send('GET', '/app-tasks')).json()).toEqual({ reached: 'off', sources: [] });
 

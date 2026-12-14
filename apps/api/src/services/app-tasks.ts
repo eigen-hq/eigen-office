@@ -66,8 +66,7 @@ export async function collectAppTasks(reach: AppTaskReach): Promise<AppTasks> {
   try {
     tools = await reach.tools();
   } catch (error) {
-    if (error instanceof AppToolsError && error.code === 'not_signed_in')
-      return { reached: 'not_signed_in', sources: [] };
+    if (error instanceof AppToolsError) return { reached: error.code, sources: [] };
     throw error;
   }
   const sources = await Promise.all(
@@ -101,7 +100,22 @@ export async function changeAppTaskIn(
   taskId: string,
   change: AppTaskChange,
 ): Promise<ContractTask> {
-  const source = sourcesIn(await reach.tools()).find((each) => each.app === app);
+  let tools: AppTool[];
+  try {
+    tools = await reach.tools();
+  } catch (error) {
+    if (!(error instanceof AppToolsError)) throw error;
+    throw error.code === 'unreachable'
+      ? new ApiError(502, 'source_unreachable', 'Die anderen Apps antworten gerade nicht.')
+      : new ApiError(
+          403,
+          'forbidden',
+          error.code === 'not_signed_in'
+            ? 'Andere Apps erreicht Eigen Office nur, wenn du im Browser angemeldet bist.'
+            : 'Die anderen Apps lassen Eigen Office gerade nicht hinein.',
+        );
+  }
+  const source = sourcesIn(tools).find((each) => each.app === app);
   if (!source?.update)
     throw new ApiError(404, 'not_found', 'Diese App lässt Aufgaben von hier aus nicht ändern.');
   let answer: AppToolResult;

@@ -18,6 +18,7 @@ import {
   type CloudAgentSummary,
   type CloudArea,
   type CloudPerson,
+  type AppTasks,
   type ContractTask,
   type Todo,
   type TodoChange,
@@ -245,7 +246,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const withApps =
     !area && !scope && view !== 'timeline' && !mineOnly && !filter.milestone && !filter.without;
   const fromApps = useAppTasks(withApps).data;
-  const appsBring = fromApps?.reached === 'yes' && fromApps.sources.length > 0;
+  const appSources = withApps ? appTasksSaying(fromApps, query) : [];
+  const appsBring = appSources.length > 0;
   if (!todos.data) return <LoadingState padding="lg" />;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const ofPlace = (milestone: TodoMilestone) =>
@@ -345,7 +347,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           )}
           <MilestoneFilter area={area} />
           {/* The search on the right, as Post's. */}
-          {all.length > 0 && (
+          {(all.length > 0 ||
+            (withApps && fromApps?.sources.some((each) => each.tasks.length))) && (
             <ViewSearch
               label="Aufgaben durchsuchen"
               value={query}
@@ -379,13 +382,13 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           title={mineOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
           message={none}
         />
-      ) : scoped.length > 0 && list.length === 0 ? (
+      ) : scoped.length > 0 && list.length === 0 && !appsBring ? (
         <Empty
           icon="search"
           title={`Keine Treffer für „${query.trim()}“`}
           message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
         />
-      ) : list.length === 0 && !timelineAdds && !(withApps && appsBring) ? (
+      ) : list.length === 0 && !timelineAdds && !appsBring ? (
         <Empty
           icon="checklist"
           title="Noch keine Aufgabe"
@@ -485,7 +488,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       )}
       {/* The other apps of the cell, each its own group under one's own (they know no milestone
           and no one assigned here). */}
-      {withApps && <AppTaskGroups query={query} />}
+      {withApps && <AppTaskGroups sources={appSources} reached={fromApps?.reached} />}
       {dialog}
     </div>
   );
@@ -933,19 +936,41 @@ const appName = (app: string) => app.charAt(0).toUpperCase() + app.slice(1);
  * contract, one group per app, as one sees them there. A title opens it in its app; its state is
  * changed here where the app lets it. An app that could not be read says so in its group.
  */
-function AppTaskGroups({ query }: { query: string }) {
-  const ui = useCloud();
-  const tasks = useAppTasks();
-  const change = useChangeAppTask();
+/** The other apps' groups the page's field leaves: an app that failed only while not searching. */
+function appTasksSaying(data: AppTasks | undefined, query: string) {
+  if (data?.reached !== 'yes') return [];
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
-  if (tasks.data?.reached !== 'yes') return null;
-  return tasks.data.sources.map((source) => {
-    const name = appName(source.app);
+  return data.sources.flatMap((source) => {
     const found = source.tasks.filter((task) => {
       const text = searchFold(`${task.title} ${task.description ?? ''} ${task.list?.name ?? ''}`);
       return words.every((word) => text.includes(word));
     });
-    if (words.length > 0 && found.length === 0) return null;
+    if (source.error ? words.length > 0 : found.length === 0) return [];
+    return [{ source, found }];
+  });
+}
+
+function AppTaskGroups({
+  sources,
+  reached,
+}: {
+  sources: ReturnType<typeof appTasksSaying>;
+  reached: AppTasks['reached'] | undefined;
+}) {
+  const ui = useCloud();
+  const change = useChangeAppTask();
+  // The cell's gateway itself failed: one line for all of them (nobody signed in in a browser –
+  // the desktop app – stays quiet: nothing to do about it there).
+  if (reached === 'refused' || reached === 'unreachable')
+    return (
+      <p className="px-3 text-sm text-fg-muted">
+        {reached === 'refused'
+          ? 'Die anderen Apps lassen Eigen Office gerade nicht hinein.'
+          : 'Die anderen Apps antworten gerade nicht.'}
+      </p>
+    );
+  return sources.map(({ source, found }) => {
+    const name = appName(source.app);
     const open = found.filter((task) => isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const finished = found.filter((task) => !isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const rows = (each: readonly ContractTask[]) =>
@@ -1011,6 +1036,8 @@ function AppTaskRow({
   return (
     <li>
       <div className="group relative flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover">
+        {/* Where one's own carry their number: the marks stand in one line. */}
+        <span className="w-9 shrink-0" />
         <Picker
           label={`Status: ${TODO_STATUS_LABELS[status]}`}
           disabled={!canChange}
