@@ -21,6 +21,13 @@ export type SideBarApp = 'sender' | 'cloud';
 export const keptSideBarPlacesKey = (app: SideBarApp) => `side-bar-places:${app}`;
 export const MAX_KEPT_SIDE_BAR_PLACES = 30;
 
+/**
+ * The order of an area's views in its title („Dateien“, „Chat“, „Aufgaben“ …), the same in every
+ * area: a view dragged, or right click › „Nach links“ (the user, 2026-12-15). None kept: the app's.
+ */
+export const KEPT_AREA_VIEWS = 'area-views';
+export const MAX_KEPT_VIEWS = 20;
+
 /** Keys one account keeps at most – one per workspace's calendar, so a loop of made-up ones stops. */
 export const MAX_KEPT_KEYS = 100;
 
@@ -37,12 +44,15 @@ export const keptSideBarPlacesSchema = z
   .max(MAX_KEPT_SIDE_BAR_PLACES);
 export type KeptSideBarPlaces = z.infer<typeof keptSideBarPlacesSchema>;
 
+export const keptViewOrderSchema = z.array(z.string().min(1).max(40)).max(MAX_KEPT_VIEWS);
+
 /** The value a key may hold; `null`: no such key. */
 export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_MAIL_AGENTS) return keptMailAgentsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
   if (key === keptSideBarPlacesKey('sender') || key === keptSideBarPlacesKey('cloud'))
     return keptSideBarPlacesSchema;
+  if (key === KEPT_AREA_VIEWS) return keptViewOrderSchema;
   return null;
 }
 

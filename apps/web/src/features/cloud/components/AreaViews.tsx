@@ -1,4 +1,4 @@
-import type { CloudArea } from '@slider/shared';
+import { KEPT_AREA_VIEWS, type CloudArea } from '@slider/shared';
 import { routes } from '@/lib/routes';
 import { ViewTitles, VIEW_NAMES } from '@/features/workspaces';
 
@@ -8,7 +8,8 @@ import { ViewTitles, VIEW_NAMES } from '@/features/workspaces';
  * others links to it. The workspace's own area's „Agenten“ are the workspace's, under its tabs –
  * never a jump to the overview (the user, 2026-11-23: „inhaltlich die gleiche seite aber soll
  * mehrere optionen geben das zu sehen“), and a last tab „Bereiche“, the tree of the areas in it
- * (the user, 2026-11-19: „bereiche soll ein "tab" in mein workspace sein neben Chat“).
+ * (the user, 2026-11-19: „bereiche soll ein "tab" in mein workspace sein neben Chat“). In one's own
+ * order, dragged or by the right click's menu – the same in every area (`KEPT_AREA_VIEWS`).
  */
 export function AreaViews({
   area,
@@ -19,6 +20,7 @@ export function AreaViews({
 }) {
   return (
     <ViewTitles
+      kept={KEPT_AREA_VIEWS}
       current={current}
       views={[
         {

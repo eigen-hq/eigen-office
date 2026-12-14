@@ -282,6 +282,10 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('side-bar-places:sender')).json()).toEqual({ value: places });
     expect((await kept('side-bar-places:cloud', [{ id: 'mail' }])).status).toBe(400);
     expect((await kept('side-bar-places:mail', places)).status).toBe(404);
+    // One's order of an area's views (`AreaViews`): view keys, the same in every area.
+    expect((await kept('area-views', ['todos', 'home', 'chat'])).status).toBe(200);
+    expect(await (await kept('area-views')).json()).toEqual({ value: ['todos', 'home', 'chat'] });
+    expect((await kept('area-views', [{ id: 'todos' }])).status).toBe(400);
     expect((await kept('theme', 'dark')).status).toBe(404);
     // At most MAX_KEPT_KEYS keys an account: a new one past it is refused, a kept one still changes.
     const filler = Array.from({ length: MAX_KEPT_KEYS - 2 }, (_, i) => ({
