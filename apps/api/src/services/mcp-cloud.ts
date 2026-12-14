@@ -1024,7 +1024,6 @@ function textChanges(text: string, firstId: string, replaceFirst: boolean) {
   });
 }
 
-/** Writes changes into a document as one step of its own; what does not fit is said. */
 // ── Pages ────────────────────────────────────────────────────────────────────
 
 /** A place's Startseite: the page an area (one's own pages, a folder) opens on. */
@@ -1161,7 +1160,7 @@ async function runPageTool(
     return `Written: „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, node.workspaceId, node.id)}`;
   }
   const input = INPUTS.create_page.parse(raw);
-  const home = input.title.trim().toLowerCase() === pageTitle(HOME_PAGE).toLowerCase();
+  const home = input.title.toLowerCase() === pageTitle(HOME_PAGE).toLowerCase();
   if (input.under && (input.folder || input.area || input.own !== undefined))
     throw new ToolChatError('A sub-page lies beside its page: say under or a place, not both.');
   if (input.under && home)
@@ -1218,8 +1217,14 @@ async function runPageTool(
     pageBytes(input.content ?? ''),
   );
   if (parent) {
-    const { text } = await pageText(call, parent.id);
-    await writePageText(call, parent, `${text.replace(/\s+$/, '')}\n\n${subPageLine(made)}\n`);
+    // As a line added (`edit_document`): its other lines, their comments and who has it open
+    // stay as they are.
+    const last = (await openDocument(deps, call.userId, parent.id)).content.blocks.at(-1);
+    if (last)
+      await writeChanges(call, parent.id, [
+        { action: 'insert', id: last.id, text: subPageLine(made) },
+      ]);
+    else await writePageText(call, parent, `${subPageLine(made)}\n`);
   }
   return [
     `Created „${pageTitle(made.name)}“ (page id ${made.id}): ${pageLink(deps, at.workspaceId, made.id)}`,
@@ -1235,6 +1240,7 @@ const placeOf = (at: { areaId?: string; parentId?: string; path?: string }) => (
   ...(at.path ? { path: at.path } : {}),
 });
 
+/** Writes changes into a document as one step of its own; what does not fit is said. */
 async function writeChanges(
   call: Call,
   documentId: string,

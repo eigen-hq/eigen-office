@@ -485,9 +485,10 @@ describe('KI-Apps over MCP', () => {
     expect((await call(tokens.access_token, 'list_pages', { area: teamId })).text).toMatch(
       /^page \S+ „Startseite“ \(Startseite\): http\S+(\npage \S+ „(Office|Unterseite)“: http\S+){2}$/,
     );
-    expect(
-      (await call(tokens.access_token, 'read_document', { document: officePage })).text,
-    ).toMatch(new RegExp(`Lorem ipsum[\\s\\S]*${subPage}`));
+    // The link a line of its own in the file, as the editor writes it – not escaped.
+    expect((await call(tokens.access_token, 'read_file', { file: officePage })).text).toMatch(
+      new RegExp(`Lorem ipsum[\\s\\S]*\\n\\[\\[file:${subPage}\\|Unterseite\\.md\\]\\]\\s*$`),
+    );
     expect(
       await call(tokens.access_token, 'create_page', { title: 'Startseite', area: teamId }),
     ).toMatchObject({ error: true, text: expect.stringMatching(/has its Startseite already/) });

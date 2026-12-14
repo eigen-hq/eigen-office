@@ -291,6 +291,9 @@ const FROM_APPS = [
   'read_document',
   'create_document',
   'edit_document',
+  'list_pages',
+  'create_page',
+  'write_page',
   'read_diagram',
   'create_diagram',
   'edit_diagram',
@@ -519,15 +522,21 @@ const DESK_TOOLS: Anthropic.Beta.BetaTool[] = [
 ];
 
 /** A new area: its name – the rest as the dialog starts with. */
-const AREA_INPUT = z.object({ name: cloudAreaNameSchema });
+const AREA_INPUT = z.object({
+  name: cloudAreaNameSchema,
+  parent: z.string().min(1).max(100).optional(),
+});
 const AREA_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'create_area',
     description:
-      'Makes a new area („Bereich“) at the top, open to everyone in the workspace, with the person as its first member – when the order asks for a new area. Its name must be free. Returns its id: put things there with area.',
+      'Makes a new area („Bereich“) at the top – or with `parent` under that area („Unterbereich“) – open to everyone in the workspace, with the person as its first member – when the order asks for a new area. Its name must be free. Returns its id: put things there with area, write its pages with create_page.',
     input_schema: {
       type: 'object',
-      properties: { name: { type: 'string' } },
+      properties: {
+        name: { type: 'string' },
+        parent: { type: 'string', description: 'An area id: the new one lies under it.' },
+      },
       required: ['name'],
     },
   },
@@ -2384,6 +2393,12 @@ function deskLabel(name: string, input: unknown): string | null {
       return said('title') ? `Schreibt das Dokument „${said('title')}“` : 'Schreibt ein Dokument';
     case 'edit_document':
       return 'Ändert ein Dokument';
+    case 'list_pages':
+      return 'Sieht die Seiten durch';
+    case 'create_page':
+      return said('title') ? `Schreibt die Seite „${said('title')}“` : 'Schreibt eine Seite';
+    case 'write_page':
+      return 'Schreibt eine Seite neu';
     case 'read_diagram':
       return 'Sieht ein Diagramm an';
     case 'create_diagram':
@@ -2801,7 +2816,7 @@ async function runAgentTool(
     return { content: `The chat is called „${title}“ now.`, changed: true };
   }
   if (name === 'create_area') {
-    const { name: called } = AREA_INPUT.parse(input);
+    const { name: called, parent } = AREA_INPUT.parse(input);
     const ctx = await cloudContext(deps.db, agent.workspaceId, userId);
     const taken = new Set([...ctx.areas.values()].map((each) => each.row.color));
     const made = await createArea(deps, userId, agent.workspaceId, {
@@ -2810,7 +2825,8 @@ async function runAgentTool(
       // A colour no area has yet, as the dialog offers it.
       color: ACCENT_COLORS.find((each) => !taken.has(each)) ?? ACCENT_COLORS[0],
       visibility: 'workspace',
-      parentId: null,
+      // Checked there: an area the person may manage, not too deep.
+      parentId: parent ?? null,
     }).catch((error: unknown) => {
       if (error instanceof ApiError) throw new ToolChatError(error.message);
       throw error;
