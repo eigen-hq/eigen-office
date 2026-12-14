@@ -7,7 +7,7 @@ test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
 const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 
-test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, Privat opens on one’s own', async ({
+test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, Seiten opens on one’s own', async ({
   page,
   browser,
 }) => {
@@ -433,7 +433,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('Escape');
   await shot(page, 'area-home-written');
 
-  // „Dateien“: the area's files – its Startseite is no file among them, it is the area's page.
+  // „Dateien“: the area's files – its Startseite is no file among them, it belongs to „Seiten“.
   await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
   await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
@@ -450,16 +450,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.getByRole('button', { name: 'Diagramm schließen' }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien(\?|$)/);
 
-  // „Privat“: one's own place, its Startseite first – empty before it is written, its files,
-  // to-dos and agents beside it; typing makes it; „/Seite“ makes a page from it, linked where it
-  // was typed.
-  await page.getByRole('link', { name: 'Privat', exact: true }).click();
-  await expect(page).toHaveURL(/\/dateien\/privat(\?|$)/);
-  await expect(page.locator('h1 [aria-current="page"]', { hasText: 'Privat' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Aufgaben', exact: true }).last()).toHaveAttribute(
-    'href',
-    /\/dateien\/privat\/aufgaben$/,
-  );
+  // „Seiten“: one's own Startseite, no list – empty before it is written;
+  // typing makes it; „/Seite“ makes a page from it, linked where it was typed.
+  await page.getByRole('link', { name: 'Seiten', exact: true }).click();
+  await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
+  await expect(page.locator('[aria-current="page"]', { hasText: 'Meine' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Alle', exact: true })).toHaveCount(0);
   await expect(page.locator('.page-frame .page-body')).toHaveText('');
   await shot(page, 'own-home-empty');
   await body.click();
@@ -839,9 +835,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
-    .getByRole('link', { name: 'Privat' })
+    .getByRole('link', { name: 'Seiten' })
     .click();
-  await expect(page).toHaveURL(/\/dateien\/privat(\?|$)/);
+  await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await page.reload();
   const home = page.locator('.page-body');
   await expect(home).toContainText('Meine Woche');
@@ -853,9 +849,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(over).toHaveCount(1);
   await page
     .getByRole('navigation', { name: 'Pfad' })
-    .getByRole('link', { name: 'Privat' })
+    .getByRole('link', { name: 'Seiten' })
     .click();
-  await expect(page).toHaveURL(/\/dateien\/privat(\?|$)/);
+  await expect(page).toHaveURL(/\/dateien\/seiten(\?|$)/);
   await expect(page.locator('.page-body')).toContainText('Meine Woche');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {

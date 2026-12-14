@@ -17,8 +17,6 @@ import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
-import type { PlaceChrome } from './components/PlaceHome';
-import { PRIVATE_NAME, usePrivateChrome } from './components/PrivateViews';
 import { ScopeTabs } from './components/ScopeTabs';
 import { OWN_FILES, useCloud, type CloudTarget } from './hooks/useCloud';
 import { areaTrail, areasUnder, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
@@ -79,18 +77,11 @@ function Overview() {
   );
 }
 
-/** „Privat“'s „Dateien“: one's own files, beside its Startseite – „Meine Dateien“ under its title. */
-export function PrivateFiles() {
-  const chrome = usePrivateChrome('files');
-  return <Place key="own" tabs={chrome.title} chrome={chrome} />;
-}
-
 function Place({
   areaId,
   folderId,
   all: across = false,
   tabs,
-  chrome,
 }: {
   areaId?: string;
   folderId?: string;
@@ -98,8 +89,6 @@ function Place({
   all?: boolean;
   /** On „Dateien“: its tabs stand as the title, an area's own things (people, menu) stay on its page. */
   tabs?: ReactNode;
-  /** „Privat“'s view: its title, mark, path and row instead of „Dateien“'s. */
-  chrome?: Required<PlaceChrome>;
 }) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -167,25 +156,16 @@ function Place({
   // A folder opened from „Dateien“ (any of its tabs) stays there: „Dateien › … › <Ordner>“, that
   // row lit – from its area it goes through the area.
   const folders = routes.cloudFolder(workspace.id, '');
-  const fromPrivate = routes.cloudPrivateFiles(workspace.id);
-  const from = useOpenedFrom(
-    folderId ? [routes.cloudFiles(workspace.id), fromPrivate] : [],
-    (path) => path.startsWith(folders),
+  const from = useOpenedFrom(folderId ? [routes.cloudFiles(workspace.id)] : [], (path) =>
+    path.startsWith(folders),
   );
   const crumbs: Crumb[] = [];
-  if (chrome) {
-    crumbs.push(...chrome.crumbs);
-  } else if (overview) {
+  if (overview) {
     // „Dateien“ itself, as „Agenten“: its row's name alone – not under the workspace, whose
     // name stands for its own area.
     crumbs.push({ label: 'Dateien' });
   } else if (data) {
-    if (from === fromPrivate) {
-      crumbs.push(
-        { label: PRIVATE_NAME, to: routes.cloudPrivate(workspace.id) },
-        { label: 'Dateien', to: from },
-      );
-    } else if (from) {
+    if (from) {
       crumbs.push({ label: 'Dateien', to: from });
     } else if (data.sharedBy) {
       // Shared by someone: nothing above it is one's own to see – the path starts at it.
@@ -213,21 +193,17 @@ function Place({
 
   // The side bar lights where it lies, as the path starts: an area's folder its area, one's own
   // „Dateien“, a shared one nothing – on „Dateien“ itself its address says it.
-  const barRow = chrome
-    ? chrome.barRow
-    : overview
-      ? undefined
-      : from === fromPrivate
-        ? routes.cloudPrivate(workspace.id)
-        : from
-          ? routes.cloudFiles(workspace.id)
-          : data?.sharedBy
-            ? undefined
-            : area
-              ? routes.cloudArea(workspace.id, area.id)
-              : folder
-                ? routes.cloudFiles(workspace.id)
-                : undefined;
+  const barRow = overview
+    ? undefined
+    : from
+      ? routes.cloudFiles(workspace.id)
+      : data?.sharedBy
+        ? undefined
+        : area
+          ? routes.cloudArea(workspace.id, area.id)
+          : folder
+            ? routes.cloudFiles(workspace.id)
+            : undefined;
 
   const all = data?.nodes ?? [];
   const named = needle ? all.filter((node) => searchFold(node.name).includes(needle)) : all;
@@ -317,15 +293,7 @@ function Place({
 
   return (
     <CloudPage
-      docTitle={
-        chrome
-          ? chrome.docTitle
-          : overview
-            ? 'Dateien'
-            : atAreaTop && area
-              ? `${area.name} | Dateien`
-              : name
-      }
+      docTitle={overview ? 'Dateien' : atAreaTop && area ? `${area.name} | Dateien` : name}
       title={
         tabs ? (
           tabs
@@ -339,9 +307,7 @@ function Place({
         )
       }
       lead={
-        chrome ? (
-          chrome.lead
-        ) : atAreaTop && area ? (
+        atAreaTop && area ? (
           <AreaMark area={area} size="lg" />
         ) : folder ? (
           <FileIcon kind="folder" type={null} />

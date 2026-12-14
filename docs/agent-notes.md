@@ -3066,13 +3066,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - No DB pointer, no list: every place lands on its Startseite, the file `Startseite.md` where its
   pages lie (`PlaceHome.tsx`) – an area's at its top (`AreaHome`, `/bereich/:id`, its files at
   `/bereich/:id/dateien`), the workspace's in its own area, one's own in the folder `Notizen` of
-  „Meine Dateien“. No row „Seiten“ (it was every place's Startseite as tabs – one page each, a
-  second way to the areas; the user, 2026-12-15): one's own place is „Privat“ (`/dateien/privat`,
-  `PrivatePage`, `PrivateViews.tsx`), a row atop the areas shaped as one – its Startseite, then
-  `privat/dateien` (`FilesPage` `PrivateFiles`), `privat/aufgaben`, `privat/agenten` under its
-  views (an area's view names, so they morph, and the areas' kept order), one's own picture as its
-  mark. Nothing stored of its own: „Meine Dateien“, „Notizen“, to-dos in no area, agents not
-  shared, shown together. `/dateien/seiten` and `/dateien/notizen` lead to the place `?von=` named. Not written yet, it shows
+  „Meine Dateien“. „Seiten“ (`/dateien/seiten`, `/dateien/notizen` redirects) is those
+  Startseiten under `ScopeTabs` (Meine, Workspace, areas – no „Alle“). Not written yet, it shows
   an empty page, „Schreiben“ in hand (`PageScreen` with `pageId` null, `PageEditor` `opened`
   null); the first change makes the file with what stands (`onlyNew`, a 409 reads the list
   anew), then the same editor goes on with it – no remount (`PageEditor` keeps the key it began

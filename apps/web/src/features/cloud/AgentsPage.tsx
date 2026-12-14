@@ -17,8 +17,6 @@ import {
 } from './components/AgentList';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
-import type { PlaceChrome } from './components/PlaceHome';
-import { usePrivateChrome } from './components/PrivateViews';
 import { ScopeTabs } from './components/ScopeTabs';
 import { useCloud } from './hooks/useCloud';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
@@ -30,23 +28,12 @@ import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './li
  * „Workspace“ or an area's tab given to its people, as one written in the area itself.
  */
 export function Component() {
-  return <Agents />;
-}
-
-/** „Privat“'s „Agenten“: one's own, beside its Startseite – the overview's „Meine“ under its title. */
-export function PrivateAgents() {
-  return <Agents chrome={usePrivateChrome('agents')} />;
-}
-
-function Agents({ chrome }: { chrome?: PlaceChrome }) {
   const ui = useCloud();
   const navigate = useNavigate();
   const agents = useCloudAgents(ui.workspace.id);
   const list = agents.data ?? [];
   const areas = ui.home?.areas ?? [];
-  const asked = useScope();
-  // „Privat“'s are one's own, whatever the address asks.
-  const { tabs, current } = scopeTabs(areas, chrome ? OWN_SCOPE : asked, {
+  const { tabs, current } = scopeTabs(areas, useScope(), {
     own: 'Nur du siehst sie',
     workspace: 'Alle im Workspace lesen mit',
   });
@@ -85,11 +72,9 @@ function Agents({ chrome }: { chrome?: PlaceChrome }) {
   const orders = canCreateDecks(ui.workspace.role);
   return (
     <CloudPage
-      {...(chrome ?? {
-        docTitle: 'Agenten',
-        title: <ScopeTabs tabs={tabs} current={current} />,
-        crumbs: [{ label: 'Agenten' }],
-      })}
+      docTitle="Agenten"
+      title={<ScopeTabs tabs={tabs} current={current} />}
+      crumbs={[{ label: 'Agenten' }]}
       nodes={[]}
       picks={picks}
     >

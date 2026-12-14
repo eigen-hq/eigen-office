@@ -1,5 +1,4 @@
 import { CloudPage } from './components/CloudPage';
-import { usePrivateChrome } from './components/PrivateViews';
 import { ScopeTabs } from './components/ScopeTabs';
 import { AssignedFilter, TodoList, useTodoScope } from './components/todos/TodoList';
 
@@ -17,15 +16,6 @@ export function Component() {
       actions={<AssignedFilter />}
       nodes={[]}
     >
-      {() => <TodoList area={null} />}
-    </CloudPage>
-  );
-}
-
-/** „Privat“'s „Aufgaben“: one's own – those in no area – beside its Startseite. */
-export function PrivateTodos() {
-  return (
-    <CloudPage {...usePrivateChrome('todos')} nodes={[]}>
       {() => <TodoList area={null} />}
     </CloudPage>
   );

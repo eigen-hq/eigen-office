@@ -87,7 +87,6 @@ import { areaColor, AreaAvatar } from './AreaDot';
 import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
-import { PRIVATE_NAME, PrivateMark } from './PrivateViews';
 import { StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 
@@ -422,41 +421,6 @@ function AreaRow({
         />
       )}
     </div>
-  );
-}
-
-/**
- * „Privat“: one's own place, as an area's row – one's own picture as its mark, lit on each of its
- * views and one's own pages; dropped on, it goes to one's own files.
- */
-function PrivateRow() {
-  const ui = useCloud();
-  const folded = use(Folded);
-  const filesInto = useFilesInto();
-  const drop = useRowDrop({
-    onNodes: (nodes) => ui.moveInto(nodes, OWN_FILES),
-    onFiles: (data) => filesInto(data, OWN_FILES),
-  });
-  const to = routes.cloudPrivate(ui.workspace.id);
-  return (
-    <NavLink
-      to={to}
-      title={folded ? PRIVATE_NAME : undefined}
-      {...(ui.barRow && ui.barRow !== to ? { 'aria-current': false as const } : {})}
-      className={(state) =>
-        cn(
-          rowClass({ isActive: ui.barRow ? ui.barRow === to : state.isActive }),
-          folded && foldedRow,
-          drop.over && overClass,
-        )
-      }
-      {...drop.handlers}
-    >
-      <SideBarMark>
-        <PrivateMark size="md" />
-      </SideBarMark>
-      <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{PRIVATE_NAME}</span>
-    </NavLink>
   );
 }
 
@@ -942,6 +906,18 @@ export function CloudSidebar({
                 ),
               },
               {
+                // One's own pages – a folder in one's own files, so only where there are those.
+                id: 'pages',
+                label: 'Seiten',
+                icon: 'noteStack',
+                available: home?.ownFiles !== false,
+                row: (
+                  <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
+                    Seiten
+                  </NavRow>
+                ),
+              },
+              {
                 // Mail from outside – a colleague's lands in the chat with them.
                 id: 'mail',
                 label: 'Post',
@@ -1003,8 +979,6 @@ export function CloudSidebar({
           className="scrollbar-none flex min-h-0 shrink grow-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
           style={areasHeight(sizes, eight, !!sender && chats.length > 0)}
         >
-          {/* One's own place first, shaped as an area – only where one has files of one's own. */}
-          {home?.ownFiles !== false && <PrivateRow />}
           {/* One list of keyed rows: the new one keeps what is typed wherever it moves. */}
           {shownAreas.flatMap(({ area, depth, open }, index) => [
             <AreaRow
