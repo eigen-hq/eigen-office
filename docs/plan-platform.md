@@ -90,7 +90,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -177,3 +177,14 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   „Gmail“. Office: `COMPANY_NAME` benennt den Firmen-Workspace und er folgt ihm (Umbenennen dann
   abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). `cell.yaml` setzt
   `COMPANY_NAME: '{{ .cell.company }}'`, sobald die Plattform den Platzhalter hat.
+- **P12 – Aufgaben der Katalog-Apps im Aufgaben-Vertrag `tasks/1`** (2026-12-14,
+  [#604](https://github.com/eigen-hq/eigen-platform/issues/604)). Von den Katalog-Apps deklariert nur
+  `office` `mcp`; Vikunja (`projects`) und Forgejo (`issues`) bieten am Gateway nichts an. Wunsch: ein
+  Plattform-Connector je App (wie `internal/connector` für Knowledge, E-479) bietet `tasks_list`,
+  `tasks_update`, `tasks_create` in der Form aus `packages/shared/src/task-contract.ts`, als die Person.
+- **P13 – `appTools` nach Aufgabe statt nach App-Name** (2026-12-14,
+  [#605](https://github.com/eigen-hq/eigen-platform/issues/605)). `AppTools.App` nennt eine App; Office
+  kann die Aufgaben-Apps einer Firma nicht vorab nennen. Wunsch: Grant nach Job (`projects`,
+  `issues`) oder nach Vertrag, für heutige und künftige Apps. Danach trägt Office ihn in `cell.yaml`
+  ein. Office-Seite offen: Lesen über `appTools` braucht das Access-Token der Person (siehe
+  `agent-notes.md`, „Task contract“).
