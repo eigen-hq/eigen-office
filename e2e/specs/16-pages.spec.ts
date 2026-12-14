@@ -244,6 +244,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(saved.slice(0, before.indexOf('Ende'))).toEqual(before.slice(0, before.indexOf('Ende')));
   expect(saved).toContain('Ende – ergänzt');
   await shot(page, 'page-edit');
+  // Left in „Schreiben“ and opened again in this tab: „Schreiben“ in hand, the title typable too.
+  await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
+  await inHand('Schreiben');
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toBeVisible();
+  await body.getByRole('heading', { name: 'Neuer Abschnitt' }).click();
+  await page.keyboard.press(LINE_END);
 
   // Two at once on the page: what one types shows at the other's at once, without a reload;
   // where the other types shows as their caret with their name, and goes when they leave.

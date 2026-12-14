@@ -5,7 +5,7 @@ import type { InkColor, InkPoint, InkTool } from './ink';
 /*
  * The pen in hand, the same for every page (as Apple's tool picker; the palette in the row under
  * the title, `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
- * holds. Kept for the tab. „Ansehen“ (`view`, as a page opens) only reads – nothing typable, the
+ * holds. Kept for the tab. „Ansehen“ (`view`, as a page first opens) only reads – nothing typable, the
  * page as one who may only read gets it; „Schreiben“ (`select`) is the mouse's text tool: the
  * caret, typing, picking blocks. The Pencil draws with the pen in either (from „Ansehen“ it takes
  * „Schreiben“ first, `PenCatcher`); every other tool is a drawing tool on a typable page.
@@ -100,7 +100,7 @@ export function setPen(change: Partial<PenState> | ((now: PenState) => Partial<P
 }
 
 /**
- * The tool each page was left with (by its file), for the tab: opened again, it is in hand again –
+ * The tool each page was left with (by its file, a Startseite by its place), for the tab: opened again, it is in hand again –
  * one page read in „Ansehen“, another written in, a third drawn on. The last ones only.
  */
 const PAGE_TOOLS_KEY = 'slider.pageTools';

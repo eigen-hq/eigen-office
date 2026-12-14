@@ -18,7 +18,8 @@ import { PageRow } from './PageRow';
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
  * right), the page under them in one column – its outline at its right where the room is wide
- * enough (`PageOutline`). It opens with „Ansehen“ in hand – to be read; the
+ * enough (`PageOutline`). It opens with the tool it was left with in this tab, the first time with
+ * „Ansehen“ in hand – to be read; the
  * tool „Schreiben“ (or a drawing tool) makes the title and the page typable where they stand, Esc
  * or „Ansehen“ ends it – the page is the same picture either way, what changed is saved as it is
  * typed. A page just made opens with „Schreiben“ in hand. Who may only read gets no tools. Its ⋯
@@ -85,7 +86,7 @@ export function PageScreen({
   // The page's text, for the row's search; the row's place for the tools.
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [tools, setTools] = useState<HTMLElement | null>(null);
-  // „Schreiben“ (or a drawing tool) in hand: the title typable too. As `PageEditor` opens.
+  // „Schreiben“ (or a drawing tool) in hand: the title typable too – as `PageEditor` says once open.
   const [writing, setWriting] = useState(fresh || pageId === null);
 
   const document = opened.data?.document;

@@ -1253,7 +1253,9 @@ export async function searchNodes(
   if (query.in === 'text') return searchInText(deps, ctx, narrowed, words, query);
   const byName = await searchInNames(deps, ctx, narrowed, words, query);
   if (query.in !== 'all') return byName;
-  // Both: what is called so first, then what says so – each thing once.
+  // Both: what is called so first, then what says so – each thing once. The names fill the page
+  // already: no file read for nothing – there may be more.
+  if (byName.nodes.length >= query.limit) return { ...byName, more: true };
   const named = new Set(byName.nodes.map((node) => node.id));
   const said = await searchInText(
     deps,

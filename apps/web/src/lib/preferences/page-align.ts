@@ -13,7 +13,7 @@ export type PageAlign = (typeof PAGE_ALIGNS)[number];
 
 export function readPageAlign(): PageAlign {
   const kept = readString(PAGE_ALIGN_KEY);
-  return kept === 'left' || kept === 'center' ? kept : 'screen';
+  return PAGE_ALIGNS.find((align) => align === kept) ?? 'screen';
 }
 
 /** Private mode or blocked storage: the choice just isn't remembered. */

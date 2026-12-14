@@ -71,11 +71,13 @@ export function useSenderMessageSearch(workspaceId: string, query: string) {
   });
 }
 
-export function useSenderHome(workspaceId: string) {
+/** `enabled: false` (⌘K, nothing typed yet) asks nothing; no workspace never asks. */
+export function useSenderHome(workspaceId: string, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: senderKeys.home(workspaceId),
     queryFn: () => api.get<SenderHome>(`/workspaces/${workspaceId}/sender`),
     refetchInterval: HOME_MS,
+    enabled: enabled && workspaceId !== '',
   });
 }
 

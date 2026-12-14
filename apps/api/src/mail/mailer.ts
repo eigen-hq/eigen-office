@@ -191,7 +191,7 @@ const C = {
   glowHover: '0 0 32px rgba(255,255,255,0.65),0 0 96px rgba(255,255,255,0.32)',
 };
 const FONT =
-  "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  "'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 /**
  * The app's mark at `width` px. The size is set in CSS too – Apple Mail ignores the attributes and

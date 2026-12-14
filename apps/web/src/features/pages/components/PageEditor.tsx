@@ -47,8 +47,8 @@ import './page.css';
  * „Schreiben“ makes the same page typable where it stands: nothing moves, nothing appears around it
  * but the caret, the slash menu („/“), the format bar over selected words and the bar over a picked
  * web address; Esc and ⌘↵ go back to „Ansehen“. Stift, Marker, Radierer and Lasso draw on the
- * typable page. A page just made, and a place's Startseite no one wrote yet, open with „Schreiben“
- * in hand. Who may only read gets „Ansehen“, no tools. What is typed goes at once; opening,
+ * typable page. A page opens with the tool it was left with in this tab; the first time a page just
+ * made, and a place's Startseite no one wrote yet, open with „Schreiben“ in hand. Who may only read gets „Ansehen“, no tools. What is typed goes at once; opening,
  * reading, picking a tool, leaving write nothing.
  */
 
@@ -268,7 +268,12 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     setEditing(now);
     onWriting?.(now);
   });
-  useEffect(() => watchEditable(editor, writing), [editor]);
+  // Opened typable (the tool it was left with): said once, the title typable too.
+  const sayOpened = useEffectEvent(() => onWriting?.(editor.isEditable));
+  useEffect(() => {
+    sayOpened();
+    return watchEditable(editor, writing);
+  }, [editor]);
 
   // The caret leaves the page: what is typed goes now.
   useEffect(() => {

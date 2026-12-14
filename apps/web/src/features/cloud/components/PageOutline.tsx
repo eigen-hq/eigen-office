@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { cn } from '@/ui';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
 
@@ -109,9 +110,10 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
     const box = column?.parentElement;
     if (!root || !scroller || !box) return;
     let watched: Element | null = null;
-    // At once, not in the next frame: by then the side bar has moved on and the sheet not yet
-    // (`usePageScale` places it as the room changes), and the outline would shrink for a frame.
-    const measure = () => {
+    // At once and drawn in this frame (`flushSync` from the observers): a frame later the side bar
+    // has moved on and the sheet not yet (`usePageScale` places it as the room changes) – the
+    // outline would lie over the sheet for a frame.
+    const measure = (now = true) => {
       const fit = root.querySelector<HTMLElement>('.page-fit');
       if (fit !== watched) {
         if (watched) observer.unobserve(watched);
@@ -127,13 +129,16 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
         setPlace(null);
         return;
       }
+      const set = now
+        ? (next: Parameters<typeof setPlace>[0]) => flushSync(() => setPlace(next))
+        : setPlace;
       const outer = scroller.getBoundingClientRect();
       const right = outer.left + scroller.clientLeft + scroller.clientWidth;
       const sheetRight = fit.getBoundingClientRect().right;
       const width = Math.min(MAX_WIDTH, right - sheetRight - GAP - END);
       // From the box's right edge: unmoved while the side bar folds on the left.
       const at = Math.round(box.getBoundingClientRect().right - right + END);
-      setPlace((was) =>
+      set((was) =>
         width < MIN_WIDTH
           ? null
           : was && was.right === at && was.width === Math.floor(width)
@@ -141,15 +146,24 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
             : { right: at, width: Math.floor(width) },
       );
     };
-    const observer = new ResizeObserver(measure);
-    const moved = new MutationObserver(measure);
+    const observer = new ResizeObserver(() => measure());
+    const moved = new MutationObserver(() => measure());
     observer.observe(scroller);
     observer.observe(root);
-    // The sheet itself comes in once the page is read (`PageEditor`).
-    const arrived = new MutationObserver(measure);
+    // The sheet itself comes in once the page is read (`PageEditor`) – noticed in the next frame:
+    // this sees every block typed.
+    let frame = 0;
+    const arrived = new MutationObserver(() => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          measure();
+        });
+    });
     arrived.observe(root, { childList: true, subtree: true });
-    measure();
+    measure(false);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       moved.disconnect();
       arrived.disconnect();

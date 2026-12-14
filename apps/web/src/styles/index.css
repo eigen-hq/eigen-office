@@ -691,6 +691,19 @@
    the grid doesn't look cut off.
    The fade lies over
    the dots, not over what stands on them. Inherited, so a page's own grid fades like its frame's. */
+/* The sheet's edges on its ground (`usePageScale`): not inherited, so moving them – every frame
+   while the side bar folds – restyles the ground alone, not all the page under it. Unset: far
+   left, no gap. */
+@property --dot-clear-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: -9999px;
+}
+@property --dot-clear-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: -9999px;
+}
 @utility dot-grid {
   background-color: var(--color-ground);
   background-image:

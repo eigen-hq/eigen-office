@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type {
   AccountAuthor,
@@ -218,10 +218,18 @@ function CommandBody({
   // Typed: the workspace's files and folders by name and what they say – as Cloud's search,
   // wherever one is.
   const settled = useDebounced(query.trim(), 150);
-  const search = useCloudSearch(workspace?.id ?? '', workspace ? settled : '', { in: 'all' });
+  // What files say only from three letters on: each such search reads them on the server, and
+  // most of what is typed here is a command.
+  const inText = settled.length >= 3;
+  const search = useCloudSearch(workspace?.id ?? '', workspace ? settled : '', {
+    in: inText ? 'all' : 'name',
+  });
   // The areas and the mails too, as Cloud's search finds them (⇧⌘F).
   const areas = useCloudHome(workspace?.id ?? '').data?.areas ?? [];
-  const mails = useMailHits(workspace?.id ?? '', workspace ? settled : '', { max: MAX_MAILS });
+  const mails = useMailHits(workspace?.id ?? '', workspace ? settled : '', {
+    max: MAX_MAILS,
+    inText,
+  });
   const decks = workspace ? canCreateDecks(workspace.role) : false;
   // A presentation Slider opens becomes one (as Cloud's „Öffnen“ makes it) and opens there – the
   // row turns while it is made, the panel stays open meanwhile.
@@ -330,23 +338,32 @@ function CommandBody({
         }))
       : [];
   // Chats, agents and people – an area's own chat is the area's, found above as it.
-  const senderHome = useSenderHome(workspace?.id ?? '').data;
+  // Asked for once something is typed.
+  const sender = useSenderHome(workspace?.id ?? '', { enabled: Boolean(typed) });
+  const senderHome = sender.data;
   const meId = me?.viewer.author.id ?? '';
   const openDirect = useOpenSenderDirect(workspace?.id ?? '');
   const shownAreas = new Set(areaHits.map((area) => area.key));
-  const chats = (workspace && typed ? searchConversations(senderHome, meId, query) : [])
+  // Once per change, not per render: it folds every name it looks at.
+  const conversations = useMemo(
+    () => searchConversations(senderHome, meId, query),
+    [senderHome, meId, query],
+  );
+  const chats = (workspace && typed ? conversations : [])
     .filter(
       (chat) => !('kind' in chat && chat.kind === 'area' && shownAreas.has(chat.areaId ?? '')),
     )
     .slice(0, MAX_CHATS);
-  const areaName = (id: string | null) => areas.find((area) => area.id === id)?.name;
+  const areaName = (id: string | null) => senderHome?.areas.find((area) => area.id === id)?.name;
   const chatNote = (chat: SenderChannel | SenderAgent) => {
     const when = formatRelativeTime(chat.updatedAt);
     if ('title' in chat) return `Agent | ${when}`;
     if (chat.kind === 'direct') return `Direkt | ${when}`;
     if (chat.kind === 'group') return `Gruppe, ${chat.members.length} Personen | ${when}`;
     return [
-      chat.kind === 'area' ? 'Chat des Bereichs' : `Kanal in ${areaName(chat.areaId) ?? ''}`,
+      chat.kind === 'area'
+        ? 'Chat des Bereichs'
+        : areaName(chat.areaId) && `Kanal in ${areaName(chat.areaId)}`,
       chat.topic,
       when,
     ]
@@ -355,7 +372,9 @@ function CommandBody({
   };
   const chatMark = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat)
-      return markSlot(<AgentAvatar id={chat.id} size={32} className="rounded-chip" />);
+      return markSlot(
+        <AgentAvatar id={chat.id} workspaceId={workspace?.id} size={32} className="rounded-chip" />,
+      );
     if (chat.person) return markSlot(<Avatar author={chat.person} size={32} />);
     if (chat.kind === 'group') return <PaletteMark icon="groups" />;
     const area = areas.find((each) => each.id === chat.areaId);
@@ -365,15 +384,31 @@ function CommandBody({
       <PaletteMark icon="chatBubble" />
     );
   };
+  // A conversation opens where one is: in Sender its own pages, anywhere else Cloud's.
+  const chatPath = (workspaceId: string, chat: SenderChannel | SenderAgent) =>
+    'title' in chat
+      ? app === 'sender'
+        ? routes.messagesAgent(workspaceId, chat.id)
+        : routes.cloudAgent(workspaceId, chat.id)
+      : app === 'sender'
+        ? routes.messagesChannel(workspaceId, chat.id)
+        : cloudChatPath(workspaceId, chat);
   // Someone not talked to yet: the chat is begun, then opened – the row turns meanwhile.
   const startWith = (person: AccountAuthor) => {
     if (!workspace || openDirect.isPending) return;
     setRefused(null);
     openDirect.mutateAsync(person.id).then(
       (channel) => {
-        if (!mounted.current) return;
-        close();
-        void navigate(cloudChatPath(workspace.id, channel));
+        const to = chatPath(workspace.id, channel);
+        if (mounted.current) {
+          close();
+          void navigate(to);
+        } else
+          // Closed meanwhile: the page stays, as for a presentation being made.
+          notify(`Chat mit ${person.name} begonnen.`, 'neutral', {
+            label: 'Öffnen',
+            run: () => void navigate(to),
+          });
       },
       (error: Error) => {
         if (mounted.current) setRefused(error.message);
@@ -404,15 +439,21 @@ function CommandBody({
               key: chat.id,
               group: 'Chats und Personen',
               leading: chatMark(chat),
+              // As Cloud's search names them: a channel with its „#“.
               title: (
-                <PaletteMarked text={'title' in chat ? chat.title : chat.name} query={query} />
+                <PaletteMarked
+                  text={
+                    'title' in chat
+                      ? chat.title
+                      : chat.kind === 'channel'
+                        ? `#${chat.name}`
+                        : chat.name
+                  }
+                  query={query}
+                />
               ),
               subtitle: chatNote(chat),
-              run: go(
-                'title' in chat
-                  ? routes.cloudAgent(workspace.id, chat.id)
-                  : cloudChatPath(workspace.id, chat),
-              ),
+              run: go(chatPath(workspace.id, chat)),
             },
       )
     : [];
@@ -528,8 +569,14 @@ function CommandBody({
   // A command named as typed first; else the files, areas, mails and chats – „Angebot“ is a file, not
   // „Verbindungen“.
   const named = commands.some((command) => (fit(command, query) ?? 2) <= 1);
+  // Still looking: typing, asking, files still being read, the chats not there yet.
   const searching =
-    Boolean(query.trim()) && (settled !== query.trim() || search.isFetching || mails.settling);
+    Boolean(query.trim()) &&
+    (settled !== query.trim() ||
+      search.isFetching ||
+      Boolean(search.data?.pending) ||
+      mails.settling ||
+      (Boolean(workspace) && sender.isPending));
 
   // What is typed, given to the AI: an agent of one's own does it, opened at once – as the field
   // „Was soll erledigt werden?“ on „Zuletzt“. For members and admins, as the server says.

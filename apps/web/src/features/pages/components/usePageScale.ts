@@ -43,8 +43,9 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * PAGE_WIDTH wide inside (same line breaks everywhere, ink stays on its words) and is drawn scaled –
  * a transform, not `zoom` (iOS Safari wraps zoomed text anew). Its left margin lies out in the
  * room's own; a narrower room shrinks it, its right edge at the scroll box's. A wider room leaves
- * the rest free – half on each side (`center`, the default), or at the right, the text under the
- * page's title (`left`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
+ * the rest free – the sheet in the middle of the window (`screen`, the default: the text stays put
+ * as the side bar folds), in the middle of the room (`center`), or the text under the page's title
+ * (`left`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
  * outside takes the scaled size, so the page under it flows as before; what lies over the page at
  * its own size (the drawing tools) stands outside the sheet.
  *
@@ -75,8 +76,24 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     // The dots behind the page (`dot-grid`) clear under the sheet, fading out round it.
     const ground = room.closest<HTMLElement>('.dot-grid');
 
+    // The gap in the dots, from the ground's left edge – set only as it changes (`--dot-clear-*`
+    // inherit nothing, `@property` in `index.css`: a change repaints the ground alone).
+    let clear = '';
+    const clearDots = (sheetLeft: number, drawn: number, groundLeft: number) => {
+      if (!ground) return;
+      const l = Math.round(sheetLeft - groundLeft);
+      const r = Math.round(sheetLeft + drawn - groundLeft);
+      if (`${l} ${r}` === clear) return;
+      clear = `${l} ${r}`;
+      ground.style.setProperty('--dot-clear-l', `${l}px`);
+      ground.style.setProperty('--dot-clear-r', `${r}px`);
+    };
+
     /** Across only (scale, width, place, the dots' gap): writes no size the observer watches, so it
-     *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. */
+     *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
+     *  read before anything is written: no layout forced in between. */
+    let sheetLeft = 0;
+    let drawn = 0;
     const place = () => {
       const at = room.getBoundingClientRect();
       let right = at.right;
@@ -84,6 +101,8 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         const outer = scroller.getBoundingClientRect();
         right = outer.left + scroller.clientLeft + scroller.clientWidth;
       }
+      const groundLeft = ground?.getBoundingClientRect().left ?? 0;
+      const panned = area.scrollLeft;
       const across = Math.max(right - at.left, 1);
       fitted = Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
       const scale = fitted * zoom;
@@ -93,7 +112,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
-      const drawn = PAGE_WIDTH * scale;
+      drawn = PAGE_WIDTH * scale;
       box.style.width = `${drawn}px`;
       // Its left edge from the room's (its margin out beside the title), as set: the middle of the
       // window – never past the room's edges –, the middle of the room, or none.
@@ -108,12 +127,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
             ? free / 2
             : 0;
       box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
-      if (ground) {
-        const sheetAt = box.getBoundingClientRect();
-        const groundLeft = ground.getBoundingClientRect().left;
-        ground.style.setProperty('--dot-clear-l', `${Math.round(sheetAt.left - groundLeft)}px`);
-        ground.style.setProperty('--dot-clear-r', `${Math.round(sheetAt.right - groundLeft)}px`);
-      }
+      // Where the sheet now stands, worked out rather than read back.
+      sheetLeft = at.left - PAGE_MARGIN * fitted + fromLeft;
+      clearDots(sheetLeft - panned, drawn, groundLeft);
       return scale;
     };
 
@@ -236,6 +252,12 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     area.addEventListener('touchcancel', onEnd);
     area.addEventListener('gesturestart', keep);
     area.addEventListener('gesturechange', keep);
+    // Zoomed and panned sideways: the gap in the dots goes along.
+    const onPan = () => {
+      if (zoom > 1)
+        clearDots(sheetLeft - area.scrollLeft, drawn, ground?.getBoundingClientRect().left ?? 0);
+    };
+    area.addEventListener('scroll', onPan, { passive: true });
     return () => {
       observer.disconnect();
       inked.disconnect();
@@ -252,6 +274,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       area.removeEventListener('touchcancel', onEnd);
       area.removeEventListener('gesturestart', keep);
       area.removeEventListener('gesturechange', keep);
+      area.removeEventListener('scroll', onPan);
     };
   }, [frame]);
   return { pan, fit, sheet };
