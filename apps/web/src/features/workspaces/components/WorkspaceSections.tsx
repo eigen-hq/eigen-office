@@ -8,6 +8,7 @@ import {
   workspaceNameSchema,
   type Workspace,
 } from '@slider/shared';
+import { coversFrame, drawCrop, loadPicture, type Crop } from '@/lib/image-crop';
 import { routes } from '@/lib/routes';
 import {
   useDeleteWorkspace,
@@ -21,6 +22,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  CropPanel,
   Section,
   Select,
   TextField,
@@ -135,7 +137,16 @@ export function DomainSection({
   );
 }
 
-/** Logo: PNG, JPEG or WebP up to 1 MB, shown square in the header and the switcher. */
+/** A picked picture past this is refused before it is read (the cut logo itself: 1 MB). */
+const LOGO_PICK_MAX_BYTES = 20 * 1024 * 1024;
+/** Width and height the cut logo is sent at, at most – the largest mark is 64 px. */
+const LOGO_SIDE = 512;
+
+/**
+ * Logo: PNG, JPEG or WebP, cut to a square in the side panel right after it is picked
+ * (`CropPanel`) – „Zuschneiden“ cuts the one there again. Shown square in the header and the
+ * switcher.
+ */
 function LogoRow({
   workspace,
   editable,
@@ -146,9 +157,43 @@ function LogoRow({
   onNotify: ShowToast;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLButtonElement>(null);
   const logo = useWorkspaceLogo(workspace.id);
+  const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
+  // JPEG stays JPEG where nothing of it is left see-through; anything else becomes PNG.
+  const jpeg = useRef(false);
   const save = (file: File | null) =>
     logo.mutate(file, { onError: (error) => onNotify(error.message, 'danger') });
+  const fail = (error: unknown) =>
+    onNotify(error instanceof Error ? error.message : 'Das ging nicht.', 'danger');
+  const cut = async (source: Blob) => {
+    try {
+      const image = await loadPicture(source);
+      jpeg.current = source.type === 'image/jpeg';
+      setCutting(image);
+    } catch (error) {
+      fail(error);
+    }
+  };
+  const stopCutting = () => {
+    if (cutting) URL.revokeObjectURL(cutting.src);
+    setCutting(null);
+  };
+  const apply = async (image: HTMLImageElement, crop: Crop) => {
+    setCutting(null);
+    try {
+      const covered = coversFrame(image.naturalWidth, image.naturalHeight, crop);
+      const type = jpeg.current && covered ? 'image/jpeg' : 'image/png';
+      const blob = await drawCrop(image, crop, LOGO_SIDE, type);
+      if (blob.size > WORKSPACE_LOGO_MAX_BYTES)
+        return onNotify('Das Logo ist zu groß (maximal 1 MB).', 'danger');
+      save(new File([blob], type === 'image/jpeg' ? 'logo.jpg' : 'logo.png', { type }));
+    } catch (error) {
+      fail(error);
+    } finally {
+      URL.revokeObjectURL(image.src);
+    }
+  };
 
   return (
     <div className="flex items-center gap-4">
@@ -157,6 +202,7 @@ function LogoRow({
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={uploadRef}
               variant="secondary"
               icon="upload"
               loading={logo.isPending && logo.variables !== null}
@@ -167,6 +213,25 @@ function LogoRow({
             {workspace.logoUrl && (
               <Button
                 variant="ghost"
+                icon="crop"
+                disabled={logo.isPending}
+                onClick={() => {
+                  const url = workspace.logoUrl;
+                  if (!url) return;
+                  fetch(url)
+                    .then((response) => {
+                      if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
+                      return response.blob();
+                    })
+                    .then(cut, fail);
+                }}
+              >
+                Zuschneiden
+              </Button>
+            )}
+            {workspace.logoUrl && (
+              <Button
+                variant="ghost"
                 loading={logo.isPending && logo.variables === null}
                 onClick={() => save(null)}
               >
@@ -174,7 +239,9 @@ function LogoRow({
               </Button>
             )}
           </div>
-          <p className="text-xs text-fg-subtle">PNG, JPEG oder WebP, quadratisch, bis 1 MB.</p>
+          <p className="text-xs text-fg-subtle">
+            PNG, JPEG oder WebP. Den Ausschnitt wählst du danach.
+          </p>
           <input
             ref={inputRef}
             type="file"
@@ -187,11 +254,34 @@ function LogoRow({
               // Same file twice in a row must fire `change` again.
               event.target.value = '';
               if (!file) return;
-              if (file.size > WORKSPACE_LOGO_MAX_BYTES)
-                return onNotify('Das Logo ist zu groß (maximal 1 MB).', 'danger');
-              save(file);
+              if (file.size > LOGO_PICK_MAX_BYTES)
+                return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
+              void cut(file);
             }}
           />
+          {cutting && (
+            <CropPanel
+              title="Logo zuschneiden"
+              image={cutting}
+              returnFocusTo={uploadRef}
+              preview={(picture) => (
+                <>
+                  <WorkspaceMark name={workspace.name} size={64}>
+                    {picture}
+                  </WorkspaceMark>
+                  <WorkspaceMark name={workspace.name} size={32}>
+                    {picture}
+                  </WorkspaceMark>
+                  <span className="flex min-w-0 items-center gap-2 text-sm text-fg">
+                    <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
+                    <span className="truncate">{workspace.name}</span>
+                  </span>
+                </>
+              )}
+              onApply={(crop) => void apply(cutting, crop)}
+              onClose={stopCutting}
+            />
+          )}
         </div>
       ) : (
         <p className="text-body text-fg-subtle">

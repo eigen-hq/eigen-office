@@ -26,6 +26,7 @@ export { ButtonLink, type ButtonLinkProps } from './ButtonLink';
 export { cn } from './cn';
 export { ColorSwatches, type SwatchRingOffset } from './ColorSwatches';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { CropPanel } from './CropPanel';
 export { CountBubble, type CountBubbleProps } from './CountBubble';
 export { Dialog, type DialogProps } from './Dialog';
 export { Divider, type DividerProps } from './Divider';

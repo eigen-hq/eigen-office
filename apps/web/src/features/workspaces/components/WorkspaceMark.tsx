@@ -1,20 +1,24 @@
+import type { ReactNode } from 'react';
 import { generatedLandscape } from '@/lib/generated-avatar';
 import { cn } from '@/ui';
 
 /**
  * Square mark of a workspace (boxy, like the rest of the app – not a circle): its uploaded logo,
  * else a DiceBear landscape seeded by its name (as people without a photo get a DiceBear avatar).
+ * `children` in its place: a logo still being cut (`CropPanel`'s preview).
  */
 export function WorkspaceMark({
   name,
   logoUrl,
   size = 24,
   className,
+  children,
 }: {
   name: string;
   logoUrl?: string | null;
   size?: 18 | 24 | 32 | 40 | 64;
   className?: string;
+  children?: ReactNode;
 }) {
   return (
     <span
@@ -34,12 +38,14 @@ export function WorkspaceMark({
       )}
       style={{ width: size, height: size }}
     >
-      <img
-        src={logoUrl || generatedLandscape(name)}
-        alt=""
-        draggable={false}
-        className={cn('size-full', logoUrl ? 'object-contain' : 'object-cover')}
-      />
+      {children ?? (
+        <img
+          src={logoUrl || generatedLandscape(name)}
+          alt=""
+          draggable={false}
+          className={cn('size-full', logoUrl ? 'object-contain' : 'object-cover')}
+        />
+      )}
     </span>
   );
 }

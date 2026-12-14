@@ -1,7 +1,8 @@
 import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
-import { Avatar, Button, ConfirmDialog, Spinner, TextField, type ShowToast } from '@/ui';
+import { drawCrop, loadPicture } from '@/lib/image-crop';
+import { Avatar, Button, ConfirmDialog, CropPanel, Spinner, TextField, type ShowToast } from '@/ui';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
@@ -40,21 +41,6 @@ async function squarePhoto(
   return blob;
 }
 
-/** A picked file as a square JPEG – any format the browser reads (HEIC in Safari too). */
-async function squareFile(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode().catch(() => {
-      throw new Error('Das geht nicht als Bild – bitte ein Foto als JPEG, PNG oder WebP.');
-    });
-    return await squarePhoto(image, image.naturalWidth, image.naturalHeight);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 /** Why the camera could not be had, as the calls say it. */
 function cameraRefusal(error: unknown): string {
   const name = error instanceof DOMException ? error.name : '';
@@ -77,7 +63,8 @@ type Step =
   | { kind: 'made'; photo: Blob; made: Blob };
 
 /**
- * One's own picture (Konto › Profil), shown wherever one's avatar is: „Bild hochladen“, or
+ * One's own picture (Konto › Profil), shown wherever one's avatar is: „Bild hochladen“ (its square
+ * chosen in the side panel first, `CropPanel` – as a photo picked for the AI), or
  * „Profibild mit KI“ – the camera opens in the page, the photo goes to the image model with a wish
  * („Professionelles Bild“), the portrait shows beside it and is kept only with „Übernehmen“. The
  * AI only where a workspace's image model goes after a photo (`MePicture.ai`).
@@ -90,6 +77,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   const [step, setStep] = useState<Step | null>(null);
   const [wish, setWish] = useState(DEFAULT_WISH);
   const upload = useRef<HTMLInputElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const making = useRef<AbortController | null>(null);
   useEffect(() => () => making.current?.abort(), []);
@@ -100,13 +88,22 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
       onError: (error) => onNotify(message(error), 'danger'),
     });
 
+  // A picked file is cut to its square in the side panel first (`CropPanel`), then goes on.
+  const [cutting, setCutting] = useState<{
+    image: HTMLImageElement;
+    next: (square: Blob) => void;
+  } | null>(null);
   const picked = async (file: File | undefined, next: (square: Blob) => void) => {
     if (!file) return;
     try {
-      next(await squareFile(file));
+      setCutting({ image: await loadPicture(file), next });
     } catch (error) {
       onNotify(message(error), 'danger');
     }
+  };
+  const stopCutting = (image: HTMLImageElement) => {
+    URL.revokeObjectURL(image.src);
+    setCutting(null);
   };
 
   const make = (photo: Blob) => {
@@ -140,6 +137,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
         <Avatar author={author} size={64} picture={url} />
         <div className="flex flex-wrap gap-2">
           <Button
+            ref={uploadButton}
             variant="secondary"
             size="sm"
             icon="upload"
@@ -195,6 +193,35 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           }}
         />
       </div>
+
+      {cutting && (
+        <CropPanel
+          title="Bild zuschneiden"
+          image={cutting.image}
+          round
+          cover
+          returnFocusTo={uploadButton}
+          preview={(picture) =>
+            ([64, 32, 24] as const).map((size) => (
+              <span
+                key={size}
+                className="shrink-0 overflow-hidden rounded-full bg-placeholder"
+                style={{ width: size, height: size }}
+              >
+                {picture}
+              </span>
+            ))
+          }
+          onApply={(crop) => {
+            const { image, next } = cutting;
+            setCutting(null);
+            drawCrop(image, crop, PHOTO_SIDE, 'image/jpeg')
+              .then(next, (error: unknown) => onNotify(message(error), 'danger'))
+              .finally(() => URL.revokeObjectURL(image.src));
+          }}
+          onClose={() => stopCutting(cutting.image)}
+        />
+      )}
 
       {step?.kind === 'camera' && (
         <CameraShot
