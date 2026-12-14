@@ -95,8 +95,14 @@ export const routes = {
     `/w/${workspaceId}/dateien/bereich/${areaId}/dateien`,
   /** A page (a Markdown file), read and written in Cloud. */
   cloudPage: (workspaceId: string, pageId: string) => `/w/${workspaceId}/dateien/seite/${pageId}`,
-  /** „Seiten“: one's own pages (in „Meine Dateien“' folder „Notizen“) and the areas'. */
-  cloudPages: (workspaceId: string) => `/w/${workspaceId}/dateien/seiten`,
+  /**
+   * „Privat“: one's own place, as an area is the area's people's – its Startseite (in „Meine
+   * Dateien“' folder „Notizen“), one's own files, to-dos and agents beside it.
+   */
+  cloudPrivate: (workspaceId: string) => `/w/${workspaceId}/dateien/privat`,
+  cloudPrivateFiles: (workspaceId: string) => `/w/${workspaceId}/dateien/privat/dateien`,
+  cloudPrivateTodos: (workspaceId: string) => `/w/${workspaceId}/dateien/privat/aufgaben`,
+  cloudPrivateAgents: (workspaceId: string) => `/w/${workspaceId}/dateien/privat/agenten`,
   /** An area's agents: the view beside its files. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
     `/w/${workspaceId}/dateien/bereich/${areaId}/agenten`,

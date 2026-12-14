@@ -132,14 +132,33 @@ export const router = createBrowserRouter([
                     lazy: () => import('@/features/cloud/FilesPage'),
                   },
                   { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
-                  { path: 'seiten', lazy: () => import('@/features/cloud/PagesPage') },
+                  // „Privat“: one's own place, shaped as an area.
+                  { path: 'privat', lazy: () => import('@/features/cloud/PrivatePage') },
                   {
-                    // Links from before „Seiten“.
-                    path: 'notizen',
+                    path: 'privat/dateien',
                     lazy: async () => ({
-                      Component: (await import('@/features/cloud/PagesPage')).Redirect,
+                      Component: (await import('@/features/cloud/FilesPage')).PrivateFiles,
                     }),
                   },
+                  {
+                    path: 'privat/aufgaben',
+                    lazy: async () => ({
+                      Component: (await import('@/features/cloud/TodosPage')).PrivateTodos,
+                    }),
+                  },
+                  {
+                    path: 'privat/agenten',
+                    lazy: async () => ({
+                      Component: (await import('@/features/cloud/AgentsPage')).PrivateAgents,
+                    }),
+                  },
+                  ...['seiten', 'notizen'].map((path) => ({
+                    // Links from before „Privat“ („Seiten“, before it „Notizen“).
+                    path,
+                    lazy: async () => ({
+                      Component: (await import('@/features/cloud/PrivatePage')).Redirect,
+                    }),
+                  })),
                   {
                     path: 'bereich/:areaId/agenten',
                     lazy: () => import('@/features/cloud/AreaAgentsPage'),
