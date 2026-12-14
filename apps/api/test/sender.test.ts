@@ -3894,6 +3894,18 @@ describe('Sender – the workspace’s messages', () => {
         { ...gmx, smtpHost: 'smtp.firma.de' },
       ),
     ).toMatchObject({ step: 'smtp-login', serverSays: '535 5.7.3 Authentication unsuccessful' });
+    // The firm's own server (eigen-platform) turning the person's token down: its own words.
+    expect(
+      mailFailure(Object.assign(new Error('Invalid credentials'), { code: 'EAUTH' }), 'SMTP', {
+        address: 'anna@cell.test',
+        username: 'anna@cell.test',
+        password: '',
+        imapHost: 'mail.cell.test',
+        smtpHost: 'mail.cell.test',
+        accessToken: 'token',
+        internal: true,
+      }).text,
+    ).toMatch(/^Der SMTP-Server der Firma hat deine Anmeldung abgelehnt/);
     expect(
       mailFailure(
         Object.assign(new Error('0A00010B:SSL routines:ssl3_get_record:wrong version number'), {

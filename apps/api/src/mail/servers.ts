@@ -312,7 +312,7 @@ export function mailFailure(
   error: unknown,
   side: 'IMAP' | 'SMTP',
   login?: Pick<MailLogin, 'address' | 'username' | 'password' | 'imapHost' | 'smtpHost'> &
-    Partial<Pick<MailLogin, 'accessToken'>>,
+    Partial<Pick<MailLogin, 'accessToken' | 'internal'>>,
 ): { text: string } & MailCheckFailure {
   const lower = side === 'IMAP' ? 'imap' : 'smtp';
   if (error instanceof MailHostBlocked) return { text: error.message, step: `${lower}-server` };
@@ -337,6 +337,13 @@ export function mailFailure(
       (!!host && MICROSOFT_HOST.test(host));
     const serverSays = raw === 'Login is disabled' ? undefined : serverWords(response, login);
     const step = `${lower}-login` as const;
+    if (login?.internal)
+      // The firm's own server turned the person's token down (its scope, audience or age).
+      return {
+        text: `Der ${side}-Server der Firma hat deine Anmeldung abgelehnt – melde dich bei Eigen Office ab und wieder an.`,
+        step,
+        ...(serverSays ? { serverSays } : {}),
+      };
     if (login?.accessToken) {
       // Signed in through the provider and still refused: the server takes no mail programs.
       const gmail = /(^|\.)gmail\.com$/i.test(host ?? '');
