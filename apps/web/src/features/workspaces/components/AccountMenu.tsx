@@ -116,6 +116,16 @@ export function AccountMenu() {
   if (!me) return null;
   const user = me.user;
   if (!user) return <Avatar author={me.viewer.author} size={32} ring />;
+  const passkeyHint = !desktop && !managed && hintWanted && passkeys.data?.length === 0;
+  // Cloud's app (`window.cloudDesktop`) is one account's, as its place in the Finder: no second one
+  // there. Nor where the login provider runs the accounts: its login would only bring back the one
+  // signed in there.
+  const addable = !((bridge && !bridge.addAccount) || window.cloudDesktop || managed);
+  const accountError = accounts.error ?? signOutOther.error?.message;
+  // The other accounts' group – only with something in it (a managed login has none to add).
+  const accountsList =
+    accountsShown &&
+    (others.length > 0 || addable || Boolean(accountError) || Boolean(offlineAccount));
 
   return (
     <div ref={wrapperRef} className="flex">
@@ -150,7 +160,7 @@ export function AccountMenu() {
               </div>
             </SidePanelHeader>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-              {!desktop && !managed && hintWanted && passkeys.data?.length === 0 && (
+              {passkeyHint && (
                 // A card of its own, set in from the panel's edge; its mark on the rows' icons.
                 <div
                   data-passkey-hint
@@ -189,9 +199,9 @@ export function AccountMenu() {
                   />
                 </div>
               )}
-              {accountsShown && (
+              {accountsList && (
                 <>
-                  <MenuDivider />
+                  {passkeyHint && <MenuDivider />}
                   {others.map((other) => (
                     // As a workspace's row: its own button over the right edge – here „Abmelden“.
                     <div key={other.user.id} className="group relative">
@@ -232,12 +242,7 @@ export function AccountMenu() {
                       )}
                     </div>
                   ))}
-                  {/* Cloud's app (`window.cloudDesktop`) is one account's, as its place in the
-                    Finder: no second one there. Nor where the login provider runs the accounts:
-                    its login would only bring back the one signed in there. */}
-                  {(bridge && !bridge.addAccount) ||
-                  window.cloudDesktop ||
-                  managed ? null : others.length < MAX_OTHER_ACCOUNTS ? (
+                  {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
                     <MenuItem
                       size="md"
                       icon="personAdd"
@@ -256,9 +261,9 @@ export function AccountMenu() {
                       Mehr als fünf Konten gehen hier nicht. Melde zuerst eins ab.
                     </p>
                   )}
-                  {(accounts.error ?? signOutOther.error?.message) && (
+                  {accountError && (
                     <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
-                      {accounts.error ?? signOutOther.error?.message}
+                      {accountError}
                     </ErrorText>
                   )}
                   {offlineAccount && (
@@ -269,7 +274,8 @@ export function AccountMenu() {
                   )}
                 </>
               )}
-              <MenuDivider />
+              {/* A line only between groups – none under the header with nothing above it. */}
+              {(passkeyHint || accountsList) && <MenuDivider />}
               <MenuItem
                 size="md"
                 icon="person"
