@@ -46,6 +46,11 @@ let entering: MutationObserver | undefined;
 let enteringEnd: ReturnType<typeof setTimeout> | undefined;
 /** The front running down the page (`bringIn`): when it stood where. */
 let front: { at: number; top: number } | undefined;
+/**
+ * What stood on the page at the click (`standing`): a piece of the other view that is the same
+ * thing at the same place – the filter row of tabs that each mount their page anew – stays still.
+ */
+let stood = new Set<string>();
 
 /** Every view's label in the title, open or not: how it grows or shrinks in a switch (index.css). */
 export const VIEW_TITLE_CLASS = '[view-transition-class:view-title]';
@@ -106,6 +111,7 @@ function watchEntering() {
   clearTimeout(enteringEnd);
   front = undefined;
   if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
+  stood = standing();
   const observer = new MutationObserver((records) => {
     const added: Element[] = [];
     for (const record of records) {
@@ -166,7 +172,10 @@ function bringIn(pieces: readonly HTMLElement[]) {
   const height = window.innerHeight;
   const shown = pieces
     .map((piece) => ({ piece, box: piece.getBoundingClientRect() }))
-    .filter(({ box }) => box.height > 0 && box.width > 0 && box.top <= height);
+    .filter(
+      ({ piece, box }) =>
+        box.height > 0 && box.width > 0 && box.top <= height && !stood.has(sameness(piece, box)),
+    );
   if (shown.length === 0) return;
   // The timeline's time: the same for all that comes in one frame.
   const now = Number(document.timeline.currentTime ?? performance.now());
@@ -193,6 +202,23 @@ function bringIn(pieces: readonly HTMLElement[]) {
     // All of a front from its one start: a row split over two frames still comes as one.
     animation.startTime = front.at;
   }
+}
+
+/** A piece as one sees it: where it stands and what it says. */
+const sameness = (node: Element, box: DOMRect) =>
+  `${Math.round(box.left)}:${Math.round(box.top)}:${Math.round(box.width)}:${Math.round(box.height)}:${node.textContent}`;
+
+/** What of the page could come again the same (a piece's size at most) at the click. */
+function standing() {
+  const seen = new Set<string>();
+  const height = window.innerHeight;
+  for (const node of document.body.querySelectorAll('*')) {
+    if (node.closest(STILL)) continue;
+    const box = node.getBoundingClientRect();
+    if (box.height > 0 && box.height <= ENTER_BIG_PX && box.top <= height && box.bottom >= 0)
+      seen.add(sameness(node, box));
+  }
+  return seen;
 }
 
 /**
