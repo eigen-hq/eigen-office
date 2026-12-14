@@ -75,7 +75,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     // The dots behind the page (`dot-grid`) clear under the sheet, fading out round it.
     const ground = room.closest<HTMLElement>('.dot-grid');
 
-    const measure = () => {
+    /** Across only (scale, width, place, the dots' gap): writes no size the observer watches, so it
+     *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. */
+    const place = () => {
       const at = room.getBoundingClientRect();
       let right = at.right;
       if (scroller) {
@@ -106,15 +108,20 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
             ? free / 2
             : 0;
       box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
-      box.style.height = `${tallOf(page) * scale}px`;
-      if (zoom > 1) area.dataset.zoomed = '';
-      else delete area.dataset.zoomed;
       if (ground) {
         const sheetAt = box.getBoundingClientRect();
         const groundLeft = ground.getBoundingClientRect().left;
         ground.style.setProperty('--dot-clear-l', `${Math.round(sheetAt.left - groundLeft)}px`);
         ground.style.setProperty('--dot-clear-r', `${Math.round(sheetAt.right - groundLeft)}px`);
       }
+      return scale;
+    };
+
+    const measure = () => {
+      const scale = place();
+      box.style.height = `${tallOf(page) * scale}px`;
+      if (zoom > 1) area.dataset.zoomed = '';
+      else delete area.dataset.zoomed;
     };
 
     /** Zoomed to `next`, the page's point under (x, y) kept there. */
@@ -132,9 +139,11 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     };
 
     measure();
-    // Set in the next frame: the frame's own height follows the box (no resize loop).
+    // Across at once, the height in the next frame: the frame's own height follows the box (no
+    // resize loop).
     let frameId = 0;
     const observer = new ResizeObserver(() => {
+      place();
       cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(measure);
     });
