@@ -144,7 +144,8 @@ one element — use the combined utility instead.
 
 ## 4. Typography
 
-Inter Variable with `cv11, ss01`. Weights: 400, 500 (`font-medium`), 600 (`font-semibold`).
+Plus Jakarta Sans Variable (`@fontsource-variable/plus-jakarta-sans`, as on the website). Weights: 400, 500
+(`font-medium`), 600 (`font-semibold`).
 
 | Class          | Size | Role                                                |
 | -------------- | ---- | --------------------------------------------------- |

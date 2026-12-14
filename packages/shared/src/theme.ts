@@ -15,7 +15,8 @@ export const THEME = {
   /** White alpha of the `dot-grid` dots (`--color-dot`). */
   dot: 0.14,
   /** `--font-sans`. */
-  fontSans: "'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif",
+  fontSans:
+    "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
 } as const;
 
 const channels = (hex: string): [number, number, number] => {

@@ -318,10 +318,9 @@ Decrypt the deck's blob (`EncryptedBlobStorage` + `.data/data-key`), then from `
   `liveLayerStyle` (`packages/render/src/css.ts`, shared by StaticSlide, SlideCompositor,
   EditLayer, LayerStage) sets it: one rule for app and server, app pixels unchanged (Prüfen
   before/after 0 %). Gates after it: server vs app compositor 0 of 284 over 0.5 %, max 0.26 %
-  (before 11 of 268, 1.115 %); Mac vs Linux 0 of 58, max 0.29 %. The `body`'s
-  `font-feature-settings: 'cv11', 'ss01'` reach the app's slides but not the server's: no glyph
-  of Slider Inter, Space Grotesk or JetBrains Mono changes with them (measured in the page), but a
-  workspace font carrying those features would differ.
+  (before 11 of 268, 1.115 %); Mac vs Linux 0 of 58, max 0.29 %. The `body` sets no
+  `font-feature-settings` (Inter's `'cv11', 'ss01'` went with the UI font): any it set would reach
+  the app's slides but not the server's.
 - **Chrome PDF page sizes**: `page.pdf` rounds a page's size up in steps of its own (widths in
   0.96 pt, heights irregular: 595 px → 446.88 pt) and still lays out at the size asked – a white
   strip of 0.3–0.6 px showed at the right and bottom. `printedSize` prints one empty page per size

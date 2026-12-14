@@ -130,7 +130,8 @@ const withAlpha = (hex: string, alpha: number) =>
     .toString(16)
     .padStart(2, '0')}`;
 
-const FONT_FAMILY = "'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif";
+const FONT_FAMILY =
+  "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
 /** Box and text as `TextMark` draws them: padding and line height in em. */
 const TEXT_PADDING = { x: 0.35, y: 0.15 };
 const TEXT_LINE_HEIGHT = 1.25;
