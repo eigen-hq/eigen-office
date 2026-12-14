@@ -25,6 +25,21 @@ Vorlage für den Katalog.
 - **Was die Plattform noch nicht liefert, ist in der Zelle aus**, bis ihr Issue umgesetzt ist.
   Office zeigt dann, dass es fehlt, und bietet keinen Ersatz an.
 
+## Entscheidung (2026-12-14): Office läuft nur obendrauf
+
+- **Eine Zelle, eine Firma, ein Workspace.** Auf der Plattform gründet und betritt niemand weitere
+  Workspaces (`POST /workspaces` 403, `canCreateWorkspace` false, kein „Neuer Workspace“ im
+  Umschalter); kleinere Gruppen sind Bereiche.
+- **Kein eigenes Impressum, keine eigene Datenschutzerklärung.** `GET /legal` antwortet leer,
+  `PUT /legal` 403, Mails tragen keine Rechtslinks; gespeicherte Texte bleiben ungesehen liegen. Ein
+  Link auf die Texte der Zelle fehlt noch (Plattform-Lücke).
+- **Keine Instanz-Einstellungen.** `/einrichtung` leitet aufs Instanz-Dashboard, Menü und Dashboard
+  verlinken sie nicht. Das Dashboard zeigt Personen, Präsentationen, Speicher und KI, aber keine
+  Workspace-Zahlen.
+- **Workspace-Einstellungen**: nur Allgemein, Dateien, Agenten. Plan & Nutzung, Domain, Firmen-Login,
+  Mitglieder (die Plattform entscheidet sie) und die KI-/Sprache-/Bilder-Tabs fallen weg.
+- Die Web-App erfährt den Modus aus `GET /me` → `limits.platform`. Beim Selbst-Hosting bleibt alles.
+
 ## Abgleich
 
 | Bereich            | Office heute                                                                                     | Plattform liefert                                                                                                               | Office-Änderung                                                                                                                                                                                                                                                                                                                   | Lücke                                                                                                  |

@@ -450,7 +450,8 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `OFFICE_OLD_DOMA
 
 ## Datenschutz
 
-- **Impressum und Datenschutzerklärung** trägt der Admin auf der Einrichtungsseite ein.
+- **Impressum und Datenschutzerklärung** trägt der Admin auf der Einrichtungsseite ein (auf
+  eigen-platform nicht: dort hat Office keine eigenen, siehe `plan-platform.md`).
   „Vorlagen ausfüllen“ fragt Betreiberdaten einmal für beide Texte ab und schaltet Absätze nach
   dem, was die Instanz nutzt (Logins, E-Mail, Stripe, Unsplash, Löschfristen – vorbelegt aus der
   Einrichtung); KI ist immer drin, weil jeder Workspace einen Key hinterlegen kann. Was leer
