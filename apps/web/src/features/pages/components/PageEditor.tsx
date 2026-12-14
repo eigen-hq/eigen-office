@@ -13,7 +13,17 @@ import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
 import { PageLines } from '../lib/lines';
-import { NOTHING_HELD, PEN_TOOLS, penState, setPen, subscribePen, usePen } from '../lib/pen';
+import {
+  type PenTool,
+  keepPageTool,
+  NOTHING_HELD,
+  PEN_TOOLS,
+  pageTool,
+  penState,
+  setPen,
+  subscribePen,
+  usePen,
+} from '../lib/pen';
 import { BlockHandle } from './BlockHandle';
 import { FormatBar } from './FormatBar';
 import { InkPalette } from './InkPalette';
@@ -32,7 +42,8 @@ import './page.css';
  * once. While it is open its truth is a Yjs document shared through the server (`lib/collab.ts`),
  * which writes the file from it; the others' carets show where they type. Its tools stand in the
  * row under the title (`tools`) for whoever may change the file, and the tool in hand is the only
- * mode: „Ansehen“ (as a page opens) reads – a click selects words, follows a link, nothing else;
+ * mode (a page opened again in the tab has the tool it was left with): „Ansehen“ (as a page first
+ * opens) reads – a click selects words, follows a link, nothing else;
  * „Schreiben“ makes the same page typable where it stands: nothing moves, nothing appears around it
  * but the caret, the slash menu („/“), the format bar over selected words and the bar over a picked
  * web address; Esc and ⌘↵ go back to „Ansehen“. Stift, Marker, Radierer and Lasso draw on the
@@ -174,6 +185,19 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   useEffect(() => setSheetElement(sheet.current), [sheet]);
   const tool = usePen().tool;
   const canEdit = opened ? opened.document.permissions.canEdit : true;
+  // The page's file, now – what its tool is kept by (a Startseite gets one as it is first typed in).
+  const id = opened?.document.id ?? null;
+  const pageId = useRef(id);
+  useEffect(() => {
+    pageId.current = id;
+  }, [id]);
+  // The tool it opens with: the one it was left with in this tab; the first time „Ansehen“ (a page
+  // just made, a Startseite not written yet „Schreiben“).
+  const [opensWith] = useState<PenTool>(
+    () =>
+      (opened && canEdit && !fresh ? pageTool(opened.document.id) : undefined) ??
+      (writesAtOnce(props) ? 'select' : 'view'),
+  );
   const name = opened?.document.title ?? label ?? 'Seite';
   const hint = placeholder ?? 'Schreib etwas oder „/“ für Blöcke';
 
@@ -184,9 +208,9 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
       user: me ? pageUser(me) : null,
       placeholder: hint,
     }),
-    // „Ansehen“ as it opens – „Schreiben“ from the first paint for a page just made and for one
-    // without a file yet (only who may write there is shown it to type in).
-    editable: writesAtOnce(props),
+    // Typable from the first paint unless it opens in „Ansehen“ (only who may write there is shown
+    // it to type in).
+    editable: canEdit && opensWith !== 'view',
     editorProps: {
       attributes: { class: 'page-body', 'aria-label': name, 'aria-placeholder': hint },
     },
@@ -213,15 +237,16 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   // its buttons would fade over to it.
   const [toolSet, setToolSet] = useState(false);
   useEffect(() => {
-    // A page opens with „Ansehen“ in hand (a page just made, a Startseite not written yet with
-    // „Schreiben“); the pens keep their colours and sizes.
-    setPen({ tool: writesAtOnce(props) ? 'select' : 'view', held: NOTHING_HELD });
+    // The pens keep their colours and sizes; what the lasso held was the last page's.
+    setPen({ tool: opensWith, held: NOTHING_HELD });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the palette waits for the pen store
     setToolSet(true);
     // Just made: the caret in it at once. Any other page opens without one, as it reads.
     if (canEdit && fresh) editor.commands.focus('end');
     // Any tool but „Ansehen“ makes the page typable – for who may change it.
     const follow = () => {
+      const page = pageId.current;
+      if (page && canEdit) keepPageTool(page, penState().tool);
       const writing = canEdit && penState().tool !== 'view';
       if (writing === editor.isEditable) return;
       editor.setEditable(writing);
@@ -234,7 +259,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     const off = subscribePen(follow);
     return () => {
       off();
-      // What the lasso holds is this page's: let go as it closes; the next page opens in „Ansehen“.
+      // What the lasso holds is this page's: let go as it closes; the next page takes its own tool.
       setPen({ tool: 'view', held: NOTHING_HELD });
     };
     // Once per page opened.

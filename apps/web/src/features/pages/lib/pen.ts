@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { readString, writeString } from '@/lib/storage';
 import type { InkColor, InkPoint, InkTool } from './ink';
 
 /*
@@ -96,6 +97,49 @@ export function setPen(change: Partial<PenState> | ((now: PenState) => Partial<P
   if (next.tool !== state.tool) before = state.tool;
   state = next;
   for (const listener of listeners) listener();
+}
+
+/**
+ * The tool each page was left with (by its file), for the tab: opened again, it is in hand again –
+ * one page read in „Ansehen“, another written in, a third drawn on. The last ones only.
+ */
+const PAGE_TOOLS_KEY = 'slider.pageTools';
+const PAGE_TOOLS_KEPT = 200;
+let pageTools: Map<string, PenTool> | null = null;
+
+function keptPageTools(): Map<string, PenTool> {
+  if (pageTools) return pageTools;
+  pageTools = new Map();
+  try {
+    const raw: unknown = JSON.parse(readString(PAGE_TOOLS_KEY, 'session') ?? '[]');
+    if (Array.isArray(raw))
+      for (const entry of raw)
+        if (
+          Array.isArray(entry) &&
+          typeof entry[0] === 'string' &&
+          PEN_TOOLS.includes(entry[1] as PenTool)
+        )
+          pageTools.set(entry[0], entry[1] as PenTool);
+  } catch {
+    // Unreadable: nothing kept.
+  }
+  return pageTools;
+}
+
+/** The tool the page was left with in this tab, if it was opened here before. */
+export const pageTool = (page: string): PenTool | undefined => keptPageTools().get(page);
+
+/** Keeps the tool in hand as the page's. */
+export function keepPageTool(page: string, tool: PenTool) {
+  const tools = keptPageTools();
+  if (tools.get(page) === tool) return;
+  tools.delete(page);
+  tools.set(page, tool);
+  for (const oldest of tools.keys()) {
+    if (tools.size <= PAGE_TOOLS_KEPT) break;
+    tools.delete(oldest);
+  }
+  writeString(PAGE_TOOLS_KEY, JSON.stringify([...tools]), 'session');
 }
 
 /** Told whenever the pen changes (outside React). */
