@@ -43,8 +43,8 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * PAGE_WIDTH wide inside (same line breaks everywhere, ink stays on its words) and is drawn scaled –
  * a transform, not `zoom` (iOS Safari wraps zoomed text anew). Its left margin lies out in the
  * room's own; a narrower room shrinks it, its right edge at the scroll box's. A wider room leaves
- * the rest free – at the right, the text under the page's title (`left`, the default), or half on
- * each side (`center`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
+ * the rest free – half on each side (`center`, the default), or at the right, the text under the
+ * page's title (`left`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
  * outside takes the scaled size, so the page under it flows as before; what lies over the page at
  * its own size (the drawing tools) stands outside the sheet.
  *
