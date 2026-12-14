@@ -89,9 +89,10 @@ export function ViewSearch({
         // Only the magnifier, folded and open: no glass, no ring – the caret and the text say it is
         // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
         fieldClassName={cn(
-          'relative overflow-hidden px-2 bg-transparent! shadow-none! [backdrop-filter:none]!',
+          'relative overflow-hidden bg-transparent! shadow-none! [backdrop-filter:none]!',
+          '[transition:padding_420ms_var(--ease-emphasized)]',
           '[&>:first-child]:transition-colors hover:[&>:first-child]:text-fg',
-          !open && 'sm:cursor-pointer',
+          !open && 'sm:cursor-pointer sm:px-2',
         )}
         inputClassName={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}
         onKeyDown={(event) => {
