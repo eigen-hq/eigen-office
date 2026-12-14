@@ -51,13 +51,14 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
         : 'text-fg-muted hover:bg-hover hover:text-fg',
   );
 
-/** The box a row's mark stands in – as large as an avatar, so names start at one line. */
+/**
+ * The box a row's mark stands in – as large as an avatar, yet taking an icon's 18 px in the row
+ * (3 px out on each side): its middle on the icons' line, open and folded, names on theirs.
+ */
+export const sideBarMarkClass = 'flex shrink-0 items-center justify-center -mx-[3px]';
 export function SideBarMark({ children }: { children: ReactNode }) {
   return (
-    <span
-      className="flex shrink-0 items-center justify-center"
-      style={{ width: SIDEBAR_MARK, height: SIDEBAR_MARK }}
-    >
+    <span className={sideBarMarkClass} style={{ width: SIDEBAR_MARK, height: SIDEBAR_MARK }}>
       {children}
     </span>
   );

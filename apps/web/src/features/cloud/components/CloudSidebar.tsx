@@ -35,6 +35,8 @@ import {
   SideBarFolded as Folded,
   sideBarFoldedRow as foldedRow,
   sideBarHide as foldedHide,
+  SideBarMark,
+  sideBarMarkClass,
   sideBarNav,
   sideBarRow as rowClass,
   useAreasRoom,
@@ -369,12 +371,9 @@ function AreaRow({
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <span
-          className="flex shrink-0 items-center justify-center"
-          style={{ width: MARK_SIZE, height: MARK_SIZE }}
-        >
+        <SideBarMark>
           <AreaMark area={area} size="md" />
-        </span>
+        </SideBarMark>
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
         {area.visibility === 'members' && (
           <Icon
@@ -486,7 +485,10 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         {...triggerProps}
         aria-label="Farbe des Bereichs"
         title="Farbe"
-        className="flex shrink-0 items-center justify-center rounded-badge focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        className={cn(
+          sideBarMarkClass,
+          'rounded-badge focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+        )}
         style={{ width: MARK_SIZE, height: MARK_SIZE }}
       >
         <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
@@ -650,12 +652,7 @@ function ChatRow({
         }
         {...drop.handlers}
       >
-        <span
-          className="flex shrink-0 items-center justify-center"
-          style={{ width: MARK_SIZE, height: MARK_SIZE }}
-        >
-          {mark}
-        </span>
+        <SideBarMark>{mark}</SideBarMark>
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
         {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
         {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}
