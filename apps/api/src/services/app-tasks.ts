@@ -60,8 +60,21 @@ const failureOf = (error: unknown): AppTaskSource['error'] =>
       : 'refused'
     : 'unfit';
 
-/** Every task of each app that speaks the contract, as `reach` sees them. */
-export async function collectAppTasks(reach: AppTaskReach): Promise<AppTasks> {
+/** Whether a task links into `origin`: one of this instance's own, come back through the gateway. */
+const linksInto = (task: ContractTask, origin: string) => {
+  try {
+    return new URL(task.url).origin === origin;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Every task of each app that speaks the contract, as `reach` sees them – but this instance's own
+ * (`self`, its origin): granted to itself, its to-dos would come back as „another app“. Known by
+ * where they link, not by the app's name in the cell, which the cell chooses.
+ */
+export async function collectAppTasks(reach: AppTaskReach, self?: string): Promise<AppTasks> {
   let tools: AppTool[];
   try {
     tools = await reach.tools();
@@ -90,7 +103,10 @@ export async function collectAppTasks(reach: AppTaskReach): Promise<AppTasks> {
       return { app: source.app, tasks, canChange: Boolean(source.update), error: null };
     }),
   );
-  return { reached: 'yes', sources: sources.sort((a, b) => a.app.localeCompare(b.app)) };
+  const others = self
+    ? sources.filter((source) => !source.tasks.some((task) => linksInto(task, self)))
+    : sources;
+  return { reached: 'yes', sources: others.sort((a, b) => a.app.localeCompare(b.app)) };
 }
 
 /** Changes one task's progress in its app; refused there, the app's words come back. */
@@ -137,7 +153,7 @@ export async function changeAppTaskIn(
 /** „Aufgaben“'s other apps for `userId`: none where this instance reaches no other apps. */
 export async function appTasksOf(deps: AppDeps, userId: string): Promise<AppTasks> {
   if (!appToolsOn(deps)) return { reached: 'off', sources: [] };
-  return collectAppTasks(reachOf(deps, userId));
+  return collectAppTasks(reachOf(deps, userId), new URL(deps.config.webOrigin).origin);
 }
 
 export async function changeAppTask(

@@ -1521,7 +1521,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   are read into „Aufgaben“ (overview „Alle“, one group per app under one's own, only in the list
   views) by `services/app-tasks.ts` (`GET /app-tasks`, `PATCH /app-tasks/:app/:id` with the
   progress and `ifUpdated`) through `services/app-tools.ts` (`access.appTools`, E-529): live,
-  kept nowhere, browser sign-in only; an app that fails says so in its group. Nothing shows until
+  kept nowhere, browser sign-in only; an app that fails says so in its group; Office's own
+  (granted to itself) are left out by the origin their links point to, not by the app's name. Nothing shows until
   the cell sets `APP_TOOLS_URL` (eigen-platform#606) and an app speaks the contract (#604).
 - `Waiting.foreign`: words sent as the person that are not theirs – a to-do's order
   (`sendAgentOnTodo`; area members write to-dos, mails bring them) and an app's `message_agent`.

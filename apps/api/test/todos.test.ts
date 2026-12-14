@@ -486,6 +486,13 @@ describe('To-dos', () => {
     expect(fromApps.sources[2]!.tasks.map((each) => each.id)).toEqual(
       asTasks.tasks.map((each) => each.id).concat(madeTask.id),
     );
+    // Granted to itself, Office's own come back through the gateway: known by where they link, left
+    // out whatever the cell named the app.
+    expect(
+      (await collectAppTasks(reach, new URL(ctx.deps.config.webOrigin).origin)).sources.map(
+        (each) => each.app,
+      ),
+    ).toEqual(['broken', 'down']);
     const doneThere = await changeAppTaskIn(reach, 'office', fairTask.id, {
       progress: 'completed',
     });
