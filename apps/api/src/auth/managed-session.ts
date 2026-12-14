@@ -126,8 +126,8 @@ const refreshing = new Map<string, Promise<StoredTokens | null>>();
  * The one way a session's tokens are refreshed – the check above and an access token for a call
  * made as the person alike. One at a time per session (Eigen Office runs one API process per
  * instance), read from the row first: a refresh token another refresh just rotated is never sent
- * again, and the new one is saved before anyone reads it. `null`: nothing to refresh with (the
- * provider gave no refresh token). The provider ending the session ({@link OidcSessionEnded})
+ * again, and the new one is saved before anyone reads it. `null`: none to read (no provider
+ * client, tokens that do not decrypt). The provider ending the session ({@link OidcSessionEnded})
  * deletes it and is thrown; an {@link OidcError} says nothing about the person.
  */
 function refreshSession(
@@ -178,18 +178,16 @@ function refreshSession(
   return work;
 }
 
+/** `userId`'s current sessions that hold the provider's tokens (browser sign-ins). */
+const withProviderTokens = (userId: string, now: Date) =>
+  and(eq(sessions.userId, userId), isNotNull(sessions.oidcTokens), gt(sessions.expiresAt, now));
+
 /** Whether `userId` has a session that holds the provider's tokens (a browser sign-in). */
 export async function holdsProviderSession(deps: AppDeps, userId: string): Promise<boolean> {
   const [row] = await deps.db
     .select({ id: sessions.id })
     .from(sessions)
-    .where(
-      and(
-        eq(sessions.userId, userId),
-        isNotNull(sessions.oidcTokens),
-        gt(sessions.expiresAt, deps.clock.now()),
-      ),
-    )
+    .where(withProviderTokens(userId, deps.clock.now()))
     .limit(1);
   return row !== undefined;
 }
@@ -206,9 +204,7 @@ export async function personAccessToken(deps: AppDeps, userId: string): Promise<
   const rows = await deps.db
     .select({ id: sessions.id, oidcTokens: sessions.oidcTokens })
     .from(sessions)
-    .where(
-      and(eq(sessions.userId, userId), isNotNull(sessions.oidcTokens), gt(sessions.expiresAt, now)),
-    )
+    .where(withProviderTokens(userId, now))
     .orderBy(desc(sessions.lastSeenAt))
     .limit(3);
   const fresh = (tokens: StoredTokens | null) =>

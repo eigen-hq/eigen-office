@@ -39,10 +39,10 @@ import {
 } from '../sources/safe-fetch';
 import {
   AppToolsError,
-  appOfTool,
   appToolsOf,
   appToolsOn,
   callAppTool,
+  toolsByApp,
   type AppTool,
 } from './app-tools';
 import { cloudContext } from './cloud';
@@ -212,7 +212,7 @@ class Kept implements OAuthClientProvider {
 
 export interface RpcAnswer {
   result?: Record<string, unknown>;
-  error?: { message?: string };
+  error?: { code?: number; message?: string };
 }
 
 /** The answer to request `id` in a body that is JSON or a stream of events. */
@@ -1346,7 +1346,7 @@ async function cellAppsLine(deps: AppDeps, userId: string): Promise<string | nul
   } catch (error) {
     return cellFailure(error);
   }
-  const apps = groupByApp(tools);
+  const apps = toolsByApp(tools);
   if (apps.size === 0)
     return 'Apps of the company’s cell: none – an admin of the cell lets Eigen Office use an app, on that app’s page in the console.';
   return [
@@ -1356,15 +1356,6 @@ async function cellAppsLine(deps: AppDeps, userId: string): Promise<string | nul
         `connection ${CELL_PREFIX}${app} „${app}“ – works, reading only; ${each.length} tools`,
     ),
   ].join('\n');
-}
-
-function groupByApp(tools: AppTool[]): Map<string, AppTool[]> {
-  const apps = new Map<string, AppTool[]>();
-  for (const tool of tools) {
-    const app = appOfTool(tool.name);
-    apps.set(app, [...(apps.get(app) ?? []), tool]);
-  }
-  return apps;
 }
 
 /** Said by the app; one that says nothing is taken to change things. */
@@ -1393,7 +1384,7 @@ async function cellApp(
     if (!prefixed) return null;
     throw new ToolChatError(cellFailure(error));
   }
-  const mineThere = groupByApp(tools).get(app);
+  const mineThere = toolsByApp(tools).get(app);
   if (mineThere) return { app, tools: mineThere };
   if (prefixed)
     throw new ToolChatError(

@@ -154,6 +154,13 @@ export function taskToolsOf(
   return { prefix, list, update: has('update'), create: has('create') };
 }
 
+/** The first text an MCP answer carries – what an app said, or its JSON. */
+export const answerText = (result: { content?: unknown }): string | undefined =>
+  Array.isArray(result.content)
+    ? (result.content as { type?: string; text?: string }[]).find((each) => each.type === 'text')
+        ?.text
+    : undefined;
+
 /**
  * A tool's answer read as the contract says: `structuredContent`, else the JSON of its first text
  * (servers before MCP 2025-06-18). Throws with what does not fit – an app not speaking it.
@@ -162,10 +169,7 @@ export function readTaskAnswer<T extends z.ZodType>(
   schema: T,
   result: { structuredContent?: unknown; content?: unknown; isError?: boolean },
 ): z.infer<T> {
-  const text = Array.isArray(result.content)
-    ? (result.content as { type?: string; text?: string }[]).find((each) => each.type === 'text')
-        ?.text
-    : undefined;
+  const text = answerText(result);
   if (result.isError) throw new Error(text || 'The app refused it.');
   let data = result.structuredContent;
   if (data === undefined && text !== undefined) {
@@ -221,8 +225,7 @@ export function todoPriorityOf(priority: number | undefined): TodoPriority {
  *   `refused` (the app or the gateway turned it down), `unreachable`, `unfit` (it answered, but
  *   not in the contract's shape).
  */
-export const APP_TASK_ERRORS = ['refused', 'unreachable', 'unfit'] as const;
-export type AppTaskError = (typeof APP_TASK_ERRORS)[number];
+export type AppTaskError = 'refused' | 'unreachable' | 'unfit';
 
 export interface AppTaskSource {
   /** The app's name in the cell (`vikunja`), as its tools carry it. */
@@ -243,3 +246,23 @@ export const appTaskChangeSchema = z.object({
   ifUpdated: z.iso.datetime({ offset: true }).optional(),
 });
 export type AppTaskChange = z.infer<typeof appTaskChangeSchema>;
+
+/** An app's name in the cell as people say it: „vikunja“ → „Vikunja“. */
+export const appTitle = (app: string) => app.charAt(0).toUpperCase() + app.slice(1);
+
+/** „Aufgaben“'s words for the other apps not there (all of them, `reached`). */
+export const APP_TASKS_SAID: Record<Exclude<AppTasks['reached'], 'yes' | 'off'>, string> = {
+  not_signed_in: 'Andere Apps erreicht Eigen Office nur, wenn du im Browser angemeldet bist.',
+  refused: 'Die anderen Apps lassen Eigen Office gerade nicht hinein.',
+  unreachable: 'Die anderen Apps antworten gerade nicht.',
+};
+
+/** „Aufgaben“'s words for one app whose tasks could not be read. */
+export function appTaskSaid(app: string, error: AppTaskError): string {
+  const name = appTitle(app);
+  return {
+    refused: `${name} lässt Eigen Office seine Aufgaben nicht lesen.`,
+    unreachable: `${name} antwortet gerade nicht.`,
+    unfit: `${name} schickt seine Aufgaben in einer Form, die Eigen Office nicht liest.`,
+  }[error];
+}

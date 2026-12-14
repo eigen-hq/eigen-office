@@ -77,7 +77,11 @@ const DISCOVERY_TTL_MS = 60 * 60 * 1000;
 const JWKS_REFETCH_MS = 60_000;
 
 export class OidcError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** The provider silent or failing on its side (no answer, HTTP 5xx) – else it refused. */
+    readonly unreachable = false,
+  ) {
     super(message);
     this.name = 'OidcError';
   }
@@ -104,9 +108,10 @@ export class OidcClient {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(15_000),
     }).catch(() => {
-      throw new OidcError(`OIDC discovery at ${url} is unreachable`);
+      throw new OidcError(`OIDC discovery at ${url} is unreachable`, true);
     });
-    if (!response.ok) throw new OidcError(`OIDC discovery failed: HTTP ${response.status}`);
+    if (!response.ok)
+      throw new OidcError(`OIDC discovery failed: HTTP ${response.status}`, response.status >= 500);
     const doc = (await response.json().catch(() => ({}))) as Partial<Discovery>;
     if (!doc.issuer || !doc.authorization_endpoint || !doc.token_endpoint) {
       throw new OidcError('OIDC discovery document is incomplete');
@@ -261,10 +266,11 @@ export class OidcClient {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(10_000),
     }).catch(() => {
-      throw new OidcError('OIDC jwks_uri is unreachable');
+      throw new OidcError('OIDC jwks_uri is unreachable', true);
     });
     const doc = (await response.json().catch(() => ({}))) as { keys?: unknown };
-    if (!response.ok || !Array.isArray(doc.keys)) throw new OidcError('OIDC JWKS is unreadable');
+    if (!response.ok || !Array.isArray(doc.keys))
+      throw new OidcError('OIDC JWKS is unreadable', response.status >= 500);
     const keys = doc.keys as JsonWebKey[];
     this.jwks = { keys, at: now };
     return keys;
@@ -306,7 +312,7 @@ export class OidcClient {
       }),
       signal: AbortSignal.timeout(timeoutMs),
     }).catch(() => {
-      throw new OidcError('OIDC token endpoint is unreachable');
+      throw new OidcError('OIDC token endpoint is unreachable', true);
     });
     const body = (await response.json().catch(() => ({}))) as {
       id_token?: string;
@@ -322,6 +328,7 @@ export class OidcClient {
     if (!response.ok) {
       throw new OidcError(
         `OIDC ${params['grant_type']} failed: ${body.error ?? `HTTP ${response.status}`} ${body.error_description ?? ''}`,
+        response.status >= 500,
       );
     }
     return body;
