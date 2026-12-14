@@ -32,7 +32,8 @@ import { WorkspaceMark } from './WorkspaceMark';
  * Header: current workspace with a menu to switch, invite people to a workspace, open its
  * settings, found or join another one (behind "Neuer Workspace"), accept pending invites and
  * join the company workspace of one's domain (BER-148). The workspaces of the other accounts
- * signed in on this browser follow, each under its account: a click switches to it there.
+ * signed in on this browser follow, each under its account: a click switches to it there. Only
+ * where there is such a choice.
  */
 export function WorkspaceSwitcher() {
   const { data: me } = useMe();
@@ -57,7 +58,11 @@ export function WorkspaceSwitcher() {
   const elsewhere = others.filter((other) => other.workspaces.length > 0);
   const accounts = useAccountSwitch();
   const user = me?.user;
-  if (!user) return null;
+  // With nothing to switch to or answer – one workspace, as on eigen-platform – it stays away: its
+  // settings are in the account menu („Workspace-Einstellungen“).
+  const choice =
+    workspaces.length > 1 || invites.length > 0 || Boolean(company) || elsewhere.length > 0;
+  if (!user || !choice) return null;
 
   const label = switcherLabel(current?.name ?? null, invites.length);
 

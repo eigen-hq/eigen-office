@@ -46,7 +46,7 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (plan
  * and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
  * files of their own), "Einstellungen" (its own page, kept apart from the
- * account), the theme (Hell, System, Dunkel), for the instance admin "Instanz" (dashboard and setup, BER-167), sign out – and once,
+ * account), "Workspace-Einstellungen" (of the workspace one is in), the theme (Hell, System, Dunkel), for the instance admin "Instanz" (dashboard and setup, BER-167), sign out – and once,
  * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
@@ -318,6 +318,18 @@ export function AccountMenu() {
               >
                 Einstellungen
               </MenuItem>
+              {workspace && (
+                <MenuItem
+                  size="md"
+                  icon="manageAccounts"
+                  onClick={() => {
+                    close();
+                    void navigate(routes.workspaceSettings(workspace.id));
+                  }}
+                >
+                  Workspace-Einstellungen
+                </MenuItem>
+              )}
               <div className="px-2 pt-2 pb-1">
                 <SegmentedControl
                   label="Darstellung"
