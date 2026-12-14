@@ -5,7 +5,7 @@ import { allChannels, useSender } from './useSender';
  * What is unread where one reads – conversations, agents, mail (spam aside) – the latest first,
  * from the server's `/sender/unread`. `stamp` is what the side bar's counts and the mails say;
  * when something comes in or is read it changes and the list is asked anew (Sender's „Aktuell“,
- * Cloud's „Zuletzt“).
+ * Cloud's „Aktuell“).
  */
 export function useUnreadNow() {
   const ui = useSender();

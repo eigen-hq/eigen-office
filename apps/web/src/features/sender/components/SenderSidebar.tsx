@@ -32,6 +32,7 @@ import {
   useSideBarSizes,
 } from '@/shell/SideBar';
 import { useSender } from '../hooks/useSender';
+import { useUnreadNow } from '../hooks/useUnreadNow';
 import { chatsOf } from '../lib/direct';
 import { isMailChat, mailGroupName, unreadMailOf, withMailChats } from '../lib/mail';
 import { useWorkspaceDrafts } from '../hooks/useWorkspaceDrafts';
@@ -303,7 +304,7 @@ function useNewPath() {
 }
 
 /**
- * Sender's start, as Cloud's „Zuletzt“: what is unread and what happened. „Neu“ is a plus at its
+ * Sender's start, as Cloud's „Aktuell“: what is unread and what happened. „Neu“ is a plus at its
  * right end, there on hover (folded: a right click on the start opens its page).
  */
 function StartButton() {
@@ -313,10 +314,13 @@ function StartButton() {
   const newPath = useNewPath();
   // Under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
   const [params] = useSearchParams();
+  // What is unread – the count of „Aktuell“'s „Ungelesen“, the same as Cloud's start.
+  const unread = useUnreadNow().unread.data?.items.length ?? 0;
   return (
     <BarStartLink
       to={routes.messages(ui.workspace.id)}
       label="Aktuell"
+      count={unread}
       away={isNewKind(params.get('neu'))}
       folded={folded}
       action={<BarStartAction icon="add" label="Neu" onClick={() => void navigate(newPath)} />}

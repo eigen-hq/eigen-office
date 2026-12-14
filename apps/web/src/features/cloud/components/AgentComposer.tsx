@@ -37,7 +37,7 @@ export function AgentComposer({
   /** In a column that scrolls (`MailAside`): a field in the page, no float shadow cut at its edges. */
   inline?: boolean;
   /**
-   * At a page's top, beside its buttons (`Agenten`, „Zuletzt“): a field as high as they are and
+   * At a page's top, beside its buttons (`Agenten`, „Aktuell“): a field as high as they are and
    * dressed as every other field there (`TextField`). Otherwise the slim one under a conversation.
    */
   top?: boolean;

@@ -9,7 +9,7 @@ import { at, clock, iso, midnight, plus, todayNoon } from './days';
 import { toEntries, type Entry } from './entries';
 import { useShownEvent } from './EventPanel';
 
-/** How far ahead „Zuletzt“ looks. */
+/** How far ahead „Aktuell“ looks. */
 const AHEAD_DAYS = 14;
 const dayFormat = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -32,7 +32,7 @@ function when(entry: Entry, now: Date) {
 }
 
 /**
- * „Anstehende Termine“ on „Zuletzt“ (a widget): the next few of the calendars one shows, each
+ * „Anstehende Termine“ on „Aktuell“ (a widget): the next few of the calendars one shows, each
  * opened beside the page as in the calendar.
  */
 export function UpcomingEvents({

@@ -29,7 +29,7 @@ const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
 
 /** Cloud's two: its start and the same library, beside the files – its agents are in its side bar. */
 const CLOUD_VIEWS = [
-  { ...VIEWS[0], label: 'Zuletzt', to: routes.cloud },
+  { ...VIEWS[0], label: 'Aktuell', to: routes.cloud },
   { ...VIEWS[1], to: (workspaceId: string) => routes.cloudLibrary(workspaceId) },
 ] as const;
 
@@ -54,7 +54,7 @@ export function WorkspaceViews({
 }: {
   workspaceId: string;
   current: WorkspaceView;
-  /** Whose pages these are – Cloud's start is „Zuletzt“, Writer's „Dokumente“. */
+  /** Whose pages these are – Cloud's start is „Aktuell“, Writer's „Dokumente“. */
   app?: 'slider' | 'cloud' | 'writer';
 }) {
   return (

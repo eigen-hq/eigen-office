@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore, type StoredStore } from '@/lib/storage';
 
 /**
- * „Zuletzt“ as widgets (the user, 2026-11-25: „wie so Widgets … ähnlich wie das so bei Apple,
+ * „Aktuell“ as widgets (the user, 2026-11-25: „wie so Widgets … ähnlich wie das so bei Apple,
  * Samsung und Co.“): each widget as wide as some of twelve columns and as high as its content or
  * a number of rows, on the page bare or in a box. Placed freely on the field (the user,
  * 2026-11-26: „frei platzieren auf dem feld also auch reihen boxen frei lassen“): a cell of its
@@ -46,7 +46,7 @@ export type WidgetLook = (typeof WIDGET_LOOKS)[number];
 
 export interface Widget {
   id: string;
-  /** Of its board's kinds (`BoardSpec.types`) – on „Zuletzt“ a `WidgetType`. */
+  /** Of its board's kinds (`BoardSpec.types`) – on „Aktuell“ a `WidgetType`. */
   type: string;
   w: WidgetWidth;
   h: WidgetHeight;
@@ -123,7 +123,7 @@ export const WIDGET_DEFAULTS: Record<WidgetType, WidgetDefaults> = {
  */
 const RIVAL: Readonly<Record<string, WidgetType>> = { order: 'forYou' };
 
-/** Today's „Zuletzt“, as it stood before the widgets: what one starts with and gets back. */
+/** Today's „Aktuell“, as it stood before the widgets: what one starts with and gets back. */
 const DEFAULT_TYPES: readonly WidgetType[] = [
   'forYou',
   'continue',
@@ -135,7 +135,7 @@ const DEFAULT_TYPES: readonly WidgetType[] = [
   'activity',
 ];
 
-/** „Zuletzt“. */
+/** „Aktuell“. */
 export const CLOUD_BOARD: BoardSpec = {
   key: 'slider.cloud.home.v1',
   types: WIDGET_TYPES,

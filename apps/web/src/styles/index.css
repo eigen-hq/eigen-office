@@ -1632,7 +1632,7 @@
   animation-timing-function: var(--ease-emphasized);
   /* The browser copies a pill's backdrop-filter (`glass-control`) onto its group, and the group
      stays at full blur for the whole switch while only its picture fades. Where the other view
-     has no toolbar (Cloud's „Zuletzt“) that blurred the page beneath it – „Was soll erledigt
+     has no toolbar (Cloud's „Aktuell“) that blurred the page beneath it – „Was soll erledigt
      werden?“ lay blurred for ~0.6 s from „Bibliothek“, and the other way round its first frame. */
   backdrop-filter: none;
 }

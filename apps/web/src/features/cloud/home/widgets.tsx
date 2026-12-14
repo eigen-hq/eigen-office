@@ -90,7 +90,7 @@ export const WIDGET_INFO: Record<WidgetType, WidgetInfo> = {
   note: SHARED_INFO.note,
 };
 
-/** The listing „Zuletzt“'s files and cards come from – one query for both widgets. */
+/** The listing „Aktuell“'s files and cards come from – one query for both widgets. */
 export const RECENT: CloudPlace = { scope: 'recent' };
 
 /* ---------- Auftrag ---------- */

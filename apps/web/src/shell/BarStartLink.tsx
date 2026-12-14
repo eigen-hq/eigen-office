@@ -3,10 +3,12 @@ import { NavLink } from 'react-router';
 import { buttonClasses, cn, Icon, IconButton, type IconButtonProps } from '@/ui';
 
 /**
- * A side bar's start as its first button – Cloud's „Zuletzt“, Sender's „Aktuell“: the ink of the
+ * A side bar's start as its first button – „Aktuell“ in Cloud and Sender: the ink of the
  * bar, the same from every page. Open, as wide as the bar, its icon and name where the rows' stand
  * (`px-2.5`, `gap-2.5`). `away`: on a page that stands over it (`?neu=`) it is not where one is.
- * Folded (`lg`), only its icon. `action` stands at its right end (`BarStartAction`).
+ * Folded (`lg`), only its icon. `action` stands at its right end (`BarStartAction`). `count`: what
+ * is unread, at its right end as the rows' counts („Post“, „Entwürfe“) – under the pointer the
+ * action takes its place (the user, 2026-12-15: „dass Home eben auch eine Zahl da haben kann“).
  */
 export function BarStartLink({
   to,
@@ -14,12 +16,14 @@ export function BarStartLink({
   away = false,
   folded = false,
   action,
+  count = 0,
 }: {
   to: string;
   label: string;
   away?: boolean;
   folded?: boolean;
   action?: ReactNode;
+  count?: number;
 }) {
   return (
     <div className="group/start relative flex min-w-0 flex-1">
@@ -38,12 +42,25 @@ export function BarStartLink({
               'lg:mx-px lg:w-9 lg:flex-none lg:gap-0 lg:px-0'
             : // `cn` does not merge: the row's inset over the button's.
               'justify-start! gap-2.5! px-2.5!',
-          !folded && action && 'pr-9!',
+          !folded && (action || count > 0) && 'pr-9!',
         )}
       >
         <Icon name="home" size={18} />
         <span className={cn('truncate', folded && 'lg:hidden')}>{label}</span>
       </NavLink>
+      {count > 0 && !folded && (
+        <span
+          aria-label={`${count} ungelesen`}
+          className={cn(
+            'pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-on-primary/70 tabular-nums transition-opacity',
+            // Under the pointer or on its focus the action stands there; on touch it always does.
+            action &&
+              'group-hover/start:opacity-0 group-has-[button:focus-visible]/start:opacity-0 pointer-coarse:right-9',
+          )}
+        >
+          {count}
+        </span>
+      )}
       {action && !folded && <span className="absolute top-1.5 right-1.5 flex">{action}</span>}
     </div>
   );

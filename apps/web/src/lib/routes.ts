@@ -79,7 +79,7 @@ export const routes = {
   cloudLibraryNew: (workspaceId: string) => `/w/${workspaceId}/dateien/bibliothek/neu`,
   cloudLibraryMaster: (workspaceId: string, masterId: string) =>
     `/w/${workspaceId}/dateien/bibliothek/vorlagen/${masterId}`,
-  /** Cloud – the workspace's files; its start is „Zuletzt“. */
+  /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: (workspaceId: string) => `/w/${workspaceId}/dateien`,
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the

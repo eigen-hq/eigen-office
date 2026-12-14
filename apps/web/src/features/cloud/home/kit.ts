@@ -11,7 +11,7 @@ export interface WidgetInfo {
 
 /**
  * A page of widgets as `HomeBoard` draws it: its spec (kinds, defaults, where it is kept), what
- * the panel says of each kind, and what each draws – „Zuletzt“ in Cloud, „Aktuell“ and a
+ * the panel says of each kind, and what each draws – „Aktuell“ in Cloud, „Aktuell“ and a
  * mailbox's „Übersicht“ in Sender.
  */
 export interface BoardKit {

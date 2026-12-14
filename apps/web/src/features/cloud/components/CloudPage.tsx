@@ -701,7 +701,7 @@ export function CloudPage({
           </div>
         )}
       </header>
-      {/* Its filters level with the side bar's search: the title's row stands on „Zuletzt“'s
+      {/* Its filters level with the side bar's search: the title's row stands on „Aktuell“'s
           (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20.
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}

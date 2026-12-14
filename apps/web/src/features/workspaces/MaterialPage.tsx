@@ -547,7 +547,7 @@ export function Component() {
       <main
         className={cn(
           '@container flex flex-col gap-6 pb-16',
-          // Cloud's title stands where „Zuletzt“ has it: nothing moves on the way across.
+          // Cloud's title stands where „Aktuell“ has it: nothing moves on the way across.
           !library.cloud && 'px-4 pt-2',
         )}
       >

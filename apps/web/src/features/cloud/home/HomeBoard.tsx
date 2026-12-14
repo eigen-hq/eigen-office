@@ -102,7 +102,7 @@ const bottomOf = (spots: ReadonlyMap<string, Spot>) =>
   Math.max(0, ...[...spots.values()].map((spot) => spot.top + spot.steps));
 
 /**
- * A page's widgets („Zuletzt“, „Aktuell“, a mailbox's „Übersicht“: `kit`) – and, while they are
+ * A page's widgets („Aktuell“ in Cloud and Sender, a mailbox's „Übersicht“: `kit`) – and, while they are
  * being arranged (`editing`), dragged about, made larger by their corner, picked to change in the
  * panel beside, taken off; new ones are dragged in from the panel or put at the end with a click.
  */
@@ -120,7 +120,7 @@ export function HomeBoard({
   userId: string;
   workspaceId: string;
   notify: ShowToast;
-  /** What may stand on one's page now (on „Zuletzt“ the order field: members and admins). */
+  /** What may stand on one's page now (on „Aktuell“ the order field: members and admins). */
   available?: (type: string) => boolean;
   selection?: CloudSelection;
   editing: boolean;

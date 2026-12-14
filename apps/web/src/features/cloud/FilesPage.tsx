@@ -35,7 +35,7 @@ import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './li
 /**
  * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
  * tiles (its folders then as cards) or as columns one steps through. What happened is told on
- * „Zuletzt“ alone.
+ * „Aktuell“ alone.
  */
 /** A place of its own each: the filter picked in one does not follow into the next. */
 export function Component() {

@@ -175,7 +175,7 @@ const unreadCount = (triage: SenderTriage) =>
   triage.groups.reduce((sum, group) => sum + group.items.length, 0);
 
 /* The page's widgets (the user, 2026-11-25: „alle übersichts seiten sollen so widgety customizable
- * sein“) – as on Cloud's „Zuletzt“, arranged with „Anpassen“. */
+ * sein“) – as on Cloud's „Aktuell“, arranged with „Anpassen“. */
 
 /** Before the look has come: the first of its widgets waits or says it failed, the rest stay out. */
 function Waiting() {
@@ -313,7 +313,7 @@ function kitOf(): BoardKit {
       types: Object.keys(defaults),
       defaults,
       defaultTypes: ['brief', 'agenda', 'unread'],
-      // The field with the sentence or alone, as on „Zuletzt“: one replaces the other.
+      // The field with the sentence or alone, as on „Aktuell“: one replaces the other.
       rival: { order: 'brief' },
     },
     info: {

@@ -332,7 +332,7 @@ export function useMoveCloudNodes(workspaceId: string) {
       const to = parentId ?? areaId ?? '';
       queryClient.setQueriesData<CloudListing>(
         {
-          // Only a folder's (or an area's, or one's own top's) list – „Zuletzt“ keeps its rows.
+          // Only a folder's (or an area's, or one's own top's) list – „Aktuell“ keeps its rows.
           predicate: ({ queryKey }) =>
             queryKey[0] === 'cloud' &&
             queryKey[1] === workspaceId &&

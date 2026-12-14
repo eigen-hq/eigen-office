@@ -69,7 +69,7 @@ export { useClosedAreas } from './hooks/useClosedAreas';
 export { PeopleGraph } from './components/PeopleGraph';
 export { peopleFound } from './lib/people-graph';
 export { VersionList } from './components/VersionList';
-/** A page of widgets – „Zuletzt“'s board, also Sender's overviews. */
+/** A page of widgets – „Aktuell“'s board, also Sender's overviews. */
 export { HomeBoard } from './home/HomeBoard';
 export {
   Nothing,

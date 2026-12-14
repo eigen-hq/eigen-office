@@ -60,6 +60,7 @@ import {
   isNewKind,
   Unread,
   useSenderOrNull,
+  useUnreadNow,
   useWorkspaceDrafts,
 } from '@/features/sender';
 import {
@@ -686,7 +687,7 @@ function ChatRow({
 }
 
 /**
- * Cloud's start („Zuletzt“) as the bar's first button: the ink of the bar, the same from every
+ * Cloud's start („Aktuell“) as the bar's first button: the ink of the bar, the same from every
  * page. `action`: „Neu“'s plus at its right end.
  */
 function HomeButton({ action }: { action?: ReactNode }) {
@@ -694,10 +695,13 @@ function HomeButton({ action }: { action?: ReactNode }) {
   const folded = use(Folded);
   // As the rows: under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
   const [params] = useSearchParams();
+  // What is unread – the count of „Aktuell“'s „Ungelesen“, the same as Sender's start.
+  const unread = useUnreadNow().unread.data?.items.length ?? 0;
   return (
     <BarStartLink
       to={routes.cloud(ui.workspace.id)}
-      label="Zuletzt"
+      label="Aktuell"
+      count={unread}
       away={isNewKind(params.get('neu'))}
       folded={folded}
       action={action}
@@ -830,7 +834,7 @@ export function CloudSidebar({
           className,
         )}
       >
-        {/* Over „Zuletzt“, level with the path beside it. */}
+        {/* Over „Aktuell“, level with the path beside it. */}
         <SideBarFoldButton folded={folded} onFold={onFold} />
         {/* Cloud's start with „Neu“ as a plus at its end (folded: its right click). Who only
           looks (by their role in the workspace) makes nothing and has no own files: the start

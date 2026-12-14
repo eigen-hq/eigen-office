@@ -495,7 +495,7 @@ function CommandBody({
             words: 'app',
             run: () => openApp(entry),
           })),
-          page('recent', 'Zuletzt', 'history', routes.cloud(workspace.id), 'start übersicht'),
+          page('recent', 'Aktuell', 'home', routes.cloud(workspace.id), 'start übersicht'),
           page('files', 'Dateien', 'folder', routes.cloudFiles(workspace.id), 'meine ordner'),
           page('agents', 'Agenten', 'autoAwesome', routes.cloudAgents(workspace.id), 'ki'),
           page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),
@@ -581,7 +581,7 @@ function CommandBody({
       (Boolean(workspace) && sender.isPending));
 
   // What is typed, given to the AI: an agent of one's own does it, opened at once – as the field
-  // „Was soll erledigt werden?“ on „Zuletzt“. For members and admins, as the server says.
+  // „Was soll erledigt werden?“ on „Aktuell“. For members and admins, as the server says.
   const order = useOrderCloudAgent(workspace?.id ?? '');
   const mayOrder = Boolean(workspace && !workspace.blocked && canCreateDecks(workspace.role));
   const ask = () => {

@@ -5,14 +5,14 @@ import type { WidgetInfo } from './kit';
 import type { Widget } from './layout';
 
 /*
- * What every board's widgets share („Zuletzt“, „Aktuell“, a mailbox's „Übersicht“): what a widget
+ * What every board's widgets share („Aktuell“ in Cloud and Sender, a mailbox's „Übersicht“): what a widget
  * knows of the page and of its own frame, its heading, its quiet empty line – and the widgets on
  * every board, the time with a greeting and a note.
  */
 
 /** What a widget needs of the page around it. */
 export interface HomePage {
-  /** „Zuletzt geändert“: the page's files, as `CloudPage` lets them be picked („Zuletzt“ only). */
+  /** „Zuletzt geändert“: the page's files, as `CloudPage` lets them be picked („Aktuell“ only). */
   selection?: CloudSelection | undefined;
   /** The widgets are being arranged: nothing in them reacts. */
   editing: boolean;

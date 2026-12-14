@@ -12,7 +12,7 @@ import { PAGE_HEADER, PAGE_TITLE } from './lib/title';
  */
 export function Component() {
   const ui = useSender();
-  // The widgets arranged, as on Cloud's „Zuletzt“.
+  // The widgets arranged, as on Cloud's „Aktuell“.
   const [editing, setEditing] = useState(false);
   return (
     <section aria-label="Aktuell" className="flex min-h-0 flex-1 flex-col gap-3">

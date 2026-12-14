@@ -18,7 +18,7 @@ import {
   type Widget,
 } from './layout';
 
-// „Zuletzt“'s board.
+// „Aktuell“'s board.
 const DEFAULT_LAYOUT = defaultLayout(CLOUD_BOARD);
 const parseLayout = (value: unknown) => parseFor(CLOUD_BOARD, value);
 const newWidget = (type: string, id?: string) => newOf(CLOUD_BOARD, type, id);
