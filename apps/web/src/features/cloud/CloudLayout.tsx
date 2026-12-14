@@ -99,7 +99,19 @@ export function Component() {
       newMailboxPath={routes.cloudNewMailbox(workspace.id)}
       newBase={routes.cloud(workspace.id)}
     >
-      <CloudProvider workspace={workspace}>
+      <CloudProvider
+        workspace={workspace}
+        // A new area is typed in the side bar: its panel opens for it, folded it unfolds – as by
+        // its button.
+        onAreaDraft={() => {
+          if (narrow) setMenu(location.pathname);
+          else if (folded) {
+            foldedByPage.allowed = false;
+            setFoldedFor(null);
+            setSidebar('open');
+          }
+        }}
+      >
         <PageBefore value={before}>
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
           <div className="relative flex min-h-0 flex-1 items-start bg-ground">

@@ -20,6 +20,12 @@ export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = [
   ...MORE,
 ];
 
+/** A colour for a new area: the first one no area wears yet (the bright accents first). */
+export const freeAreaColor = (taken: readonly CloudAreaColor[]): CloudAreaColor =>
+  (['cyan', 'green', 'violet', 'yellow', 'red', 'blue'] as CloudAreaColor[])
+    .concat(AREA_COLORS.map((each) => each.color))
+    .find((color) => !taken.includes(color)) ?? 'cyan';
+
 /** Dark fills take a white check, bright ones a black one. */
 function onFill(color: CloudAreaColor): string {
   const light: readonly string[] = ['yellow', 'green', 'cyan'];

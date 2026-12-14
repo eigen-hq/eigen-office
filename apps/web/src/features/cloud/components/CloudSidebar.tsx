@@ -1,9 +1,19 @@
-import { Fragment, use, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  use,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   cloudAccessAtLeast,
   cloudReference,
   type CloudArea,
+  type CloudAreaColor,
   type CloudNode,
   type CloudPin,
   type SenderAgent,
@@ -12,7 +22,7 @@ import {
 } from '@slider/shared';
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
-import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
@@ -53,6 +63,7 @@ import {
 import {
   cn,
   ContextMenu,
+  FloatingPanel,
   Icon,
   IconButton,
   MenuDivider,
@@ -68,7 +79,8 @@ import { areasShown, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useClosedAreas } from '../hooks/useClosedAreas';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { areaColor } from './AreaDot';
+import { AreaColorPicker, freeAreaColor } from './AreaColorPicker';
+import { areaColor, AreaAvatar } from './AreaDot';
 import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
@@ -413,6 +425,135 @@ function AreaRow({
 }
 
 /**
+ * „Neuer Bereich“, „Neuer Unterbereich“: the row the new area will be, typed into where it stands
+ * (as a calendar's name) instead of a dialog. Its mark opens the colours; the check or Enter
+ * makes it, Esc drops it, leaving it keeps what is typed (nothing typed: dropped). Who sees it
+ * and what it is for are said afterwards in „Bereich bearbeiten“.
+ */
+function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: number }) {
+  const ui = useCloud();
+  const navigate = useNavigate();
+  const create = useCreateCloudArea(ui.workspace.id);
+  const [name, setName] = useState('');
+  const [color, setColor] = useState<CloudAreaColor>(() =>
+    freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
+  );
+  const colorLabel = useId();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+    hasPopup: 'dialog',
+  });
+  // Seen where it stands, the list scrolled to it.
+  useEffect(() => {
+    rowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+  const parent = parentId ? ui.home?.areas.find((area) => area.id === parentId) : undefined;
+  const label = parent ? `Name des Unterbereichs von ${parent.name}` : 'Name des neuen Bereichs';
+  const save = () => {
+    const typed = name.trim();
+    if (!typed) return ui.endAreaDraft();
+    if (create.isPending) return;
+    // Awaited, not `mutate`'s callbacks: the row moves under the new area as the list knows it.
+    create
+      .mutateAsync({ name: typed, description: '', color, visibility: 'workspace', parentId })
+      .then(
+        // The side bar lists it now; its page opens.
+        (area) => {
+          ui.endAreaDraft();
+          void navigate(routes.cloudArea(ui.workspace.id, area.id));
+        },
+        (error: unknown) => {
+          ui.notify(error instanceof Error ? error.message : 'Bereich nicht angelegt', 'danger');
+          inputRef.current?.focus();
+        },
+      );
+  };
+  return (
+    <div
+      ref={rowRef}
+      className={cn(rowClass({ isActive: true }), 'relative pr-8')}
+      style={depth > 0 ? { paddingLeft: 10 + depth * 16 } : undefined}
+      onBlur={(event) => {
+        // Away from the row and its colours: what is typed is kept.
+        const to = event.relatedTarget as Node | null;
+        if (to && (rowRef.current?.contains(to) || panelRef.current?.contains(to))) return;
+        if (!open) save();
+      }}
+    >
+      <button
+        type="button"
+        {...triggerProps}
+        aria-label="Farbe des Bereichs"
+        title="Farbe"
+        className="flex shrink-0 items-center justify-center rounded-badge focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        style={{ width: MARK_SIZE, height: MARK_SIZE }}
+      >
+        <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
+      </button>
+      <input
+        ref={inputRef}
+        autoFocus
+        aria-label={label}
+        placeholder={parent ? 'Unterbereich' : 'Neuer Bereich'}
+        maxLength={60}
+        autoComplete="off"
+        value={name}
+        disabled={create.isPending}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            save();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            ui.endAreaDraft();
+          }
+        }}
+        className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+      />
+      <span className="absolute top-1.5 right-1 flex">
+        <IconButton
+          icon="check"
+          label="Anlegen (Enter)"
+          size="xs"
+          iconSize={16}
+          variant="subtle"
+          disabled={!name.trim() || create.isPending}
+          onClick={save}
+        />
+      </span>
+      {open && (
+        <FloatingPanel
+          ref={panelRef}
+          id={panelId}
+          anchor={triggerRef}
+          role="dialog"
+          aria-labelledby={colorLabel}
+          padding="md"
+          className="w-64 gap-2"
+        >
+          <span id={colorLabel} className="text-xs text-fg-subtle">
+            Farbe
+          </span>
+          <AreaColorPicker
+            value={color}
+            onChange={(next) => {
+              if (!next) return;
+              setColor(next);
+              close();
+              inputRef.current?.focus();
+            }}
+            labelledBy={colorLabel}
+          />
+        </FloatingPanel>
+      )}
+    </div>
+  );
+}
+
+/**
  * A person, group or agent one writes with – Sender's „Direkt“, under the areas. Its menu (right
  * click, long press) pins it to the top of the chats or lets it go. Files dragged onto it – from
  * the page or the computer – open the chat with them on the message being written.
@@ -650,6 +791,23 @@ export function CloudSidebar({
   const { workspace, home } = ui;
   const [closedAreas, toggleArea] = useClosedAreas();
   const shownAreas = areasShown(home?.areas ?? [], closedAreas);
+  // A new area being typed stands where it will be: last under its parent (open for it), or last.
+  const draft = folded ? null : ui.areaDraft;
+  const parentAt = draft?.parentId
+    ? shownAreas.findIndex(({ area }) => area.id === draft.parentId)
+    : -1;
+  let draftAfter = shownAreas.length - 1;
+  let draftDepth = shownAreas.find(({ area }) => !area.root)?.depth ?? 0;
+  if (parentAt >= 0) {
+    const parentDepth = shownAreas[parentAt]!.depth;
+    draftAfter = parentAt;
+    while ((shownAreas[draftAfter + 1]?.depth ?? -1) > parentDepth) draftAfter += 1;
+    draftDepth = parentDepth + 1;
+  }
+  const draftParentClosed = !!draft?.parentId && closedAreas.has(draft.parentId);
+  useEffect(() => {
+    if (draftParentClosed && draft?.parentId) toggleArea(draft.parentId);
+  }, [draftParentClosed, draft?.parentId, toggleArea]);
   const [sizes, setSizes] = useSideBarSizes(SIZES_KEY);
   const placesRef = useRef<HTMLDivElement>(null);
   const areasRef = useRef<HTMLDivElement>(null);
@@ -822,15 +980,19 @@ export function CloudSidebar({
           className="scrollbar-none flex min-h-0 shrink grow-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
           style={areasHeight(sizes, eight, !!sender && chats.length > 0)}
         >
-          {shownAreas.map(({ area, depth, open }) => (
+          {/* One list of keyed rows: the new one keeps what is typed wherever it moves. */}
+          {shownAreas.flatMap(({ area, depth, open }, index) => [
             <AreaRow
               key={area.id}
               area={area}
               depth={depth}
               open={open}
               onToggle={() => toggleArea(area.id)}
-            />
-          ))}
+            />,
+            ...(draft && draftAfter === index
+              ? [<NewAreaRow key="new-area" parentId={draft.parentId} depth={draftDepth} />]
+              : []),
+          ])}
           {home && home.areas.length === 0 && (
             <p
               className={cn('px-2.5 py-1 text-xs leading-4.5 text-fg-subtle', folded && foldedHide)}

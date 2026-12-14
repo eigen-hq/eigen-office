@@ -99,7 +99,7 @@ type DialogState =
   | { kind: 'trash'; nodes: CloudNode[]; onTrashed?: () => void }
   | { kind: 'purge'; nodes: CloudNode[]; decks: readonly Deck[] }
   | { kind: 'emptyTrash' }
-  | { kind: 'area'; area?: CloudArea; parent?: CloudArea }
+  | { kind: 'area'; area: CloudArea }
   | { kind: 'areaPeople'; area: CloudArea }
   | { kind: 'deleteArea'; area: CloudArea };
 
@@ -195,8 +195,14 @@ export interface CloudUi {
   pickAndUpload: (target: CloudTarget, folder?: boolean) => void;
   /** A file picked from the disk becomes the next version of `node`. */
   uploadVersion: (node: CloudNode) => void;
-  /** A new area – under `parent`, when given. */
+  /**
+   * A new area – under `parent`, when given: a row in the side bar where it will stand, its name
+   * typed there (`NewAreaRow`), not a dialog.
+   */
   newArea: (parent?: CloudArea) => void;
+  /** The new area being typed in the side bar: under the area `parentId` (`null`: at the top). */
+  areaDraft: { parentId: string | null } | null;
+  endAreaDraft: () => void;
   editArea: (area: CloudArea) => void;
   areaPeople: (area: CloudArea) => void;
   deleteArea: (area: CloudArea) => void;
@@ -275,9 +281,12 @@ function saveFrom(path: string): void {
 
 export function CloudProvider({
   workspace,
+  onAreaDraft,
   children,
 }: {
   workspace: Workspace;
+  /** A new area is being typed: the side bar, where it stands, is to be seen. */
+  onAreaDraft?: () => void;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -289,6 +298,17 @@ export function CloudProvider({
   const { toast, notify, dismiss } = useCloudToast();
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
+  const showAreaDraft = useEffectEvent(() => onAreaDraft?.());
+  useEffect(() => {
+    if (areaDraft) showAreaDraft();
+  }, [areaDraft]);
+  // Under the workspace's own means at the top: every area stands under it.
+  const newArea = useCallback(
+    (parent?: CloudArea) => setAreaDraft({ parentId: parent && !parent.root ? parent.id : null }),
+    [],
+  );
+  const endAreaDraft = useCallback(() => setAreaDraft(null), []);
   const extensions = useShowExtensions();
   const [place, setPlace] = useState<CloudTarget | null>(null);
   const [barRow, setBarRow] = useState<string | null>(null);
@@ -1020,7 +1040,9 @@ export function CloudProvider({
       upload,
       pickAndUpload,
       uploadVersion,
-      newArea: (parent) => setDialog({ kind: 'area', parent }),
+      newArea,
+      areaDraft,
+      endAreaDraft,
       editArea: (area) => setDialog({ kind: 'area', area }),
       areaPeople: (area) => setDialog({ kind: 'areaPeople', area }),
       deleteArea: (area) => setDialog({ kind: 'deleteArea', area }),
@@ -1060,6 +1082,9 @@ export function CloudProvider({
       upload,
       pickAndUpload,
       uploadVersion,
+      newArea,
+      areaDraft,
+      endAreaDraft,
     ],
   );
 
@@ -1214,16 +1239,9 @@ export function CloudProvider({
         <AreaDialog
           workspaceId={workspace.id}
           area={dialog.area}
-          parent={dialog.parent}
-          takenColors={(home?.areas ?? []).map((area) => area.color)}
           onClose={close}
-          onSaved={(area, created) => {
-            close();
-            notify(
-              created ? `Bereich „${area.name}“ angelegt` : `Bereich „${area.name}“ gesichert`,
-            );
-            if (created) void navigate(routes.cloudArea(workspace.id, area.id));
-          }}
+          // The side bar shows the name and colour it has now.
+          onSaved={close}
         />
       )}
       {dialog?.kind === 'areaPeople' && (
