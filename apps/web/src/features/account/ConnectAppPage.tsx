@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { answerAppRequest, useAppRequest, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, Icon, Select } from '@/ui';
+import { Button, ErrorText, Icon } from '@/ui';
 
-const ALL = '__all__';
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
  * the app one is in (Eigen Office has no mark of its own).
@@ -14,7 +13,7 @@ const DOC_TITLE = 'KI-App verbinden | Eigen Office';
 /**
  * `/verbinden?anfrage=…` – an AI app (Claude, ChatGPT …) asks to be let into the account over
  * MCP (OAuth, `routes/app-connections.ts`). Signed in (the account gate sees to that), the
- * person sees which app, where it goes back to, picks all workspaces or one, and allows or
+ * person sees which app and where it goes back to, and allows or
  * declines; either way the browser goes back to the app. Never on opening – no page can let an
  * app in unasked.
  */
@@ -23,7 +22,6 @@ export function Component() {
   const request = params.get('anfrage') ?? '';
   const asked = useAppRequest(request);
   const { data: me } = useMe();
-  const [workspaceId, setWorkspaceId] = useState(ALL);
   const [busy, setBusy] = useState<'approve' | 'deny' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<'approve' | 'deny' | null>(null);
@@ -51,7 +49,7 @@ export function Component() {
     );
   }
 
-  const { clientName, redirectHost, workspaces } = asked.data;
+  const { clientName, redirectHost } = asked.data;
   const answer = async (choice: 'approve' | 'deny') => {
     setBusy(choice);
     setError(null);
@@ -59,7 +57,8 @@ export function Component() {
       const { redirectUrl } = await answerAppRequest(
         choice,
         request,
-        workspaceId === ALL ? null : workspaceId,
+        // The installation's one workspace: held to none, it is that one.
+        null,
       );
       setDone(choice);
       window.location.assign(redirectUrl);
@@ -96,22 +95,6 @@ export function Component() {
         }
       >
         <div className="flex w-full flex-col gap-3">
-          {workspaces.length > 1 && (
-            <label className="flex flex-col gap-1.5 text-left text-xs text-fg-subtle">
-              Workspaces
-              <Select
-                value={workspaceId}
-                onChange={setWorkspaceId}
-                options={[
-                  { value: ALL, label: 'Alle Workspaces' },
-                  ...workspaces.map((workspace) => ({
-                    value: workspace.id,
-                    label: workspace.name,
-                  })),
-                ]}
-              />
-            </label>
-          )}
           <Button
             size="lg"
             glow

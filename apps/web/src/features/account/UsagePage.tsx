@@ -12,7 +12,7 @@ import {
   readLastWorkspaceId,
   UsageOverview,
 } from '@/features/workspaces';
-import { ErrorText, Icon, LoadingState, Section, Select, useToast } from '@/ui';
+import { ErrorText, Icon, LoadingState, Section, useToast } from '@/ui';
 
 /** After paying, Stripe's webhook may land a moment after the browser: ask again this often… */
 const CHECKOUT_POLL_MS = 2000;
@@ -85,17 +85,6 @@ export function Component() {
         <Section title="Kein Workspace" description="Du bist in keinem Workspace." />
       ) : (
         <>
-          {workspaces.length > 1 && (
-            <Select<string>
-              aria-label="Workspace"
-              value={workspace.id}
-              onChange={(id) =>
-                setSearchParams(scope === 'all' ? { workspace: id } : { workspace: id, app: scope })
-              }
-              options={workspaces.map((each) => ({ value: each.id, label: each.name }))}
-              className="self-start sm:min-w-[280px]"
-            />
-          )}
           <AppTabs<AppScope>
             label="Gesamt oder eine App"
             value={scope}

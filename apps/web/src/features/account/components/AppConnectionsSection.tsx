@@ -5,7 +5,6 @@ import {
   type AppConnection,
   type CreatedAppToken,
 } from '@slider/shared';
-import { useAccount } from '@/features/auth';
 import { useAppConnections, useCreateAppToken, useRemoveAppConnection } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import {
@@ -21,7 +20,6 @@ import {
   Notice,
   RowList,
   Section,
-  Select,
   TextField,
   useCopyToClipboard,
   type ShowToast,
@@ -265,8 +263,6 @@ function CreatedToken({
   );
 }
 
-const ALL = '__all__';
-
 function CreateTokenDialog({
   onClose,
   onCreated,
@@ -274,13 +270,11 @@ function CreateTokenDialog({
   onClose: () => void;
   onCreated: (created: CreatedAppToken) => void;
 }) {
-  const { workspaces } = useAccount();
   const [name, setName] = useState('Claude Code');
-  const [workspaceId, setWorkspaceId] = useState<string>(ALL);
   const create = useCreateAppToken();
   const parsed = createAppTokenInputSchema.safeParse({
     name,
-    workspaceId: workspaceId === ALL ? null : workspaceId,
+    workspaceId: null,
   });
   const save = () => {
     if (!parsed.success) return;
@@ -315,19 +309,6 @@ function CreateTokenDialog({
           error={name.trim() ? null : 'Gib dem Token einen Namen.'}
           onChange={(event) => setName(event.target.value)}
         />
-        {workspaces.length > 1 && (
-          <label className="flex flex-col gap-1.5 text-xs text-fg-subtle">
-            Workspaces
-            <Select
-              value={workspaceId}
-              onChange={setWorkspaceId}
-              options={[
-                { value: ALL, label: 'Alle Workspaces' },
-                ...workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
-              ]}
-            />
-          </label>
-        )}
       </form>
     </ConfirmDialog>
   );

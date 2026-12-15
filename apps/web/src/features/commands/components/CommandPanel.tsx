@@ -19,12 +19,7 @@ import {
   whereOf,
 } from '@/features/cloud';
 import { searchConversations, useMailHits } from '@/features/sender';
-import {
-  canCreateDecks,
-  useActiveWorkspace,
-  useSignOut,
-  WorkspaceMark,
-} from '@/features/workspaces';
+import { canCreateDecks, useActiveWorkspace, useSignOut } from '@/features/workspaces';
 import {
   useCloudHome,
   useCloudSearch,
@@ -35,7 +30,7 @@ import {
   useSenderHome,
 } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { appHome, useCurrentApp, windowForApp } from '@/lib/apps';
+import { useCurrentApp, windowForApp } from '@/lib/apps';
 import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
@@ -538,17 +533,6 @@ function CommandBody({
       words: 'speicher plan',
       run: go(routes.usage(workspace?.id)),
     },
-    // Another workspace opens in the app one is in, as the switcher's does.
-    ...workspaces
-      .filter((each) => each.id !== workspace?.id)
-      .map((each): Command => ({
-        key: each.id,
-        group: 'Workspace wechseln',
-        leading: markSlot(<WorkspaceMark name={each.name} logoUrl={each.logoUrl} />),
-        title: each.name,
-        words: 'workspace',
-        run: go(appHome(app, each.id).to),
-      })),
     ...THEMES.map((each): Command => ({
       key: each.value,
       group: 'Darstellung',
