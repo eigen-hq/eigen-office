@@ -14,11 +14,6 @@ export interface ChatAsk {
   areaId?: string | null;
 }
 
-/** Opens the chat and sends `text` – „Aufräumen“ in a menu: the AI tidies that place. */
-export function askCloudChat(ask: ChatAsk) {
-  window.dispatchEvent(new CustomEvent<ChatAsk>(OPEN_CHAT_EVENT, { detail: ask }));
-}
-
 /** Closes the chat: another side panel takes its place. */
 export function closeCloudChat() {
   window.dispatchEvent(new Event(CLOSE_CHAT_EVENT));

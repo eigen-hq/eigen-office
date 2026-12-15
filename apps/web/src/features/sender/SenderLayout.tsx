@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice, WorkspaceChat } from '@/features/cloud';
+import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
@@ -152,8 +152,6 @@ function Layout() {
           <Search />
         </HeaderCenter>
       )}
-      {/* ✨ in the header: the workspace's AI, as in Cloud – the same chat. */}
-      {ui && <WorkspaceChat workspace={ui.workspace} notify={ui.notify} />}
       {ui && <Toast toast={ui.toast} />}
     </div>
   );

@@ -48,10 +48,13 @@ const SLIDER_LINK = { to: routes.reviews(), label: 'Slider – Präsentationen' 
 export function AppLogo({
   logoLink = SLIDER_LINK,
   folded = false,
+  row = false,
 }: {
   logoLink?: AppHeaderProps['logoLink'];
   /** A folded side bar's: the mark alone, opening the menu. */
   folded?: boolean;
+  /** An open side bar's first row: the whole width, opening the menu (`SideBarHead`). */
+  row?: boolean;
 }) {
   const location = useLocation();
   // The same header for every app of the account: in Cloud the logo is Cloud's and leads to
@@ -93,6 +96,7 @@ export function AppLogo({
   // with the chevron – like the workspace switcher beside it.
   const logoSwitches =
     folded ||
+    row ||
     (!!workspace &&
       (app === 'cloud'
         ? atCloudHome
@@ -118,6 +122,7 @@ export function AppLogo({
     <AppSwitcher
       workspaceId={workspace?.id ?? null}
       compact={folded}
+      row={row && !folded}
       link={
         logoSwitches ? undefined : app === 'cloud' && workspace ? (
           <Link
@@ -260,7 +265,8 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
         <CompanionButton />
         {(inCloud || inSender) && workspace && <MeetingNotice workspaceId={workspace.id} />}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
-        {(inCloud || inSender || atWriterOrReaderList) && workspace && (
+        {/* Not in Cloud and Sender: no AI panel beside their pages (the user, 2026-12-15). */}
+        {atWriterOrReaderList && workspace && (
           <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
         )}
         {atSliderStart && workspace && (

@@ -14,7 +14,6 @@ import {
 import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
 import { IconButton, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
-import { CloudChat } from './components/CloudChat';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
@@ -153,7 +152,7 @@ export function Component() {
                 />
               </div>
             )}
-            {/* The details' and the chat's panel (`data-cloud-panel`) stand beside the page, not
+            {/* The details' panel (`data-cloud-panel`) stands beside the page, not
               over it – as over Slider's presentations and the header's right end. A page's own
               column beside its content (`data-page-aside`: the calendar's, „KI zur Mail“) is lain
               over instead: only the content gives way, as far as the panel reaches past it.
@@ -180,7 +179,6 @@ export function Component() {
             </div>
           </div>
         </PageBefore>
-        <CloudChat />
         <Preview />
         <TodoPanel />
         <EventPanel />

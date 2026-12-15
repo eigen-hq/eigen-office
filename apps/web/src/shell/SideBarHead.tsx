@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
-import { CloudChatButton, DateButton, MeetingNotice } from '@/features/cloud';
+import { DateButton, MeetingNotice } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
 import {
   AccountMenu,
@@ -10,16 +10,17 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, IconButton, ToolbarDivider, useMediaQuery } from '@/ui';
+import { cn, IconButton, useMediaQuery } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
- * what it held stands in their side bar – the app and the workspace at its top, the search beside
- * the fold button, one's profile, the date and ✨ at its foot. The page beside keeps its rows level
- * with the bar's: its title with the app's, its path with the fold button's, its toolbar with
- * „Aktuell“ (`CloudPage`).
+ * what it held stands in their side bar – the app at its top, the search beside the fold button,
+ * at its foot the storage, one's profile with the date and the workspace, each a row of its width.
+ * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
+ * page beside keeps its rows level with the bar's: its title with the app's, its path with the
+ * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
  */
 
 /** Below this the side bar is a panel over the page and the header stays (`CloudLayout`). */
@@ -37,33 +38,14 @@ export function useHeadInBar() {
   );
 }
 
-/** The bar's first row: the app (its menu) and the workspace, ✨ at its end; folded the mark. */
+/** The bar's first row: the app, its whole width (its menu); folded its mark. */
 export function SideBarHead() {
   const folded = useSideBarFolded();
-  const workspace = useActiveWorkspace();
   return (
-    <div className="flex h-9 shrink-0 items-center gap-2">
-      {/* The mark on the axis of the rows' icons (19px in), open or folded. */}
-      <div
-        className={cn(
-          'flex shrink-0 items-center',
-          folded ? 'lg:w-[38px] lg:justify-center' : 'ml-[7px]',
-        )}
-      >
-        <AppLogo folded={folded} />
-      </div>
-      {!folded && (
-        <>
-          <ToolbarDivider spacing="none" />
-          <WorkspaceMenu />
-          <OnlineMembers />
-          {workspace && (
-            <span className="ml-auto flex shrink-0">
-              <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
-            </span>
-          )}
-        </>
-      )}
+    <div
+      className={cn('flex h-9 shrink-0 items-center', folded && 'lg:w-[38px] lg:justify-center')}
+    >
+      <AppLogo folded={folded} row />
     </div>
   );
 }
@@ -123,57 +105,76 @@ export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => v
 }
 
 /**
- * The bar's foot: a meeting coming up, then one's profile with today's date (the calendar) and, on
- * a phone or tablet, the companion. Folded: the magnifier, ✨ and the avatar in the icons' column.
+ * The bar's foot: a meeting coming up, the storage (Cloud's, `children`), then one's profile with
+ * today's date (the calendar) and the workspace, each a row of the bar's width. Folded only the
+ * avatar and the workspace's mark show, under an arrow that brings the rest over them – the
+ * magnifier, the calendar, the storage's ring (the user: „bei Default … eingeklappt“).
  */
 export function SideBarFoot({
   onSearch,
   children,
 }: {
   onSearch: () => void;
-  /** Under it: Cloud's storage. */
+  /** Over the profile: Cloud's storage. */
   children?: ReactNode;
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
+  const [more, setMore] = useState(false);
   if (!workspace) return null;
+  const column = 'flex lg:w-[38px] lg:justify-center';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
       {folded ? (
         <>
+          {more && (
+            <>
+              <IconButton
+                icon="search"
+                label="Suchen"
+                variant="ghost"
+                className="lg:w-[38px]"
+                onClick={onSearch}
+              />
+              <IconButton
+                icon="event"
+                label="Kalender öffnen"
+                variant="ghost"
+                className="lg:w-[38px]"
+                onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
+              />
+              <CompanionButton />
+              {children}
+            </>
+          )}
           <IconButton
-            icon="search"
-            label="Suchen"
+            icon={more ? 'expandMore' : 'expandLess'}
+            label={more ? 'Weniger zeigen' : 'Mehr zeigen'}
             variant="ghost"
+            aria-expanded={more}
             className="lg:w-[38px]"
-            onClick={onSearch}
+            onClick={() => setMore(!more)}
           />
-          <span className="flex lg:w-[38px] lg:justify-center">
-            <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
-          </span>
-          <IconButton
-            icon="event"
-            label="Kalender öffnen"
-            variant="ghost"
-            className="lg:w-[38px]"
-            onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
-          />
-          <span className="flex lg:w-[38px] lg:justify-center">
+          <span className={column}>
             <AccountMenu row="folded" />
+          </span>
+          <span className={column}>
+            <WorkspaceMenu row="folded" />
           </span>
         </>
       ) : (
         <>
           <MeetingNotice workspaceId={workspace.id} />
+          {children && <div className="mb-2 flex flex-col">{children}</div>}
           <div className="flex min-w-0 items-center gap-1">
             <AccountMenu row="open" />
             <CompanionButton />
             <DateButton workspaceId={workspace.id} short />
           </div>
+          <WorkspaceMenu row="open" after={<OnlineMembers />} />
         </>
       )}
-      {children}
     </div>
   );
 }

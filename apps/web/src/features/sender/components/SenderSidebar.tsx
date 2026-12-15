@@ -381,7 +381,7 @@ export function SenderSidebar({
   const { eight, squeezed } = useAreasRoom(areasRef, areaRows, folded);
   return (
     <SideBarFolded value={folded}>
-      <nav aria-label="Sender" className={cn(sideBarNav(folded), 'pb-4', className)}>
+      <nav aria-label="Sender" className={cn(sideBarNav(folded), !search && 'pb-4', className)}>
         {/* The app, the workspace, the fold button and the search – as in Cloud. */}
         {search && (
           <>

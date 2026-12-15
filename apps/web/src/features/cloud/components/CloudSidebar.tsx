@@ -1083,7 +1083,7 @@ export function CloudSidebar({
             </div>
           </>
         )}
-        {/* At its foot: one's profile and the date (`SideBarFoot`), under them the storage. */}
+        {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
           <SideBarFoot onSearch={unfold}>{storage}</SideBarFoot>
         ) : (

@@ -44,6 +44,7 @@ import {
   usePinCloudNode,
   useTrashCloudNodes,
   useMailAccounts,
+  useOrderCloudAgent,
 } from '@/lib/api';
 import { windowForApp } from '@/lib/apps';
 import {
@@ -58,7 +59,6 @@ import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
 import { ConfirmDialog, TextField, type IconName, type MenuAction } from '@/ui';
 import { AreaDialog } from '../components/AreaDialog';
-import { askCloudChat } from '../lib/chat-open';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { CloudToast, useCloudToast, type Notify } from '../components/CloudToast';
 import type { FetchState } from '../components/Fetching';
@@ -788,13 +788,24 @@ export function CloudProvider({
       ),
     [createFolderNow, failed, notify, place],
   );
-  const tidy = useCallback((target: CloudTarget) => {
-    askCloudChat({
-      text: target.parentId ? `Räum den Ordner „${target.name}“ auf` : `Räum „${target.name}“ auf`,
-      folderId: target.parentId ?? null,
-      areaId: target.areaId ?? null,
-    });
-  }, []);
+  // „Aufräumen“: an agent of one's own does it, opened at once – as ⌘K's „An die KI geben“ (no
+  // AI panel beside the page any more, the user 2026-12-15).
+  const orderAgent = useOrderCloudAgent(workspace.id);
+  const orderTidy = orderAgent.mutateAsync;
+  const tidy = useCallback(
+    (target: CloudTarget) => {
+      orderTidy({
+        text: target.parentId
+          ? `Räum den Ordner „${target.name}“ auf`
+          : `Räum „${target.name}“ auf`,
+        areaId: target.areaId ?? null,
+      }).then(
+        (agent) => void navigate(routes.cloudAgent(workspace.id, agent.id)),
+        (error: Error) => notify(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
+      );
+    },
+    [orderTidy, navigate, notify, workspace.id],
+  );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>
       void pickFromDisk(folder).then((files) => upload(files, target)),

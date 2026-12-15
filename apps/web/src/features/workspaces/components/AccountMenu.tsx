@@ -151,7 +151,7 @@ export function AccountMenu({
         {...triggerProps}
         className={
           row === 'open'
-            ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-2 text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+            ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
             : row === 'folded'
               ? 'flex size-9 items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
               : 'flex rounded-full transition-opacity hover:opacity-85'

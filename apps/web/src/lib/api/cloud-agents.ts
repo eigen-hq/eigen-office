@@ -84,6 +84,8 @@ export function useCloudAgentFile(workspaceId: string, agentId: string, fileId: 
 export interface AgentInput {
   text: string;
   attachments?: Attachment[];
+  /** The area it works in, where it is not the hook's (a folder's „Aufräumen“). */
+  areaId?: string | null;
 }
 const inputBody = (input: string | AgentInput) =>
   typeof input === 'string'
@@ -109,7 +111,7 @@ export function useOrderCloudAgent(
     mutationFn: (input: string | AgentInput) =>
       api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, {
         ...inputBody(input),
-        areaId,
+        areaId: typeof input === 'object' && input.areaId !== undefined ? input.areaId : areaId,
         shared,
         zone: ownZone(),
         mailThreadId,

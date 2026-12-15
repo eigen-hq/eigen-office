@@ -6,12 +6,12 @@ import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
 import { OPEN_CHAT_EVENT, onCloudChatClosed, type ChatAsk as Ask } from '../lib/chat-open';
-import { useCloud } from '../hooks/useCloud';
 import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
 
 /*
- * The AI in Cloud: ✨ in the header opens a chat in a side panel over the whole height. It finds things, names them, makes folders and tidies –
+ * The workspace's AI: ✨ in Writer's and Reader's lists opens a chat in a side panel over the whole
+ * height (Cloud and Sender have none since 2026-12-15 – ⌘K's „An die KI geben“ and agents there). It finds things, names them, makes folders and tidies –
  * with the person's own rights (`services/cloud-chat.ts`); the lists follow while it works.
  * Sender has the same chat (`WorkspaceChat`): one workspace, one AI, one conversation.
  */
@@ -118,28 +118,6 @@ function useChatOpen(onOpen?: () => void) {
 }
 
 type Notify = ComponentProps<typeof ChatPanel>['toast'];
-
-/** The chat's panel, shown once ✨ was pressed; closed with ✕ or Esc, the chat stays. */
-export function CloudChat() {
-  const ui = useCloud();
-  const { open, ask, asked, close } = useChatOpen();
-  usePanelForCalls();
-  if (!open) return null;
-  // Asked from a menu, the chat is about that place – else about where the person is.
-  const place = ask
-    ? { folderId: ask.folderId ?? null, areaId: ask.areaId ?? null }
-    : { folderId: ui.place.parentId ?? null, areaId: ui.place.areaId ?? null };
-  return (
-    <Panel
-      workspace={ui.workspace}
-      place={place}
-      notify={(message, tone) => ui.notify(message, tone)}
-      ask={ask}
-      onAsked={asked}
-      onClose={close}
-    />
-  );
-}
 
 /**
  * The same chat where no folder is open – Sender, Writer's and Reader's lists: about the whole

@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useAuthProviders, useMe } from '@/lib/api';
-import { Icon, MenuHeading, MenuItem } from '@/ui';
+import { cn, Icon, MenuHeading, MenuItem } from '@/ui';
 import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
@@ -14,7 +15,18 @@ import { WorkspaceMark } from './WorkspaceMark';
  * address or an invitation link and goes there. No „Neuer Workspace“: a new one is a new
  * installation (the user, 2026-12-15).
  */
-export function WorkspaceMenu() {
+export function WorkspaceMenu({
+  row = null,
+  after,
+}: {
+  /**
+   * At a side bar's foot (Cloud, Sender – no header): `open` a row of its whole width with the
+   * name, `folded` the mark alone in the icons' column.
+   */
+  row?: 'open' | 'folded' | null;
+  /** In the open row, before the chevron: who of it is online. */
+  after?: ReactNode;
+} = {}) {
   const { data: me } = useMe();
   const current = useActiveWorkspace();
   // The desktop app's own pages are this computer's, no installation.
@@ -25,11 +37,26 @@ export function WorkspaceMenu() {
   return (
     <HeaderPopover
       label={`Workspace: ${current.name}`}
-      triggerClassName="flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover"
+      className={row === 'open' ? 'w-full' : undefined}
+      triggerClassName={
+        row === 'open'
+          ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+          : row === 'folded'
+            ? 'flex size-9 items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
+            : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+      }
       trigger={() => (
         <>
-          <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-          <Icon name="expandMore" size={18} className="shrink-0 text-fg-subtle" />
+          <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
+          {row === 'open' && <span className="min-w-0 truncate">{current.name}</span>}
+          {row === 'open' && after}
+          {row !== 'folded' && (
+            <Icon
+              name="expandMore"
+              size={18}
+              className={cn('shrink-0 text-fg-subtle', row === 'open' && 'ml-auto')}
+            />
+          )}
         </>
       )}
     >
