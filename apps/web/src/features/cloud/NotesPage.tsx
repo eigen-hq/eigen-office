@@ -403,8 +403,8 @@ function OpenNote({
         <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
         <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />
       </aside>
-      {/* The path over the column too, where every page has it. */}
-      <div className="min-w-0 flex-1 lg:[--crumbs-shift:calc(var(--note-column)+1.5rem)]">
+      {/* The path and the title over the column, where the notes had theirs. */}
+      <div className="min-w-0 flex-1 lg:[--head-shift:calc(var(--note-column)+1.5rem)]">
         <PageScreen
           key={pageId}
           pageId={pageId}

@@ -3101,7 +3101,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`/dateien/notizen/:pageId?`, one route – no remount; `OpensHere` opens a note there directly,
   `PagePage` sends one opened elsewhere), the notes stand at its left (from lg): the overview
   narrowed – field and the same tiles or rows at the same place (e2e compares the boxes), one
-  tile wide (rows 320 px), the path over it (`--crumbs-shift`); the switch is a view transition
+  tile wide (rows 320 px), path and title over it (`--head-shift`); the switch is a view transition
   (`.note-morph`: field and rows narrow from the right, not scaled). Beside a note the field takes
   no typing (`typeInto`). A `Composer` under three times as wide as its tools puts them in „Mehr“. No Startseite of its own (a `Startseite.md` there
   from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and

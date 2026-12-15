@@ -644,14 +644,16 @@ export function CloudPage({
           // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
           'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
           !cover && GIVE_WAY_TO_PANEL,
+          // A page beside a column (an open note's notes, `--head-shift`): its path and title
+          // start where the content does, over the column – where the column's own page had them.
+          !cover && 'ml-[calc(0px-var(--head-shift,0px))]',
         )}
         style={cover?.style}
       >
         <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
           {crumbs && crumbs.length > 0 && (
-            // In the gap under the app's header: the title stays where it is on every page. A
-            // page beside a column (an open note's notes) sets `--crumbs-shift`: the path starts
-            // where the content does, over the column.
+            // In the gap under the app's header: the title stays where it is on every page. Moved
+            // with the title over a column (`--head-shift`).
             <nav
               aria-label="Pfad"
               className={cn(
@@ -659,7 +661,7 @@ export function CloudPage({
                 // On a picture: inside its field, its credit right of it.
                 cover
                   ? cn('top-2.5 right-4 left-4', cover.credit && 'sm:right-72')
-                  : 'right-0 left-[calc(0px-var(--crumbs-shift,0px))] -top-8',
+                  : 'right-0 left-[calc(0px-var(--head-shift,0px))] -top-8',
               )}
             >
               {crumbs.map((crumb, index) => (
