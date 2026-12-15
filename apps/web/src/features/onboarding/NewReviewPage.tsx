@@ -3,13 +3,7 @@ import { appHome, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { CenteredMessage } from '@/shell/CenteredMessage';
 import { TextLink } from '@/ui';
-import {
-  canCreateDecks,
-  deckLimitMessage,
-  deckState,
-  LOCKED_MESSAGE,
-  useActiveWorkspace,
-} from '@/features/workspaces';
+import { canCreateDecks, useActiveWorkspace } from '@/features/workspaces';
 import { NewReview } from './components/NewReview';
 import { noCreateMessage } from './lib/no-create';
 
@@ -27,26 +21,6 @@ export function Component() {
   if (!canCreateDecks(workspace.role)) {
     return (
       <CenteredMessage title="Keine Berechtigung zum Anlegen" message={noCreateMessage(workspace)}>
-        <TextLink to={back.to} variant="underline" size="sm">
-          {back.label}
-        </TextLink>
-      </CenteredMessage>
-    );
-  }
-  if (workspace.locked) {
-    // Over the plan's limits (BER-155) – the API would refuse the import anyway.
-    return (
-      <CenteredMessage title="Gerade keine neue Präsentation" message={LOCKED_MESSAGE}>
-        <TextLink to={routes.usage(workspace.id)} variant="underline" size="sm">
-          Zur Nutzung
-        </TextLink>
-      </CenteredMessage>
-    );
-  }
-  if (deckState(workspace.usage).full) {
-    // The plan's deck limit (BER-130) – the API would refuse the import anyway.
-    return (
-      <CenteredMessage title="Keine Präsentation mehr frei" message={deckLimitMessage(workspace)}>
         <TextLink to={back.to} variant="underline" size="sm">
           {back.label}
         </TextLink>

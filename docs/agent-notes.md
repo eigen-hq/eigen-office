@@ -1163,7 +1163,7 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
 - An installation is one organisation with one workspace; smaller groups are areas. Someone in
   several organisations switches between their addresses (a switcher across installations is a
   later feature), never between workspaces of one installation.
-- `canCreateWorkspace` (`services/plans.ts`) is true only while the installation has none (and
+- `canCreateWorkspace` (`services/workspaces/founding.ts`) is true only while the installation has none (and
   never under `OIDC_MANAGED`, where the first login makes the company's). `foundWorkspace` and
   `foundAtSignUp` take the advisory lock `ONE_WORKSPACE_LOCK` and check it.
 - Sign-up (`maySignUp`): once the workspace exists, `SIGNUP` other than `invite` lets in only
@@ -1173,6 +1173,13 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
   Workspace“, ⌘K „Workspace wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's
   workspace figures. The data model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync,
   the macOS drive) – an older install's extra workspaces stay readable.
+- No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
+  Stripe, the paying admin, downgrade grace, `OFFICE_DEMO`/`PLAN_FREE_*`/`STRIPE_*` and the
+  „Sperrmodus“ are gone – every installation works as an unlimited self-hosted one. „Nutzung“
+  shows plain numbers (`services/workspaces/usage.ts`, `GET /workspaces/:id/usage`). The columns
+  (`workspaces.plan`, Stripe ids, `billing_owner_id`, grace dates …) and the sync state's
+  `storageBlocked` stay in `schema.ts`, unused. A leaver's decks go to the longest-standing admin left
+  (`heirOf` in `workspaces/departure.ts`).
 
 ## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
 
@@ -2729,7 +2736,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
 - Deleted = `deleted_at` on the node and everything in it, `deleted_root_id` naming what was
   deleted; restoring brings back exactly that. The hourly sweep (`sweepCloud`) clears „Gelöscht“
   after 30 days, unnamed earlier versions after 180, and own files of accounts that are gone.
-- Files count against the workspace's plan (`StorageBreakdown.files`) and show on `/instanz`
+- Files count in the workspace's storage (`StorageBreakdown.files`) and show on `/instanz`
   (tile and column) and in the admins' `…/dateien/uebersicht`.
 - An export kept in Cloud („In Cloud ablegen …“ in „Exportieren“, „Als PDF ablegen“ on files –
   no dialog, each PDF beside its file, a line in the uploads tray while made (`makePdfs`), its
@@ -4011,11 +4018,10 @@ https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
 - Agent and Cloud-AI files (`services/chat-files.ts`): what is newly put on a message to an agent
   (`keep` in `cloud-agents.ts`) or to Cloud's AI (`startCloudChat`) is copied into „Chat-Dateien“
   – an area's agent: the area's, else (and where the area refuses) one's own. Files that came with
-  a Sender message are not copied again. Fails quietly (plan over its limit, storage full): the
+  a Sender message are not copied again. Fails quietly: the
   file stays on the message. The agent's „Dateien“ tab lists its messages' files client-side
   (`agentFiles`, no time, no „Ablegen“). Slider, Writer and Reader chats/comments keep theirs on
-  the message only. Tested: the end of `cloud.test.ts`'s area test runs over the plan's people
-  limit – Cloud refuses new files there.
+  the message only.
 - Final delete of a presentation, a Writer document or a Reader PDF (`purgeRow`, `deleteDeck`)
   takes the files on its comments and AI chats along (`services/purge-attachments.ts`): the rows
   cascade, the `attachments` rows and blobs would stay orphaned. In „Gelöscht“ they stay.
@@ -4880,8 +4886,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   until its domain is set: `HOSTED_URL` (`packages/shared/src/desktop.ts`), `HOSTED_SERVER`
   (`desktop/hosted.mjs`), `OFFICE_SERVER` (`mobile/ios/project.yml`, `Session.swift`) and
   `officeServer` (`mobile/android/app/build.gradle.kts`) – store builds sign in there, self-hosted
-  ones set their own at build time or with „Server ändern“. `HOSTED_URL` also marks the demo with
-  limits (`DEMO_HOSTS`). Since 2026-12-09 nothing of the former hosts is left: no migration of
+  ones set their own at build time or with „Server ändern“. Since 2026-12-09 nothing of the former hosts is left: no migration of
   sessions, links or tabs from an older address (`movedServer` & co. are gone), app ids are
   `eigen.office.*` (desktop) and `eigen.office` (iPad, Android) – a new app for the stores and the
   systems, installed builds with the old ids do not update to it.

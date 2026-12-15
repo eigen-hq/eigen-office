@@ -8,7 +8,6 @@ import type {
   InstanceUserList,
   InstanceWorkspace,
   InstanceWorkspaceList,
-  PlanId,
 } from '@slider/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
@@ -132,15 +131,6 @@ export function useSetWorkspaceBlocked() {
   return useMutation({
     mutationFn: ({ workspaceId, blocked }: { workspaceId: string; blocked: boolean }) =>
       api.put<InstanceWorkspace>(`/instance/workspaces/${workspaceId}/blocked`, { blocked }),
-    onSuccess: apply,
-  });
-}
-
-export function useSetWorkspacePlan() {
-  const apply = useApplyRow<'workspaces', InstanceWorkspace>('workspaces');
-  return useMutation({
-    mutationFn: ({ workspaceId, plan }: { workspaceId: string; plan: PlanId }) =>
-      api.put<InstanceWorkspace>(`/instance/workspaces/${workspaceId}/plan`, { plan }),
     onSuccess: apply,
   });
 }

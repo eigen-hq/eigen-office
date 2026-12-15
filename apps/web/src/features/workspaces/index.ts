@@ -2,7 +2,6 @@
 export { AccountMenu } from './components/AccountMenu';
 export { OnlineMembers } from './components/OnlineMembers';
 export { OtherAccounts } from './components/OtherAccounts';
-export { PlanBadge } from './components/PlanUsage';
 export { UsageOverview } from './components/UsageOverview';
 export { CloudUsage } from './components/CloudUsage';
 export { WorkspaceMark } from './components/WorkspaceMark';
@@ -20,14 +19,7 @@ export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/use
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';
 export { useSignOut } from './hooks/useSignOut';
 export { pickWorkspace, readLastWorkspaceId, rememberWorkspace } from './lib/last-workspace';
-export {
-  deckLimitMessage,
-  deckState,
-  formatDeckUsage,
-  LOCKED_MESSAGE,
-  newReviewBlockedMessage,
-  storageParts,
-} from './lib/plan';
+export { storageParts } from './lib/usage';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';
 export { Stars } from './components/Stars';
 export { LayoutPicture } from './components/material/MasterCollection';

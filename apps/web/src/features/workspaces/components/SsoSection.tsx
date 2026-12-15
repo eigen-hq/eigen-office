@@ -12,7 +12,6 @@ import {
   ConfirmDialog,
   ErrorText,
   LoadingState,
-  Notice,
   Section,
   TextField,
   TextLink,
@@ -88,14 +87,6 @@ function SsoSettings({
     clientSecret: clientSecret || undefined,
   });
   const ready = parsed.success && (sso.hasSecret || clientSecret.trim() !== '');
-
-  if (!sso.available) {
-    return (
-      <Notice tone="info">
-        Den Firmen-Login gibt es im Paid-Plan. Unter „Nutzung“ kannst du den Workspace upgraden.
-      </Notice>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4">

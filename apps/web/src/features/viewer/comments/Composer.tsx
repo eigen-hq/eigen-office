@@ -442,7 +442,6 @@ function ComposerPopover({ draft }: { draft: Draft }) {
 
       {imageTab && (
         <SketchPanel
-          deckId={deck.id}
           color={author.color}
           authorName={author.name}
           aspect={sketchAspect}
@@ -458,7 +457,6 @@ function ComposerPopover({ draft }: { draft: Draft }) {
         <RecorderPanel
           key={`${recorderKind}-${videoTake}`}
           kind={recorderKind}
-          deckId={deck.id}
           onChange={setRecording}
           onRecordingChange={setRecordingRunning}
           autoFocus
@@ -488,7 +486,6 @@ function ComposerPopover({ draft }: { draft: Draft }) {
             <div className="min-w-0 flex-1 animate-fade-in">
               <RecorderPanel
                 kind="audio"
-                deckId={deck.id}
                 onChange={setRecording}
                 onRecordingChange={setRecordingRunning}
                 autoStart

@@ -26,7 +26,7 @@ import {
   ROLE_HINTS,
   ROLE_LABELS,
 } from '../lib/roles';
-import { formatRatio, INVITE_SECTION_ID, seatState } from '../lib/plan';
+import { INVITE_SECTION_ID } from '../lib/invites';
 import { DepartureDecks } from './DepartureDecks';
 import { InviteForm, InviteList } from './Invites';
 
@@ -50,7 +50,6 @@ export function MembersSection({
   const managed = useAuthProviders().data?.managed ?? false;
   const company = useAccount().companyWorkspace === workspace.id;
   const canInvite = canManageMembers(workspace.role) && !managed;
-  const seats = seatState(workspace.usage);
 
   return (
     <Section
@@ -60,12 +59,6 @@ export function MembersSection({
         canInvite
           ? 'Wer in diesem Workspace Präsentationen sieht und kommentiert. Einladungen per E-Mail und Links gelten 7 Tage.'
           : 'Wer in diesem Workspace Präsentationen sieht und kommentiert.'
-      }
-      aside={
-        canInvite &&
-        seats.max !== null && (
-          <Badge tone={seats.full ? 'warning' : 'neutral'}>{formatRatio(seats)} Plätze</Badge>
-        )
       }
     >
       {canInvite && <InviteForm workspace={workspace} onNotify={onNotify} />}

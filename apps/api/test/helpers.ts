@@ -34,7 +34,6 @@ import {
   workspaces,
   type UserRow,
 } from '../src/db/schema';
-import type { BillingProvider } from '../src/billing/stripe-billing';
 import type { AppDeps, InstanceControl } from '../src/deps';
 import { importDeck } from '../src/import/import-deck';
 import type { DocumentToPdf } from '../src/import/conversion';
@@ -53,7 +52,6 @@ import { silentLogger } from '../src/logger';
 import { NullMailer, type Mailer } from '../src/mail/mailer';
 import type { MailServers } from '../src/mail/servers';
 import type { LiveHub } from '../src/realtime/live-hub';
-import { DEFAULT_PLAN_LIMITS } from '../src/services/plans';
 import { upsertUser } from '../src/services/users';
 import { ensurePersonalWorkspace } from '../src/services/workspaces';
 import type { FetchLike, LookupAll } from '../src/sources/safe-fetch';
@@ -100,11 +98,6 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   inviteRateLimit: 1000,
   microsoft: null,
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
-  // The real plans (free: 5 people, 20 GB, decks unlimited); tests that need more pass `plans`.
-  limited: true,
-  plans: DEFAULT_PLAN_LIMITS,
-  // Without Stripe; billing tests pass `billing` and a fake provider (`test/fakes/billing`).
-  billing: null,
   ...overrides,
 });
 
@@ -275,8 +268,6 @@ export async function createTestContext(
     sources?: Partial<SourceAdapters>;
     /** e.g. a `RecordingMailer` – invitations are only mailed with a configured mailer. */
     mailer?: Mailer;
-    /** A fake Stripe (`test/fakes/billing`); needs `config.billing` too. */
-    billing?: BillingProvider;
     /** A fake Anthropic client for the workspace AI (BER-183): no network. */
     anthropic?: (apiKey: string) => Anthropic;
     /** A fake OpenAI-compatible AI service: answers instead of the network. */
@@ -377,7 +368,6 @@ export async function createTestContext(
     queue,
     clock,
     log: silentLogger,
-    config,
     documentPdf: options.documentPdf,
     waitMs: options.syncWaitMs,
   });
@@ -420,7 +410,6 @@ export async function createTestContext(
       lookup: options.lookup ?? publicLookup,
       resolveTxt: options.resolveTxt ?? (async () => []),
     },
-    billing: options.billing ?? null,
     mailer: options.mailer ?? new NullMailer(),
     instance: options.instance,
     ownerId: owner.id,

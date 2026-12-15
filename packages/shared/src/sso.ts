@@ -25,8 +25,6 @@ export const workspaceSsoSchema = z.object({
   dnsRecord: z.object({ name: z.string(), value: z.string() }).nullable(),
   /** The TXT record was found for the current domain. */
   verified: z.boolean(),
-  /** The plan allows SSO (paid on the hosted instance, always when self-hosted). */
-  available: z.boolean(),
   /** Everything is in place: people at `domain` can sign in through the provider. */
   active: z.boolean(),
   /**

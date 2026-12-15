@@ -61,7 +61,6 @@ export const TEMPLATE_OPTIONS = [
     description: '„Neue Konten“ nicht nur mit Einladung',
   },
   { key: 'deleteUnused', label: 'Ungenutzte Daten löschen', description: 'Nach 18 Monaten' },
-  { key: 'payments', label: 'Bezahlter Plan über Stripe' },
   {
     key: 'stockPhotos',
     label: 'Fotosuche über Unsplash oder Pexels',
@@ -105,7 +104,6 @@ export function templateDefaults(
       mail: set('SMTP_URL'),
       domains: (field('SIGNUP')?.value ?? 'open') !== 'invite',
       deleteUnused: !['false', '0'].includes(field('DELETE_UNUSED')?.value ?? ''),
-      payments: settings?.features.payments ?? false,
       stockPhotos: settings?.features.stockPhotos ?? false,
       cloudflare: true,
     },

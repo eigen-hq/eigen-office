@@ -23,8 +23,8 @@ import { advisoryXactLock, type Executor } from '../../db/client';
 import type { AppDeps } from '../../deps';
 import { ApiError, badRequest, forbidden, isUniqueViolation } from '../../http/errors';
 import { fileUrl } from '../../storage/blob-storage';
-import { assertSeatForJoin, canCreateWorkspace, lockWorkspaceRow } from '../plans';
-import { getRole, requireRole, stronger, workspaceNotFound } from './roles';
+import { canCreateWorkspace } from './founding';
+import { getRole, lockWorkspaceRow, requireRole, stronger, workspaceNotFound } from './roles';
 import {
   createWorkspace,
   getWorkspace,
@@ -255,7 +255,6 @@ export async function joinByDomain(
     if (!invitedBack && (await wasRemoved(tx, workspaceId, user))) {
       throw joinNeedsInvite();
     }
-    await assertSeatForJoin(tx, deps.config, workspaceId, { reserved: pending.length > 0, now });
     const role = pending.reduce<WorkspaceRole>(
       (best, invite) => stronger(best, invite.role),
       'member',

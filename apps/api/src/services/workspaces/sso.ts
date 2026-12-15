@@ -23,7 +23,6 @@ import {
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { badRequest } from '../../http/errors';
-import { planLimit, ssoAvailable } from '../plans';
 import { findDomainWorkspace, isCompanyMailDomain } from './domains';
 import { requireRole, workspaceNotFound } from './roles';
 
@@ -67,8 +66,7 @@ function isActive(
     !!workspace.joinDomain &&
     sso.verifiedDomain === workspace.joinDomain &&
     domainJoinAllowed(deps.config.auth.signup) &&
-    isCompanyMailDomain(workspace.joinDomain) &&
-    ssoAvailable(deps.config, workspace.plan)
+    isCompanyMailDomain(workspace.joinDomain)
   );
 }
 
@@ -88,7 +86,6 @@ function toWorkspaceSso(
     dnsRecord:
       sso && domain ? { name: ssoDnsName(domain), value: ssoTxtValue(sso.verifyToken) } : null,
     verified: !!sso && !!domain && sso.verifiedDomain === domain,
-    available: ssoAvailable(deps.config, workspace.plan),
     active: isActive(deps, workspace, sso),
     required: !!sso?.required,
   };
@@ -122,9 +119,6 @@ export async function saveWorkspaceSso(
 ): Promise<WorkspaceSso> {
   await requireRole(deps.db, workspaceId, userId, 'admin', ADMIN_ONLY);
   const workspace = await workspaceRow(deps, workspaceId);
-  if (!ssoAvailable(deps.config, workspace.plan)) {
-    throw planLimit('Den Firmen-Login gibt es im Paid-Plan.');
-  }
   if (!workspace.joinDomain) {
     throw badRequest(
       'Öffne den Workspace zuerst für eure Firmen-Domain – der Firmen-Login gilt für die Adressen dort.',
@@ -262,7 +256,7 @@ export async function setWorkspaceSsoRequired(
 
 /**
  * Whether `email` may sign in through its workspace's company login alone („Nur Firmen-Login“).
- * Only while that login works – its DNS proof re-checked like at the login: a lapsed proof or plan
+ * Only while that login works – its DNS proof re-checked like at the login: a lapsed proof
  * turns it off, so nobody is shut out with no way in.
  */
 export async function companyLoginRequired(deps: SsoDeps, email: string): Promise<boolean> {

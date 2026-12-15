@@ -12,7 +12,6 @@ import { readJson } from '../http/validate';
 import { badRequest, notFound } from '../http/errors';
 import { parseRange } from '../http/range';
 import { contentTypeForKey, fileUrl, isValidKey } from '../storage/blob-storage';
-import { assertStorageFor } from '../services/plans';
 import { measureDeckFiles } from '../services/deck-storage';
 import { takeRecordingUpload } from './deck-tus';
 
@@ -100,14 +99,6 @@ export function showRunRoutes(deps: AppDeps) {
             if (again.deckId !== deckId) throw badRequest('Diesen Durchgang gibt es schon.');
             return { row: again, older: [], created: false };
           }
-          if (upload)
-            await assertStorageFor(
-              tx,
-              deps.config,
-              deck.workspaceId,
-              upload?.bytes.length ?? 0,
-              deps.clock.now(),
-            );
           if (upload && key) {
             await deps.storage.put(key, upload.bytes);
             wroteFile = true;

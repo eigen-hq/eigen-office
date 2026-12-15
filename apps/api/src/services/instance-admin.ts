@@ -27,7 +27,6 @@ import {
   type InstanceUserList,
   type InstanceWorkspace,
   type InstanceWorkspaceList,
-  type PlanId,
 } from '@slider/shared';
 import type { Viewer } from '@slider/shared';
 import type { Executor } from '../db/client';
@@ -43,16 +42,14 @@ import {
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, notFound } from '../http/errors';
 import { fileUrl } from '../storage/blob-storage';
-import { isPaying } from './billing-owner';
-import { countBy } from './plans';
 import { DAY_MS } from './retention-rules';
 import { emptyBreakdown, totalBytes, workspaceStorage } from './workspace-storage';
 import { cloudFileCounts } from './cloud/overview';
+import { countBy } from './workspaces/usage';
 
 /**
  * The instance admin's dashboard (BER-167): how big the instance is, and the accounts and
- * workspaces on it – to block them, or to put a workspace on the paid plan without Stripe
- * (paid by invoice, a partner). Workspaces show sizes only, never what is in them.
+ * workspaces on it – to block them. Workspaces show sizes only, never what is in them.
  */
 
 type AdminDeps = Pick<AppDeps, 'db' | 'config' | 'clock' | 'log'>;
@@ -75,10 +72,6 @@ export async function requireInstanceAdmin(
 ): Promise<void> {
   if (!(await isInstanceAdmin(db, viewer))) throw forbidden(message);
 }
-
-/** Workspaces can be put on a plan only where the plans differ in anything. */
-const plansDiffer = (config: AppDeps['config']) =>
-  JSON.stringify(config.plans.free) !== JSON.stringify(config.plans.paid);
 
 /** "Active" on the tiles; the activity bar adds a week and a quarter. */
 const ACTIVE_DAYS = 30;
@@ -194,8 +187,6 @@ export async function instanceOverview(deps: AdminDeps): Promise<InstanceOvervie
     deps.db
       .select({
         total: count(),
-        paid: countWhere(eq(workspaces.plan, 'paid')),
-        granted: countWhere(isNotNull(workspaces.planGrantedAt)),
         blocked: countWhere(isNotNull(workspaces.blockedAt)),
       })
       .from(workspaces),
@@ -242,15 +233,12 @@ export async function instanceOverview(deps: AdminDeps): Promise<InstanceOvervie
     },
     workspaces: {
       total: orgs?.total ?? 0,
-      paid: orgs?.paid ?? 0,
-      granted: orgs?.granted ?? 0,
       blocked: orgs?.blocked ?? 0,
     },
     decks: deckCount?.total ?? 0,
     files: [...fileCounts.values()].reduce((total, each) => total + each, 0),
     largest,
     storage: sum,
-    plans: plansDiffer(deps.config),
   };
 }
 
@@ -344,7 +332,7 @@ async function toInstanceWorkspaces(
 ): Promise<InstanceWorkspace[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
-  // Counted like the plan limits count them (`plans`).
+  // Counted like `Workspace.usage` counts them.
   const [memberCounts, deckCountOf, storage, fileCountOf] = await Promise.all([
     countBy(db, workspaceMembers, ids),
     countBy(db, decks, ids),
@@ -359,9 +347,6 @@ async function toInstanceWorkspaces(
       logoUrl: row.logoKey ? fileUrl(row.logoKey) : null,
       joinDomain: row.joinDomain,
       createdAt: row.createdAt.toISOString(),
-      plan: row.plan,
-      planGranted: row.planGrantedAt !== null,
-      subscribed: isPaying(row),
       memberCount: memberCounts.get(row.id) ?? 0,
       deckCount: deckCountOf.get(row.id) ?? 0,
       fileCount: fileCountOf.get(row.id) ?? 0,
@@ -420,45 +405,5 @@ export async function setWorkspaceBlocked(
     .returning({ id: workspaces.id });
   if (!row) throw notFound('Diesen Workspace gibt es nicht (mehr).');
   deps.log.info(`Instance admin ${blocked ? 'blocked' : 'unblocked'} workspace ${workspaceId}`);
-  return instanceWorkspace(deps.db, workspaceId);
-}
-
-/**
- * Puts a workspace on a plan by hand: `paid` grants it without Stripe (a running payment
- * grace ends with it), `free` takes it back. Not while a Stripe subscription runs – then its
- * billing owner decides – and only where the plans differ.
- */
-export async function setWorkspacePlan(
-  deps: AdminDeps,
-  workspaceId: string,
-  plan: PlanId,
-): Promise<InstanceWorkspace> {
-  if (!plansDiffer(deps.config)) {
-    throw badRequest('Auf dieser Instanz haben alle Workspaces dieselben Limits.');
-  }
-  await deps.db.transaction(async (tx) => {
-    // Locked like `lockWorkspaceRow`: a checkout landing meanwhile waits.
-    const [row] = await tx
-      .select()
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId))
-      .for('update');
-    if (!row) throw notFound('Diesen Workspace gibt es nicht (mehr).');
-    if (isPaying(row)) {
-      throw badRequest(
-        'Für diesen Workspace läuft ein Abo. Den Plan ändert dann nur, wer dafür bezahlt.',
-      );
-    }
-    const settled = { downgradeAt: null, downgradeReason: null, downgradeNotices: 0 };
-    await tx
-      .update(workspaces)
-      .set(
-        plan === 'paid'
-          ? { plan, planGrantedAt: row.planGrantedAt ?? deps.clock.now(), ...settled }
-          : { plan, planGrantedAt: null, ...settled },
-      )
-      .where(eq(workspaces.id, workspaceId));
-  });
-  deps.log.info(`Instance admin put workspace ${workspaceId} on ${plan}`);
   return instanceWorkspace(deps.db, workspaceId);
 }

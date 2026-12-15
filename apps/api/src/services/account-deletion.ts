@@ -46,13 +46,11 @@ import {
 } from './blob-deletions';
 import { measureDeckFiles } from './deck-storage';
 import { anonymiseCalls } from './call-records';
-import { cancelSubscriptions, isRenewing, reassignBillingOwner } from './billing-owner';
 import { revokeCloudConnection } from './cloud-connections';
 import { revokeGoogleGrant, revokeNextcloudPassword } from './retired-connections';
-import { lockWorkspaceRow } from './plans';
 import { departDecks } from './workspaces/departure';
 import { revokeInvitesBy } from './workspaces/members';
-import { getRole, RANK, VIEWER_LAST_RESORT } from './workspaces/roles';
+import { getRole, lockWorkspaceRow, RANK, VIEWER_LAST_RESORT } from './workspaces/roles';
 import { purgeIfEmpty } from './workspaces/workspaces';
 import { dropAgentChats } from './agent-chats';
 import { dropAttachmentRows } from './attachments';
@@ -65,7 +63,7 @@ import { unsentPlanFiles } from './purge-attachments';
  * - Workspaces the person is alone in are deleted with all their decks: only the last member
  *   takes a workspace along.
  * - In shared workspaces they leave like `removeMember`: their linked decks are deleted, their
- *   uploads pass to the workspace owner (`departDecks`, BER-165). The same for decks still theirs
+ *   uploads pass to the longest-standing admin left (`departDecks`, BER-165). The same for decks still theirs
  *   in workspaces they left earlier; with nobody there, those are deleted.
  * - Their comments in other people's decks stay, anonymised: no name, no avatar, a fresh id
  *   that leads nowhere (`DELETED_ACCOUNT_NAME`). @mentions of them read the same. Voice and video
@@ -82,10 +80,7 @@ import { unsentPlanFiles } from './purge-attachments';
  * workspace – see {@link successorChoices}), or, for unused accounts deleted without anyone
  * (`'automatic'`), the longest-standing member with the highest role. Viewers (guests) are the last
  * resort: one takes over only if nobody else is left. Refused for the only instance admin: the
- * instance needs one – and, deleting oneself, while paying for a workspace others work in:
- * paying is handed over first ({@link assertNotPaying}). An erasure asked for by mail (`erasure`)
- * is not held up by that – the person may not be able to sign in to hand over: their
- * subscription ends, the next billing owner gets the grace, as for unused accounts.
+ * instance needs one.
  * Backups keep the data until they rotate out – see `docs/self-hosting.md`.
  */
 export async function deleteAccount(
@@ -94,8 +89,6 @@ export async function deleteAccount(
   successors: Successors,
   /** Only if not used since (the unused-account sweep): else nothing happens, `false`. */
   unusedSince?: Date,
-  /** `erasure`: confirmed through a data-request link (GDPR erasure), paying or not. */
-  options: { erasure?: boolean } = {},
 ): Promise<boolean> {
   const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
   if (!user) throw notFound('Dieses Konto gibt es nicht.');
@@ -124,13 +117,6 @@ export async function deleteAccount(
     .select()
     .from(cloudConnections)
     .where(eq(cloudConnections.userId, userId));
-  // Checked before anything is deleted.
-  const handOverPayingFirst = successors !== 'automatic' && !options.erasure;
-  if (handOverPayingFirst) {
-    for (const m of memberships.filter((m) => m.members > 1)) {
-      await assertNotPaying(deps.db, m, userId);
-    }
-  }
   const chosen = new Map<string, string>();
   for (const m of memberships.filter(needsSuccessor)) {
     if (successors === 'automatic') continue;
@@ -158,7 +144,6 @@ export async function deleteAccount(
       if (!unused) return null;
     }
     const promoted: { workspaceId: string; workspaceName: string; userId: string }[] = [];
-    const cancelled: (string | null)[] = [];
     // Workspaces they are alone in go after the transaction: should it fail, nothing is lost.
     // Counted again under the lock – whoever joined meanwhile makes it a shared one – and they
     // close now (`closeWorkspace`), so nobody joins one that is about to go.
@@ -191,7 +176,6 @@ export async function deleteAccount(
         await closeWorkspace(tx, workspaceId);
         continue;
       }
-      if (handOverPayingFirst) await assertNotPaying(tx, membership, userId);
       if (needsSuccessor(membership)) {
         const candidates = await candidatesOf(tx, workspaceId, userId);
         let successorId = chosen.get(workspaceId);
@@ -212,14 +196,11 @@ export async function deleteAccount(
         promoted.push({ workspaceId, workspaceName: membership.name, userId: successorId });
       }
       await revokeInvitesBy(tx, workspaceId, userId);
-      // Paid by them: the role passes on, their subscription ends (BER-154).
-      const handover = await reassignBillingOwner(tx, workspaceId, userId, new Date());
-      cancelled.push(handover.cancelSubscriptionId);
     }
 
     // Every deck still theirs – in the workspaces above, those they left earlier and those
     // they are alone in – goes as on leaving: linked ones are deleted, uploads pass to the
-    // workspace owner; with nobody there, deleted too.
+    // longest-standing admin left; with nobody there, deleted too.
     const orphaned: string[] = [];
     const owned = await tx
       .selectDistinct({ workspaceId: decks.workspaceId })
@@ -313,12 +294,10 @@ export async function deleteAccount(
       touched,
       promoted,
       solo,
-      cancelled,
     };
   });
   if (!result) return false;
 
-  await cancelSubscriptions(deps, result.cancelled);
   // The account is gone now: files that can't be deleted yet stay noted for the hourly sweep.
   await deleteNotedBlobs(deps, result.blobs);
   for (const deckId of new Set(result.runs.map((run) => run.deckId))) {
@@ -421,24 +400,6 @@ async function countsOf(db: Executor, workspaceId: string) {
     .from(workspaceMembers)
     .where(eq(workspaceMembers.workspaceId, workspaceId));
   return { members: counts?.members ?? 0, admins: counts?.admins ?? 0 };
-}
-
-/**
- * Whoever pays for a workspace others work in hands paying over before deleting their
- * account – like leaving it (`assertBillingOwnerMayGo`): deleting would end the subscription. An
- * account unused for long (`'automatic'`) goes anyway; the next billing owner gets the grace.
- */
-async function assertNotPaying(
-  db: Executor,
-  membership: Pick<Membership, 'workspaceId' | 'name'>,
-  userId: string,
-): Promise<void> {
-  const [row] = await db.select().from(workspaces).where(eq(workspaces.id, membership.workspaceId));
-  if (row?.billingOwnerId === userId && isRenewing(row)) {
-    throw badRequest(
-      `Du bezahlst für „${membership.name}“. Übergib zuerst die Zahlung an einen anderen Admin (unter „Nutzung“), dann kannst du dein Konto löschen.`,
-    );
-  }
 }
 
 /** Who becomes admin where the person was the only one: chosen, or picked automatically. */

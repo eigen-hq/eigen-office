@@ -84,7 +84,6 @@ export function SketchReplyDialog({
     >
       <div className="flex flex-col gap-3">
         <SketchPanel
-          deckId={deckId}
           color={viewer.author.color}
           authorName={viewer.author.name}
           aspect={aspect}

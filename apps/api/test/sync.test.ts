@@ -1,6 +1,5 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UNLIMITED_PLAN, workspaceUsages } from '../src/services/plans';
 import {
   commentSchema,
   deckSchema,
@@ -59,8 +58,6 @@ async function setup(
     openDeck: reader.open,
     sources: { url: source },
     ...config,
-    // Sync is not about plans: no deck limit (BER-130).
-    config: { plans: { free: UNLIMITED_PLAN, paid: UNLIMITED_PLAN }, ...config.config },
   });
   const deckId = await createLinkDeck(ctx, source);
   return { ctx, source, reader, deckId };
@@ -202,70 +199,6 @@ describe('manual check', () => {
     source.bytes = deckBytes('v1');
     expect((await sync(ctx, deckId)).status).toBe('updated');
     expect((await deckRow(ctx, deckId)).sourceContributors).toHaveLength(3);
-  });
-});
-
-describe('pulling by hand', () => {
-  it('pauses while the storage is full and takes the new version over once there is room', async () => {
-    const { ctx, source, deckId } = await setup({ v2: presentation(V2_SLIDES) });
-    const count = async () => (await revisionRows(ctx, deckId)).length;
-    const storageLimit = (maxStorageBytes: number | null) => {
-      ctx.deps.config.plans.free = { ...UNLIMITED_PLAN, maxStorageBytes };
-    };
-    const [workspace] = await ctx.deps.db
-      .select({ id: decks.workspaceId })
-      .from(decks)
-      .where(eq(decks.id, deckId));
-    const stored = (
-      await workspaceUsages(
-        ctx.deps.db,
-        ctx.deps.config,
-        [{ id: workspace!.id, plan: 'free' }],
-        ctx.clock.now(),
-      )
-    ).get(workspace!.id)!.storageBytes;
-
-    // Full to the byte: the change is not downloaded.
-    storageLimit(stored);
-    source.token = 'c2';
-    source.bytes = deckBytes('v2');
-    source.download.mockClear();
-    expect(await sync(ctx, deckId)).toMatchObject({
-      status: 'error',
-      error: {
-        code: 'storage_full',
-        message:
-          'Speicher voll – neue Versionen aus der Quelle lassen sich erst wieder holen, wenn Platz frei ist.',
-      },
-    });
-    expect(source.download).not.toHaveBeenCalled();
-    expect(await count()).toBe(1);
-    const since = (await deckOf(ctx, deckId)).sync?.lastSyncError?.at;
-
-    // Some room, but not enough for this file: downloaded, measured, still not imported.
-    storageLimit(stored + Math.floor(deckBytes('v2').byteLength / 2));
-    ctx.clock.advance(60_000);
-    await sync(ctx, deckId);
-    expect(source.download).toHaveBeenCalledTimes(1);
-    expect(await count()).toBe(1);
-    // The same pause keeps its time: a banner closed once stays closed.
-    expect((await deckOf(ctx, deckId)).sync?.lastSyncError).toMatchObject({
-      code: 'storage_full',
-      at: since,
-    });
-    // Pulling again says the same – without downloading the file again.
-    ctx.clock.advance(60_000);
-    expect(await sync(ctx, deckId)).toMatchObject({
-      status: 'error',
-      error: { code: 'storage_full' },
-    });
-    expect(source.download).toHaveBeenCalledTimes(1);
-
-    // Room again: the next pull takes the version over.
-    storageLimit(null);
-    expect((await sync(ctx, deckId)).status).toBe('updated');
-    expect(await count()).toBe(2);
-    expect((await deckOf(ctx, deckId)).sync).toMatchObject({ lastSyncError: null });
   });
 });
 

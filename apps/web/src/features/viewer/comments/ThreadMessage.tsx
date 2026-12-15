@@ -162,7 +162,6 @@ function EditForm({
       {voice && (
         <RecorderPanel
           kind="audio"
-          deckId={deckId}
           onChange={setRecording}
           onRecordingChange={setRecordingRunning}
           autoStart

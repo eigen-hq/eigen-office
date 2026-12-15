@@ -53,7 +53,7 @@ export const routes = {
   preferences: () => '/einstellungen',
   /** The phone beside the computer: what goes with the computer's page (`features/companion`). */
   companion: () => '/begleiter',
-  /** "Nutzung": plan, limits, storage and billing of a workspace (BER-151..155). */
+  /** "Nutzung": members, presentations and storage of a workspace (BER-151). */
   usage: (workspaceId?: string | null) =>
     workspaceId ? `/nutzung?workspace=${encodeURIComponent(workspaceId)}` : '/nutzung',
   /** Logins, mail and sign-up of a self-hosted instance (instance admin). */

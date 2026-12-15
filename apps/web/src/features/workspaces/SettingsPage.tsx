@@ -17,7 +17,7 @@ import { AgentAvatarsSection } from './components/AgentAvatarsSection';
 import { CloudUsage } from './components/CloudUsage';
 import { MembersSection } from './components/MembersSection';
 import { SsoSection } from './components/SsoSection';
-import { UsageSection } from './components/PlanUsage';
+import { UsageSection } from './components/UsageSection';
 import {
   DeleteSection,
   DomainSection,
@@ -31,7 +31,7 @@ import { useWorkspace } from './hooks/useWorkspace';
 
 /** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
 const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Plan & Nutzung', icon: 'cloud' },
+  usage: { id: 'nutzung', title: 'Nutzung', icon: 'cloud' },
   general: { id: 'allgemein', title: 'Allgemein', icon: 'settings' },
   files: { id: 'dateien', title: 'Dateien', icon: 'folder' },
   agents: { id: 'agenten', title: 'Agenten', icon: 'autoAwesome' },
@@ -43,7 +43,7 @@ const SECTIONS = {
 } as const satisfies Record<string, { id: string; title: string; icon: IconName }>;
 type SectionKey = keyof typeof SECTIONS;
 /**
- * On eigen-platform the cell gives what these are about – no plan, accounts and logins from its
+ * On eigen-platform the cell gives what these are about – its usage, accounts and logins from its
  * people, keys in its console – and its one workspace's members are its people: none of them here.
  */
 const NOT_ON_PLATFORM: readonly SectionKey[] = ['usage', 'domain', 'sso'];
@@ -72,7 +72,7 @@ const titleOf = (tab: SettingsTab) =>
   tab === 'workspace' ? 'Einstellungen' : INTEGRATION_GROUPS[tab].label;
 
 /**
- * `/w/:workspaceId/einstellungen` – plan usage (BER-130), name, joining by domain (BER-148),
+ * `/w/:workspaceId/einstellungen` – usage (BER-151), name, joining by domain (BER-148),
  * company login (BER-162), members, invitations, leave and delete (BER-129). `#einladen` scrolls to the members card with the invite row.
  * Cloud's files stand among them, marked as Cloud's. Admins get the integrations beside it, a
  * tab per subject – „KI“ (`/einstellungen/integrationen`), „Sprache“, „Bilder“: the services the workspace works with, within what the instance

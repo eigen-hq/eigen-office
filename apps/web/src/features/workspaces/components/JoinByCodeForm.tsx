@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, TextField } from '@/ui';
-import { parseInviteToken } from '../lib/plan';
+import { parseInviteToken } from '../lib/invites';
 
 /** Paste an invite link or code → the `/join/:token` page with its preview and "Beitreten". */
 export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) {

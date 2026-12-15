@@ -265,7 +265,7 @@ describe('sessions', () => {
     // Public login/contact endpoints, OAuth for AI apps and short-lived bearer-capability endpoints
     // are separate.
     const publicRoute = (method: string, route: string) =>
-      /^\/api\/(?:auth\/|oauth\/|setup(?:\/|$)|site-live(?:\/|$)|contact$|data-requests(?:\/|$)|join\/|billing\/webhook$|csp-report$|health$)/.test(
+      /^\/api\/(?:auth\/|oauth\/|setup(?:\/|$)|site-live(?:\/|$)|contact$|data-requests(?:\/|$)|join\/|csp-report$|health$)/.test(
         route,
       ) ||
       (method === 'GET' && route === '/api/legal') ||

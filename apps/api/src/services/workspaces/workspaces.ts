@@ -21,10 +21,9 @@ import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
 import { deleteDeck } from '../decks';
-import { billingNames, toBillingDto } from '../billing';
-import { assertMayDeletePaid } from '../billing-owner';
-import { canCreateWorkspace, isOverLimit, ONE_WORKSPACE_MESSAGE, workspaceUsages } from '../plans';
+import { canCreateWorkspace, ONE_WORKSPACE_MESSAGE } from './founding';
 import { requireRole, workspaceNotFound } from './roles';
+import { workspaceUsages } from './usage';
 
 /** What reading workspaces with their usage needs. */
 type WorkspaceDeps = Pick<AppDeps, 'db' | 'config' | 'clock'>;
@@ -116,7 +115,6 @@ export async function createWorkspace(
     name,
     createdAt: now,
     createdBy: userId,
-    billingOwnerId: userId,
   });
   await db
     .insert(workspaceMembers)
@@ -180,24 +178,15 @@ export async function resolveUploadWorkspace(
   throw badRequest('Erstelle zuerst einen Workspace oder tritt einem bei.');
 }
 
-/** Workspace rows with the caller's role → DTOs with member count, plan and usage. */
+/** Workspace rows with the caller's role → DTOs with member count and usage. */
 async function toWorkspaceDtos(
   deps: WorkspaceDeps,
-  viewerId: string,
   rows: { workspace: WorkspaceRow; role: WorkspaceRole }[],
 ): Promise<Workspace[]> {
-  const [usages, names] = await Promise.all([
-    workspaceUsages(
-      deps.db,
-      deps.config,
-      rows.map((row) => row.workspace),
-      deps.clock.now(),
-    ),
-    billingNames(
-      deps.db,
-      rows.map((row) => row.workspace),
-    ),
-  ]);
+  const usages = await workspaceUsages(
+    deps.db,
+    rows.map((row) => row.workspace.id),
+  );
   return rows.map(({ workspace, role }) => {
     const usage = usages.get(workspace.id);
     if (!usage) throw new Error(`No usage for workspace ${workspace.id}`);
@@ -209,10 +198,7 @@ async function toWorkspaceDtos(
       createdAt: workspace.createdAt.toISOString(),
       role,
       memberCount: usage.members,
-      plan: workspace.plan,
       usage,
-      billing: toBillingDto(workspace, viewerId, names, deps.config.billing !== null),
-      locked: isOverLimit(usage),
       joinDomain: workspace.joinDomain,
       audiencePending: workspace.audiencePending,
       blocked: workspace.blockedAt !== null,
@@ -230,7 +216,7 @@ export async function listWorkspaces(deps: WorkspaceDeps, userId: string): Promi
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
     .where(eq(workspaceMembers.userId, userId))
     .orderBy(asc(workspaceMembers.createdAt), asc(workspaces.name));
-  return toWorkspaceDtos(deps, userId, rows);
+  return toWorkspaceDtos(deps, rows);
 }
 
 export async function getWorkspace(
@@ -241,7 +227,7 @@ export async function getWorkspace(
   const role = await requireRole(deps.db, workspaceId, userId);
   const [row] = await deps.db.select().from(workspaces).where(eq(workspaces.id, workspaceId));
   if (!row) throw workspaceNotFound();
-  const [dto] = await toWorkspaceDtos(deps, userId, [{ workspace: row, role }]);
+  const [dto] = await toWorkspaceDtos(deps, [{ workspace: row, role }]);
   if (!dto) throw workspaceNotFound();
   return dto;
 }
@@ -342,7 +328,6 @@ export async function deleteWorkspace(
     'admin',
     'Nur Admins können einen Workspace löschen.',
   );
-  await assertMayDeletePaid(deps.db, workspaceId, userId);
   await purgeWorkspace(deps, workspaceId);
 }
 
@@ -355,19 +340,8 @@ export async function purgeIfEmpty(deps: AppDeps, workspaceId: string): Promise<
   if ((left?.members ?? 0) === 0) await purgeWorkspace(deps, workspaceId);
 }
 
-/**
- * Deletes every deck with its files, then the workspace (members, invites) – no role check. A
- * running subscription ends with it: nobody would be left to pay for (BER-152).
- */
+/** Deletes every deck with its files, then the workspace (members, invites) – no role check. */
 export async function purgeWorkspace(deps: AppDeps, workspaceId: string): Promise<void> {
-  const [billing] = await deps.db
-    .select({ subscriptionId: workspaces.stripeSubscriptionId })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  if (billing?.subscriptionId) {
-    // Before anything is deleted: should Stripe be unreachable, the workspace stays to retry.
-    await deps.billing?.cancelSubscription(billing.subscriptionId);
-  }
   const deckRows = await deps.db
     .select({ id: decks.id })
     .from(decks)

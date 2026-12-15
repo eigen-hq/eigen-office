@@ -30,7 +30,6 @@ import {
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
 import { touchDeck } from './decks';
-import { assertWithinLimits } from './plans';
 import {
   deleteMediaBlobs,
   mediaByComment,
@@ -185,8 +184,6 @@ export async function createComment(
   // Sent again (written offline, its answer lost): the comment saved under its id the first time.
   const retried = await retriedComment(deps.db, viewer, deck.id, input.id);
   if (retried) return (await withMedia(deps.db, [retried]))[0]!;
-  // No new comments or replies while the workspace is over its plan's limits (BER-155).
-  await assertWithinLimits(deps.db, deps.config, deck.workspaceId, deps.clock.now());
   let row: CommentRow;
   try {
     row = await insertComment(deps.db, deps, viewer, deck, input);

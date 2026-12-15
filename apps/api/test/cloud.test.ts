@@ -99,7 +99,6 @@ import {
 } from './helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GB = 1024 ** 3;
 
 /** The model's answers, in order – a function sees what it was sent (the tools' results). */
 type Sent = {
@@ -4794,17 +4793,13 @@ describe('Cloud – the workspace’s files', () => {
     expect((await ctx.request(`/api/cloud/public/${token}`, anonymous)).status).toBe(410);
   });
 
-  it('counts files against the plan, takes large ones in parts, and gives admins the overview', async () => {
+  it('refuses files over the size, takes large ones in parts, and gives admins the overview', async () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), 'slider-cloud-'));
     await ctx.cleanup();
     ctx = await createTestContext({
       config: {
         dataDir,
         cloud: { maxFileBytes: 64 },
-        plans: {
-          free: { maxMembers: 5, maxDecks: null, maxStorageBytes: 100 },
-          paid: { maxMembers: 100, maxDecks: null, maxStorageBytes: 100 * GB },
-        },
       },
     });
     try {
@@ -4812,11 +4807,8 @@ describe('Cloud – the workspace’s files', () => {
       const sales = await area('Vertrieb');
       await uploaded('A.txt', 'a'.repeat(40), { areaId: sales.id });
       await uploaded('Mein.mp4', 'm'.repeat(30), {}, anna.cookie);
-      // Larger than one upload may be, and more than the plan has room for.
+      // Larger than one upload may be.
       expect((await upload('Riesig.bin', 'x'.repeat(65))).status).toBe(413);
-      const full = await upload('Zuviel.txt', 'z'.repeat(40));
-      expect(full.status).toBe(403);
-      expect(((await full.json()) as { error: { code: string } }).error.code).toBe('plan_limit');
       expect(names(await list())).toEqual([]);
 
       // In parts over tus: created, sent in two parts, finished – and resumable in between.
@@ -4839,8 +4831,8 @@ describe('Cloud – the workspace’s files', () => {
         },
       });
       expect(created.status).toBe(201);
-      // Room is reserved only where the caller may put the file: not by who only looks, not
-      // into someone else's own folder.
+      // An upload in parts begins only where the caller may put the file: not by who only
+      // looks, not into someone else's own folder.
       const veit = await member('Veit', 'viewer');
       const privat = await folder('Privat');
       const reserve = (target: Record<string, string>, cookie: string) =>
@@ -4857,19 +4849,6 @@ describe('Cloud – the workspace’s files', () => {
         (await reserve({ areaId: sales.id }, veit.cookie)).status,
         (await reserve({ parentId: privat.id }, anna.cookie)).status,
       ]).toEqual([403, 404]);
-      // What is on its way counts: a second one of the same size would overfill the plan.
-      expect(
-        (
-          await ctx.request(`/api${CLOUD_TUS_PATH}`, {
-            method: 'POST',
-            headers: {
-              ...tus,
-              'Upload-Length': '20',
-              'Upload-Metadata': meta({ workspaceId: ctx.workspaceId, name: 'Noch.txt' }),
-            },
-          })
-        ).status,
-      ).toBe(403);
       const location = created.headers.get('Location') ?? '';
       const part = (offset: number, text: string) =>
         ctx.request(location, {
@@ -4913,7 +4892,6 @@ describe('Cloud – the workspace’s files', () => {
       );
       expect(home.storage).toMatchObject({
         usedBytes: 90,
-        maxBytes: 100,
         documentBytes: 60,
         mediaBytes: 30,
       });

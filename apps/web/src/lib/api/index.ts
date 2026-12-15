@@ -1,7 +1,6 @@
 /** Query and mutation hooks per domain. Query keys live in `keys.ts`, shared by all of them. */
 export * from './accounts';
 export * from './auth';
-export * from './billing';
 export * from './cloud';
 export * from './call-records';
 export * from './cloud-agents';
@@ -31,6 +30,7 @@ export * from './pictures';
 export * from './status';
 export * from './storage';
 export * from './workspaces';
+export * from './usage';
 export * from './voice';
 export * from './writer';
 export * from './diagrams';

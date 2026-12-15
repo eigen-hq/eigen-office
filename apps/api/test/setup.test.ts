@@ -125,7 +125,6 @@ describe('setup page before the first account', () => {
       set: false,
     });
     expect(body.settings?.features).toEqual({
-      payments: false,
       stockPhotos: false,
       platform: false,
     });
@@ -337,12 +336,8 @@ describe('server start', () => {
     expect(desktop.auth.devLogin).toBe(true);
     expect(desktop.host).toBe('127.0.0.1');
     expect(desktop.retention.deleteUnused).toBe(false);
-    // „Anmelden“ goes to the hosted office; it has its limits there.
+    // „Anmelden“ goes to the hosted office.
     expect(desktop.cloudUrl).toBe(HOSTED_URL);
-    expect(desktop.limited).toBe(false);
-    expect(
-      loadConfig({ ...env, OFFICE_URL: HOSTED_URL, OIDC_CLIENT_SECRET: 'x' }, () => {}).limited,
-    ).toBe(true);
     // A platform's mail login comes apart from SMTP_URL (an address, a password from a secret)
     // and goes into it encoded; half of it, or a login without a server, does not boot.
     const mailEnv = { ...desktopEnv, SMTP_URL: 'smtp://mail.cell:2525', MAIL_FROM: 'o@firma.de' };

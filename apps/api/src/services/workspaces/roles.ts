@@ -24,6 +24,20 @@ export const stronger = (a: WorkspaceRole, b: WorkspaceRole) => (RANK[a] >= RANK
 
 export const workspaceNotFound = () => notFound('Diesen Workspace gibt es nicht (mehr).');
 
+/**
+ * Locks the workspace row until the transaction ends (Postgres `FOR UPDATE`; PGlite runs one
+ * transaction at a time anyway): role changes, leaving and account deletion take it first, so two
+ * of them can't both take away the last admin. `false` when the workspace is gone.
+ */
+export async function lockWorkspaceRow(tx: Executor, workspaceId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for('update');
+  return row !== undefined;
+}
+
 /** The instance admin blocked the workspace (BER-167): members see why, nothing more. */
 export const workspaceBlocked = () =>
   new ApiError(

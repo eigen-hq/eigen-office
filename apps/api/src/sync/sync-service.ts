@@ -1,16 +1,8 @@
 import { and, desc, eq, max } from 'drizzle-orm';
 import type { SyncError, SyncResult } from '@slider/shared';
 import type { Clock } from '../clock';
-import type { Config } from '../config';
 import type { Database } from '../db/client';
-import {
-  decks,
-  revisions,
-  workspaceMembers,
-  type DeckRow,
-  type DeckSyncStateRow,
-  type RevisionRow,
-} from '../db/schema';
+import { decks, revisions, workspaceMembers, type DeckRow, type RevisionRow } from '../db/schema';
 import { ApiError, notFound } from '../http/errors';
 import { toDeckBytes } from '../import/any-file';
 import { deckFileExtension } from '../import/odp-deck';
@@ -20,7 +12,6 @@ import type { DocumentToPdf } from '../import/conversion';
 import type { ImportJob, JobQueue } from '../import/queue';
 import type { Logger } from '../logger';
 import { isSyncEnabled } from '../services/deck-sync';
-import { assertStorageFor, assertWithinLimits } from '../services/plans';
 import {
   readContributors,
   type RemoteFile,
@@ -29,7 +20,7 @@ import {
   type SourceContext,
 } from '../sources/source-adapter';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
-import { OWNER_LEFT_MESSAGE, STORAGE_FULL_MESSAGE, toSyncError } from './errors';
+import { OWNER_LEFT_MESSAGE, toSyncError } from './errors';
 import { healthyCheck, mergeSyncState } from './state';
 
 /** A pull waits this long for the import before answering `queued`. */
@@ -50,7 +41,6 @@ export interface SyncServiceDeps {
   queue: JobQueue<ImportJob>;
   clock: Clock;
   log: Logger;
-  config: Pick<Config, 'plans'>;
   /** Text files as PDFs (see `toDeckBytes`); absent → none of those. */
   documentPdf?: DocumentToPdf | null;
   /** How long a pull waits for its import; {@link SYNC_MANUAL_WAIT_MS} unless a test says. */
@@ -117,17 +107,6 @@ export class SyncService {
         if (current && sourceSha === (await this.revisionSha(current))) {
           return { status: 'unchanged' };
         }
-        // Not while over the plan's limits (BER-155), nor past the storage limit (BER-151) –
-        // early, before the file is stored; `createRevision` checks again under the lock.
-        await this.deps.db.transaction((tx) =>
-          assertStorageFor(
-            tx,
-            this.deps.config,
-            deck.workspaceId,
-            bytes.byteLength,
-            this.deps.clock.now(),
-          ),
-        );
         return this.createRevision(deck, { bytes, sha: sourceSha }, null, 'upload');
       },
       { join: false },
@@ -199,9 +178,6 @@ export class SyncService {
     // Pulling goes by the owner's accounts: never with someone who left the workspace (their
     // linked decks are deleted then, see `departDecks`; this catches decks from before).
     if (!(await this.ownerIsMember(deck))) return this.ownerLeft(deck, now);
-    // Over the plan's limits nothing new comes in (BER-155): "Neu rendern" says why.
-    await assertWithinLimits(this.deps.db, this.deps.config, deck.workspaceId, now);
-    const state = deck.syncState;
     // `isSyncEnabled` lets only plain links through.
     const adapter: SourceAdapter = this.deps.sources.url;
     const file: RemoteFile = {
@@ -244,15 +220,7 @@ export class SyncService {
         );
       }
 
-      // The workspace's storage is full (BER-151): no new version comes in until there is room.
-      // A version found too big before waits for room for its own size, without a new download.
-      const blockedBytes = state.storageBlocked?.token === token ? state.storageBlocked.bytes : 0;
-      if (await this.storageFull(deck, blockedBytes, now)) {
-        return await this.storageBlocked(deck, now);
-      }
-
       downloaded ??= await this.download(remote);
-      const { bytes } = downloaded;
       const realToken = token.startsWith(CONTENT_TOKEN_PREFIX) ? null : token;
       if (downloaded.sha === (await this.revisionSha(current))) {
         // A new token for the same bytes (e.g. metadata only): remember it, no new revision.
@@ -265,22 +233,8 @@ export class SyncService {
         await mergeSyncState(this.deps.db, deckId, healthyCheck(now));
         return { status: 'unchanged' };
       }
-      // Room left, but not for this file: it waits the same way.
-      if (await this.storageFull(deck, bytes.byteLength, now)) {
-        return await this.storageBlocked(deck, now, { token, bytes: bytes.byteLength });
-      }
       if (knowsContributors) await this.refreshContributors(deck, remote);
-      const size = bytes.byteLength;
-      return await this.createRevision(deck, downloaded, realToken, 'manual').catch(
-        (error: unknown) => {
-          // Another upload took the rest meanwhile (the binding check, under the lock): it waits
-          // the same way.
-          if (error instanceof ApiError && error.code === 'plan_limit') {
-            return this.storageBlocked(deck, now, { token, bytes: size });
-          }
-          throw error;
-        },
-      );
+      return await this.createRevision(deck, downloaded, realToken, 'manual');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'edit_conflict') throw error;
       return this.fail(deck, error, now);
@@ -328,9 +282,6 @@ export class SyncService {
           }
           return;
         }
-        // The workspace's storage (BER-151) under its lock, reserved in the same transaction:
-        // versions and uploads arriving at once can't both take the rest.
-        await assertStorageFor(tx, this.deps.config, deck.workspaceId, bytes.byteLength, now);
         const [last] = await tx
           .select({ number: max(revisions.number) })
           .from(revisions)
@@ -411,45 +362,6 @@ export class SyncService {
       lastSyncError: { code: syncError.code, message: syncError.message, at: syncError.at },
     }).catch(() => {});
     return { status: 'error', error: syncError };
-  }
-
-  /** `addBytes` more would not fit into the workspace's storage (`plan_limit`, BER-151). */
-  private async storageFull(deck: DeckRow, addBytes: number, now: Date): Promise<boolean> {
-    try {
-      await this.deps.db.transaction((tx) =>
-        assertStorageFor(tx, this.deps.config, deck.workspaceId, addBytes, now),
-      );
-      return false;
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'plan_limit') return true;
-      throw error;
-    }
-  }
-
-  /**
-   * The new version waits for room (`storage_full`): nothing is imported, the banner says why,
-   * and the next pull tries again once something was deleted or the plan upgraded.
-   */
-  private async storageBlocked(
-    deck: DeckRow,
-    now: Date,
-    storageBlocked?: DeckSyncStateRow['storageBlocked'],
-  ): Promise<SyncResult> {
-    const error: SyncError = {
-      code: 'storage_full',
-      message: STORAGE_FULL_MESSAGE,
-      // An earlier one keeps its time: a banner closed once stays closed while nothing changes.
-      at:
-        deck.syncState.lastSyncError?.code === 'storage_full'
-          ? deck.syncState.lastSyncError.at
-          : now.toISOString(),
-    };
-    await mergeSyncState(this.deps.db, deck.id, {
-      lastCheckedAt: now.toISOString(),
-      lastSyncError: error,
-      ...(storageBlocked ? { storageBlocked } : {}),
-    });
-    return { status: 'error', error };
   }
 
   private async ownerIsMember(deck: DeckRow): Promise<boolean> {

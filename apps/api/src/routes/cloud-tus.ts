@@ -25,7 +25,6 @@ import {
 } from '../services/cloud';
 import { resolveTarget } from '../services/cloud/tree';
 import { uploadComes, uploadEnded } from '../services/cloud/uploading';
-import { assertStorageFor } from '../services/plans';
 
 /*
  * Cloud: large files in parts over tus 1.0.0 (creation, termination, expiration) – the same
@@ -248,14 +247,6 @@ export function cloudTusRoutes(deps: AppDeps) {
         };
         uploads.set(upload.id, upload);
         try {
-          // With what is on its way already: uploads begun at once must not each be measured
-          // against the same free room and fill the disk together.
-          const coming = running
-            .filter((each) => each.workspaceId === workspaceId)
-            .reduce((sum, each) => sum + each.size, 0);
-          await deps.db.transaction((tx) =>
-            assertStorageFor(tx, deps.config, workspaceId, size + coming, deps.clock.now()),
-          );
           await store.create(upload);
           comes(upload);
         } catch (error) {
@@ -375,12 +366,8 @@ export function cloudTusRoutes(deps: AppDeps) {
         } catch (error) {
           store.busy.delete(upload.id);
           // The file itself refused (a name that is taken by a folder, no right any more): a
-          // retry cannot help, so it goes. A full plan or a server problem keeps it.
-          const keep =
-            !(error instanceof ApiError) ||
-            error.status >= 500 ||
-            error.code === 'plan_limit' ||
-            error.code === 'plan_over_limit';
+          // retry cannot help, so it goes. A server problem keeps it.
+          const keep = !(error instanceof ApiError) || error.status >= 500;
           if (!keep) await store.remove(upload.id);
           throw error;
         }

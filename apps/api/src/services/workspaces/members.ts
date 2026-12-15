@@ -26,15 +26,13 @@ import {
   type UserRow,
 } from '../../db/schema';
 import { badRequest, forbidden, notFound } from '../../http/errors';
-import { assertBillingOwnerMayGo, reassignBillingOwner } from '../billing-owner';
 import { audienceShrank } from '../call-audience';
-import { lockWorkspaceRow } from '../plans';
 import { cloudContext } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { maskEmail } from './invites';
 import { recordRemoval } from './domains';
-import { atLeast, getRole, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
+import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
 
 // ── Members ─────────────────────────────────────────────────────────────────
 
@@ -229,20 +227,13 @@ export async function updateMemberRole(
     if (current === 'admin' && role !== 'admin' && (await adminCount(tx, workspaceId)) <= 1) {
       throw lastAdmin();
     }
-    // Whoever pays for a running subscription stays admin until someone else pays (BER-154).
-    if (current === 'admin' && role !== 'admin')
-      await assertBillingOwnerMayGo(tx, workspaceId, targetId, actorId === targetId);
     await tx
       .update(workspaceMembers)
       .set({ role })
       .where(
         and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetId)),
       );
-    if (current === 'admin' && role !== 'admin') {
-      await revokeInvitesBy(tx, workspaceId, targetId);
-      // The billing owner must be an admin (BER-154): a free workspace's role moves on.
-      await reassignBillingOwner(tx, workspaceId, targetId, new Date());
-    }
+    if (current === 'admin' && role !== 'admin') await revokeInvitesBy(tx, workspaceId, targetId);
     const [row] = await tx
       .select({ user: users, member: workspaceMembers, creatorId: workspaces.createdBy })
       .from(workspaceMembers)
@@ -262,11 +253,8 @@ export async function updateMemberRole(
  * (`workspace_removals`). The last admin can neither leave nor be removed – unless they leave and name a `successorId`,
  * another member who becomes admin in the same step – a viewer only if nobody else is left
  * (`VIEWER_LAST_RESORT`). Checked under the workspace lock, so two
- * admins removing each other can't leave none. Whoever pays for a running subscription neither
- * leaves nor is removed before handing over paying (`assertBillingOwnerMayGo`); the billing
- * role of a free workspace passes on. Returns the subscription to cancel should the billing
- * owner still go with one (`cancelSubscriptions`, after the commit) and the deleted decks, whose
- * files go after the commit too (`deleteDeckFiles`) – as do the attachments of their mailboxes in
+ * admins removing each other can't leave none. Returns the deleted decks, whose files go after
+ * the commit (`deleteDeckFiles`) – as do the attachments of their mailboxes in
  * the workspace, which go with them (`mailBlobs`) – and the sign-ins of their connections in
  * Cloud there, handed back to the services (`revokeCloudConnection`). `now`: the app's clock.
  */
@@ -278,7 +266,6 @@ export async function removeMember(
   successorId?: string,
   now = new Date(),
 ): Promise<{
-  cancelSubscriptionId: string | null;
   deletedDeckIds: string[];
   deletedMailAccountIds: string[];
   deletedConnections: CloudConnectionRow[];
@@ -317,8 +304,6 @@ export async function removeMember(
       throw forbidden('Nur Admins können Admins ernennen.');
     }
     if (target === 'admin' && (await adminCount(tx, workspaceId)) <= 1) throw lastAdmin();
-    // Nor does whoever pays for a running subscription go, until someone else pays (BER-154).
-    await assertBillingOwnerMayGo(tx, workspaceId, targetId, actorId === targetId);
     await tx
       .delete(workspaceMembers)
       .where(
@@ -511,12 +496,9 @@ export async function removeMember(
         .where(eq(users.id, targetId));
       if (removed) await recordRemoval(tx, workspaceId, removed, now);
     }
-    // Paid by them: someone else becomes billing owner; their subscription ends (BER-154).
-    const handover = await reassignBillingOwner(tx, workspaceId, targetId, new Date());
-    // After that: their uploads go to the (new) billing owner.
+    // Their uploads go to the longest-standing admin left.
     const { deleted } = await departDecks(tx, { workspaceId, leaverId: targetId });
     return {
-      cancelSubscriptionId: handover.cancelSubscriptionId,
       deletedDeckIds: deleted,
       deletedMailAccountIds: mailboxes.map((row) => row.id),
       deletedConnections: connections,

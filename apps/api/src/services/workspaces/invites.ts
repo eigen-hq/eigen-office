@@ -24,14 +24,8 @@ import type { AppDeps } from '../../deps';
 import { ApiError, badRequest, forbidden, notFound } from '../../http/errors';
 import { inviteMail } from '../../mail/mailer';
 import { fileUrl } from '../../storage/blob-storage';
-import {
-  assertSeatForInvite,
-  assertSeatForJoin,
-  assertWithinLimits,
-  lockWorkspaceRow,
-} from '../plans';
 import { createdByAdmin, liftRemoval, removedSince } from './domains';
-import { getRole, membership, requireRole, stronger } from './roles';
+import { getRole, lockWorkspaceRow, membership, requireRole, stronger } from './roles';
 import { getWorkspace } from './workspaces';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -150,29 +144,20 @@ async function insertInvite(
   const token = newSecretToken();
   const now = deps.clock.now();
   const days = INVITE_DAYS;
-  // An e-mail invite reserves a seat (BER-130); links may be created while seats are free,
-  // joining checks. Over a limit nobody is invited at all (BER-155).
-  const [row] = await deps.db.transaction(async (tx) => {
-    if (email && !(await hasPendingEmailInviteIn(tx, workspaceId, email, now))) {
-      await assertSeatForInvite(tx, deps.config, workspaceId, now);
-    } else {
-      await assertWithinLimits(tx, deps.config, workspaceId, now);
-    }
-    return tx
-      .insert(workspaceInvites)
-      .values({
-        id: crypto.randomUUID(),
-        workspaceId,
-        email,
-        role: input.role,
-        tokenHash: hashToken(token),
-        createdBy: actor.id,
-        createdAt: now,
-        expiresAt: new Date(now.getTime() + days * DAY_MS),
-        deckId: input.deck?.id ?? null,
-      })
-      .returning();
-  });
+  const [row] = await deps.db
+    .insert(workspaceInvites)
+    .values({
+      id: crypto.randomUUID(),
+      workspaceId,
+      email,
+      role: input.role,
+      tokenHash: hashToken(token),
+      createdBy: actor.id,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + days * DAY_MS),
+      deckId: input.deck?.id ?? null,
+    })
+    .returning();
   if (!row) throw new Error('Invite insert returned no row');
   const url = inviteUrl(deps, token);
 
@@ -367,11 +352,6 @@ async function acceptInvite(
       if (!invite.email && (await removedSince(tx, invite.workspaceId, user, invite.createdAt))) {
         throw linkRevoked();
       }
-      // Someone with a pending e-mail invite brings their reserved seat, even through a link.
-      const reserved =
-        Boolean(invite.email) ||
-        (await hasPendingEmailInviteIn(tx, invite.workspaceId, normalizeEmail(user.email), now));
-      await assertSeatForJoin(tx, deps.config, invite.workspaceId, { reserved, now });
       await tx.insert(workspaceMembers).values({
         workspaceId: invite.workspaceId,
         userId: user.id,
@@ -494,29 +474,6 @@ export async function hasPendingEmailInvite(
         isNull(workspaceInvites.acceptedAt),
         gt(workspaceInvites.expiresAt, now),
         createdByAdmin,
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-/** Whether `email` already holds a seat in this workspace through a pending e-mail invite. */
-export async function hasPendingEmailInviteIn(
-  db: Executor,
-  workspaceId: string,
-  email: string,
-  now: Date,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: workspaceInvites.id })
-    .from(workspaceInvites)
-    .where(
-      and(
-        eq(workspaceInvites.workspaceId, workspaceId),
-        eq(workspaceInvites.email, email),
-        isNull(workspaceInvites.revokedAt),
-        isNull(workspaceInvites.acceptedAt),
-        gt(workspaceInvites.expiresAt, now),
       ),
     )
     .limit(1);

@@ -10,8 +10,6 @@ import { z } from 'zod';
 
 /**
  * Why the last automatic update failed. The current revision always stays visible.
- * `storage_full`: the workspace's storage limit (BER-151) – the update waits, and is taken
- * over by itself once there is room again.
  */
 export const SYNC_ERROR_CODES = [
   'auth_required',
@@ -23,7 +21,6 @@ export const SYNC_ERROR_CODES = [
   'not_a_powerpoint',
   'file_too_large',
   'parse_failed',
-  'storage_full',
   'internal',
 ] as const;
 export const syncErrorCodeSchema = z.enum(SYNC_ERROR_CODES);

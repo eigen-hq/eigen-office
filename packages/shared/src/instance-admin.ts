@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { accentColorSchema } from './model';
-import { PLAN_IDS, storageBreakdownSchema } from './workspaces';
+import { storageBreakdownSchema } from './workspaces';
 
 /**
  * The instance admin's dashboard (`/instanz`, BER-167): numbers for the whole instance, and the
- * accounts and workspaces to block or – where plans limit anything – to put on a plan.
+ * accounts and workspaces to block.
  * Workspaces show sizes only, never what is in them (no review titles, no member names).
  */
 
@@ -71,10 +71,6 @@ export const instanceOverviewSchema = z.object({
   }),
   workspaces: z.object({
     total: z.number().int(),
-    /** On the paid plan, through Stripe or granted. */
-    paid: z.number().int(),
-    /** Paid granted by the instance admin. */
-    granted: z.number().int(),
     blocked: z.number().int(),
   }),
   /** Reviews, archived ones included. */
@@ -92,11 +88,6 @@ export const instanceOverviewSchema = z.object({
   ),
   /** Every file of every review, recordings included. */
   storage: storageBreakdownSchema,
-  /**
-   * The plans differ (the hosted instance, or limits set by `PLAN_FREE_*`): only then the admin
-   * puts workspaces on a plan.
-   */
-  plans: z.boolean(),
 });
 export type InstanceOverview = z.infer<typeof instanceOverviewSchema>;
 
@@ -150,12 +141,6 @@ export const instanceWorkspaceSchema = z.object({
   /** Company workspace of this domain; `null` = private. */
   joinDomain: z.string().nullable(),
   createdAt: z.iso.datetime(),
-  /** Usually a `PlanId`. */
-  plan: z.string(),
-  /** Paid granted by the instance admin, without Stripe. */
-  planGranted: z.boolean(),
-  /** A Stripe subscription runs (also when cancelled to the period end): the plan is Stripe's. */
-  subscribed: z.boolean(),
   memberCount: z.number().int(),
   deckCount: z.number().int(),
   /** Cloud: its files (folders and deleted ones not counted), and what they take of the storage. */
@@ -175,9 +160,3 @@ export type InstanceWorkspaceList = z.infer<typeof instanceWorkspaceListSchema>;
 
 /** `PUT /instance/users/:id/blocked`, `PUT /instance/workspaces/:id/blocked`. */
 export const setBlockedInputSchema = z.object({ blocked: z.boolean() });
-
-/**
- * `PUT /instance/workspaces/:id/plan`: `paid` grants the paid plan without Stripe, `free` takes a
- * grant back. Not while a subscription runs – then Stripe decides.
- */
-export const setWorkspacePlanInputSchema = z.object({ plan: z.enum(PLAN_IDS) });

@@ -25,7 +25,6 @@ import {
 import { ApiError, badRequest, fileTooLarge } from '../../http/errors';
 import { blobKeys, putBlobStream } from '../../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from '../blob-deletions';
-import { assertStorageFor } from '../plans';
 import {
   authorIn,
   authorsOf,
@@ -238,13 +237,6 @@ async function storeComing(
     place = target.place;
   }
   const { held } = source;
-  // Before a byte is taken: is there room for it at all?
-  if (!held) {
-    await deps.db.transaction((tx) =>
-      assertStorageFor(tx, deps.config, workspaceId, source.size ?? 0, now),
-    );
-  }
-
   // The bytes go under an id of their own first – whose version they are is settled after.
   const versionId = crypto.randomUUID();
   const holdingId = fixed?.id ?? crypto.randomUUID();
@@ -275,11 +267,6 @@ async function storeComing(
   try {
     outcome = await deps.db.transaction(async (tx) => {
       await advisoryXactLock(tx, placeKey(place));
-      // Asked again where it is stored, under the workspace's lock: uploads sent side by side
-      // each passed the first look.
-      const room = async () => {
-        if (!held) await assertStorageFor(tx, deps.config, workspaceId, size, now);
-      };
       const siblings = fixed ? [] : await siblingsIn(tx, place);
       let existing = fixed;
       let name = input.name;
@@ -313,7 +300,6 @@ async function storeComing(
         if (input.ifVersion !== undefined && fresh.currentVersionId !== input.ifVersion) {
           throw changedMeanwhile();
         }
-        await room();
         const [last] = await tx
           .select({ number: max(cloudVersions.number) })
           .from(cloudVersions)
@@ -347,7 +333,6 @@ async function storeComing(
         if (!row) throw new Error('Version update returned nothing');
         return { row, created: false, stored: true };
       }
-      await room();
       const [row] = await tx
         .insert(cloudNodes)
         .values({
@@ -852,10 +837,6 @@ export async function copyNodes(
       const target = await resolveTarget(deps, ctx, input, 'edit');
       assertDepth(target);
       const inside = node.kind === 'folder' ? await descendantsOf(deps.db, [node.id]) : [];
-      const bytes = [node, ...inside].reduce((sum, each) => sum + each.sizeBytes, 0);
-      await deps.db.transaction((tx) =>
-        assertStorageFor(tx, deps.config, node.workspaceId, bytes, deps.clock.now()),
-      );
       const siblings = await siblingsIn(deps.db, target.place);
       const name = cloudFreeName(node.name, nameKeys(siblings));
       let copy: CloudNodeRow;

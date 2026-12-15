@@ -27,7 +27,6 @@ import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
 import { desktopFilesRoutes } from './routes/desktop-files';
 import { desktopLoginRoutes } from './routes/desktop-login';
-import { billingRoutes } from './routes/billing';
 import { deckCreationRoutes } from './routes/deck-creation';
 import { commentsRoutes } from './routes/comments';
 import { decksRoutes } from './routes/decks';
@@ -187,7 +186,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', mediaRoutes(deps))
     .route('/', voiceRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
-    .route('/', billingRoutes(deps))
     .route('/', foldersRoutes(deps))
     .route('/', cloudTusRoutes(deps))
     .route('/', documentsRoutes(deps, documentLive))

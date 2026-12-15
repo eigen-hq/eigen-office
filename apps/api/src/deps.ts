@@ -4,7 +4,6 @@ import type { MicrosoftLogin } from './auth/microsoft';
 import type { OidcClient } from './auth/oidc';
 import type { WebAuthn } from './auth/passkeys';
 import type { SsoNetwork } from './auth/workspace-sso';
-import type { BillingProvider } from './billing/stripe-billing';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import type { Database } from './db/client';
@@ -115,8 +114,6 @@ export interface AppDeps {
   linkPreviews?: Pick<SenderLogoNetwork, 'fetch' | 'lookup'>;
   /** rembg; absent → the real one with `config.rembg` (tests inject a fake). */
   cutOuts?: CutOutSource;
-  /** Stripe for the paid plan (BER-152); `null` without `config.billing` (self-hosting). */
-  billing: BillingProvider | null;
   /** Invitation mails; without SMTP a `DevMailer` in development, else a `NullMailer`. */
   mailer: Mailer;
   /**

@@ -25,7 +25,6 @@ export interface Sketch {
 }
 
 interface SketchPanelProps {
-  deckId: string;
   /** The viewer's colour – the first to draw in. */
   color: AccentColor;
   /** Shown on the tag of text being written. */
@@ -67,7 +66,6 @@ const TOOLS: { tool: SheetTool; icon: IconName; label: string }[] = [
  * comment's recording.
  */
 export function SketchPanel({
-  deckId,
   color,
   authorName,
   aspect,
@@ -283,12 +281,7 @@ export function SketchPanel({
 
       {/* Talking while drawing: the memo records on while the pen moves. */}
       {withMemo && (
-        <RecorderPanel
-          kind="audio"
-          deckId={deckId}
-          onChange={setMemo}
-          onRecordingChange={setMemoRecording}
-        />
+        <RecorderPanel kind="audio" onChange={setMemo} onRecordingChange={setMemoRecording} />
       )}
       {memoRecording && inked && (
         <p role="status" className="text-caption text-fg-subtle">

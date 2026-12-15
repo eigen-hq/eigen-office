@@ -29,7 +29,6 @@ import { ApiError, badRequest, fileTooLarge } from '../http/errors';
 import { deckUploadSlot, importLimit } from '../http/import-limit';
 import { clientAddress, fixedWindow, rateLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
-import { cancelSubscriptions } from '../services/billing-owner';
 import { deleteAttachments } from '../services/attachments';
 import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
 import { revokeCloudConnection } from '../services/cloud-connections';
@@ -56,6 +55,7 @@ import {
   departurePreview,
   deleteWorkspaceSso,
   foundWorkspace,
+  getUsageDetails,
   getWorkspace,
   getWorkspaceSso,
   joinByDomain,
@@ -90,10 +90,10 @@ async function requireUser(deps: AppDeps, viewer: Viewer): Promise<UserRow> {
 
 /**
  * Invite mails per hour, per account and per client address. Every one goes out from the
- * instance's sender with text the inviter chose (name, workspace), so the open demo keeps a
- * tight cap; links (no mail) are not counted.
+ * instance's sender with text the inviter chose (name, workspace), so they are capped; links
+ * (no mail) are not counted.
  */
-export const INVITE_MAILS_PER_HOUR = { limited: 20, unlimited: 200 } as const;
+export const INVITE_MAILS_PER_HOUR = 200;
 
 /** Workspaces, members and invitations (BER-129). */
 export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
@@ -107,7 +107,7 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
     clock: deps.clock,
   });
   const mailLimit = {
-    limit: deps.config.limited ? INVITE_MAILS_PER_HOUR.limited : INVITE_MAILS_PER_HOUR.unlimited,
+    limit: INVITE_MAILS_PER_HOUR,
     windowMs: 60 * 60_000,
     clock: deps.clock,
   };
@@ -131,6 +131,10 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       })
       .get('/workspaces/:id', viewer, async (c) =>
         c.json(await getWorkspace(deps, userId(c.var.viewer), c.req.param('id'))),
+      )
+      /** "Nutzung" (BER-153): members, decks and storage – members only. */
+      .get('/workspaces/:id/usage', viewer, async (c) =>
+        c.json(await getUsageDetails(deps.db, userId(c.var.viewer), c.req.param('id'))),
       )
       .patch('/workspaces/:id', viewer, async (c) => {
         const { name } = await readJson(c, updateWorkspaceInputSchema);
@@ -381,7 +385,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
           for (const deck of workspaceDecks)
             deps.live.evict(deck.id, (authorId) => authorId !== removedId);
         }
-        await cancelSubscriptions(deps, [removal.cancelSubscriptionId]);
         await deleteDeckFiles(deps, removal.deletedDeckIds);
         await deleteBlobs(deps, mailBlobs(removal.deletedMailAccountIds));
         await deleteAttachments(deps, removal.deletedAttachments);

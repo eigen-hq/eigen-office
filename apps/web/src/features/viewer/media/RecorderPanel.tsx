@@ -20,17 +20,14 @@ import {
   type Segment,
 } from '@/ui';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';
-import { formatDuration, formatFileSize } from '@/lib/format';
+import { formatDuration } from '@/lib/format';
 import { canShareScreen, type VideoSource } from './lib/recording';
-import { useMediaUsage } from './hooks/useMediaComment';
 import { useRecorder, type Recording } from './hooks/useRecorder';
 import { VideoEditor, type SuggestedCut } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
 
 interface RecorderPanelProps {
   kind: MediaKind;
-  /** The deck it goes to – its storage is told; none (a message in Sender): only the limit. */
-  deckId?: string;
   /** The finished recording, or `null` while there is none (again). */
   onChange: (recording: Recording | null) => void;
   /** Whether a recording is running or paused – it isn't finished (`onChange`) until stopped. */
@@ -106,7 +103,6 @@ export function RecorderPanel(props: RecorderPanelProps) {
 
 function RecorderBody({
   kind,
-  deckId,
   onChange,
   onRecordingChange,
   autoStart = false,
@@ -400,14 +396,10 @@ function RecorderBody({
         kind === 'audio' && startButton
       )}
 
-      {/* The limit before the start (the running time shows it then), the storage until a take. */}
-      {!recording &&
-        state.status !== 'error' &&
-        (deckId ? (
-          <StorageHint deckId={deckId} limit={!recordingNow} />
-        ) : (
-          !recordingNow && <p className="text-caption text-fg-faint">Max. 5 Min.</p>
-        ))}
+      {/* The limit before the start (the running time shows it then). */}
+      {!recording && state.status !== 'error' && !recordingNow && (
+        <p className="text-caption text-fg-faint">Max. 5 Min.</p>
+      )}
     </div>
   );
 }
@@ -502,22 +494,5 @@ function CameraPreview({
         </div>
       )}
     </div>
-  );
-}
-
-/** "Max. 5 Min. 1,2 GB von 5 GB belegt." – no storage line without a quota. */
-function StorageHint({ deckId, limit }: { deckId: string; limit: boolean }) {
-  const usage = useMediaUsage(deckId).data;
-  const limitBytes = usage?.limitBytes ?? null;
-  const nearlyFull = usage && limitBytes !== null && usage.usedBytes / limitBytes > 0.9;
-  const storage =
-    usage && limitBytes !== null
-      ? `${formatFileSize(usage.usedBytes)} von ${formatFileSize(limitBytes)} belegt.`
-      : null;
-  if (!limit && !storage) return null;
-  return (
-    <p className={cn('text-caption', nearlyFull ? 'text-warning' : 'text-fg-faint')}>
-      {[limit && 'Max. 5 Min.', storage].filter(Boolean).join(' ')}
-    </p>
   );
 }

@@ -82,7 +82,6 @@ import { generatePicture, withReferences } from './image-generation';
 import { takesImageReferences } from './ai-providers';
 import { workspaceImageConnection } from './integration-keys';
 import { imageSize } from '../import/any-file';
-import { assertStorageFor } from './plans';
 import {
   findPhoto,
   photoBytes,
@@ -703,13 +702,6 @@ async function editOnce(
         now.getTime() - state.draftAt.getTime() < DRAFT_WINDOW_MS &&
         version.label === null &&
         version.restoredFrom === null;
-      await assertStorageFor(
-        tx,
-        deps.config,
-        node.workspaceId,
-        Math.max(0, bytes.byteLength - (typingOn ? version.sizeBytes : 0)),
-        now,
-      );
       let number = version.number;
       if (typingOn) await tx.delete(cloudVersions).where(eq(cloudVersions.id, version.id));
       else {

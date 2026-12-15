@@ -45,7 +45,6 @@ import { fromAddress, RecordingMailer, type Mailer } from '../src/mail/mailer';
 import { LiveHub } from '../src/realtime/live-hub';
 import { blobKeys } from '../src/storage/blob-storage';
 import { sweepOldEditImages } from '../src/services/old-edit-images';
-import { UNLIMITED_PLAN } from '../src/services/plans';
 import { DAY_MS } from '../src/services/retention-rules';
 import {
   remeasureDeck,
@@ -1559,11 +1558,6 @@ describe('editing an ODP deck', () => {
       operations: [{ type: 'replaceImage', elementId: picture.id, imageId: image.imageId }],
     });
     expect(gone.status).toBe(400);
-
-    // Storage full: refused, nothing stored.
-    ctx.deps.config.plans.free = { ...UNLIMITED_PLAN, maxStorageBytes: await used() };
-    expect((await upload()).status).toBe(403);
-    expect(await listed()).toBe(0);
   });
 
   it('generates a picture for a frame with the workspace’s key – OpenAI’s API or FLUX, cut to the frame', async () => {

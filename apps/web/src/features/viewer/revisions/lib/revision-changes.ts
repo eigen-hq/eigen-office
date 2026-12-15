@@ -182,8 +182,6 @@ export function syncErrorTitle(code: SyncErrorCode): string {
       return 'Präsentation nicht mehr gefunden';
     case 'unreachable':
       return 'Quelle gerade nicht erreichbar';
-    case 'storage_full':
-      return 'Speicher des Workspace voll';
     default:
       return 'Aktualisierung fehlgeschlagen';
   }

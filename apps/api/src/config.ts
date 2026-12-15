@@ -10,11 +10,9 @@ import {
   MAX_UPLOAD_BYTES,
   SIGNUP_MODES,
   type CallIceServer,
-  type PlanId,
   type SignupMode,
 } from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
-import { DEFAULT_PLAN_LIMITS, UNLIMITED_PLAN, type PlanLimits } from './services/plans';
 
 /** A LiveKit server for calls (`services/call-sfu.ts`). */
 export interface SfuConfig {
@@ -109,19 +107,6 @@ export interface Config {
    * Absent in tests that don't care.
    */
   calls?: { iceServers: CallIceServer[]; turnSecret?: string | null; sfu?: SfuConfig | null };
-  /**
-   * Whether this instance limits its users at all: the hosted demo does (plans, one own
-   * workspace per account, storage), a self-hosted instance doesn't. See
-   * {@link isLimitedInstance}.
-   */
-  limited: boolean;
-  /** Limits per plan (BER-130); the free plan's can be overridden by env (self-hosting). */
-  plans: Record<PlanId, PlanLimits>;
-  /**
-   * Stripe for the paid plan (BER-152); `null` without STRIPE_* or on an instance without limits
-   * (self-hosting) – then there is no billing at all.
-   */
-  billing: BillingConfig | null;
   /** Self-hosting: Postgres server, built SPA, reverse proxy. Absent in tests. */
   hosting?: HostingConfig;
   /**
@@ -260,15 +245,6 @@ export interface RetentionConfig {
    * before if mail is set up. On by default; the instance admin can switch it off (setup page).
    */
   deleteUnused: boolean;
-}
-
-export interface BillingConfig {
-  /** `sk_…` / `rk_…` (restricted key). */
-  secretKey: string;
-  /** `whsec_…` of the webhook endpoint `<OFFICE_URL>/api/billing/webhook`. */
-  webhookSecret: string;
-  /** `price_…` of the paid plan (per workspace, monthly or yearly – decided in Stripe). */
-  priceId: string;
 }
 
 export interface MediaConfig {
@@ -465,18 +441,7 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(3).optional(),
   CONTACT_EMAIL: z.email().optional(),
   MEDIA_DIR: z.string().min(1).optional(),
-  /** Older name of PLAN_FREE_MAX_STORAGE_BYTES (it counted recordings per deck owner). */
-  MEDIA_QUOTA_BYTES: z.coerce.number().int().min(0).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
-  /** Forces the demo's limits on (`true`) or off (`false`); see {@link isLimitedInstance}. */
-  OFFICE_DEMO: booleanEnv.optional(),
-  PLAN_FREE_MAX_MEMBERS: z.coerce.number().int().min(0).optional(),
-  PLAN_FREE_MAX_DECKS: z.coerce.number().int().min(0).optional(),
-  /** `0` = unlimited. Every file of a workspace's reviews counts (BER-151). */
-  PLAN_FREE_MAX_STORAGE_BYTES: z.coerce.number().int().min(0).optional(),
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  STRIPE_PRICE_ID: z.string().optional(),
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
   RENDER_CHROME_PATH: z.string().min(1).optional(),
@@ -535,23 +500,6 @@ const envSchema = z.object({
     .regex(/^[a-z0-9.-]+$/i, 'CALL_DOMAIN ist ein Hostname, z. B. call.firma.de.')
     .optional(),
 });
-
-/** Env value → limit: unset keeps the default, `0` means unlimited (`null`). */
-const limitFromEnv = (value: number | undefined, fallback: number | null) =>
-  value === undefined ? fallback : value === 0 ? null : value;
-
-/** The hosted demo, at its address; every other is self-hosted. */
-export const DEMO_HOSTS = [HOSTED_URL].map((url) => new URL(url).hostname);
-
-/**
- * Limits only apply on the hosted demo, where hosting costs money: recognised by its address,
- * or forced with `OFFICE_DEMO=true`. Every other instance – self-hosted, and development too –
- * runs without limits; the `PLAN_FREE_*` variables still set some
- * explicitly.
- */
-export function isLimitedInstance(webOrigin: string, demo: boolean | undefined): boolean {
-  return demo ?? DEMO_HOSTS.includes(new URL(webOrigin).hostname);
-}
 
 /**
  * https://, or plain http on this machine (localhost, 127.0.0.1, ::1) – the addresses where
@@ -721,29 +669,6 @@ export function loadConfig(
   if (parsed.SIGNUP === 'domains' && signupDomains.length === 0) {
     throw new Error('SIGNUP=domains needs SIGNUP_DOMAINS, e.g. SIGNUP_DOMAINS=firma.de,firma.com');
   }
-  const limited = isLimitedInstance(webOrigin, parsed.OFFICE_DEMO);
-  const planDefaults = limited ? DEFAULT_PLAN_LIMITS.free : UNLIMITED_PLAN;
-  const stripeKeys = [
-    parsed.STRIPE_SECRET_KEY,
-    parsed.STRIPE_WEBHOOK_SECRET,
-    parsed.STRIPE_PRICE_ID,
-  ].filter(Boolean).length;
-  if (stripeKeys > 0 && stripeKeys < 3) {
-    throw new Error(
-      'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PRICE_ID must be set together.',
-    );
-  }
-  if (stripeKeys === 3 && !limited) {
-    warn('STRIPE_* is ignored: this instance has no limits, so there is nothing to pay for.');
-  }
-  const billing: BillingConfig | null =
-    limited && parsed.STRIPE_SECRET_KEY && parsed.STRIPE_WEBHOOK_SECRET && parsed.STRIPE_PRICE_ID
-      ? {
-          secretKey: parsed.STRIPE_SECRET_KEY,
-          webhookSecret: parsed.STRIPE_WEBHOOK_SECRET,
-          priceId: parsed.STRIPE_PRICE_ID,
-        }
-      : null;
   return {
     env: parsed.NODE_ENV,
     port: parsed.PORT,
@@ -783,19 +708,6 @@ export function loadConfig(
         : path.join(dataDir, 'media'),
       maxBytes: parsed.MAX_MEDIA_BYTES,
     },
-    limited,
-    plans: {
-      free: {
-        maxMembers: limitFromEnv(parsed.PLAN_FREE_MAX_MEMBERS, planDefaults.maxMembers),
-        maxDecks: limitFromEnv(parsed.PLAN_FREE_MAX_DECKS, planDefaults.maxDecks),
-        maxStorageBytes: limitFromEnv(
-          parsed.PLAN_FREE_MAX_STORAGE_BYTES ?? parsed.MEDIA_QUOTA_BYTES,
-          planDefaults.maxStorageBytes,
-        ),
-      },
-      paid: limited ? DEFAULT_PLAN_LIMITS.paid : UNLIMITED_PLAN,
-    },
-    billing,
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
     ...(parsed.OFFICE_TEMPLATES_DIR && {
       sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.OFFICE_TEMPLATES_DIR)),

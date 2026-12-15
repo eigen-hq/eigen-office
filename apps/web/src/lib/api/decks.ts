@@ -144,7 +144,7 @@ export function useDeleteDeck() {
       // One trash for both apps: its file in Cloud went or came with it.
       void queryClient.invalidateQueries({ queryKey: ['cloud'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
-      // Frees a slot of the plan's deck limit (`Workspace.usage`, BER-130).
+      // One presentation less in `Workspace.usage`.
       void queryClient.invalidateQueries({ queryKey: queryKeys.me });
     },
   });
@@ -245,7 +245,7 @@ export function useDeleteDecks(forGood = false) {
       // One trash for both apps: its file in Cloud went or came with it.
       void queryClient.invalidateQueries({ queryKey: ['cloud'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
-      // Frees slots of the plan's deck limit (`Workspace.usage`, BER-130).
+      // Fewer presentations in `Workspace.usage`.
       void queryClient.invalidateQueries({ queryKey: queryKeys.me });
     },
   });

@@ -144,11 +144,7 @@ export function Component() {
                 <span className="text-4xl leading-10 font-semibold tracking-tight text-fg tabular-nums">
                   {formatFileSize(data.storage.usedBytes)}
                 </span>
-                <span className="text-sm text-fg-muted">
-                  {data.storage.maxBytes === null
-                    ? 'belegt, ohne Limit'
-                    : `von ${formatFileSize(data.storage.maxBytes)} belegt`}
-                </span>
+                <span className="text-sm text-fg-muted">belegt</span>
               </p>
               <StorageBar storage={data.storage} />
               <Legend

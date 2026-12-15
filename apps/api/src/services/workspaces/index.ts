@@ -1,8 +1,10 @@
 /**
  * Workspaces, members and invitations (BER-129). In the UI too it is a "Workspace"
- * (BER-130); its plan limits live in `../plans`.
+ * (BER-130).
  *
  * - `./roles`: roles, deck permissions, membership lookups (no further service imports)
+ * - `./founding`: whether the installation's one workspace may be founded
+ * - `./usage`: members, decks and storage of a workspace (plain numbers)
  * - `./workspaces`: founding, listing, renaming, logo, deleting
  * - `./members`: member list, role changes, leaving and removing
  * - `./departure`: what happens to the decks of someone who goes (BER-165)
@@ -12,6 +14,7 @@
  */
 
 export { getRole, requireRole } from './roles';
+export { getUsageDetails } from './usage';
 export {
   createWorkspace,
   deleteWorkspace,

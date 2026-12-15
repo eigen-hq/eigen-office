@@ -29,7 +29,6 @@ import {
   type BlobDeletion,
   type BlobDeletionDeps,
 } from './blob-deletions';
-import { assertStorageFor } from './plans';
 import { accessOf, cloudContext } from './cloud/context';
 import { versionToServe } from './cloud/files';
 import { requireRole } from './workspaces/roles';
@@ -112,11 +111,6 @@ export async function uploadAttachment(
         : 'Diese Datei ist zu groß – höchstens 25 MB je Datei.',
     );
   }
-  // They count towards the workspace's storage as its other files do: early, before the bytes
-  // are stored; the binding check runs again under the workspace's lock with the row.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, workspaceId, file.bytes.byteLength, deps.clock.now()),
-  );
   const id = crypto.randomUUID();
   const key = `${blobKeys.workspacePrefix(workspaceId)}attachments/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
@@ -124,7 +118,6 @@ export async function uploadAttachment(
   await deps.storage.put(key, file.bytes);
   try {
     await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, workspaceId, file.bytes.byteLength, deps.clock.now());
       await tx.insert(attachments).values({
         id,
         workspaceId,
@@ -325,10 +318,6 @@ export async function copyAttachments(
       }
       const row = rows.find((each) => each.id === one.id);
       if (!row) continue;
-      // A copy counts towards the workspace's storage as the file did: refused when it is full.
-      await deps.db.transaction((tx) =>
-        assertStorageFor(tx, deps.config, row.workspaceId, row.size, now),
-      );
       const bytes = await deps.storage.get(row.key);
       if (!bytes) continue;
       const id = crypto.randomUUID();
@@ -336,7 +325,6 @@ export async function copyAttachments(
       await deps.storage.put(key, bytes);
       try {
         await deps.db.transaction(async (tx) => {
-          await assertStorageFor(tx, deps.config, row.workspaceId, row.size, now);
           await tx.insert(attachments).values({
             id,
             workspaceId: row.workspaceId,

@@ -34,7 +34,7 @@ export const storageParts = (storage: CloudHome['storage']) => [
   },
 ];
 
-/** The bar itself: each part as wide as its share of the plan (or, without a limit, of what is used). */
+/** The bar itself: each part as wide as its share of what is used. */
 export function StorageBar({
   storage,
   className,
@@ -42,14 +42,14 @@ export function StorageBar({
   storage: CloudHome['storage'];
   className?: string;
 }) {
-  const whole = storage.maxBytes ?? Math.max(storage.usedBytes, 1);
+  const whole = Math.max(storage.usedBytes, 1);
   return (
     <div
       role="meter"
       aria-label="Speicher"
       aria-valuemin={0}
       aria-valuemax={whole}
-      aria-valuenow={Math.min(storage.usedBytes, whole)}
+      aria-valuenow={storage.usedBytes}
       aria-valuetext={usedText(storage)}
       className={cn('flex h-2 overflow-hidden rounded-thumb bg-surface-3', className)}
     >
@@ -65,9 +65,7 @@ export function StorageBar({
 }
 
 export const usedText = (storage: CloudHome['storage']) =>
-  storage.maxBytes === null
-    ? `${formatFileSize(storage.usedBytes)} belegt`
-    : `${formatFileSize(storage.usedBytes)} von ${formatFileSize(storage.maxBytes)}`;
+  `${formatFileSize(storage.usedBytes)} belegt`;
 
 /** The bar bent into a ring, for where there is no width for it: the folded side bar. */
 export function StorageRing({
@@ -77,7 +75,7 @@ export function StorageRing({
   storage: CloudHome['storage'];
   size?: number;
 }) {
-  const whole = storage.maxBytes ?? Math.max(storage.usedBytes, 1);
+  const whole = Math.max(storage.usedBytes, 1);
   // As large as the icons of the rows above it (20px).
   const width = 3;
   const radius = (size - width) / 2;
@@ -103,7 +101,7 @@ export function StorageRing({
       aria-label="Speicher"
       aria-valuemin={0}
       aria-valuemax={whole}
-      aria-valuenow={Math.min(storage.usedBytes, whole)}
+      aria-valuenow={storage.usedBytes}
       aria-valuetext={usedText(storage)}
       width={size}
       height={size}
@@ -140,14 +138,11 @@ export function StorageRing({
 
 /** „Speicher“ at the foot of the side bar. */
 export function StorageMeter({ storage }: { storage: CloudHome['storage'] }) {
-  const full = storage.maxBytes !== null && storage.usedBytes >= storage.maxBytes * 0.95;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
         <span className="text-body font-medium text-fg">Speicher</span>
-        <span className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-fg-muted')}>
-          {usedText(storage)}
-        </span>
+        <span className="text-xs text-fg-muted tabular-nums">{usedText(storage)}</span>
       </div>
       <StorageBar storage={storage} />
     </div>

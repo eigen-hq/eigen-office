@@ -35,7 +35,7 @@ import {
 import { requireOwner } from '../auth/access';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
-import { canCreateWorkspace } from '../services/plans';
+import { canCreateWorkspace } from '../services/workspaces/founding';
 import { domainWorkspaceFor, listWorkspaces, pendingInvitesFor } from '../services/workspaces';
 
 /** How fresh a sign-in has to be to delete the account. */

@@ -10,7 +10,6 @@ import {
 import { SESSION_MAX_AGE_MS } from '../auth/session';
 import type { AppDeps } from '../deps';
 import { retryBlobDeletions } from './blob-deletions';
-import { sweepDowngrades } from './downgrade';
 import { sweepMailUploads } from './mail';
 import { sweepAttachments } from './attachments';
 import { sweepMailInsights } from './mail-insights';
@@ -100,8 +99,6 @@ export async function enforceRetention(deps: AppDeps): Promise<void> {
     sweepAttachments,
     sweepMailLogos,
     sweepLinkPreviews,
-    // Not a deletion deadline, but the same hourly rhythm: paid workspaces without payment.
-    sweepDowngrades,
   ] as const;
   for (const step of steps) {
     try {

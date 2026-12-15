@@ -13,7 +13,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { isUniqueViolation } from '../http/errors';
-import { canCreateWorkspace } from './plans';
+import { canCreateWorkspace } from './workspaces/founding';
 import { instanceClaimed, removeSetupToken, setupTokenMatches } from './instance-settings';
 import {
   companyLoginRequired,

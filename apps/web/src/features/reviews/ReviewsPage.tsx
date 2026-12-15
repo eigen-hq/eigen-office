@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-} from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { Deck } from '@slider/shared';
 import { routes } from '@/lib/routes';
@@ -20,15 +12,7 @@ import { useAccount } from '@/features/auth';
 import { usePageCommands } from '@/features/commands';
 import { UploadToast, useDeckUpload } from '@/features/onboarding';
 import { HomeChat } from './components/HomeChat';
-import {
-  canCreateDecks,
-  deckState,
-  formatDeckUsage,
-  newReviewBlockedMessage,
-  useWorkspace,
-  ViewSearch,
-  WorkspaceViews,
-} from '@/features/workspaces';
+import { canCreateDecks, useWorkspace, ViewSearch, WorkspaceViews } from '@/features/workspaces';
 import { selectionStyle } from '@/lib/accent';
 import { useViewChoice } from '@/lib/view-choice';
 import {
@@ -67,11 +51,6 @@ export function Component() {
   const workspace = useWorkspace();
   const { user } = useAccount();
   const mayCreate = canCreateDecks(workspace.role);
-  // The plan's deck limit (BER-130) or over the plan (BER-155): the button stays visible, but
-  // off, with the reason.
-  const decksFull = deckState(workspace.usage).full;
-  const blocked = newReviewBlockedMessage(workspace);
-  const limitNoticeId = useId();
   const decksQuery = useDecks(workspace.id);
   const trashed = useTrashedDecks(workspace.id);
   const decks = decksQuery.data ?? NO_DECKS;
@@ -169,8 +148,7 @@ export function Component() {
         pinnableDeckIds(loadedDecks),
       );
   }, [loadedDecks, user.id, workspace.id]);
-  const goToNew =
-    mayCreate && !blocked ? () => void navigate(routes.newReview(workspace.id)) : undefined;
+  const goToNew = mayCreate ? () => void navigate(routes.newReview(workspace.id)) : undefined;
 
   // Files dragged from the desktop onto the page become new presentations, as „Neue Präsentation“
   // makes them: one opens, several go up one after another and the page stays.
@@ -190,8 +168,8 @@ export function Component() {
   const dropFiles = async (files: File[]) => {
     if (files.length === 0) return;
     if (upload.state.status === 'uploading') return showToast('Der Upload läuft noch.');
-    if (!mayCreate || blocked) {
-      showToast(blocked ?? 'Du kannst hier keine Präsentationen anlegen.', 'danger');
+    if (!mayCreate) {
+      showToast('Du kannst hier keine Präsentationen anlegen.', 'danger');
       return;
     }
     droppedCount.current = files.length;
@@ -235,8 +213,6 @@ export function Component() {
             label: 'Neue Präsentation',
             icon: 'add',
             onSelect: () => void navigate(routes.newReview(workspace.id)),
-            disabled: Boolean(blocked),
-            title: blocked ?? undefined,
           } satisfies MenuAction,
           // A file on this computer opens as a presentation – an ODP stays that file (BER-201):
           // in the desktop app through its bridge, in a browser that can through its own access.
@@ -246,8 +222,6 @@ export function Component() {
                   label: 'Öffnen …',
                   icon: 'description',
                   onSelect: () => void (bridge ? bridge.openFiles() : openPicked()),
-                  disabled: !bridge && Boolean(blocked),
-                  title: (!bridge && blocked) || undefined,
                 } satisfies MenuAction,
               ]
             : []),
@@ -285,25 +259,9 @@ export function Component() {
       <main className="@container flex flex-col gap-6 px-4 pt-2 pb-16 md:[body:has([data-cloud-panel])_&]:mr-[412px]">
         <PageHeader
           layout="inline"
-          subtitleSize="body"
           titleRow
           title={<WorkspaceViews workspaceId={workspace.id} current="reviews" />}
-          subtitle={
-            // Only the plan's deck limit, when there is one.
-            decksQuery.data !== undefined &&
-            workspace.usage.maxDecks !== null && (
-              <span className={decksFull ? 'text-warning' : undefined}>
-                {formatDeckUsage(workspace.usage)}
-              </span>
-            )
-          }
         />
-
-        {mayCreate && blocked && (
-          <p id={limitNoticeId} className="max-w-[720px] text-body leading-5 text-fg">
-            {blocked}
-          </p>
-        )}
 
         {selectedDecks.length > 0 ? (
           <SelectionBar
@@ -343,9 +301,7 @@ export function Component() {
                       size="toolbar"
                       icon="add"
                       aria-label="Neue Präsentation"
-                      disabled={Boolean(blocked)}
-                      title={blocked ?? (iconOnly ? 'Neue Präsentation' : undefined)}
-                      aria-describedby={blocked ? limitNoticeId : undefined}
+                      title={iconOnly ? 'Neue Präsentation' : undefined}
                       onClick={goToNew}
                       className={iconOnly ? 'w-10 px-0' : undefined}
                     >
@@ -434,7 +390,7 @@ export function Component() {
         aria-hidden
         className={cn(
           'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg transition-opacity duration-200',
-          dragOver && mayCreate && !blocked ? 'opacity-100' : 'opacity-0',
+          dragOver && mayCreate ? 'opacity-100' : 'opacity-0',
         )}
       >
         <span className="drop-glow absolute inset-0 rounded-panel" />

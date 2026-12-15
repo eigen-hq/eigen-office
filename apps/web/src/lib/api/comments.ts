@@ -95,8 +95,6 @@ export function storeCommentAnswer(
   });
   if (!settled) return;
   void invalidateDeckFeedback(client, deckId);
-  if (action.type === 'delete' || (action.type === 'create' && action.media))
-    void client.invalidateQueries({ queryKey: [...queryKeys.deck(deckId), 'media-usage'] });
 }
 
 /** The deck's comments as shown: the cache with what is queued laid over it. */

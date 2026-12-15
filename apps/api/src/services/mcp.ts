@@ -536,7 +536,7 @@ async function listWorkspacesTool(deps: AppDeps, caller: McpCaller): Promise<Mcp
         .filter((master) => !master.draftDeckId)
         .map((master) => `  - template ${master.id}: „${master.name}“ (${master.format})`);
       return [
-        `- ${workspace.name} (id ${workspace.id}) – role ${workspace.role}${workspace.locked ? ', locked (read only)' : ''}`,
+        `- ${workspace.name} (id ${workspace.id}) – role ${workspace.role}`,
         ...templates,
       ].join('\n');
     }),

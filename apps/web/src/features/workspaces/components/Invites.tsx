@@ -31,7 +31,6 @@ import {
   ROLE_LABELS,
   sortInvites,
 } from '../lib/roles';
-import { LOCKED_MESSAGE, seatsLine, seatState } from '../lib/plan';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -43,11 +42,6 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
   const [emailTouched, setEmailTouched] = useState(false);
   const [created, setCreated] = useState<CreatedWorkspaceInvite | null>(null);
   const emailValid = isEmailAddress(email);
-  const seats = seatState(workspace.usage);
-  const seatsHint = seatsLine(workspace.usage);
-  // Over the plan's limits (BER-155): no invitations at all until it is back within them.
-  const locked = workspace.locked;
-  const noSeat = seats.full || locked;
   // One mutation for both actions: a second `mutate` while the first runs would drop the first
   // one's callbacks (TanStack keeps only the latest), and with them its toast or one-time link.
   // So both buttons wait until it is done.
@@ -89,21 +83,6 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
 
   return (
     <div className="flex flex-col gap-3">
-      {locked ? (
-        <Notice tone="warning" variant="tinted" size="sm">
-          {LOCKED_MESSAGE}
-        </Notice>
-      ) : (
-        seatsHint &&
-        (seats.full ? (
-          <Notice tone="warning" variant="tinted" size="sm">
-            {seatsHint} Entferne ein Mitglied oder ziehe eine Einladung zurück, um jemanden
-            einzuladen. Über einen Link beitreten klappt erst wieder, wenn ein Platz frei ist.
-          </Notice>
-        ) : (
-          <p className="text-body text-fg-subtle">{seatsHint}</p>
-        ))
-      )}
       <form
         noValidate
         className="flex flex-wrap items-start gap-2"
@@ -117,7 +96,6 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
           aria-label="E-Mail-Adresse"
           icon="at"
           placeholder="name@firma.de"
-          disabled={noSeat}
           value={email}
           error={emailTouched && !emailValid ? 'Gib eine gültige E-Mail-Adresse ein.' : null}
           onChange={(event) => setEmail(event.target.value)}
@@ -134,8 +112,7 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
           type="submit"
           size="field"
           icon="send"
-          disabled={noSeat || busy}
-          title={locked ? LOCKED_MESSAGE : undefined}
+          disabled={busy}
           loading={pendingKind === 'email'}
         >
           Einladen
@@ -144,10 +121,8 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
           variant="secondary"
           size="field"
           icon="link"
-          title={
-            locked ? LOCKED_MESSAGE : 'Einladungslink für alle, die ihn bekommen (7 Tage gültig)'
-          }
-          disabled={locked || busy}
+          title="Einladungslink für alle, die ihn bekommen (7 Tage gültig)"
+          disabled={busy}
           loading={pendingKind === 'link'}
           onClick={createLink}
         >

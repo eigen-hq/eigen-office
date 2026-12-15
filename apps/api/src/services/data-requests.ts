@@ -229,8 +229,7 @@ export async function deleteRequested(
   successors: Successors,
 ): Promise<void> {
   if (request.user) {
-    // Paying for a workspace doesn't hold it up: signing in to hand over may be impossible.
-    await deleteAccount(deps, request.user.id, successors, undefined, { erasure: true });
+    await deleteAccount(deps, request.user.id, successors);
     return;
   }
   await deps.db

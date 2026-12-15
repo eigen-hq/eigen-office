@@ -98,7 +98,7 @@ export const LOGIN_ERRORS = [
   'admin_consent',
   'denied',
   'failed',
-  /** The workspace's company login is off (deleted, domain changed, plan). */
+  /** The workspace's company login is off (deleted, domain changed). */
   'sso_unavailable',
   /** The company login sent an address outside the workspace's domain. */
   'sso_domain',
@@ -292,28 +292,16 @@ export const signOutAccountInputSchema = z.object({ userId: z.string().min(1).op
 export type SignOutAccountInput = z.infer<typeof signOutAccountInputSchema>;
 export type SwitchAccountInput = z.infer<typeof switchAccountInputSchema>;
 
-// ── Plans (BER-130, BER-152) ────────────────────────────────────────────────
+// ── Usage ───────────────────────────────────────────────────────────────────
 
 /**
- * Plans a workspace can be on: `free`, and `paid` – billed per workspace through Stripe,
- * never per seat (BER-152).
- */
-export const PLAN_IDS = ['free', 'paid'] as const;
-export type PlanId = (typeof PLAN_IDS)[number];
-
-/**
- * What a workspace uses of its plan. `seatsUsed` = members + pending e-mail invites (a sent
- * invite reserves a seat). `max*` is `null` for unlimited (self-hosted instances may lift limits).
- * `storageBytes` counts every file of its reviews: originals, slide images, recordings (BER-151).
+ * What a workspace holds: its members, its decks (archived ones included) and every file of its
+ * reviews – originals, slide images, recordings (BER-151). Plain numbers, nothing limits them.
  */
 export const workspaceUsageSchema = z.object({
   members: z.number().int(),
-  seatsUsed: z.number().int(),
-  maxMembers: z.number().int().nullable(),
   decks: z.number().int(),
-  maxDecks: z.number().int().nullable(),
   storageBytes: z.number().int(),
-  maxStorageBytes: z.number().int().nullable(),
 });
 export type WorkspaceUsage = z.infer<typeof workspaceUsageSchema>;
 
@@ -345,85 +333,22 @@ export const STORAGE_CATEGORIES = [
 export type StorageCategory = (typeof STORAGE_CATEGORIES)[number];
 
 /**
- * Why a paid workspace is about to fall back to free (BER-155): a payment failed, the person
- * paying left and nobody added a payment method yet, or the subscription was cancelled.
+ * Only the type of the unused `workspaces.downgrade_reason` column (the paid plan went on
+ * 2026-12-15; the column stays so no migration is needed).
  */
-export const DOWNGRADE_REASONS = ['payment_failed', 'owner_changed', 'canceled'] as const;
-export const downgradeReasonSchema = z.enum(DOWNGRADE_REASONS);
-export type DowngradeReason = z.infer<typeof downgradeReasonSchema>;
-
-const personSchema = z.object({ id: z.string(), name: z.string() });
-
-/**
- * Billing of a workspace (BER-152, BER-154). Exactly one admin pays – the billing owner –
- * apart from the admin role. `enabled` is false without Stripe (self-hosting): no billing at all.
- */
-export const workspaceBillingSchema = z.object({
-  enabled: z.boolean(),
-  owner: personSchema.nullable(),
-  /** The caller is the billing owner: only they see checkout and the customer portal. */
-  isOwner: z.boolean(),
-  /** Stripe's subscription status (`active`, `past_due`, …); `null` without a subscription. */
-  status: z.string().nullable(),
-  /** Next renewal of an active subscription (not during the trial, see `trialEndsAt`). */
-  renewsAt: z.iso.datetime().nullable(),
-  /**
-   * Never had a subscription: the first checkout starts with 14 days of Paid, no payment method
-   * needed. Without one by then, the workspace simply stays on Free.
-   */
-  trialAvailable: z.boolean(),
-  /** End of the running trial; `null` outside a trial. */
-  trialEndsAt: z.iso.datetime().nullable(),
-  /** Cancelled to the end of the period: free from then on. */
-  endsAt: z.iso.datetime().nullable(),
-  /** Paid workspace without a working payment: free from then on unless someone pays. */
-  downgradeAt: z.iso.datetime().nullable(),
-  downgradeReason: downgradeReasonSchema.nullable(),
-  /** The billing owner asked this admin to take over paying; effective once they pay. */
-  transfer: z.object({ to: personSchema, requestedAt: z.iso.datetime() }).nullable(),
-  /**
-   * Paid granted by the instance admin, without Stripe (BER-167): nothing to pay or manage here.
-   */
-  granted: z.boolean(),
-});
-export type WorkspaceBilling = z.infer<typeof workspaceBillingSchema>;
+export type DowngradeReason = 'payment_failed' | 'owner_changed' | 'canceled';
 
 /** `GET /workspaces/:id/usage` (members) – the "Nutzung" page of one workspace. */
 export const workspaceUsageDetailsSchema = z.object({
   workspaceId: z.string(),
-  plan: z.string(),
   usage: workspaceUsageSchema,
   storage: storageBreakdownSchema,
-  billing: workspaceBillingSchema,
-  /** Free and over a limit: only reading, deleting and upgrading work (BER-155). */
-  locked: z.boolean(),
 });
 export type WorkspaceUsageDetails = z.infer<typeof workspaceUsageDetailsSchema>;
 
-/** Stripe Checkout or customer portal to send the browser to. */
-export const billingRedirectSchema = z.object({ url: z.string() });
-export type BillingRedirect = z.infer<typeof billingRedirectSchema>;
-
-/** `POST /workspaces/:id/billing/transfer`: the admin who should pay from now on. */
-export const billingTransferInputSchema = z.object({ userId: z.string().min(1) });
-export type BillingTransferInput = z.infer<typeof billingTransferInputSchema>;
-
-/**
- * `POST /workspaces/:id/billing/transfer/accept`: on a paid workspace the checkout where the
- * new owner adds their payment method (`url`); on a free one the handover is done (`url: null`).
- */
-export const billingTransferAcceptResultSchema = z.object({
-  url: z.string().nullable(),
-  details: workspaceUsageDetailsSchema,
-});
-export type BillingTransferAcceptResult = z.infer<typeof billingTransferAcceptResultSchema>;
-
 /** `GET /me` → `limits`. */
 export const meLimitsSchema = z.object({
-  /**
-   * Every account may found two workspaces of its own – a team's and a private one (joining
-   * others is unlimited).
-   */
+  /** No workspace yet: an installation has one, the first account founds it. */
   canCreateWorkspace: z.boolean(),
   /** Workspaces can be opened to a company domain on this instance (`SIGNUP` is not `invite`). */
   domainJoin: z.boolean(),
@@ -471,12 +396,7 @@ export const workspaceSchema = z.object({
   /** The caller's role. */
   role: workspaceRoleSchema,
   memberCount: z.number().int(),
-  /** Usually a {@link PlanId}; a string so older clients survive new plans. */
-  plan: z.string(),
   usage: workspaceUsageSchema,
-  billing: workspaceBillingSchema,
-  /** Free and over a limit: only reading, deleting and upgrading work (BER-155). */
-  locked: z.boolean(),
   /**
    * Company workspace (BER-148): everyone with a verified address at this domain finds it and
    * may join as member. `null`: private – only invitations lead in.

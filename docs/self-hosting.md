@@ -200,8 +200,7 @@ Dienst.
   sehen nur an und haben keine eigenen Dateien. Einzeln teilen (`CLOUD_SHARING=true`) und Links
   für Personen außerhalb (`CLOUD_PUBLIC_LINKS=true`) sind aus, solange nicht gesetzt.
 - **Platz:** Eine Datei darf bis 5 GB groß sein (`CLOUD_MAX_FILE_BYTES`), der Speicher je
-  Workspace ist ohne `PLAN_FREE_MAX_STORAGE_BYTES` unbegrenzt. Auf einem Server mit offener
-  Registrierung beides setzen, sonst begrenzt nur die Platte. Gelöschtes bleibt 30 Tage in
+  Workspace ist unbegrenzt – ihn begrenzt nur die Platte. Gelöschtes bleibt 30 Tage in
   „Gelöscht“ und belegt so lange Platz.
 - **Nach dem Update von einer Version ohne Cloud:** Beim ersten Start legt der Server für jede
   vorhandene Präsentation einmalig eine Datei in der Cloud an, im Bereich des Workspace (für alle im
@@ -454,7 +453,7 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `OFFICE_OLD_DOMA
 - **Impressum und Datenschutzerklärung** trägt der Admin auf der Einrichtungsseite ein (auf
   eigen-platform nicht: dort hat Office keine eigenen, siehe `plan-platform.md`).
   „Vorlagen ausfüllen“ fragt Betreiberdaten einmal für beide Texte ab und schaltet Absätze nach
-  dem, was die Instanz nutzt (Logins, E-Mail, Stripe, Unsplash, Löschfristen – vorbelegt aus der
+  dem, was die Instanz nutzt (Logins, E-Mail, Unsplash, Löschfristen – vorbelegt aus der
   Einrichtung); KI ist immer drin, weil jeder Workspace einen Key hinterlegen kann. Was leer
   bleibt, steht als `[Lücke]` im Text und lässt sich unter dem Feld einzeln setzen oder streichen.
   Die Werte merkt sich die Seite: Kommt mit einem Update eine neuere Vorlage, füllt
@@ -515,66 +514,62 @@ Bis 0.1.3 hießen die Variablen `SLIDER_…` (`SLIDER_URL`, `SLIDER_DOMAIN`, `SL
 `SLIDER_DATA_KEY` …). Die alten Namen gelten weiter; steht beides da, gewinnt `OFFICE_…`. Das Image
 bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 
-| Variable                                                        | Pflicht           | Bedeutung                                                                                                                                    |
-| --------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OFFICE_DOMAIN`                                                 | ja (Compose)      | Öffentlicher Hostname; Eigen Office läuft unter `https://<domain>`.                                                                          |
-| `POSTGRES_PASSWORD`                                             | ja (Compose)      | Nur Hex (`openssl rand -hex 24`).                                                                                                            |
-| `OFFICE_URL`                                                    | ja (ohne Compose) | Öffentliche URL, z. B. `https://slider.firma.de` (früher `WEB_ORIGIN`).                                                                      |
-| `OFFICE_SECRET`                                                 | nein              | Signiert Sessions, verschlüsselt Tokens und Einstellungen. Leer: in `DATA_DIR/secret` erzeugt.                                               |
-| `OFFICE_DATA_KEY`, `OFFICE_DATA_KEY_FILE`                       | nein              | Schlüssel der Inhalte (oder Datei damit). Siehe [Schlüssel sichern](#schlüssel-sichern).                                                     |
-| `DATABASE_URL`                                                  | nein              | `postgres://…`. Leer: eingebettete Datenbank in `DATA_DIR/db`.                                                                               |
-| `DATA_DIR`, `MEDIA_DIR`, `WEB_DIST_DIR`                         | nein              | Datenordner (Container: `/data`), Ordner für Aufnahmen, gebaute Web-App.                                                                     |
-| `TRUST_PROXY`                                                   | nein              | `1` hinter einem Proxy, wenn Port 8787 nicht öffentlich ist.                                                                                 |
-| `HOST`                                                          | nein              | Adresse, auf der die API lauscht; leer: alle Schnittstellen. Im Container leer lassen.                                                       |
-| `TRUSTED_PROXIES`                                               | nein (Compose)    | Adressen, deren Client-IP-Header Caddy glaubt (Cloudflare).                                                                                  |
-| `OFFICE_OLD_DOMAINS`                                            | nein (Compose)    | Frühere Hostnamen (Leerzeichen dazwischen), siehe [Domain wechseln](#domain-wechseln).                                                       |
-| `SIGNUP`, `SIGNUP_DOMAINS`                                      | nein (Seite)      | `open` (Standard), `invite`, `domains` (mit Liste, z. B. `firma.de,firma.com`) oder `company`.                                               |
-| `DELETE_UNUSED`                                                 | nein (Seite)      | `false` schaltet das Löschen ungenutzter Konten und Präsentationen aus.                                                                      |
-| `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT`                 | Login (Seite)     | Microsoft-Login.                                                                                                                             |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                      | Login (Seite)     | Google-Login.                                                                                                                                |
-| `GOOGLE_MAILBOXES`                                              | Postfächer        | `true`: „Mit Google anmelden“ auch für Gmail-Postfächer und ihre Kalender. Erst nach Googles Prüfung (eingeschränkter Scope) für alle.       |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`           | Login (Seite)     | OIDC-Anbieter, z. B. `https://auth.firma.de/realms/firma`.                                                                                   |
-| `OIDC_LABEL`, `OIDC_SCOPES`                                     | nein (Seite)      | Button-Text; Scopes (Standard `openid profile email`).                                                                                       |
-| `OIDC_MANAGED`, `OIDC_ADMIN_GROUP`                              | nein              | `true`: Der OIDC-Anbieter führt die Konten, seine Gruppe macht Admins ([mehr](#konten-von-der-plattform-oidc_managed)).                      |
-| `SCIM_TOKEN`                                                    | nein              | Bearer-Token für SCIM 2.0 unter `/api/scim/v2` (nur mit `OIDC_MANAGED`), mind. 32 Zeichen.                                                   |
-| `SMTP_URL`, `MAIL_FROM`                                         | nein (Seite)      | E-Mail-Versand, nur zusammen.                                                                                                                |
-| `SMTP_USER`, `SMTP_PASSWORD`                                    | nein              | Login des Mailservers neben `SMTP_URL` (ein `@` im Login darf so roh bleiben), nur zusammen.                                                 |
-| `EIGEN_PLATFORM`                                                | nein              | `true`: läuft auf eigen-platform, alle Schlüssel von dort ([mehr](#auf-eigen-platform)). Nur mit `OIDC_MANAGED`.                             |
-| `AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`                       | nein              | Modell-Gateway der Plattform (OpenAI-kompatibel bis `/v1`, Schlüssel als Bearer), nur zusammen, wirkt mit `EIGEN_PLATFORM`.                  |
-| `AI_GATEWAY_MODEL`                                              | nein              | Modellname am Gateway, Standard `default`.                                                                                                   |
-| `PEXELS_API_KEY`                                                | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
-| `MCP_TOKEN_CLIENT`                                              | nein              | Auf eigen-platform: `/api/mcp` nimmt nur Tokens an, die dieser Client (`azp`, das MCP-Gateway der Zelle) für Eigen Office bekommen hat.      |
-| `COMPANY_NAME`                                                  | nein              | Mit `OIDC_MANAGED`: Name der Firma; der Firmen-Workspace heißt so und folgt ihm (eigen-platform#603).                                        |
-| `APP_TOOLS_URL`, `APP_TOOLS_SCOPE`                              | nein              | Mit `OIDC_MANAGED`: MCP-Gateway der Zelle für Tools anderer Apps, als die Person (Scope Standard `cell-app-tools`).                          |
-| `CONTACT_EMAIL`                                                 | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
-| `SESSION_TTL_DAYS`                                              | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
-| `INVITE_RATE_LIMIT`                                             | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |
-| `MAX_UPLOAD_BYTES`, `MAX_MEDIA_BYTES`                           | nein              | Größte Präsentation und Aufnahme (Standard je 512 MB). Pro 512-MB-Upload ~1–1,5 GB RAM.                                                      |
-| `CLOUD_MAX_FILE_BYTES`                                          | nein              | Größte Datei in der Cloud (Standard 5 GB). Wird gestreamt, kostet keinen RAM je Upload.                                                      |
-| `CLOUD_PUBLIC_LINKS`                                            | nein              | `true` erlaubt Links für Personen außerhalb des Workspace. Standard: aus, Cloud bleibt im Workspace.                                         |
-| `CLOUD_SHARING`                                                 | nein              | `true` erlaubt, Dateien einzeln mit Personen des Workspace zu teilen. Standard: aus, es gelten Rolle und Bereich.                            |
-| `RENDER_WORKERS`                                                | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome)), `0` = aus. |
-| `RENDER_CHROME_PATH`                                            | nein              | Die Chrome-headless-shell; im Image gesetzt. Leer: `scripts/render-chrome.sh`, sonst Playwrights eigene.                                     |
-| `PDF_TIMEOUT_MS`                                                | nein              | Zeitlimit für das Lesen eines PDFs, Standard 2 Minuten plus 1 Sekunde pro Seite.                                                             |
-| `UNSPLASH_ACCESS_KEY`                                           | nein              | Fotosuche im Editor und Fotos der KI: Access Key einer Unsplash-App.                                                                         |
-| `ANTHROPIC_API_KEY`                                             | nein (Seite)      | KI-Key der Instanz, beim Start einmal übernommen; danach unter „Integrationen“.                                                              |
-| `MISTRAL_API_KEY`, `BFL_API_KEY`                                | nein (Seite)      | Sprache zu Text (Mistral) und Bilder (Black Forest Labs), einmal übernommen wie der KI-Key.                                                  |
-| `AI_ALLOW_INTERNAL_URLS`                                        | nein              | `true`: OpenAI-kompatibler Dienst der Instanz darf intern/http sein (Ollama, vLLM).                                                          |
-| `REMBG_URL`                                                     | nein              | Freistellen durch die KI: Adresse von rembg, z. B. `http://rembg:7000`.                                                                      |
-| `REMBG_MODEL`                                                   | nein              | Modell von rembg, Standard `isnet-general-use`.                                                                                              |
-| `SPEECH_URL`                                                    | nein              | Sprache zu Text durch einen eigenen Whisper-Dienst: Adresse bis `/v1`, z. B. `http://whisper:8000/v1`.                                       |
-| `SPEECH_MODEL`                                                  | nein              | Modell des Whisper-Dienstes, Standard `whisper-large-v3-turbo`.                                                                              |
-| `RSPAMD_URL`                                                    | nein              | Spamfilter: Adresse von Rspamd (Profil `spam`), z. B. `http://rspamd:11333`.                                                                 |
-| `RSPAMD_PASSWORD`                                               | nein              | Passwort von Rspamds Controller (ab 12 Zeichen): damit lernt er aus Entscheidungen.                                                          |
-| `RSPAMD_CONTROLLER_URL`                                         | nein              | Nur wenn Rspamds Controller nicht unter `RSPAMD_URL` auf Port 11334 liegt.                                                                   |
-| `CALL_DOMAIN`                                                   | nein              | Anrufe mit bis zu 50 Personen über LiveKit (Profil `call`), siehe [oben](#anrufe-mit-vielen-personen-optional).                              |
-| `LIVEKIT_NODE_IP`                                               | nein (Compose)    | Öffentliche IPv4 für LiveKit, wenn STUN eine falsche findet.                                                                                 |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`          | nein              | Ein LiveKit anderswo statt des Profils (`wss://…`, Schlüsselpaar dann Pflicht); `LIVEKIT_API_URL` für seine API.                             |
-| `IMPORT_WORKERS`                                                | nein              | Gleichzeitige Importe, Standard 1 (je ~1 Kern, 1 GB RAM).                                                                                    |
-| `PLAN_FREE_MAX_MEMBERS`, `PLAN_FREE_MAX_DECKS`                  | nein              | Grenzen pro Workspace, Standard unbegrenzt.                                                                                                  |
-| `PLAN_FREE_MAX_STORAGE_BYTES`                                   | nein              | Speicher pro Workspace, Standard unbegrenzt (früher `MEDIA_QUOTA_BYTES`).                                                                    |
-| `OFFICE_DEMO`                                                   | nein              | `true` schaltet die Grenzen der gehosteten Instanz ein.                                                                                      |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` | nein              | Bezahlung, nur für eine Instanz mit Grenzen. Webhook: `${OFFICE_URL}/api/billing/webhook`.                                                   |
+| Variable                                               | Pflicht           | Bedeutung                                                                                                                                    |
+| ------------------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OFFICE_DOMAIN`                                        | ja (Compose)      | Öffentlicher Hostname; Eigen Office läuft unter `https://<domain>`.                                                                          |
+| `POSTGRES_PASSWORD`                                    | ja (Compose)      | Nur Hex (`openssl rand -hex 24`).                                                                                                            |
+| `OFFICE_URL`                                           | ja (ohne Compose) | Öffentliche URL, z. B. `https://slider.firma.de` (früher `WEB_ORIGIN`).                                                                      |
+| `OFFICE_SECRET`                                        | nein              | Signiert Sessions, verschlüsselt Tokens und Einstellungen. Leer: in `DATA_DIR/secret` erzeugt.                                               |
+| `OFFICE_DATA_KEY`, `OFFICE_DATA_KEY_FILE`              | nein              | Schlüssel der Inhalte (oder Datei damit). Siehe [Schlüssel sichern](#schlüssel-sichern).                                                     |
+| `DATABASE_URL`                                         | nein              | `postgres://…`. Leer: eingebettete Datenbank in `DATA_DIR/db`.                                                                               |
+| `DATA_DIR`, `MEDIA_DIR`, `WEB_DIST_DIR`                | nein              | Datenordner (Container: `/data`), Ordner für Aufnahmen, gebaute Web-App.                                                                     |
+| `TRUST_PROXY`                                          | nein              | `1` hinter einem Proxy, wenn Port 8787 nicht öffentlich ist.                                                                                 |
+| `HOST`                                                 | nein              | Adresse, auf der die API lauscht; leer: alle Schnittstellen. Im Container leer lassen.                                                       |
+| `TRUSTED_PROXIES`                                      | nein (Compose)    | Adressen, deren Client-IP-Header Caddy glaubt (Cloudflare).                                                                                  |
+| `OFFICE_OLD_DOMAINS`                                   | nein (Compose)    | Frühere Hostnamen (Leerzeichen dazwischen), siehe [Domain wechseln](#domain-wechseln).                                                       |
+| `SIGNUP`, `SIGNUP_DOMAINS`                             | nein (Seite)      | `open` (Standard), `invite`, `domains` (mit Liste, z. B. `firma.de,firma.com`) oder `company`.                                               |
+| `DELETE_UNUSED`                                        | nein (Seite)      | `false` schaltet das Löschen ungenutzter Konten und Präsentationen aus.                                                                      |
+| `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT`        | Login (Seite)     | Microsoft-Login.                                                                                                                             |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`             | Login (Seite)     | Google-Login.                                                                                                                                |
+| `GOOGLE_MAILBOXES`                                     | Postfächer        | `true`: „Mit Google anmelden“ auch für Gmail-Postfächer und ihre Kalender. Erst nach Googles Prüfung (eingeschränkter Scope) für alle.       |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`  | Login (Seite)     | OIDC-Anbieter, z. B. `https://auth.firma.de/realms/firma`.                                                                                   |
+| `OIDC_LABEL`, `OIDC_SCOPES`                            | nein (Seite)      | Button-Text; Scopes (Standard `openid profile email`).                                                                                       |
+| `OIDC_MANAGED`, `OIDC_ADMIN_GROUP`                     | nein              | `true`: Der OIDC-Anbieter führt die Konten, seine Gruppe macht Admins ([mehr](#konten-von-der-plattform-oidc_managed)).                      |
+| `SCIM_TOKEN`                                           | nein              | Bearer-Token für SCIM 2.0 unter `/api/scim/v2` (nur mit `OIDC_MANAGED`), mind. 32 Zeichen.                                                   |
+| `SMTP_URL`, `MAIL_FROM`                                | nein (Seite)      | E-Mail-Versand, nur zusammen.                                                                                                                |
+| `SMTP_USER`, `SMTP_PASSWORD`                           | nein              | Login des Mailservers neben `SMTP_URL` (ein `@` im Login darf so roh bleiben), nur zusammen.                                                 |
+| `EIGEN_PLATFORM`                                       | nein              | `true`: läuft auf eigen-platform, alle Schlüssel von dort ([mehr](#auf-eigen-platform)). Nur mit `OIDC_MANAGED`.                             |
+| `AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`              | nein              | Modell-Gateway der Plattform (OpenAI-kompatibel bis `/v1`, Schlüssel als Bearer), nur zusammen, wirkt mit `EIGEN_PLATFORM`.                  |
+| `AI_GATEWAY_MODEL`                                     | nein              | Modellname am Gateway, Standard `default`.                                                                                                   |
+| `PEXELS_API_KEY`                                       | nein              | Fotosuche über Pexels, auf eigen-platform statt Unsplash.                                                                                    |
+| `MCP_TOKEN_CLIENT`                                     | nein              | Auf eigen-platform: `/api/mcp` nimmt nur Tokens an, die dieser Client (`azp`, das MCP-Gateway der Zelle) für Eigen Office bekommen hat.      |
+| `COMPANY_NAME`                                         | nein              | Mit `OIDC_MANAGED`: Name der Firma; der Firmen-Workspace heißt so und folgt ihm (eigen-platform#603).                                        |
+| `APP_TOOLS_URL`, `APP_TOOLS_SCOPE`                     | nein              | Mit `OIDC_MANAGED`: MCP-Gateway der Zelle für Tools anderer Apps, als die Person (Scope Standard `cell-app-tools`).                          |
+| `CONTACT_EMAIL`                                        | nein              | Empfänger des Kontaktformulars der Produkt-Website.                                                                                          |
+| `SESSION_TTL_DAYS`                                     | nein              | Login-Dauer ohne Nutzung in Tagen, Standard 30.                                                                                              |
+| `INVITE_RATE_LIMIT`                                    | nein              | Anfragen pro Minute und IP auf Einladungslinks, Standard 30.                                                                                 |
+| `MAX_UPLOAD_BYTES`, `MAX_MEDIA_BYTES`                  | nein              | Größte Präsentation und Aufnahme (Standard je 512 MB). Pro 512-MB-Upload ~1–1,5 GB RAM.                                                      |
+| `CLOUD_MAX_FILE_BYTES`                                 | nein              | Größte Datei in der Cloud (Standard 5 GB). Wird gestreamt, kostet keinen RAM je Upload.                                                      |
+| `CLOUD_PUBLIC_LINKS`                                   | nein              | `true` erlaubt Links für Personen außerhalb des Workspace. Standard: aus, Cloud bleibt im Workspace.                                         |
+| `CLOUD_SHARING`                                        | nein              | `true` erlaubt, Dateien einzeln mit Personen des Workspace zu teilen. Standard: aus, es gelten Rolle und Bereich.                            |
+| `RENDER_WORKERS`                                       | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome)), `0` = aus. |
+| `RENDER_CHROME_PATH`                                   | nein              | Die Chrome-headless-shell; im Image gesetzt. Leer: `scripts/render-chrome.sh`, sonst Playwrights eigene.                                     |
+| `PDF_TIMEOUT_MS`                                       | nein              | Zeitlimit für das Lesen eines PDFs, Standard 2 Minuten plus 1 Sekunde pro Seite.                                                             |
+| `UNSPLASH_ACCESS_KEY`                                  | nein              | Fotosuche im Editor und Fotos der KI: Access Key einer Unsplash-App.                                                                         |
+| `ANTHROPIC_API_KEY`                                    | nein (Seite)      | KI-Key der Instanz, beim Start einmal übernommen; danach unter „Integrationen“.                                                              |
+| `MISTRAL_API_KEY`, `BFL_API_KEY`                       | nein (Seite)      | Sprache zu Text (Mistral) und Bilder (Black Forest Labs), einmal übernommen wie der KI-Key.                                                  |
+| `AI_ALLOW_INTERNAL_URLS`                               | nein              | `true`: OpenAI-kompatibler Dienst der Instanz darf intern/http sein (Ollama, vLLM).                                                          |
+| `REMBG_URL`                                            | nein              | Freistellen durch die KI: Adresse von rembg, z. B. `http://rembg:7000`.                                                                      |
+| `REMBG_MODEL`                                          | nein              | Modell von rembg, Standard `isnet-general-use`.                                                                                              |
+| `SPEECH_URL`                                           | nein              | Sprache zu Text durch einen eigenen Whisper-Dienst: Adresse bis `/v1`, z. B. `http://whisper:8000/v1`.                                       |
+| `SPEECH_MODEL`                                         | nein              | Modell des Whisper-Dienstes, Standard `whisper-large-v3-turbo`.                                                                              |
+| `RSPAMD_URL`                                           | nein              | Spamfilter: Adresse von Rspamd (Profil `spam`), z. B. `http://rspamd:11333`.                                                                 |
+| `RSPAMD_PASSWORD`                                      | nein              | Passwort von Rspamds Controller (ab 12 Zeichen): damit lernt er aus Entscheidungen.                                                          |
+| `RSPAMD_CONTROLLER_URL`                                | nein              | Nur wenn Rspamds Controller nicht unter `RSPAMD_URL` auf Port 11334 liegt.                                                                   |
+| `CALL_DOMAIN`                                          | nein              | Anrufe mit bis zu 50 Personen über LiveKit (Profil `call`), siehe [oben](#anrufe-mit-vielen-personen-optional).                              |
+| `LIVEKIT_NODE_IP`                                      | nein (Compose)    | Öffentliche IPv4 für LiveKit, wenn STUN eine falsche findet.                                                                                 |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | nein              | Ein LiveKit anderswo statt des Profils (`wss://…`, Schlüsselpaar dann Pflicht); `LIVEKIT_API_URL` für seine API.                             |
+| `IMPORT_WORKERS`                                       | nein              | Gleichzeitige Importe, Standard 1 (je ~1 Kern, 1 GB RAM).                                                                                    |
 
 ## Fehlersuche
 

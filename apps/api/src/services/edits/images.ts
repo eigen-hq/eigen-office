@@ -15,7 +15,6 @@ import type { AppDeps } from '../../deps';
 import { badRequest } from '../../http/errors';
 import { imageSize } from '../../import/any-file';
 import { blobKeys } from '../../storage/blob-storage';
-import { assertStorageFor } from '../plans';
 import { editTarget } from './target';
 
 /*
@@ -95,11 +94,6 @@ export async function storeEditImage(
     .from(decks)
     .where(eq(decks.id, deckId));
   if (!deck) throw badRequest('Diese Präsentation gibt es nicht mehr.');
-  // The workspace's storage (BER-151) – early, before the files are stored; the binding check
-  // runs again under the workspace lock, where the deck's files count them right away.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, deck.workspaceId, addBytes, deps.clock.now()),
-  );
   const stored: string[] = [];
   try {
     for (const [key, file] of files) {
@@ -107,7 +101,6 @@ export async function storeEditImage(
       stored.push(key);
     }
     await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, deck.workspaceId, addBytes, deps.clock.now());
       // Counted among the deck's other files, as its next measurement finds them (a deck never
       // measured stays `null`: the backfill counts all its files), and kept in mind for removing
       // old pictures (`old-edit-images`).

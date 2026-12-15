@@ -13,11 +13,9 @@ import {
   cloudVersions,
   users,
   workspaceMembers,
-  workspaces,
 } from '../../db/schema';
 import { forbidden } from '../../http/errors';
 import { ownerAuthor } from '../../authors';
-import { planLimits } from '../plans';
 import { DAY_MS } from '../retention-rules';
 import { totalBytes, workspaceStorageUsage } from '../workspace-storage';
 import { canCreateAreas, listAreas } from './areas';
@@ -125,10 +123,6 @@ async function byExtension(db: Executor, workspaceId: string) {
 }
 
 async function storageOf(deps: CloudDeps, workspaceId: string): Promise<CloudHome['storage']> {
-  const [workspace] = await deps.db
-    .select({ plan: workspaces.plan })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
   const [breakdown, extensions] = await Promise.all([
     workspaceStorageUsage(deps.db, workspaceId),
     byExtension(deps.db, workspaceId),
@@ -144,7 +138,6 @@ async function storageOf(deps: CloudDeps, workspaceId: string): Promise<CloudHom
   const presentationBytes = usedBytes - breakdown.files;
   return {
     usedBytes,
-    maxBytes: planLimits(deps.config, workspace?.plan ?? 'free').maxStorageBytes,
     presentationBytes,
     documentBytes,
     mediaBytes,

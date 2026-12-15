@@ -7,10 +7,10 @@ import { clientAddress, fixedWindow } from './rate-limit';
 /**
  * Imports per account and hour: uploads, links, new versions and "Neu rendern"
  * together. Each one is up to 512 MB downloaded or uploaded, parsed and rendered by the server
- * Chrome in the one import queue – without a cap one account (open sign-up on the demo) could keep the
+ * Chrome in the one import queue – without a cap one account could keep the
  * queue busy for everyone, or make the server fetch URLs in a loop. Failed attempts count too.
  */
-export const IMPORTS_PER_HOUR = { limited: 20, unlimited: 200 } as const;
+export const IMPORTS_PER_HOUR = 200;
 /** Per address: several people behind one office NAT share it. */
 const CLIENT_FACTOR = 5;
 const HOUR_MS = 60 * 60_000;
@@ -18,7 +18,7 @@ const HOUR_MS = 60 * 60_000;
 const limiters = new WeakMap<AppDeps, ReturnType<typeof createImportLimit>>();
 
 function createImportLimit(deps: AppDeps) {
-  const perUser = deps.config.limited ? IMPORTS_PER_HOUR.limited : IMPORTS_PER_HOUR.unlimited;
+  const perUser = IMPORTS_PER_HOUR;
   const byUser = fixedWindow({ limit: perUser, windowMs: HOUR_MS, clock: deps.clock });
   const byClient = fixedWindow({
     limit: perUser * CLIENT_FACTOR,

@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import { createApp } from './app';
 import { LiveTexts } from './realtime/live-texts';
 import { BackgroundWork } from './background-work';
-import { StripeBilling } from './billing/stripe-billing';
 import { MicrosoftLogin } from './auth/microsoft';
 import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
@@ -234,7 +233,6 @@ async function main(): Promise<void> {
     queue,
     clock,
     log,
-    config,
     documentPdf,
   });
   // Drawn once ahead: „Neue Präsentation“ opens at once.
@@ -259,7 +257,6 @@ async function main(): Promise<void> {
     documentPdf,
     oidc,
     google,
-    billing: config.billing ? new StripeBilling(config.billing) : null,
     mailer,
     live,
     liveTexts,

@@ -78,7 +78,7 @@ export const workspaceKeys = {
   /** What happens to someone's reviews if they left now (BER-165). */
   departure: (workspaceId: string, userId: string, successor: string | null) =>
     ['workspaces', workspaceId, 'departure', userId, successor] as const,
-  /** Plan, limits, storage and billing of one workspace – the "Nutzung" page (BER-151). */
+  /** Members, presentations and storage of one workspace – the "Nutzung" page (BER-151). */
   usage: (workspaceId: string) => ['workspaces', workspaceId, 'usage'] as const,
   /** The other members online right now (the header's avatars). */
   online: (workspaceId: string) => ['workspaces', workspaceId, 'online'] as const,

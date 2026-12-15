@@ -1,10 +1,7 @@
 import type { SyncError } from '@slider/shared';
 import { useId } from 'react';
-import { useMe } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { routes } from '@/lib/routes';
 import {
-  ButtonLink,
   cn,
   Icon,
   iconButtonClasses,
@@ -14,13 +11,8 @@ import {
   usePopover,
   type IconName,
 } from '@/ui';
-import {
-  bannerSyncError,
-  isLoginError,
-  syncErrorTitle,
-} from './lib/revision-changes';
+import { bannerSyncError, isLoginError, syncErrorTitle } from './lib/revision-changes';
 import { useRevisionData } from '../state/revision-data';
-import { useViewerData } from '../state/viewer-data';
 
 const relativeOrJustNow = (iso: string) => {
   const text = formatRelativeTime(iso);
@@ -70,17 +62,12 @@ export function SyncStatus() {
 }
 
 function SyncErrorStatus({ error }: { error: SyncError }) {
-  const { deck } = useViewerData();
   const { revisionNumber } = useRevisionData();
   const { open, wrapperRef, triggerProps, panelRef, panelId } = usePopover({ hasPopup: 'dialog' });
   const titleId = useId();
 
   const icon: IconName =
-    isLoginError(error.code) || error.code === 'access_revoked'
-      ? 'lock'
-      : error.code === 'storage_full'
-        ? 'cloud'
-        : 'warning';
+    isLoginError(error.code) || error.code === 'access_revoked' ? 'lock' : 'warning';
   const title = syncErrorTitle(error.code);
 
   return (
@@ -117,28 +104,8 @@ function SyncErrorStatus({ error }: { error: SyncError }) {
           <p className="text-caption text-fg-subtle" title={formatDateTime(error.at)}>
             Du siehst weiterhin Version {revisionNumber} | {relativeOrJustNow(error.at)}
           </p>
-          {error.code === 'storage_full' && <StorageAction workspaceId={deck.workspaceId} />}
         </PopoverPanel>
       )}
-    </div>
-  );
-}
-
-/**
- * The workspace's admins free up room or upgrade on "Nutzung" (BER-151); everyone else only
- * reads why. Its own component: only this error asks who the viewer is.
- */
-function StorageAction({ workspaceId }: { workspaceId: string }) {
-  const { data: me } = useMe();
-  const admin = me?.workspaces?.some(
-    (workspace) => workspace.id === workspaceId && workspace.role === 'admin',
-  );
-  if (!admin) return null;
-  return (
-    <div className="flex pt-2">
-      <ButtonLink size="sm" variant="secondary" to={routes.usage(workspaceId)}>
-        Speicher verwalten
-      </ButtonLink>
     </div>
   );
 }

@@ -48,7 +48,6 @@ import {
 import { DIAGRAM_ANSWER_SYSTEM, DIAGRAM_ANSWER_TOOL } from './diagram-ai';
 import { DRAFT_WINDOW_MS, type DocumentLive } from './documents';
 import { workspaceAiConnection } from './integration-keys';
-import { assertStorageFor } from './plans';
 
 /*
  * Diagrams – a Cloud file of their own (`Name.diagram`): where it lies, who may open it, its
@@ -308,13 +307,6 @@ async function saveOnce(
         now.getTime() - state.draftAt.getTime() < DRAFT_WINDOW_MS &&
         current.label === null &&
         !current.restored;
-      await assertStorageFor(
-        tx,
-        deps.config,
-        node.workspaceId,
-        Math.max(0, bytes.byteLength - (drawingOn ? current.sizeBytes : 0)),
-        now,
-      );
       let number = current?.number ?? 0;
       if (drawingOn) await tx.delete(cloudVersions).where(eq(cloudVersions.id, current.id));
       else {

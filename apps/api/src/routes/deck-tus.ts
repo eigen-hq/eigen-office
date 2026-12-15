@@ -10,7 +10,6 @@ import type { AppDeps } from '../deps';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { deckUploadSlot, importLimit } from '../http/import-limit';
 import { loadComment } from '../services/comments';
-import { assertDeckSlot } from '../services/plans';
 import { resolveUploadWorkspace } from '../services/workspaces';
 import { createUploadedDeck } from './decks';
 import { assertNewVersionAllowed, importNewVersion } from './sync';
@@ -37,13 +36,7 @@ const SWEEP_EVERY_MS = 60 * 60_000;
 /** How long a finished upload's answer is given again. */
 export const FINISHED_KEPT_MS = 60 * 60_000;
 /** Failures of a finish that the person can fix without sending the file again. */
-const RETRYABLE_CODES = new Set<ErrorCode>([
-  'rate_limited',
-  'plan_limit',
-  'plan_over_limit',
-  'quota_exceeded',
-  'storage_busy',
-]);
+const RETRYABLE_CODES = new Set<ErrorCode>(['rate_limited', 'quota_exceeded', 'storage_busy']);
 
 interface TusUpload {
   id: string;
@@ -301,10 +294,7 @@ export function deckTusRoutes(deps: AppDeps) {
     requireOwner(c.var.viewer);
     if (size > maxBytes) throw fileTooLarge(maxBytes);
     if (deckId) await assertNewVersionAllowed(deps, c.var.viewer, deckId);
-    else {
-      const resolved = await resolveUploadWorkspace(deps, c.var.viewer.author.id, workspaceId);
-      if (workspaceId) await assertDeckSlot(deps.db, deps.config, resolved);
-    }
+    else await resolveUploadWorkspace(deps, c.var.viewer.author.id, workspaceId);
     if (!filename) throw badRequest('Der Dateiname fehlt.');
     await next();
   });

@@ -21,6 +21,7 @@ import {
   workspaceMembers,
   workspaces,
 } from '../src/db/schema';
+import { IMPORTS_PER_HOUR } from '../src/http/import-limit';
 import type { Renderer } from '../src/render';
 import { odpLayoutName, themeTemplateColors } from '../src/import/master-deck';
 import { deckDesign } from '../src/services/ai-context';
@@ -286,7 +287,7 @@ it('refuses files without masters, lets viewers only look and admins remove, and
 
       // Read and drawn like an import: designs, drafts and saves share its budget.
       let status = 0;
-      for (let i = 0; i < 25 && status !== 429; i++) {
+      for (let i = 0; i <= IMPORTS_PER_HOUR && status !== 429; i++) {
         status = (
           await ctx.request(url, {
             method: 'POST',

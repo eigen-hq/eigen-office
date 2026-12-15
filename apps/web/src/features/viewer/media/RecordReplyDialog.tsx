@@ -69,7 +69,6 @@ export function RecordReplyDialog({
       <div className="flex flex-col gap-3">
         <RecorderPanel
           kind={kind}
-          deckId={deckId}
           onChange={setRecording}
           onRecordingChange={setRecordingRunning}
           autoStart

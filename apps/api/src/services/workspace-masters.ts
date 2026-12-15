@@ -45,7 +45,6 @@ import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { createDeckFromFile, deleteDeck, EMPTY_TEMPLATE } from './decks';
 import { eigenAvailable, eigenFilePictures, withScratchTarget } from './eigen-slides';
 import { currentRevision } from './edits/target';
-import { assertStorageFor } from './plans';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -219,10 +218,6 @@ export async function uploadWorkspaceMaster(
   if ((existing?.n ?? 0) >= WORKSPACE_MASTER_MAX_SETS) {
     throw badRequest(`Ein Workspace kann höchstens ${WORKSPACE_MASTER_MAX_SETS} Vorlagen haben.`);
   }
-  // Early, before anything is drawn; the binding check runs again with the pictures counted.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, workspaceId, read.file.byteLength, deps.clock.now()),
-  );
 
   const id = crypto.randomUUID();
   const fileKey = blobKeys.workspaceMasterFile(workspaceId, id, 'otp');
@@ -239,7 +234,6 @@ export async function uploadWorkspaceMaster(
     const sizeBytes = read.file.byteLength + drawn.bytes;
     const layouts = drawn.layouts;
     await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, workspaceId, sizeBytes, deps.clock.now());
       await tx.insert(workspaceMasters).values({
         id,
         workspaceId,
@@ -839,16 +833,6 @@ async function saveTemplateNow(
   const fileKey = blobKeys
     .workspaceMasterFile(deck.workspaceId, id, 'otp')
     .replace(/\.otp$/, `-${Date.now().toString(36)}.otp`);
-  // The template it replaces frees its share (checked exactly once its pictures are drawn).
-  await deps.db.transaction((tx) =>
-    assertStorageFor(
-      tx,
-      deps.config,
-      deck.workspaceId,
-      read.file.byteLength - (existing?.sizeBytes ?? 0),
-      deps.clock.now(),
-    ),
-  );
   await deps.storage.put(fileKey, read.file);
   let drawn: DrawnLayouts | null = null;
   try {
@@ -871,13 +855,6 @@ async function saveTemplateNow(
     };
     const now = deps.clock.now();
     await deps.db.transaction(async (tx) => {
-      await assertStorageFor(
-        tx,
-        deps.config,
-        deck.workspaceId,
-        values.sizeBytes - (existing?.sizeBytes ?? 0),
-        now,
-      );
       if (existing) {
         const updated = await tx
           .update(workspaceMasters)

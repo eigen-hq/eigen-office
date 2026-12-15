@@ -6,7 +6,6 @@ import {
   integrationKindSchema,
   instanceTimelineQuerySchema,
   setBlockedInputSchema,
-  setWorkspacePlanInputSchema,
   updateIntegrationKeyInputSchema,
   updateIntegrationPolicyInputSchema,
   type InstanceAiUsage,
@@ -32,7 +31,6 @@ import {
   requireInstanceAdmin,
   setUserBlocked,
   setWorkspaceBlocked,
-  setWorkspacePlan,
 } from '../services/instance-admin';
 import {
   addIntegrationKey,
@@ -88,12 +86,6 @@ export function instanceAdminRoutes(deps: AppDeps) {
       const { blocked } = await readJson(c, setBlockedInputSchema);
       return c.json<InstanceWorkspace>(
         await setWorkspaceBlocked(deps, c.req.param('workspaceId'), blocked),
-      );
-    })
-    .put('/instance/workspaces/:workspaceId/plan', async (c) => {
-      const { plan } = await readJson(c, setWorkspacePlanInputSchema);
-      return c.json<InstanceWorkspace>(
-        await setWorkspacePlan(deps, c.req.param('workspaceId'), plan),
       );
     })
     .get('/instance/integrations', async (c) =>

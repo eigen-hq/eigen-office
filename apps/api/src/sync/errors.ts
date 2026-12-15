@@ -22,13 +22,6 @@ export const SYNC_MESSAGES = {
 export const OWNER_LEFT_MESSAGE =
   'Die Präsentation gehört einer Person, die nicht mehr im Workspace ist. Neue Versionen der Datei lassen sich nicht mehr holen, es bleibt die letzte Version sichtbar.';
 
-/**
- * Banner of a deck whose new version doesn't fit into the workspace's storage (BER-151): it
- * waits until something was deleted or the plan upgraded.
- */
-export const STORAGE_FULL_MESSAGE =
-  'Speicher voll – neue Versionen aus der Quelle lassen sich erst wieder holen, wenn Platz frei ist.';
-
 const PARSE_MESSAGES: Record<DeckFileError['code'], string> = {
   corrupt:
     'Die neue Version ist beschädigt und konnte nicht gelesen werden. Es bleibt die letzte Version sichtbar.',

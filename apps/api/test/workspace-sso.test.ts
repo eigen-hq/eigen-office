@@ -98,8 +98,8 @@ async function context(idp: FakeIdp, auth: Partial<Config['auth']> = {}, mailer?
   });
 }
 
-/** Anna, admin of the installation's workspace – paid, opened to firma.de. */
-async function companyAdmin(plan = 'paid') {
+/** Anna, admin of the installation's workspace, opened to firma.de. */
+async function companyAdmin() {
   await withoutWorkspace(ctx);
   const { user, cookie } = await signedInUser(ctx, { name: 'Anna Becker', email: 'anna@firma.de' });
   const res = await ctx.request('/api/workspaces', {
@@ -108,7 +108,6 @@ async function companyAdmin(plan = 'paid') {
     json: { name: 'Firma' },
   });
   const { id } = (await res.json()) as { id: string };
-  await ctx.deps.db.update(workspaces).set({ plan }).where(eq(workspaces.id, id));
   const domain = await ctx.request(`/api/workspaces/${id}/domain`, {
     method: 'PUT',
     cookie,
@@ -181,7 +180,6 @@ describe('company login per workspace (BER-162)', () => {
       redirectUri: REDIRECT_URI,
       domain: 'firma.de',
       dnsRecord: null,
-      available: true,
       active: false,
     });
 
@@ -520,18 +518,10 @@ describe('company login per workspace (BER-162)', () => {
     ).toBe(false);
   });
 
-  it('is for admins of paid workspaces on the hosted instance, with a public https issuer, never internal', async () => {
+  it('is for admins, with a public https issuer, never internal', async () => {
     const idp = fakeIdp();
     await context(idp);
-    const admin = await companyAdmin('free');
-    const free = await saveSso(admin.workspaceId, admin.cookie);
-    expect(free.status).toBe(403);
-    expect(await free.json()).toMatchObject({ error: { code: 'plan_limit' } });
-
-    await ctx.deps.db
-      .update(workspaces)
-      .set({ plan: 'paid' })
-      .where(eq(workspaces.id, admin.workspaceId));
+    const admin = await companyAdmin();
     const member = await signedInUser(ctx, { name: 'Ben', email: 'ben@firma.de' });
     await ctx.deps.db
       .insert(workspaceMembers)

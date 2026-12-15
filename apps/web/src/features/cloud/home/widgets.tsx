@@ -658,15 +658,12 @@ function StorageWidget() {
   const ui = useCloud();
   const storage = ui.home?.storage;
   if (!storage) return <WidgetHead />;
-  const full = storage.maxBytes !== null && storage.usedBytes >= storage.maxBytes * 0.95;
   const parts = storageParts(storage).filter((part) => part.bytes > 0);
   return (
     <>
       <WidgetHead />
       <div className="flex flex-col gap-2.5">
-        <p className={cn('text-sm font-medium tabular-nums', full ? 'text-warning' : 'text-fg')}>
-          {usedText(storage)}
-        </p>
+        <p className="text-sm font-medium text-fg tabular-nums">{usedText(storage)}</p>
         <StorageBar storage={storage} />
         {parts.length > 0 && (
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted">

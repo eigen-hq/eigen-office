@@ -231,18 +231,6 @@ describe('uploads before the body is read', () => {
     expect(((await retried.json()) as { id: string }).id).toBe(deck.id);
     expect((await tus(`${url}/finish`, { method: 'POST', cookie: other.cookie })).status).toBe(404);
 
-    // A full plan keeps the file: once there is room, the finish goes through without a resend.
-    const second = fakeDeck();
-    const roomy = (await create(second.length)).headers.get('location') ?? '';
-    await part(roomy, 0, second);
-    const plans = ctx.deps.config.plans;
-    ctx.deps.config.plans = { ...plans, free: { ...plans.free, maxDecks: 1 } };
-    expect((await tus(`${roomy}/finish`, { method: 'POST' })).status).toBe(403);
-    expect((await tus(roomy, { method: 'HEAD' })).headers.get('upload-offset')).toBe(
-      String(second.length),
-    );
-    ctx.deps.config.plans = plans;
-    expect((await tus(`${roomy}/finish`, { method: 'POST' })).status).toBe(201);
     // A file Slider cannot open is gone at once: sending it again would not help.
     const unreadable = (await create(file.length, 'Notiz.xyz')).headers.get('location') ?? '';
     await part(unreadable, 0, new Uint8Array(file.length));

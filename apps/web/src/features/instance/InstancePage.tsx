@@ -41,8 +41,8 @@ const LIVE_REFRESH_MS = 30_000;
 /**
  * `/instanz` – the instance admin's dashboard (BER-167). Headline tiles, what was created over
  * time – in a window whose width is chosen above and whose place is moved on the history strip
- * under the chart – storage, activity, plans and the largest workspaces; then the directory
- * of workspaces and accounts, to block one or to grant a workspace Paid without Stripe.
+ * under the chart – storage, activity and the largest workspaces; then the directory of
+ * workspaces and accounts, to block one.
  * Workspaces never show what is in them. Logins, mail and legal texts stay on `/einrichtung`.
  */
 export function Component() {

@@ -11,6 +11,7 @@ import {
   workspaceMemberSchema,
   workspacePersonSchema,
   workspaceSchema,
+  workspaceUsageDetailsSchema,
   type MeResponse,
   type WorkspaceRole,
 } from '@slider/shared';
@@ -102,15 +103,29 @@ describe('workspaces', () => {
     expect(annaMe.limits?.canCreateWorkspace).toBe(true);
     const res = await found('Q4 Team', anna.cookie);
     expect(res.status).toBe(201);
-    expect(workspaceSchema.parse(await res.json())).toMatchObject({
+    const founded = workspaceSchema.parse(await res.json());
+    expect(founded).toMatchObject({
       name: 'Q4 Team',
       slug: 'q4-team',
       role: 'admin',
       memberCount: 1,
-      plan: 'free',
-      usage: { members: 1, seatsUsed: 1, maxMembers: 5, decks: 0, maxDecks: null },
+      usage: { members: 1, decks: 0 },
     });
+    // „Nutzung“: plain numbers, no plan, no limit.
+    const usageUrl = `/api/workspaces/${founded.id}/usage`;
+    const usage = await (await ctx.request(usageUrl, { cookie: anna.cookie })).json();
+    expect(workspaceUsageDetailsSchema.strict().parse(usage)).toEqual({
+      workspaceId: founded.id,
+      usage: { members: 1, decks: 0, storageBytes: 0 },
+      storage: { images: 0, videos: 0, audio: 0, originals: 0, slideImages: 0, other: 0, files: 0 },
+    });
+    expect(Object.keys((usage as { usage: object }).usage)).toEqual([
+      'members',
+      'decks',
+      'storageBytes',
+    ]);
     const ben = await signedInUser(ctx, { name: 'Ben', email: 'ben@firma.de' });
+    expect((await ctx.request(usageUrl, { cookie: ben.cookie })).status).toBe(404);
     expect((await found('Q4 Team', ben.cookie)).status).toBe(403);
   });
 
@@ -969,8 +984,8 @@ describe('invitation mails', () => {
   it('caps invite mails per account and hour, even to the same address; links stay open', async () => {
     const mailer = new RecordingMailer();
     await ctx.cleanup();
-    ctx = await createTestContext({ mailer, config: { limited: true } });
-    for (let i = 0; i < INVITE_MAILS_PER_HOUR.limited; i++) {
+    ctx = await createTestContext({ mailer });
+    for (let i = 0; i < INVITE_MAILS_PER_HOUR; i++) {
       await invite({ email: 'lena@firma.de' });
     }
     const send = () =>
@@ -981,10 +996,8 @@ describe('invitation mails', () => {
     const refused = await send();
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect(mailer.sent).toHaveLength(INVITE_MAILS_PER_HOUR.limited);
-    expect(await ctx.deps.db.select().from(workspaceInvites)).toHaveLength(
-      INVITE_MAILS_PER_HOUR.limited,
-    );
+    expect(mailer.sent).toHaveLength(INVITE_MAILS_PER_HOUR);
+    expect(await ctx.deps.db.select().from(workspaceInvites)).toHaveLength(INVITE_MAILS_PER_HOUR);
 
     expect((await invite({})).emailSent).toBe(false);
     ctx.clock.advance(60 * 60 * 1000);

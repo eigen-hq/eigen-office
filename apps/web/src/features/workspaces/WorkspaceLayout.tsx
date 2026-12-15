@@ -5,7 +5,6 @@ import { AppHeader } from '@/shell/AppHeader';
 import { AudienceDialog } from './components/AudienceDialog';
 import { BlockedWorkspace } from './components/BlockedWorkspace';
 import { ForeignWorkspace } from './components/ForeignWorkspace';
-import { PlanBanner } from './components/PlanBanner';
 import { rememberWorkspace } from './lib/last-workspace';
 
 /**
@@ -13,7 +12,6 @@ import { rememberWorkspace } from './lib/last-workspace';
  * longer) belong to – just left, deleted, or a foreign link – go to `/`, which opens another one;
  * one of another account signed in here offers the switch (`ForeignWorkspace`).
  * A workspace founded at sign-up asks its admin once whether it is private or the company's.
- * Over the plan's limits, about to fall back to free or asked to pay: a banner to "Nutzung".
  * Blocked by the instance admin (BER-167): only that, and leaving.
  */
 export function Component() {
@@ -33,7 +31,6 @@ export function Component() {
   // keeps it as it is – logo, switcher and avatar aren't built again, so they don't flash.
   return (
     <div className="flex min-h-full flex-col bg-ground">
-      <PlanBanner workspace={workspace} userId={user.id} />
       <AppHeader />
       {/* The page fills what is left below the header (its drop zone, marquee). The dots lie
           behind the content only, fading out towards the header and just before the screen's

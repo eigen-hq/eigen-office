@@ -30,7 +30,7 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
  * Recordings and images per account and hour. Each one may be ~600 MB that the server buffers
  * and stores; generous for reviewing, but one account cannot fill memory or disk in a loop.
  */
-export const MEDIA_UPLOADS_PER_HOUR = { limited: 60, unlimited: 300 } as const;
+export const MEDIA_UPLOADS_PER_HOUR = 300;
 /** Uploads one account may have in flight at once – each is buffered whole in memory. */
 export const MEDIA_UPLOADS_IN_FLIGHT = 2;
 /**
@@ -56,9 +56,7 @@ function mediaUploadGuard(
   deps: AppDeps,
   deckIdOf: (c: Context<ViewerEnv>) => Promise<string> | string,
 ) {
-  const perUser = deps.config.limited
-    ? MEDIA_UPLOADS_PER_HOUR.limited
-    : MEDIA_UPLOADS_PER_HOUR.unlimited;
+  const perUser = MEDIA_UPLOADS_PER_HOUR;
   const byUser = fixedWindow({ limit: perUser, windowMs: HOUR_MS, clock: deps.clock });
   const byClient = fixedWindow({
     limit: perUser * CLIENT_FACTOR,

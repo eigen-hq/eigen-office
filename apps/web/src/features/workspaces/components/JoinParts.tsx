@@ -148,34 +148,19 @@ export function JoinButton({
     started.current = true;
     joinNow();
   });
-  const full = join.error instanceof ApiError && join.error.code === 'plan_limit';
-  const wrongAccount = join.error instanceof ApiError && join.error.status === 403 && !full;
+  const wrongAccount = join.error instanceof ApiError && join.error.status === 403;
   const here = routes.join(token);
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      {full ? (
-        // The plan's member limit (BER-130): nothing the joiner can fix themselves.
-        <Notice
-          tone="warning"
-          variant="tinted"
-          size="sm"
-          role="alert"
-          title="Workspace voll"
-          className="w-full"
-        >
-          {join.error?.message}
+      {join.error && (
+        <Notice tone="danger" variant="tinted" size="sm" role="alert" className="w-full">
+          {join.error.message}
         </Notice>
-      ) : (
-        join.error && (
-          <Notice tone="danger" variant="tinted" size="sm" role="alert" className="w-full">
-            {join.error.message}
-          </Notice>
-        )
       )}
       {!wrongAccount && (
         <Button size="lg" className="w-full" loading={join.isPending} onClick={joinNow}>
-          {full ? 'Erneut versuchen' : asks && user ? `Als ${user.email} beitreten` : 'Beitreten'}
+          {asks && user ? `Als ${user.email} beitreten` : 'Beitreten'}
         </Button>
       )}
       {/* The other accounts signed in here – for an invitation by address only its own. */}
@@ -194,7 +179,6 @@ export function JoinButton({
         </Button>
       )}
       {accounts.dialog}
-      {full && <StartLink />}
     </div>
   );
 }

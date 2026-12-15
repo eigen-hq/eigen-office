@@ -1,11 +1,10 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import type { MemberDeparture } from '@slider/shared';
 import type { Executor } from '../../db/client';
-import { decks, media, users, workspaces } from '../../db/schema';
+import { decks, media, users, workspaceMembers } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { forbidden, notFound } from '../../http/errors';
 import { blobKeys } from '../../storage/blob-storage';
-import { successorOf } from '../billing-owner';
 import { deckBlobs, deleteBlobs } from '../blob-deletions';
 import { getRole, requireRole } from './roles';
 
@@ -16,11 +15,10 @@ import { getRole, requireRole } from './roles';
  *
  * - Their linked decks (web links, older linked decks) are deleted,
  *   comments included. The dialogs list them before (`departurePreview`).
- * - Their uploads pass to the workspace owner ({@link workspaceOwnerOf}), recordings with them;
- *   with nobody left in the workspace they are deleted too.
+ * - Their uploads pass to the longest-standing admin left ({@link heirOf}), recordings with
+ *   them; with nobody left in the workspace they are deleted too.
  *
- * Call it once the billing role has passed on (`reassignBillingOwner`): the new billing owner is
- * the heir. Returns the deleted decks – their files go after the commit ({@link deleteDeckFiles}).
+ * Call it once a successor the leaver named is admin. Returns the deleted decks – their files go after the commit ({@link deleteDeckFiles}).
  */
 export async function departDecks(
   db: Executor,
@@ -31,7 +29,7 @@ export async function departDecks(
     .from(decks)
     .where(and(eq(decks.workspaceId, workspaceId), eq(decks.ownerId, leaverId)));
   if (owned.length === 0) return { deleted: [], transferred: [] };
-  const heirId = await workspaceOwnerOf(db, workspaceId, leaverId);
+  const heirId = await heirOf(db, workspaceId, leaverId);
   const deleted: string[] = [];
   const transferred: string[] = [];
   for (const deck of owned) (heirId && isUpload(deck) ? transferred : deleted).push(deck.id);
@@ -82,7 +80,7 @@ export async function departurePreview(
   owned.sort((a, b) => a.title.localeCompare(b.title, 'de') || a.id.localeCompare(b.id));
   // A successor counts only where the `DELETE` takes one: an admin leaving themselves.
   const promoted = actorId === targetId && role === 'admin' ? successorId : undefined;
-  const heirId = await workspaceOwnerOf(db, workspaceId, targetId, promoted);
+  const heirId = await heirOf(db, workspaceId, targetId, promoted);
   const [heir] = heirId
     ? await db
         .select({ userId: users.id, name: users.name })
@@ -98,23 +96,25 @@ export async function departurePreview(
 }
 
 /**
- * Who owns the workspace once `leaverId` is gone: the admin who pays for it (the billing owner);
- * if that is the one leaving, whom the role passes to (`reassignBillingOwner`). `promoted` as in
- * `successorOf`. `null` with nobody else left.
+ * Who takes over what `leaverId` leaves: the longest-standing other admin, else the
+ * longest-standing other person. `promoted` counts as admin already – the successor a leaving
+ * last admin names, for the preview before they go. `null` with nobody else left.
  */
-async function workspaceOwnerOf(
+async function heirOf(
   db: Executor,
   workspaceId: string,
   leaverId: string,
   promoted?: string,
 ): Promise<string | null> {
-  const [row] = await db
-    .select({ billingOwnerId: workspaces.billingOwnerId })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  const owner = row?.billingOwnerId;
-  if (owner && owner !== leaverId && (await getRole(db, workspaceId, owner))) return owner;
-  return (await successorOf(db, workspaceId, leaverId, promoted))?.userId ?? null;
+  const rows = await db
+    .select({ userId: workspaceMembers.userId, role: workspaceMembers.role })
+    .from(workspaceMembers)
+    .where(
+      and(eq(workspaceMembers.workspaceId, workspaceId), ne(workspaceMembers.userId, leaverId)),
+    )
+    .orderBy(asc(workspaceMembers.createdAt), asc(workspaceMembers.userId));
+  const admin = rows.find((row) => row.role === 'admin' || row.userId === promoted);
+  return (admin ?? rows[0])?.userId ?? null;
 }
 
 const isUpload = (deck: { source: string }) => deck.source === 'upload';

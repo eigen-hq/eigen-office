@@ -58,7 +58,6 @@ import { deckBlobs, deleteBlobs } from './blob-deletions';
 import { toDeckSync } from './deck-sync';
 import { findFolder } from './folders';
 import { isOpenComment } from './open-comments';
-import { assertDeckSlot, assertStorageFor } from './plans';
 import { rolesOf } from './workspaces/roles';
 
 export interface DeckDtoOptions {
@@ -523,7 +522,6 @@ export const EMPTY_TEMPLATE: DeckTemplate = {
 /**
  * Stores the original, creates deck + revision 1 and queues the import – or, with `file.ready`,
  * puts its slides in right away and the deck is ready. Returns at once.
- * Fails with `plan_limit` when the workspace has no deck slot left (BER-130).
  * `ownerId` is the creator (whose Microsoft login keeps a linked deck in sync).
  */
 export async function createDeckFromFile(
@@ -546,16 +544,6 @@ export async function createDeckFromFile(
     : null;
   const row = await deps.db
     .transaction(async (tx) => {
-      // The plan's deck and storage limits (BER-130, BER-151), checked under a lock on the
-      // workspace – the reservation below is part of the same transaction.
-      if (file.template) {
-        await assertStorageFor(tx, deps.config, workspaceId, file.bytes.byteLength, now);
-      } else {
-        await assertDeckSlot(tx, deps.config, workspaceId, {
-          addBytes: file.bytes.byteLength,
-          now,
-        });
-      }
       await tx.insert(decks).values({
         id: deckId,
         ownerId,

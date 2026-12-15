@@ -3,25 +3,14 @@ import {
   type Comment,
   type CreateCommentInput,
   type CreateMediaCommentInput,
-  type MediaUsage,
   type SetCommentRecordingInput,
 } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, uploadWithProgress } from '@/lib/api-client';
+import { uploadWithProgress } from '@/lib/api-client';
 import { queryKeys, useInvalidateDeckFeedback } from '@/lib/api';
 import { sendInParts, type PartsTarget } from '@/lib/upload-in-parts';
 import type { Recording } from './useRecorder';
-
-const mediaUsageKey = (deckId: string) => [...queryKeys.deck(deckId), 'media-usage'] as const;
-
-/** Storage of the deck's workspace – every file of its reviews counts (BER-151). */
-export const useMediaUsage = (deckId: string) =>
-  useQuery({
-    queryKey: mediaUsageKey(deckId),
-    queryFn: () => api.get<MediaUsage>(`/decks/${deckId}/media-usage`),
-    staleTime: 30_000,
-  });
 
 const EXTENSIONS: Record<string, string> = { webm: 'webm', mp4: 'mp4', ogg: 'ogg' };
 
@@ -140,7 +129,6 @@ export function useCreateMediaComment(deckId: string) {
         comment,
       ]);
       void invalidate();
-      void queryClient.invalidateQueries({ queryKey: mediaUsageKey(deckId) });
     },
   });
 
@@ -211,7 +199,6 @@ export function useSetCommentRecording(deckId: string) {
         current.map((existing) => (existing.id === comment.id ? comment : existing)),
       );
       void invalidate();
-      void queryClient.invalidateQueries({ queryKey: mediaUsageKey(deckId) });
     },
   });
 

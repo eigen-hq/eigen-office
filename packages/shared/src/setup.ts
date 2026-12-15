@@ -76,9 +76,8 @@ export const setupStatusSchema = z.object({
         oidc: z.string(),
       }),
       fields: z.record(setupKeySchema, setupFieldSchema),
-      /** What only the environment switches on, for the legal templates: Stripe and Unsplash. */
+      /** What only the environment switches on, for the legal templates: Unsplash. */
       features: z.object({
-        payments: z.boolean(),
         stockPhotos: z.boolean(),
         /** Run by eigen-platform: what its environment sets comes from the platform. */
         platform: z.boolean(),

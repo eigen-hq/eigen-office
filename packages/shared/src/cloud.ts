@@ -841,7 +841,6 @@ export const cloudHomeSchema = z.object({
   storage: z.object({
     /** Everything the workspace stores: presentations and files. */
     usedBytes: z.number().int(),
-    maxBytes: z.number().int().nullable(),
     /** Its parts, for the bar. */
     presentationBytes: z.number().int(),
     documentBytes: z.number().int(),

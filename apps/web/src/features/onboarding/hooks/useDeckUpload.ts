@@ -56,7 +56,7 @@ export function useDeckUpload(workspaceId: string, onUploaded: (deck: Deck) => v
       onUploaded(deck);
     } catch (error) {
       if (controller.signal.aborted) {
-        // Left the page after the bytes were sent: the deck (and its plan slot) may exist now.
+        // Left the page after the bytes were sent: the deck may exist now.
         if (sent) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.deckLists });
           void queryClient.invalidateQueries({ queryKey: queryKeys.me });

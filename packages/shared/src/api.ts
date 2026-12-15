@@ -93,12 +93,6 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | POST   | /workspaces/:id/sso/verify             | (checks the DNS TXT record) | WorkspaceSso (admin) |
  * | DELETE | /workspaces/:id/sso                    |                            | 204 (admin)           |
  * | GET    | /workspaces/:id/usage                  |                            | WorkspaceUsageDetails (members) |
- * | POST   | /workspaces/:id/billing/checkout       |                            | BillingRedirect (billing owner) |
- * | POST   | /workspaces/:id/billing/portal         |                            | BillingRedirect (billing owner) |
- * | POST   | /workspaces/:id/billing/transfer       | BillingTransferInput       | WorkspaceUsageDetails (billing owner) |
- * | DELETE | /workspaces/:id/billing/transfer       |                            | WorkspaceUsageDetails (owner or asked admin) |
- * | POST   | /workspaces/:id/billing/transfer/accept |                           | BillingTransferAcceptResult (asked admin) |
- * | POST   | /billing/webhook                       | Stripe event (signed)      | 200                   |
  * | GET    | /workspaces/:id/members                |                            | WorkspaceMember[]     |
  * | PATCH  | /workspaces/:id/members/:userId        | UpdateMemberInput          | WorkspaceMember       |
  * | DELETE | /workspaces/:id/members/:userId        | ?successor=<userId>        | 204 (admin+ or self)  |
@@ -144,13 +138,6 @@ export const ERROR_CODES = [
   'link_expired',
   'invite_used',
   'rate_limited',
-  /** A limit of the workspace's plan (members, decks, own workspaces) is reached (BER-130). */
-  'plan_limit',
-  /**
-   * The workspace is on the free plan and over one of its limits (members, reviews, storage):
-   * reading, deleting and upgrading work, creating does not until it fits again (BER-155).
-   */
-  'plan_over_limit',
   /** Older versions' files can't be deleted while a version is imported or rendered. */
   'storage_busy',
   /** The source's file changed, but the deck was edited in Slider: pulling would drop the edits. */
@@ -235,7 +222,7 @@ export interface MeResponse {
   pendingInvites?: PendingInvite[];
   /** The company workspace of the viewer's e-mail domain, if they are not in it (BER-148). */
   domainWorkspace?: DomainWorkspace | null;
-  /** What the account may still do (BER-130), e.g. found its own workspace. */
+  /** What the account may still do, e.g. found the workspace. */
   limits?: MeLimits;
   /**
    * `false`: the instance has no admin yet and this account must enter the setup token
@@ -480,8 +467,6 @@ export type SetCommentRecordingInput = z.input<typeof setCommentRecordingInputSc
 /** Storage of the deck's workspace (BER-151): every file of its reviews counts. */
 export interface MediaUsage {
   usedBytes: number;
-  /** `null` = unlimited (self-hosted). */
-  limitBytes: number | null;
 }
 
 export const updateCommentInputSchema = z

@@ -58,7 +58,6 @@ import {
 import { getDeckAccess } from '../services/deck-access';
 import { placeDeck, placeNew, setDeckAccess } from '../services/deck-places';
 import { searchDecks } from '../services/deck-search';
-import { assertDeckSlot } from '../services/plans';
 import { listSlides } from '../services/slides';
 import { requireRole, resolveUploadWorkspace } from '../services/workspaces';
 import {
@@ -181,9 +180,6 @@ async function importRemote(
 ): Promise<{ deck: Deck; created: boolean }> {
   const linked = await findLinkedDeck(deps, viewer, workspaceId, remote.ref);
   if (linked) return { deck: await existingDeckDto(deps, viewer, linked), created: false };
-  // Only a new deck needs a slot; `createDeckFromFile` checks again under a lock.
-  await assertDeckSlot(deps.db, deps.config, workspaceId);
-
   const maxBytes = deps.config.maxUploadBytes;
   if (remote.sizeBytes > maxBytes) throw fileTooLarge(maxBytes);
   const [file, contributors] = await Promise.all([
@@ -235,7 +231,6 @@ export async function createUploadedDeck(
     linkedOnly: false,
   });
   if (same) return { deck: await existingDeckDto(deps, viewer, same), created: false };
-  await assertDeckSlot(deps.db, deps.config, workspaceId, { addBytes: bytes.byteLength });
   const deck = await createDeckFromFile(
     deps,
     { ownerId: viewer.author.id, workspaceId },
@@ -284,8 +279,7 @@ function remoteImportSlot() {
   });
 }
 
-const unsupportedLink = () =>
-  new ApiError(400, 'unsupported_link', 'Kein gültiger Datei-Link.');
+const unsupportedLink = () => new ApiError(400, 'unsupported_link', 'Kein gültiger Datei-Link.');
 
 export function decksRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
@@ -354,8 +348,7 @@ export function decksRoutes(deps: AppDeps) {
         createMiddleware<ViewerEnv>(async (c, next) => {
           requireOwner(c.var.viewer);
           const requested = c.req.query('workspaceId') || undefined;
-          const workspaceId = await resolveUploadWorkspace(deps, c.var.viewer.author.id, requested);
-          if (requested) await assertDeckSlot(deps.db, deps.config, workspaceId);
+          await resolveUploadWorkspace(deps, c.var.viewer.author.id, requested);
           await next();
         }),
         imports,

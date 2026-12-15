@@ -530,7 +530,7 @@ function CommandBody({
       group: 'Gehe zu',
       leading: <PaletteMark icon="storage" />,
       title: 'Nutzung',
-      words: 'speicher plan',
+      words: 'speicher',
       run: go(routes.usage(workspace?.id)),
     },
     ...THEMES.map((each): Command => ({

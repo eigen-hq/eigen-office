@@ -26,11 +26,9 @@ import {
   Section,
   Select,
   TextField,
-  TextLink,
   Toggle,
   type ShowToast,
 } from '@/ui';
-import { subscriptionRenews } from '../lib/plan';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { DepartureDecks } from './DepartureDecks';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -294,8 +292,7 @@ function LogoRow({
 
 /**
  * Leaving. The last admin hands the workspace to another member first – picked right in the
- * dialog, they become admin in the same step. Alone in it, only deleting is left. Whoever pays
- * for a running subscription hands over paying first (BER-154).
+ * dialog, they become admin in the same step. Alone in it, only deleting is left.
  */
 export function LeaveSection({ workspace, userId }: { workspace: Workspace; userId: string }) {
   const [confirming, setConfirming] = useState(false);
@@ -315,15 +312,6 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
   const successor = others.find((member) => member.userId === picked) ?? others[0];
   // No one to hand over to: really alone.
   const noSuccessor = mustHandOver && members.isSuccess && others.length === 0;
-  // Paying for a running subscription: hand over paying first (BER-154). Alone, deleting is left.
-  const paying = workspace.billing.isOwner && subscriptionRenews(workspace) && !noSuccessor;
-  // Paying can only go to another admin – with none yet, someone becomes admin first.
-  const noOtherAdmin = members.isSuccess && !rest.some((member) => member.role === 'admin');
-  const usageLink = (
-    <TextLink to={routes.usage(workspace.id)} variant="inline" weight="medium">
-      „Nutzung“
-    </TextLink>
-  );
   const descriptionId = useId();
 
   return (
@@ -332,31 +320,19 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
       description={
         // The id ties the reason to the disabled button.
         <span id={descriptionId}>
-          {noSuccessor ? (
-            'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
-          ) : paying && noOtherAdmin ? (
-            <>
-              Du bezahlst für diesen Workspace. Mach zuerst jemanden zum Admin und übergib dann die
-              Zahlung (unter {usageLink}), dann kannst du ihn verlassen.
-            </>
-          ) : paying ? (
-            <>
-              Du bezahlst für diesen Workspace. Übergib zuerst die Zahlung an einen anderen Admin
-              (unter {usageLink}), dann kannst du ihn verlassen.
-            </>
-          ) : mustHandOver ? (
-            'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
-          ) : (
-            'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Deine Kommentare bleiben hier; was mit deinen Präsentationen passiert, zeigt der nächste Schritt.'
-          )}
+          {noSuccessor
+            ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
+            : mustHandOver
+              ? 'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
+              : 'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Deine Kommentare bleiben hier; was mit deinen Präsentationen passiert, zeigt der nächste Schritt.'}
         </span>
       }
       aside={
         <Button
           variant="secondary"
           icon="logout"
-          disabled={noSuccessor || paying || (mustHandOver && !members.isSuccess)}
-          aria-describedby={noSuccessor || paying ? descriptionId : undefined}
+          disabled={noSuccessor || (mustHandOver && !members.isSuccess)}
+          aria-describedby={noSuccessor ? descriptionId : undefined}
           onClick={() => setConfirming(true)}
         >
           Verlassen
@@ -413,19 +389,12 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
   );
 }
 
-/**
- * Deleting, admins only. While a subscription runs only the admin paying for it may – deleting
- * ends it (BER-154); the others see who can.
- */
+/** Deleting, admins only. */
 export function DeleteSection({ workspace }: { workspace: Workspace }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
   const remove = useDeleteWorkspace(workspace.id);
   const navigate = useNavigate();
-  const paid = subscriptionRenews(workspace);
-  const blocked = paid && !workspace.billing.isOwner;
-  const payer = workspace.billing.owner?.name ?? 'die Person, die das Abo bezahlt,';
-  const descriptionId = useId();
   const close = () => {
     setConfirming(false);
     setTyped('');
@@ -436,22 +405,9 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
     <Section
       tone="danger"
       title="Workspace löschen"
-      description={
-        // The id ties the reason to the disabled button.
-        <span id={descriptionId}>
-          {blocked
-            ? `Solange das Abo läuft, kann nur ${payer} den Workspace löschen – dabei wird das Abo gekündigt.`
-            : 'Löscht den Workspace mit allen Präsentationen, Kommentaren, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen.'}
-        </span>
-      }
+      description="Löscht den Workspace mit allen Präsentationen, Kommentaren, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen."
       aside={
-        <Button
-          variant="danger"
-          icon="delete"
-          disabled={blocked}
-          aria-describedby={blocked ? descriptionId : undefined}
-          onClick={() => setConfirming(true)}
-        >
+        <Button variant="danger" icon="delete" onClick={() => setConfirming(true)}>
           Löschen
         </Button>
       }
@@ -462,9 +418,8 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
         title={`„${workspace.name}“ endgültig löschen?`}
         description={
           <>
-            Alle Präsentationen, Kommentare und Mitgliedschaften gehen verloren.
-            {paid && ' Das laufende Abo wird dabei gekündigt.'} Tippe zur Bestätigung den Namen des
-            Workspace ein.
+            Alle Präsentationen, Kommentare und Mitgliedschaften gehen verloren. Tippe zur
+            Bestätigung den Namen des Workspace ein.
           </>
         }
         confirmLabel="Endgültig löschen"

@@ -3,10 +3,8 @@ import { OdpDocument, isOdpBytes } from '@slider/odp';
 import { WORKSPACE_FONT_MAX_BYTES, WORKSPACE_FONT_MAX_FACES, officeFontFor } from '@slider/shared';
 import { workspaceFonts, type DeckRow } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import { FontFileError, fontCovers, fontEmbedding, readFontFace } from './font-file';
-import { assertStorageFor } from './plans';
 import { redrawDecksNaming } from './workspace-fonts';
 
 /*
@@ -89,7 +87,6 @@ export async function adoptDeckFonts(
   }
   const adopted = [...faces.values()];
   if (adopted.length === 0) return [];
-  const addBytes = adopted.reduce((total, face) => total + face.bytes.byteLength, 0);
   const stored: string[] = [];
   let taken: string[];
   try {
@@ -98,7 +95,6 @@ export async function adoptDeckFonts(
       stored.push(face.row.storageKey);
     }
     taken = await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, workspaceId, addBytes, deps.clock.now());
       const [total] = await tx
         .select({ n: count() })
         .from(workspaceFonts)
@@ -114,11 +110,6 @@ export async function adoptDeckFonts(
     });
   } catch (error) {
     await Promise.all(stored.map((key) => deps.storage.delete(key).catch(() => undefined)));
-    // Out of storage: the deck is drawn as it would be without.
-    if (error instanceof ApiError && error.code === 'plan_limit') {
-      deps.log.info(`Workspace ${workspaceId} has no room for the fonts a deck brings along`);
-      return [];
-    }
     throw error;
   }
   const kept = new Set(taken);

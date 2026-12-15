@@ -16,7 +16,6 @@ import { slideVersions, users } from '../../db/schema';
 import { ApiError, badRequest, notFound } from '../../http/errors';
 import { loadNode, type LoadedNode } from '../cloud/context';
 import { resolveTarget } from '../cloud/tree';
-import { assertStorageFor } from '../plans';
 import { aiLimits } from '../../http/ai-limits';
 import { storeUpload, versionToServe } from '../cloud/files';
 import { previewPdfKey } from '../cloud/pictures';
@@ -310,11 +309,8 @@ export async function keepNodePdfs(
       const where = node.parentId ?? node.areaId ?? `own:${userId}`;
       const key = `${where}/${plan.name.toLowerCase()}`;
       if (made.has(key)) throw badRequest(`„${plan.name}“ kommt schon aus einer anderen Datei.`);
-      // Before it is drawn: may it go there, is there room at all?
+      // Before it is drawn: may it go there?
       await resolveTarget(deps, ctx, place, 'edit');
-      await deps.db.transaction((tx) =>
-        assertStorageFor(tx, deps.config, node.workspaceId, 0, deps.clock.now()),
-      );
       if (!aiLimits(deps).pdfs.hit(userId).allowed) {
         limited = new ApiError(
           429,

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 
 /**
- * Back from another site (a login provider, Stripe, Google's picker) with the browser's back
+ * Back from another site (a login provider, Google's picker) with the browser's back
  * button, the page may come out of the back-forward cache exactly as it was left – with a button
  * still busy "until the browser has left". `reset` then.
  */

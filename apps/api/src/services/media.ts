@@ -14,7 +14,7 @@ import {
 import type { z } from 'zod';
 import { requireDeckAccess } from '../auth/access';
 import type { Executor } from '../db/client';
-import { comments, media, workspaces, type MediaRow } from '../db/schema';
+import { comments, media, type MediaRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
@@ -28,7 +28,6 @@ import {
   toCommentDto,
   withMedia,
 } from './comments';
-import { assertStorageFor, assertWithinLimits, planLimits } from './plans';
 import { initialTranscriptStatus, transcribeLater } from './transcripts';
 import { totalBytes, workspaceStorageUsage } from './workspace-storage';
 
@@ -108,14 +107,7 @@ export async function getMediaUsage(
   deckId: string,
 ): Promise<MediaUsage> {
   const deck = await requireDeckAccess(deps, viewer, deckId, 'view');
-  const [workspace] = await deps.db
-    .select({ plan: workspaces.plan })
-    .from(workspaces)
-    .where(eq(workspaces.id, deck.workspaceId));
-  return {
-    usedBytes: totalBytes(await workspaceStorageUsage(deps.db, deck.workspaceId)),
-    limitBytes: planLimits(deps.config, workspace?.plan ?? 'free').maxStorageBytes,
-  };
+  return { usedBytes: totalBytes(await workspaceStorageUsage(deps.db, deck.workspaceId)) };
 }
 
 export type MediaContainer = 'webm' | 'mp4' | 'ogg';
@@ -207,8 +199,6 @@ export async function createMediaComment(
   // Sent again (recorded offline, its answer lost): the comment saved the first time, as it is.
   const retried = await retriedComment(deps.db, viewer, deck.id, input.id);
   if (retried) return (await withMedia(deps.db, [retried]))[0]!;
-  // No new comments while the workspace is over its plan's limits (BER-155), as in createComment.
-  await assertWithinLimits(deps.db, deps.config, deck.workspaceId, deps.clock.now());
   const { recording, images = [] } = upload;
   if (!recording && images.length === 0)
     throw badRequest('Bitte eine Aufnahme oder ein Bild mitsenden.');
@@ -246,13 +236,6 @@ export async function createMediaComment(
       },
     });
   }
-  const uploadBytes = blobs.reduce((total, blob) => total + blob.bytes.byteLength, 0);
-
-  // Early, before the blobs are stored; the binding check runs again under the workspace lock.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, deck.workspaceId, uploadBytes, deps.clock.now()),
-  );
-
   const stored: string[] = [];
   try {
     for (const blob of blobs) {
@@ -260,8 +243,6 @@ export async function createMediaComment(
       stored.push(blob.row.storageKey);
     }
     const created = await deps.db.transaction(async (tx) => {
-      // The workspace's storage (BER-151), under its lock: two uploads can't share the rest.
-      await assertStorageFor(tx, deps.config, deck.workspaceId, uploadBytes, deps.clock.now());
       const row = await insertComment(tx, deps, viewer, deck, input, { hasMedia: true });
       const mediaRows = await tx
         .insert(media)
@@ -348,19 +329,12 @@ async function replaceRecording(
     blob.row.transcriptStatus = 'done';
     blob.row.transcript = transcript;
   }
-  const uploadBytes = blob.bytes.byteLength;
-  // Early, before the blob is stored; the binding check runs again under the workspace lock.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, deck.workspaceId, uploadBytes, deps.clock.now()),
-  );
-
   await deps.media.put(blob.row.storageKey, blob.bytes);
   let replaced: string[];
   let updated: Comment;
   try {
     const now = deps.clock.now();
     ({ replaced, updated } = await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, deck.workspaceId, uploadBytes, now);
       const old = await tx
         .delete(media)
         .where(and(eq(media.commentId, commentId), ne(media.kind, 'image')))

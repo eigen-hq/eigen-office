@@ -16,7 +16,6 @@ import { deckFonts } from '../import/deck-font-names';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { FontFileError, VariableFontError, readFontFace } from './font-file';
-import { assertStorageFor } from './plans';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -266,11 +265,6 @@ export async function uploadWorkspaceFonts(
   }
 
   const uploads = [...faces.values()];
-  const uploadBytes = uploads.reduce((total, face) => total + face.bytes.byteLength, 0);
-  // Early, before the files are stored; the binding check runs again under the workspace lock.
-  await deps.db.transaction((tx) =>
-    assertStorageFor(tx, deps.config, workspaceId, uploadBytes, deps.clock.now()),
-  );
   const stored: string[] = [];
   let replaced: string[];
   try {
@@ -279,7 +273,6 @@ export async function uploadWorkspaceFonts(
       stored.push(face.row.storageKey);
     }
     replaced = await deps.db.transaction(async (tx) => {
-      await assertStorageFor(tx, deps.config, workspaceId, uploadBytes, deps.clock.now());
       const old: string[] = [];
       for (const { row } of uploads) {
         const same = and(
