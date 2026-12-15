@@ -1735,6 +1735,13 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   the first of the person's workspaces (admin/member) that has a photo service; a pick is fetched
   at 1280 px, tracked once, kept by the browser as a 640 px data URL like an upload. Its credit
   (`slider.backdrop.credit`) shows in the settings row only – the blurred picture carries none.
+- Page cover („Hintergrundbild“, `PUT /documents/:id/cover`, `services/page-cover.ts`): a line
+  `cover: {json}` in the page's front matter (`@slider/shared/page` › `cover.ts`). A photo is
+  hotlinked at 2400 px (only `images.unsplash.com` / `images.pexels.com` are read back), tracked
+  once at pick, its credit on the cover. An own image/video is a file beside the page
+  (`app: 'pages'`, `of: pageId`); only a file with `of` = this page is trashed when replaced, so a
+  copied page never takes the original's. `write_page` (AI) keeps the front matter
+  (`keepFrontMatter`); search text and excerpts drop it (`searchText`).
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 
