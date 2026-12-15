@@ -394,12 +394,12 @@ function OpenNote({
       }}
     >
       {/* The overview's rhythm: its title's row (CloudPage: 36 + 20 − 10 px) above the field, the
-          list 20 px under it; 8 px aside for a picked tile's ring. Under the note's picture where
-          it has one, level with its tools (the picture's 12 px more above and below the row). */}
+          list 20 px under it; 8 px aside for a picked tile's ring. Over the note's picture where
+          it has one (it lies behind the column's top too). */}
       <aside
         aria-label="Notizen"
         data-note-morph=""
-        className="-ml-2 flex h-[calc(100dvh-92px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-[46px] pb-6 group-has-data-page-cover/note:pt-[70px] max-lg:hidden"
+        className="-ml-2 flex h-[calc(100dvh-92px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-[46px] pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
         <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />

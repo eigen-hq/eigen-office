@@ -1742,9 +1742,10 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   (`app: 'pages'`, `of: pageId`); only a file with `of` = this page is trashed when replaced, so a
   copied page never takes the original's. `write_page` (AI) keeps the front matter
   (`keepFrontMatter`); search text and excerpts drop it (`searchText`).
-- The picture stands behind the path and the title only; the row of tools and search stands under
-  it on its own, on every page (the user, 2026-12-15). Beside a column (an open note) it reaches
-  over the column too (`--head-shift`), the column's field level with the tools.
+- The picture only lies behind the head (`CloudPage`, `data-page-cover`): path, title and toolbar
+  stand exactly where they stand without one – the title level with „Aktuell“ (the user,
+  2026-12-15). From under the app's header down under the toolbar; beside a column (an open note)
+  over the column too (`--head-shift`), its field on the picture.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 

@@ -31,7 +31,7 @@ const ON_COVER: CSSProperties = {
   ['--color-fg-faint' as string]: 'rgb(255 255 255 / 0.5)',
   ['--color-hover' as string]: 'rgb(255 255 255 / 0.16)',
   ['--color-selected' as string]: 'rgb(255 255 255 / 0.2)',
-  // A pill on it (a button's glass) dark, in either theme.
+  // The tools' pill a dark glass on it, in either theme.
   ['--color-glass' as string]: 'rgb(20 20 20 / 0.32)',
   ['--color-glass-hover' as string]: 'rgb(40 40 40 / 0.45)',
   ['--color-hairline' as string]: 'rgb(255 255 255 / 0.14)',

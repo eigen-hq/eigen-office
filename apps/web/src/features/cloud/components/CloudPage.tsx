@@ -137,9 +137,9 @@ interface CloudPageProps {
    */
   fill?: boolean;
   /**
-   * A picture behind the path and the title – a page's „Hintergrundbild“: the picture (`media`,
-   * it fills a rounded field) and what it owes (`credit`, top right on it). The toolbar stands
-   * under it on its own; beside a column (`--head-shift`) it reaches over the column too.
+   * A picture behind the path, the title and the toolbar – a page's „Hintergrundbild“: the
+   * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
+   * Beside a column (`--head-shift`) it reaches over the column too.
    */
   cover?: { media: ReactNode; credit?: ReactNode; style?: CSSProperties } | null;
   children: (selection: CloudSelection) => ReactNode;
@@ -643,10 +643,10 @@ export function CloudPage({
       className={cn(
         // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
         'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
-        !cover && GIVE_WAY_TO_PANEL,
+        GIVE_WAY_TO_PANEL,
         // A page beside a column (an open note's notes, `--head-shift`): its path and title
         // start where the content does, over the column – where the column's own page had them.
-        !cover && 'ml-[calc(0px-var(--head-shift,0px))]',
+        'ml-[calc(0px-var(--head-shift,0px))]',
       )}
       style={cover?.style}
     >
@@ -658,10 +658,9 @@ export function CloudPage({
             aria-label="Pfad"
             className={cn(
               'absolute z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body',
-              // On a picture: inside its field, its credit right of it.
-              cover
-                ? cn('top-2.5 right-4 left-4', cover.credit && 'sm:right-72')
-                : 'right-0 left-[calc(0px-var(--head-shift,0px))] -top-8',
+              'left-[calc(0px-var(--head-shift,0px))] -top-8',
+              // On a picture its credit right of it.
+              cover?.credit ? 'right-72' : 'right-0',
             )}
           >
             {crumbs.map((crumb, index) => (
@@ -713,7 +712,9 @@ export function CloudPage({
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}
       {toolbar && (
-        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
+        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)} style={cover?.style}>
+          {selectionBar ?? toolbar}
+        </div>
       )}
     </>
   );
@@ -734,34 +735,34 @@ export function CloudPage({
       {...drop}
     >
       <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
-      {cover ? (
-        // The picture's field: from over the path down under the toolbar, the words inside it.
-        <div
-          className={cn(
-            'relative isolate -mt-8 flex shrink-0 flex-col gap-5 px-4 pt-11 pb-3',
-            // On a phone its credit stands under the title.
-            cover.credit && 'max-sm:pb-8',
-            // From the column's left edge, where the path and the title stand without one.
-            'ml-[calc(0px-var(--head-shift,0px))]',
-            GIVE_WAY_TO_PANEL,
-          )}
-          data-page-cover=""
-        >
-          {cover.media}
-          {cover.credit && (
-            <div
-              className="absolute top-2.5 right-4 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end max-sm:top-auto max-sm:bottom-1.5 max-sm:left-4 max-sm:max-w-none"
-              style={cover.style}
-            >
-              {cover.credit}
-            </div>
-          )}
-          {header}
-        </div>
-      ) : (
-        header
-      )}
-      {tools}
+      {/* The head where it stands on every page; a picture only lies behind it – from under the
+          app's header down under the toolbar, over a column beside too (`--head-shift`). */}
+      <div className={cn('relative flex shrink-0 flex-col gap-5', cover && 'isolate')}>
+        {cover && (
+          <div
+            data-page-cover=""
+            className={cn(
+              'pointer-events-none absolute -top-8 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))] -z-10',
+              GIVE_WAY_TO_PANEL,
+            )}
+          >
+            {cover.media}
+          </div>
+        )}
+        {cover?.credit && (
+          <div
+            className={cn(
+              'absolute -top-8 right-0 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end',
+              GIVE_WAY_TO_PANEL,
+            )}
+            style={cover.style}
+          >
+            {cover.credit}
+          </div>
+        )}
+        {header}
+        {tools}
+      </div>
       <div
         ref={scrollRef}
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
