@@ -1,13 +1,13 @@
 import { useSearchParams } from 'react-router';
 import type { CloudArea } from '@slider/shared';
 
-/** Which of the overview's tabs is open (`?von=`): none given, one's own („Meine“). */
+/** Which of the overview's tabs is open (`?von=`): none given, all one reaches („Alle“). */
 export const SCOPE_PARAM = 'von';
 export const ALL_SCOPE = 'alle';
 export const OWN_SCOPE = 'meine';
 export const WORKSPACE_SCOPE = 'workspace';
-/** Where „Dateien“, „Agenten“ and „Aufgaben“ land: one's own. */
-export const DEFAULT_SCOPE = OWN_SCOPE;
+/** Where „Dateien“, „Agenten“ and „Aufgaben“ land: all one reaches. */
+export const DEFAULT_SCOPE = ALL_SCOPE;
 
 export interface ScopeTab {
   key: string;
@@ -82,7 +82,7 @@ export function useMilestoneParam() {
 
 /**
  * The overview's tabs: „Alle“, „Meine“, „Workspace“, then every area one sees – as „Post“ shows
- * every mailbox; the workspace's own is „Workspace“. An area gone falls back to „Meine“.
+ * every mailbox; the workspace's own is „Workspace“. An area gone falls back to „Alle“.
  */
 export function scopeTabs(
   areas: readonly CloudArea[],

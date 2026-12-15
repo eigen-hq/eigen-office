@@ -24,7 +24,7 @@ import { PageScreen } from './components/PageScreen';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { isWorkspaceOwn } from './lib/areas';
 import { isPageName, NEW_PAGE_PARAM, NOTES_FOLDER, pageTitle, useCreateNote } from './lib/pages';
-import { OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
+import { ALL_SCOPE, OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 
 /*
  * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
@@ -437,7 +437,8 @@ export function Redirect() {
   const ui = useCloud();
   const { workspace } = ui;
   const scope = useScope();
-  if (scope === OWN_SCOPE) return <Navigate to={routes.cloudNotes(workspace.id)} replace />;
+  if (scope === OWN_SCOPE || scope === ALL_SCOPE)
+    return <Navigate to={routes.cloudNotes(workspace.id)} replace />;
   const areas = ui.home?.areas;
   if (!areas) return null;
   const areaId = scope === WORKSPACE_SCOPE ? areas.find((each) => isWorkspaceOwn(each))?.id : scope;

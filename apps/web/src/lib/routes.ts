@@ -86,8 +86,8 @@ export const routes = {
    * workspace's, each area's (`?von=`).
    */
   cloudFiles: (workspaceId: string) => `/w/${workspaceId}/dateien/meine`,
-  /** One's own files („Meine Dateien“): „Dateien“'s first tab. */
-  cloudOwn: (workspaceId: string) => `/w/${workspaceId}/dateien/meine`,
+  /** One's own files („Meine Dateien“): „Dateien“'s tab „Meine“. */
+  cloudOwn: (workspaceId: string) => `/w/${workspaceId}/dateien/meine?von=meine`,
   /** An area's top: its Startseite („Startseite.md“ in it), the files beside it. */
   cloudArea: (workspaceId: string, areaId: string) => `/w/${workspaceId}/dateien/bereich/${areaId}`,
   /** An area's files: the view beside its Startseite. */
