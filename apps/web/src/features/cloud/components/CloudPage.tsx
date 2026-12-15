@@ -23,6 +23,7 @@ import { isTextTarget, isTypingTarget } from '@/lib/dom';
 import { isModKey } from '@/lib/keyboard';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
+import { HeadRowProvider } from '@/lib/head-row';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
@@ -123,6 +124,11 @@ interface CloudPageProps {
   actions?: ReactNode;
   /** The row of tabs, filters and view switches under the header. */
   toolbar?: ReactNode;
+  /**
+   * The page's own first row (written in its content, `InHead`) stands in the head, in the
+   * toolbar's place – on the picture, as Dateien's toolbar. Its bar of what is picked with it.
+   */
+  headRow?: boolean;
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
   /** Picked here instead of files: things that are not (the agents). */
@@ -353,6 +359,7 @@ export function CloudPage({
   subtitle,
   actions,
   toolbar,
+  headRow = false,
   nodes,
   picks: ownPicks,
   along,
@@ -361,6 +368,8 @@ export function CloudPage({
   cover = null,
   children,
 }: CloudPageProps) {
+  // Where the page's own first row goes (`headRow`).
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
   // picks no files of its own.
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
@@ -567,7 +576,7 @@ export function CloudPage({
     },
     pickOne: selection.pickOne,
     onSelectionMenu: picked.onSelectionMenu,
-    bar: toolbar ? null : selectionBar,
+    bar: toolbar && !headRow ? null : selectionBar,
   };
   // A new file right there, as the side bar's „Neu“ has it – a group of its own. It lies among the
   // files; the page stays.
@@ -720,9 +729,13 @@ export function CloudPage({
           (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20.
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}
-      {toolbar && (
-        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)} style={cover?.style}>
-          {selectionBar ?? toolbar}
+      {(toolbar || headRow) && (
+        <div
+          className={cn('-mt-2.5 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
+          style={cover?.style}
+        >
+          {headRow ? toolbar : (selectionBar ?? toolbar)}
+          {headRow && <div ref={setHeadSlot} className="flex min-w-0 flex-col gap-3" />}
         </div>
       )}
     </>
@@ -782,7 +795,7 @@ export function CloudPage({
         // Without a toolbar 10px above, so the first row is level with the side bar's search.
         className={cn(
           '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-          toolbar ? 'pt-5' : 'pt-2.5',
+          toolbar || headRow ? 'pt-5' : 'pt-2.5',
         )}
       >
         <div
@@ -796,7 +809,9 @@ export function CloudPage({
               a mail beside the list) brings none of its own. */}
           <SenderMenuContext.Provider value={null}>
             <PagePicks value={{ register: setListPicks, selection: items }}>
-              {children(items)}
+              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                {children(items)}
+              </HeadRowProvider>
             </PagePicks>
           </SenderMenuContext.Provider>
           {selection.box}

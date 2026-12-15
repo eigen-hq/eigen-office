@@ -40,6 +40,7 @@ export function Component() {
       }
       nodes={[]}
       picks={picks}
+      headRow
     >
       {(selection) =>
         area ? (

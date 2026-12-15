@@ -38,6 +38,7 @@ import {
   useSenderScheduled,
 } from '@/lib/api';
 import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
+import { InHead } from '@/lib/head-row';
 import { routes } from '@/lib/routes';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallBoxes, CallButtons, useChannelCall } from '@/features/calls';
@@ -513,76 +514,79 @@ export function Conversation({
 
   return (
     <section ref={pageRef} aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
-      <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
-        <MenuButton />
-        {!compact && <Mark channel={channel} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {compact && renaming !== 'name' ? null : renaming === 'name' ? (
-            <InlineField
-              label="Name"
-              value={channel.name}
-              max={MAX_SENDER_NAME}
-              className="h-9 text-display font-semibold tracking-tight text-fg"
-              onDone={(value) => {
-                setRenaming(null);
-                if (value !== null) update.mutate({ name: value }, { onError: fail });
-              }}
-            />
-          ) : (
-            <ChatTitle
-              name={shownName}
-              view={tab}
-              href={viewHref}
-              // The workspace's own chat: „Bereiche“ beside it, its people.
-              areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
-            />
-          )}
-          {!compact &&
-            (renaming === 'topic' ? (
+      {/* Under a title of its own (an area's chat): in that page's head, on its picture. */}
+      <InHead>
+        <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
+          <MenuButton />
+          {!compact && <Mark channel={channel} />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {compact && renaming !== 'name' ? null : renaming === 'name' ? (
               <InlineField
-                label="Thema"
-                value={channel.topic}
-                max={MAX_SENDER_TOPIC}
-                className="h-5 text-xs text-fg-muted"
+                label="Name"
+                value={channel.name}
+                max={MAX_SENDER_NAME}
+                className="h-9 text-display font-semibold tracking-tight text-fg"
                 onDone={(value) => {
                   setRenaming(null);
-                  if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                  if (value !== null) update.mutate({ name: value }, { onError: fail });
                 }}
               />
             ) : (
-              channel.topic && (
-                <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
-                  {channel.topic}
-                </p>
-              )
-            ))}
-        </div>
-        <ViewSearch
-          label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
-          value={search}
-          onChange={setSearch}
-          // On a phone on a line of its own, under the name.
-          className="max-sm:order-last"
-        />
-        {!own && <CallButtons channel={channel} />}
-        <AgentsHere channel={channel} />
-        {addAgentMenu()}
-        {channel.kind !== 'direct' && channel.members.length > 0 && (
-          <AvatarStack authors={channel.members} max={4} size={24} interactive />
-        )}
-        {actions.length > 0 && (
-          <Menu label={`Aktionen für ${shownName}`} actions={actions} triggerVariant="subtle" />
-        )}
-        {wide && direct && channel.person && (
-          <AsideToggle
-            bare
-            shown={ai}
-            onToggle={() => setAiOpen(!ai)}
-            label="Profil"
-            title={`Profil von ${shownName}`}
+              <ChatTitle
+                name={shownName}
+                view={tab}
+                href={viewHref}
+                // The workspace's own chat: „Bereiche“ beside it, its people.
+                areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
+              />
+            )}
+            {!compact &&
+              (renaming === 'topic' ? (
+                <InlineField
+                  label="Thema"
+                  value={channel.topic}
+                  max={MAX_SENDER_TOPIC}
+                  className="h-5 text-xs text-fg-muted"
+                  onDone={(value) => {
+                    setRenaming(null);
+                    if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                  }}
+                />
+              ) : (
+                channel.topic && (
+                  <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
+                    {channel.topic}
+                  </p>
+                )
+              ))}
+          </div>
+          <ViewSearch
+            label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+            value={search}
+            onChange={setSearch}
+            // On a phone on a line of its own, under the name.
+            className="max-sm:order-last"
           />
-        )}
-      </header>
+          {!own && <CallButtons channel={channel} />}
+          <AgentsHere channel={channel} />
+          {addAgentMenu()}
+          {channel.kind !== 'direct' && channel.members.length > 0 && (
+            <AvatarStack authors={channel.members} max={4} size={24} interactive />
+          )}
+          {actions.length > 0 && (
+            <Menu label={`Aktionen für ${shownName}`} actions={actions} triggerVariant="subtle" />
+          )}
+          {wide && direct && channel.person && (
+            <AsideToggle
+              bare
+              shown={ai}
+              onToggle={() => setAiOpen(!ai)}
+              label="Profil"
+              title={`Profil von ${shownName}`}
+            />
+          )}
+        </header>
+      </InHead>
       {adding && channel.kind === 'group' && (
         <AddPeople channel={channel} onDone={() => setAdding(false)} />
       )}

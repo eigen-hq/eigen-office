@@ -65,6 +65,7 @@ export function Component() {
         ) : undefined
       }
       nodes={[]}
+      headRow
       fill
     >
       {() =>

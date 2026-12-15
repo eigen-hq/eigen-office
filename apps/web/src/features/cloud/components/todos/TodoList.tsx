@@ -69,6 +69,7 @@ import {
 } from '@/lib/api';
 import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { isTextTarget } from '@/lib/dom';
+import { InHead } from '@/lib/head-row';
 import {
   CLOUD_CALL_PARAM,
   CLOUD_EVENT_PARAM,
@@ -307,65 +308,71 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   return (
     <div className="flex w-full flex-col gap-6 pb-16">
-      {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
-      {selection?.bar}
-      {/* One row over the list: the field a new one is typed into on the left; on the right what
+      {/* In the page's head, on its picture, where it has a place there (`CloudPage` › `headRow`). */}
+      <InHead>
+        {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
+        {selection?.bar}
+        {/* One row over the list: the field a new one is typed into on the left; on the right what
           narrows the list – the place's projects („Standard“, those made beside it, „+“), the
           milestone filter, the search – and tiles, rows or the timeline. Under the bar it stays
           as typed (hidden, not gone). */}
-      <div
-        className={cn(
-          '-mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
-          selection?.bar && 'hidden',
-        )}
-      >
-        {canAdd && (
-          <QuickAdd
-            focusOn={openAdd}
-            onAdd={({ title, description, files }, status) =>
-              create
-                .mutateAsync({
-                  title,
-                  ...(description ? { description } : {}),
-                  ...(files.length > 0 ? { attachments: files.map((one) => one.id) } : {}),
-                  ...(mineOnly ? { assigneeId: ui.userId } : {}),
-                  ...newFields,
-                  status,
-                })
-                .then(
-                  () => true,
-                  (error: Error) => {
-                    ui.notify(error.message, 'danger');
-                    return false;
-                  },
-                )
-            }
-          />
-        )}
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
-          {projectPlace && (placeProjects.length > 0 || canAdd) && (
-            <ProjectTabs
-              own={own}
-              projects={placeProjects}
-              current={project}
-              onPick={setProject}
-              newIn={canAdd ? (target?.id ?? null) : undefined}
-            />
+        <div
+          className={cn(
+            'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
+            selection?.bar && 'hidden',
           )}
-          <MilestoneFilter area={area} />
-          {/* The search on the right, as Post's. */}
-          {(all.length > 0 ||
-            (withApps && fromApps?.sources.some((each) => each.tasks.length))) && (
-            <ViewSearch
-              label="Aufgaben durchsuchen"
-              value={query}
-              onChange={setQuery}
-              className="max-sm:w-auto max-sm:flex-1"
-            />
+        >
+          {/* As wide as the row leaves beside what narrows the list – as „Agenten“'s field. */}
+          {canAdd && (
+            <div className="min-w-48 flex-1">
+              <QuickAdd
+                focusOn={openAdd}
+                onAdd={({ title, description, files }, status) =>
+                  create
+                    .mutateAsync({
+                      title,
+                      ...(description ? { description } : {}),
+                      ...(files.length > 0 ? { attachments: files.map((one) => one.id) } : {}),
+                      ...(mineOnly ? { assigneeId: ui.userId } : {}),
+                      ...newFields,
+                      status,
+                    })
+                    .then(
+                      () => true,
+                      (error: Error) => {
+                        ui.notify(error.message, 'danger');
+                        return false;
+                      },
+                    )
+                }
+              />
+            </div>
           )}
-          <TodoViewToggle view={view} onChange={setView} />
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
+            {projectPlace && (placeProjects.length > 0 || canAdd) && (
+              <ProjectTabs
+                own={own}
+                projects={placeProjects}
+                current={project}
+                onPick={setProject}
+                newIn={canAdd ? (target?.id ?? null) : undefined}
+              />
+            )}
+            <MilestoneFilter area={area} />
+            {/* The search on the right, as Post's. */}
+            {(all.length > 0 ||
+              (withApps && fromApps?.sources.some((each) => each.tasks.length))) && (
+              <ViewSearch
+                label="Aufgaben durchsuchen"
+                value={query}
+                onChange={setQuery}
+                className="max-sm:w-auto max-sm:flex-1"
+              />
+            )}
+            <TodoViewToggle view={view} onChange={setView} />
+          </div>
         </div>
-      </div>
+      </InHead>
       {/* Nothing to show: as on „Dateien“ and „Agenten“ – the picture, what it means, what to do
           (the field above types the first). A timeline with milestones stays, to type into them. */}
       {(filter.milestone || filter.without) &&

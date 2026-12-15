@@ -15,6 +15,7 @@ export function Component() {
       crumbs={[{ label: 'Aufgaben' }]}
       actions={<AssignedFilter />}
       nodes={[]}
+      headRow
     >
       {() => <TodoList area={null} />}
     </CloudPage>

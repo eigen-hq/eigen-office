@@ -32,6 +32,7 @@ export function Component() {
           : undefined
       }
       nodes={[]}
+      headRow
     >
       {() => (area ? <TodoList area={area} /> : null)}
     </CloudPage>
