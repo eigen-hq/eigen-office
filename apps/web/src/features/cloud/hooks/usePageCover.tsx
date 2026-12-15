@@ -6,7 +6,7 @@ import {
 } from '@slider/shared';
 import type { CloudNode, StockPhoto } from '@slider/shared';
 import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
-import { Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { setPageCover, useDocumentTools } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
@@ -79,6 +79,11 @@ export function usePageCover({
     setDeleting(false);
   }
   const input = useRef<HTMLInputElement>(null);
+  // The page now shown: an upload that ends after a switch sets its own page, not this one.
+  const onPage = useRef(pageId);
+  useEffect(() => {
+    onPage.current = pageId;
+  });
   const tools = useDocumentTools(pageId ?? '', canEdit && pageId !== null).data;
   const cover = shown === undefined ? front : shown;
 
@@ -142,10 +147,19 @@ export function usePageCover({
         () => {},
         new AbortController().signal,
       );
+      const ask = { fileId: up.id, ...(motion && { motion }) };
+      if (onPage.current !== pageId) {
+        URL.revokeObjectURL(url);
+        await setPageCover(pageId, ask).catch(() => {});
+        return;
+      }
       setLocal({ fileId: up.id, url });
+      // As the server writes it (`of`: put up for this page), so the file's word matches it.
       const written = await set(
-        video ? { fileId: up.id, video: true, motion: motion ?? 'loop' } : { fileId: up.id },
-        { fileId: up.id, ...(motion && { motion }) },
+        video
+          ? { fileId: up.id, video: true, motion: motion ?? 'loop', of: pageId }
+          : { fileId: up.id, of: pageId },
+        ask,
       );
       // Not taken (said already): the file put up for it goes again.
       if (written === undefined) {
@@ -154,6 +168,7 @@ export function usePageCover({
         void api.post('/cloud/nodes/trash', { ids: [up.id] }).catch(() => {});
       }
     } catch (error) {
+      if (onPage.current !== pageId) return;
       setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
       setLocal(null);
       URL.revokeObjectURL(url);
