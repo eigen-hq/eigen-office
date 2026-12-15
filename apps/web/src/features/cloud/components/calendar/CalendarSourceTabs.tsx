@@ -67,7 +67,6 @@ export function CalendarSourceTabs({
             key={tab.id ?? ''}
             to={hrefOf(tab.id)}
             replace
-            viewTransition
             onClick={startViewSwitch}
             title={tab.title}
             data-label={tab.label}

@@ -42,7 +42,6 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
           <Link
             key={tab.key}
             to={{ search: searchFor(tab.key) }}
-            viewTransition
             onClick={startViewSwitch}
             title={title}
             data-label={tab.label}

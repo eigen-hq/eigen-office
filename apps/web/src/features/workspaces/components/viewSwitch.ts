@@ -3,17 +3,11 @@ import { prefersReducedMotion } from '@/lib/motion';
 
 /*
  * Switching between views whose labels are the page's title (`ViewTitles`, the mailboxes'
- * `MailboxTabs`): the labels morph into each other at once, the page crossfades
- * (`styles/index.css`), and what the other view shows comes in from top to bottom as it is there
- * (`watchEntering`) – read before, or only now on a first visit.
+ * `MailboxTabs`): the labels stay where they are, only their weight glides (`glideWeights`); the
+ * page's head stands still, and what the other view shows below comes in from top to bottom as it
+ * is there (`watchEntering`) – read before, or only now on a first visit.
  */
 
-/**
- * A click that never turns into a view transition (the page refused, an error): its
- * `data-transition` goes after this. One that does keeps it until its transition is finished
- * (`installViewSwitch`) – a fixed time was cut short when a page's code loads first.
- */
-const SWITCH_FALLBACK_MS = 4000;
 /** How long after a click what the other view puts on the page comes in – its first data too. */
 const ENTER_WINDOW_MS = 2500;
 /** One piece's way in. */
@@ -31,7 +25,7 @@ const ENTER_DEPTH = 4;
  * what morphs in the switch by a name of its own (the mailboxes' folders and rows).
  */
 const STILL =
-  '[data-app-header], [data-cloud-sidebar], dialog, [popover], [role="dialog"], [aria-live], .fixed, [data-mail-folders], [data-mail-list]';
+  '[data-app-header], [data-cloud-sidebar], [data-page-head], dialog, [popover], [role="dialog"], [aria-live], .fixed, [data-mail-folders], [data-mail-list]';
 /** A row of pieces in one: each of its entries comes in on its own. */
 const LIST = 'ul, ol, tbody, [role="list"], [role="grid"], [role="listbox"]';
 /** What blurs what lies behind it (`backdrop-filter`): the glass utilities and Tailwind's. */
@@ -40,10 +34,10 @@ const GLASS =
 
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */
 let switching = false;
-/** Clicks on other views so far: a transition only clears what no later click has set again. */
-let switchClicks = 0;
-/** Clears `data-transition` after a click that led nowhere (`SWITCH_FALLBACK_MS`). */
-let transitionReset: ReturnType<typeof setTimeout> | undefined;
+/** The open view's label at the click: it goes from bold to plain, the clicked one the other way. */
+let leaving: string | undefined;
+/** How long a label's weight takes to change. */
+const WEIGHT_MS = 220;
 /** Watches for what the other view puts on the page (`watchEntering`), and its end. */
 let entering: MutationObserver | undefined;
 let enteringEnd: ReturnType<typeof setTimeout> | undefined;
@@ -72,37 +66,30 @@ export const VIEW_LINK_CLASS =
  */
 export function startViewSwitch() {
   switching = true;
-  switchClicks += 1;
-  // Picks the light switch transition instead of the import stage's (index.css).
-  const root = document.documentElement;
-  root.dataset.transition = 'workspace-view';
-  // An earlier click's timer would clear it in the middle of this switch: the page
-  // then fell back to the import stage's blur and the header to the crossfade.
-  clearTimeout(transitionReset);
-  transitionReset = setTimeout(() => delete root.dataset.transition, SWITCH_FALLBACK_MS);
+  leaving = document.querySelector<HTMLElement>('[aria-current="page"][data-label]')?.dataset.label;
   watchEntering();
 }
 
 /**
- * A switch's view transition (React Router starts it) keeps `data-transition` until it is
- * finished – unless a later click set it anew for its own.
+ * The labels' weights glide (Inter is variable): the one left from bold to plain, the opened one
+ * from plain to bold. No view transition for this – its pictures of the page showed the glass
+ * sharp for a moment (Safari) and made a quick row of clicks wait.
  */
-export function installViewSwitch() {
-  if (typeof document.startViewTransition !== 'function') return;
-  const start = document.startViewTransition.bind(document);
-  const root = document.documentElement;
-  document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
-    const transition = start(update);
-    if (root.dataset.transition !== 'workspace-view') return transition;
-    clearTimeout(transitionReset);
-    const clicks = switchClicks;
-    void transition.finished.finally(() => {
-      if (switchClicks === clicks && root.dataset.transition === 'workspace-view') {
-        delete root.dataset.transition;
-      }
-    });
-    return transition;
-  }) as typeof document.startViewTransition;
+function glideWeights() {
+  const from = leaving;
+  leaving = undefined;
+  if (prefersReducedMotion()) return;
+  for (const label of document.querySelectorAll<HTMLElement>('[data-label]')) {
+    const open = label.getAttribute('aria-current') === 'page';
+    if (open === (label.dataset.label === from)) continue;
+    label.animate(
+      { fontWeight: open ? ['400', '600'] : ['600', '400'] },
+      {
+        duration: WEIGHT_MS,
+        easing: 'ease-out',
+      },
+    );
+  }
 }
 
 /**
@@ -268,5 +255,6 @@ export function useViewSwitchTop(current: string) {
     if (!switching) return;
     switching = false;
     window.scrollTo(0, 0);
+    glideWeights();
   }, [current]);
 }

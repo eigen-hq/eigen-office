@@ -141,7 +141,6 @@ function ViewLabel({
   ) : (
     <Link
       to={view.to}
-      viewTransition
       onClick={startViewSwitch}
       data-label={view.label}
       className={cn(view.name, VIEW_TITLE_CLASS, VIEW_LINK_CLASS, className)}

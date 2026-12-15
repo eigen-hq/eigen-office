@@ -99,7 +99,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
         ) : (
           <Link
             to={view.listHref(ALL_MAILBOXES)}
-            viewTransition
             onClick={() => {
               toListTop();
               startViewSwitch();
@@ -151,7 +150,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
           <Link
             key={account.id}
             to={view.listHref(account.id)}
-            viewTransition
             onClick={() => {
               toListTop();
               startViewSwitch();

@@ -375,7 +375,7 @@ export function CoverHead({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('relative', cover && 'isolate', className)}>
+    <div data-page-head="" className={cn('relative', cover && 'isolate', className)}>
       {cover && (
         <div
           data-page-cover=""

@@ -93,7 +93,6 @@ export function ChatViews({
           <Link
             key={each.key}
             to={each.to}
-            viewTransition
             onClick={startViewSwitch}
             data-label={each.label}
             className={cn(
