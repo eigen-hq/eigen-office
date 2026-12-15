@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router';
 import { useCloudNode } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import type { Crumb } from './components/CloudPage';
@@ -9,8 +9,8 @@ import { NEW_PAGE_PARAM, NOTES_FOLDER } from './lib/pages';
 
 /**
  * `/dateien/seite/:pageId` – a page (a Markdown file) wherever it lies: its path from the area or
- * „Meine Dateien“ through its folders, the side bar's row of where it lies lit („Notizen“ for
- * one's own pages).
+ * „Meine Dateien“ through its folders, the side bar's row of where it lies lit. One's own notes
+ * open among the notes instead (`NotesPage`).
  */
 export function Component() {
   const { pageId = '' } = useParams();
@@ -23,17 +23,22 @@ export function Component() {
   const area = detail.data?.area ?? null;
   // The folders it lies in, from the top; the page itself is not one of them.
   const folders = (detail.data?.path ?? []).filter((each) => each.id !== pageId);
-  // One's own pages: in „Notizen“ (or a folder in it) – „Notizen“ leads back, not „Meine Dateien“.
+  // One's own pages: in „Notizen“ (or a folder in it) – they open among the notes.
   const inNotes = !area && folders[0]?.name === NOTES_FOLDER;
+
+  const { search } = useLocation();
+  // A note opens among the notes, beside them (`NotesPage`).
+  if (inNotes && node) {
+    return <Navigate to={`${routes.cloudNote(workspace.id, node.id)}${search}`} replace />;
+  }
 
   const crumbs = (title: string): Crumb[] => {
     const out: Crumb[] = [];
     if (area) out.push(...areaTrail(workspace.id, areas, area));
-    else if (inNotes) out.push({ label: NOTES_FOLDER, to: routes.cloudNotes(workspace.id) });
     else if (node) {
       out.push({ label: 'Meine Dateien', to: routes.cloudOwn(workspace.id), into: OWN_FILES });
     }
-    for (const each of inNotes ? folders.slice(1) : folders) {
+    for (const each of folders) {
       out.push({ label: each.name, to: routes.cloudFolder(workspace.id, each.id) });
     }
     out.push({ label: title });
@@ -53,11 +58,9 @@ export function Component() {
       barRow={
         area
           ? routes.cloudArea(workspace.id, area.id)
-          : inNotes
-            ? routes.cloudNotes(workspace.id)
-            : node
-              ? routes.cloudFiles(workspace.id)
-              : undefined
+          : node
+            ? routes.cloudFiles(workspace.id)
+            : undefined
       }
       fresh={params.has(NEW_PAGE_PARAM)}
     />

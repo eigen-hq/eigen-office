@@ -3083,14 +3083,21 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   pages lie (`PlaceHome.tsx`, `AreaHome`, `/bereich/:id`, its files at `/bereich/:id/dateien`),
   the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
   is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
-  bar (`/dateien/notizen`, `NotesPage`; the row's id still `pages`), a field at the top (Enter:
-  the first line the title, the rest its text, opened `?neu`), the notes below as files are
-  listed (`FileBrowser` – pick, ⌫, rename), the last changed first, no Startseite of its own (a
-  `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's
-  top one). Tried and dropped the same day: „Seiten“ (every place's Startseite as tabs – a second
-  way to the areas) and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“,
-  `?von=` a place to its Startseite. A file's details panel is not kept onto that file's own page
-  (`keptPanel`). An area's Startseite not written yet shows
+  bar (`/dateien/notizen`, `NotesPage`; the row's id still `pages`). Its field is the to-dos'
+  (`QuickAdd`): Enter makes the note as typed (first line the title), ⌘↵/the spark or a recording
+  sent alone has the quick model write title and text (`POST …/cloud/notes`, `services/notes.ts`,
+  sharing `readJotted`/`writeUp` with `todo-write.ts`; a note keeps all that was said, tidied –
+  its own prompt and 8000 tokens); files put on it go into one's own „Notiz-Dateien“, linked at
+  the note's end (a page holds no files). The notes as tiles (the top of their words: `excerpt`,
+  given on every `app=pages` list from `searchText`, kept per version) or rows, the last changed
+  first; a page opens at a plain click (`fileClicks`), its details by a right click. Open
+  (`/dateien/notizen/:pageId`; `PagePage` sends a note there), the notes stand at its left as a
+  column (from lg) to go from one to the next. No Startseite of its own (a `Startseite.md` there
+  from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
+  dropped the same day: „Seiten“ (every place's Startseite as tabs – a second way to the areas)
+  and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“, `?von=` a place
+  to its Startseite. A file's details panel is not kept onto that file's own page (`keptPanel`).
+  An area's Startseite not written yet shows
   an empty page, „Schreiben“ in hand (`PageScreen` with `pageId` null, `PageEditor` `opened`
   null); the first change makes the file with what stands (`onlyNew`, a 409 reads the list
   anew), then the same editor goes on with it – no remount (`PageEditor` keeps the key it began

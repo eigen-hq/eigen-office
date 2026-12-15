@@ -35,6 +35,7 @@ import { useOnThisComputer } from '../lib/computer';
 import { flyStyle } from '../lib/fly';
 import { carriesNodes, carryNodes, NODES_DRAG } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
+import { pageTitle } from '../lib/pages';
 import { folderSummary, type CloudView } from '../lib/kinds';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
@@ -81,8 +82,9 @@ export function fileClicks(ui: CloudUi, node: CloudNode, pick?: (id: string) => 
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      // Enter on the name is a click without a pointer (`detail` 0): the double click.
-      if (event.detail === 0) return ui.open(node);
+      // Enter on the name is a click without a pointer (`detail` 0): the double click. A page (a
+      // note) opens at a click, as a folder – its details by a right click („Details“).
+      if (event.detail === 0 || node.app === 'pages') return ui.open(node);
       // Safari leaves a clicked link unfocused: Enter and ↑/↓ are to find it.
       event.currentTarget.focus();
       pick?.(node.id);
@@ -959,6 +961,23 @@ export function FilePicture({ node, className }: { node: CloudNode; className?: 
   const away = LIFTED_AWAY;
   // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
   const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
+  // A page (a note) by its words: the top of the sheet, as it reads.
+  if (node.kind === 'file' && node.excerpt !== undefined && !node.deleted) {
+    return (
+      <span className={cn('block size-full overflow-hidden px-[10%] pt-[8%]', className)}>
+        <span
+          data-paper
+          className={cn(
+            'flex size-full flex-col gap-1.5 rounded-t-thumb bg-surface-2 px-3.5 pt-3 shadow-float',
+            away,
+          )}
+        >
+          <span className="truncate text-sm font-semibold text-fg">{pageTitle(node.name)}</span>
+          <span className="line-clamp-4 text-xs leading-relaxed text-fg-muted">{node.excerpt}</span>
+        </span>
+      </span>
+    );
+  }
   if (node.kind === 'file' && may && !failed && !node.deleted) {
     // A picture fills its tile; a document shows as the top of its first page, lying on it.
     return node.fileType === 'image' ? (

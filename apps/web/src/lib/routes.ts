@@ -97,6 +97,8 @@ export const routes = {
   cloudPage: (workspaceId: string, pageId: string) => `/w/${workspaceId}/dateien/seite/${pageId}`,
   /** „Notizen“: one's own pages, in „Meine Dateien“' folder „Notizen“. */
   cloudNotes: (workspaceId: string) => `/w/${workspaceId}/dateien/notizen`,
+  /** A note open, the notes beside it to go from one to the next. */
+  cloudNote: (workspaceId: string, pageId: string) => `/w/${workspaceId}/dateien/notizen/${pageId}`,
   /** An area's agents: the view beside its files. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
     `/w/${workspaceId}/dateien/bereich/${areaId}/agenten`,

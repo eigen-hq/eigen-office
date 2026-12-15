@@ -458,7 +458,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await shot(page, 'notes-empty');
   await page.getByRole('form', { name: 'Neue Notiz' }).getByRole('combobox').fill('Meine Woche');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/seite\/[^/?]+\?neu/);
+  await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
   await expect(page.getByRole('button', { name: 'Aktionen für „Meine Woche“' })).toBeVisible();
   await inHand('Schreiben');
   await expect(body).toBeFocused();
@@ -469,7 +469,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('Enter');
   // The page made opens to be named and written („Schreiben“ in hand); the note kept its
   // link, named as it is now.
-  await expect(page).toHaveURL(/\/seite\/[^/?]+\?neu/);
+  await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
   await inHand('Schreiben');
   await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Neue Seite');
   await page.getByRole('textbox', { name: 'Titel' }).fill('Einkauf');
@@ -663,7 +663,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const endAt = (await end.boundingBox())!;
   await tools.getByRole('button', { name: 'Stift' }).click();
   // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
-  const pageId = /\/seite\/([^/?]+)/.exec(page.url())![1]!;
+  const pageId = /\/(?:seite|notizen)\/([^/?]+)/.exec(page.url())![1]!;
   const blocks = (await opened(pageId)).content.blocks;
   await page.mouse.move(endAt.x + 10, endAt.y + endAt.height / 2 - 2);
   await page.mouse.down();
@@ -792,10 +792,13 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(2);
   const lassoMilk = async () => {
     const milkNow = (await milk.boundingBox())!;
+    // Round the words and their ink – drawn with the sheet narrower, it is wider now.
+    const inkNow = (await over.first().boundingBox())!;
+    const wide = Math.max(240, inkNow.x + inkNow.width - milkNow.x + 12);
     await tools.getByRole('button', { name: 'Lasso' }).click();
     await drag(milkNow.x - 4, milkNow.y - 1, [
-      [240, 0],
-      [240, milkNow.height + 2],
+      [wide, 0],
+      [wide, milkNow.height + 2],
       [0, milkNow.height + 2],
       [0, 0],
     ]);
@@ -837,26 +840,22 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     .click();
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await page.reload();
-  // Both are notes – the page made from one lies beside it.
+  // Both are notes – the page made from one lies beside it –, as tiles with the top of their words.
   const notes = page.getByRole('list', { name: 'Dateien' });
   await expect(notes.getByRole('listitem')).toHaveCount(2);
-  await expect(notes.getByText('Meine Woche', { exact: true })).toBeVisible();
+  await expect(notes.getByRole('listitem').first()).toContainText('Milch und Brot');
   await shot(page, 'notes');
-  // Opened from its details, they stay behind.
-  await notes.getByText('Einkauf', { exact: true }).click();
-  await expect(page).toHaveURL(/[?&]datei=/);
-  await notes.getByText('Einkauf', { exact: true }).dblclick();
-  await expect(page).not.toHaveURL(/[?&]datei=/);
-  await expect(page).toHaveURL(/\/seite\//);
+  // A click opens one (its details by a right click); the notes stay at its left, a click there
+  // goes to the next.
+  await notes.getByRole('link', { name: /^Einkauf(\.md)?$/ }).click();
+  await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
-  await page
-    .getByRole('navigation', { name: 'Pfad' })
-    .getByRole('link', { name: 'Notizen' })
-    .click();
-  await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
-  await notes.getByText('Meine Woche', { exact: true }).dblclick();
-  await expect(page).toHaveURL(/\/seite\//);
+  const column = page.getByRole('navigation', { name: 'Notizen', exact: true });
+  await expect(column.locator('[aria-current="page"]')).toContainText('Einkauf');
+  await shot(page, 'note-open');
+  await column.getByRole('link').filter({ hasText: 'Meine Woche' }).click();
+  await expect(column.locator('[aria-current="page"]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Einkauf');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {

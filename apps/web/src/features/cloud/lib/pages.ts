@@ -1,8 +1,14 @@
-import { API_PREFIX, type CloudNode, type CloudUploadResult } from '@slider/shared';
+import {
+  API_PREFIX,
+  CLOUD_NOTES_FOLDER,
+  type CloudNode,
+  type CloudNoteInput,
+  type CloudUploadResult,
+} from '@slider/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { cloudKeys } from '@/lib/api';
-import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-client';
+import { accountHeader, api, apiErrorFromText, unreachableError } from '@/lib/api-client';
 
 /*
  * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
@@ -22,7 +28,7 @@ export const HOME_PAGE_NAME = 'Startseite.md';
 /** A place's Startseite: it belongs to the place – emptied, never deleted. */
 export const isHomePage = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
 /** The folder in „Meine Dateien“ one's own pages – the notes – lie in. */
-export const NOTES_FOLDER = 'Notizen';
+export const NOTES_FOLDER = CLOUD_NOTES_FOLDER;
 /** `?neu` on a page's address: just made, it opens to be written in. */
 export const NEW_PAGE_PARAM = 'neu';
 
@@ -81,6 +87,22 @@ export function useCreatePage(workspaceId: string) {
   return useCallback(
     async (input: NewPage) => {
       const node = await createPage(workspaceId, input);
+      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
+      return node;
+    },
+    [workspaceId, queryClient],
+  );
+}
+
+/**
+ * A note from the field over the notes: the words (the first line its title) and the files put on
+ * it – or, `write`, written up by the AI (`services/notes.ts`). Cloud's lists know it at once.
+ */
+export function useCreateNote(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (input: CloudNoteInput) => {
+      const node = await api.post<CloudNode>(`/workspaces/${workspaceId}/cloud/notes`, input);
       void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
       return node;
     },
