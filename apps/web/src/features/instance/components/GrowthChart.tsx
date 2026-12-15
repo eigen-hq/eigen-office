@@ -17,14 +17,12 @@ import {
 
 const METRICS = [
   { value: 'users', label: 'Personen' },
-  { value: 'workspaces', label: 'Workspaces' },
   { value: 'decks', label: 'Präsentationen' },
 ] as const satisfies readonly { value: Metric; label: string }[];
 
 /** "4 neue Personen" – the tooltip's and the screen reader's value. */
 const NEW_LABEL: Record<Metric, (count: number) => string> = {
   users: (n) => pluralize(n, 'neue Person', 'neue Personen'),
-  workspaces: (n) => pluralize(n, 'neuer Workspace', 'neue Workspaces'),
   decks: (n) => pluralize(n, 'neue Präsentation', 'neue Präsentationen'),
 };
 
@@ -51,7 +49,6 @@ export function GrowthChart({
   metric,
   onMetricChange,
   accent,
-  oneWorkspace = false,
   children,
 }: {
   timeline: readonly InstanceBucket[];
@@ -63,8 +60,6 @@ export function GrowthChart({
   onMetricChange: (metric: Metric) => void;
   /** The line's colour (the admin's own); the floating mark takes it along. */
   accent: string;
-  /** On eigen-platform: the company's workspace is the only one – no workspaces to count. */
-  oneWorkspace?: boolean;
   /** Under the chart: the history strip to move the window. */
   children?: ReactNode;
 }) {
@@ -104,16 +99,14 @@ export function GrowthChart({
     // The line, its wash and pin wear the admin's colour.
     <div className="contents" style={{ '--accent': accent } as CSSProperties}>
       <Section
-        title="Neu auf der Instanz"
+        title="Neu im Workspace"
         description={`${NEW_LABEL[metric](total)} ${view.live ? view.phrase : `vom ${windowSpan(view.from, view.to)}`}, je ${stretch}.`}
         density="compact"
         asideOnPhones="below"
         aside={
           <SegmentedControl
             label="Was zeigen"
-            segments={
-              oneWorkspace ? METRICS.filter((each) => each.value !== 'workspaces') : METRICS
-            }
+            segments={METRICS}
             value={metric}
             onChange={(next) => {
               onMetricChange(next);

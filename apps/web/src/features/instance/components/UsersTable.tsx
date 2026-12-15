@@ -12,16 +12,7 @@ import { DirectoryList } from './ListControls';
  * find someone – and when they came and last used Slider. Blocked, an account signs in nowhere;
  * nothing of it is deleted.
  */
-export function UsersTable({
-  userId,
-  oneWorkspace = false,
-  onNotify,
-}: {
-  userId: string;
-  /** On eigen-platform everyone is in the company's workspace: no count of workspaces. */
-  oneWorkspace?: boolean;
-  onNotify: ShowToast;
-}) {
+export function UsersTable({ userId, onNotify }: { userId: string; onNotify: ShowToast }) {
   const search = useListSearch();
   const list = useInstanceUsers(search.q, search.offset);
   const block = useSetUserBlocked();
@@ -56,9 +47,7 @@ export function UsersTable({
       label="Personen"
       searchLabel="Name oder E-Mail suchen"
       empty="Niemand gefunden."
-      columns={Object.values(COLUMNS).filter(
-        (column) => !oneWorkspace || column !== COLUMNS.workspaces,
-      )}
+      columns={Object.values(COLUMNS)}
       search={search}
       list={list}
       items={list.data?.users}
@@ -68,7 +57,6 @@ export function UsersTable({
           user={user}
           self={user.id === userId}
           canBlock={!managed}
-          oneWorkspace={oneWorkspace}
           onToggle={() => confirm.ask(toggle(user))}
         />
       )}
@@ -80,7 +68,6 @@ export function UsersTable({
 
 const COLUMNS = {
   name: { label: 'Person' },
-  workspaces: { label: 'Workspaces', numeric: true },
   created: { label: 'Seit', className: 'max-md:hidden' },
   active: { label: 'Zuletzt aktiv' },
   actions: { label: 'Aktionen', hidden: true, className: 'w-10' },
@@ -90,13 +77,11 @@ function UserRow({
   user,
   self,
   canBlock,
-  oneWorkspace,
   onToggle,
 }: {
   user: InstanceUser;
   self: boolean;
   canBlock: boolean;
-  oneWorkspace: boolean;
   onToggle: () => void;
 }) {
   const blocked = user.blockedAt !== null;
@@ -120,7 +105,6 @@ function UserRow({
           </div>
         </div>
       </td>
-      {!oneWorkspace && <td className={cell(COLUMNS.workspaces)}>{user.workspaceCount}</td>}
       <td className={cn(cell(COLUMNS.created), 'text-fg-subtle')}>
         {formatRelativeTime(user.createdAt)}
       </td>

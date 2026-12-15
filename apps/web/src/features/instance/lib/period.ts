@@ -5,7 +5,8 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
 /** A measure of what was created: accounts, workspaces or reviews. */
-export type Metric = keyof Omit<InstanceBucket, 'start'>;
+/** What the growth chart counts – no workspaces: an installation has one. */
+export type Metric = Exclude<keyof Omit<InstanceBucket, 'start'>, 'workspaces'>;
 
 /** Per window width: its label above the dashboard, and "in 31 Tagen" after a count of it. */
 const INTERVAL_COPY: Record<InstanceInterval, { label: string; phrase: string }> = {

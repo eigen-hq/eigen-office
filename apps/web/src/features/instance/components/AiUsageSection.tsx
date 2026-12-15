@@ -5,8 +5,7 @@ import {
   type InstanceAiUsage,
   type IntegrationProvider,
 } from '@slider/shared';
-import { cn, Section } from '@/ui';
-import { WorkspaceMark } from '@/features/workspaces';
+import { Section } from '@/ui';
 import { formatCount } from '../lib/period';
 import { Figure, PartsBar } from './InsightCards';
 import { KpiTile } from './KpiTile';
@@ -55,16 +54,7 @@ function amountOf(sum: AiUsageSum): string {
  * of audio and pictures as the services report them, by feature, model and workspace, and what
  * the AI did in the decks. No money: list prices would only be guesses.
  */
-export function AiUsageSection({
-  usage,
-  phrase,
-  oneWorkspace = false,
-}: {
-  usage: InstanceAiUsage;
-  phrase: string;
-  /** On eigen-platform: the company's workspace is the only one – no ranking of workspaces. */
-  oneWorkspace?: boolean;
-}) {
+export function AiUsageSection({ usage, phrase }: { usage: InstanceAiUsage; phrase: string }) {
   const { total, instanceKeys, buckets } = usage;
   const trend = (pick: (bucket: InstanceAiUsage['buckets'][number]) => number) => buckets.map(pick);
   return (
@@ -99,11 +89,10 @@ export function AiUsageSection({
           trend={trend((bucket) => bucket.images)}
         />
       </div>
-      <div className={cn('grid gap-4 md:grid-cols-2', oneWorkspace && 'lg:grid-cols-3')}>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <WorkCard usage={usage} />
         <FeatureCard usage={usage} />
         <ModelCard usage={usage} />
-        {!oneWorkspace && <WorkspaceCard usage={usage} />}
       </div>
     </div>
   );
@@ -205,45 +194,6 @@ function ModelCard({ usage }: { usage: InstanceAiUsage }) {
             </li>
           ))}
         </ul>
-      )}
-    </Section>
-  );
-}
-
-/**
- * The workspaces that used the AI the most – like the largest by storage: each with its share of
- * all requests as a thin bar. Names and amounts only.
- */
-function WorkspaceCard({ usage }: { usage: InstanceAiUsage }) {
-  const whole = usage.total.requests;
-  const share = (sum: AiUsageSum) => (whole > 0 ? (sum.requests / whole) * 100 : 0);
-  return (
-    <Section title="Workspaces mit der meisten KI" density="compact">
-      {usage.byWorkspace.length === 0 ? (
-        <Empty />
-      ) : (
-        <ol className="flex flex-col gap-3.5">
-          {usage.byWorkspace.map((workspace, index) => (
-            <li key={workspace.id} className="flex items-center gap-3">
-              <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={32} />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <div className="flex items-baseline gap-3 text-body">
-                  <span className="min-w-0 flex-1 truncate text-fg">{workspace.name}</span>
-                  <span className="shrink-0 text-fg-muted tabular-nums">{amountOf(workspace)}</span>
-                </div>
-                <div aria-hidden className="h-1 rounded-full bg-surface-2">
-                  <div
-                    className={cn(
-                      'h-full min-w-1 rounded-full',
-                      index === 0 ? 'bg-fg' : 'bg-fg/45',
-                    )}
-                    style={{ width: `${share(workspace)}%` }}
-                  />
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
       )}
     </Section>
   );
