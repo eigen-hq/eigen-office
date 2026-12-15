@@ -6,8 +6,9 @@ import {
 } from '@slider/shared';
 import type { CloudNode, StockPhoto } from '@slider/shared';
 import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
+import { useQueryClient } from '@tanstack/react-query';
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { setPageCover, useDocumentTools } from '@/lib/api';
+import { documentToolsQuery, setPageCover, useDocumentTools } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
 import {
@@ -23,6 +24,7 @@ import { sendFile } from '../lib/upload';
  * (`PageEditor` › `onFront`), shown at once as it is changed here – a photo of the workspace's
  * photo service, a picture or video of one's own (the picked file shown from the browser while it
  * goes up), how a video plays, none. Its ⋯ has the actions; the photo search opens in the page.
+ * A place's Startseite without a file yet (`make`) has them too: picking one makes it first.
  */
 
 /**
@@ -59,13 +61,17 @@ export function usePageCover({
   pageId,
   node,
   canEdit,
+  make,
   notify,
 }: {
   pageId: string | null;
   node: CloudNode | undefined;
   canEdit: boolean;
+  /** The page without a file made, empty (`null`: not made, said already). */
+  make?: () => Promise<CloudNode | null>;
   notify: (text: string, tone?: 'neutral' | 'danger') => void;
 }) {
+  const queryClient = useQueryClient();
   // As the file has it; and the one shown meanwhile, until the file says the same.
   const [front, setFront] = useState<PageCover | null>(null);
   const [shown, setShown] = useState<PageCover | null | undefined>(undefined);
@@ -77,9 +83,11 @@ export function usePageCover({
   const [moving, setMoving] = useState(false);
   const [dragY, setDragY] = useState<number | null>(null);
   const [ratio, setRatio] = useState<number | null>(null);
-  // Another page in the same screen (an open note's column): nothing of the last one stays.
+  // Another page in the same screen (an open note's column): nothing of the last one stays. The
+  // file made for this one (from none) is the same page: what is under way goes on.
   const [forPage, setForPage] = useState(pageId);
-  if (forPage !== pageId) {
+  if (forPage !== pageId && forPage === null) setForPage(pageId);
+  else if (forPage !== pageId) {
     setForPage(pageId);
     setFront(null);
     setShown(undefined);
@@ -107,12 +115,18 @@ export function usePageCover({
     );
   };
 
-  const set = async (next: PageCover | null, ask: SetPageCoverInput) => {
-    if (!pageId) return;
+  // The page to set it on, and where its own picture goes beside it: made first if it has no file.
+  const ensure = async (): Promise<CloudNode | null> => {
+    if (pageId) return node ?? null;
+    return make ? make() : null;
+  };
+
+  const set = async (next: PageCover | null, ask: SetPageCoverInput, id = pageId) => {
+    if (!id) return;
     const before = cover;
     setShown(next);
     try {
-      const { cover: written } = await setPageCover(pageId, ask);
+      const { cover: written } = await setPageCover(id, ask);
       setShown((meanwhile) => (meanwhile === next ? written : meanwhile));
       return written;
     } catch (error) {
@@ -130,8 +144,21 @@ export function usePageCover({
     await set({ url: stockPhotoUrl(photo, 2400), credit: photo.credit }, { photoId: photo.id });
   };
 
+  // „Hintergrundbild suchen“: the photo service is the page's workspace's, read once it has a file.
+  const search = async () => {
+    if (pageId) {
+      setSearching(true);
+      return;
+    }
+    const page = await ensure();
+    if (!page) return;
+    const found = await queryClient.fetchQuery(documentToolsQuery(page.id)).catch(() => null);
+    if (found?.stockPhotos) setSearching(true);
+    else notify('Für diesen Workspace ist kein Foto-Dienst verbunden.', 'danger');
+  };
+
   const upload = async (file: File | undefined) => {
-    if (!file || !node || !pageId) return;
+    if (!file || (pageId ? !node : !make)) return;
     const video = isVideo(file);
     if (!video && !isPicture(file)) {
       notify('Als Hintergrundbild geht ein Bild oder ein Video.', 'danger');
@@ -145,14 +172,26 @@ export function usePageCover({
     setLocal({ fileId: PICKED, url });
     const before = cover;
     setShown(picked);
+    // Still on its page: the one set on, or – made here from none – none yet as it is read.
+    let id = pageId;
+    const here = () => onPage.current === id || (pageId === null && onPage.current === null);
     try {
+      const page = await ensure();
+      // Not made (said already): as before.
+      if (!page) {
+        setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
+        setLocal(null);
+        URL.revokeObjectURL(url);
+        return;
+      }
+      id = page.id;
       // Beside the page, the page's own (not among the files): a copy of the page keeps it.
       const { node: up } = await sendFile(
         {
-          workspaceId: node.workspaceId,
+          workspaceId: page.workspaceId,
           file,
-          ...(node.parentId ? { parentId: node.parentId } : {}),
-          ...(node.areaId ? { areaId: node.areaId } : {}),
+          ...(page.parentId ? { parentId: page.parentId } : {}),
+          ...(page.areaId ? { areaId: page.areaId } : {}),
           keepBoth: true,
           app: 'pages',
         },
@@ -160,18 +199,19 @@ export function usePageCover({
         new AbortController().signal,
       );
       const ask = { fileId: up.id, ...(motion && { motion }) };
-      if (onPage.current !== pageId) {
+      if (!here()) {
         URL.revokeObjectURL(url);
-        await setPageCover(pageId, ask).catch(() => {});
+        await setPageCover(id, ask).catch(() => {});
         return;
       }
       setLocal({ fileId: up.id, url });
       // As the server writes it (`of`: put up for this page), so the file's word matches it.
       const written = await set(
         video
-          ? { fileId: up.id, video: true, motion: motion ?? 'loop', of: pageId }
-          : { fileId: up.id, of: pageId },
+          ? { fileId: up.id, video: true, motion: motion ?? 'loop', of: id }
+          : { fileId: up.id, of: id },
         ask,
+        id,
       );
       // Not taken (said already): the file put up for it goes again.
       if (written === undefined) {
@@ -180,7 +220,7 @@ export function usePageCover({
         void api.post('/cloud/nodes/trash', { ids: [up.id] }).catch(() => {});
       }
     } catch (error) {
-      if (onPage.current !== pageId) return;
+      if (!here()) return;
       setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
       setLocal(null);
       URL.revokeObjectURL(url);
@@ -190,7 +230,7 @@ export function usePageCover({
 
   const video = cover && 'fileId' in cover && cover.video ? cover : null;
   const actions: MenuAction[] =
-    canEdit && pageId
+    canEdit && (pageId || make)
       ? [
           {
             label: cover ? 'Anderes Hintergrundbild …' : 'Hintergrundbild hochladen …',
@@ -198,12 +238,13 @@ export function usePageCover({
             divider: true,
             onSelect: () => input.current?.click(),
           },
-          ...(tools?.stockPhotos
+          // Without a file its workspace's photo service is asked once one is picked.
+          ...(tools?.stockPhotos || !pageId
             ? [
                 {
                   label: 'Hintergrundbild suchen',
                   icon: 'search' as const,
-                  onSelect: () => setSearching(true),
+                  onSelect: () => void search(),
                 },
               ]
             : []),

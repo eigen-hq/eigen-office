@@ -383,7 +383,8 @@ function MenuList({
     >
       {actions.map((action, index) => (
         <Fragment key={action.key ?? action.label}>
-          {action.divider && <MenuDivider />}
+          {/* Only between groups: none over the first item. */}
+          {action.divider && index > 0 && <MenuDivider />}
           <MenuItem
             ref={(element: HTMLButtonElement | null) => {
               itemRefs.current[index] = element;

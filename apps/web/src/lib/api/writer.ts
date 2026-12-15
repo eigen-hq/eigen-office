@@ -201,13 +201,14 @@ export const useDocumentPhotos = (documentId: string, query: string) =>
   });
 
 /** The workspace's services the picture panel offers, as on a slide. */
+export const documentToolsQuery = (documentId: string) => ({
+  queryKey: ['documents', documentId, 'tools'],
+  queryFn: () => api.get<WriterTools>(`${documentPath(documentId)}/tools`),
+  staleTime: 5 * 60_000,
+});
+
 export const useDocumentTools = (documentId: string, enabled: boolean) =>
-  useQuery({
-    queryKey: ['documents', documentId, 'tools'],
-    queryFn: () => api.get<WriterTools>(`${documentPath(documentId)}/tools`),
-    enabled,
-    staleTime: 5 * 60_000,
-  });
+  useQuery({ ...documentToolsQuery(documentId), enabled });
 
 /** A picture made by the AI from a description: put into the file, its path and size. */
 export const generateDocumentPicture = (

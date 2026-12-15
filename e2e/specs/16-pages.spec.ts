@@ -410,6 +410,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-picked')).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(made).toHaveLength(0);
+  // Its ⋯ has the „Hintergrundbild“ already (picking one makes it), nothing of a file – opening
+  // it makes nothing.
+  await page.getByRole('button', { name: 'Aktionen für „Seite“' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Hintergrundbild hochladen …' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(made).toHaveLength(0);
+  await body.click();
   // Typed into: that makes it, with what was typed – the caret stays where it was.
   await page.keyboard.type('Willkommen im Bereich');
   await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();

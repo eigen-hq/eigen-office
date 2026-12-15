@@ -57,7 +57,8 @@ export function PlaceHome({
   const createPage = useCreatePage(workspace.id);
   const queryClient = useQueryClient();
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
-  const making = useRef(false);
+  // The one being made: typing and a „Hintergrundbild“ picked meanwhile wait for the same file.
+  const making = useRef<Promise<CloudNode | null> | null>(null);
   // Being made from what was typed: the list may know it before it is read – the typing goes on
   // in the page without a file meanwhile.
   const [creating, setCreating] = useState(false);
@@ -74,28 +75,33 @@ export function PlaceHome({
 
   // Typed into: the file made with what stands, read, then the same page goes on with it – what
   // came in meanwhile is sent from there (`PageSync.adopt`). Failed: the next change tries again.
-  const start = async (markdown: () => string) => {
-    if (making.current) return;
-    making.current = true;
+  // A „Hintergrundbild“ picked in its ⋯ makes it too, empty (`null`: not made, said already).
+  const start = (markdown: () => string): Promise<CloudNode | null> => {
+    if (making.current) return making.current;
     setCreating(true);
-    try {
-      const node = await createPage({
-        title: 'Startseite',
-        ...newHome,
-        markdown: markdown(),
-        onlyNew: true,
-      });
-      queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
-      setMade({ id: node.id, parentId: node.parentId });
-    } catch (error) {
-      making.current = false;
-      setCreating(false);
-      if (error instanceof ApiError && error.status === 409) {
-        onTaken();
-        return;
+    making.current = (async () => {
+      try {
+        const node = await createPage({
+          title: 'Startseite',
+          ...newHome,
+          markdown: markdown(),
+          onlyNew: true,
+        });
+        queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
+        setMade({ id: node.id, parentId: node.parentId });
+        return node;
+      } catch (error) {
+        making.current = null;
+        setCreating(false);
+        if (error instanceof ApiError && error.status === 409) {
+          onTaken();
+          return null;
+        }
+        ui.notify(error instanceof Error ? error.message : 'Startseite nicht angelegt', 'danger');
+        return null;
       }
-      ui.notify(error instanceof Error ? error.message : 'Startseite nicht angelegt', 'danger');
-    }
+    })();
+    return making.current;
   };
 
   // Kept while it is made, though the list is read anew meanwhile („Notizen“ made with it).
@@ -110,6 +116,7 @@ export function PlaceHome({
         toolKey={`home:${at.areaId ?? at.workspaceId}`}
         crumbs={() => crumbs}
         onTyped={pageId ? undefined : (markdown) => void start(markdown)}
+        onMake={pageId ? undefined : () => start(() => '')}
         {...frame}
       />
     );

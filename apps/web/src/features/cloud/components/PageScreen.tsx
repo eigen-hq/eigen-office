@@ -1,4 +1,4 @@
-import { cloudAccessAtLeast } from '@slider/shared';
+import { cloudAccessAtLeast, type CloudNode } from '@slider/shared';
 import { use, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
@@ -52,6 +52,11 @@ export interface PageScreenProps {
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
+  /**
+   * The page without a file made empty – for a „Hintergrundbild“ picked in its ⋯ before anything
+   * is typed (`PlaceHome`); `null` when it was not made (said already).
+   */
+  onMake?: () => Promise<CloudNode | null>;
 }
 
 export function PageScreen({
@@ -65,6 +70,7 @@ export function PageScreen({
   fresh = false,
   toolKey,
   onTyped,
+  onMake,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -99,7 +105,8 @@ export function PageScreen({
   const cover = usePageCover({
     pageId,
     node,
-    canEdit: canEdit && !!document,
+    canEdit: canEdit && (!!document || (pageId === null && !!onMake)),
+    make: pageId === null ? onMake : undefined,
     notify: host.notify,
   });
 
@@ -151,33 +158,36 @@ export function PageScreen({
     ));
 
   const label = SYNC_LABEL[sync];
-  const menu: MenuAction[] = node
-    ? [
-        { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
-        // An area's Startseite belongs to the area – emptied, never deleted; one of that name
-        // among one's notes is a note.
-        ...(cloudAccessAtLeast(node.access, 'edit') &&
-        !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
-          ? [
-              {
-                label: 'Löschen',
-                icon: 'delete',
-                tone: 'danger' as const,
-                onSelect: () =>
-                  ui.trash([node], () => {
-                    void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
-                    // Gone from where one lands: said, with the way back.
-                    ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
-                      label: 'Rückgängig',
-                      run: () => ui.restore([node]),
-                    });
-                  }),
-              },
-            ]
-          : []),
-        ...cover.actions,
-      ]
-    : [];
+  // A Startseite without a file yet has only its „Hintergrundbild“ to pick.
+  const menu: MenuAction[] = [
+    ...(node
+      ? [
+          { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
+          // An area's Startseite belongs to the area – emptied, never deleted; one of that name
+          // among one's notes is a note.
+          ...(cloudAccessAtLeast(node.access, 'edit') &&
+          !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
+            ? [
+                {
+                  label: 'Löschen',
+                  icon: 'delete',
+                  tone: 'danger' as const,
+                  onSelect: () =>
+                    ui.trash([node], () => {
+                      void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
+                      // Gone from where one lands: said, with the way back.
+                      ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
+                        label: 'Rückgängig',
+                        run: () => ui.restore([node]),
+                      });
+                    }),
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...cover.actions,
+  ];
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
