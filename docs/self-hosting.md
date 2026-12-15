@@ -68,12 +68,13 @@ Solange es keinen Admin gibt, kommt jedes neue Konto nur bis zur Abfrage des Tok
 ändert der Admin alles unter Einstellungen → **Instanz** → Einrichtung. Werte in `deploy/.env`
 haben immer Vorrang und erscheinen dort schreibgeschützt.
 
-**Instanz** (`/instanz`) zeigt Größe, Workspaces und Konten (nie Inhalte). Konten und Workspaces
-lassen sich dort **sperren** (nichts wird gelöscht) und, wo `PLAN_FREE_*` gilt, ohne Stripe in den
-Paid-Plan freischalten.
+**Dashboard** (`/instanz`) zeigt Größe, Personen und KI (nie Inhalte). Konten lassen sich dort
+**sperren** (nichts wird gelöscht).
 
-Wer sich registrieren darf, regelt `SIGNUP`: Standard ist `open` (jede:r mit einem der Logins).
-Für eine Firmen-Instanz besser `invite`, `domains` oder `company`.
+Eine Installation hat **einen Workspace**: Das erste Konto gründet ihn, danach kommt man nur per
+Einladung oder über die Domain hinein, für die der Workspace geöffnet ist. Wer sich registrieren
+darf, regelt `SIGNUP`: Standard ist `open` (gilt nur, solange es noch keinen Workspace gibt), sonst
+`invite`, `domains` oder `company`.
 
 ## Anmeldung
 

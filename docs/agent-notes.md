@@ -1158,6 +1158,22 @@ Drawn by the browser since R4 (2026-12-01), probed with LibreOffice 26.8 (job tm
 - Prettier only on your own files, never on a directory: `prettier --write apps/web/src/features/x`
   reformatted three other agents' files once (undo with `git diff -- f | git apply -R`).
 
+## One installation, one workspace (2026-12-15, the user's call)
+
+- An installation is one organisation with one workspace; smaller groups are areas. Someone in
+  several organisations switches between their addresses (a switcher across installations is a
+  later feature), never between workspaces of one installation.
+- `canCreateWorkspace` (`services/plans.ts`) is true only while the installation has none (and
+  never under `OIDC_MANAGED`, where the first login makes the company's). `foundWorkspace` and
+  `foundAtSignUp` take the advisory lock `ONE_WORKSPACE_LOCK` and check it.
+- Sign-up (`maySignUp`): once the workspace exists, `SIGNUP` other than `invite` lets in only
+  addresses at the domain it is opened to; invitations always. Tests that sign up on a „new
+  installation“ call `withoutWorkspace(ctx)` (`test/helpers.ts`) first.
+- Gone in the web app: the header's workspace switcher (other accounts: the account menu), „Neuer
+  Workspace“, ⌘K „Workspace wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's
+  workspace figures. The data model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync,
+  the macOS drive) – an older install's extra workspaces stay readable.
+
 ## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
 
 - Direction: on eigen-platform Eigen Office is only the programs; accounts, admins, how long a
@@ -2460,7 +2476,7 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   it means the top (`createArea`). Web: `isWorkspaceOwn` (`lib/areas.ts`) = it –
   no agents view, no „Personen …“, no „Löschen“, the dialog asks only „Wofür“. The side bar has
   no „Bereiche“ row any more: the workspace's row (its mark, `AreaMark`; „+“ = „Neuer Bereich“;
-  it does not fold – workspaces are switched in the header) with the areas standing in under
+  it does not fold; an installation has one workspace, the user 2026-12-15) with the areas standing in under
   it. The page „Bereiche“ (its top tile is this area) is this area's third tab, where the others
   have „Agenten“: „<Workspace> Chat Bereiche“ (`AreaViews`; the user, 2026-11-19). Every
   area's crumbs start at the workspace, never at „Bereiche“ (`areaTrail` in `lib/areas.ts`); the

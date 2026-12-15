@@ -27,9 +27,10 @@ Vorlage für den Katalog.
 
 ## Entscheidung (2026-12-14): Office läuft nur obendrauf
 
-- **Eine Zelle, eine Firma, ein Workspace.** Auf der Plattform gründet und betritt niemand weitere
-  Workspaces (`POST /workspaces` 403, `canCreateWorkspace` false, kein „Neuer Workspace“ im
-  Umschalter); kleinere Gruppen sind Bereiche.
+- **Eine Zelle, eine Firma, ein Workspace.** Seit 2026-12-15 gilt das überall, nicht nur auf der
+  Plattform: eine Installation hat einen Workspace (`canCreateWorkspace` nur, solange keiner da
+  ist; kein Umschalter, kein „Neuer Workspace“). Kleinere Gruppen sind Bereiche; wer in mehreren
+  Firmen ist, wechselt zwischen ihren Adressen.
 - **Kein eigenes Impressum, keine eigene Datenschutzerklärung.** `GET /legal` antwortet leer,
   `PUT /legal` 403, Mails tragen keine Rechtslinks; gespeicherte Texte bleiben ungesehen liegen. Ein
   Link auf die Texte der Zelle fehlt noch (Plattform-Lücke).
@@ -38,7 +39,7 @@ Vorlage für den Katalog.
   Workspace-Zahlen.
 - **Workspace-Einstellungen**: nur Allgemein, Dateien, Agenten. Plan & Nutzung, Domain, Firmen-Login,
   Mitglieder (die Plattform entscheidet sie) und die KI-/Sprache-/Bilder-Tabs fallen weg.
-- Die Web-App erfährt den Modus aus `GET /me` → `limits.platform`. Beim Selbst-Hosting bleibt alles.
+- Die Web-App erfährt den Modus aus `GET /me` → `limits.platform`. Beim Selbst-Hosting bleibt der Rest.
 
 ## Abgleich
 
