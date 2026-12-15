@@ -106,7 +106,7 @@ einem Image. Weil wir nicht pushen, gibt es dafür zwei Wege:
 ## Stand (2026-12-10)
 
 Issues: P1 = [#410](https://github.com/eigen-hq/eigen-platform/issues/410), P2 = #411, P3 = #412,
-P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605, P14 = #606, P15 = #608 (je
+P4 = #413, P5 = #414, P6 = #415, P7 = #416, P8 = #417, P9 = #418, P10 = #585, P11 = #603, P12 = #604, P13 = #605, P14 = #606, P15 = #608, P16 = #684 (je
 `https://github.com/eigen-hq/eigen-platform/issues/<Nummer>`).
 
 Phasen 1 bis 7 umgesetzt und committet, nicht gepusht, **nicht live getestet** (Manifest gegen die
@@ -214,8 +214,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   eine Freigabe einer App für sich selbst an, und das Gateway listet ihr dann ihre eigenen Tools.
   Wunsch: Selbst-Freigabe ablehnen, das Gateway lässt sie weg. Office lässt eigene Aufgaben, die
   so zurückkommen, schon weg (an der Adresse ihrer Links, `services/app-tasks.ts`).
-- **P16 – Object storage that holds a company's files** (2026-12-15, Entwurf, noch nicht
-  gestellt). Office ist bereit für `needs.bucket` (`S3_*`, `storage/stores.ts`), lässt ihn aber aus
+- **P16 – Object storage that holds a company's files** (2026-12-15,
+  [#684](https://github.com/eigen-hq/eigen-platform/issues/684)). Office ist bereit für `needs.bucket` (`S3_*`, `storage/stores.ts`), lässt ihn aber aus
   `cell.yaml`, bis die Zelle Platz dafür hat. Text:
 
   > **Use case.** A company runs Eigen Office in its cell as its file cloud: each employee gets
