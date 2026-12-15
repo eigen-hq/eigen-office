@@ -259,11 +259,17 @@ export function Component() {
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
       fill={view === 'people' && areas.length > 0}
-      // The views and the search on the right: the page's toolbar, on its picture.
+      // The page's toolbar, on its picture: „Neuer Bereich“ at the start, the search and the
+      // views at the end – Ordner | Personen switch the view, as Liste | Kacheln do on the files'
+      // pages (the user, 2026-12-16).
       toolbar={
         shows ? (
           <div className="flex flex-wrap items-center gap-3">
-            <SegmentedControl label="Ansicht" segments={VIEWS} value={view} onChange={setView} />
+            {ui.home?.canCreateAreas && (
+              <Button variant="secondary" icon="add" onClick={() => ui.newArea()}>
+                Neuer Bereich
+              </Button>
+            )}
             <div className="ml-auto flex items-center gap-3">
               {words !== '' && (
                 <span className="text-xs text-fg-muted" role="status">
@@ -281,16 +287,10 @@ export function Component() {
                 value={query}
                 onChange={setQuery}
               />
+              <SegmentedControl label="Ansicht" segments={VIEWS} value={view} onChange={setView} />
             </div>
           </div>
         ) : undefined
-      }
-      actions={
-        ui.home?.canCreateAreas && (
-          <Button variant="secondary" icon="add" onClick={() => ui.newArea()}>
-            Neuer Bereich
-          </Button>
-        )
       }
     >
       {() => (
