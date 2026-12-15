@@ -39,7 +39,8 @@ import { pageTitle } from '../lib/pages';
 import { folderSummary, type CloudView } from '../lib/kinds';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
-import { AreaDot, areaColor } from './AreaDot';
+import { areaColor } from './AreaDot';
+import { AreaMark } from './AreaMark';
 import { Fetching } from './Fetching';
 import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
@@ -737,13 +738,18 @@ function Where({ node }: { node: CloudNode }) {
   const location = node.location;
   if (!location) return null;
   const folders = location.folders.map((folder) => folder.name);
+  // One's own files: by one's name and picture, as an area by its mark (the side bar's).
+  const own = node.areaId === null && node.owner.id === ui.userId;
   // Reached only through a share: where it lies is its owner's business.
-  const top =
-    location.areaName ??
-    (node.areaId === null && node.owner.id === ui.userId ? 'Meine Dateien' : null);
+  const top = location.areaName ?? (own ? node.owner.name : null);
+  const root = ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false;
   return (
     <span className="flex min-w-0 items-center gap-2 text-body text-fg-muted">
-      {location.areaColor && <AreaDot color={location.areaColor} />}
+      {location.areaName && location.areaColor ? (
+        <AreaMark area={{ name: location.areaName, color: location.areaColor, root }} size="md" />
+      ) : (
+        own && <Avatar author={node.owner} size={24} nativeTitle={false} />
+      )}
       <span className="truncate">
         {top ? [top, ...folders].join(' › ') : `Von ${node.owner.name}`}
       </span>

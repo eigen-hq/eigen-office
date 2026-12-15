@@ -10,7 +10,7 @@ import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';
 import { ActivityFeed } from './ActivityFeed';
-import { AreaDot } from './AreaDot';
+import { AreaMark } from './AreaMark';
 import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { VersionList } from './VersionList';
@@ -40,9 +40,10 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   const here = useOnThisComputer(node.workspaceId).has(node.id);
   const { userId } = useCloud();
   const folder = node.kind === 'folder';
+  // One's own files: by one's name and picture, as an area by its mark (the side bar's).
+  const own = !area && node.areaId === null && node.owner.id === userId;
   // Reached only through a share: where it lies is its owner's business.
-  const top =
-    area?.name ?? (node.areaId === null && node.owner.id === userId ? 'Meine Dateien' : 'Geteilt');
+  const top = area?.name ?? (own ? node.owner.name : 'Geteilt');
   return (
     <div className="flex flex-col gap-4">
       {hasPagePreview(node) && <PagePreview key={`${node.id}-${node.versionId}`} node={node} />}
@@ -51,7 +52,11 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
         <Fact label="Ort">
           <span className="inline-flex max-w-full items-center gap-2">
-            {area && <AreaDot color={area.color} />}
+            {area ? (
+              <AreaMark area={area} size="md" />
+            ) : (
+              own && <Avatar author={node.owner} size={24} nativeTitle={false} />
+            )}
             <span className="truncate">{[top, ...path.map((each) => each.name)].join(' › ')}</span>
           </span>
         </Fact>
