@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
+import { routes } from '@/lib/routes';
 import { cn, Icon, MenuHeading, MenuItem } from '@/ui';
 import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
@@ -31,11 +33,18 @@ export function WorkspaceMenu({
   footAlign?: 'left' | 'right';
 } = {}) {
   const { data: me } = useMe();
+  const { pathname } = useLocation();
   const current = useActiveWorkspace();
   // The desktop app's own pages are this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
   if (!me?.user || !current || desktop) return null;
   const host = installationHost(window.location.origin);
+  // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone
+  // or tablet (the user, 2026-12-16: „Adresse weg“). Writer, Reader and Slider keep it.
+  const showHost =
+    !row &&
+    !pathname.startsWith(routes.cloud(current.id)) &&
+    !pathname.startsWith(routes.messages(current.id));
 
   return (
     <HeaderPopover
@@ -81,7 +90,7 @@ export function WorkspaceMenu({
           >
             <span className="truncate">{current.name}</span>
             {/* In a side bar the menu is its width: the name gets the room, not the address. */}
-            {!row && (
+            {showHost && (
               <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
             )}
           </MenuItem>
