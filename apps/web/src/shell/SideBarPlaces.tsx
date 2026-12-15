@@ -6,7 +6,16 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Button, cn, ContextMenu, IconButton, Toggle, useRowMenu, type IconName } from '@/ui';
+import {
+  Button,
+  cn,
+  ContextMenu,
+  IconButton,
+  Toggle,
+  useDragSort,
+  useRowMenu,
+  type IconName,
+} from '@/ui';
 import { useSideBarFolded } from './SideBar';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
@@ -76,12 +85,7 @@ export function SideBarPlaces({
   useEffect(() => {
     if (editing) listRef.current?.querySelector('button')?.focus();
   }, [editing]);
-  // While dragging, the order moves here alone; letting go keeps it.
-  const [dragging, setDragging] = useState<{ id: string; order: string[] } | null>(null);
   const ordered = arrange(places, kept);
-  const arranged = dragging
-    ? dragging.order.map((id) => ordered.find((each) => each.place.id === id)!).filter(Boolean)
-    : ordered;
 
   type Entry = { id: string; shown: boolean };
   /**
@@ -115,6 +119,12 @@ export function SideBarPlaces({
     ...ids.flatMap((id) => list.filter((each) => each.id === id)),
     ...list.filter((each) => !ids.includes(each.id)),
   ];
+  // Dragged as a browser's tab: the others make room, letting go keeps it.
+  const sort = useDragSort({
+    ids: ordered.map((each) => each.place.id),
+    axis: 'y',
+    onSort: (order) => change((list) => inOrder(list, order)),
+  });
   const move = (id: string, by: number) =>
     change((list) => {
       const ids = list.map((each) => each.id);
@@ -133,32 +143,13 @@ export function SideBarPlaces({
         }}
       >
         <ul ref={listRef} aria-label="Orte anpassen" className="flex flex-col gap-0.5">
-          {arranged.map(({ place, shown }, index) => (
+          {ordered.map(({ place, shown }) => (
             <li
               key={place.id}
-              draggable
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'move';
-                // Firefox starts no drag without data; Cloud's drops look for files and nodes only.
-                event.dataTransfer.setData('text/plain', place.label);
-                setDragging({ id: place.id, order: ordered.map((each) => each.place.id) });
-              }}
-              onDragOver={(event) => {
-                if (!dragging) return;
-                event.preventDefault();
-                if (dragging.id !== place.id)
-                  setDragging({ ...dragging, order: moved(dragging.order, dragging.id, index) });
-              }}
-              onDrop={(event) => event.preventDefault()}
-              onDragEnd={() => {
-                if (!dragging) return;
-                const order = dragging.order;
-                change((list) => inOrder(list, order));
-                setDragging(null);
-              }}
+              {...sort.item(place.id)}
               className={cn(
                 'flex h-9 shrink-0 items-center gap-1 rounded-chip pr-2 text-sm',
-                dragging?.id === place.id ? 'bg-selected' : 'hover:bg-hover',
+                sort.dragging === place.id ? 'bg-selected' : 'hover:bg-hover',
               )}
             >
               <IconButton
@@ -202,7 +193,7 @@ export function SideBarPlaces({
     );
   }
 
-  const shown = arranged.filter((each) => each.shown);
+  const shown = ordered.filter((each) => each.shown);
   return (
     <>
       <div className={cn('flex flex-col gap-0.5', className)} {...(folded ? {} : menu.props)}>
