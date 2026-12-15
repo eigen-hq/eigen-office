@@ -11,6 +11,7 @@ import {
   type PageCover,
   type SetPageCoverInput,
 } from '@slider/shared/page';
+import type { StockPhotoRecord } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { loadNode } from './cloud/context';
@@ -28,6 +29,12 @@ import { findPhoto, trackPhoto } from './stock-photos';
 const COVER_WIDTH = 2400;
 
 const pageGone = () => notFound('Diese Seite gibt es nicht (mehr).');
+
+/** A photo of the workspace's service as a page's cover: shown from there (hotlinked), as it asks. */
+export const photoCover = (photo: StockPhotoRecord): PageCover => ({
+  url: stockPhotoUrl(photo, COVER_WIDTH),
+  credit: photo.credit,
+});
 
 export async function setPageCover(
   deps: AppDeps,
@@ -62,8 +69,7 @@ export async function setPageCover(
     let cover: PageCover | null;
     if ('remove' in input) cover = null;
     else if (photo) {
-      // Shown from the service itself (hotlinked), as it asks.
-      cover = { url: stockPhotoUrl(photo, COVER_WIDTH), credit: photo.credit };
+      cover = photoCover(photo);
     } else if (file) {
       cover = file.video
         ? {

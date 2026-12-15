@@ -4,11 +4,15 @@ import {
   type CloudNode,
   type CloudNoteInput,
 } from '@slider/shared';
+import { newLineId, writeCover } from '@slider/shared/page';
+import type { StockPhotoRecord } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { uploadOf } from './chat-files';
 import { cloudContext } from './cloud/context';
 import { storeUpload } from './cloud/files';
 import { CONTENT_IS_NOT_INSTRUCTION } from './ai-prompt-parts';
+import { photoCover } from './page-cover';
+import { searchPhotos, trackPhoto } from './stock-photos';
 import { readJotted, writeUp } from './todo-write';
 
 /*
@@ -76,6 +80,32 @@ const bytesOf = (text: string) => {
   };
 };
 
+/** How long a new note waits for its picture: past that it opens without one. */
+const COVER_WAIT_MS = 2500;
+
+/**
+ * A photo for the note's title from the workspace's photo service – its first „Hintergrundbild“,
+ * changed or taken off in its ⋯ as any page's. None without a service, a title, a hit, or in time.
+ */
+async function titlePhoto(
+  deps: AppDeps,
+  workspaceId: string,
+  title: string,
+): Promise<StockPhotoRecord | null> {
+  const query = title.trim();
+  if (!query) return null;
+  try {
+    const found = await Promise.race([
+      searchPhotos(deps, workspaceId, query, { orientation: 'landscape', perPage: 5 }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), COVER_WAIT_MS)),
+    ]);
+    return found?.[0] ?? null;
+  } catch (error) {
+    deps.log.info(`No picture for a note: ${String(error)}`);
+    return null;
+  }
+}
+
 export async function createNote(
   deps: AppDeps,
   userId: string,
@@ -99,6 +129,8 @@ export async function createNote(
           what: 'a note',
         })
       : plainNote(jotted.text);
+  // Its picture looked for while the files go up.
+  const looking = titlePhoto(deps, workspaceId, written.title);
   // The files into one's own files, each linked where the note ends.
   const links: string[] = [];
   for (const file of jotted.files) {
@@ -118,7 +150,17 @@ export async function createNote(
       deps.log.info(`Note file ${file.id} not put into own files: ${String(error)}`);
     }
   }
-  const markdown = [written.text, links.join('\n')].filter(Boolean).join('\n\n');
+  const body = [written.text, links.join('\n')].filter(Boolean).join('\n\n');
+  const photo = await looking;
+  // In its front matter, as one set in its ⋯ (`page-cover.ts`).
+  const markdown = photo
+    ? writeCover(
+        body.split('\n').map((text) => ({ id: newLineId(), text })),
+        photoCover(photo),
+      )
+        .map((line) => line.text)
+        .join('\n')
+    : body;
   const { node } = await storeUpload(
     deps,
     userId,
@@ -131,5 +173,7 @@ export async function createNote(
     },
     bytesOf(markdown),
   );
+  // Used: the service hears it once, as for one picked.
+  if (photo) void trackPhoto(deps, workspaceId, photo);
   return node;
 }

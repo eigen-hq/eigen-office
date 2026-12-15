@@ -3110,8 +3110,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   narrowed – field and the same tiles or rows at the same place (e2e compares the boxes), one
   tile wide (rows 320 px), path and title over it (`--head-shift`); the switch is a view transition
   (`.note-morph`: field and rows narrow from the right, not scaled). Beside a note the field takes
-  no typing (`typeInto`). A `Composer` under three times as wide as its tools puts them in „Mehr“. No Startseite of its own (a `Startseite.md` there
-  from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
+  no typing (`typeInto`). A `Composer` under three times as wide as its tools puts them in „Mehr“.
+  A new note gets its first Hintergrundbild from its title: the photo service's first landscape hit
+  (`titlePhoto` in `services/notes.ts`, ≤ 2.5 s, else none), written into its front matter as one
+  set in the ⋯ (`photoCover`, `page-cover.ts`) – changed or taken off there like any page's.
+  No Startseite of its own (a `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
   dropped the same day: „Seiten“ (every place's Startseite as tabs – a second way to the areas)
   and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“, `?von=` a place
   to its Startseite. A file's details panel is not kept onto that file's own page (`keptPanel`).

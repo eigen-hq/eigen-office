@@ -76,6 +76,7 @@ import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { standAlone } from '../src/services/cloud/files';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
+import { createNote } from '../src/services/notes';
 import { placeOlderDecks } from '../src/services/deck-places';
 import { sweepCloud } from '../src/services/cloud';
 import { nextRun } from '../src/services/cloud-agent-repeat';
@@ -716,7 +717,8 @@ describe('Cloud – the workspace’s files', () => {
     expect([...held.nodes.keys()]).not.toContain(sketch.id);
     expect(await (await content(home.node.id)).text()).toBe('# Meine Seite');
     // A note from the field over „Notizen“: its first line the title, the rest its words – listed
-    // with the start of them (no drawing, no `.md`), the diagram beside it without.
+    // with the start of them (no drawing, no `.md`), the diagram beside it without. Its first
+    // Hintergrundbild: the photo service's first hit for the title, in its front matter.
     const noted = await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
       text: 'Einkauf\nMilch und **Brot**',
       attachments: [],
@@ -725,7 +727,47 @@ describe('Cloud – the workspace’s files', () => {
     expect(noted.status).toBe(201);
     const note = (await noted.json()) as CloudNode;
     expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
-    expect(await (await content(note.id)).text()).toContain('Milch und **Brot**');
+    // No photo service here: no picture, the words as typed.
+    expect(await (await content(note.id)).text()).toBe('Milch und **Brot**');
+    const lookedFor: string[] = [];
+    const pictured = await createNote(
+      {
+        ...ctx.deps,
+        stockPhotos: {
+          search: async (query) => {
+            lookedFor.push(query);
+            return [
+              {
+                id: 'korb',
+                description: null,
+                width: 4000,
+                height: 3000,
+                color: '#888888',
+                thumbUrl: 'https://images.unsplash.com/korb?w=400',
+                rawUrl: 'https://images.unsplash.com/korb',
+                credit: {
+                  name: 'Jo',
+                  profileUrl: 'https://unsplash.com/@jo',
+                  photoUrl: 'https://unsplash.com/photos/korb',
+                },
+                downloadLocation: 'https://api.unsplash.com/photos/korb/download',
+              },
+            ];
+          },
+          random: async () => [],
+          photo: async () => null,
+          picture: async () => new Uint8Array(),
+          track: async () => {},
+        },
+      },
+      ctx.ownerId,
+      ctx.workspaceId,
+      { text: 'Obstkorb\nÄpfel', attachments: [], write: false, parentId: notes },
+    );
+    expect(lookedFor).toEqual(['Obstkorb']);
+    expect(await (await content(pictured.id)).text()).toMatch(
+      /^---\ncover: \{"url":"https:\/\/images\.unsplash\.com\/korb[^\n]*\n---\n\nÄpfel$/,
+    );
     // A page's front matter (its „Hintergrundbild“) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,
