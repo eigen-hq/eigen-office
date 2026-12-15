@@ -205,7 +205,8 @@ async function walk(entry: FileSystemEntry, path: string, into: PickedFile[]): P
 
 /** Everything of a drop – folders are walked through, each file keeps the path it lay at. */
 /** Said when what was dropped could not be read (`droppedFiles` rejects). */
-export const DROP_FAILED = 'Das ließ sich nicht lesen. Versuch es über „Hochladen“.';
+export const DROP_FAILED =
+  'Das ließ sich nicht lesen. Versuch es über „Neu“ und „Dateien hochladen“.';
 
 export async function droppedFiles(transfer: DataTransfer): Promise<PickedFile[]> {
   // Read at once: the list is empty after the first `await`.

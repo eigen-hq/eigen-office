@@ -122,7 +122,7 @@ function Place({
   const folder = data?.folder ?? null;
   // In an area's „Chat-Dateien“: where the AI would rather put each file, one click away.
   const filing = useChatFileFiling(folder);
-  // While its files load, an area's top says it from the area: „Hochladen“ stands at once and the
+  // While its files load, an area's top says it from the area: its actions stand at once and the
   // head does not shift when they come.
   const editable = cloudAccessAtLeast(data?.access ?? (area && !data ? area.access : null), 'edit');
   // On „Dateien“ an area's tab is its files alone: its views, people and menu stand on its page.
@@ -331,11 +331,6 @@ function Place({
               Teilen
             </Button>
           )}
-          {target && (
-            <Button variant="secondary" icon="upload" onClick={() => ui.pickAndUpload(target)}>
-              Hochladen
-            </Button>
-          )}
           {areaActions.length > 0 && (
             <Menu label={`Aktionen für den Bereich ${area?.name ?? ''}`} actions={areaActions} />
           )}
@@ -374,7 +369,7 @@ function Place({
               title="Noch nichts hier"
               message={
                 target
-                  ? 'Zieh Dateien oder ganze Ordner hierher oder lade sie über „Hochladen“ hoch.'
+                  ? 'Zieh Dateien oder ganze Ordner hierher.'
                   : 'Hier wurde noch nichts abgelegt.'
               }
               action={
