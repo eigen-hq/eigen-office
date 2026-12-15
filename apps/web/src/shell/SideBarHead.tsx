@@ -8,9 +8,11 @@ import {
   AccountMenu,
   OnlineMembers,
   useActiveWorkspace,
+  WorkspaceMark,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Icon, MenuItem, PopoverPanel, useMediaQuery, usePopover } from '@/ui';
+import { useMe } from '@/lib/api';
+import { Avatar, cn, Icon, MenuItem, PopoverPanel, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -125,6 +127,7 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
+  const { data: me } = useMe();
   const { open, close, wrapperRef, panelRef, panelId, triggerProps } = usePopover();
   if (!workspace) return null;
   return (
@@ -136,11 +139,15 @@ export function SideBarFoot({
           aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
           {...triggerProps}
           className={cn(
-            'flex h-9 items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
-            folded ? 'w-9 bar:w-[38px]' : 'w-full',
+            'flex h-9 items-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
+            folded ? 'w-9 justify-center bar:w-[38px]' : 'w-full justify-between px-[7px]',
           )}
         >
+          {/* Open there is room: one's own picture at the start, the workspace's at the end – on
+              the rows' icons' axis – the arrow between (the user, 2026-12-16). */}
+          {!folded && me && <Avatar author={me.viewer.author} size={24} />}
           <Icon name={open ? 'expandMore' : 'expandLess'} size={20} />
+          {!folded && <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={24} />}
         </button>
         {open && (
           <PopoverPanel
