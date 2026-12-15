@@ -4320,7 +4320,9 @@ describe('Cloud – the workspace’s files', () => {
     await post(`/cloud/agents/${kimsAgent}/messages`, { text: 'Noch was?' }, kim.cookie);
     await ctx.deps.background?.idle();
     expect(await kimsSummary()).toMatchObject({ running: false, ended: 'failed' });
-  });
+    // One long walk through areas, shares, agents and mail: ~10 s alone, over 20 s beside the
+    // whole suite.
+  }, 60_000);
 
   it('keeps deleted things 30 days with where they were, brings them back, and clears what is due', async () => {
     const sales = await area('Vertrieb');
