@@ -1,9 +1,9 @@
-import { useState, type HTMLAttributes } from 'react';
+import type { HTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import { keptViewOrderSchema } from '@slider/shared';
 import { useKept } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { cn, ContextMenu, useRowMenu } from '@/ui';
+import { cn, ContextMenu, ROW_MENU_CLASS, useDragSort, useRowMenu } from '@/ui';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
 const VIEWS = [
@@ -127,6 +127,7 @@ function ViewLabel({
   view: ViewTitle;
   current: string;
   className?: string;
+  ref?: (node: HTMLElement | null) => void;
 } & Omit<HTMLAttributes<HTMLElement>, 'className'>) {
   return view.key === current ? (
     <span aria-current="page" className={cn(view.name, VIEW_TITLE_CLASS, className)} {...rest}>
@@ -148,10 +149,7 @@ function ViewLabel({
 const NOTHING_KEPT: string[] = [];
 
 /** The views in the kept order; one the app added since stands after the one before it. */
-function inKeptOrder<T extends { key: string }>(
-  views: readonly T[],
-  kept: readonly string[],
-) {
+function inKeptOrder<T extends { key: string }>(views: readonly T[], kept: readonly string[]) {
   const ordered = kept.flatMap((key) => views.filter((view) => view.key === key));
   views.forEach((view, index) => {
     if (ordered.includes(view)) return;
@@ -176,7 +174,7 @@ function moved(ids: readonly string[], id: string, to: number) {
 
 /**
  * Views in one's own order (the user, 2026-12-15: „die reihenfolge anpassen können für mich
- * custom“): a label dragged to its place, or right click (long press, Shift+F10) › „Nach links“,
+ * custom“): a label dragged to its place as a browser's tab (`useDragSort`), or right click (long press, Shift+F10) › „Nach links“,
  * „Nach rechts“, „Reihenfolge zurücksetzen“. Kept with the account, the same on every device; views
  * not here (an area without „Bereiche“) keep their place in it.
  */
@@ -196,39 +194,19 @@ function KeptViewTitles({
     NOTHING_KEPT,
   );
   const ordered = inKeptOrder(views, kept);
-  // While dragging, the order moves here alone; letting go keeps it.
-  const [dragging, setDragging] = useState<{ key: string; order: string[] } | null>(null);
-  const arranged = dragging ? inKeptOrder(views, dragging.order) : ordered;
+  const ids = ordered.map((view) => view.key);
   /** Keeps `order` for the views here, the others kept after in their old order. */
   const keepOrder = (order: readonly string[]) =>
     keep((before) => [...order, ...before.filter((each) => !order.includes(each))]);
-  const ids = ordered.map((view) => view.key);
+  const sort = useDragSort({ ids, onSort: keepOrder });
   return (
     <span className="flex min-w-0 items-baseline gap-5">
-      {arranged.map((view, index) => (
+      {ordered.map((view, index) => (
         <KeptViewLabel
           key={view.key}
           view={view}
           current={current}
-          dragged={dragging?.key === view.key}
-          onDragStart={(event) => {
-            event.dataTransfer.effectAllowed = 'move';
-            // Firefox starts no drag without data; Cloud's drops look for files and nodes only.
-            event.dataTransfer.setData('text/plain', view.label);
-            setDragging({ key: view.key, order: ids });
-          }}
-          onDragOver={(event) => {
-            if (!dragging) return;
-            event.preventDefault();
-            if (dragging.key !== view.key)
-              setDragging({ ...dragging, order: moved(dragging.order, dragging.key, index) });
-          }}
-          onDrop={(event) => event.preventDefault()}
-          onDragEnd={() => {
-            if (!dragging) return;
-            if (dragging.order.join() !== ids.join()) keepOrder(dragging.order);
-            setDragging(null);
-          }}
+          drag={sort.item(view.key)}
           left={index > 0 ? () => keepOrder(moved(ids, view.key, index - 1)) : undefined}
           right={
             index < ids.length - 1 ? () => keepOrder(moved(ids, view.key, index + 1)) : undefined
@@ -244,29 +222,31 @@ function KeptViewTitles({
 function KeptViewLabel({
   view,
   current,
-  dragged,
+  drag,
   left,
   right,
   reset,
-  ...drag
 }: {
   view: ViewTitle;
   current: string;
-  dragged: boolean;
+  drag: ReturnType<ReturnType<typeof useDragSort>['item']>;
   left?: () => void;
   right?: () => void;
   reset?: () => void;
-} & Pick<HTMLAttributes<HTMLElement>, 'onDragStart' | 'onDragOver' | 'onDrop' | 'onDragEnd'>) {
+}) {
   const menu = useRowMenu();
   return (
     <>
       <ViewLabel
         view={view}
         current={current}
-        draggable
-        {...drag}
         {...menu.props}
-        className={cn(dragged && 'opacity-50')}
+        {...drag}
+        onPointerDown={(event) => {
+          menu.props.onPointerDown(event);
+          drag.onPointerDown(event);
+        }}
+        className={ROW_MENU_CLASS}
       />
       {menu.at && (
         <ContextMenu

@@ -111,6 +111,7 @@ export { Tooltip, type TooltipProps } from './Tooltip';
 export { useCopyToClipboard } from './hooks/useCopyToClipboard';
 export { useDebounced } from './hooks/useDebounced';
 export { useDismiss, type DismissRef } from './hooks/useDismiss';
+export { useDragSort } from './hooks/useDragSort';
 export { useFileDrop } from './hooks/useFileDrop';
 export { useFocusLoop } from './hooks/useFocusLoop';
 export { useFullscreen } from './hooks/useFullscreen';
