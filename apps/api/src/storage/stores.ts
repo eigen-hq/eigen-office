@@ -26,6 +26,8 @@ const UPLOAD_KEPT_MS = 24 * 60 * 60_000;
 /** Set once the folders' files are all in the bucket (`instance_settings`). */
 const MOVED = '__blobs_in_bucket';
 const MOVED_VERSION = 'v1';
+/** Where recordings lie in the media store (`blobKeys.media`). */
+const RECORDING = /^decks\/[^/]+\/media\/[^/]+$/;
 
 export async function openBlobStores(folders: {
   blobsDir: string;
@@ -44,7 +46,10 @@ export async function openBlobStores(folders: {
   const client = new S3Client(bucket);
   const stores = [
     new MovingBlobStorage(new S3BlobStorage(client, 'blobs/'), new FsBlobStorage(blobsDir)),
-    new MovingBlobStorage(new S3BlobStorage(client, 'media/'), new FsBlobStorage(mediaDir)),
+    // Only recordings: `MEDIA_DIR` may hold other things.
+    new MovingBlobStorage(new S3BlobStorage(client, 'media/'), new FsBlobStorage(mediaDir), (key) =>
+      RECORDING.test(key),
+    ),
   ] as const;
   // A bucket that cannot be reached stops the start: nothing could be read or kept.
   await stores[0].bucket.check();

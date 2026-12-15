@@ -1,4 +1,4 @@
-import { mkdtemp, rm, utimes } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -203,9 +203,14 @@ describe('blobs in an S3 bucket (eigen-platform needs.bucket)', () => {
     const written = new Date('2026-01-02T03:04:05Z');
     await utimes(path.join(dir, 'decks/d1/edit-images/p.png'), written, written);
 
+    // Not ours, or no key at all: left in the folder, never counted as failed.
+    await writeFile(path.join(dir, '.DS_Store'), 'finder');
+    await mkdir(path.join(dir, 'other'));
+    await writeFile(path.join(dir, 'other/holiday.jpg'), 'someone else');
     const moving = new MovingBlobStorage(
       new S3BlobStorage(client, 'blobs/'),
       new FsBlobStorage(dir),
+      (name) => name.startsWith('decks/'),
     );
     const store = new EncryptedBlobStorage(moving, key);
     // Before the copy: read from the folder, written to the bucket only.
@@ -227,6 +232,9 @@ describe('blobs in an S3 bucket (eigen-platform needs.bucket)', () => {
 
     const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
     expect(await moving.copyAll(log)).toEqual({ copied: 1, failed: 0 });
+    expect(
+      [...s3.objects.keys()].some((name) => name.includes('holiday') || name.includes('DS_Store')),
+    ).toBe(false);
     expect(await moving.copyAll(log)).toEqual({ copied: 0, failed: 0 });
     // Copied as it lay on disk – ciphertext, which opens under the same key in the bucket.
     expect(s3.objects.get('blobs/decks/d1/edit-images/p.png')?.data.subarray(0, 4).toString()).toBe(

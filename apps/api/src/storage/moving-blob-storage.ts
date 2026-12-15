@@ -1,5 +1,5 @@
 import type { Logger } from '../logger';
-import type { BlobStorage } from './blob-storage';
+import { isValidKey, type BlobStorage } from './blob-storage';
 import type { FsBlobStorage } from './fs-blob-storage';
 import type { S3BlobStorage } from './s3-blob-storage';
 
@@ -16,7 +16,8 @@ import type { S3BlobStorage } from './s3-blob-storage';
  *
  * The folder's files stay where they are: an update rolled back starts the old version on them,
  * and the volume does not shrink anyway. Its reads stay a fallback for good – one `stat` on a
- * miss – so a file the old version wrote after a rollback is never lost either.
+ * miss – so a file the old version newly wrote after a rollback is read too (one it rewrote that
+ * the bucket also has reads as the bucket's older copy).
  *
  * Writes, deletes and the copy of one key run one after another (`KeyLocks`): a copy never puts
  * an old file over one written meanwhile, nor brings back one deleted meanwhile. In-process, as
@@ -25,9 +26,14 @@ import type { S3BlobStorage } from './s3-blob-storage';
 export class MovingBlobStorage implements BlobStorage {
   private readonly locks = new KeyLocks();
 
+  /**
+   * `owns`: which of the folder's files are this store's – `MEDIA_DIR` may be a folder with other
+   * things in it; those are never copied (nor names no key can have, `.DS_Store`).
+   */
   constructor(
     readonly bucket: S3BlobStorage,
     readonly folder: FsBlobStorage,
+    private readonly owns: (key: string) => boolean = () => true,
   ) {}
 
   put(key: string, data: Uint8Array): Promise<void> {
@@ -85,7 +91,7 @@ export class MovingBlobStorage implements BlobStorage {
    * file that fails is logged and left for the next run; the count of those comes back.
    */
   async copyAll(log: Logger, workers = 4): Promise<{ copied: number; failed: number }> {
-    const keys = await this.folder.list('');
+    const keys = (await this.folder.list('')).filter((key) => isValidKey(key) && this.owns(key));
     let next = 0;
     let copied = 0;
     let failed = 0;

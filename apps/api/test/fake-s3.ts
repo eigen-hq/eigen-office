@@ -1,12 +1,13 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { sha256Hex } from '../src/storage/s3-client';
+import { sha256Hex, signV4 } from '../src/storage/s3-client';
 
 /**
  * An S3 server in the test's process, as much of the API as `S3BlobStorage` uses: objects with
  * ranges and metadata, ListObjectsV2 in pages of `pageSize`, DeleteObjects, multipart uploads. It
- * checks that each request is signed and that the signed payload hash is the body's – not the
- * signature itself (the signer is tested against AWS's own examples).
+ * recomputes each request's signature from what came over the wire (path, query, signed
+ * headers) and checks that the signed payload hash is the body's (the signer itself is tested
+ * against AWS's own examples).
  */
 export interface FakeS3 {
   url: string;
@@ -33,8 +34,8 @@ export async function startFakeS3(pageSize = 1000): Promise<FakeS3> {
         res.writeHead(status, headers);
         res.end(text);
       };
-      if (!String(req.headers.authorization ?? '').startsWith('AWS4-HMAC-SHA256 Credential=')) {
-        return send(403, '<Error><Code>AccessDenied</Code></Error>');
+      if (!signedRight(req, url)) {
+        return send(403, '<Error><Code>SignatureDoesNotMatch</Code></Error>');
       }
       if (req.headers['x-amz-content-sha256'] !== sha256Hex(body)) {
         return send(400, '<Error><Code>XAmzContentSHA256Mismatch</Code></Error>');
@@ -176,6 +177,38 @@ export async function startFakeS3(pageSize = 1000): Promise<FakeS3> {
     uploads,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
+}
+
+/**
+ * The signature recomputed from the request as it came in (its path, query and signed headers),
+ * with the key the tests sign with: what is signed is what went over the wire.
+ */
+function signedRight(req: IncomingMessage, url: URL): boolean {
+  const authorization = String(req.headers.authorization ?? '');
+  const signed = /SignedHeaders=([^,]+)/.exec(authorization)?.[1]?.split(';') ?? [];
+  const amzDate = String(req.headers['x-amz-date'] ?? '');
+  const date = new Date(
+    `${amzDate.slice(0, 4)}-${amzDate.slice(4, 6)}-${amzDate.slice(6, 8)}T${amzDate.slice(9, 11)}:${amzDate.slice(11, 13)}:${amzDate.slice(13, 15)}Z`,
+  );
+  const region = /Credential=[^/]+\/\d{8}\/([^/]+)\//.exec(authorization)?.[1] ?? '';
+  const headers = Object.fromEntries(
+    signed
+      .filter((name) => !['host', 'x-amz-date', 'x-amz-content-sha256'].includes(name))
+      .map((name) => [name, String(req.headers[name] ?? '')]),
+  );
+  const again = signV4({
+    method: req.method ?? 'GET',
+    host: String(req.headers.host ?? ''),
+    path: (req.url ?? '/').split('?')[0] ?? '/',
+    query: [...url.searchParams],
+    headers,
+    payloadHash: String(req.headers['x-amz-content-sha256'] ?? ''),
+    region,
+    accessKeyId: 'office',
+    secretAccessKey: 'secret',
+    date,
+  });
+  return again.authorization === authorization;
 }
 
 async function readBody(req: IncomingMessage): Promise<Buffer> {
