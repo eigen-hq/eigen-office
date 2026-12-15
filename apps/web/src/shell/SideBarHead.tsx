@@ -108,11 +108,15 @@ export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => v
   return { typing, unfold };
 }
 
+/** The foot's „Mehr“ open or not – kept while one goes between Cloud and Sender (each its bar). */
+let footOpen = false;
+
 /**
- * The bar's foot: a meeting coming up, the storage (Cloud's, `children`), then one's profile with
- * today's date (the calendar) and the workspace, each a row of the bar's width. Folded only the
- * avatar and the workspace's mark show, under an arrow that brings the rest over them – the
- * magnifier, the calendar, the storage's ring (the user: „bei Default … eingeklappt“).
+ * The bar's foot: folded away by default – only its arrow at the very bottom (the user,
+ * 2026-12-16: „per Default da unten immer alles eingeklappt … darüber sieht man den Scheiß
+ * dann“). Opened, over the arrow: the storage (Cloud's, `children`), one's profile with today's
+ * date (the calendar) and the workspace, each a row of the bar's width; folded the same as icons,
+ * with the magnifier. A meeting coming up shows either way.
  */
 export function SideBarFoot({
   onSearch,
@@ -125,60 +129,61 @@ export function SideBarFoot({
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
-  const [more, setMore] = useState(false);
+  const [more, setMoreState] = useState(footOpen);
+  const setMore = (next: boolean) => {
+    footOpen = next;
+    setMoreState(next);
+  };
   if (!workspace) return null;
   const column = 'flex bar:w-[38px] bar:justify-center';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
-      {folded ? (
-        <>
-          {more && (
-            <>
-              <IconButton
-                icon="search"
-                label="Suchen"
-                variant="ghost"
-                className="bar:w-[38px]"
-                onClick={onSearch}
-              />
-              <IconButton
-                icon="event"
-                label="Kalender öffnen"
-                variant="ghost"
-                className="bar:w-[38px]"
-                onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
-              />
-              <CompanionButton />
-              {children}
-            </>
-          )}
-          <IconButton
-            icon={more ? 'expandMore' : 'expandLess'}
-            label={more ? 'Weniger zeigen' : 'Mehr zeigen'}
-            variant="ghost"
-            aria-expanded={more}
-            className="bar:w-[38px]"
-            onClick={() => setMore(!more)}
-          />
-          <span className={column}>
-            <AccountMenu row="folded" />
-          </span>
-          <span className={column}>
-            <WorkspaceMenu row="folded" />
-          </span>
-        </>
-      ) : (
-        <>
-          <MeetingNotice workspaceId={workspace.id} />
-          {children && <div className="mb-2 flex flex-col">{children}</div>}
-          <div className="flex min-w-0 items-center gap-1">
-            <AccountMenu row="open" />
+      {!folded && <MeetingNotice workspaceId={workspace.id} />}
+      {more &&
+        (folded ? (
+          <>
+            <IconButton
+              icon="search"
+              label="Suchen"
+              variant="ghost"
+              className="bar:w-[38px]"
+              onClick={onSearch}
+            />
+            <IconButton
+              icon="event"
+              label="Kalender öffnen"
+              variant="ghost"
+              className="bar:w-[38px]"
+              onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
+            />
             <CompanionButton />
-            <DateButton workspaceId={workspace.id} short />
-          </div>
-          <WorkspaceMenu row="open" after={<OnlineMembers />} />
-        </>
-      )}
+            {children}
+            <span className={column}>
+              <AccountMenu row="folded" />
+            </span>
+            <span className={column}>
+              <WorkspaceMenu row="folded" />
+            </span>
+          </>
+        ) : (
+          <>
+            {children && <div className="mb-2 flex flex-col">{children}</div>}
+            <div className="flex min-w-0 items-center gap-1">
+              <AccountMenu row="open" />
+              <CompanionButton />
+              <DateButton workspaceId={workspace.id} short />
+            </div>
+            <WorkspaceMenu row="open" after={<OnlineMembers />} />
+          </>
+        ))}
+      <IconButton
+        icon={more ? 'expandMore' : 'expandLess'}
+        label={more ? 'Weniger zeigen' : 'Mehr zeigen'}
+        variant="ghost"
+        aria-expanded={more}
+        className="ml-[3px] bar:w-[38px] bar:ml-0"
+        onClick={() => setMore(!more)}
+      />
     </div>
   );
 }
