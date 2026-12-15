@@ -806,7 +806,9 @@ export function CloudPage({
           style={cover?.style}
         >
           {headRow ? toolbar : (selectionBar ?? toolbar)}
-          {headRow && <div ref={setHeadSlot} className="flex min-w-0 flex-col gap-3" />}
+          {/* As high as a row of controls while its page is still on its way (a chat before
+              its channels came): the head never grows by it a moment later. */}
+          {headRow && <div ref={setHeadSlot} className="flex min-h-8 min-w-0 flex-col gap-3" />}
         </div>
       )}
     </>
