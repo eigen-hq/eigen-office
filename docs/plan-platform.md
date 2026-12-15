@@ -214,3 +214,45 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   eine Freigabe einer App für sich selbst an, und das Gateway listet ihr dann ihre eigenen Tools.
   Wunsch: Selbst-Freigabe ablehnen, das Gateway lässt sie weg. Office lässt eigene Aufgaben, die
   so zurückkommen, schon weg (an der Adresse ihrer Links, `services/app-tasks.ts`).
+- **P16 – Object storage that holds a company's files** (2026-12-15, Entwurf, noch nicht
+  gestellt). Office ist bereit für `needs.bucket` (`S3_*`, `storage/stores.ts`), lässt ihn aber aus
+  `cell.yaml`, bis die Zelle Platz dafür hat. Text:
+
+  > **Use case.** A company runs Eigen Office in its cell as its file cloud: each employee gets
+  > about a terabyte for files, their versions, recordings and presentations. The office keeps
+  > them in its bucket (`needs.bucket`), not in a volume: a volume has a fixed size an admin grows
+  > by approval, and every snapshot before a change and every restore test copies it whole. Office
+  > is ready (S3, sealed before upload, moves its old volume over in the background) but keeps
+  > `needs.bucket` out of its manifest until the cell's object storage can hold it.
+  >
+  > **Today** (looked up in the code):
+  >
+  > 1. One Garage for the whole cell, `--single-node`, `replication_factor = 1`, on one PVC
+  >    `cell-s3` of `20Gi` (`deploy/base/bucket.yaml` lines 18 and 39, `internal/controller/bucket.go`
+  >    364–420). Every app's bucket shares those 20 GiB and nothing grows the claim (E-383 grows
+  >    `needs.volumes` and `needs.database` only). A full Garage fails every write of every app
+  >    with a bucket.
+  > 2. A backup stages the whole bucket on the node's disk: rclone syncs it into an emptyDir before
+  >    restic runs (`withBucket`, `bucket.go` 427–434, its own ponytail). A 1 TB bucket needs 1 TB
+  >    free on the machine the job runs on; a restore the same.
+  > 3. The Storage page counts the apps' Longhorn volumes and databases (E-564), not buckets;
+  >    "Storage by kind" in the backlog is open. Nobody sees what a bucket holds or how full Garage
+  >    is.
+  > 4. An app learns nothing about its room: no size in `needs.bucket`, no free space, no limit.
+  >
+  > **Wanted**
+  >
+  > - Garage's room grows like an app volume: an admin gives it more (or it follows the sizes the
+  >   apps declare), and the disk warnings watch it. Later Garage on more than one machine
+  >   (replication 2–3), on disks of its own, or an outside S3 (Hetzner Object Storage) as the
+  >   cell's object storage, so terabytes do not sit on the machines' system disks.
+  > - `needs.bucket` with an expected size (`bucket: {size: 1Ti}`), so the cell reserves and checks
+  >   room as for volumes (capacity, E-357) and the install says when it lacks it.
+  > - Backups of a bucket streamed (rclone straight into restic, or restic reading from S3)
+  >   instead of staged on the node's disk; restore and restore test alike.
+  > - The Storage page and the app's page show each bucket's size and growth, and Garage's fill.
+  > - Nice to have: the bucket's size and limit as template values or through the API, so an app
+  >   can show "x of y used".
+  >
+  > **Office side** (eigen-office): `S3_*` → `apps/api/src/storage/stores.ts`; the manifest lines
+  > that turn it on are noted in `cell.yaml`. Nothing else is needed from Office.
