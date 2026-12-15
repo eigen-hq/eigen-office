@@ -109,6 +109,10 @@ spec:
           value: '{{ .models.names.create }}'
         - name: AI_GATEWAY_QUICK_MODEL
           value: '{{ .models.names.fast }}'
+        # The cell's speech to text (needs.speech), at the same address with the same key
+        # (`.speech.url` is `.models.openaiUrl`): recordings and speaking to the AI.
+        - name: AI_GATEWAY_SPEECH_MODEL
+          value: '{{ .speech.transcriptionModel }}'
         - name: AI_GATEWAY_KEY
           valueFrom:
             secretKeyRef:
@@ -163,6 +167,9 @@ spec:
       - name: default
       - name: create
       - name: fast
+    # Speech to text from the cell's speech model (eigen-platform#412). Its voice (text to
+    # speech) Office does not use: an agent speaks only in calls, which need live words.
+    speech: true
     turn: true
     optional: [mail, turn]
     # Keys of other services, entered by an admin in the console; each arrives as the env variable

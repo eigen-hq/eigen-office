@@ -3,6 +3,7 @@ import {
   DEFAULT_INTEGRATION_RULE,
   INTEGRATION_INHERITS,
   INTEGRATION_KINDS,
+  isSpeechKind,
   PRODUCT_NAME,
   SERVER_PROVIDER,
   type CallModel,
@@ -435,7 +436,10 @@ function connectionOf(
       model: row.model,
       ...(row.kind === 'ai' && { quickModel: row.quickModel }),
       instance: row.workspaceId === null,
-      ...(row.kind === 'ai' && row.id.startsWith(PLATFORM_KEY_PREFIX) && { gateway: true }),
+      // The platform's model gateway: AI and speech to text (photos and pictures are services'
+      // keys the platform hands on).
+      ...((row.kind === 'ai' || isSpeechKind(row.kind)) &&
+        row.id.startsWith(PLATFORM_KEY_PREFIX) && { gateway: true }),
       ...(usage && {
         meter: usageMeter(usage.deps, {
           workspaceId: usage.workspaceId,

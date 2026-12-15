@@ -1290,8 +1290,11 @@ a scratch clone) plus Office's tests.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
   - #411 several models → done (PR #425): three names in `cell.yaml`, one per role (above).
-  - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
-    (same `AI_GATEWAY_OPENAI_URL` as the AI); call notes then show again (`hearsCalls`).
+  - #412 speech → done (PR #425): `needs.speech` in `cell.yaml`, `AI_GATEWAY_SPEECH_MODEL`
+    (`.speech.transcriptionModel`) → `platform-speech` and `platform-voice` keys on the gateway's
+    address and key (`gateway: true`), call notes show again (`hearsCalls`). No `live` (the cell
+    has no realtime transcription), so no agent voice in calls; its text to speech
+    (`/audio/speech`, WAV, Thorsten) stays unused until calls can speak without `live`.
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
     client) to `cell.yaml`.
   - #414 mailboxes → done: `needs.mailboxes` in `cell.yaml`, `CELL_MAIL_*` → `config.cellMailboxes`.

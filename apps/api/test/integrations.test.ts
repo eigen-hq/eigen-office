@@ -23,6 +23,7 @@ import {
   markKeyRefused,
   workspaceAiConnection,
   workspaceSpeechConnection,
+  workspaceVoiceConnection,
 } from '../src/services/integration-keys';
 import { syncPlatformKeys } from '../src/services/platform-keys';
 import { photoSource, searchPhotos } from '../src/services/stock-photos';
@@ -503,6 +504,17 @@ describe('a workspace’s AI keys', () => {
         let body = '';
         req.on('data', (chunk: Buffer) => (body += chunk.toString()));
         req.on('end', () => {
+          if (req.url?.endsWith('/audio/transcriptions')) {
+            // The cell's speech model: multipart in, its text out.
+            seen.push({
+              path: req.url,
+              auth: req.headers.authorization,
+              model: /name="model"\r\n\r\n([^\r]+)/.exec(body)?.[1],
+            });
+            res.setHeader('content-type', 'application/json');
+            res.end(JSON.stringify({ text: 'Hallo Welt' }));
+            return;
+          }
           const sent = JSON.parse(body || '{}') as {
             model?: string;
             messages?: { role: string }[];
@@ -571,6 +583,7 @@ describe('a workspace’s AI keys', () => {
               model: 'office/default',
               createModel: 'office/create',
               quickModel: 'office/fast',
+              speechModel: 'speech-to-text',
             },
             pexelsApiKey: 'pexels-cell-12345678',
             anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
@@ -645,9 +658,24 @@ describe('a workspace’s AI keys', () => {
         expect((await effectiveKey(context.deps, context.workspaceId, 'photos')).row).toMatchObject(
           { provider: 'pexels', apiKey: 'pexels-cell-12345678' },
         );
-        expect((await workspaceSpeechConnection(context.deps, context.workspaceId)).error).toMatch(
-          /gibt es in dieser Zelle noch nicht/,
-        );
+        // Speech to text from the cell too – recordings and speaking to the AI on its model.
+        const speech = await workspaceSpeechConnection(context.deps, context.workspaceId);
+        const voice = await workspaceVoiceConnection(context.deps, context.workspaceId);
+        for (const { connection: heard } of [speech, voice]) {
+          expect(heard).toMatchObject({ baseUrl: url, model: 'speech-to-text', gateway: true });
+        }
+        expect(
+          await transcribe(context.deps, speech.connection!, {
+            bytes: new Uint8Array([1, 2, 3]),
+            name: 'memo.webm',
+            type: 'audio/webm',
+          }),
+        ).toBe('Hallo Welt');
+        expect(seen.at(-1)).toMatchObject({
+          path: '/v1/audio/transcriptions',
+          auth: 'Bearer cell-app-key-1234',
+          model: 'speech-to-text',
+        });
         const { connection } = await workspaceAiConnection(context.deps, context.workspaceId);
         // Its address is the cell's own (internal, plain http): trusted, as it is no typed one.
         expect(connection).toMatchObject({
@@ -697,7 +725,11 @@ describe('a workspace’s AI keys', () => {
           model: 'office/fast',
         });
         expect(seen.at(-1)!.toolChoice).toBeTruthy();
-        expect(seen.filter((request) => !request.path?.endsWith('/chat/completions'))).toEqual([]);
+        expect(
+          seen.filter(
+            (request) => !/\/(chat\/completions|audio\/transcriptions)$/.test(request.path ?? ''),
+          ),
+        ).toEqual([]);
         limited = true;
         const asked = seen.length;
         const refused = await runTurn(context.deps, connection!, {
@@ -734,7 +766,8 @@ describe('a workspace’s AI keys', () => {
           provider: 'custom',
           model: 'office/default',
         });
-        expect(mine.areas.speech.inherited).toBeNull();
+        expect(mine.areas.speech.inherited).toMatchObject({ provider: 'custom' });
+        expect(mine.areas.live.inherited).toBeNull();
         const add = await context.request('/api/instance/integrations/keys', {
           method: 'POST',
           json: anthropicKey,

@@ -45,6 +45,20 @@ export function platformKeys(config: Config): PlatformKey[] {
       createModel: gateway.createModel,
       quickModel: gateway.quickModel,
     });
+    // Speech to text from the cell's speech model, same address and key: for recordings and
+    // for speaking to the AI alike. Live words it does not give (no `live`, so no voice in calls).
+    if (gateway.speechModel) {
+      for (const kind of ['speech', 'voice'] as const) {
+        keys.push({
+          kind,
+          provider: 'custom',
+          apiKey: gateway.key,
+          baseUrl: gateway.url,
+          model: gateway.speechModel,
+          quickModel: null,
+        });
+      }
+    }
   }
   const photos = config.unsplash?.accessKey
     ? { provider: 'unsplash' as const, apiKey: config.unsplash.accessKey }

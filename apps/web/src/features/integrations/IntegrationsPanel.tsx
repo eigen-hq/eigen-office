@@ -4,6 +4,7 @@ import {
   DEFAULT_AI_NAME,
   INTEGRATION_KIND_LABELS,
   INTEGRATION_KINDS,
+  isSpeechKind,
   MAX_AI_NAME_LENGTH,
   PLATFORM_NAME,
   PRODUCT_NAME,
@@ -114,7 +115,7 @@ export const hearsCallsOf = ({ platform, areas }: Integrations) =>
 /** What the platform has not given yet, per kind. */
 const NOT_ON_PLATFORM: Record<IntegrationKind, string> = {
   ai: `Die Plattform gibt ${PRODUCT_NAME} noch kein Modell.`,
-  speech: 'Die Plattform liefert Sprache zu Text noch nicht.',
+  speech: `Die ${PLATFORM_NAME} gibt dieser Zelle noch kein Sprachmodell.`,
   voice: 'Die Plattform liefert das noch nicht – bis dahin gibt es kein Sprechen mit der KI.',
   live: 'Die Plattform liefert das noch nicht – das Gesprochene erscheint nicht live.',
   photos: 'Den Key für Unsplash oder Pexels trägt der Admin in der Konsole der Plattform ein.',
@@ -140,7 +141,9 @@ function PlatformArea({ area, instance }: { area: IntegrationArea; instance: boo
         <Notice tone="neutral" variant="plain" size="sm" title={`Kommt von der ${PLATFORM_NAME}`}>
           {kind === 'ai'
             ? `Welches Modell für Review, für das Erstellen von Präsentationen und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
-            : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
+            : isSpeechKind(kind)
+              ? `Läuft auf dem Sprachmodell der Zelle, über die ${PLATFORM_NAME}.`
+              : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
         </Notice>
       ) : (
         <Notice tone="neutral" variant="plain" size="sm" title="Gibt es in dieser Zelle noch nicht">
