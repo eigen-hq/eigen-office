@@ -34,6 +34,7 @@ import {
   WRITER_KINDS,
   isWriterMarkdown,
 } from '@slider/shared';
+import { keepFrontMatter } from '@slider/shared/page';
 import { cloudVersions, senderChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, forbidden } from '../http/errors';
@@ -1155,8 +1156,9 @@ async function runPageTool(
   }
   if (name === 'write_page') {
     const input = INPUTS.write_page.parse(raw);
-    const { node } = await pageText(call, input.page, 'edit');
-    await writePageText(call, node, input.content);
+    const { node, text } = await pageText(call, input.page, 'edit');
+    // Its cover (front matter) stays: the AI writes the page's words.
+    await writePageText(call, node, keepFrontMatter(text, input.content));
     return `Written: „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, node.workspaceId, node.id)}`;
   }
   const input = INPUTS.create_page.parse(raw);

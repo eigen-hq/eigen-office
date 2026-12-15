@@ -14,14 +14,24 @@ export const PAGE_COVER_MOTIONS = ['loop', 'bounce'] as const;
 export const pageCoverMotionSchema = z.enum(PAGE_COVER_MOTIONS);
 export type PageCoverMotion = z.infer<typeof pageCoverMotionSchema>;
 
+/** Where a photo service's pictures are shown from – no other address is fetched for a cover. */
+export const PAGE_COVER_HOSTS = ['images.unsplash.com', 'images.pexels.com'] as const;
+
+const photoUrlSchema = z.url().refine((url) => {
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'https:' && (PAGE_COVER_HOSTS as readonly string[]).includes(hostname);
+});
+
 export const pageCoverSchema = z.union([
   /** A photo of the workspace's photo service, shown from there (hotlinked) with its credit. */
-  z.object({ url: z.url(), credit: imageCreditSchema }),
-  /** A picture or a video of one's own, a file beside the page (`app: 'pages'`). */
+  z.object({ url: photoUrlSchema, credit: imageCreditSchema }),
+  /** A picture or a video of one's own, a file beside the page. */
   z.object({
     fileId: z.string().min(1).max(64),
     video: z.boolean().optional(),
     motion: pageCoverMotionSchema.optional(),
+    /** The page it was put up for (`app: 'pages'`): goes with it, not with a copy of the page. */
+    of: z.string().min(1).max(64).optional(),
   }),
 ]);
 export type PageCover = z.infer<typeof pageCoverSchema>;
@@ -92,4 +102,15 @@ export function writeCover(lines: readonly Line[], cover: PageCover | null): Lin
   // Nothing left in it: the front matter goes, and the blank line it stood over.
   if (kept.length === 0) return rest[0]?.text.trim() === '' ? rest.slice(1) : rest;
   return [lines[0]!, ...kept, lines[front.close]!, ...rest];
+}
+
+/**
+ * A page written anew as a whole (the AI's `write_page`): the front matter it had – its cover –
+ * stays, unless the new text brings its own.
+ */
+export function keepFrontMatter(before: string, after: string): string {
+  const lines = before.split('\n');
+  const front = frontOf(lines.map((line) => line.replace(/\r$/, '')));
+  if (!front || after.startsWith('---')) return after;
+  return [...lines.slice(0, front.close + 1), '', after.replace(/^\n+/, '')].join('\n');
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serializeBlock } from './markdown';
 import { pageSchema } from './schema';
 import type { Line } from './units';
-import { readCover, writeCover } from './cover';
+import { keepFrontMatter, readCover, writeCover } from './cover';
 import { lineSteps, mergeFile, readPage, writePage } from './write';
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -489,5 +489,9 @@ describe('page file and nodes', () => {
     ]);
     expect(writeCover(own, null)).toEqual(bare);
     expect(readCover(['---', 'cover: {kaputt', '---'])).toBeNull();
+    // Only the photo services' own hosts are fetched; a page written anew whole keeps its cover.
+    expect(readCover(['---', 'cover: {"url":"https://evil.example/x.jpg","credit":{"name":"A","profileUrl":"p","photoUrl":"q"}}', '---'])).toBeNull();
+    expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe('---\ncover: {"fileId":"f2"}\n---\n\n# B');
+    expect(keepFrontMatter('---\nicon: x\n---\n# A', '---\nicon: y\n---\n# B')).toBe('---\nicon: y\n---\n# B');
   });
 });

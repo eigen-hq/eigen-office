@@ -726,10 +726,18 @@ describe('Cloud – the workspace’s files', () => {
     const note = (await noted.json()) as CloudNode;
     expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
     expect(await (await content(note.id)).text()).toContain('Milch und **Brot**');
+    // A page's front matter (its „Hintergrundbild“) is no word of it.
+    await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
+      parentId: notes,
+      app: 'pages',
+    });
     const excerpts = Object.fromEntries(
       (await list({ folder: notes, app: 'pages' })).nodes.map((n) => [n.name, n.excerpt]),
     );
-    expect(excerpts).toMatchObject({ 'Einkauf.md': expect.stringContaining('Milch und Brot') });
+    expect(excerpts).toMatchObject({
+      'Einkauf.md': expect.stringContaining('Milch und Brot'),
+      'Baum.md': 'Baum Ast',
+    });
     expect(excerpts['Skizze.diagram']).toBeUndefined();
   });
 

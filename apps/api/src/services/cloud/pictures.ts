@@ -413,6 +413,8 @@ export async function searchText(
     if (bytes) text = new TextDecoder().decode(bytes);
     // A page's drawings are strokes, not words.
     if (isWriterMarkdown(node.name)) {
+      // Its front matter (a cover, an icon) is kept beside the page, no word of it.
+      text = text.replace(/^---\r?\n(?:.*\r?\n){0,58}?---(?:\r?\n|$)/, '');
       const lines = text.split('\n');
       const strokes = inkStrokeLines(lines);
       if (strokes.size > 0) text = lines.filter((_, index) => !strokes.has(index)).join('\n');

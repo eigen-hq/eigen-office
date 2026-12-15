@@ -12,10 +12,10 @@ import {
   type SetPageCoverInput,
 } from '@slider/shared/page';
 import type { AppDeps } from '../deps';
-import { badRequest, notFound } from '../http/errors';
+import { ApiError, badRequest, notFound } from '../http/errors';
 import { loadNode } from './cloud/context';
 import { trashNodes } from './cloud/nodes';
-import { editDocument, pageFileLines, type DocumentLive } from './documents';
+import { editDocument, FileMovedOn, pageFileLines, type DocumentLive } from './documents';
 import { findPhoto, trackPhoto } from './stock-photos';
 
 /*
@@ -38,17 +38,10 @@ export async function setPageCover(
 ): Promise<PageCover | null> {
   const { node } = await loadNode(deps, userId, pageId, 'edit');
   if (node.app !== 'pages') throw pageGone();
-  const file = await pageFileLines(deps, pageId);
-  const was = readCover(file.lines.map((line) => line.text));
-
-  let cover: PageCover | null;
-  if ('remove' in input) cover = null;
-  else if ('photoId' in input) {
-    const photo = await findPhoto(deps, node.workspaceId, input.photoId);
-    // Shown from the service itself (hotlinked), as it asks; it hears the photo was taken.
-    cover = { url: stockPhotoUrl(photo, COVER_WIDTH), credit: photo.credit };
-    void trackPhoto(deps, node.workspaceId, photo);
-  } else if ('fileId' in input) {
+  // The photo found (and its service told) once, whatever is retried below.
+  const photo = 'photoId' in input ? await findPhoto(deps, node.workspaceId, input.photoId) : null;
+  let file: { fileId: string; video: boolean; own: boolean } | null = null;
+  if ('fileId' in input) {
     const { node: taken } = await loadNode(deps, userId, input.fileId, 'view');
     const extension = cloudExtension(taken.name);
     const video = CLOUD_INLINE_VIDEO.has(extension);
@@ -59,31 +52,81 @@ export async function setPageCover(
     ) {
       throw badRequest('Als Hintergrundbild geht ein Bild oder ein Video.');
     }
-    cover = video
-      ? { fileId: taken.id, video: true, motion: input.motion ?? 'loop' }
-      : { fileId: taken.id };
-  } else {
-    if (!was || !('fileId' in was) || !was.video) {
-      throw badRequest('Nur ein Video spielt so oder so.');
-    }
-    cover = { ...was, motion: input.motion };
+    file = { fileId: taken.id, video, own: taken.app === 'pages' };
   }
 
-  const out = writeCover(file.lines, cover);
-  await editDocument(deps, live, userId, pageId, {
-    operations: lineSteps(file.lines, out),
-    clientEditId: crypto.randomUUID(),
-  });
-
-  // A picture or video put up for the page alone (beside it, the page's own) goes when another
-  // takes its place – into the trash, from where it comes back.
-  if (was && 'fileId' in was && !(cover && 'fileId' in cover && cover.fileId === was.fileId)) {
-    const old = await loadNode(deps, userId, was.fileId, 'edit').catch(() => null);
-    if (old && old.node.app === 'pages' && !old.node.deletedAt) {
-      await trashNodes(deps, userId, [old.node.id]).catch((error: unknown) =>
-        deps.log.warn(`Page ${pageId}: the cover it had stayed`, error),
+  // Onto the file as it is: typed into meanwhile (an open page writes as it is typed), read again.
+  for (let attempt = 0; ; attempt += 1) {
+    const lines = await pageFileLines(deps, pageId);
+    const was = readCover(lines.lines.map((line) => line.text));
+    let cover: PageCover | null;
+    if ('remove' in input) cover = null;
+    else if (photo) {
+      // Shown from the service itself (hotlinked), as it asks.
+      cover = { url: stockPhotoUrl(photo, COVER_WIDTH), credit: photo.credit };
+    } else if (file) {
+      cover = file.video
+        ? {
+            fileId: file.fileId,
+            video: true,
+            motion: 'motion' in input && input.motion ? input.motion : 'loop',
+          }
+        : { fileId: file.fileId };
+      if (file.own) cover = { ...cover, of: pageId };
+    } else {
+      if (!was || !('fileId' in was) || !was.video) {
+        throw badRequest('Nur ein Video spielt so oder so.');
+      }
+      cover = { ...was, motion: 'motion' in input ? input.motion : was.motion };
+    }
+    const out = writeCover(lines.lines, cover);
+    try {
+      const result = await editDocument(
+        deps,
+        live,
+        userId,
+        pageId,
+        { operations: lineSteps(lines.lines, out), clientEditId: crypto.randomUUID() },
+        { on: lines.versionId },
       );
+      if (result.dropped.length > 0) {
+        throw new ApiError(409, 'bad_request', 'Das Hintergrundbild ließ sich nicht setzen.');
+      }
+    } catch (error) {
+      if (error instanceof FileMovedOn && attempt < 3) continue;
+      throw error;
     }
+    if (photo) void trackPhoto(deps, node.workspaceId, photo);
+    await dropOld(deps, userId, pageId, was, cover);
+    return cover;
   }
-  return cover;
+}
+
+/**
+ * A picture or video put up for this page alone (`of`) goes when another takes its place – into
+ * the trash, from where it comes back. A copy of the page names the same file: it leaves it.
+ */
+async function dropOld(
+  deps: AppDeps,
+  userId: string,
+  pageId: string,
+  was: PageCover | null,
+  cover: PageCover | null,
+) {
+  if (!was || !('fileId' in was) || was.of !== pageId) return;
+  if (cover && 'fileId' in cover && cover.fileId === was.fileId) return;
+  const old = await loadNode(deps, userId, was.fileId, 'edit').catch(() => null);
+  const extension = old ? cloudExtension(old.node.name) : '';
+  if (
+    !old ||
+    old.node.app !== 'pages' ||
+    old.node.kind !== 'file' ||
+    old.node.deletedAt ||
+    !(CLOUD_INLINE_IMAGES.has(extension) || CLOUD_INLINE_VIDEO.has(extension))
+  ) {
+    return;
+  }
+  await trashNodes(deps, userId, [old.node.id]).catch((error: unknown) =>
+    deps.log.warn(`Page ${pageId}: the cover it had stayed`, error),
+  );
 }
