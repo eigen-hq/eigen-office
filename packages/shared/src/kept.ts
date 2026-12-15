@@ -28,6 +28,28 @@ export const MAX_KEPT_SIDE_BAR_PLACES = 30;
 export const KEPT_AREA_VIEWS = 'area-views';
 export const MAX_KEPT_VIEWS = 20;
 
+/**
+ * The other installations one goes to from the account menu („Installationen“), as their address
+ * (an origin) – kept on each installation for whoever is signed in there; one gone to from here
+ * adds this one there (`?von-installation=`). Only https, or this machine.
+ */
+export const KEPT_INSTALLATIONS = 'installations';
+export const MAX_KEPT_INSTALLATIONS = 20;
+
+/** An installation's address as an origin – https, or http on this machine; `null`: none. */
+export function installationOrigin(text: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`);
+  } catch {
+    return null;
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) return null;
+  if (url.username || url.password) return null;
+  return url.origin;
+}
+
 /** Keys one account keeps at most – one per workspace's calendar, so a loop of made-up ones stops. */
 export const MAX_KEPT_KEYS = 100;
 
@@ -44,6 +66,15 @@ export const keptSideBarPlacesSchema = z
   .max(MAX_KEPT_SIDE_BAR_PLACES);
 export type KeptSideBarPlaces = z.infer<typeof keptSideBarPlacesSchema>;
 
+export const keptInstallationsSchema = z
+  .array(
+    z
+      .string()
+      .max(200)
+      .refine((origin) => installationOrigin(origin) === origin),
+  )
+  .max(MAX_KEPT_INSTALLATIONS);
+
 export const keptViewOrderSchema = z.array(z.string().min(1).max(40)).max(MAX_KEPT_VIEWS);
 
 /** The value a key may hold; `null`: no such key. */
@@ -53,6 +84,7 @@ export function keptSchema(key: string): z.ZodType | null {
   if (key === keptSideBarPlacesKey('sender') || key === keptSideBarPlacesKey('cloud'))
     return keptSideBarPlacesSchema;
   if (key === KEPT_AREA_VIEWS) return keptViewOrderSchema;
+  if (key === KEPT_INSTALLATIONS) return keptInstallationsSchema;
   return null;
 }
 

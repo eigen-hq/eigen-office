@@ -1,5 +1,6 @@
 /** Public API of the workspaces feature. Route pages stay out, so they keep their own lazy chunks. */
 export { AccountMenu } from './components/AccountMenu';
+export { InstallationArrival } from './components/InstallationArrival';
 export { OnlineMembers } from './components/OnlineMembers';
 export { OtherAccounts } from './components/OtherAccounts';
 export { UsageOverview } from './components/UsageOverview';

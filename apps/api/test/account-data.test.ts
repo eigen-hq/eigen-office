@@ -298,6 +298,13 @@ describe('data export (BER-145)', () => {
     expect((await kept(`hidden-calendars:${ctx.workspaceId}`, ['c1', 'c2'])).status).toBe(200);
     await ctx.deps.db.delete(userKept).where(sql`${userKept.key} like 'hidden-calendars:filler-%'`);
     expect((await kept('theme')).status).toBe(404);
+    // „Installationen“: other Eigen Offices by origin – https, or http on this machine only.
+    const installations = ['https://office.firma.de', 'http://localhost:5173'];
+    expect((await kept('installations', installations)).status).toBe(200);
+    expect(await (await kept('installations')).json()).toEqual({ value: installations });
+    expect((await kept('installations', ['http://office.firma.de'])).status).toBe(400);
+    expect((await kept('installations', ['https://office.firma.de/pfad'])).status).toBe(400);
+    expect((await kept('installations', ['javascript:alert(1)'])).status).toBe(400);
     const own = await createReadyDeck(ctx, { title: 'Annas Deck' });
     const fileKey = blobKeys.deckFile(own.deckId, own.revisionId, 'odp');
     await ctx.deps.storage.put(fileKey, new TextEncoder().encode('ODP'));

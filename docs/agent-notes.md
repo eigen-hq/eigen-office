@@ -4891,6 +4891,18 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `context.clock.install()` + `fastForward`, ~15 s). Other agents' edits reload the e2e dev server
   (HMR) – a long real-time wait there is flaky, use the clock.
 
+## „Installationen“ – switching between Eigen Offices (2026-12-15, the user's call)
+
+- The account menu lists the other installations one goes to (`InstallationRows`,
+  `useInstallations`): kept per account on each installation (`/me/kept/installations`, origins
+  only – https, or http on this machine; `installationOrigin` in `@slider/shared` › `kept.ts`).
+  Typed in place („Installation hinzufügen“), „Entfernen“ takes one off the list.
+- Going from A to B opens `B/?von-installation=A`; B reads it as the app loads (before the router
+  redirects, `takeArrival`), keeps it for the tab and adds A once someone is signed in – the way
+  back without typing. Only the host is shown, never a name the other side hands over (a link can
+  carry any address). `von` alone is taken (`/dateien/seiten?von=`).
+- In the desktop apps the click goes through the bridge (`openInstallation`), not the address.
+
 ## Hosted instance
 
 

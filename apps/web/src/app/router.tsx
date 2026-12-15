@@ -1,6 +1,7 @@
 import { createBrowserRouter, Outlet } from 'react-router';
 import { CommandKey } from '@/features/commands';
 import { CompanionWatch } from '@/features/companion';
+import { InstallationArrival } from '@/features/workspaces';
 import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
         </LinkScope>
         <CommandKey />
         <PeoplePicturesSync />
+        <InstallationArrival />
         <CompanionWatch />
       </>
     ),
