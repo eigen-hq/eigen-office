@@ -7,6 +7,7 @@ import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
 import { LoadingState, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
+import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
@@ -94,6 +95,13 @@ export function PageScreen({
   // No file yet: only who may write there is shown it to type in (`PlaceHome`).
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
+  // Its „Hintergrundbild“ behind the head – set in its ⋯ by who may write.
+  const cover = usePageCover({
+    pageId,
+    node,
+    canEdit: canEdit && !!document,
+    notify: host.notify,
+  });
 
   const commitName = (next: string) => {
     const clean = next.trim();
@@ -167,12 +175,14 @@ export function PageScreen({
               },
             ]
           : []),
+        ...cover.actions,
       ]
     : [];
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
       {menu.length > 0 && <Menu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
+      {cover.extra}
     </div>
   );
 
@@ -184,6 +194,7 @@ export function PageScreen({
       crumbs={crumbs?.(name)}
       barRow={barRow}
       actions={actions}
+      cover={cover.cover}
       toolbar={
         opened.error ? undefined : (
           <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
@@ -194,6 +205,7 @@ export function PageScreen({
       {() =>
         opened.data || pageId === null ? (
           <PageHostProvider value={host}>
+            {cover.panel && <div className="pb-5">{cover.panel}</div>}
             {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
                 room right of the sheet, outside the page's text (not searched with it). */}
             <div className="relative -mt-5 w-full">
@@ -207,6 +219,7 @@ export function PageScreen({
                   onTyped={onTyped}
                   onSync={setSync}
                   onWriting={setWriting}
+                  onFront={cover.onFront}
                 />
               </div>
               <PageOutline root={body} />

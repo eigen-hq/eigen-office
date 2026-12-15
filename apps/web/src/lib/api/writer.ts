@@ -19,6 +19,7 @@ import {
   type StockSearch,
   type WriterPresence,
 } from '@slider/shared';
+import type { PageCover, SetPageCoverInput } from '@slider/shared/page';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { accountHeader, api, apiErrorFromText, unreachableError } from '../api-client';
@@ -219,6 +220,14 @@ export const generateDocumentPicture = (
     `${documentPath(documentId)}/pictures/generate`,
     { prompt, aspect: null, ...(references.length > 0 && { references }) },
   );
+
+/** A page's „Hintergrundbild“ set (into its file's front matter): what it is now. */
+export const setPageCover = (pageId: string, input: SetPageCoverInput) =>
+  api.put<{ cover: PageCover | null }>(`${documentPath(pageId)}/cover`, input);
+
+/** A page's own picture or video behind its head, as the browser shows it. */
+export const pageCoverFileUrl = (fileId: string) =>
+  `${API_PREFIX}/cloud/nodes/${encodeURIComponent(fileId)}/content`;
 
 /** A photo picked: put into the file, its path and size for `insertPicture`. */
 export const pickDocumentPhoto = (documentId: string, photoId: string) =>

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type Dispatch,
   type DragEvent,
   type MouseEvent,
@@ -135,6 +136,11 @@ interface CloudPageProps {
    * themselves (the start page) – otherwise everything under the header scrolls as one.
    */
   fill?: boolean;
+  /**
+   * A picture behind the path, the title and the toolbar – a page's „Hintergrundbild“: the
+   * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
+   */
+  cover?: { media: ReactNode; credit?: ReactNode; style?: CSSProperties } | null;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -342,6 +348,7 @@ export function CloudPage({
   along,
   target = null,
   fill = false,
+  cover = null,
   children,
 }: CloudPageProps) {
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
@@ -630,28 +637,15 @@ export function CloudPage({
     },
   };
 
-  return (
-    <div
-      // As high as the window leaves under the app's header (60) and the row of its path above the title.
-      className="relative flex h-[calc(100dvh-92px)] flex-col gap-5"
-      // An empty list's picture stands at the same height on every page (`Empty`).
-      data-empty-frame=""
-      style={selectionStyle(user.color)}
-      onMouseDown={selection.onMouseDown}
-      onContextMenu={(event: MouseEvent) => {
-        if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0) return;
-        event.preventDefault();
-        setPageMenuAt({ x: event.clientX, y: event.clientY });
-      }}
-      {...drop}
-    >
-      <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+  const head = (
+    <>
       <header
         className={cn(
           // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
           'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
-          GIVE_WAY_TO_PANEL,
+          !cover && GIVE_WAY_TO_PANEL,
         )}
+        style={cover?.style}
       >
         <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
           {crumbs && crumbs.length > 0 && (
@@ -660,7 +654,13 @@ export function CloudPage({
             // where the content does, over the column.
             <nav
               aria-label="Pfad"
-              className="absolute right-0 left-[calc(0px-var(--crumbs-shift,0px))] -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
+              className={cn(
+                'absolute z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body',
+                // On a picture: inside its field, its credit right of it.
+                cover
+                  ? cn('top-2.5 right-4 left-4', cover.credit && 'sm:right-72')
+                  : 'right-0 left-[calc(0px-var(--crumbs-shift,0px))] -top-8',
+              )}
             >
               {crumbs.map((crumb, index) => (
                 <span key={index} className="flex min-w-0 items-center gap-1">
@@ -708,7 +708,52 @@ export function CloudPage({
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}
       {toolbar && (
-        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
+        <div className={cn('-mt-2.5 shrink-0', !cover && GIVE_WAY_TO_PANEL)} style={cover?.style}>
+          {selectionBar ?? toolbar}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <div
+      // As high as the window leaves under the app's header (60) and the row of its path above the title.
+      className="relative flex h-[calc(100dvh-92px)] flex-col gap-5"
+      // An empty list's picture stands at the same height on every page (`Empty`).
+      data-empty-frame=""
+      style={selectionStyle(user.color)}
+      onMouseDown={selection.onMouseDown}
+      onContextMenu={(event: MouseEvent) => {
+        if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0) return;
+        event.preventDefault();
+        setPageMenuAt({ x: event.clientX, y: event.clientY });
+      }}
+      {...drop}
+    >
+      <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+      {cover ? (
+        // The picture's field: from over the path down under the toolbar, the words inside it.
+        <div
+          className={cn(
+            'relative isolate -mt-8 flex shrink-0 flex-col gap-5 px-4 pt-11 pb-3',
+            // On a phone its credit stands under the tools.
+            cover.credit && 'max-sm:pb-8',
+            GIVE_WAY_TO_PANEL,
+          )}
+        >
+          {cover.media}
+          {cover.credit && (
+            <div
+              className="absolute top-2.5 right-4 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end max-sm:top-auto max-sm:bottom-1.5 max-sm:left-4 max-sm:max-w-none"
+              style={cover.style}
+            >
+              {cover.credit}
+            </div>
+          )}
+          {head}
+        </div>
+      ) : (
+        head
       )}
       <div
         ref={scrollRef}

@@ -1,0 +1,252 @@
+import {
+  CLOUD_INLINE_IMAGES,
+  CLOUD_INLINE_VIDEO,
+  cloudExtension,
+  stockPhotoUrl,
+} from '@slider/shared';
+import type { CloudNode, StockPhoto } from '@slider/shared';
+import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
+import { Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { setPageCover, useDocumentTools } from '@/lib/api';
+import { ConfirmDialog, type MenuAction } from '@/ui';
+import { PageCoverCredit, PageCoverMedia, PageCoverPhotos } from '../components/PageCover';
+import { sendFile } from '../lib/upload';
+
+/*
+ * A page's „Hintergrundbild“ (`PageScreen`): what stands in its file's front matter
+ * (`PageEditor` › `onFront`), shown at once as it is changed here – a photo of the workspace's
+ * photo service, a picture or video of one's own (the picked file shown from the browser while it
+ * goes up), how a video plays, none. Its ⋯ has the actions; the photo search opens in the page.
+ */
+
+/**
+ * Over the picture the head's words and tools are light, whichever theme: its colour tokens set
+ * anew for what stands on it (panels opened from there lie outside it, in their own colours).
+ */
+const ON_COVER: CSSProperties = {
+  ['--color-fg' as string]: 'rgb(255 255 255 / 0.96)',
+  ['--color-fg-muted' as string]: 'rgb(255 255 255 / 0.82)',
+  ['--color-fg-subtle' as string]: 'rgb(255 255 255 / 0.72)',
+  ['--color-fg-faint' as string]: 'rgb(255 255 255 / 0.5)',
+  ['--color-hover' as string]: 'rgb(255 255 255 / 0.16)',
+  ['--color-selected' as string]: 'rgb(255 255 255 / 0.2)',
+  // The tools' pill a dark glass on it, in either theme.
+  ['--color-glass' as string]: 'rgb(20 20 20 / 0.32)',
+  ['--color-glass-hover' as string]: 'rgb(40 40 40 / 0.45)',
+  ['--color-hairline' as string]: 'rgb(255 255 255 / 0.14)',
+  ['--color-hairline-strong' as string]: 'rgb(255 255 255 / 0.22)',
+  textShadow: '0 1px 12px rgb(0 0 0 / 0.35)',
+};
+
+/** Same cover (the file's, and the one shown meanwhile). */
+const same = (a: PageCover | null, b: PageCover | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Stands for the picked file until it is up. */
+const PICKED = 'picked';
+
+const isVideo = (file: File) =>
+  file.type.startsWith('video/') || CLOUD_INLINE_VIDEO.has(cloudExtension(file.name));
+const isPicture = (file: File) =>
+  file.type.startsWith('image/') || CLOUD_INLINE_IMAGES.has(cloudExtension(file.name));
+
+export function usePageCover({
+  pageId,
+  node,
+  canEdit,
+  notify,
+}: {
+  pageId: string | null;
+  node: CloudNode | undefined;
+  canEdit: boolean;
+  notify: (text: string, tone?: 'neutral' | 'danger') => void;
+}) {
+  // As the file has it; and the one shown meanwhile, until the file says the same.
+  const [front, setFront] = useState<PageCover | null>(null);
+  const [shown, setShown] = useState<PageCover | null | undefined>(undefined);
+  // The picked file shown from the browser, for as long as it is the cover.
+  const [local, setLocal] = useState<{ fileId: string; url: string } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const tools = useDocumentTools(pageId ?? '', canEdit && pageId !== null).data;
+  const cover = shown === undefined ? front : shown;
+
+  const onFront = (lines: readonly string[]) => {
+    const now = readCover(lines);
+    setFront(now);
+    setShown((meanwhile) =>
+      meanwhile !== undefined && same(meanwhile, now) ? undefined : meanwhile,
+    );
+  };
+
+  const set = async (next: PageCover | null, ask: SetPageCoverInput) => {
+    if (!pageId) return;
+    const before = cover;
+    setShown(next);
+    try {
+      const { cover: written } = await setPageCover(pageId, ask);
+      setShown((meanwhile) => (meanwhile === next ? written : meanwhile));
+      return written;
+    } catch (error) {
+      setShown((meanwhile) => (meanwhile === next ? before : meanwhile));
+      notify(
+        error instanceof Error ? error.message : 'Das Hintergrundbild ließ sich nicht setzen.',
+        'danger',
+      );
+      return undefined;
+    }
+  };
+
+  const takePhoto = async (photo: StockPhoto) => {
+    setSearching(false);
+    await set({ url: stockPhotoUrl(photo, 2400), credit: photo.credit }, { photoId: photo.id });
+  };
+
+  const upload = async (file: File | undefined) => {
+    if (!file || !node || !pageId) return;
+    const video = isVideo(file);
+    if (!video && !isPicture(file)) {
+      notify('Als Hintergrundbild geht ein Bild oder ein Video.', 'danger');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const motion = cover && 'fileId' in cover && cover.video ? cover.motion : undefined;
+    const picked: PageCover = video
+      ? { fileId: PICKED, video: true, motion: motion ?? 'loop' }
+      : { fileId: PICKED };
+    setLocal({ fileId: PICKED, url });
+    const before = cover;
+    setShown(picked);
+    try {
+      // Beside the page, the page's own (not among the files): a copy of the page keeps it.
+      const { node: up } = await sendFile(
+        {
+          workspaceId: node.workspaceId,
+          file,
+          ...(node.parentId ? { parentId: node.parentId } : {}),
+          ...(node.areaId ? { areaId: node.areaId } : {}),
+          keepBoth: true,
+          app: 'pages',
+        },
+        () => {},
+        new AbortController().signal,
+      );
+      setLocal({ fileId: up.id, url });
+      await set(
+        video ? { fileId: up.id, video: true, motion: motion ?? 'loop' } : { fileId: up.id },
+        { fileId: up.id, ...(motion && { motion }) },
+      );
+    } catch (error) {
+      setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
+      setLocal(null);
+      URL.revokeObjectURL(url);
+      notify(error instanceof Error ? error.message : 'Das Hochladen ging nicht.', 'danger');
+    }
+  };
+
+  const video = cover && 'fileId' in cover && cover.video ? cover : null;
+  const actions: MenuAction[] =
+    canEdit && pageId
+      ? [
+          {
+            label: cover ? 'Anderes Hintergrundbild …' : 'Hintergrundbild hochladen …',
+            icon: 'image',
+            divider: true,
+            onSelect: () => input.current?.click(),
+          },
+          ...(tools?.stockPhotos
+            ? [
+                {
+                  label: 'Hintergrundbild suchen',
+                  icon: 'search' as const,
+                  onSelect: () => setSearching(true),
+                },
+              ]
+            : []),
+          ...(video
+            ? [
+                video.motion === 'bounce'
+                  ? {
+                      label: 'Video in Schleife',
+                      icon: 'repeat' as const,
+                      onSelect: () => void set({ ...video, motion: 'loop' }, { motion: 'loop' }),
+                    }
+                  : {
+                      label: 'Video vor und zurück',
+                      icon: 'sync' as const,
+                      onSelect: () =>
+                        void set({ ...video, motion: 'bounce' }, { motion: 'bounce' }),
+                    },
+              ]
+            : []),
+          ...(cover
+            ? [
+                {
+                  label: 'Hintergrundbild löschen',
+                  icon: 'delete' as const,
+                  tone: 'danger' as const,
+                  onSelect: () => setDeleting(true),
+                },
+              ]
+            : []),
+        ]
+      : [];
+
+  const src = cover && 'fileId' in cover && local?.fileId === cover.fileId ? local.url : undefined;
+
+  const extra: ReactNode = (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*,video/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          void upload(file);
+        }}
+      />
+      {deleting && (
+        <ConfirmDialog
+          onClose={() => setDeleting(false)}
+          title="Hintergrundbild löschen?"
+          description="Über der Seite steht dann wieder nur ihr Titel."
+          confirmLabel="Löschen"
+          confirmIcon="delete"
+          onConfirm={() => {
+            setDeleting(false);
+            void set(null, { remove: true });
+          }}
+        />
+      )}
+    </>
+  );
+
+  const panel: ReactNode =
+    searching && pageId && tools?.photoSource ? (
+      <Suspense fallback={null}>
+        <PageCoverPhotos
+          pageId={pageId}
+          source={tools.photoSource}
+          take={takePhoto}
+          onClose={() => setSearching(false)}
+          onError={(message) => notify(message, 'danger')}
+        />
+      </Suspense>
+    ) : null;
+
+  return {
+    onFront,
+    actions,
+    extra,
+    panel,
+    cover: cover
+      ? {
+          media: <PageCoverMedia cover={cover} src={src} />,
+          credit: 'credit' in cover ? <PageCoverCredit cover={cover} /> : undefined,
+          style: ON_COVER,
+        }
+      : null,
+  };
+}
