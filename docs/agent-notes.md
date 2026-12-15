@@ -1312,6 +1312,32 @@ a scratch clone) plus Office's tests.
   - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
     (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
   - #418 rembg and LiveKit → `REMBG_URL`, `LIVEKIT_*` from the platform.
+- **Files in the cell's bucket (2026-12-15, the user's call: Cloud should hold a terabyte per
+  person, a volume would have to be grown by hand and is copied whole by every snapshot):**
+  `needs.bucket: true` → `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`,
+  `S3_SECRET_ACCESS_KEY` (`config.bucket`; every one or none, else the start stops). The cell's
+  bucket is Garage, plain HTTP, path-style, reached inside the cell only.
+  - `storage/s3-client.ts`: our own SigV4 over `fetch` (tests run in Node, so no `Bun.S3Client`),
+    bodies buffered and hashed, 3 tries on network errors and 5xx. Checked against AWS's own
+    signature examples (`bucket-storage.test.ts`); the S3 API against an in-process fake
+    (`test/fake-s3.ts`, checks the payload hash, not the signature). Not run against Garage yet.
+  - `S3BlobStorage` under a prefix: `blobs/` and `media/` share the one bucket as both folders
+    share the volume (`decks/<id>/media/…` exists in both stores' key space). Below
+    `EncryptedBlobStorage`: objects are ciphertext, the bound key is the blob's key without the
+    prefix. `putStream` goes up in 16 MiB parts (≤ 160 GB a file), aborted when the stream fails;
+    parts older than a day are swept on start. A 416 reads as an empty stream (the encryption
+    peeks at every blob's head, also of empty ones). No `rewrite` → the encryption backfill falls
+    back to get/put (all sealed long before a cell has a bucket anyway).
+  - `MovingBlobStorage` (`storage/stores.ts` builds it whenever a bucket is set): reads the bucket,
+    then the old folder; writes the bucket; deletes both; lists both. `copyAll` (background after
+    start, `settle`) streams the folder's files over raw, with their mtime as `x-amz-meta-mtime`
+    (`old-edit-images` sweeps by it), skipping keys the bucket has; per-key locks keep a copy
+    from overwriting a newer write or reviving a delete. Done → `instance_settings`
+    `__blobs_in_bucket` = `v1`; a file that failed is tried on the next start. The folder's files
+    are never deleted: a rolled-back update starts on them, the volume cannot shrink, and the
+    fallback read stays for good.
+  - Still on the volume: uploads in progress (`/data/tmp/cloud-uploads`, tus) – a file larger than
+    the volume's free room cannot be uploaded. `deck-storage` sizes a deck by `HEAD` per key.
 
 ## Naming of the environment
 

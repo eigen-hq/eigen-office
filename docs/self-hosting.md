@@ -201,6 +201,12 @@ Dienst.
 - **Speicherort:** Dateien, ihre Fassungen und Vorschaubilder liegen verschlüsselt im selben
   Volume wie alles andere (`/data/blobs`), Uploads in Arbeit unter `/data/tmp/cloud-uploads`. Das
   Backup unten deckt sie mit ab.
+- **Bucket statt Volume:** Mit `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
+  `S3_SECRET_ACCESS_KEY` (und `S3_REGION`, Standard `us-east-1`) liegen Dateien und Aufnahmen in
+  einem S3-Bucket (Hetzner Object Storage, MinIO, Garage, R2, AWS; path-style), unter `blobs/`
+  und `media/`, verschlüsselt, bevor sie gehen. Alle vier oder keiner. Was vorher im Volume lag,
+  liest Eigen Office weiter von dort und kopiert es im Hintergrund in den Bucket; die Dateien im
+  Volume bleiben liegen. Den Bucket dann mitsichern.
 - **Nur im Workspace:** Wer was sieht, folgt aus Rolle und Bereich. Betrachter und Kommentierer
   sehen nur an und haben keine eigenen Dateien. Einzeln teilen (`CLOUD_SHARING=true`) und Links
   für Personen außerhalb (`CLOUD_PUBLIC_LINKS=true`) sind aus, solange nicht gesetzt.
