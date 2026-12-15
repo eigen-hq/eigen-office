@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import {
-  MAX_APP_NAME,
   createAppTokenInputSchema,
+  MAX_APP_NAME,
+  PRODUCT_NAME,
   type AppConnection,
   type CreatedAppToken,
 } from '@slider/shared';
@@ -159,7 +160,7 @@ export function McpSteps({ mcpUrl, oauth }: { mcpUrl: string; oauth: boolean }) 
           <li>
             <strong className="font-medium text-fg">Claude und ChatGPT:</strong> in den
             Einstellungen unter „Konnektoren“ einen eigenen Konnektor mit dieser Adresse hinzufügen.
-            Eigen Office fragt dann, ob die App darf.
+            {PRODUCT_NAME} fragt dann, ob die App darf.
           </li>
           <li>
             <strong className="font-medium text-fg">Claude Code:</strong>{' '}

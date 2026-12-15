@@ -2,10 +2,11 @@ import { useState } from 'react';
 import {
   CALL_MODELS,
   DEFAULT_AI_NAME,
-  INTEGRATION_KINDS,
   INTEGRATION_KIND_LABELS,
+  INTEGRATION_KINDS,
   MAX_AI_NAME_LENGTH,
   PLATFORM_NAME,
+  PRODUCT_NAME,
   PROVIDER_LABELS,
   updateWorkspaceAiInputSchema,
   type CallModel,
@@ -112,7 +113,7 @@ export const hearsCallsOf = ({ platform, areas }: Integrations) =>
 
 /** What the platform has not given yet, per kind. */
 const NOT_ON_PLATFORM: Record<IntegrationKind, string> = {
-  ai: 'Die Plattform gibt Eigen Office noch kein Modell.',
+  ai: `Die Plattform gibt ${PRODUCT_NAME} noch kein Modell.`,
   speech: 'Die Plattform liefert Sprache zu Text noch nicht.',
   voice: 'Die Plattform liefert das noch nicht – bis dahin gibt es kein Sprechen mit der KI.',
   live: 'Die Plattform liefert das noch nicht – das Gesprochene erscheint nicht live.',

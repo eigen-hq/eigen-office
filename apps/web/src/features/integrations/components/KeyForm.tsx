@@ -2,13 +2,14 @@ import { useState } from 'react';
 import {
   addIntegrationKeyInputSchema,
   INTEGRATION_PROVIDERS,
+  isSpeechKind,
+  PRODUCT_NAME,
   PROVIDER_BASE_URLS,
   PROVIDER_LABELS,
   providerAddress,
   SERVER_PROVIDER,
   type IntegrationKind,
   type IntegrationProvider,
-  isSpeechKind,
 } from '@slider/shared';
 import { useAddIntegrationKey } from '@/lib/api';
 import { Button, cn, TextField, TextLink } from '@/ui';
@@ -143,8 +144,8 @@ export function KeyForm({
         error={errors.apiKey}
         hint={
           selfHosted
-            ? 'Nur falls der Dienst einen verlangt. Eigen Office fragt ihn nach seinen Modellen und wählt ein passendes.'
-            : `Eigen Office prüft den Key bei ${named}${kind === 'photos' ? '' : ', wählt ein passendes Modell'} und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`
+            ? `Nur falls der Dienst einen verlangt. ${PRODUCT_NAME} fragt ihn nach seinen Modellen und wählt ein passendes.`
+            : `${PRODUCT_NAME} prüft den Key bei ${named}${kind === 'photos' ? '' : ', wählt ein passendes Modell'} und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`
         }
       />
       {keyPage && (

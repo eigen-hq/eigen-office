@@ -17,6 +17,7 @@ import {
   cloudAccessAtLeast,
   cloudExtension,
   cloudPaths,
+  PRODUCT_NAME,
   type CloudArea,
   type CloudBatchResult,
   type CloudHome,
@@ -542,8 +543,8 @@ export function CloudProvider({
         return 'Diese Präsentation kannst du in Slider nicht öffnen';
       const extension = cloudExtension(node.name);
       return extension
-        ? `Eigen Office kann .${extension}-Dateien nicht öffnen`
-        : 'Eigen Office kann diese Datei nicht öffnen';
+        ? `${PRODUCT_NAME} kann .${extension}-Dateien nicht öffnen`
+        : `${PRODUCT_NAME} kann diese Datei nicht öffnen`;
     },
     [workspace.role],
   );

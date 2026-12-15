@@ -1,15 +1,16 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
+  isMailOAuth,
   MAIL_CHECK_STEPS,
   MAIL_OAUTH_LABELS,
-  MAX_MAIL_SIGNATURE,
-  MAX_MAILBOX_LABEL,
-  isMailOAuth,
   mailboxDefaultLabel,
   mailboxLabels,
   mailProviderOf,
   mailServersToCheck,
+  MAX_MAIL_SIGNATURE,
+  MAX_MAILBOX_LABEL,
+  PRODUCT_NAME,
   type MailAccount,
   type MailAccountInput,
   type MailCheckFailure,
@@ -236,7 +237,7 @@ function GoogleMailPending() {
     <Tooltip
       side="bottom"
       maxWidth={64}
-      label="Kommt bald: Für Gmail mit Google-Anmeldung muss Google Eigen Office erst prüfen – daran arbeiten wir. Bis dahin verbindest du Gmail unten mit Adresse und App-Passwort. Deinen Google Kalender verbindest du schon jetzt im Kalender."
+      label={`Kommt bald: Für Gmail mit Google-Anmeldung muss Google ${PRODUCT_NAME} erst prüfen – daran arbeiten wir. Bis dahin verbindest du Gmail unten mit Adresse und App-Passwort. Deinen Google Kalender verbindest du schon jetzt im Kalender.`}
     >
       <Button size="lg" variant="secondary" disabled className="gap-2.5 max-sm:flex-1">
         <GoogleMark size={16} />
@@ -801,7 +802,7 @@ function SignedInForm({
         <p className="text-body text-fg-muted">
           {via
             ? `Meldet sich über ${MAIL_OAUTH_LABELS[via]} an – Adresse und Server kommen von dort.`
-            : 'Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei Eigen Office an.'}
+            : `Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei ${PRODUCT_NAME} an.`}
         </p>
       </div>
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">

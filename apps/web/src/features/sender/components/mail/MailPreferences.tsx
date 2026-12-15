@@ -9,6 +9,7 @@ import {
   type MailPreview,
   type MailSpacing,
 } from '../../hooks/useMailListLook';
+import { PRODUCT_NAME } from '@slider/shared';
 
 const SPACING_SEGMENTS = [
   { value: 'compact', label: 'Kompakt' },
@@ -122,7 +123,7 @@ export function MailPreferences() {
             <span className="text-sm text-fg">
               Abrufen
               <span className="block text-xs text-fg-subtle">
-                So oft holt Eigen Office neue Mails – die Liste herunterziehen holt sie jederzeit.
+                So oft holt {PRODUCT_NAME} neue Mails – die Liste herunterziehen holt sie jederzeit.
                 Gilt für alle deine Postfächer
               </span>
             </span>

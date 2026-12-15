@@ -16,6 +16,7 @@ import { api, apiRequest } from '@/lib/api-client';
 import { documentLiveUrl } from '@/lib/api/writer';
 import { retryDelay, sendOutcome } from '@/lib/outbox';
 import { penBusy, subscribePen } from './pen';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /*
  * A page open in the browser: the page's Yjs document, shared with everyone on it through the
@@ -365,7 +366,7 @@ export class PageCollab {
     if (answer.schema !== PAGE_SCHEMA_VERSION) {
       this.outdated = true;
       this.options.onRefused(
-        'Eigen Office wurde erneuert. Lade die Seite neu, um weiterzuschreiben.',
+        `${PRODUCT_NAME} wurde erneuert. Lade die Seite neu, um weiterzuschreiben.`,
       );
     }
     const update = fromBase64(answer.update);

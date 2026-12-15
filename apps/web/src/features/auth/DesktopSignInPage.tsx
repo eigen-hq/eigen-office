@@ -5,6 +5,7 @@ import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { routes } from '@/lib/routes';
 import { APP_NAMES } from '@/lib/apps';
 import { Button, ErrorText, Icon, TextLink } from '@/ui';
+import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
@@ -37,9 +38,9 @@ export function Component() {
       : 'slider';
   const scheme = tablet ? 'tablet' : app;
   // Only in compounds („Eigen-Office-App“), hyphenated like everywhere.
-  const name = tablet ? 'Eigen-Office' : APP_NAMES[app];
+  const name = tablet ? PRODUCT_COMPOUND : APP_NAMES[app];
   const device = tablet ? 'Tablet' : 'Computer';
-  const docTitle = tablet ? 'Eigen Office App | Eigen Office' : `${name} Desktop | ${name}`;
+  const docTitle = tablet ? `${PRODUCT_NAME} App | ${PRODUCT_NAME}` : `${name} Desktop | ${name}`;
   const { data: me } = useMe();
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

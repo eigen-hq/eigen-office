@@ -7,7 +7,13 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { passkeyNameSchema, USER_NAME_MAX, type LoginIdentity, type Passkey } from '@slider/shared';
+import {
+  passkeyNameSchema,
+  PRODUCT_COMPOUND,
+  USER_NAME_MAX,
+  type LoginIdentity,
+  type Passkey,
+} from '@slider/shared';
 import { isPasskeyCancel, passkeyErrorMessage, passkeysSupported } from '@/lib/passkeys';
 import { providerLoginUrl } from '@/features/auth';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
@@ -185,7 +191,7 @@ export function CloudLoginSection() {
                   className="flex animate-pop-in flex-col gap-3 rounded-panel p-3 glass-control"
                 >
                   <TextField
-                    label="Adresse des Eigen-Office-Servers"
+                    label={`Adresse des ${PRODUCT_COMPOUND}-Servers`}
                     placeholder="office.firma.de"
                     inputMode="url"
                     autoComplete="url"
@@ -358,7 +364,7 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
     <Subsection
       title="Passkeys"
       icon={<PasskeyMark size={16} />}
-      description="Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese Eigen-Office-Adresse."
+      description={`Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese ${PRODUCT_COMPOUND}-Adresse.`}
       aside={
         supported ? (
           <Button

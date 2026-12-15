@@ -1,6 +1,7 @@
 import {
   aiInSentence,
   MAX_CHAT_MESSAGE,
+  PRODUCT_NAME,
   type Attachment,
   type CompanionView,
   type Workspace,
@@ -111,7 +112,7 @@ export function Component() {
             {view ? KIND_WORDS[view.kind] : 'Am Computer'}
           </span>
           <h1 className="truncate text-body font-semibold text-fg">
-            {view ? title || view.title || 'Eigen Office' : 'Nichts offen'}
+            {view ? title || view.title || PRODUCT_NAME : 'Nichts offen'}
           </h1>
         </div>
         {workspace && desk && <OpenOnDesk workspaceId={workspace.id} notify={notify} />}
@@ -135,7 +136,7 @@ export function Component() {
           <Icon name="desktopWindows" size={16} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">
             {held.waiting.kind === 'page'
-              ? `Am Computer: ${held.waiting.title || 'Eigen Office'}`
+              ? `Am Computer: ${held.waiting.title || PRODUCT_NAME}`
               : `Am Computer: ${KIND_WORDS[held.waiting.kind]} | ${held.waiting.title}`}
           </span>
           <span className="shrink-0 font-semibold text-fg">Zeigen</span>

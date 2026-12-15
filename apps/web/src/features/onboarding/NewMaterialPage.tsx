@@ -14,6 +14,7 @@ import {
 import { cn, Notice, PageHeader, Toast, useToast } from '@/ui';
 import { BlankDeckCard } from './components/BlankDeckCard';
 import { UploadDropzone } from './components/UploadDropzone';
+import { PRODUCT_NAME } from '@slider/shared';
 
 const FILTERS = { masters: 'vorlagen', 'workspace-fonts': 'workspace-schriften' } as const;
 
@@ -53,12 +54,7 @@ export function Component() {
   return (
     <div className="dot-grid flex min-h-full flex-col">
       <title>{`Neues Asset | ${workspace.name} | ${library.appName}`}</title>
-      <main
-        className={cn(
-          'flex flex-1 justify-center pt-2 pb-16',
-          !library.cloud && 'px-4',
-        )}
-      >
+      <main className={cn('flex flex-1 justify-center pt-2 pb-16', !library.cloud && 'px-4')}>
         <div className="flex w-full flex-col gap-8">
           <PageHeader
             title="Neues Asset"
@@ -91,7 +87,7 @@ export function Component() {
                     ? 'Wird hochgeladen …'
                     : library.app === 'writer'
                       ? 'Schriften (.ttf, .otf, .zip)'
-                      : 'Vorlagen (.otp) oder Schriften (.ttf, .otf, .zip) – Eigen Office erkennt, was es ist.'
+                      : `Vorlagen (.otp) oder Schriften (.ttf, .otf, .zip) – ${PRODUCT_NAME} erkennt, was es ist.`
                 }
                 error={null}
               />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { INSTANCE_INTERVALS, STORAGE_CATEGORIES } from '@slider/shared';
+import { INSTANCE_INTERVALS, PRODUCT_NAME, STORAGE_CATEGORIES } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { APP_SCOPES, appScopeOf, type AppScope } from '@/lib/apps';
 import { AppTabs } from '@/shell/AppTabs';
@@ -95,7 +95,7 @@ export function Component() {
     >
       {!user.isInstanceAdmin ? (
         <Notice tone="warning" variant="tinted" title="Nur für den Instanz-Admin">
-          Diese Seite sieht nur die Person, die Eigen Office hier betreibt.
+          Diese Seite sieht nur die Person, die {PRODUCT_NAME} hier betreibt.
         </Notice>
       ) : (
         <>

@@ -1,4 +1,4 @@
-import { DEFAULT_COMPANION_MODE } from '@slider/shared';
+import { DEFAULT_COMPANION_MODE, PRODUCT_NAME } from '@slider/shared';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useMe } from '@/lib/api';
@@ -33,7 +33,7 @@ export function CompanionButton() {
   const now = useMinute();
   const shown = location.pathname === routes.companion();
   if (!desk || !offered({ mode, desk, now, phone, shown })) return null;
-  const label = `Begleiter öffnen | am Computer: ${desk.view.title || 'Eigen Office'}`;
+  const label = `Begleiter öffnen | am Computer: ${desk.view.title || PRODUCT_NAME}`;
   return (
     <span className="relative flex shrink-0">
       <IconButton

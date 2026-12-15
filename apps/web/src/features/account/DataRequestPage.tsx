@@ -14,6 +14,7 @@ import { Button, buttonClasses, ErrorText, Icon, TextLink, LoadingState } from '
 import { SuccessorPicker } from './components/SuccessorPicker';
 import { successorsComplete } from './successors';
 import { DELETION_RULES } from './deletion-rules';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /**
  * `/daten/:token` – the link of a data request mail (BER-146) or of a reminder for an unused
@@ -73,7 +74,7 @@ export function Component() {
           title="Deine Daten herunterladen"
           message={`${
             request.data.hasAccount
-              ? 'Alles, was Eigen Office über dich speichert, als ZIP.'
+              ? `Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP.`
               : 'Zu dieser Adresse gibt es kein Konto – gespeichert sind nur Einladungen. Du bekommst sie als ZIP.'
           } Der Link gilt bis ${formatDateTime(request.data.expiresAt)} und lädt die Daten höchstens dreimal herunter.`}
         >

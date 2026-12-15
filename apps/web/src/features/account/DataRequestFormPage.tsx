@@ -3,6 +3,7 @@ import { useCreateDataRequest } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { Button, ErrorText, Icon, SegmentedControl, TextField, TextLink } from '@/ui';
+import { PRODUCT_NAME } from '@slider/shared';
 
 type Purpose = 'export' | 'delete';
 
@@ -32,7 +33,7 @@ export function Component() {
         <CenteredCard
           icon={<Icon name="send" size={24} />}
           title="Schau in dein Postfach"
-          message={`Falls Eigen Office Daten zu ${email.trim()} speichert, ist gerade eine Mail mit einem Link dorthin unterwegs. Der Link gilt ${purpose === 'delete' ? '24 Stunden' : '48 Stunden'}. Keine Mail bekommen? Dann sind zu dieser Adresse keine Daten gespeichert – oder schau im Spam-Ordner nach.`}
+          message={`Falls ${PRODUCT_NAME} Daten zu ${email.trim()} speichert, ist gerade eine Mail mit einem Link dorthin unterwegs. Der Link gilt ${purpose === 'delete' ? '24 Stunden' : '48 Stunden'}. Keine Mail bekommen? Dann sind zu dieser Adresse keine Daten gespeichert – oder schau im Spam-Ordner nach.`}
         >
           <TextLink to={routes.login()}>Zur Anmeldung</TextLink>
         </CenteredCard>
@@ -66,7 +67,7 @@ export function Component() {
       <div className="flex flex-col gap-2 text-left text-body leading-5 text-fg-subtle">
         <p className="font-medium text-fg-muted">Wie wird geprüft, dass du es bist?</p>
         <p>
-          Eigen Office schickt den Link nur an die Adresse, die du eingibst. Herunterladen oder
+          {PRODUCT_NAME} schickt den Link nur an die Adresse, die du eingibst. Herunterladen oder
           löschen kann nur, wer dieses Postfach hat – mehr musst du nicht nachweisen, kein Ausweis,
           kein Formular. Wer eine fremde Adresse eingibt, löst nur eine Mail an diese Person aus und
           sieht selbst nichts.

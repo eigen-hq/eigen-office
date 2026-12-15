@@ -1,4 +1,4 @@
-import { LOGIN_ERRORS, type LoginError, type SignupMode } from '@slider/shared';
+import { LOGIN_ERRORS, PRODUCT_NAME, type LoginError, type SignupMode } from '@slider/shared';
 
 /** The URL half (safe `returnTo`, login links) is app-wide: `lib/routes` builds on it too. */
 export { loginPath, providerLoginUrl, safeReturnTo } from '@/lib/return-to';
@@ -30,8 +30,7 @@ const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> =
   },
   admin_consent: {
     title: 'Freigabe durch Admin nötig',
-    message:
-      'Deine Organisation erlaubt die Anmeldung bei Eigen Office noch nicht. Ein Microsoft-365-Admin muss die App einmal freigeben.',
+    message: `Deine Organisation erlaubt die Anmeldung bei ${PRODUCT_NAME} noch nicht. Ein Microsoft-365-Admin muss die App einmal freigeben.`,
   },
   denied: {
     title: 'Anmeldung abgebrochen',
@@ -53,8 +52,7 @@ const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> =
   },
   account_blocked: {
     title: 'Konto gesperrt',
-    message:
-      'Dieses Konto wurde von der Person gesperrt, die Eigen Office hier betreibt. Wende dich an sie, wenn du glaubst, dass das ein Irrtum ist.',
+    message: `Dieses Konto wurde von der Person gesperrt, die ${PRODUCT_NAME} hier betreibt. Wende dich an sie, wenn du glaubst, dass das ein Irrtum ist.`,
   },
   sso_required: {
     title: 'Nur Firmen-Login',

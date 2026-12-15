@@ -22,6 +22,7 @@ import { BESIDE } from '../lib/beside';
 import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
 import { EmailSignIn } from './EmailSignIn';
+import { PRODUCT_COMPOUND } from '@slider/shared';
 
 const PROVIDER_ORDER: LoginProvider['id'][] = ['microsoft', 'google', 'oidc'];
 
@@ -52,7 +53,7 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
     return (
       <div className="flex w-full flex-col gap-3">
         <Notice tone="warning" variant="plain" title="Anmeldung nicht eingerichtet">
-          Für diese Eigen-Office-Instanz ist keine Anmeldung über Microsoft, Google oder SSO
+          Für diese {PRODUCT_COMPOUND}-Instanz ist keine Anmeldung über Microsoft, Google oder SSO
           eingerichtet. Das richtet die Plattform ein, auf der sie läuft.
         </Notice>
         {passkeys && <PasskeyButton returnTo={returnTo} />}

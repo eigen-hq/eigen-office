@@ -6,6 +6,7 @@ import { DELETION_RULES } from '../deletion-rules';
 import { successorsComplete } from '../successors';
 import { SuccessorPicker } from './SuccessorPicker';
 import { Button, buttonClasses, ConfirmDialog, Section, TextField } from '@/ui';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /**
  * Data rights (BER-145, DSGVO Art. 15/17/20): a copy of everything stored about you, and deleting
@@ -25,7 +26,7 @@ export function ExportDataSection() {
   return (
     <Section
       title="Deine Daten"
-      description="Alles, was Eigen Office über dich speichert, als ZIP: Profil, Anmeldewege, deine Präsentationen mit Originaldateien, Kommentare, Nachrichten, Mails, deine Dateien in der Cloud, Agenten und Aufnahmen."
+      description={`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Präsentationen mit Originaldateien, Kommentare, Nachrichten, Mails, deine Dateien in der Cloud, Agenten und Aufnahmen.`}
       aside={<DownloadLink href={ACCOUNT_EXPORT_URL} label="Daten herunterladen" />}
     />
   );
