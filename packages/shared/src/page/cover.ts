@@ -1,0 +1,95 @@
+import { z } from 'zod';
+import { imageCreditSchema } from '../editing';
+import { newLineId, type Line } from './write';
+
+/*
+ * A page's „Hintergrundbild“: a picture or a video behind its path, title and tools – kept in its
+ * file's front matter (`cover: {…}`, JSON is YAML), so it goes with the page wherever the file
+ * goes (a copy, a version, the download) and the page's own typing never touches it
+ * (`write.ts` keeps the front matter as it stands).
+ */
+
+/** How a video plays: over and over, or on to its end and back again. */
+export const PAGE_COVER_MOTIONS = ['loop', 'bounce'] as const;
+export const pageCoverMotionSchema = z.enum(PAGE_COVER_MOTIONS);
+export type PageCoverMotion = z.infer<typeof pageCoverMotionSchema>;
+
+export const pageCoverSchema = z.union([
+  /** A photo of the workspace's photo service, shown from there (hotlinked) with its credit. */
+  z.object({ url: z.url(), credit: imageCreditSchema }),
+  /** A picture or a video of one's own, a file beside the page (`app: 'pages'`). */
+  z.object({
+    fileId: z.string().min(1).max(64),
+    video: z.boolean().optional(),
+    motion: pageCoverMotionSchema.optional(),
+  }),
+]);
+export type PageCover = z.infer<typeof pageCoverSchema>;
+
+/** `PUT /documents/:id/cover`: a photo picked, a file taken, how its video plays – or none. */
+export const setPageCoverInputSchema = z.union([
+  z.object({ photoId: z.string().min(1).max(200) }),
+  z.object({ fileId: z.string().min(1).max(64), motion: pageCoverMotionSchema.optional() }),
+  z.object({ motion: pageCoverMotionSchema }),
+  z.object({ remove: z.literal(true) }),
+]);
+export type SetPageCoverInput = z.infer<typeof setPageCoverInputSchema>;
+
+const COVER_LINE = /^cover:\s*(.*)$/;
+
+/** Where the front matter's lines are: its opening and closing `---`, or none. */
+function frontOf(texts: readonly string[]): { close: number } | null {
+  if (texts[0] !== '---') return null;
+  // As `splitUnits` finds it.
+  const close = texts.findIndex((text, index) => index > 0 && index < 60 && text === '---');
+  return close > 0 ? { close } : null;
+}
+
+/** The cover the file's lines name; `null`: none, or none that can be read. */
+export function readCover(texts: readonly string[]): PageCover | null {
+  const front = frontOf(texts);
+  if (!front) return null;
+  for (let at = 1; at < front.close; at += 1) {
+    const value = COVER_LINE.exec(texts[at]!)?.[1];
+    if (value === undefined) continue;
+    try {
+      const parsed = pageCoverSchema.safeParse(JSON.parse(value));
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** The file's lines with `cover` as its cover (`null`: none) – everything else as it was. */
+export function writeCover(lines: readonly Line[], cover: PageCover | null): Line[] {
+  const texts = lines.map((line) => line.text);
+  const front = frontOf(texts);
+  const line = cover ? { id: newLineId(), text: `cover: ${JSON.stringify(cover)}` } : null;
+  if (!front) {
+    if (!line) return [...lines];
+    // A front matter of its own, a blank line after it as Markdown writes one.
+    return [
+      { id: newLineId(), text: '---' },
+      line,
+      { id: newLineId(), text: '---' },
+      ...(texts[0]?.trim() === '' ? [] : [{ id: newLineId(), text: '' }]),
+      ...lines,
+    ];
+  }
+  const inside = lines.slice(1, front.close);
+  const at = inside.findIndex((each) => COVER_LINE.test(each.text));
+  const kept =
+    at < 0
+      ? line
+        ? [...inside, line]
+        : inside
+      : line
+        ? inside.map((each, index) => (index === at ? { ...each, text: line.text } : each))
+        : inside.filter((_, index) => index !== at);
+  const rest = lines.slice(front.close + 1);
+  // Nothing left in it: the front matter goes, and the blank line it stood over.
+  if (kept.length === 0) return rest[0]?.text.trim() === '' ? rest.slice(1) : rest;
+  return [lines[0]!, ...kept, lines[front.close]!, ...rest];
+}

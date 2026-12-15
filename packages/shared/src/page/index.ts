@@ -9,3 +9,4 @@ export * from './schema';
 export * from './units';
 export * from './write';
 export * from './collab';
+export * from './cover';

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serializeBlock } from './markdown';
 import { pageSchema } from './schema';
 import type { Line } from './units';
+import { readCover, writeCover } from './cover';
 import { lineSteps, mergeFile, readPage, writePage } from './write';
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -459,5 +460,34 @@ describe('page file and nodes', () => {
     const droppedHere = children(mergeFile(sent, untouched, unsent));
     expect(droppedHere.map((node) => node.textContent)).not.toContain('Ende');
     expect(droppedHere.map((node) => node.textContent)).toContain('Von der KI');
+    // Its „Hintergrundbild“ in the front matter: added beside what stands there, changed in its
+    // line, gone with the front matter it alone made; the page itself untouched.
+    const cover = { fileId: 'f1', video: true, motion: 'bounce' as const };
+    const covered = writeCover(base, cover);
+    expect(covered.slice(0, 4).map((line) => line.text)).toEqual([
+      '---',
+      'icon: notes',
+      `cover: ${JSON.stringify(cover)}`,
+      '---',
+    ]);
+    expect(readCover(covered.map((line) => line.text))).toEqual(cover);
+    expect(readPage(covered).toJSON()).toEqual(page.toJSON());
+    const photo = {
+      url: 'https://images.unsplash.com/photo-1?w=2400',
+      credit: { name: 'A', profileUrl: 'https://u/a', photoUrl: 'https://u/p' },
+    };
+    expect(readCover(writeCover(covered, photo).map((line) => line.text))).toEqual(photo);
+    expect(writeCover(covered, null).map((line) => line.text)).toEqual(FILE);
+    const bare = lines(['# Titel']);
+    const own = writeCover(bare, { fileId: 'f2' });
+    expect(own.map((line) => line.text)).toEqual([
+      '---',
+      'cover: {"fileId":"f2"}',
+      '---',
+      '',
+      '# Titel',
+    ]);
+    expect(writeCover(own, null)).toEqual(bare);
+    expect(readCover(['---', 'cover: {kaputt', '---'])).toBeNull();
   });
 });

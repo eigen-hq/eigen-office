@@ -27,6 +27,8 @@ import {
   pageSyncRequestSchema,
   pageTabSchema,
   pageUpdateInputSchema,
+  setPageCoverInputSchema,
+  type PageCover,
   type PageSyncAnswer,
 } from '@slider/shared/page';
 import { requireOwner } from '../auth/access';
@@ -43,6 +45,7 @@ import {
   startDocumentAi,
   stopDocumentAi,
 } from '../services/document-ai';
+import { setPageCover } from '../services/page-cover';
 import { PageLive } from '../services/page-live';
 import { dispositionName } from './cloud';
 import {
@@ -265,6 +268,13 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
           orientation.data,
         );
         return c.json({ photos });
+      })
+      // A page's „Hintergrundbild“: a photo picked, a file taken, how its video plays, or none.
+      .put('/documents/:documentId/cover', viewer, edits, async (c) => {
+        const input = await readJson(c, setPageCoverInputSchema);
+        return c.json<{ cover: PageCover | null }>({
+          cover: await setPageCover(deps, live, user(c), c.req.param('documentId'), input),
+        });
       })
       .post('/documents/:documentId/stock/photos/:photoId', viewer, edits, async (c) =>
         c.json(
