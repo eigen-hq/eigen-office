@@ -1,8 +1,6 @@
 /** Central query keys, so invalidation stays consistent across features. */
 export const queryKeys = {
   me: ['me'] as const,
-  /** The instance setup (`/einrichtung`). */
-  setup: ['setup'] as const,
   decks: ['decks'] as const,
   /** Every workspace's deck list – invalidate this after a deck was created or changed. */
   deckLists: ['decks', 'list'] as const,

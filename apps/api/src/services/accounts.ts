@@ -1,20 +1,10 @@
 import { and, count, eq, sql } from 'drizzle-orm';
 import { ACCENT_COLORS, emailDomain, type LoginError } from '@slider/shared';
-import { advisoryXactLock, type Executor, type Transaction } from '../db/client';
-import {
-  decks,
-  media,
-  passkeys,
-  userIdentities,
-  users,
-  workspaceMembers,
-  type IdentityProvider,
-  type UserRow,
-} from '../db/schema';
+import { advisoryXactLock, type Executor } from '../db/client';
+import { passkeys, userIdentities, users, type IdentityProvider, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { isUniqueViolation } from '../http/errors';
 import { canCreateWorkspace } from './workspaces/founding';
-import { instanceClaimed, removeSetupToken, setupTokenMatches } from './instance-settings';
 import {
   companyLoginRequired,
   effectiveState,
@@ -30,10 +20,8 @@ import { vouchesForDomain } from './workspaces/domains';
  *
  * Linking rules – never silently merge two accounts:
  * - a known identity (provider + subject) always signs into its account;
- * - signing in never makes anyone instance admin: a new login creates a normal account under the
- *   `SIGNUP` rules – or, while the instance has no admin yet, for anyone; such an account can do
- *   nothing until it enters the setup token from the server log ({@link claimInstance}, which
- *   also takes over the dev owner's decks; see `auth/instance-gate`);
+ * - signing in never makes anyone instance admin (the platform's admin group does): a new login
+ *   creates a normal account under the `SIGNUP` rules;
  * - Microsoft/Google/OIDC attach to an existing account by e-mail only while that account has no
  *   login yet (e.g. created before logins existed); otherwise `account_exists`. Signed in, a
  *   person can link another provider explicitly ({@link linkIdentity}, "Verbinden" on /konto).
@@ -284,12 +272,7 @@ async function signUpAllowed(
   input: IdentityInput,
 ): Promise<{ viaInvite: boolean } | null> {
   const signup = await maySignUp(deps, email, true, input.inviteToken, vouchesForDomain(input));
-  if (signup.allowed) return { viaInvite: signup.viaInvite };
-  // No instance admin yet: only the browser that typed in the setup token gets here
-  // (`auth/instance-gate`) – its account signs up whatever SIGNUP says, to claim the instance.
-  if (deps.config.auth.devLogin || (await instanceClaimed(deps.db))) return null;
-  deps.log.info(`Sign-up of ${email} on an unclaimed instance (SIGNUP=${deps.config.auth.signup})`);
-  return { viaInvite: false };
+  return signup.allowed ? { viaInvite: signup.viaInvite } : null;
 }
 
 /**
@@ -305,85 +288,6 @@ export async function signUpBlocked(
   const existing = await findUserByEmail(deps.db, email);
   if (existing && (await loginCount(deps.db, existing.id)) > 0) return 'account_exists';
   return (await signUpAllowed(deps, email, input)) ? null : 'signup_closed';
-}
-
-export type ClaimResult = { ok: true } | { ok: false; error: 'claimed' | 'invalid_token' };
-
-/**
- * Makes the account instance admin with the one-time setup token from the server log – the only
- * way to become admin. Under a lock, so two claims at once can't both win; the token is gone
- * afterwards (single use). The account takes over the dev owner's decks and workspaces when
- * there is one nobody can sign in as (decks made in development before logins existed).
- */
-export async function claimInstance(
-  deps: AppDeps,
-  userId: string,
-  token: string | undefined,
-): Promise<ClaimResult> {
-  const result = await deps.db.transaction(async (tx): Promise<ClaimResult> => {
-    await advisoryXactLock(tx, 'instance-bootstrap');
-    if (await instanceClaimed(tx)) return { ok: false, error: 'claimed' };
-    if (!setupTokenMatches(deps.config.dataDir, token)) {
-      return { ok: false, error: 'invalid_token' };
-    }
-    const [admin] = await tx
-      .update(users)
-      .set({ isInstanceAdmin: true })
-      .where(eq(users.id, userId))
-      .returning({ id: users.id });
-    // The account vanished meanwhile: nobody became admin, so the token stays valid.
-    if (!admin) return { ok: false, error: 'invalid_token' };
-    await adoptDevOwner(deps, tx, userId);
-    return { ok: true };
-  });
-  if (result.ok) {
-    removeSetupToken(deps.config.dataDir);
-    deps.log.info(`Instance claimed with the setup token: ${userId} is instance admin`);
-  }
-  return result;
-}
-
-/**
- * The dev owner's decks (and its recordings' quota) move to the new admin, who joins its
- * workspaces as admin. Only while nobody can sign in as the dev owner – an account with a login
- * of its own keeps what is its own.
- */
-async function adoptDevOwner(deps: AppDeps, tx: Transaction, userId: string): Promise<void> {
-  const devOwner = await findUserByEmail(tx, normalizeEmail(deps.config.devOwner.email));
-  if (!devOwner || devOwner.id === userId || (await loginCount(tx, devOwner.id)) > 0) return;
-  const now = deps.clock.now();
-  const memberships = await tx
-    .select({ workspaceId: workspaceMembers.workspaceId })
-    .from(workspaceMembers)
-    .where(eq(workspaceMembers.userId, devOwner.id));
-  for (const { workspaceId } of memberships) {
-    await tx
-      .insert(workspaceMembers)
-      .values({ workspaceId, userId, role: 'admin', createdAt: now })
-      .onConflictDoUpdate({
-        target: [workspaceMembers.workspaceId, workspaceMembers.userId],
-        set: { role: 'admin' },
-      });
-  }
-  const moved = await tx
-    .update(decks)
-    // The dev owner's connections are not the new owner's: the decks try the new owner's own.
-    // Whoever claims the instance linked them as the dev owner, so they stay the linker.
-    .set({
-      ownerId: userId,
-      linkedById: userId,
-      microsoftConnectionId: null,
-      nextcloudConnectionId: null,
-      googleConnectionId: null,
-    })
-    .where(eq(decks.ownerId, devOwner.id))
-    .returning({ id: decks.id });
-  await tx.update(media).set({ ownerId: userId }).where(eq(media.ownerId, devOwner.id));
-  if (memberships.length > 0 || moved.length > 0) {
-    deps.log.info(
-      `Instance claim: ${userId} took over ${moved.length} deck(s) and ${memberships.length} workspace(s) of the dev owner ${devOwner.id}`,
-    );
-  }
 }
 
 /**

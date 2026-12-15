@@ -13,7 +13,6 @@ import {
   type Viewer,
 } from '@slider/shared';
 import type { Context } from 'hono';
-import type { InstanceGate } from '../auth/instance-gate';
 import { endSession, signedInAt } from '../auth/session';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { users } from '../db/schema';
@@ -42,16 +41,10 @@ import { domainWorkspaceFor, listWorkspaces, pendingInvitesFor } from '../servic
 const REAUTH_WINDOW_MS = 10 * 60_000;
 
 /** The signed-in account with its workspaces and invitations. */
-async function meResponse(
-  deps: AppDeps,
-  gate: InstanceGate,
-  c: Context,
-  viewer: Viewer,
-): Promise<MeResponse> {
-  const instanceClaimed = !(await gate.mustClaim(c));
+async function meResponse(deps: AppDeps, c: Context, viewer: Viewer): Promise<MeResponse> {
   const version = deps.config.version ?? null;
   const [user] = await deps.db.select().from(users).where(eq(users.id, viewer.author.id));
-  if (!user) return { viewer, instanceClaimed, version };
+  if (!user) return { viewer, version };
   const managed = deps.config.auth.managed != null;
   const [workspaces, pendingInvites, domainWorkspace, mayFound, companyWorkspace] =
     await Promise.all([
@@ -85,7 +78,6 @@ async function meResponse(
       ...(managed ? { companyWorkspace } : {}),
       ...(deps.config.platform ? { platform: true } : {}),
     },
-    instanceClaimed,
     version,
   };
 }
@@ -102,12 +94,12 @@ export function zipResponse(
   });
 }
 
-export function meRoutes(deps: AppDeps, gate: InstanceGate) {
+export function meRoutes(deps: AppDeps) {
   const samples = fixedWindow({ limit: 60, windowMs: 15 * 60_000, clock: deps.clock });
   return (
     new Hono<ViewerEnv>()
       .get('/me', viewerMiddleware(deps), async (c) =>
-        c.json<MeResponse>(await meResponse(deps, gate, c, c.var.viewer)),
+        c.json<MeResponse>(await meResponse(deps, c, c.var.viewer)),
       )
       .patch('/me', viewerMiddleware(deps), async (c) => {
         const { color, name, showExtensions, meetingNoticeMinutes, companion, phone, birthday } =
@@ -127,7 +119,7 @@ export function meRoutes(deps: AppDeps, gate: InstanceGate) {
           viewer = renamed.viewer;
           for (const deckId of renamed.deckIds) deps.live?.commentsChanged(deckId);
         }
-        return c.json<MeResponse>(await meResponse(deps, gate, c, viewer));
+        return c.json<MeResponse>(await meResponse(deps, c, viewer));
       })
       /** What the account keeps of how it left things – the same on each of its devices. */
       .get('/me/kept/:key', viewerMiddleware(deps), async (c) => {

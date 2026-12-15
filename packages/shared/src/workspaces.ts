@@ -46,11 +46,6 @@ export const authProvidersSchema = z.object({
   /** No login works yet: the login page points to the setup link in the server log. */
   needsSetup: z.boolean(),
   /**
-   * No instance admin yet, and this browser hasn't typed in the setup token: nobody may sign in
-   * or up – the login page points to `/einrichtung`.
-   */
-  setupPending: z.boolean(),
-  /**
    * Some workspace has its own company login (BER-162): the login page offers "Mit
    * Firmen-Login" – the address typed finds it (`POST /auth/sso/discover`).
    */

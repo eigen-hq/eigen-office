@@ -35,8 +35,8 @@ const NAV = [
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
  * your colour first (every app), the voice agents speak with in your calls, then each app's part,
  * marked with its sign: how the files open (Cloud), how presentations open (Slider), how the mail list looks (Sender). Kept apart from "Konto & Anmeldung" (`/konto`), which
- * is only about who you are and how you sign in, and from the instance's own pages (`/instanz`,
- * `/einrichtung`), reached by the account menu.
+ * is only about who you are and how you sign in, and from the instance's dashboard (`/instanz`),
+ * reached by the account menu.
  */
 export function Component() {
   const { user, version } = useAccount();

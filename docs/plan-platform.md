@@ -31,11 +31,11 @@ Vorlage für den Katalog.
   Plattform: eine Installation hat einen Workspace (`canCreateWorkspace` nur, solange keiner da
   ist; kein Umschalter, kein „Neuer Workspace“). Kleinere Gruppen sind Bereiche; wer in mehreren
   Firmen ist, wechselt zwischen ihren Adressen.
-- **Kein eigenes Impressum, keine eigene Datenschutzerklärung.** `GET /legal` antwortet leer,
-  `PUT /legal` 403, Mails tragen keine Rechtslinks; gespeicherte Texte bleiben ungesehen liegen. Ein
-  Link auf die Texte der Zelle fehlt noch (Plattform-Lücke).
-- **Keine Instanz-Einstellungen.** `/einrichtung` leitet aufs Instanz-Dashboard, Menü und Dashboard
-  verlinken sie nicht. Das Dashboard zeigt Personen, Präsentationen, Speicher und KI, aber keine
+- **Kein eigenes Impressum, keine eigene Datenschutzerklärung.** Seit 2026-12-15 gibt es sie gar
+  nicht mehr (kein `/legal`, keine Seiten `/impressum`, `/datenschutz`); Mails tragen keine
+  Rechtslinks. Ein Link auf die Texte der Zelle fehlt noch (Plattform-Lücke).
+- **Keine Instanz-Einstellungen.** Die Einrichtungsseite, `/setup` und der Setup-Token sind seit
+  2026-12-15 entfernt – Eigen Office läuft nur noch auf der Plattform. Das Dashboard zeigt Personen, Präsentationen, Speicher und KI, aber keine
   Workspace-Zahlen.
 - **Workspace-Einstellungen**: nur Allgemein, Dateien, Agenten. Plan & Nutzung, Domain, Firmen-Login,
   Mitglieder (die Plattform entscheidet sie) und die KI-/Sprache-/Bilder-Tabs fallen weg.

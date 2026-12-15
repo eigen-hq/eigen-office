@@ -10,7 +10,6 @@ import {
   MicrosoftMark,
   Notice,
   PasskeyMark,
-  TextLink,
 } from '@/ui';
 import {
   isPasskeyCancel,
@@ -19,7 +18,6 @@ import {
   signInWithPasskey,
 } from '@/lib/passkeys';
 import { useOnPageRestore } from '@/lib/page-restore';
-import { routes } from '@/lib/routes';
 import { BESIDE } from '../lib/beside';
 import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
@@ -43,19 +41,6 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
   const single = providers.length === 1;
   const hasButtons = providers.length > 0;
 
-  if (config.setupPending) {
-    // No admin yet: only the browser that typed in the setup token signs in, to claim it.
-    return (
-      <Notice tone="warning" variant="plain" title="Noch nicht eingerichtet">
-        Diese Eigen-Office-Instanz hat noch keinen Admin. Wer sie betreibt, gibt zuerst unter{' '}
-        <TextLink to={routes.setup()} variant="inline">
-          /einrichtung
-        </TextLink>{' '}
-        den Setup-Token aus dem Server-Log ein – danach geht die Anmeldung hier.
-      </Notice>
-    );
-  }
-
   // One address field for login links and company logins: always there with links, else it
   // opens from "Mit Firmen-Login anmelden" right under the buttons.
   const email = (config.sso || config.emailLogin) && (
@@ -63,17 +48,12 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
   );
 
   if (!hasButtons && !email) {
-    // Passkeys keep working without any provider: an admin who switched every login off on the
-    // setup page signs in with one and turns a provider back on.
+    // Passkeys keep working without any provider.
     return (
       <div className="flex w-full flex-col gap-3">
         <Notice tone="warning" variant="plain" title="Anmeldung nicht eingerichtet">
           Für diese Eigen-Office-Instanz ist keine Anmeldung über Microsoft, Google oder SSO
-          eingerichtet. Wer Eigen Office betreibt, richtet sie unter{' '}
-          <code className="rounded-badge bg-surface-2 px-1 py-0.5 text-xs text-fg-muted">
-            /einrichtung
-          </code>{' '}
-          ein – solange es keinen Admin gibt, mit dem Setup-Token aus dem Server-Log.
+          eingerichtet. Das richtet die Plattform ein, auf der sie läuft.
         </Notice>
         {passkeys && <PasskeyButton returnTo={returnTo} />}
       </div>

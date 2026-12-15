@@ -146,11 +146,6 @@ export const ERROR_CODES = [
   'ai_not_configured',
   /** Neither a key for speech to text nor the server's own Whisper for the workspace. */
   'speech_not_configured',
-  /**
-   * No instance admin yet: a signed-in account has to enter the setup token from the server log
-   * first (`POST /setup/claim`); until then every other route answers with this (403).
-   */
-  'instance_unclaimed',
   /** Another workspace is already opened to this e-mail domain (BER-148). */
   'domain_taken',
   /** The website's contact form is off: no `CONTACT_EMAIL` or no SMTP. */
@@ -224,12 +219,6 @@ export interface MeResponse {
   domainWorkspace?: DomainWorkspace | null;
   /** What the account may still do, e.g. found the workspace. */
   limits?: MeLimits;
-  /**
-   * `false`: the instance has no admin yet and this account must enter the setup token
-   * (`POST /setup/claim`) before anything else – every other route answers `instance_unclaimed`.
-   * Always `true` for the dev owner of the dev login (development without a login).
-   */
-  instanceClaimed: boolean;
   /** The release the server runs (`OFFICE_VERSION`, e.g. `1.6.3`); `null` from a checkout. */
   version?: string | null;
 }
@@ -267,41 +256,6 @@ export const updateMeInputSchema = z
     { message: 'Nichts zu ändern.' },
   );
 export type UpdateMeInput = z.infer<typeof updateMeInputSchema>;
-
-/**
- * Privacy policy and imprint of the instance (BER-141): Markdown kept by the instance admin,
- * shown at `/datenschutz` and `/impressum` and linked from every public page and mail.
- * `null`: not written yet – then the links are hidden.
- */
-export interface LegalTexts {
-  privacy: string | null;
-  imprint: string | null;
-  /**
-   * What the templates were last filled with – the form's fields and switches – so a newer
-   * template is filled again without typing („Vorlage aktualisieren“). Only what the texts
-   * print anyway. `null`: written by hand or before the form remembered.
-   */
-  template: LegalTemplateInput | null;
-}
-
-export const legalTemplateSchema = z.object({
-  values: z.record(z.string().max(60), z.string().max(400)),
-  options: z.record(z.string().max(60), z.boolean()),
-});
-export type LegalTemplateInput = z.infer<typeof legalTemplateSchema>;
-
-const legalTextSchema = z
-  .string()
-  .max(100_000)
-  .nullable()
-  .transform((text) => (text?.trim() ? text : null));
-export const updateLegalTextsInputSchema = z.object({
-  privacy: legalTextSchema,
-  imprint: legalTextSchema,
-  /** Left out: what was remembered stays. */
-  template: legalTemplateSchema.nullable().optional(),
-});
-export type UpdateLegalTextsInput = z.input<typeof updateLegalTextsInputSchema>;
 
 /**
  * Data requests without login (BER-146): someone enters their address on `/datenanfrage`, Slider

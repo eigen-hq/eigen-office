@@ -149,7 +149,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 
 # tini is PID 1: it reaps what the server Chrome leaves behind and passes signals on to the
 # supervisor.
-# The supervisor runs server.ts and restarts it after settings were saved on /einrichtung; it
+# The supervisor runs server.ts and restarts it when it asks to (exit 75); it
 # passes SIGTERM on (server.ts stops running conversions, closes the server and the database).
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["bun", "apps/api/src/supervisor.ts"]

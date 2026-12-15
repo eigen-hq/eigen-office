@@ -16,7 +16,7 @@ const released = new Set<string>();
 let stopping = false;
 
 /**
- * The process is shutting down (SIGTERM, restart after `/einrichtung`): whatever fails in a
+ * The process is shutting down (SIGTERM, a restart): whatever fails in a
  * running import from now on – the database closing under it, a cut-off download – is the
  * shutdown, not the file. Imports then end as "stopped" and resume on the next start.
  */

@@ -648,7 +648,7 @@ export function loadConfig(
         }
       : null;
   const hasLoginProvider = Boolean(microsoft || oidc || google);
-  // Production without any login starts anyway: the setup page (`/einrichtung`) configures one.
+  // Production without any login starts anyway: on eigen-platform the cell gives the login.
   const desktop = parsed.OFFICE_DESKTOP ?? false;
   if (parsed.NODE_ENV === 'production' && parsed.AUTH_DEV_LOGIN && !desktop) {
     throw new Error('AUTH_DEV_LOGIN cannot be enabled in production.');
@@ -778,15 +778,6 @@ export function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 /** Whether anyone can sign in at all: Microsoft, Google or OIDC. */
 export const hasLogin = (config: Pick<Config, 'microsoft' | 'auth'>): boolean =>
   Boolean(config.microsoft || config.auth.google || config.auth.oidc);
-
-/**
- * Settings saved on the setup page (`services/instance-settings`) under their env names, merged
- * below the environment: what the environment sets always wins.
- */
-export const withStoredSettings = (
-  env: NodeJS.ProcessEnv,
-  stored: Record<string, string>,
-): NodeJS.ProcessEnv => ({ ...stored, ...stripEmpty(env) });
 
 const SECRET_FILE = 'secret';
 

@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router';
 import { INSTANCE_INTERVALS, STORAGE_CATEGORIES } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { APP_SCOPES, appScopeOf, type AppScope } from '@/lib/apps';
-import { routes } from '@/lib/routes';
 import { AppTabs } from '@/shell/AppTabs';
 import {
   timelineQuery,
@@ -14,7 +13,7 @@ import {
 } from '@/lib/api';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { useAccount } from '@/features/auth';
-import { ButtonLink, cn, ErrorText, LoadingState, Notice, SegmentedControl, useToast } from '@/ui';
+import { cn, ErrorText, LoadingState, Notice, SegmentedControl, useToast } from '@/ui';
 import { DirectoryCard } from './components/DirectoryCard';
 import { GrowthChart } from './components/GrowthChart';
 import { HistoryStrip } from './components/HistoryStrip';
@@ -43,7 +42,7 @@ const LIVE_REFRESH_MS = 30_000;
  * time – in a window whose width is chosen above and whose place is moved on the history strip
  * under the chart – storage, activity and the largest workspaces; then the directory of
  * workspaces and accounts, to block one.
- * Workspaces never show what is in them. Logins, mail and legal texts stay on `/einrichtung`.
+ * Workspaces never show what is in them. Logins, mail and legal texts come from eigen-platform.
  */
 export function Component() {
   const { user, platform } = useAccount();
@@ -93,16 +92,6 @@ export function Component() {
       back="app"
       width="wide"
       toast={toast}
-      actions={
-        // On a platform the cell sets everything up: no setup of the office's own.
-        user.isInstanceAdmin &&
-        !platform && (
-          // As high as Cloud's page actions („Neuer Bereich“, „Hochladen“).
-          <ButtonLink to={routes.setup()} variant="secondary" icon="settings">
-            Einrichtung
-          </ButtonLink>
-        )
-      }
     >
       {!user.isInstanceAdmin ? (
         <Notice tone="warning" variant="tinted" title="Nur für den Instanz-Admin">

@@ -6,7 +6,6 @@ import {
   type MailCheckFailure,
 } from '@slider/shared';
 import { forgetOffline } from './offline';
-import { routes } from './routes';
 import { readString, writeString } from './storage';
 
 /** Error thrown for every non-2xx API response. `code` is stable; `message` is user-facing German copy. */
@@ -23,19 +22,8 @@ export class ApiError extends Error {
   }
 }
 
-const fromBody = (status: number, error: ApiErrorBody['error']) => {
-  if (error.code === 'instance_unclaimed') toClaimScreen();
-  return new ApiError(status, error.code, error.message, error.mailCheck);
-};
-
-/**
- * No instance admin yet: the API lets a signed-in account do nothing but enter the setup token,
- * so any page that runs into it (a deck link, an invitation) goes to that screen.
- */
-function toClaimScreen(): void {
-  if (typeof window === 'undefined' || window.location.pathname === routes.setup()) return;
-  window.location.assign(routes.setup());
-}
+const fromBody = (status: number, error: ApiErrorBody['error']) =>
+  new ApiError(status, error.code, error.message, error.mailCheck);
 
 const FALLBACK_MESSAGE = 'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
 

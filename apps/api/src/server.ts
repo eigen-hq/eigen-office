@@ -6,7 +6,7 @@ import { BackgroundWork } from './background-work';
 import { MicrosoftLogin } from './auth/microsoft';
 import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
-import { dataPaths, loadBootConfig } from './config';
+import { dataPaths, loadBootConfig, loadConfig } from './config';
 import { openDatabase } from './db/client';
 import { syncPlatformKeys } from './services/platform-keys';
 import { moveAgentChats } from './db/move-agent-chats';
@@ -29,7 +29,6 @@ import { scheduleRerenderBackfill } from './import/rerender';
 import { consoleLogger as log } from './logger';
 import { LiveHub } from './realtime/live-hub';
 import { createMailer } from './mail/mailer';
-import { announceSetup, loadInstanceConfig } from './services/instance-settings';
 import {
   backfillContentEncryption,
   encryptedStores,
@@ -60,9 +59,6 @@ import { closeOpenPages } from './routes/documents';
 import { SyncService } from './sync/sync-service';
 import { adoptOldEnvNames } from './env-names';
 
-/** Exit code that asks `supervisor.ts` to start the server again (settings were saved); same there. */
-const RESTART_EXIT_CODE = 75;
-
 async function main(): Promise<void> {
   // Old SLIDER_… names count as OFFICE_… (env-names.ts) – before anything reads the environment.
   const env = adoptOldEnvNames(process.env, (message) => console.warn(message));
@@ -88,7 +84,7 @@ async function main(): Promise<void> {
   const dataKey = await setUpDataKey(env, boot.dataDir, boot.env === 'production', db, log);
   // Agent chats from before they were Sender conversations (migration 0185): moved once.
   await moveAgentChats(db, log);
-  const config = await loadInstanceConfig(env, boot, db, log);
+  const config = loadConfig(env);
   const { storage, media } = encryptedStores(dataKey, {
     storage: new FsBlobStorage(blobsDir),
     // Recordings (BER-116) in their own folder – `MEDIA_DIR` may point at any linked folder.
@@ -264,11 +260,6 @@ async function main(): Promise<void> {
     background,
     renderer,
     ownerId: owner?.id ?? null,
-    instance: {
-      env,
-      restart:
-        env['OFFICE_SUPERVISED'] === '1' ? () => shutdown('Restart', RESTART_EXIT_CODE) : null,
-    },
   };
   serveDeps = deps;
   // On a platform its keys are the only ones (models through its gateway), as it gives them now.
@@ -280,7 +271,6 @@ async function main(): Promise<void> {
     .catch((error: unknown) => log.error('Placing older presentations failed', error));
 
   const app = createApp(deps);
-  await announceSetup(config, db, log);
   // Deletion deadlines (BER-143, BER-147): unused accounts and decks, old invites, sessions.
   const sweeper = new RetentionSweeper(deps);
   sweeper.start();

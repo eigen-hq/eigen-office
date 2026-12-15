@@ -18,7 +18,6 @@ import {
   type SsoLogin,
 } from '@slider/shared';
 import { emailVerifiedFalse, type IdTokenClaims } from '../auth/id-token';
-import type { InstanceGate } from '../auth/instance-gate';
 import {
   buildAuthorizeUrl,
   createPkce,
@@ -198,7 +197,7 @@ function microsoftIdentity(
  * Every login ends in a session cookie and a redirect to `returnTo`; failures go to
  * `/login?error=<LoginError>`.
  */
-export function authRoutes(deps: AppDeps, gate: InstanceGate) {
+export function authRoutes(deps: AppDeps) {
   const viewer = optionalViewerMiddleware(deps);
   const { config } = deps;
 
@@ -450,10 +449,8 @@ export function authRoutes(deps: AppDeps, gate: InstanceGate) {
           providers,
           devLogin: config.auth.devLogin,
           desktop: config.desktop ?? false,
-          // No instance admin yet: whoever typed in the setup token signs up, to claim it.
-          signup: config.auth.devLogin || (await gate.claimed()) ? config.auth.signup : 'open',
+          signup: config.auth.signup,
           needsSetup: !config.auth.devLogin && !hasLogin(config),
-          setupPending: await gate.setupPending(c),
           sso: !managed && (await anyWorkspaceSso(deps)),
           emailLogin: !managed && deps.mailer.configured,
           mailOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => mailOAuthConfigured(config, id)),

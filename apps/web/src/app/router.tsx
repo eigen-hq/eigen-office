@@ -37,11 +37,7 @@ export const router = createBrowserRouter([
       { path: 'login', lazy: () => import('@/features/auth/LoginPage') },
       { path: 'registrieren', lazy: () => import('@/features/auth/RegisterPage') },
       { path: 'anmelden/:token', lazy: () => import('@/features/auth/EmailLoginPage') },
-      // Self-hosting: setup token from the server log, or the instance admin (checked by the API).
-      { path: 'einrichtung', lazy: () => import('@/features/setup/SetupPage') },
       { path: 'join/:token', lazy: () => import('@/features/workspaces/JoinPage') },
-      { path: 'datenschutz', lazy: () => import('@/features/legal/PrivacyPage') },
-      { path: 'impressum', lazy: () => import('@/features/legal/ImprintPage') },
       { path: 'datenanfrage', lazy: () => import('@/features/account/DataRequestFormPage') },
       { path: 'daten/:token', lazy: () => import('@/features/account/DataRequestPage') },
       { path: 'd/:deckId', lazy: () => import('@/features/viewer/DeckPage') },

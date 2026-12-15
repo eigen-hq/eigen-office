@@ -56,13 +56,8 @@ export const routes = {
   /** "Nutzung": members, presentations and storage of a workspace (BER-151). */
   usage: (workspaceId?: string | null) =>
     workspaceId ? `/nutzung?workspace=${encodeURIComponent(workspaceId)}` : '/nutzung',
-  /** Logins, mail and sign-up of a self-hosted instance (instance admin). */
-  setup: () => '/einrichtung',
   /** The instance admin's dashboard: numbers, workspaces, accounts (BER-167). */
   instance: () => '/instanz',
-  /** Privacy policy and imprint of the instance (BER-141). */
-  privacy: () => '/datenschutz',
-  imprint: () => '/impressum',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   dataRequestForm: () => '/datenanfrage',
   /** Same page as the login – the first login creates the account (BER-130). */

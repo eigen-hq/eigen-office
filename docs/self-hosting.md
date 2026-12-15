@@ -1,5 +1,10 @@
 # Eigen Office selbst hosten
 
+> **Veraltet (2026-12-15):** Eigen Office läuft nur noch auf eigen-platform. Die Einrichtungsseite
+> (`/einrichtung`), der Setup-Token und eigene Texte für Impressum und Datenschutz sind entfernt;
+> Anmeldung, Admins und Rechtstexte kommen von der Plattform. Was hier zur Einrichtungsseite,
+> zum Setup-Token und zu Impressum und Datenschutz steht, gilt nicht mehr.
+
 Eigen Office läuft als ein Container (API und Web-App) mit Postgres und Caddy davor, der HTTPS per
 Let's Encrypt übernimmt. Das Image wird aus dem Repo gebaut – oder, wo ein Host HTTPS selbst
 macht, fertig gezogen (siehe [Fertiges Image](#fertiges-image-ohne-caddy)).

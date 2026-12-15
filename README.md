@@ -25,11 +25,10 @@ git clone https://github.com/eigen-hq/eigen-office.git
 cd eigen-office/deploy
 cp .env.example .env          # set OFFICE_DOMAIN and POSTGRES_PASSWORD
 docker compose up -d --build
-docker compose logs slider    # setup page address and "Setup token: …"
 ```
 
-Open the setup page, enter the setup token and add a login (Microsoft, Google or
-OIDC). Then sign in and enter the token once more to become admin.
+Eigen Office runs on eigen-platform: logins, admins and legal texts come from there (there is no
+setup page of its own any more).
 
 Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
 

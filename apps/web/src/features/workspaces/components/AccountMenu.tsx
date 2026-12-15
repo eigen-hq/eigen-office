@@ -48,9 +48,8 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * files of their own), "Einstellungen" (its own page, kept apart from the
  * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, the theme (Hell, System,
  * Dunkel), then under a line the workspace's: its settings and „Verbindungen“
- * of the workspace one is in, for the instance admin its „Dashboard“ and – off eigen-platform –
- * „Einrichtung“ (BER-167; the user, 2026-12-15: one workspace on the platform, so „Instanz“ is
- * it), sign out – and once,
+ * of the workspace one is in, for the instance admin its „Dashboard“ (BER-167; eigen-platform
+ * sets the instance up – the user, 2026-12-15), sign out – and once,
  * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
@@ -359,19 +358,6 @@ export function AccountMenu() {
                       }}
                     >
                       Dashboard
-                    </MenuItem>
-                  )}
-                  {/* On eigen-platform the cell sets everything up. */}
-                  {user.isInstanceAdmin && !me.limits?.platform && (
-                    <MenuItem
-                      size="md"
-                      icon="settings"
-                      onClick={() => {
-                        close();
-                        void navigate(routes.setup());
-                      }}
-                    >
-                      Einrichtung
                     </MenuItem>
                   )}
                 </>

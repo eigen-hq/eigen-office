@@ -41,14 +41,12 @@ import { dataRequestsRoutes } from './routes/data-requests';
 import { contactRoutes } from './routes/contact';
 import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
-import { legalRoutes } from './routes/legal';
 import { meRoutes } from './routes/me';
 import { sliderTemplateRoutes } from './routes/slider-templates';
 import { spellingRoutes } from './routes/spelling';
 import { userPicturesRoutes } from './routes/user-pictures';
 import { backdropPhotoRoutes } from './routes/backdrop-photos';
 import { passkeysRoutes } from './routes/passkeys';
-import { setupRoutes } from './routes/setup';
 import { storageRoutes } from './routes/storage';
 import { syncRoutes } from './routes/sync';
 import { editsRoutes } from './routes/edits';
@@ -161,7 +159,7 @@ export function createApp(appDeps: AppDeps) {
   app.use(`${API_PREFIX}/*`, gate.middleware);
 
   const api = new Hono()
-    .route('/', meRoutes(deps, gate))
+    .route('/', meRoutes(deps))
     .route('/', spellingRoutes(deps))
     .route('/', userPicturesRoutes(deps))
     .route('/', backdropPhotoRoutes(deps))
@@ -169,7 +167,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', dataRequestsRoutes(deps))
     .route('/', contactRoutes(deps))
     .route('/', siteLiveRoutes(site))
-    .route('/', legalRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
     .route('/', deckTusRoutes(deps))
@@ -203,12 +200,11 @@ export function createApp(appDeps: AppDeps) {
     .route('/', draftsRoutes(deps))
     .route('/', cloudConnectionRoutes(deps))
     .route('/', homeChatRoutes(deps))
-    .route('/', authRoutes(deps, gate))
+    .route('/', authRoutes(deps))
     .route('/', desktopLoginRoutes(deps))
     .route('/', desktopCloudRoutes(deps))
     .route('/', desktopFilesRoutes(deps))
-    .route('/', passkeysRoutes(deps))
-    .route('/', setupRoutes(deps));
+    .route('/', passkeysRoutes(deps));
 
   // Self-hosting: health check for Docker and uptime monitors, before any auth middleware.
   app.get(`${API_PREFIX}/health`, healthCheck(deps));

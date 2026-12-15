@@ -17,7 +17,7 @@ export const APP_NAMES: Record<AppId, string> = {
 const KEY = 'slider.app';
 /**
  * Pages that belong to no app – the start page, signing in, the account, its settings, usage, the
- * instance, its setup, an invitation, the legal pages: they keep the app one came from (or wear
+ * instance, an invitation: they keep the app one came from (or wear
  * the one they lead to, `appOfTarget`).
  */
 const NEUTRAL = [
@@ -25,8 +25,6 @@ const NEUTRAL = [
   '/login',
   '/registrieren',
   '/anmelden/:token',
-  '/datenschutz',
-  '/impressum',
   '/datenanfrage',
   '/daten/:token',
   '/w/:workspaceId/einstellungen/*',
@@ -36,7 +34,6 @@ const NEUTRAL = [
   '/einstellungen',
   '/verbinden',
   '/desktop-anmelden',
-  '/einrichtung',
   '/join/:token',
   // „Neue Präsentation“: from Cloud's „Neu“ as from Slider – it stays in the app it came from.
   '/neu',

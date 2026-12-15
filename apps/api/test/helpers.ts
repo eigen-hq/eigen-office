@@ -34,7 +34,7 @@ import {
   workspaces,
   type UserRow,
 } from '../src/db/schema';
-import type { AppDeps, InstanceControl } from '../src/deps';
+import type { AppDeps } from '../src/deps';
 import { importDeck } from '../src/import/import-deck';
 import type { DocumentToPdf } from '../src/import/conversion';
 import type { OpenDeck, ParsedPresentation, ParsedSlide } from '../src/import/parsed';
@@ -286,15 +286,9 @@ export async function createTestContext(
     mailCalendars?: AppDeps['mailCalendars'];
     /** Fake passkey verification (no real authenticator in tests). */
     webauthn?: WebAuthn;
-    /** Environment and restart hook for the setup page; without it `/api/setup` is a 404. */
-    instance?: InstanceControl;
     /** e.g. a hub with short stream timings; `createApp` makes a default one otherwise. */
     live?: LiveHub;
-    /**
-     * The dev owner is instance admin: the instance is claimed. Without the dev login, an
-     * unclaimed instance lets signed-in accounts do nothing before the setup token
-     * (`auth/instance-gate`) – tests of everything else start claimed.
-     */
+    /** The dev owner is instance admin (on the platform its admin group makes admins). */
     instanceAdmin?: boolean;
     /** How long a pull waits for its import; 0 answers `queued` right away (gated imports). */
     syncWaitMs?: number;
@@ -411,7 +405,6 @@ export async function createTestContext(
       resolveTxt: options.resolveTxt ?? (async () => []),
     },
     mailer: options.mailer ?? new NullMailer(),
-    instance: options.instance,
     ownerId: owner.id,
     live: options.live,
     background: new BackgroundWork(),

@@ -18,7 +18,6 @@ export * from './instance';
 export * from './integrations';
 export * from './keys';
 export * from './kept';
-export * from './legal';
 export * from './app-connections';
 export * from './me';
 export * from './revisions';

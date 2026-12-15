@@ -160,7 +160,7 @@ const running = new Map<Worker, () => void>();
 let stopping = false;
 
 /**
- * Terminates every running PDF worker – for shutdown and the restart after `/einrichtung`. They
+ * Terminates every running PDF worker – for shutdown and a restart. They
  * and any PDF started afterwards end in {@link ConversionAborted}, so
  * imports and re-renders resume on the next start instead of failing.
  */

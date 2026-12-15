@@ -6,10 +6,9 @@
 #
 # Starts the image the way docs/self-hosting.md does (production, nothing but OFFICE_URL) and
 # checks what only shows up at runtime: the API answers /api/health, the built web app is served,
-# the first start prints the setup link, tini is PID 1, @napi-rs/canvas loads, the sample deck
-# goes through the server Chrome (slides and a document drawn, on Bun, as user `bun`;
-# scripts/smoke-render.ts), saving the setup page restarts the server in the container
-# (exit 75 → supervisor) with the saved login, and `docker stop` shuts down cleanly (exit code 0).
+# tini is PID 1, @napi-rs/canvas loads, the sample deck goes through the server Chrome (slides and
+# a document drawn, on Bun, as user `bun`; scripts/smoke-render.ts), and `docker stop` shuts down
+# cleanly (exit code 0).
 #
 # SMOKE_PLATFORM=linux/arm64 runs an image of another platform (CI: under QEMU); SMOKE_WAIT
 # raises the 90 s start budget for that.
@@ -57,13 +56,8 @@ done
 echo "ok   /api/health"
 
 curl -fsS "${base}/" | grep -q '<div id="root">' || fail "/ does not serve the web app's index.html"
-curl -fsS "${base}/einrichtung" | grep -q '<div id="root">' || fail "SPA fallback for /einrichtung"
+curl -fsS "${base}/login" | grep -q '<div id="root">' || fail "SPA fallback for /login"
 echo "ok   web app (index.html, SPA fallback)"
-
-log_has '/einrichtung$' || fail "no setup page in the log"
-log_has 'Setup token: ' || fail "no setup token in the log"
-log_has '#token=' && fail "setup token in a URL"
-echo "ok   setup page and token in the log (not in a URL)"
 
 [ "$(docker exec "$name" cat /proc/1/comm)" = tini ] || fail "PID 1 is not tini"
 echo "ok   tini is PID 1"
@@ -82,35 +76,6 @@ docker cp "${root}/scripts/smoke-render.ts" "${name}:/tmp/smoke-render.ts"
 rendered=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-render.ts /tmp/smoke-deck.odp) ||
   fail "the server Chrome did not draw the sample deck and a document"
 echo "ok   server Chrome: ${rendered##*$'\n'}"
-
-# Saving the setup page restarts the server to build the login clients: server.ts exits with 75,
-# the supervisor (CMD) starts it again – inside the same container, which keeps running.
-token=$(docker logs "$name" 2>&1 | sed -n 's/.*Setup token: \([A-Za-z0-9_-]*\).*/\1/p' | sed -n 1p)
-[ -n "$token" ] || fail "no setup token in the log"
-saved=$(curl -fsS -X PUT "${base}/api/setup" -H "X-Setup-Token: ${token}" \
-  -H 'Content-Type: application/json' \
-  --data '{"values":{"MS_CLIENT_ID":"00000000-0000-0000-0000-000000000000","MS_CLIENT_SECRET":"smoke-secret"}}') ||
-  fail "saving the setup page (PUT /api/setup) failed"
-echo "$saved" | grep -q '"restart":"automatic"' ||
-  fail "the setup page does not restart automatically in the image: ${saved}"
-restarted=false
-for _ in $(seq 1 "$wait_seconds"); do
-  if [ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]; then
-    fail "the container exited instead of restarting the server"
-  fi
-  if log_has 'Settings from the setup page: ' &&
-    curl -fsS "${base}/api/setup" 2>/dev/null | grep -q '"loginConfigured":true'; then
-    restarted=true
-    break
-  fi
-  sleep 1
-done
-[ "$restarted" = true ] || fail "the server did not come back with the saved login within ${wait_seconds} s"
-log_has 'Restarting Slider to apply the new settings' ||
-  fail "the supervisor did not restart the server"
-[ "$(docker inspect -f '{{.RestartCount}}' "$name")" = 0 ] || fail "the container was restarted"
-curl -fsS "${base}/api/health" | grep -q '"ok":true' || fail "/api/health after the restart"
-echo "ok   setup saved, server restarted with the new login (supervisor)"
 
 docker stop -t 20 "$name" >/dev/null
 code=$(docker inspect -f '{{.State.ExitCode}}' "$name")

@@ -6,8 +6,7 @@ import { Button, LoadingState } from '@/ui';
 import { accountGate } from './lib/gate';
 
 /**
- * Layout route of the member area: renders its pages only for signed-in accounts – and, while
- * the instance has no admin, sends them to the setup token first (`/einrichtung`).
+ * Layout route of the member area: renders its pages only for signed-in accounts.
  */
 export function Component() {
   const me = useMe();
@@ -19,7 +18,6 @@ export function Component() {
       <Navigate to={routes.login(location.pathname + location.search + location.hash)} replace />
     );
   }
-  if (state === 'claim') return <Navigate to={routes.setup()} replace />;
   if (state === 'error') {
     return (
       <CenteredMessage title="Das hat nicht geklappt" message={me.error?.message ?? ''}>

@@ -10,13 +10,11 @@ import {
   createdWorkspaceInviteSchema,
   deckEditStateSchema,
   DESKTOP_SECRET_HEADER,
-  SETUP_TOKEN_HEADER,
   type AuthProviders,
   type CloudSession,
   type CloudStatus,
   type DeckEditState,
   type MeResponse,
-  type SetupStatus,
 } from '@slider/shared';
 import { z } from 'zod';
 import { createSession, DESKTOP_USER_AGENT, SESSION_MAX_AGE_MS } from '../src/auth/session';
@@ -44,7 +42,6 @@ import { CELL_MAIL_AWAY, CELL_MAIL_SCOPE } from '../src/mail/cell-mailbox';
 import type { MailServers } from '../src/mail/servers';
 import { runConnectionTool } from '../src/services/cloud-connections';
 import { companyWorkspaceOf } from '../src/services/managed-accounts';
-import { ensureSetupToken, setupGrant } from '../src/services/instance-settings';
 import { purgeStaleRows } from '../src/services/retention';
 import type { FetchLike } from '../src/sources/safe-fetch';
 import {
@@ -229,7 +226,6 @@ describe('GET /api/auth/providers', () => {
       desktop: false,
       signup: 'domains',
       needsSetup: false,
-      setupPending: false,
       sso: false,
       // No mail on this instance: no login links (BER-168).
       emailLogin: false,
@@ -240,13 +236,11 @@ describe('GET /api/auth/providers', () => {
       managed: false,
     });
 
-    // Open sign-up while the instance has no admin, then SIGNUP again.
+    // SIGNUP as set, also before anyone is instance admin.
     await ctx.cleanup();
     ctx = await createTestContext({ config: authConfig({ oidc: OIDC, signup: 'invite' }) });
     const signup = async () =>
       authProvidersSchema.parse(await (await ctx.request('/api/auth/providers')).json()).signup;
-    expect(await signup()).toBe('open');
-    await ctx.deps.db.update(users).set({ isInstanceAdmin: true }).where(eq(users.id, ctx.ownerId));
     expect(await signup()).toBe('invite');
   });
 });
@@ -265,10 +259,9 @@ describe('sessions', () => {
     // Public login/contact endpoints, OAuth for AI apps and short-lived bearer-capability endpoints
     // are separate.
     const publicRoute = (method: string, route: string) =>
-      /^\/api\/(?:auth\/|oauth\/|setup(?:\/|$)|site-live(?:\/|$)|contact$|data-requests(?:\/|$)|join\/|csp-report$|health$)/.test(
+      /^\/api\/(?:auth\/|oauth\/|site-live(?:\/|$)|contact$|data-requests(?:\/|$)|join\/|csp-report$|health$)/.test(
         route,
       ) ||
-      (method === 'GET' && route === '/api/legal') ||
       // Cloud: what a link shows – read only, to whoever holds its token (`cloud.test.ts`).
       (method === 'GET' && route.startsWith('/api/cloud/public/:token')) ||
       // A calendar's feed: read only, to the app that holds its secret address (`calendars.test.ts`).
@@ -366,7 +359,6 @@ describe('sessions', () => {
 
     // The desktop app signs in to this server like Figma (BER-201): its local server starts, the
     // browser asks for a code, the app trades it once with the verifier only it knows.
-    // A claimed server (an unclaimed one hands out nothing before its setup).
     const cloud = await createTestContext({
       config: authConfig(),
       instanceAdmin: true,
@@ -1120,7 +1112,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         ...more,
       },
       fetch: idp.fetch,
-      instance: { env: {}, restart: null },
     });
   };
   const role = async (userId: string) =>
@@ -1128,14 +1119,13 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       await ctx.deps.db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, userId))
     ).map((row) => row.role);
 
-  it('signs in with the provider alone: no setup token, no sign-up rules, its addresses trusted, its groups make admins – on a platform one workspace, no legal texts of its own', async () => {
+  it('signs in with the provider alone: no sign-up rules, its addresses trusted, its groups make admins – on a platform one workspace', async () => {
     // Keycloak leaves accounts it made unverified; SIGNUP=invite and no admin yet don't matter.
     const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
     await managedContext(idp, { platform: true });
     const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
     expect(providers).toMatchObject({
       managed: true,
-      setupPending: false,
       emailLogin: false,
       sso: false,
     });
@@ -1147,7 +1137,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const annaId = annaMe.user?.id ?? '';
     // No company name from the platform: guessed from the first address's domain.
     expect(annaMe.workspaces?.map((w) => w.name)).toEqual(['Firma']);
-    // On eigen-platform: the company's workspace is the only one, the cell's legal texts are its.
+    // On eigen-platform: the company's workspace is the only one.
     expect(annaMe.limits).toEqual({
       canCreateWorkspace: false,
       domainJoin: false,
@@ -1156,18 +1146,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     });
     expect(
       (await ctx.request('/api/workspaces', { method: 'POST', cookie: anna, json: { name: 'X' } }))
-        .status,
-    ).toBe(403);
-    await ctx.deps.db
-      .insert(instanceSettings)
-      .values({ key: 'LEGAL_IMPRINT', value: '# Von früher', updatedAt: new Date() });
-    expect(await (await ctx.request('/api/legal')).json()).toEqual({
-      privacy: null,
-      imprint: null,
-      template: null,
-    });
-    expect(
-      (await ctx.request('/api/legal', { method: 'PUT', cookie: anna, json: { imprint: '# Neu' } }))
         .status,
     ).toBe(403);
     const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
@@ -1652,7 +1630,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     });
   });
 
-  it('refuses what only own accounts do: other logins, passkeys, claiming, invitations, deleting and blocking', async () => {
+  it('refuses what only own accounts do: other logins, passkeys, invitations, deleting and blocking', async () => {
     // A freemail address names no company: the company workspace is „Firma“, not „Gmail“.
     const idp = fakeOidc({ groups: ['cell-admins'], email: 'anna@gmail.com' });
     await managedContext(idp);
@@ -1673,7 +1651,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       ['POST', '/api/auth/sso/discover'],
       ['GET', '/api/auth/google/login'],
       ['POST', '/api/passkeys/register/options', cookie],
-      ['POST', '/api/setup/claim', cookie],
       ['DELETE', '/api/me', cookie],
       ['POST', '/api/data-requests'],
       ['PUT', '/api/instance/users/someone/blocked', cookie],
@@ -1720,9 +1697,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       refusedRename.status,
       ((await refusedRename.json()) as { error?: { code?: string } }).error?.code,
     ]).toEqual([403, 'managed_login']);
-    // The admin group opens the setup page – no token needed or taken.
-    const setup = (await (await ctx.request('/api/setup', { cookie })).json()) as SetupStatus;
-    expect(setup).toMatchObject({ authorized: true, claimable: false });
   });
 });
 
@@ -1743,16 +1717,15 @@ describe('Microsoft login', () => {
     const idp = fakeMicrosoft();
     const dataDir = await mkdtemp(path.join(tmpdir(), 'slider-auth-ms-'));
     await msContext(idp, { dataDir, auth: { ...authConfig().auth!, signup: 'open' } });
-    ensureSetupToken(dataDir);
-    // Unclaimed: signed in from the browser that typed in the setup token.
-    const grant = `slider_setup=${setupGrant(ctx.deps.config.secret, dataDir)}`;
     const { deckId } = await createReadyDeck(ctx);
+    // The installation has its workspace: its domain leads in.
+    await ctx.deps.db.update(workspaces).set({ joinDomain: 'example.org' });
 
-    const start = await ctx.request('/api/auth/microsoft/login', { cookie: grant });
+    const start = await ctx.request('/api/auth/microsoft/login');
     expect(location(start).searchParams.get('scope')).toBe('openid profile email');
     expect(location(start).searchParams.get('nonce')).toMatch(/^[\w-]{43}$/);
 
-    const res = await redirectLogin('microsoft', idp, { returnTo: '/', cookie: grant });
+    const res = await redirectLogin('microsoft', idp, { returnTo: '/' });
     expect(res.headers.get('location')).toBe('http://localhost:5173/');
     const cookie = sessionCookieFrom(res) ?? '';
     await rm(dataDir, { recursive: true, force: true });
@@ -1762,14 +1735,6 @@ describe('Microsoft login', () => {
       isInstanceAdmin: false,
     });
     expect(body.user?.id).not.toBe(ctx.ownerId);
-    // The installation has its workspace (the dev owner's): none of their own – the claim hands
-    // it over (`adoptDevOwner`).
-    expect(body.workspaces).toEqual([]);
-    expect(body.instanceClaimed).toBe(false);
-    // Unclaimed: nothing but the setup token before the claim – the dev owner's decks stay put.
-    const deck = await ctx.request(`/api/decks/${deckId}`, { cookie });
-    expect(deck.status).toBe(403);
-    expect(await deck.json()).toMatchObject({ error: { code: 'instance_unclaimed' } });
 
     const [identity] = await ctx.deps.db.select().from(userIdentities);
     expect(identity).toMatchObject({
@@ -1917,9 +1882,8 @@ describe('Microsoft login', () => {
   });
 });
 
-describe('first logins of an unclaimed instance', () => {
+describe('first logins', () => {
   let instanceDir: string | null = null;
-  let setupToken = '';
   afterEach(async () => {
     if (instanceDir) await rm(instanceDir, { recursive: true, force: true });
     instanceDir = null;
@@ -1929,16 +1893,11 @@ describe('first logins of an unclaimed instance', () => {
     ctx = await createTestContext({
       config: { dataDir: instanceDir, ...config, ...authConfig({ oidc: OIDC, ...auth }) },
       fetch: idp.fetch,
-      instance: { env: {}, restart: null },
     });
-    setupToken = ensureSetupToken(instanceDir);
+    // The installation has its workspace: the person's domain leads in.
+    const email = String(idp.claims['email'] ?? '');
+    await ctx.deps.db.update(workspaces).set({ joinDomain: email.split('@')[1] ?? '' });
   };
-  /** This browser typed in the setup token on `/einrichtung`: the cookie it got for that. */
-  const setupGrant = async () =>
-    cookiePair(
-      await ctx.request('/api/setup', { headers: { [SETUP_TOKEN_HEADER]: setupToken } }),
-      'slider_setup',
-    );
   const identities = () => ctx.deps.db.select().from(userIdentities);
   const admins = () => ctx.deps.db.select().from(users).where(eq(users.isInstanceAdmin, true));
 
@@ -1956,14 +1915,14 @@ describe('first logins of an unclaimed instance', () => {
       }
       const idp = fakeOidc({ email });
       await oidcInstance(idp, { env: 'production' }, auth);
-      const grant = await setupGrant();
-      const cookie = sessionCookieFrom(await redirectLogin('oidc', idp, { cookie: grant })) ?? '';
+      const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
       expect((await me(cookie)).body.user).toMatchObject({ email, isInstanceAdmin: false });
       expect(await admins()).toEqual([]);
     }
 
     await ctx.cleanup();
     ctx = await createTestContext({ config: authConfig({ signup: 'open' }) });
+    await ctx.deps.db.update(workspaces).set({ joinDomain: 'firma.de' });
     const login = (subject: string, email: string) =>
       signInWithIdentity(ctx.deps, {
         provider: 'oidc',
@@ -1984,164 +1943,10 @@ describe('first logins of an unclaimed instance', () => {
     expect(await identities()).toHaveLength(2);
   });
 
-  it('nobody signs in or up without the setup token typed in this browser; with it, even under SIGNUP=invite or domains', async () => {
-    const idp = fakeOidc();
-    await oidcInstance(idp, { env: 'production' }, { signup: 'open' });
-    const providers = async (cookie = '') =>
-      authProvidersSchema.parse(
-        await (await ctx.request('/api/auth/providers', { cookie })).json(),
-      );
-    expect((await providers()).setupPending).toBe(true);
-
-    // Login buttons and callbacks lead to the setup page; calls get `instance_unclaimed`.
-    for (const cookie of ['', 'slider_setup=forged']) {
-      const start = await ctx.request('/api/auth/oidc/login?returnTo=%2F', { cookie });
-      expect(start.status).toBe(302);
-      expect(start.headers.get('location')).toBe('http://localhost:5173/einrichtung');
-      const callback = await ctx.request('/api/auth/oidc/callback?state=x&code=y', { cookie });
-      expect(callback.headers.get('location')).toBe('http://localhost:5173/einrichtung');
-      expect(sessionCookieFrom(callback)).toBeNull();
-    }
-    const email = await ctx.request('/api/auth/email/start', {
-      method: 'POST',
-      json: { email: 'x@gmail.com' },
-    });
-    expect(email.status).toBe(403);
-    expect(await email.json()).toMatchObject({ error: { code: 'instance_unclaimed' } });
-    const passkey = await ctx.request('/api/auth/passkey/options', { method: 'POST' });
-    expect(passkey.status).toBe(403);
-    expect(await identities()).toEqual([]);
-
-    // A wrong token grants nothing.
-    const wrong = await ctx.request('/api/setup', { headers: { [SETUP_TOKEN_HEADER]: 'wrong' } });
-    expect(cookiePair(wrong, 'slider_setup')).toBe('');
-
-    const grant = await setupGrant();
-    expect(grant).toMatch(/^slider_setup=/);
-    expect((await providers(grant)).setupPending).toBe(false);
-    expect(sessionCookieFrom(await redirectLogin('oidc', idp, { cookie: grant }))).toBeTruthy();
-    expect(await admins()).toEqual([]);
-
-    // With the grant, whoever typed in the token signs up even under SIGNUP=invite or domains.
-    await ctx.cleanup();
-    await rm(instanceDir!, { recursive: true, force: true });
-    idp.claims = { ...idp.claims, sub: 'x', email: 'x@gmail.com' };
-    await oidcInstance(idp, { env: 'production' });
-    expect(
-      sessionCookieFrom(await redirectLogin('oidc', idp, { cookie: await setupGrant() })),
-    ).toBeTruthy();
-
-    await ctx.cleanup();
-    await rm(instanceDir!, { recursive: true, force: true });
-    await oidcInstance(
-      idp,
-      { env: 'production' },
-      { signup: 'domains', signupDomains: ['firma.de'] },
-    );
-    expect(
-      sessionCookieFrom(await redirectLogin('oidc', idp, { cookie: await setupGrant() })),
-    ).toBeTruthy();
-    expect(await admins()).toEqual([]);
-  });
-
-  describe('the setup token before anything else (SIGNUP=invite)', () => {
-    let dataDir: string;
-    let token: string;
-    const tokenInstance = async (idp: FakeIdp) => {
-      dataDir = await mkdtemp(path.join(tmpdir(), 'slider-auth-setup-'));
-      ctx = await createTestContext({
-        config: { dataDir, env: 'production', ...authConfig({ oidc: OIDC }) },
-        fetch: idp.fetch,
-        instance: { env: {}, restart: null },
-      });
-      token = ensureSetupToken(dataDir);
-    };
-    afterEach(() => rm(dataDir, { recursive: true, force: true }));
-    /** Signs in in the browser that typed in the setup token. */
-    const grantedLogin = async (idp: FakeIdp) => {
-      const grant = cookiePair(
-        await ctx.request('/api/setup', { headers: { [SETUP_TOKEN_HEADER]: token } }),
-        'slider_setup',
-      );
-      return sessionCookieFrom(await redirectLogin('oidc', idp, { cookie: grant })) ?? '';
-    };
-
-    const claim = (cookie: string, given = token) =>
-      ctx.request('/api/setup/claim', {
-        method: 'POST',
-        cookie,
-        headers: { [SETUP_TOKEN_HEADER]: given },
-      });
-    const blocked = async (res: Response) => {
-      expect(res.status).toBe(403);
-      expect(await res.json()).toMatchObject({ error: { code: 'instance_unclaimed' } });
-    };
-
-    it('every route but login, /me and the setup page is closed until the claim; then SIGNUP applies again', async () => {
-      const idp = fakeOidc();
-      await tokenInstance(idp);
-      // Signed out, or with a stale session: 401 as before, not the claim.
-      expect((await ctx.request('/api/decks')).status).toBe(401);
-      expect((await ctx.request('/api/decks', { cookie: 'slider_session=stale' })).status).toBe(
-        401,
-      );
-
-      const cookie = await grantedLogin(idp);
-      expect((await me(cookie)).body).toMatchObject({
-        instanceClaimed: false,
-        version: null,
-        user: { email: 'anna@firma.de', isInstanceAdmin: false },
-      });
-      await blocked(await ctx.request('/api/decks', { cookie }));
-      await blocked(await ctx.request('/api/workspaces', { cookie }));
-      await blocked(
-        await ctx.request('/api/workspaces', { method: 'POST', json: { name: 'X' }, cookie }),
-      );
-      await blocked(
-        await ctx.request('/api/me', { method: 'PATCH', json: { color: 'blue' }, cookie }),
-      );
-      expect((await ctx.request('/api/setup', { cookie })).status).toBe(200);
-      expect((await ctx.request('/api/auth/providers', { cookie })).status).toBe(200);
-      expect((await ctx.request('/api/health')).status).toBe(200);
-
-      // A wrong token changes nothing.
-      expect((await claim(cookie, 'wrong')).status).toBe(403);
-      await blocked(await ctx.request('/api/decks', { cookie }));
-
-      idp.claims = { ...idp.claims, sub: 'bert', email: 'bert@firma.de', name: 'Bert' };
-      const bert = await grantedLogin(idp);
-      await blocked(await ctx.request('/api/decks', { cookie: bert }));
-
-      expect((await claim(cookie)).status).toBe(200);
-      expect((await me(cookie)).body).toMatchObject({
-        instanceClaimed: true,
-        user: { isInstanceAdmin: true },
-      });
-      expect((await ctx.request('/api/decks', { cookie })).status).toBe(200);
-      expect((await ctx.request('/api/workspaces', { cookie })).status).toBe(200);
-
-      // Bert signed up before the claim: a normal account now, no admin, not asked any more.
-      expect((await me(bert)).body).toMatchObject({
-        instanceClaimed: true,
-        user: { isInstanceAdmin: false },
-      });
-      expect((await ctx.request('/api/decks', { cookie: bert })).status).toBe(200);
-      // The token is used up.
-      expect((await claim(bert)).status).toBe(403);
-
-      idp.claims = { ...idp.claims, sub: 'cleo', email: 'cleo@gmail.com', name: 'Cleo' };
-      expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
-        /error=signup_closed/,
-      );
-    });
-  });
-
-  it('dev login: the dev owner and signed-in accounts are never asked for the token, a session wins', async () => {
+  it('dev login: the dev owner acts without signing in, a session wins', async () => {
     ctx = await createTestContext();
-    expect((await me()).body.instanceClaimed).toBe(true);
     expect((await ctx.request('/api/decks')).status).toBe(200);
     const { user, cookie } = await signedInUser(ctx, { name: 'Lena', email: 'lena@firma.de' });
-    expect((await me(cookie)).body.instanceClaimed).toBe(true);
     // A session wins over the dev owner.
     expect((await me(cookie)).body.viewer.author.id).toBe(user.id);
     expect((await me()).body.viewer.author.id).toBe(ctx.ownerId);
@@ -2156,9 +1961,7 @@ describe('first logins of an unclaimed instance', () => {
       { env: 'production', webOrigin: 'https://slider.firma.de' },
       { signup: 'open' },
     );
-    const grant = await setupGrant();
-    expect(grant).toMatch(/^__Host-slider_setup=/);
-    const start = await ctx.request('/api/auth/oidc/login?returnTo=%2F', { cookie: grant });
+    const start = await ctx.request('/api/auth/oidc/login?returnTo=%2F');
     const stateHeader = start.headers.get('set-cookie') ?? '';
     expect(stateHeader).toMatch(/^__Host-slider_oidc=/);
     expect(stateHeader).toMatch(/Path=\/;/);
@@ -2170,7 +1973,7 @@ describe('first logins of an unclaimed instance', () => {
     const callback = (cookie: string) =>
       ctx.request(
         `/api/auth/oidc/callback?state=${authorize.searchParams.get('state')}&code=the-code`,
-        { cookie: `${cookie}; ${grant}` },
+        { cookie },
       );
 
     // A genuinely signed state cookie under the plain name – what `Domain=.firma.de` could plant.
