@@ -40,9 +40,11 @@ import {
   FloatingPanel,
   Icon,
   IconButton,
+  Menu,
   Spinner,
   TextField,
   useFocusLoop,
+  type MenuAction,
 } from '@/ui';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
@@ -522,6 +524,95 @@ export function Composer({
     }
   };
 
+  // Its tools, where they stand: too narrow for them (the field under three times as wide as their
+  // row – a column beside a note), they go into „Mehr“, the field stays one line. Not while a
+  // memo or a video is taken: those keep their own buttons.
+  const recording = voice || filming;
+  const tools: MenuAction[] = [
+    ...(attach?.enabled
+      ? [
+          {
+            label: attach.accept === 'pictures' ? 'Bilder anhängen' : 'Datei anhängen',
+            icon: 'attachFile' as const,
+            disabled: attach.room === 0,
+            onSelect: () => attachRef.current?.click(),
+          },
+        ]
+      : []),
+    ...(attach?.enabled && canFilm
+      ? [
+          { label: 'Video aufnehmen', icon: 'videocam' as const, onSelect: () => setFilming(true) },
+          {
+            label: 'Sprachnachricht aufnehmen',
+            icon: 'mic' as const,
+            onSelect: () => setVoice(true),
+          },
+        ]
+      : []),
+    ...(onFiles
+      ? [
+          {
+            label: 'Datei anhängen',
+            icon: 'attachFile' as const,
+            onSelect: () => pickerRef.current?.click(),
+          },
+        ]
+      : []),
+    ...(assist
+      ? [
+          {
+            label: body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen',
+            icon: 'autoAwesome' as const,
+            disabled: assisting,
+            onSelect: () => void write(),
+          },
+        ]
+      : []),
+    ...(rich
+      ? [
+          {
+            label: 'Formatieren',
+            icon: 'textFormat' as const,
+            onSelect: () => {
+              setFormatting((on) => !on);
+              focusField();
+            },
+          },
+        ]
+      : []),
+    ...(agents.length > 0 || people.length > 0
+      ? [{ label: 'Jemanden erwähnen', icon: 'at' as const, onSelect: atSign }]
+      : []),
+    ...(onAsk
+      ? [
+          {
+            label: askLabel ?? 'Senden und die KI fragen',
+            icon: 'autoAwesome' as const,
+            disabled: !canSend,
+            onSelect: () => {
+              deliver(onAsk);
+              focusField();
+            },
+          },
+        ]
+      : []),
+  ];
+  const attachRef = useRef<HTMLInputElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const toolCount = tools.length;
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    // Their row: 28 px a button and the send button, 2 px apart.
+    const row = (toolCount + 1) * 30;
+    const measure = () => setNarrow(toolCount > 1 && form.offsetWidth < 3 * row);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(form);
+    return () => watch.disconnect();
+  }, [toolCount]);
+  const crowded = narrow && !recording;
+
   const open = suggestions.length > 0;
   // The page's keys are not meant while one writes – ⌘F, ⇧⌘F (the searches) and ⌘K are.
   const pageKeys = (event: KeyboardEvent<HTMLElement>) => {
@@ -871,8 +962,33 @@ export function Composer({
           )}
           {attach && <AttachmentChips files={attach} className="pt-2 pb-1" />}
         </div>
-        {attach && !voice && <AttachButton files={attach} />}
-        {attach?.enabled && canFilm && !voice && (
+        {crowded && (
+          <>
+            {attach?.enabled && (
+              <input
+                ref={attachRef}
+                type="file"
+                accept={
+                  attach.accept === 'pictures'
+                    ? 'image/png,image/jpeg,image/gif,image/webp'
+                    : undefined
+                }
+                multiple
+                hidden
+                tabIndex={-1}
+                aria-hidden
+                onChange={(event) => {
+                  const list = [...(event.target.files ?? [])];
+                  event.target.value = '';
+                  attach.add(list);
+                }}
+              />
+            )}
+            <Menu label="Mehr" actions={tools} triggerSize="compact" />
+          </>
+        )}
+        {attach && !voice && !crowded && <AttachButton files={attach} />}
+        {attach?.enabled && canFilm && !voice && !crowded && (
           <IconButton
             icon="videocam"
             label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
@@ -885,7 +1001,7 @@ export function Composer({
             onClick={() => setFilming((now) => !now)}
           />
         )}
-        {attach?.enabled && canFilm && !filming && (
+        {attach?.enabled && canFilm && !filming && !crowded && (
           <IconButton
             icon="mic"
             label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
@@ -914,17 +1030,20 @@ export function Composer({
                 if (files.length > 0) onFiles(files);
               }}
             />
-            <IconButton
-              icon="attachFile"
-              label="Datei anhängen"
-              size="compact"
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => pickerRef.current?.click()}
-            />
+            {!crowded && (
+              <IconButton
+                icon="attachFile"
+                label="Datei anhängen"
+                size="compact"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => pickerRef.current?.click()}
+              />
+            )}
           </>
         )}
         {assist &&
           !voice &&
+          (!crowded || assisting) &&
           (assisting ? (
             <span className="flex size-7 shrink-0 items-center justify-center">
               <Spinner size={16} label="Die KI schreibt" />
@@ -938,7 +1057,7 @@ export function Composer({
               onClick={() => void write()}
             />
           ))}
-        {rich && !voice && (
+        {rich && !voice && !crowded && (
           <IconButton
             icon="textFormat"
             label="Formatieren"
@@ -953,7 +1072,7 @@ export function Composer({
           />
         )}
         {/* Only where someone can be named (a mail's reply has no one). */}
-        {(agents.length > 0 || people.length > 0) && !voice && (
+        {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
           <IconButton
             icon="at"
             label="Jemanden erwähnen"
@@ -965,7 +1084,7 @@ export function Composer({
         {working && onStop && (
           <IconButton icon="stop" label="Stoppen" size="compact" onClick={onStop} />
         )}
-        {onAsk && (!voice || (memoWithWords && !memoRunning)) && (
+        {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
           <IconButton
             icon="autoAwesome"
             label={askLabel ?? 'Senden und die KI fragen'}
