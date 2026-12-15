@@ -21,7 +21,12 @@ import {
 } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
 import { HomeChatButton } from '@/features/reviews';
-import { AccountMenu, OnlineMembers, useActiveWorkspace } from '@/features/workspaces';
+import {
+  AccountMenu,
+  OnlineMembers,
+  useActiveWorkspace,
+  WorkspaceMenu,
+} from '@/features/workspaces';
 import { cn, Logo, LOGO_ANIMATIONS, ToolbarDivider, type LogoAnimation } from '@/ui';
 import { headerCenterRef } from './HeaderCenter';
 
@@ -213,6 +218,8 @@ export function AppHeader({
           />
         </div>
         <ToolbarDivider spacing="none" className="max-sm:hidden" />
+        {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}
+        <WorkspaceMenu />
         {/* Who of the workspace is here right now: beside it, not beside one's own avatar. */}
         <OnlineMembers />
         {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}

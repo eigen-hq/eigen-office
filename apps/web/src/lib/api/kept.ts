@@ -27,7 +27,7 @@ export function useKept<T>(
   local: string,
   parse: (value: unknown) => T,
   fallback: T,
-): [T, (change: (current: T) => T) => void] {
+): [T, (change: (current: T) => T) => Promise<void>] {
   const queryClient = useQueryClient();
   const userId = useMe().data?.user?.id ?? null;
   const own = userId ? `${local}:${userId}` : null;
@@ -107,7 +107,11 @@ export function useKept<T>(
     const next = change(read(queryClient.getQueryData(queryKey)));
     queryClient.setQueryData(queryKey, next);
     if (own) writeJson(own, next);
-    send.mutate(change);
+    // Settled once the server has it (or refused it): a page about to leave waits for it.
+    return send.mutateAsync(change).then(
+      () => undefined,
+      () => undefined,
+    );
   };
   return [value, set];
 }

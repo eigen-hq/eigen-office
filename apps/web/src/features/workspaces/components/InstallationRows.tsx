@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Button, IconButton, MenuHeading, MenuItem, TextField } from '@/ui';
+import { Button, IconButton, MenuItem, TextField } from '@/ui';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 
 /**
- * The account menu's „Installationen“: the other Eigen Offices one goes to, by their address – a
- * click goes there (`useInstallations`). One more is typed in where „Installation hinzufügen“
- * stood; „Entfernen“ takes one off the list (the installation stays).
+ * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
+ * address – a click goes there (`useInstallations`). „Workspace beitreten …“ is typed into where it
+ * stood: an address or an invitation link, and one is there; „Entfernen“ takes one off the list
+ * (the installation stays).
  */
 export function InstallationRows({ close }: { close: () => void }) {
-  const { others, add, remove, goTo } = useInstallations();
+  const { others, join, remove, goTo } = useInstallations();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -20,13 +21,14 @@ export function InstallationRows({ close }: { close: () => void }) {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (add(typed)) stop();
-    else setWrong(true);
+    if (join(typed)) {
+      stop();
+      close();
+    } else setWrong(true);
   };
 
   return (
     <>
-      <MenuHeading>Installationen</MenuHeading>
       {others.map((origin) => {
         const host = installationHost(origin);
         return (
@@ -58,8 +60,8 @@ export function InstallationRows({ close }: { close: () => void }) {
       {typing ? (
         <form onSubmit={submit} className="flex items-start gap-2 px-1 py-1">
           <TextField
-            aria-label="Adresse der Installation"
-            placeholder="office.firma.de"
+            aria-label="Adresse oder Einladungslink"
+            placeholder="office.firma.de oder Einladungslink"
             inputMode="url"
             autoComplete="url"
             autoFocus
@@ -76,15 +78,15 @@ export function InstallationRows({ close }: { close: () => void }) {
               event.stopPropagation();
               stop();
             }}
-            error={wrong ? 'Das ist keine Adresse mit https.' : null}
+            error={wrong ? 'Keine gültige Adresse.' : null}
           />
           <Button type="submit" disabled={!typed.trim()}>
-            Hinzufügen
+            Beitreten
           </Button>
         </form>
       ) : (
         <MenuItem size="md" icon="add" onClick={() => setTyping(true)}>
-          Installation hinzufügen
+          Workspace beitreten …
         </MenuItem>
       )}
     </>

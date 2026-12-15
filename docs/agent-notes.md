@@ -4894,10 +4894,16 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
 
 ## „Installationen“ – switching between Eigen Offices (2026-12-15, the user's call)
 
-- The account menu lists the other installations one goes to (`InstallationRows`,
-  `useInstallations`): kept per account on each installation (`/me/kept/installations`, origins
-  only – https, or http on this machine; `installationOrigin` in `@slider/shared` › `kept.ts`).
-  Typed in place („Installation hinzufügen“), „Entfernen“ takes one off the list.
+- The header's workspace menu (`WorkspaceMenu`, beside the app logo – as Slack's top left) shows
+  the workspace one is in and lists the other installations one goes to (`InstallationRows`,
+  `useInstallations`) – one installation, one workspace, so another workspace is another
+  installation (the user, 2026-12-15; no „Neuer Workspace“: a new one is a new installation).
+  Kept per account on each installation (`/me/kept/installations`, origins only – https, or http
+  on this machine; `installationOrigin` in `@slider/shared` › `kept.ts`; a host without a dot is
+  refused but on this machine). „Workspace beitreten …“ takes an address or an invitation link
+  (`/join/…`), typed in place: kept first – `useKept`'s setter settles once the server has it,
+  leaving at once cancelled the write – then the link's own page (`?von-installation=` added).
+  „Entfernen“ takes one off the list.
 - Going from A to B opens `B/?von-installation=A`; B reads it as the app loads (before the router
   redirects, `takeArrival`), keeps it for the tab and adds A once someone is signed in – the way
   back without typing. Only the host is shown, never a name the other side hands over (a link can

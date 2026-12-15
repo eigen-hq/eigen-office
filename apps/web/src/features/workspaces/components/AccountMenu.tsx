@@ -34,7 +34,6 @@ import {
 } from '@/ui';
 import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
 import { useSignOut } from '../hooks/useSignOut';
-import { InstallationRows } from './InstallationRows';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 
@@ -48,7 +47,7 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (members,
  * presentations and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
  * files of their own), "Einstellungen" (its own page, kept apart from the
- * account), „Installationen“ (the other Eigen Offices one goes to), the theme (Hell, System,
+ * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, the theme (Hell, System,
  * Dunkel), then „Workspace“: the settings and „Verbindungen“
  * of the workspace one is in, for the instance admin its „Dashboard“ and – off eigen-platform –
  * „Einrichtung“ (BER-167; the user, 2026-12-15: one workspace on the platform, so „Instanz“ is
@@ -273,13 +272,6 @@ export function AccountMenu() {
               )}
               {/* A line only between groups – none under the header with nothing above it. */}
               {(hints || accountsList) && <MenuDivider />}
-              {/* Not on the desktop app's own pages: they are this computer's, no installation. */}
-              {!desktop && (
-                <>
-                  <InstallationRows close={close} />
-                  <MenuDivider />
-                </>
-              )}
               <MenuItem
                 size="md"
                 icon="person"

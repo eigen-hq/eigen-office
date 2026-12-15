@@ -41,6 +41,7 @@ function takeArrival() {
 takeArrival();
 
 const parse = (value: unknown) => keptInstallationsSchema.parse(value);
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 const NONE: string[] = [];
 
 export const installationHost = (origin: string) => new URL(origin).host;
@@ -50,16 +51,19 @@ export function useInstallations() {
   const here = window.location.origin;
   const others = kept.filter((origin) => origin !== here);
 
-  /** Added at the top (the latest first); `false`: no address. */
+  /**
+   * Added at the top (the latest first) – settled once the server keeps it; `null`: no address
+   * (a host without a dot is a typo, but on this machine).
+   */
   const add = (text: string) => {
     const origin = installationOrigin(text);
-    if (!origin) return false;
-    if (origin !== here) {
-      setKept((current) =>
-        [origin, ...current.filter((each) => each !== origin)].slice(0, MAX_KEPT_INSTALLATIONS),
-      );
-    }
-    return true;
+    if (!origin) return null;
+    const { hostname } = new URL(origin);
+    if (!hostname.includes('.') && !LOCAL.has(hostname)) return null;
+    if (origin === here) return Promise.resolve();
+    return setKept((current) =>
+      [origin, ...current.filter((each) => each !== origin)].slice(0, MAX_KEPT_INSTALLATIONS),
+    );
   };
   const remove = (origin: string) =>
     setKept((current) => current.filter((each) => each !== origin));
@@ -74,7 +78,29 @@ export function useInstallations() {
     window.location.assign(`${origin}/?${new URLSearchParams({ [FROM]: here }).toString()}`);
   };
 
-  return { others, add, remove, goTo };
+  /**
+   * „Workspace beitreten“: by its address or an invitation link (`/join/…`) – kept, then there,
+   * on the link's own page so the invitation is taken (with this one handed along, as `goTo`).
+   * Cloud's app opens the installation in its window. `false`: no address.
+   */
+  const join = (text: string) => {
+    const kept = add(text);
+    const origin = installationOrigin(text);
+    if (!kept || !origin) return false;
+    const typed = text.trim();
+    const url = new URL(/^https?:\/\//i.test(typed) ? typed : `https://${typed}`);
+    if (origin !== here) url.searchParams.set(FROM, here);
+    // Only once it is kept here: leaving at once would cancel the write.
+    void kept.then(() => {
+      if (origin === here) return window.location.assign(url.pathname + url.search);
+      const bridge = window.cloudDesktop;
+      if (bridge?.openInstallation) return void bridge.openInstallation(origin);
+      window.location.assign(url.toString());
+    });
+    return true;
+  };
+
+  return { others, add, remove, goTo, join };
 }
 
 /**
