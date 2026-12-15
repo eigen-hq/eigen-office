@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { CloudArea } from '@slider/shared';
+import { searchFold, type CloudArea } from '@slider/shared';
 import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { ViewSearch } from '@/features/workspaces';
@@ -206,6 +206,23 @@ function Branches({
   );
 }
 
+/** The areas named so, with those they lie under – the tree stays in one piece. */
+function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
+  const byId = new Map(areas.map((area) => [area.id, area]));
+  const keep = new Set<string>();
+  for (const area of areas) {
+    if (!searchFold(area.name).includes(fold)) continue;
+    for (
+      let at: CloudArea | undefined = area;
+      at && !keep.has(at.id);
+      at = at.parentId ? byId.get(at.parentId) : undefined
+    ) {
+      keep.add(at.id);
+    }
+  }
+  return areas.filter((area) => keep.has(area.id));
+}
+
 /** „Bereiche“: every area open to the caller, with its people – who works where. */
 export function Component() {
   const ui = useCloud();
@@ -220,9 +237,14 @@ export function Component() {
     VIEWS.map((each) => each.value),
     'folders',
   );
-  // Typed where it stands, in the bar beside the views: lights up the net's people.
+  // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
+  // the tree the areas named so.
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
+  const fold = searchFold(query.trim());
+  const named = view === 'folders' && fold ? areasNamed(areas, fold) : areas;
+  // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
+  const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
   // Who is in none of the areas is found too: the workspace's own area holds everyone.
   const found = peopleFound(root ? [...areas, root] : areas, query);
   return (
@@ -237,6 +259,32 @@ export function Component() {
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
       fill={view === 'people' && areas.length > 0}
+      // The views and the search on the right: the page's toolbar, on its picture.
+      toolbar={
+        shows ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedControl label="Ansicht" segments={VIEWS} value={view} onChange={setView} />
+            <div className="ml-auto flex items-center gap-3">
+              {words !== '' && (
+                <span className="text-xs text-fg-muted" role="status">
+                  {view === 'people'
+                    ? found === 0
+                      ? 'Niemand gefunden'
+                      : pluralize(found, 'Person', 'Personen')
+                    : named.length === 0
+                      ? 'Kein Bereich gefunden'
+                      : pluralize(named.length, 'Bereich', 'Bereiche')}
+                </span>
+              )}
+              <ViewSearch
+                label={view === 'people' ? 'Person suchen' : 'Bereiche durchsuchen'}
+                value={query}
+                onChange={setQuery}
+              />
+            </div>
+          </div>
+        ) : undefined
+      }
       actions={
         ui.home?.canCreateAreas && (
           <Button variant="secondary" icon="add" onClick={() => ui.newArea()}>
@@ -253,7 +301,7 @@ export function Component() {
                 <div key={card} className="skeleton h-56 rounded-panel" />
               ))}
             </div>
-          ) : areas.length === 0 ? (
+          ) : !shows ? (
             <Empty
               icon="workspaces"
               title="Noch kein Bereich"
@@ -268,25 +316,6 @@ export function Component() {
             />
           ) : (
             <>
-              {/* Level with the side bar's search, as every page's first row (`CloudPage`). */}
-              <div className="flex flex-wrap items-center gap-3">
-                <SegmentedControl
-                  label="Ansicht"
-                  segments={VIEWS}
-                  value={view}
-                  onChange={setView}
-                />
-                {view === 'people' && (
-                  <div className="ml-auto flex items-center gap-3">
-                    {words !== '' && (
-                      <span className="text-xs text-fg-muted" role="status">
-                        {found === 0 ? 'Niemand gefunden' : pluralize(found, 'Person', 'Personen')}
-                      </span>
-                    )}
-                    <ViewSearch label="Person suchen" value={query} onChange={setQuery} />
-                  </div>
-                )}
-              </div>
               {/* People: a net to move and zoom in – an area can have hundreds of them. */}
               {view === 'people' && (
                 <PeopleGraph
@@ -318,7 +347,7 @@ export function Component() {
                       </span>
                     </div>
                   )}
-                  <Branches parentId={null} areas={areas} view={view} />
+                  <Branches parentId={null} areas={named} view={view} />
                 </div>
               </div>
             </>
