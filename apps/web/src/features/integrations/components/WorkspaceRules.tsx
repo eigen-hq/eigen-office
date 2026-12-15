@@ -267,7 +267,7 @@ function Labeled({ caption, children }: { caption: string; children: ReactNode }
   );
 }
 
-/** The instance's key's own model by name – what „Von der Instanz“ means for all. */
+/** The instance's key's own model by name – what „Von der Eigen-Plattform“ (`PLATFORM_NAME`) means for all. */
 function KeyModel({ apiKey: key }: { apiKey: IntegrationKey }) {
   // Shared with the key's own row above: asked once.
   const models = useIntegrationModels(null, key.id, true);
