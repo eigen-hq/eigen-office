@@ -356,9 +356,10 @@ function usePickedBar({
  */
 /**
  * Where a page's picture lies: from the window's top (the column's 12px above the title; narrow, the
- * header's foot) down under the toolbar, a little out.
+ * header's foot) down under the toolbar, a little out on the left and out to the window's right edge
+ * (the column's `px-4`; with the side panel open, to the panel).
  */
-const COVER_BOX = 'absolute -top-3 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
+const COVER_BOX = 'absolute -top-3 -right-4 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
