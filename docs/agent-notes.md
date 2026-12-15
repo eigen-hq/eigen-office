@@ -1295,6 +1295,9 @@ a scratch clone) plus Office's tests.
     address and key (`gateway: true`), call notes show again (`hearsCalls`). No `live` (the cell
     has no realtime transcription), so no agent voice in calls; its text to speech
     (`/audio/speech`, WAV, Thorsten) stays unused until calls can speak without `live`.
+  - #683 realtime transcription, streaming speech, image and video generation → a `live` key from
+    the gateway (voice mode and call agents on the cell), an `images` key instead of
+    `BFL_API_KEY`; video the first feature on it. Unsplash/Pexels stay console keys (#417).
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
     client) to `cell.yaml`.
   - #414 mailboxes → done: `needs.mailboxes` in `cell.yaml`, `CELL_MAIL_*` → `config.cellMailboxes`.
