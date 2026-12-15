@@ -1359,20 +1359,6 @@
 }
 
 /* ── View transitions ──────────────────────────────────────────────────────────── */
-/* Between a workspace's views ("Reviews" ⇄ "Workspace", WorkspaceViews): the two labels morph
-   into each other – size, colour, place – while the page below only crossfades. */
-:root[data-transition='workspace-view']::view-transition-old(root),
-:root[data-transition='workspace-view']::view-transition-new(root) {
-  animation: 240ms var(--ease-symmetric) both;
-  animation-name: view-fade-out;
-  /* The browser adds old and new (plus-lighter) only through its own animation, which ours
-     replaces: without this, what is the same on both sides (crumbs, the field, the search)
-     dimmed to 75 % mid-switch – it flickered. Measured by screencast, 2026-11-23. */
-  mix-blend-mode: plus-lighter;
-}
-:root[data-transition='workspace-view']::view-transition-new(root) {
-  animation-name: view-fade-in;
-}
 /* The page stays clickable while any view transition runs: the pictures let the pointer through
    to what isn't moving; a click on a moving thing lands on the root and ends it (viewSwitch.ts). */
 ::view-transition {
@@ -1416,19 +1402,6 @@
     scale: 0.85;
   }
 }
-/* The header (logo, switcher, avatar) stays as it is (it is WorkspaceLayout's): taken out of the
-   crossfade too, so the fade doesn't run over it. */
-:root[data-transition='workspace-view'] [data-app-header] {
-  view-transition-name: app-header;
-}
-::view-transition-group(app-header),
-::view-transition-old(app-header),
-::view-transition-new(app-header) {
-  animation: none;
-}
-::view-transition-old(app-header) {
-  display: none;
-}
 /* Cloud's side bar likewise (CloudLayout's, it stays): through every switch – an area's tabs,
    into a folder – it does not fade with the page, which made it flicker. Named only while a
    switch runs: a named element is a backdrop root, so the menus in it (Neu) could blur nothing
@@ -1459,247 +1432,22 @@
   }
 }
 /* `.view-title`: every view's label in a page title (ViewTitles, ScopeTabs, the calendars, the
-   mailboxes, a chat's) – each its own name. All of one size, each as wide as it is bold
-   (`view-label`): in a switch only the weight changes, the old word crossfades into the new where
-   it stands. Elsewhere (an app switch, where one name may hold another word) it morphs to its new
-   place. */
+   mailboxes, a chat's) – each its own name. Switching views runs no view transition (the labels
+   stand, their weight glides: viewSwitch.ts); in an app switch, where one name may hold another
+   word, it morphs to its new place. */
 ::view-transition-group(.view-title),
 ::view-transition-old(.view-title),
 ::view-transition-new(.view-title) {
   animation-duration: 200ms;
   animation-timing-function: var(--ease-emphasized);
 }
-/* Switching mailbox: the folder group (MailFolderPicker) is its own piece instead of fading with
-   the page – the same buttons stand still, where the other mailbox has other folders the group
-   morphs to its new width and its segments crossfade (as Präsentationen ⇄ Bibliothek). Named
-   only while a switch runs: a named element is a backdrop root, its glass would blur nothing. */
-:root[data-transition='workspace-view'] [data-mail-folders] {
-  view-transition-name: mail-folders;
-}
-::view-transition-group(mail-folders),
-::view-transition-old(mail-folders),
-::view-transition-new(mail-folders) {
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-emphasized);
-}
-/* At their own size, from the left: the segments crossfade in place instead of stretching. */
-::view-transition-old(mail-folders),
-::view-transition-new(mail-folders) {
-  width: auto;
-  height: 100%;
-}
-/* Switching mailbox (MailboxTabs): the list turns over like a split-flap departure board – row
-   by row from the top, the old mailbox's row folds forward and away, the new one's falls into its
-   place. Paired by place (the n-th row with the n-th), only the first 12 – what is in sight
-   (MailboxTabs scrolls the list to its top first); the rest crossfades with the page. Only these
-   switches name the rows: nothing flips on loading, new mail, scrolling or another folder. */
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(-n + 12) {
-  view-transition-class: mail-flap;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(1) {
-  view-transition-name: mail-row-1;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(2) {
-  view-transition-name: mail-row-2;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(3) {
-  view-transition-name: mail-row-3;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(4) {
-  view-transition-name: mail-row-4;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(5) {
-  view-transition-name: mail-row-5;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(6) {
-  view-transition-name: mail-row-6;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(7) {
-  view-transition-name: mail-row-7;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(8) {
-  view-transition-name: mail-row-8;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(9) {
-  view-transition-name: mail-row-9;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(10) {
-  view-transition-name: mail-row-10;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(11) {
-  view-transition-name: mail-row-11;
-}
-:root[data-transition='workspace-view'] [data-mail-list] > li:nth-child(12) {
-  view-transition-name: mail-row-12;
-}
-/* Each row a beat after the one above it: its place, inherited by its two pictures. */
-::view-transition-group(mail-row-2) {
-  --flap: 1;
-}
-::view-transition-group(mail-row-3) {
-  --flap: 2;
-}
-::view-transition-group(mail-row-4) {
-  --flap: 3;
-}
-::view-transition-group(mail-row-5) {
-  --flap: 4;
-}
-::view-transition-group(mail-row-6) {
-  --flap: 5;
-}
-::view-transition-group(mail-row-7) {
-  --flap: 6;
-}
-::view-transition-group(mail-row-8) {
-  --flap: 7;
-}
-::view-transition-group(mail-row-9) {
-  --flap: 8;
-}
-::view-transition-group(mail-row-10) {
-  --flap: 9;
-}
-::view-transition-group(mail-row-11) {
-  --flap: 10;
-}
-::view-transition-group(mail-row-12) {
-  --flap: 11;
-}
-::view-transition-group(.mail-flap) {
-  animation-duration: 320ms;
-  animation-timing-function: var(--ease-emphasized);
-}
-/* At their own size, from the left: a row beside an open mail is narrower than the list alone –
-   the switch closes the mail –, stretched to the other's width it looked skewed. */
-::view-transition-old(.mail-flap),
-::view-transition-new(.mail-flap) {
-  width: auto;
-  height: 100%;
-}
-/* The open mail beside the list: the switch closes it – it goes at once, instead of fading with
-   the page under the rows flipping over it (it flickered). */
-:root[data-transition='workspace-view'] [data-mail-pane] {
-  view-transition-name: mail-pane;
-}
-::view-transition-group(mail-pane) {
-  animation: none;
-}
-::view-transition-old(mail-pane) {
-  animation: view-fade-out 90ms var(--ease-symmetric) both;
-}
-/* 150 ms down to edge-on, then 170 ms in – 24 ms apart: twelve rows in under 600 ms. */
-::view-transition-old(.mail-flap) {
-  animation: mail-flap-away 150ms cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--flap, 0) * 24ms) both;
-}
-::view-transition-new(.mail-flap) {
-  animation: mail-flap-land 170ms var(--ease-settle) calc(150ms + var(--flap, 0) * 24ms) both;
-}
-@keyframes mail-flap-away {
-  from {
-    transform: perspective(700px) rotateX(0deg);
-  }
-  to {
-    transform: perspective(700px) rotateX(-90deg);
-    opacity: 0.6;
-  }
-}
-@keyframes mail-flap-land {
-  from {
-    transform: perspective(700px) rotateX(90deg);
-    opacity: 0.6;
-  }
-  to {
-    transform: perspective(700px) rotateX(0deg);
-  }
-}
-/* The views' toolbar (ViewToolbar) stays too: each pill keeps its place and morphs to the other
-   view's width, only what is in it crossfades. The pictures aren't stretched (full height, own
-   width, from the left); the group clips them to the pill's shape as it grows or shrinks. */
-:root[data-transition='workspace-view'] [data-view-part='filter'] {
-  view-transition-name: view-part-filter;
-}
-:root[data-transition='workspace-view'] [data-view-part='action'] {
-  view-transition-name: view-part-action;
-}
-:root[data-transition='workspace-view'] [data-view-part='search'] {
-  view-transition-name: view-part-search;
-}
-:root[data-transition='workspace-view'] [data-view-part='sort'] {
-  view-transition-name: view-part-sort;
-}
-:root[data-transition='workspace-view'] [data-view-part='view'] {
-  view-transition-name: view-part-view;
-}
-/* A part's picture is taken on its own, so its glass has nothing behind it to blur (and its group
-   carries no blur, below): the dots showed through the field and the blur only came back at the
-   end. For the switch its glass lies on the canvas instead – the same tone, nothing to blur. */
-:root[data-transition='workspace-view'] :is([data-view-part].glass, [data-view-part] .glass) {
-  background-image: linear-gradient(var(--color-glass) 0 0);
-  background-color: var(--color-canvas);
-}
-:root[data-transition='workspace-view']
-  :is([data-view-part].glass-control, [data-view-part] .glass-control) {
-  background-image: linear-gradient(var(--color-glass-control) 0 0);
-  background-color: var(--color-canvas);
-}
-::view-transition-group(view-part-filter),
-::view-transition-group(view-part-action),
-::view-transition-group(view-part-search),
-::view-transition-group(view-part-sort),
-::view-transition-group(view-part-view) {
-  overflow: clip;
-  border-radius: var(--radius-panel);
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-emphasized);
-  /* The browser copies a pill's backdrop-filter (`glass-control`) onto its group, and the group
-     stays at full blur for the whole switch while only its picture fades. Where the other view
-     has no toolbar (Cloud's „Aktuell“) that blurred the page beneath it – „Was soll erledigt
-     werden?“ lay blurred for ~0.6 s from „Bibliothek“, and the other way round its first frame. */
-  backdrop-filter: none;
-}
-::view-transition-group(view-part-search) {
-  border-radius: var(--radius-control);
-}
-::view-transition-old(view-part-filter),
-::view-transition-new(view-part-filter),
-::view-transition-old(view-part-action),
-::view-transition-new(view-part-action),
-::view-transition-old(view-part-search),
-::view-transition-new(view-part-search),
-::view-transition-old(view-part-sort),
-::view-transition-new(view-part-sort),
-::view-transition-old(view-part-view),
-::view-transition-new(view-part-view) {
-  width: auto;
-  height: 100%;
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-emphasized);
-}
-@keyframes view-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes view-fade-in {
-  from {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
-  :root[data-transition='workspace-view']::view-transition-old(root),
-  :root[data-transition='workspace-view']::view-transition-new(root),
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 0.01ms;
-  }
-  /* No flip: the new mailbox's rows at once. */
-  ::view-transition-old(.mail-flap),
-  ::view-transition-new(.mail-flap) {
-    animation: none;
   }
 }
 /* A line drawn in (`draw-in`, comment connectors). */

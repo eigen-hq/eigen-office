@@ -218,7 +218,7 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
   }, []);
   return (
     // As Cloud's filter (`ViewToolbar`): the segments in a glass pill, „Weitere“ one of them.
-    // `data-mail-folders`: one piece through a mailbox switch (index.css) – it stays, or morphs.
+    // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
     <GlassPanel data-mail-folders className="flex w-fit max-w-full shrink-0 items-center gap-1 p-1">
       <SegmentedControl
         label="Ordner"
@@ -547,8 +547,6 @@ export function MailBody({
         // Its own: Cloud's page would start a selection box where text is being selected. Comes
         // in from the right as it opens; another mail opened in it changes in place.
         <div
-          // `data-mail-pane`: on a switch of mailbox it goes at once (`styles/index.css`).
-          data-mail-pane
           // No padding of its own below: the page's already keeps the reply field where a chat's is.
           className="flex min-h-0 min-w-0 flex-1 animate-pane-in flex-col motion-reduce:animate-none"
           onMouseDown={(event) => event.stopPropagation()}
