@@ -7,9 +7,10 @@ import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 
 /**
- * Header: the workspace one is in, by its logo and name – as Slack's top left. Its menu lists it
- * and the other workspaces one goes to, each another Eigen Office (one installation, one
- * workspace: another one lies at its own address), a click away; „Workspace beitreten …“ takes an
+ * Header: the workspace one is in, by its logo alone (its name stands in the menu, the user
+ * 2026-12-15) – as Slack's top left. Its menu lists it and the other workspaces one goes to, each
+ * another Eigen Office (one installation, one workspace: another one lies at its own address), a
+ * click away; „Workspace beitreten …“ takes an
  * address or an invitation link and goes there. No „Neuer Workspace“: a new one is a new
  * installation (the user, 2026-12-15).
  */
@@ -24,11 +25,10 @@ export function WorkspaceMenu() {
   return (
     <HeaderPopover
       label={`Workspace: ${current.name}`}
-      triggerClassName="flex h-9 max-w-[240px] items-center gap-2 rounded-control pr-2 pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover"
+      triggerClassName="flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover"
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-          <span className="truncate text-sm font-medium max-sm:hidden">{current.name}</span>
           <Icon name="expandMore" size={18} className="shrink-0 text-fg-subtle" />
         </>
       )}
