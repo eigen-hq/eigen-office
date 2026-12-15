@@ -182,67 +182,70 @@ export function PageScreen({
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
       {menu.length > 0 && <Menu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
-      {cover.extra}
     </div>
   );
 
   return (
-    <CloudPage
-      docTitle={docTitle ?? (name || 'Seite')}
-      title={heading}
-      lead={lead}
-      crumbs={crumbs?.(name)}
-      barRow={barRow}
-      actions={actions}
-      cover={cover.cover}
-      toolbar={
-        opened.error ? undefined : (
-          <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
-        )
-      }
-      nodes={[]}
-    >
-      {() =>
-        opened.data || pageId === null ? (
-          <PageHostProvider value={host}>
-            {cover.panel && <div className="pb-5">{cover.panel}</div>}
-            {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
+    <>
+      {/* Its file picker and question – outside the head, whose words stand light on a picture. */}
+      {cover.extra}
+      <CloudPage
+        docTitle={docTitle ?? (name || 'Seite')}
+        title={heading}
+        lead={lead}
+        crumbs={crumbs?.(name)}
+        barRow={barRow}
+        actions={actions}
+        cover={cover.cover}
+        toolbar={
+          opened.error ? undefined : (
+            <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
+          )
+        }
+        nodes={[]}
+      >
+        {() =>
+          opened.data || pageId === null ? (
+            <PageHostProvider value={host}>
+              {cover.panel && <div className="pb-5">{cover.panel}</div>}
+              {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
                 room right of the sheet, outside the page's text (not searched with it). */}
-            <div className="relative -mt-5 w-full">
-              <div ref={setBody} className="w-full">
-                <PageEditor
-                  opened={opened.data ?? null}
-                  label={docTitle}
-                  tools={tools}
-                  fresh={fresh}
-                  toolKey={toolKey ?? pageId ?? undefined}
-                  onTyped={onTyped}
-                  onSync={setSync}
-                  onWriting={setWriting}
-                  onFront={cover.onFront}
-                />
+              <div className="relative -mt-5 w-full">
+                <div ref={setBody} className="w-full">
+                  <PageEditor
+                    opened={opened.data ?? null}
+                    label={docTitle}
+                    tools={tools}
+                    fresh={fresh}
+                    toolKey={toolKey ?? pageId ?? undefined}
+                    onTyped={onTyped}
+                    onSync={setSync}
+                    onWriting={setWriting}
+                    onFront={cover.onFront}
+                  />
+                </div>
+                <PageOutline root={body} />
               </div>
-              <PageOutline root={body} />
-            </div>
-          </PageHostProvider>
-        ) : status === 404 ? (
-          <Empty
-            icon="article"
-            title="Seite nicht gefunden"
-            message="Sie wurde gelöscht oder der Link stimmt nicht."
-          />
-        ) : status === 403 ? (
-          <Empty
-            icon="lock"
-            title="Kein Zugriff"
-            message="Diese Seite ist nicht für dich freigegeben."
-          />
-        ) : opened.error ? (
-          <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
-        ) : (
-          <LoadingState />
-        )
-      }
-    </CloudPage>
+            </PageHostProvider>
+          ) : status === 404 ? (
+            <Empty
+              icon="article"
+              title="Seite nicht gefunden"
+              message="Sie wurde gelöscht oder der Link stimmt nicht."
+            />
+          ) : status === 403 ? (
+            <Empty
+              icon="lock"
+              title="Kein Zugriff"
+              message="Diese Seite ist nicht für dich freigegeben."
+            />
+          ) : opened.error ? (
+            <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
+          ) : (
+            <LoadingState />
+          )
+        }
+      </CloudPage>
+    </>
   );
 }

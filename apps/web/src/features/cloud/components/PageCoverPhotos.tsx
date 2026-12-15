@@ -26,7 +26,9 @@ export function PageCoverPhotos({
   const search = useDocumentPhotos(pageId, asked.term);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    panel.current?.querySelector('input')?.focus();
+    // Opened from the head: where it opens shown, its field typed into.
+    panel.current?.scrollIntoView({ block: 'nearest' });
+    panel.current?.querySelector('input')?.focus({ preventScroll: true });
   }, []);
   return (
     <section

@@ -8,6 +8,7 @@ import type { CloudNode, StockPhoto } from '@slider/shared';
 import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
 import { Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { setPageCover, useDocumentTools } from '@/lib/api';
+import { api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
 import { PageCoverCredit, PageCoverMedia, PageCoverPhotos } from '../components/PageCover';
 import { sendFile } from '../lib/upload';
@@ -67,6 +68,16 @@ export function usePageCover({
   const [local, setLocal] = useState<{ fileId: string; url: string } | null>(null);
   const [searching, setSearching] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Another page in the same screen (an open note's column): nothing of the last one stays.
+  const [forPage, setForPage] = useState(pageId);
+  if (forPage !== pageId) {
+    setForPage(pageId);
+    setFront(null);
+    setShown(undefined);
+    setLocal(null);
+    setSearching(false);
+    setDeleting(false);
+  }
   const input = useRef<HTMLInputElement>(null);
   const tools = useDocumentTools(pageId ?? '', canEdit && pageId !== null).data;
   const cover = shown === undefined ? front : shown;
@@ -132,10 +143,16 @@ export function usePageCover({
         new AbortController().signal,
       );
       setLocal({ fileId: up.id, url });
-      await set(
+      const written = await set(
         video ? { fileId: up.id, video: true, motion: motion ?? 'loop' } : { fileId: up.id },
         { fileId: up.id, ...(motion && { motion }) },
       );
+      // Not taken (said already): the file put up for it goes again.
+      if (written === undefined) {
+        setLocal(null);
+        URL.revokeObjectURL(url);
+        void api.post('/cloud/nodes/trash', { ids: [up.id] }).catch(() => {});
+      }
     } catch (error) {
       setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
       setLocal(null);
