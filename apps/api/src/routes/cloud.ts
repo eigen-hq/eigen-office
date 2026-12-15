@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
+import { setPageCoverInputSchema, type PageCover } from '@slider/shared/page';
 import {
+  stockOrientationSchema,
   cloudActivityQuerySchema,
   cloudSummaryQuerySchema,
   cloudAreaCreateSchema,
@@ -49,7 +51,8 @@ import { cloudFocus } from '../services/cloud-focus';
 import { cloudSummary } from '../services/cloud-news';
 import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
-import { assertWithinLimit, rateLimit } from '../http/rate-limit';
+import { assertWithinLimit, fixedWindow, rateLimit } from '../http/rate-limit';
+import { listHeadCovers, searchHeadPhotos, setHeadCover } from '../services/head-covers';
 import { readJson } from '../http/validate';
 import {
   archiveOf,
@@ -246,6 +249,8 @@ export function cloudRoutes(deps: AppDeps) {
 
   // Packing a folder reads every file in it, and anyone with the link may ask: not without end.
   const publicArchives = rateLimit({ limit: 20, windowMs: 60_000, clock: deps.clock });
+  // Every photo search costs the server's photo allowance – as a page's (`documents.ts`).
+  const headPhotos = fixedWindow({ limit: 30, windowMs: 60_000, clock: deps.clock });
 
   return (
     new Hono<ViewerEnv>()
@@ -338,6 +343,35 @@ export function cloudRoutes(deps: AppDeps) {
             ai: c.req.query('ai') === '1',
           }),
         );
+      })
+      // The pictures behind the heads of the pages without a file (`services/head-covers.ts`).
+      .get('/workspaces/:id/heads', viewer, async (c) =>
+        c.json(await listHeadCovers(deps, user(c), c.req.param('id'))),
+      )
+      .get('/workspaces/:id/heads/photos', viewer, async (c) => {
+        const userId = user(c);
+        assertWithinLimit(
+          c,
+          headPhotos.hit(userId),
+          'Zu viele Fotosuchen auf einmal. Bitte warte einen Moment.',
+        );
+        const orientation = stockOrientationSchema
+          .optional()
+          .safeParse(c.req.query('orientation') || undefined);
+        const photos = await searchHeadPhotos(
+          deps,
+          userId,
+          c.req.param('id'),
+          (c.req.query('q') ?? '').slice(0, 200),
+          orientation.data,
+        );
+        return c.json({ photos });
+      })
+      .put('/workspaces/:id/heads/:head', viewer, async (c) => {
+        const input = await readJson(c, setPageCoverInputSchema);
+        return c.json<{ cover: PageCover | null }>({
+          cover: await setHeadCover(deps, user(c), c.req.param('id'), c.req.param('head'), input),
+        });
       })
       .get('/workspaces/:id/cloud/people', viewer, async (c) =>
         c.json(await listPeople(deps, user(c), c.req.param('id'))),

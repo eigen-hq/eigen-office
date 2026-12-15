@@ -102,6 +102,7 @@ import type {
   TodoStatus,
   CompanionMode,
 } from '@slider/shared';
+import type { PageCover } from '@slider/shared/page';
 import { encryptedJson, encryptedJsonList, encryptedText } from './encrypted-columns';
 import type { PdfMaker } from '../import/pdf-maker';
 
@@ -3342,3 +3343,23 @@ export const calendarFeeds = pgTable(
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
 );
+
+/**
+ * The „Hintergrundbild“ of a Cloud page without a file of its own, by its head (migration 0208;
+ * `HeadKey`, `services/head-covers.ts`): the workspace's pages one for everyone (`userId` null),
+ * one's own pages and mailboxes one's own.
+ */
+export const headCovers = pgTable(
+  'head_covers',
+  {
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    head: text('head').notNull(),
+    cover: jsonb('cover').$type<PageCover>().notNull(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [unique('head_covers_key').on(t.workspaceId, t.userId, t.head).nullsNotDistinct()],
+);
+export type HeadCoverRow = typeof headCovers.$inferSelect;
