@@ -137,9 +137,9 @@ function PlatformArea({ area, instance }: { area: IntegrationArea; instance: boo
       icon={KINDS[kind].icon}
     >
       {given ? (
-        <Notice tone="neutral" variant="plain" size="sm" title="Kommt von der Plattform">
+        <Notice tone="neutral" variant="plain" size="sm" title={`Kommt von der ${PLATFORM_NAME}`}>
           {kind === 'ai'
-            ? 'Die KI läuft über die Plattform, auf dem Modell, das sie dieser Zelle gibt. Ihr Limit legt der Admin in der Konsole der Plattform fest.'
+            ? `Welches Modell für Review, für das Erstellen von Präsentationen und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
             : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
         </Notice>
       ) : (

@@ -24,7 +24,8 @@ export const PLATFORM_KEY_NAME = 'Plattform';
 type PlatformKey = Pick<
   IntegrationKeyRow,
   'kind' | 'provider' | 'apiKey' | 'baseUrl' | 'model' | 'quickModel'
->;
+> &
+  Partial<Pick<IntegrationKeyRow, 'createModel'>>;
 
 /** The keys the platform's environment gives – none off a platform. */
 export function platformKeys(config: Config): PlatformKey[] {
@@ -32,15 +33,17 @@ export function platformKeys(config: Config): PlatformKey[] {
   const keys: PlatformKey[] = [];
   const gateway = config.aiGateway;
   if (gateway) {
-    // One model for everything: the gateway gives the office one (eigen-platform#411). Spoken
-    // to as an OpenAI-compatible service (`config.aiGateway`), `gateway` on its connection.
+    // A model name per role (eigen-platform#411): which model each is, the admin picks on the
+    // platform – Office only asks by name. Spoken to as an OpenAI-compatible service
+    // (`config.aiGateway`), `gateway` on its connection.
     keys.push({
       kind: 'ai',
       provider: 'custom',
       apiKey: gateway.key,
       baseUrl: gateway.url,
       model: gateway.model,
-      quickModel: gateway.model,
+      createModel: gateway.createModel,
+      quickModel: gateway.quickModel,
     });
   }
   const photos = config.unsplash?.accessKey
@@ -127,7 +130,7 @@ export async function syncPlatformKeys(deps: Pick<AppDeps, 'db' | 'config' | 'cl
       const values = {
         ...key,
         hint: keyHint(key.apiKey),
-        createModel: null,
+        createModel: key.createModel ?? null,
         active: true,
         setById: null,
         setByName: PLATFORM_KEY_NAME,

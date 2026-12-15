@@ -1250,8 +1250,12 @@ a scratch clone) plus Office's tests.
   admin turns one on again.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
-  Bearer, one model name for everything (`AI_GATEWAY_MODEL`, default `default`; the gateway maps
-  every name of an app key to the declared model). Its internal plain-http address is trusted
+  Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,
+  Office picks none): `needs.models` in `cell.yaml` declares `default`, `create`, `fast`, their
+  gateway names arrive as `AI_GATEWAY_MODEL`, `AI_GATEWAY_CREATE_MODEL`, `AI_GATEWAY_QUICK_MODEL`
+  → `model`/`createModel`/`quickModel` of the key (unset: the first for all). Which model each
+  name is, the admin picks on the office's page of the platform; Office only asks by name and
+  shows no list. Its internal plain-http address is trusted
   without `AI_ALLOW_INTERNAL_URLS` (it comes from the environment, nobody types it). Refusals
   are the platform's (`keyProblem`/`failureMessage`): 401/403 the platform refused our key, 429
   the app's hourly limit, 502–504 busy, anything else the model's own refusal with its text.
@@ -1285,8 +1289,7 @@ a scratch clone) plus Office's tests.
   for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
-  - #411 several models and keys → map them onto `model`/`createModel`/`quickModel` of the
-    `platform-ai` key (today one model for all three).
+  - #411 several models → done (PR #425): three names in `cell.yaml`, one per role (above).
   - #412 speech → `platform-speech`/`voice`/`live` keys from the gateway's `/v0/transcriptions`
     (same `AI_GATEWAY_OPENAI_URL` as the AI); call notes then show again (`hearsCalls`).
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's

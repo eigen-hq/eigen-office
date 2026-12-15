@@ -155,7 +155,8 @@ export interface Config {
   /** `PEXELS_API_KEY`: stock photos from Pexels – on a platform, where Unsplash's is not set. */
   pexelsApiKey?: string | null;
   /**
-   * The platform's model gateway (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`):
+   * The platform's model gateway (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`,
+   * `AI_GATEWAY_CREATE_MODEL`, `AI_GATEWAY_QUICK_MODEL`):
    * the office's AI runs there, with the office's own key and limit (eigen-platform
    * `needs.models`) – in Chat Completions, which the gateway translates for every provider (its
    * Messages API reaches an OpenAI-compatible one only through the Responses API, which the
@@ -216,8 +217,14 @@ export interface AiGatewayConfig {
   url: string;
   /** Sent as `Authorization: Bearer`. */
   key: string;
-  /** The model name to ask for (`default`: the cell's model). */
+  /**
+   * The model names to ask for, one per role – each an entry of `needs.models` that an admin
+   * points at a model on the office's page of the platform: `model` for review, comments, agents
+   * and chats, `createModel` for building a presentation, `quickModel` for quick work.
+   */
   model: string;
+  createModel: string;
+  quickModel: string;
 }
 
 export interface UnsplashConfig {
@@ -331,6 +338,8 @@ function aiGatewayFrom(parsed: {
   AI_GATEWAY_OPENAI_URL?: string;
   AI_GATEWAY_KEY?: string;
   AI_GATEWAY_MODEL: string;
+  AI_GATEWAY_CREATE_MODEL?: string;
+  AI_GATEWAY_QUICK_MODEL?: string;
 }): AiGatewayConfig | null {
   if (Boolean(parsed.AI_GATEWAY_OPENAI_URL) !== Boolean(parsed.AI_GATEWAY_KEY)) {
     throw new Error('AI_GATEWAY_OPENAI_URL and AI_GATEWAY_KEY must be set together.');
@@ -340,6 +349,9 @@ function aiGatewayFrom(parsed: {
         url: parsed.AI_GATEWAY_OPENAI_URL.replace(/\/+$/, ''),
         key: parsed.AI_GATEWAY_KEY,
         model: parsed.AI_GATEWAY_MODEL,
+        // Unset (a cell that names one model): that one for every role.
+        createModel: parsed.AI_GATEWAY_CREATE_MODEL ?? parsed.AI_GATEWAY_MODEL,
+        quickModel: parsed.AI_GATEWAY_QUICK_MODEL ?? parsed.AI_GATEWAY_MODEL,
       }
     : null;
 }
@@ -467,6 +479,8 @@ const envSchema = z.object({
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),
   AI_GATEWAY_MODEL: z.string().min(1).default('default'),
+  AI_GATEWAY_CREATE_MODEL: z.string().min(1).optional(),
+  AI_GATEWAY_QUICK_MODEL: z.string().min(1).optional(),
   REMBG_URL: z.url().optional(),
   REMBG_MODEL: z.string().min(1).default('isnet-general-use'),
   RSPAMD_URL: z.url().optional(),

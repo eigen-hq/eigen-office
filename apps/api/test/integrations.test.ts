@@ -18,6 +18,7 @@ import {
 } from '../src/services/ai-providers';
 import {
   aiConnectionFor,
+  callModelConnection,
   effectiveKey,
   markKeyRefused,
   workspaceAiConnection,
@@ -564,7 +565,13 @@ describe('a workspace’s AI keys', () => {
           instanceAdmin: true,
           config: {
             platform: true,
-            aiGateway: { url, key: 'cell-app-key-1234', model: 'default' },
+            aiGateway: {
+              url,
+              key: 'cell-app-key-1234',
+              model: 'office/default',
+              createModel: 'office/create',
+              quickModel: 'office/fast',
+            },
             pexelsApiKey: 'pexels-cell-12345678',
             anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
           },
@@ -621,7 +628,14 @@ describe('a workspace’s AI keys', () => {
         const ai = await effectiveKey(context.deps, context.workspaceId, 'ai');
         expect(ai).toMatchObject({
           from: 'instance',
-          row: { id: 'platform-ai', baseUrl: url, model: 'default', setByName: 'Plattform' },
+          row: {
+            id: 'platform-ai',
+            baseUrl: url,
+            model: 'office/default',
+            createModel: 'office/create',
+            quickModel: 'office/fast',
+            setByName: 'Plattform',
+          },
         });
         const own = await context.deps.db
           .select({ active: integrationKeys.active })
@@ -639,10 +653,19 @@ describe('a workspace’s AI keys', () => {
         expect(connection).toMatchObject({
           provider: 'custom',
           baseUrl: url,
-          model: 'default',
+          model: 'office/default',
           gateway: true,
         });
-        // A turn as the AI runs it: Chat Completions, the gateway's key, its one model.
+        // Each role asks the gateway by its own name; which model that is, the platform says.
+        for (const [role, name] of [
+          ['create', 'office/create'],
+          ['quick', 'office/fast'],
+        ] as const) {
+          expect(
+            (await callModelConnection(context.deps, context.workspaceId, role)).connection?.model,
+          ).toBe(name);
+        }
+        // A turn as the AI runs it: Chat Completions, the gateway's key, the name asked for.
         const turn = await runTurn(context.deps, connection!, {
           system: 'Du bist hilfreich.',
           tools: [],
@@ -654,12 +677,12 @@ describe('a workspace’s AI keys', () => {
         expect(seen.at(-1)).toMatchObject({
           path: '/v1/chat/completions',
           auth: 'Bearer cell-app-key-1234',
-          model: 'default',
+          model: 'office/default',
           keys: ['max_tokens', 'messages', 'model'],
           roles: ['system', 'user'],
         });
         expect(await contextWindow(context.deps, connection!)).toBeNull();
-        // A quick request too: the one model, the tool forced.
+        // A quick request too: on the quick name, the tool forced.
         expect(
           await runToolCall(context.deps, connection!, {
             system: 'Kurz.',
@@ -669,7 +692,10 @@ describe('a workspace’s AI keys', () => {
             signal: AbortSignal.timeout(10_000),
           }),
         ).toEqual({});
-        expect(seen.at(-1)).toMatchObject({ path: '/v1/chat/completions', model: 'default' });
+        expect(seen.at(-1)).toMatchObject({
+          path: '/v1/chat/completions',
+          model: 'office/fast',
+        });
         expect(seen.at(-1)!.toolChoice).toBeTruthy();
         expect(seen.filter((request) => !request.path?.endsWith('/chat/completions'))).toEqual([]);
         limited = true;
@@ -704,7 +730,10 @@ describe('a workspace’s AI keys', () => {
         );
         expect(mine.platform).toBe(true);
         expect(mine.areas.ai).toMatchObject({ keys: [], rule: { ownKeys: false } });
-        expect(mine.areas.ai.inherited).toMatchObject({ provider: 'custom', model: 'default' });
+        expect(mine.areas.ai.inherited).toMatchObject({
+          provider: 'custom',
+          model: 'office/default',
+        });
         expect(mine.areas.speech.inherited).toBeNull();
         const add = await context.request('/api/instance/integrations/keys', {
           method: 'POST',
