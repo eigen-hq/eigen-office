@@ -72,8 +72,8 @@ export function WorkspaceRules({
       {missing && (
         <p className="flex items-start gap-1.5 text-sm text-fg-muted">
           <Icon name="info" size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
-          Die {PLATFORM_NAME} hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben das bis dahin
-          nicht.
+          Die {PLATFORM_NAME} hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben das bis
+          dahin nicht.
         </p>
       )}
 
@@ -203,7 +203,9 @@ function RuleGrid({
                 value: 'no',
                 label: 'Nein',
                 disabled: disabled || !rule.ownKeys,
-                ...(!rule.ownKeys && { title: `Ohne eigene Keys braucht es den der ${PLATFORM_NAME}.` }),
+                ...(!rule.ownKeys && {
+                  title: `Ohne eigene Keys braucht es den der ${PLATFORM_NAME}.`,
+                }),
               },
             ]}
             onChange={(value) => onChange({ ...rule, inherit: value === 'yes' ? 'all' : 'none' })}
