@@ -137,16 +137,11 @@ interface CloudPageProps {
    */
   fill?: boolean;
   /**
-   * A picture behind the path, the title and the toolbar – a page's „Hintergrundbild“: the
-   * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
+   * A picture behind the path and the title – a page's „Hintergrundbild“: the picture (`media`,
+   * it fills a rounded field) and what it owes (`credit`, top right on it). The toolbar stands
+   * under it on its own; beside a column (`--head-shift`) it reaches over the column too.
    */
   cover?: { media: ReactNode; credit?: ReactNode; style?: CSSProperties } | null;
-  /**
-   * Beside a column (an open note's notes, `--head-shift`): the picture behind the path and the
-   * title only, over the column too – the toolbar under it on its own, level with the column's
-   * field.
-   */
-  coverOverColumn?: boolean;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -355,7 +350,6 @@ export function CloudPage({
   target = null,
   fill = false,
   cover = null,
-  coverOverColumn = false,
   children,
 }: CloudPageProps) {
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
@@ -644,8 +638,6 @@ export function CloudPage({
     },
   };
 
-  // The toolbar on the picture – or under it, where the picture stands over a column.
-  const toolsOnCover = cover && !coverOverColumn ? cover : null;
   const header = (
     <header
       className={cn(
@@ -721,12 +713,7 @@ export function CloudPage({
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}
       {toolbar && (
-        <div
-          className={cn('-mt-2.5 shrink-0', !toolsOnCover && GIVE_WAY_TO_PANEL)}
-          style={toolsOnCover?.style}
-        >
-          {selectionBar ?? toolbar}
-        </div>
+        <div className={cn('-mt-2.5 shrink-0', GIVE_WAY_TO_PANEL)}>{selectionBar ?? toolbar}</div>
       )}
     </>
   );
@@ -752,10 +739,10 @@ export function CloudPage({
         <div
           className={cn(
             'relative isolate -mt-8 flex shrink-0 flex-col gap-5 px-4 pt-11 pb-3',
-            // On a phone its credit stands under the tools.
+            // On a phone its credit stands under the title.
             cover.credit && 'max-sm:pb-8',
             // From the column's left edge, where the path and the title stand without one.
-            coverOverColumn && 'ml-[calc(0px-var(--head-shift,0px))]',
+            'ml-[calc(0px-var(--head-shift,0px))]',
             GIVE_WAY_TO_PANEL,
           )}
           data-page-cover=""
@@ -770,12 +757,11 @@ export function CloudPage({
             </div>
           )}
           {header}
-          {toolsOnCover && tools}
         </div>
       ) : (
         header
       )}
-      {!toolsOnCover && tools}
+      {tools}
       <div
         ref={scrollRef}
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the

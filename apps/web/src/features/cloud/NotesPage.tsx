@@ -413,7 +413,6 @@ function OpenNote({
           crumbs={(title) => [{ label: 'Notizen', to: notesHome }, { label: title }]}
           barRow={notesHome}
           fresh={params.has(NEW_PAGE_PARAM)}
-          besideColumn
         />
       </div>
     </div>

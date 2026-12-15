@@ -1742,6 +1742,9 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   (`app: 'pages'`, `of: pageId`); only a file with `of` = this page is trashed when replaced, so a
   copied page never takes the original's. `write_page` (AI) keeps the front matter
   (`keepFrontMatter`); search text and excerpts drop it (`searchText`).
+- The picture stands behind the path and the title only; the row of tools and search stands under
+  it on its own, on every page (the user, 2026-12-15). Beside a column (an open note) it reaches
+  over the column too (`--head-shift`), the column's field level with the tools.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 
