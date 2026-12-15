@@ -399,13 +399,13 @@ function OpenNote({
         morph((animate) => void navigate(notesHome, { viewTransition: animate }));
       }}
     >
-      {/* The overview's rhythm: its title's row (CloudPage: 36 + 20 − 10 px) above the field, the
+      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 8 + 32 + 4 px) above the field, the
           list 20 px under it; 8 px aside for a picked tile's ring. Over the note's picture where
           it has one (it lies behind the column's top too). */}
       <aside
         aria-label="Notizen"
         data-note-morph=""
-        className="-ml-2 flex h-[calc(100dvh-92px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-[46px] pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 flex h-[calc(100dvh-var(--app-header)-12px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-20 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
         <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />

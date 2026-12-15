@@ -98,10 +98,19 @@ export function HeaderSearch({
   onQuery,
   label,
   hits,
+  inBar = false,
+  autoFocus = false,
 }: {
   query: string;
   onQuery: (query: string) => void;
   label: string;
+  /**
+   * In a side bar's row (Cloud, Sender wide – no header): from its left, never the magnifier, its
+   * hits wider than the bar.
+   */
+  inBar?: boolean;
+  /** Typed into at once: the folded bar's magnifier unfolded it for this. */
+  autoFocus?: boolean;
   /**
    * What `query` finds, in a panel under the field; a pick calls `onPicked`. Without it, no
    * panel: the page shows what the query finds (Cloud's `SearchResults`).
@@ -138,7 +147,7 @@ export function HeaderSearch({
   }, [narrow, over]);
   useLayoutEffect(() => {
     const middle = root.current?.parentElement;
-    if (!middle) return;
+    if (!middle || inBar) return;
     const observer = new ResizeObserver(() => {
       const now = middle.clientWidth < FIELD_MIN_PX;
       setNarrow(now);
@@ -147,7 +156,10 @@ export function HeaderSearch({
     });
     observer.observe(middle);
     return () => observer.disconnect();
-  }, []);
+  }, [inBar]);
+  useEffect(() => {
+    if (autoFocus) field.current?.focus();
+  }, [autoFocus]);
   const leave = () => {
     setOpen(false);
     setOver(false);
@@ -184,7 +196,8 @@ export function HeaderSearch({
       {...{ [FIELD]: '' }}
       data-header-search={covering ? 'over' : shown ? 'open' : undefined}
       className={cn(
-        'flex w-full justify-center',
+        'flex w-full',
+        inBar ? 'min-w-0 justify-start' : 'justify-center',
         covering && 'absolute inset-0 z-(--z-raised) items-center px-4',
       )}
       onKeyDown={(event) => {
@@ -277,7 +290,10 @@ export function HeaderSearch({
           {shown && hits && (
             <PopoverPanel
               padding="md"
-              className="max-h-[min(32rem,calc(100dvh-5rem))] w-full overflow-x-hidden overflow-y-auto"
+              className={cn(
+                'max-h-[min(32rem,calc(100dvh-5rem))] overflow-x-hidden overflow-y-auto',
+                inBar ? 'w-[min(400px,calc(100vw-32px))]' : 'w-full',
+              )}
             >
               {hits(picked)}
             </PopoverPanel>

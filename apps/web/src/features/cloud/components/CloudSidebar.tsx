@@ -26,12 +26,12 @@ import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
+import { SideBarFoot, SideBarHead, SideBarSearchRow, useSearchUnfold } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   areasHeight,
   SIDEBAR_MARK as MARK_SIZE,
   SIDEBAR_ROW_HEIGHT as ROW_HEIGHT,
-  SideBarFoldButton,
   SideBarFolded as Folded,
   sideBarFoldedRow as foldedRow,
   sideBarHide as foldedHide,
@@ -774,13 +774,20 @@ export function CloudSidebar({
   className,
   folded = false,
   onFold,
+  search,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
   folded?: boolean;
   onFold: (folded: boolean) => void;
+  /**
+   * Beside the page (wide, no header): the search for its row under the app's (`SideBarHead`) –
+   * with it the bar holds what the header did.
+   */
+  search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useCloud();
+  const { typing, unfold } = useSearchUnfold(onFold);
   const sender = useSenderOrNull();
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);
@@ -823,19 +830,58 @@ export function CloudSidebar({
   const { eight, squeezed: areasSqueezed } = useAreasRoom(areasRef, shownAreas.length, folded);
   // „Übersicht“ is the admins' page: for them the meter is the way to it.
   const overviewTo = workspace.role === 'admin' ? routes.cloudOverview(workspace.id) : null;
+  const storage = home && (
+    <>
+      {/* A row's box: its text where the rows' icons begin, as high as the ring's folded. No
+            backing, hovered or open: „Speicher“ and its bar (folded its ring) are enough. */}
+      <div className={cn(folded && foldedHide)}>
+        {overviewTo ? (
+          <NavLink
+            to={overviewTo}
+            title="Übersicht öffnen"
+            className={cn('block rounded-chip', FOOT_BOX)}
+          >
+            <StorageMeter storage={home.storage} />
+          </NavLink>
+        ) : (
+          <div className={FOOT_BOX}>
+            <StorageMeter storage={home.storage} />
+          </div>
+        )}
+      </div>
+      {/* Folded there is no room for the bar: the same parts as a ring, in the middle of the
+            icons' column (the tooltip's box is that wide, its content not by itself). The
+            bubble starts at the bar's edge and runs over the page – centred it left the window. */}
+      {folded && (
+        <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
+          {overviewTo ? (
+            <NavLink
+              to={overviewTo}
+              aria-label="Übersicht öffnen"
+              className="hidden h-[46px] w-full items-center justify-center rounded-chip lg:flex"
+            >
+              <StorageRing storage={home.storage} />
+            </NavLink>
+          ) : (
+            <span className="hidden h-[46px] w-full items-center justify-center lg:flex">
+              <StorageRing storage={home.storage} />
+            </span>
+          )}
+        </Tooltip>
+      )}
+    </>
+  );
   return (
     <Folded value={folded}>
-      <nav
-        aria-label="Cloud"
-        className={cn(
-          sideBarNav(folded),
-          // Room at its foot for the meter fixed there – open or folded the same (46px and a gap).
-          'lg:pb-16',
-          className,
+      <nav aria-label="Cloud" className={cn(sideBarNav(folded), className)}>
+        {/* The app and the workspace level with the page's title, the fold button and the search
+          with its path – „Aktuell“ then with its toolbar. */}
+        {search && (
+          <>
+            <SideBarHead />
+            <SideBarSearchRow search={search} onFold={onFold} typing={typing} />
+          </>
         )}
-      >
-        {/* Over „Aktuell“, level with the path beside it. */}
-        <SideBarFoldButton folded={folded} onFold={onFold} />
         {/* Cloud's start with „Neu“ as a plus at its end (folded: its right click). Who only
           looks (by their role in the workspace) makes nothing and has no own files: the start
           alone. */}
@@ -1037,59 +1083,12 @@ export function CloudSidebar({
             </div>
           </>
         )}
-        {/*
-        The bar sticks to the top and is as tall as the window less the header, so once the
-        header has scrolled away its end stands a header's height above the window's: the meter
-        holds on to the window instead. (Below lg the bar is a panel that never scrolls.)
-      */}
-        <div
-          className={cn(
-            'mt-auto flex flex-col gap-3 pt-8 lg:fixed lg:bottom-4 lg:w-57 lg:pt-0',
-            folded && 'lg:w-[38px]',
-          )}
-        >
-          {home && (
-            <>
-              {/* A row's box: its text where the rows' icons begin, as high as the ring's folded. No
-                  backing, hovered or open: „Speicher“ and its bar (folded its ring) are enough. */}
-              <div className={cn(folded && foldedHide)}>
-                {overviewTo ? (
-                  <NavLink
-                    to={overviewTo}
-                    title="Übersicht öffnen"
-                    className={cn('block rounded-chip', FOOT_BOX)}
-                  >
-                    <StorageMeter storage={home.storage} />
-                  </NavLink>
-                ) : (
-                  <div className={FOOT_BOX}>
-                    <StorageMeter storage={home.storage} />
-                  </div>
-                )}
-              </div>
-              {/* Folded there is no room for the bar: the same parts as a ring, in the middle of the
-                  icons' column (the tooltip's box is that wide, its content not by itself). The
-                  bubble starts at the bar's edge and runs over the page – centred it left the window. */}
-              {folded && (
-                <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
-                  {overviewTo ? (
-                    <NavLink
-                      to={overviewTo}
-                      aria-label="Übersicht öffnen"
-                      className="hidden h-[46px] w-full items-center justify-center rounded-chip lg:flex"
-                    >
-                      <StorageRing storage={home.storage} />
-                    </NavLink>
-                  ) : (
-                    <span className="hidden h-[46px] w-full items-center justify-center lg:flex">
-                      <StorageRing storage={home.storage} />
-                    </span>
-                  )}
-                </Tooltip>
-              )}
-            </>
-          )}
-        </div>
+        {/* At its foot: one's profile and the date (`SideBarFoot`), under them the storage. */}
+        {search ? (
+          <SideBarFoot onSearch={unfold}>{storage}</SideBarFoot>
+        ) : (
+          <div className="mt-auto flex flex-col gap-3 pt-8">{storage}</div>
+        )}
       </nav>
     </Folded>
   );

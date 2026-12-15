@@ -354,12 +354,15 @@ function usePickedBar({
  * presentations: nothing lies over the list), ⌫ to delete,
  * a right click on empty space, and files dragged in from the desktop.
  */
-/** Where a page's picture lies: from under the app's header down under the toolbar, a little out. */
-const COVER_BOX = 'absolute -top-8 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
+/**
+ * Where a page's picture lies: from the window's top (the column's 12px above the title; narrow, the
+ * header's foot) down under the toolbar, a little out.
+ */
+const COVER_BOX = 'absolute -top-3 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
- * the gap above, and over both its „Ausschnitt verschieben“. Its words take `cover.style`.
+ * the path's row under the title, and over both its „Ausschnitt verschieben“. Its words take `cover.style`.
  */
 export function CoverHead({
   cover,
@@ -383,7 +386,7 @@ export function CoverHead({
       {cover?.credit && (
         <div
           className={cn(
-            'absolute -top-8 right-0 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end',
+            'absolute top-11 right-0 z-(--z-overlay) flex h-8 max-w-64 items-center justify-end',
             GIVE_WAY_TO_PANEL,
           )}
           style={cover.style}
@@ -728,7 +731,7 @@ export function CloudPage({
     <header
       className={cn(
         // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
-        'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
+        'flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
         GIVE_WAY_TO_PANEL,
         // A page beside a column (an open note's notes, `--head-shift`): its path and title
         // start where the content does, over the column – where the column's own page had them.
@@ -737,32 +740,6 @@ export function CloudPage({
       style={cover?.style}
     >
       <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
-        {crumbs && crumbs.length > 0 && (
-          // In the gap under the app's header: the title stays where it is on every page. Moved
-          // with the title over a column (`--head-shift`).
-          <nav
-            aria-label="Pfad"
-            className={cn(
-              'absolute z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body',
-              'left-[calc(0px-var(--head-shift,0px))] -top-8',
-              // On a picture its credit right of it.
-              cover?.credit ? 'right-72' : 'right-0',
-            )}
-          >
-            {crumbs.map((crumb, index) => (
-              <span key={index} className="flex min-w-0 items-center gap-1">
-                {index > 0 && (
-                  <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
-                )}
-                {crumb.to ? (
-                  <CrumbLink crumb={crumb} to={crumb.to} />
-                ) : (
-                  <span className="truncate text-fg">{crumb.label}</span>
-                )}
-              </span>
-            ))}
-          </nav>
-        )}
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
@@ -791,15 +768,40 @@ export function CloudPage({
       )}
     </header>
   );
+  // The path, in the row under the title – level with the side bar's fold button and search, so
+  // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves.
+  const path = (
+    <nav
+      aria-label="Pfad"
+      className={cn(
+        'mt-2 flex h-8 min-w-0 shrink-0 items-center gap-1 text-body',
+        'ml-[calc(0px-var(--head-shift,0px))]',
+        // On a picture its credit right of it.
+        cover?.credit && 'mr-72',
+        GIVE_WAY_TO_PANEL,
+      )}
+      style={cover?.style}
+    >
+      {crumbs?.map((crumb, index) => (
+        <span key={index} className="flex min-w-0 items-center gap-1">
+          {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />}
+          {crumb.to ? (
+            <CrumbLink crumb={crumb} to={crumb.to} />
+          ) : (
+            <span className="truncate text-fg">{crumb.label}</span>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
   const tools = (
     <>
-      {/* Its filters level with the side bar's search: the title's row stands on „Aktuell“'s
-          (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20.
-          Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
-          the scroll's room above is 10px then (below). */}
+      {/* Its filters level with the side bar's „Aktuell“: the title's row stands on the app's, the
+          path on the fold button's. Without a toolbar the page's own first row (a field, a
+          choice, a list) stands there (the scroll's room above, below). */}
       {(toolbar || headRow) && (
         <div
-          className={cn('-mt-2.5 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
+          className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
           style={cover?.style}
         >
           {headRow ? toolbar : (selectionBar ?? toolbar)}
@@ -811,8 +813,8 @@ export function CloudPage({
 
   return (
     <div
-      // As high as the window leaves under the app's header (60) and the row of its path above the title.
-      className="relative flex h-[calc(100dvh-92px)] flex-col gap-5"
+      // As high as the window leaves under the app's header (none, wide) and the column's 12px.
+      className="relative flex h-[calc(100dvh-var(--app-header)-12px)] flex-col gap-5"
       // An empty list's picture stands at the same height on every page (`Empty`).
       data-empty-frame=""
       style={selectionStyle(user.color)}
@@ -829,8 +831,9 @@ export function CloudPage({
       {headCover.extra}
       {/* The head where it stands on every page; a picture only lies behind it – from under the
           app's header down under the toolbar, over a column beside too (`--head-shift`). */}
-      <CoverHead cover={cover} className="flex shrink-0 flex-col gap-5">
+      <CoverHead cover={cover} className="flex shrink-0 flex-col">
         {header}
+        {path}
         {tools}
       </CoverHead>
       <div
@@ -838,10 +841,10 @@ export function CloudPage({
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
         // agents' order field) is not cut: up to the title above, towards the side bar, and as
         // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        // Without a toolbar 10px above, so the first row is level with the side bar's search.
+        // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“.
         className={cn(
           '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-          toolbar || headRow ? 'pt-5' : 'pt-2.5',
+          toolbar || headRow ? 'pt-5' : 'pt-1',
         )}
       >
         <div

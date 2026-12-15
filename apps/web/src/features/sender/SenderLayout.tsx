@@ -116,23 +116,23 @@ function Layout() {
             </SidePanel>
           )
         ) : (
-          // As Cloud's (`CloudLayout`): its fold button in a row of its own under the header
-          // (`pt-8`); `data-cloud-sidebar` keeps it out of a view's crossfade and moves the
-          // header's logo onto the axis of the bar's icons.
+          // As Cloud's (`CloudLayout`): no header beside it, the bar holds the app, the workspace
+          // and the search; `data-cloud-sidebar` keeps it out of a view's crossfade.
           <div
             data-cloud-sidebar
-            className="sticky top-0 z-(--z-overlay) flex h-[calc(100dvh-60px)] shrink-0 pt-8 pb-4 pl-4"
+            className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-4 pl-4"
           >
             <SenderSidebar
               className="h-full"
               folded={folded}
+              search={(typing) => <Search inBar autoFocus={typing} />}
               onFold={(fold) => setSidebar(fold ? 'icons' : 'open')}
             />
           </div>
         ))}
       {/* The AI's panel stands beside the page, not over it – as in Cloud (`CloudLayout`); a page's
           own column (`data-page-aside`, the mail's) is lain over instead. */}
-      <div className="dot-grid flex h-[calc(100dvh-60px)] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-8 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] lg:pl-6">
+      <div className="dot-grid flex h-[calc(100dvh-var(--app-header))] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-3 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] lg:pl-6">
         <SenderMenuContext.Provider
           value={
             narrow
@@ -146,8 +146,8 @@ function Layout() {
           {ui && (isNewKind(asked) ? <NewConversation kind={asked} /> : <Outlet />)}
         </SenderMenuContext.Provider>
       </div>
-      {/* In the middle of the header: what the side bar holds – chats, people, messages, mails. */}
-      {ui && (
+      {/* Narrow, in the middle of the header: what the side bar holds – chats, people, messages, mails. */}
+      {ui && narrow && (
         <HeaderCenter>
           <Search />
         </HeaderCenter>
@@ -159,11 +159,13 @@ function Layout() {
   );
 }
 
-/** Sender's search, in the header: found while one types, in a panel under the field. */
-function Search() {
+/** Sender's search, in the side bar (narrow: the header): found while one types, in a panel under the field. */
+function Search({ inBar, autoFocus }: { inBar?: boolean; autoFocus?: boolean }) {
   const [query, setQuery] = useState('');
   return (
     <HeaderSearch
+      inBar={inBar}
+      autoFocus={autoFocus}
       query={query}
       onQuery={setQuery}
       label="Chats, Personen und Mails suchen"

@@ -38,15 +38,21 @@ interface AppHeaderProps {
   logoLink?: { to: string; label: string };
 }
 
+const SLIDER_LINK = { to: routes.reviews(), label: 'Slider – Präsentationen' };
+
 /**
- * Top bar of the member area (G1, A1, A3): logo, workspace switcher and who else of it is online
- * left, page actions right, account menu behind them.
+ * The app's logo with its menu of the apps (`AppSwitcher`) – in the header, and where Cloud and
+ * Sender have no header (wide), at the top of their side bar (`SideBarHead`). Wherever it stands it
+ * remembers the app one is in and shows its icon.
  */
-export function AppHeader({
-  leading,
-  actions,
-  logoLink = { to: routes.reviews(), label: 'Slider – Präsentationen' },
-}: AppHeaderProps) {
+export function AppLogo({
+  logoLink = SLIDER_LINK,
+  folded = false,
+}: {
+  logoLink?: AppHeaderProps['logoLink'];
+  /** A folded side bar's: the mark alone, opening the menu. */
+  folded?: boolean;
+}) {
   const location = useLocation();
   // The same header for every app of the account: in Cloud the logo is Cloud's and leads to
   // its start; the chevron beside it switches between the apps.
@@ -83,6 +89,104 @@ export function AppHeader({
     app === 'reader' && !!workspace && location.pathname === routes.pdfs(workspace.id);
   // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
   const inSender = app === 'sender' && !!workspace;
+  // At an app's start the logo has nowhere to lead: it opens the app menu instead, one button
+  // with the chevron – like the workspace switcher beside it.
+  const logoSwitches =
+    folded ||
+    (!!workspace &&
+      (app === 'cloud'
+        ? atCloudHome
+        : app === 'writer'
+          ? atWriterHome
+          : app === 'reader'
+            ? atReaderHome
+            : app === 'sender'
+              ? inSender
+              : atHome));
+  // Folded only its mark; on a phone too.
+  const word = folded ? '[&>span]:hidden' : 'max-sm:[&>span]:hidden';
+  function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!atHome) return;
+    event.preventDefault();
+    const others = LOGO_ANIMATIONS.filter((name) => name !== lastLogoAnimation.current);
+    const name = others[Math.floor(Math.random() * others.length)];
+    lastLogoAnimation.current = name;
+    setLogoAnimation(({ run }) => ({ name, run: run + 1 }));
+  }
+
+  return (
+    <AppSwitcher
+      workspaceId={workspace?.id ?? null}
+      compact={folded}
+      link={
+        logoSwitches ? undefined : app === 'cloud' && workspace ? (
+          <Link
+            to={routes.cloud(workspace.id)}
+            aria-label="Cloud | Dateien"
+            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+          >
+            <CloudLogo className={word} />
+          </Link>
+        ) : app === 'reader' && workspace ? (
+          <Link
+            to={routes.pdfs(workspace.id)}
+            aria-label="Reader | PDFs"
+            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+          >
+            <ReaderLogo className={word} />
+          </Link>
+        ) : app === 'writer' && workspace ? (
+          <Link
+            to={routes.documents(workspace.id)}
+            aria-label="Writer | Dokumente"
+            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+          >
+            <WriterLogo className={word} />
+          </Link>
+        ) : (
+          <Link
+            to={logoLink.to}
+            aria-label={logoLink.label}
+            onClick={onLogoClick}
+            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+          >
+            <Logo
+              key={logoAnimation.run}
+              tone="brand"
+              className={word}
+              animation={logoAnimation.name}
+              onAnimationEnd={() => setLogoAnimation(({ run }) => ({ run }))}
+            />
+          </Link>
+        )
+      }
+      logo={
+        !logoSwitches ? undefined : app === 'cloud' ? (
+          <CloudLogo className={word} />
+        ) : app === 'reader' ? (
+          <ReaderLogo className={word} />
+        ) : app === 'writer' ? (
+          <WriterLogo className={word} />
+        ) : app === 'sender' ? (
+          <SenderLogo className={word} />
+        ) : (
+          <Logo tone="brand" className={word} />
+        )
+      }
+    />
+  );
+}
+
+/**
+ * Top bar of the member area (G1, A1, A3): logo, workspace switcher and who else of it is online
+ * left, page actions right, account menu behind them.
+ */
+export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeaderProps) {
+  const location = useLocation();
+  const app = useCurrentApp();
+  const workspace = useActiveWorkspace();
+  // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
+  const inSender = app === 'sender' && !!workspace;
   // ✨ where the files are (`CloudLayout` holds the chat) – and in Sender (`SenderLayout`).
   const inCloud =
     app === 'cloud' && !!workspace && location.pathname.startsWith(routes.cloud(workspace.id));
@@ -99,19 +203,6 @@ export function AppHeader({
   // ✨ on Slider's start, beside the presentations (`ReviewsPage` holds the chat).
   const atSliderStart =
     app === 'slider' && !!workspace && location.pathname === routes.workspace(workspace.id);
-  // At an app's start the logo has nowhere to lead: it opens the app menu instead, one button
-  // with the chevron – like the workspace switcher beside it.
-  const logoSwitches =
-    !!workspace &&
-    (app === 'cloud'
-      ? atCloudHome
-      : app === 'writer'
-        ? atWriterHome
-        : app === 'reader'
-          ? atReaderHome
-          : app === 'sender'
-            ? inSender
-            : atHome);
   // The search stands in the window's middle: both sides as wide as the wider one's content.
   const headerRef = useRef<HTMLElement>(null);
   const startRef = useRef<HTMLDivElement>(null);
@@ -131,15 +222,6 @@ export function AppHeader({
     observer.observe(end);
     return () => observer.disconnect();
   }, []);
-  function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!atHome) return;
-    event.preventDefault();
-    const others = LOGO_ANIMATIONS.filter((name) => name !== lastLogoAnimation.current);
-    const name = others[Math.floor(Math.random() * others.length)];
-    lastLogoAnimation.current = name;
-    setLogoAnimation(({ run }) => ({ name, run: run + 1 }));
-  }
-
   return (
     <header
       ref={headerRef}
@@ -159,64 +241,7 @@ export function AppHeader({
           from its edge), open or folded – on every page with room for that bar, with it or not:
           the logo never moves between the apps and their settings. */}
         <div className="flex shrink-0 items-center gap-0.5 lg:ml-[7px]">
-          <AppSwitcher
-            workspaceId={workspace?.id ?? null}
-            link={
-              logoSwitches ? undefined : app === 'cloud' && workspace ? (
-                <Link
-                  to={routes.cloud(workspace.id)}
-                  aria-label="Cloud | Dateien"
-                  className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
-                >
-                  <CloudLogo className="max-sm:[&>span]:hidden" />
-                </Link>
-              ) : app === 'reader' && workspace ? (
-                <Link
-                  to={routes.pdfs(workspace.id)}
-                  aria-label="Reader | PDFs"
-                  className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
-                >
-                  <ReaderLogo className="max-sm:[&>span]:hidden" />
-                </Link>
-              ) : app === 'writer' && workspace ? (
-                <Link
-                  to={routes.documents(workspace.id)}
-                  aria-label="Writer | Dokumente"
-                  className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
-                >
-                  <WriterLogo className="max-sm:[&>span]:hidden" />
-                </Link>
-              ) : (
-                <Link
-                  to={logoLink.to}
-                  aria-label={logoLink.label}
-                  onClick={onLogoClick}
-                  className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
-                >
-                  <Logo
-                    key={logoAnimation.run}
-                    tone="brand"
-                    className="max-sm:[&>span]:hidden"
-                    animation={logoAnimation.name}
-                    onAnimationEnd={() => setLogoAnimation(({ run }) => ({ run }))}
-                  />
-                </Link>
-              )
-            }
-            logo={
-              !logoSwitches ? undefined : app === 'cloud' ? (
-                <CloudLogo className="max-sm:[&>span]:hidden" />
-              ) : app === 'reader' ? (
-                <ReaderLogo className="max-sm:[&>span]:hidden" />
-              ) : app === 'writer' ? (
-                <WriterLogo className="max-sm:[&>span]:hidden" />
-              ) : app === 'sender' ? (
-                <SenderLogo className="max-sm:[&>span]:hidden" />
-              ) : (
-                <Logo tone="brand" className="max-sm:[&>span]:hidden" />
-              )
-            }
-          />
+          <AppLogo logoLink={logoLink} />
         </div>
         <ToolbarDivider spacing="none" className="max-sm:hidden" />
         {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}

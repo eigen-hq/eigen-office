@@ -175,8 +175,11 @@ export function AppSwitcher({
   workspaceId,
   logo,
   link,
+  compact = false,
 }: {
   workspaceId: string | null;
+  /** The mark alone, which opens the menu – a folded side bar's 38px (`SideBarHead`). */
+  compact?: boolean;
   /** Elsewhere: the logo as a link, before the chevron – the menu opens flush with its left. */
   link?: ReactNode;
   /**
@@ -199,15 +202,19 @@ export function AppSwitcher({
       before={link}
       // The padding hangs out to the left, so the logo stands where the link's does – on the
       // wrapper, so the panel opens flush with the button's hover, not 6px inside it.
-      className={logo ? '-ml-1.5' : 'flex shrink-0 items-center gap-0.5'}
+      className={compact ? undefined : logo ? '-ml-1.5' : 'flex shrink-0 items-center gap-0.5'}
       triggerClassName={
-        logo
-          ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
-          : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg'
+        compact
+          ? 'flex size-9 items-center justify-center rounded-control transition-colors hover:bg-hover aria-expanded:bg-hover'
+          : logo
+            ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+            : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg'
       }
       panelClassName="w-[min(280px,calc(100vw-32px))]"
       trigger={() =>
-        logo ? (
+        compact ? (
+          logo
+        ) : logo ? (
           <>
             {logo}
             <span className="flex w-6 justify-center text-fg-subtle">

@@ -15,12 +15,12 @@ import { useMailThreads, useOwnColor } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
+import { SideBarFoot, SideBarHead, SideBarSearchRow, useSearchUnfold } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   areasHeight,
   SIDEBAR_MARK,
   SIDEBAR_ROW_HEIGHT,
-  SideBarFoldButton,
   SideBarFolded,
   sideBarFoldedRow,
   sideBarHide,
@@ -346,14 +346,18 @@ export function SenderSidebar({
   className,
   folded = false,
   onFold,
+  search,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
   folded?: boolean;
   /** None: no fold button (the panel on narrow screens). */
   onFold?: (folded: boolean) => void;
+  /** Beside the page (wide, no header): the search for the bar's second row – as in Cloud. */
+  search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useSender();
+  const { typing, unfold } = useSearchUnfold(onFold);
   const home = ui.home;
   const navigate = useNavigate();
   const newPath = useNewPath();
@@ -378,8 +382,13 @@ export function SenderSidebar({
   return (
     <SideBarFolded value={folded}>
       <nav aria-label="Sender" className={cn(sideBarNav(folded), 'pb-4', className)}>
-        {/* Over „Aktuell“, in the row under the header – as in Cloud. */}
-        {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
+        {/* The app, the workspace, the fold button and the search – as in Cloud. */}
+        {search && (
+          <>
+            <SideBarHead />
+            <SideBarSearchRow search={search} onFold={onFold} typing={typing} />
+          </>
+        )}
         {/* The start with „Neu“ as a plus at its end, as in Cloud – and on its right click.
           Its search is the header's (`SenderLayout`). */}
         <div
@@ -532,6 +541,7 @@ export function SenderSidebar({
             </p>
           )}
         </div>
+        {search && <SideBarFoot onSearch={unfold} />}
       </nav>
     </SideBarFolded>
   );

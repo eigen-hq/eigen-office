@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { useAccount } from '@/features/auth';
 import { AppHeader } from '@/shell/AppHeader';
+import { useHeadInBar } from '@/shell/SideBarHead';
 import { AudienceDialog } from './components/AudienceDialog';
 import { BlockedWorkspace } from './components/BlockedWorkspace';
 import { ForeignWorkspace } from './components/ForeignWorkspace';
@@ -18,6 +19,8 @@ export function Component() {
   const { workspaceId = '' } = useParams();
   const { workspaces, user, domainJoin } = useAccount();
   const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
+  // Cloud and Sender, wide: no header – its things stand in their side bar (`SideBarHead`).
+  const headInBar = useHeadInBar();
 
   useEffect(() => {
     if (workspace) rememberWorkspace(workspace.id);
@@ -30,8 +33,12 @@ export function Component() {
   // The header is the layout's, not each page's: switching views (Projekte ⇄ Bibliothek, a master)
   // keeps it as it is – logo, switcher and avatar aren't built again, so they don't flash.
   return (
-    <div className="flex min-h-full flex-col bg-ground">
-      <AppHeader />
+    // `--app-header`: how high the header is – what a page's height leaves for it.
+    <div
+      className="flex min-h-full flex-col bg-ground"
+      style={{ '--app-header': headInBar ? '0px' : '60px' } as CSSProperties}
+    >
+      {!headInBar && <AppHeader />}
       {/* The page fills what is left below the header (its drop zone, marquee). The dots lie
           behind the content only, fading out towards the header and just before the screen's
           right and bottom edge (a side bar's layout keeps them off its bar the same way:

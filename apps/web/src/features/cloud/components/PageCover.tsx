@@ -109,7 +109,7 @@ export function PageCoverMedia({
   const src = picked ?? ('url' in cover ? cover.url : pageCoverFileUrl(cover.fileId));
   const style: CSSProperties = { objectPosition: `50% ${y ?? cover.y ?? 50}%` };
   return (
-    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-panel bg-fg-faint">
+    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-b-panel bg-fg-faint">
       {'fileId' in cover && cover.video ? (
         <CoverVideo src={src} bounce={cover.motion === 'bounce'} style={style} onRatio={onRatio} />
       ) : (
@@ -174,7 +174,7 @@ export function PageCoverMover({
   return (
     <div
       ref={field}
-      className="absolute inset-0 flex cursor-grab touch-none items-end justify-center rounded-panel pb-3 ring-2 ring-white/60 active:cursor-grabbing"
+      className="absolute inset-0 flex cursor-grab touch-none items-end justify-center rounded-b-panel pb-3 ring-2 ring-white/60 active:cursor-grabbing"
       onPointerDown={(event) => {
         if (event.button !== 0 || (event.target as Element).closest('button')) return;
         const box = field.current?.getBoundingClientRect();

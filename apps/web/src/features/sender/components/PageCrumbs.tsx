@@ -8,16 +8,13 @@ export interface PageCrumb {
 }
 
 /**
- * Where a Sender page lies („Post › Postfächer“), as Cloud's pages show their path: in the gap
- * under the app's header, so the title stays where it is on every page. Its header is
- * `relative`.
+ * Where a Sender page lies („Post › Postfächer“), as Cloud's pages show their path: in the row
+ * under the title, level with the side bar's fold button and search (`-mt-1` against the page's
+ * 12px gap: 56–88 from the window's top).
  */
 export function PageCrumbs({ crumbs }: { crumbs: PageCrumb[] }) {
   return (
-    <nav
-      aria-label="Pfad"
-      className="absolute inset-x-0 -top-8 flex h-6 min-w-0 items-center gap-1 text-body"
-    >
+    <nav aria-label="Pfad" className="-mt-1 flex h-8 min-w-0 shrink-0 items-center gap-1 text-body">
       {crumbs.map((crumb, index) => (
         <span key={index} className="flex min-w-0 items-center gap-1">
           {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />}
