@@ -34,7 +34,6 @@ interface SenderUi {
   workspace: Workspace;
   me: AccountAuthor;
   home: SenderHome | undefined;
-  homeFailed: boolean;
   notify: ShowToast;
   toast: ToastMessage | null;
   /** Who writes in a conversation right now, the caller left out. */
@@ -212,7 +211,6 @@ export function SenderProvider({
         workspace,
         me,
         home: data,
-        homeFailed: home.isError && !data,
         notify,
         toast,
         typingIn,

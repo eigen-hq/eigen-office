@@ -19,7 +19,6 @@ import {
   type CloudShareInput,
   type CloudShareUpdate,
   type CloudFocus,
-  type CloudSummary,
   type CloudVersion,
   type Comment,
   type Deck,
@@ -162,25 +161,6 @@ export const useCloudActivity = (workspaceId: string, areaId: string | null, ena
       ),
     enabled,
     refetchInterval: 30_000,
-  });
-
-/**
- * „Seit deinem letzten Besuch“ on Cloud's start: slow (the AI), so asked only while the page is
- * open and anew only when `stamp` changes (something came in, was read or happened to the files);
- * meanwhile the last answer stays. Outside `['cloud', id]`: a file's change elsewhere is not news
- * to ask the AI again for.
- */
-export const useCloudSummary = (workspaceId: string, since: string | null, stamp: string | null) =>
-  useQuery({
-    queryKey: ['cloud-summary', workspaceId, since, stamp],
-    queryFn: () =>
-      api.get<CloudSummary>(
-        `${base(workspaceId)}/summary${queryOf({ since: since ?? undefined })}`,
-      ),
-    enabled: stamp !== null,
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    retry: false,
   });
 
 /**

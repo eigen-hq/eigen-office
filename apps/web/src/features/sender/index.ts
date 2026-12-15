@@ -14,13 +14,6 @@ export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
 export { NotifyPreferences } from './components/NotifyPreferences';
 export { SenderToast } from './components/SenderToast';
-export {
-  SummaryAside,
-  SummaryBody,
-  UnreadRow,
-  usePlace as useConversationPlace,
-  type FileSummaryPart,
-} from './components/SenderStart';
 export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/SenderSidebar';
 export { chatsOf } from './lib/direct';

@@ -2833,8 +2833,8 @@ the two it names first is gone the headline is the count again. A share row open
 folder or file itself (opening it marks the share seen, `seeShare`); a mailbox calendar slower than 3 s leaves the day out; the
 list is asked anew each time „Zuletzt“ opens.
 
-Cloud's „Aktuell“ is empty for now, its widgets gone (`RecentPage.tsx`, user 2026-12-15); the
-board below lives on in Sender's „Aktuell“ (`Triage`). „Zuletzt“ was widgets (`features/cloud/home/`, user 2026-11-25: „so frei wie möglich“, as Apple /
+Cloud's and Sender's „Aktuell“ are empty for now, the widgets and their board gone with the
+overview (`Triage`, `SenderStart`, user 2026-12-15) – what follows is history. „Zuletzt“ was widgets (`features/cloud/home/`, user 2026-11-25: „so frei wie möglich“, as Apple /
 Samsung home screens). `layout.ts` is the model: a list `{id, type, w, h, look, title, text?, x?,
 y?}` – `w` in twelfths (3 4 6 8 9 12), `h` `'auto'` or 1–12 rows of 72 px (gap 24 included),
 `look` Ohne / Glas / Fläche / Linie, `x`/`y` its cell (column of twelve, row). One of each kind,
