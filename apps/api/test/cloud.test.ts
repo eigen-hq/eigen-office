@@ -716,6 +716,22 @@ describe('Cloud – the workspace’s files', () => {
     expect([...held.nodes.keys()]).not.toContain(home.node.id);
     expect([...held.nodes.keys()]).not.toContain(sketch.id);
     expect(await (await content(home.node.id)).text()).toBe('# Meine Seite');
+    // A note from the field over „Notizen“: its first line the title, the rest its words – listed
+    // with the start of them (no drawing, no `.md`), the diagram beside it without.
+    const noted = await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
+      text: 'Einkauf\nMilch und **Brot**',
+      attachments: [],
+      parentId: notes,
+    });
+    expect(noted.status).toBe(201);
+    const note = (await noted.json()) as CloudNode;
+    expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
+    expect(await (await content(note.id)).text()).toContain('Milch und **Brot**');
+    const excerpts = Object.fromEntries(
+      (await list({ folder: notes, app: 'pages' })).nodes.map((n) => [n.name, n.excerpt]),
+    );
+    expect(excerpts).toMatchObject({ 'Einkauf.md': expect.stringContaining('Milch und Brot') });
+    expect(excerpts['Skizze.diagram']).toBeUndefined();
   });
 
   it('opens an area to its people by their role, keeps one’s own files one’s own, and shares add to that', async () => {

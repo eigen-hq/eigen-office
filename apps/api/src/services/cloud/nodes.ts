@@ -402,9 +402,11 @@ async function listFolder(
           rows.map((row) => row.id),
           deps.clock.now(),
         );
-  const nodes = await toNodeDtos(deps, ctx, rows, {
+  const dtos = await toNodeDtos(deps, ctx, rows, {
     access: (row) => strongerCloudAccess(target.access, own.get(row.id) ?? null) ?? target.access,
   });
+  // A place's pages with the start of their words – the notes' rows and tiles show it.
+  const nodes = query.app === 'pages' ? await withExcerpts(deps, rows, dtos) : dtos;
   // Above the shared folder nothing is the caller's to see – the path starts there.
   const line = target.folder ? [...target.chain].reverse().concat(target.folder) : [];
   const from = target.sharedRoot ? line.findIndex((each) => each.id === target.sharedRoot?.id) : 0;
@@ -424,6 +426,52 @@ async function listFolder(
     nodes,
     access: target.access,
   };
+}
+
+/** How much of a page's words a list shows of it. */
+const EXCERPT_CHARS = 280;
+
+/** A page's Markdown as words: links by their names, no marks of headings, lists, emphasis. */
+export const plainExcerpt = (text: string) =>
+  text
+    // Drawings, diagrams, code: no words to read (```ink, ```mermaid, …).
+    .replace(/```[\s\S]*?```/g, ' ')
+    // A page linked is named as it reads – without its `.md`.
+    .replace(/\[\[[^\]|]*\|([^\]]*?)(?:\.md)?\]\]/g, '$1')
+    .replace(/!?\[([^\]]*?)(?:\.md)?\]\([^)]*\)/g, '$1')
+    .replace(/(^|\s)(#{1,6}|>|[-*+]|\d+\.|- \[[ x]\])\s+/g, '$1')
+    .replace(/[*_~`]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, EXCERPT_CHARS);
+
+/** The pages among `nodes` with the start of their words (`searchText`, kept per version). */
+async function withExcerpts(
+  deps: CloudDeps,
+  rows: readonly CloudNodeRow[],
+  nodes: CloudNode[],
+): Promise<CloudNode[]> {
+  const pages = rows.filter(
+    (row) => row.kind === 'file' && row.currentVersionId && isWriterMarkdown(row.name),
+  );
+  const versionIds = pages.flatMap((row) => (row.currentVersionId ? [row.currentVersionId] : []));
+  if (versionIds.length === 0) return nodes;
+  const versions = new Map(
+    (await deps.db.select().from(cloudVersions).where(inArray(cloudVersions.id, versionIds))).map(
+      (version) => [version.id, version],
+    ),
+  );
+  const excerpts = new Map<string, string>();
+  await Promise.all(
+    pages.map(async (row) => {
+      const version = versions.get(row.currentVersionId ?? '');
+      const text = version ? await searchText(deps, row, version, true) : undefined;
+      if (text) excerpts.set(row.id, plainExcerpt(text));
+    }),
+  );
+  return nodes.map((node) =>
+    excerpts.has(node.id) ? { ...node, excerpt: excerpts.get(node.id) } : node,
+  );
 }
 
 /** The rows the caller may see, each with their right; the others dropped. */

@@ -22,6 +22,7 @@ import {
   cloudShareUpdateSchema,
   cloudColorInputSchema,
   cloudPinInputSchema,
+  cloudNoteInputSchema,
   cloudUploadQuerySchema,
   cloudVersionLabelInputSchema,
   CLOUD_INLINE_AUDIO,
@@ -48,8 +49,9 @@ import { createUploadedDeck, existingDeckDto } from './decks';
 import { cloudAsk } from '../services/cloud-ask';
 import { cloudFocus } from '../services/cloud-focus';
 import { cloudSummary } from '../services/cloud-news';
+import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
-import { rateLimit } from '../http/rate-limit';
+import { assertWithinLimit, rateLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
   archiveOf,
@@ -411,6 +413,19 @@ export function cloudRoutes(deps: AppDeps) {
           },
         );
         return c.json<CloudUploadResult>(result, result.created ? 201 : 200);
+      })
+      // A note from the field over one's notes (`services/notes.ts`); written by the AI when asked.
+      .post('/workspaces/:id/cloud/notes', viewer, async (c) => {
+        const userId = user(c);
+        const input = await readJson(c, cloudNoteInputSchema);
+        if (input.write || !input.text.trim()) {
+          assertWithinLimit(
+            c,
+            aiLimits(deps).aiRequests.hit(userId),
+            'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
+          );
+        }
+        return c.json(await createNote(deps, userId, c.req.param('id'), input), 201);
       })
       .post('/cloud/nodes/move', viewer, async (c) => {
         const input = await readJson(c, cloudMoveInputSchema);

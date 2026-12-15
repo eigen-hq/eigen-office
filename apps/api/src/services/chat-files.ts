@@ -14,7 +14,7 @@ import { storeUpload } from './cloud/files';
  */
 
 /** A sent file's bytes as an upload into Cloud; `null` once gone. */
-async function uploadOf(deps: AppDeps, file: Attachment) {
+export async function uploadOf(deps: AppDeps, file: Pick<Attachment, 'id' | 'type'>) {
   const [found] = await deps.db
     .select({ key: attachments.key })
     .from(attachments)

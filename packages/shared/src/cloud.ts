@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ATTACHMENTS } from './attachments';
 import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSchema } from './model';
 import type { SenderSummary, SenderSummaryPart } from './sender';
 
@@ -339,6 +340,8 @@ export const cloudNodeSchema = z.object({
   updatedAt: z.iso.datetime(),
   /** „Zuletzt“ only: its last change or when the caller last opened it, whichever came later. */
   recentAt: z.iso.datetime().optional(),
+  /** A place's pages (`app=pages` lists): the start of what a page says, as plain words. */
+  excerpt: z.string().optional(),
   /** Who changed it last. */
   updatedBy: authorSchema,
   /** Whose it is: who put it there. */
@@ -454,6 +457,28 @@ export const cloudColorInputSchema = z.object({ color: cloudAreaColorSchema.null
  * of one sent in parts. With `nodeId` it becomes that file's new version; else a file of the
  * same name in the same place gets the new version (no „Bericht (1).pdf“) unless `keepBoth`.
  */
+/** The most a note from the field over the notes may say (a long dictation included). */
+export const MAX_NOTE_TEXT = 20_000;
+
+/**
+ * `POST …/cloud/notes`: a note from the field over one's notes – the words typed (the first line
+ * its title) and the files put on it; `write`: the workspace's quick model writes its title and
+ * text from the words and what was said in the recordings. The files go into one's own files,
+ * linked from the note.
+ */
+export const cloudNoteInputSchema = z.object({
+  text: z.string().max(MAX_NOTE_TEXT),
+  attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
+  write: z.boolean().default(false),
+  /** „Notizen“ where it is known (an older one may be a plain folder); else made on the way. */
+  parentId: z.string().min(1).optional(),
+});
+/** The folder in one's own files the notes lie in, as pages. */
+export const CLOUD_NOTES_FOLDER = 'Notizen';
+/** Where the files put on a note go, in one's own files (linked from the note). */
+export const CLOUD_NOTE_FILES_FOLDER = 'Notiz-Dateien';
+export type CloudNoteInput = z.input<typeof cloudNoteInputSchema>;
+
 export const cloudUploadQuerySchema = z.object({
   name: cloudNameSchema,
   parentId: z.string().min(1).optional(),

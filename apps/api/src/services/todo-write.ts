@@ -51,17 +51,21 @@ const HEARING_WAIT_MS = 60_000;
 
 const unframed = (text: string) => text.replace(/<\/?\s*(notes|datei)\b/gi, '‹');
 
-/** The to-do written from what was typed and put on it; refused without the AI. */
-export async function writeTodo(
+/** What was jotted down, read for the AI: the words, and the files with what was said in them. */
+export interface Jotted {
+  text: string;
+  /** One's own uploads among those given, as the AI reads them (`<datei>` with their words). */
+  files: { id: string; name: string; type: string }[];
+  said: string[];
+}
+
+/** The words and one's own uploads given, their recordings heard; refused when both are empty. */
+export async function readJotted(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: TodoWriteInput,
-): Promise<TodoWritten> {
-  // Members only (throws otherwise).
-  await cloudContext(deps.db, workspaceId, userId);
-  const { connection } = await workspaceAiConnection(deps, workspaceId);
-  if (!connection) throw badRequest('Für diesen Workspace ist keine KI eingerichtet.');
+  input: { text: string; attachments: readonly string[] },
+): Promise<Jotted> {
   // Only one's own uploads in this workspace are read; Cloud files pointed to go along unread.
   const rows = input.attachments.length
     ? await deps.db
@@ -71,7 +75,7 @@ export async function writeTodo(
           and(
             eq(attachments.workspaceId, workspaceId),
             eq(attachments.userId, userId),
-            inArray(attachments.id, input.attachments),
+            inArray(attachments.id, [...input.attachments]),
           ),
         )
     : [];
@@ -83,33 +87,74 @@ export async function writeTodo(
     HEARING_WAIT_MS,
   );
   const spoken = await spokenWords(deps, rows);
-  const files = rows.map(
+  const said = rows.map(
     (one) =>
       `<datei name="${unframed(one.name).replace(/"/g, "'")}">${spoken.has(one.id) ? `\n${spoken.get(one.id)}\n` : ''}</datei>`,
   );
-  let written: { title?: unknown; description?: unknown } | null;
+  return { text, files: rows, said };
+}
+
+/**
+ * The workspace's quick model writes up what was jotted, through `tool` (a title and a text):
+ * refused without the AI, a 502 when it gives no title.
+ */
+export async function writeUp(
+  deps: AppDeps,
+  workspaceId: string,
+  jotted: Jotted,
+  how: {
+    system: string;
+    tool: Parameters<typeof runToolCall>[2]['tool'];
+    text: string;
+    maxTokens: number;
+    what: string;
+  },
+): Promise<{ title: string; text: string }> {
+  const { connection } = await workspaceAiConnection(deps, workspaceId);
+  if (!connection) throw badRequest('Für diesen Workspace ist keine KI eingerichtet.');
+  let written: Record<string, unknown> | null;
   try {
     written = (await runToolCall(deps, connection, {
-      system: SYSTEM,
-      tool: TOOL,
+      system: how.system,
+      tool: how.tool,
       user: [
         `Heute ist ${todayForPrompt(deps.clock.now())}.`,
-        `<notes>${unframed(text)}</notes>`,
-        ...files,
+        `<notes>${unframed(jotted.text)}</notes>`,
+        ...jotted.said,
       ].join('\n\n'),
-      maxTokens: 1500,
+      maxTokens: how.maxTokens,
       signal: AbortSignal.timeout(45_000),
       feature: 'summary',
-    })) as { title?: unknown; description?: unknown } | null;
+    })) as Record<string, unknown> | null;
   } catch (failure) {
-    deps.log.info(`Writing a to-do failed: ${String(failure)}`);
+    deps.log.info(`Writing ${how.what} failed: ${String(failure)}`);
     written = null;
   }
   const title = typeof written?.title === 'string' ? written.title.trim() : '';
   if (!title) throw new ApiError(502, 'internal', 'Die KI hat gerade nicht geantwortet.');
-  const description = typeof written?.description === 'string' ? written.description.trim() : '';
+  const text = written?.[how.text];
+  return { title, text: typeof text === 'string' ? text.trim() : '' };
+}
+
+/** The to-do written from what was typed and put on it; refused without the AI. */
+export async function writeTodo(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  input: TodoWriteInput,
+): Promise<TodoWritten> {
+  // Members only (throws otherwise).
+  await cloudContext(deps.db, workspaceId, userId);
+  const jotted = await readJotted(deps, userId, workspaceId, input);
+  const written = await writeUp(deps, workspaceId, jotted, {
+    system: SYSTEM,
+    tool: TOOL,
+    text: 'description',
+    maxTokens: 1500,
+    what: 'a to-do',
+  });
   return {
-    title: title.slice(0, MAX_TODO_TITLE),
-    description: description.slice(0, MAX_TODO_DESCRIPTION),
+    title: written.title.slice(0, MAX_TODO_TITLE),
+    description: written.text.slice(0, MAX_TODO_DESCRIPTION),
   };
 }
