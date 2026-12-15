@@ -100,8 +100,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // no „Fertig“, no caret, nothing typable.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   const inHand = (name: string) =>
-    expect(tools.getByRole('button', { name, exact: true })).toHaveAttribute(
-      'aria-pressed',
+    expect(tools.getByRole('radio', { name, exact: true })).toHaveAttribute(
+      'aria-checked',
       'true',
       { timeout: 1000 },
     );
@@ -190,7 +190,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(edits).toHaveLength(0);
   expect((await opened()).content.seq).toBe(seqAtStart);
   // A block picked whole; a click into the text after it puts the caret there at once.
-  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
   await expect(page.getByRole('button', { name: 'In Diagramm umwandeln' })).toBeVisible();
   await body.getByText('Ende', { exact: true }).click();
@@ -312,7 +312,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(new RegExp(`/seite/${id}`));
   // „Schreiben“: the Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new
   // one under the line and opens it to be drawn.
-  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
   await page.getByRole('button', { name: 'In Diagramm umwandeln' }).click();
   await expect(embeds).toHaveCount(2);
@@ -509,7 +509,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   );
   const at = (await milk.boundingBox())!;
   // „Schreiben“ is the mouse's text tool; it draws once „Stift“ is picked.
-  await tools.getByRole('button', { name: 'Stift' }).click();
+  await tools.getByRole('radio', { name: 'Stift' }).click();
   const drag = async (x: number, y: number, points: [number, number][]) => {
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -528,7 +528,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(inkAt.y).toBeLessThan(at.y + at.height);
   expect(inkAt.y + inkAt.height).toBeGreaterThan(at.y);
   // Enter at the start of its line: the words go down, their ink with them; ⌫ brings both back.
-  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
   await milk.click({ position: { x: 2, y: at.height / 2 } });
   // The caret reaches the editor with the browser's selectionchange, a moment later.
   await page.waitForTimeout(100);
@@ -669,7 +669,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-body .page-p')).toHaveCount(2);
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
   const endAt = (await end.boundingBox())!;
-  await tools.getByRole('button', { name: 'Stift' }).click();
+  await tools.getByRole('radio', { name: 'Stift' }).click();
   // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
   const pageId = /\/(?:seite|notizen)\/([^/?]+)/.exec(page.url())![1]!;
   const blocks = (await opened(pageId)).content.blocks;
@@ -706,7 +706,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.mouse.up();
   await expect(body.getByText('Von woanders')).toBeVisible();
   await expect(over).toHaveCount(2);
-  await tools.getByRole('button', { name: 'Lasso' }).click();
+  await tools.getByRole('radio', { name: 'Lasso' }).click();
   await drag(endAt.x - 4, endAt.y - 1, [
     [240, 0],
     [240, endAt.height + 2],
@@ -753,11 +753,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   );
   const sheet = page.locator('.page-ink-editing svg.page-ink-surface');
   const sheetBox = (await sheet.boundingBox())!;
-  await tools.getByRole('button', { name: 'Stift' }).click();
+  await tools.getByRole('radio', { name: 'Stift' }).click();
   await drag(sheetBox.x + 40, sheetBox.y + 40, wave(16));
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // The eraser where no ink is makes nothing – no stroke, no drawing.
-  await tools.getByRole('button', { name: 'Radierer' }).click();
+  await tools.getByRole('radio', { name: 'Radierer' }).click();
   await drag(sheetBox.x + 40, sheetBox.y + sheetBox.height + 24, wave(16));
   await expect(page.locator('svg.page-ink-surface')).toHaveCount(2);
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
@@ -767,12 +767,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // forth, Esc lets go of what the lasso holds, then puts the tool down – „Ansehen“ again.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
-  await expect(tools.getByRole('button', { name: 'Lasso' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(tools.getByRole('radio', { name: 'Lasso' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Shift+Tab');
-  await expect(tools.getByRole('button', { name: 'Radierer' })).toHaveAttribute(
+  await expect(tools.getByRole('radio', { name: 'Radierer' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -781,7 +778,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // Someone else's step while the drawing's own pen is down: read in once it is up, the stroke kept.
-  await tools.getByRole('button', { name: 'Stift' }).click();
+  await tools.getByRole('radio', { name: 'Stift' }).click();
   const lastBlock = (await opened(pageId)).content.blocks.at(-1)!;
   await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
   await page.mouse.down();
@@ -812,7 +809,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     // Round the words and their ink – drawn with the sheet narrower, it is wider now.
     const inkNow = (await over.first().boundingBox())!;
     const wide = Math.max(240, inkNow.x + inkNow.width - milkNow.x + 12);
-    await tools.getByRole('button', { name: 'Lasso' }).click();
+    await tools.getByRole('radio', { name: 'Lasso' }).click();
     await drag(milkNow.x - 4, milkNow.y - 1, [
       [wide, 0],
       [wide, milkNow.height + 2],
@@ -832,7 +829,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     await inHand('Ansehen');
   }).toPass();
   // Narrow, the places' panel open over the page: Esc closes it, the pen stays in hand.
-  await tools.getByRole('button', { name: 'Stift' }).click();
+  await tools.getByRole('radio', { name: 'Stift' }).click();
   await page.setViewportSize({ width: 900, height: viewport.height });
   await page.getByRole('button', { name: 'Orte zeigen' }).click();
   const closePlaces = page.getByRole('button', { name: 'Schließen (Esc)' });
@@ -845,7 +842,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.waitForTimeout(300);
   // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
   await lassoMilk();
-  await tools.getByRole('button', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Backspace');

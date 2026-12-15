@@ -45,7 +45,11 @@ const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string; key?: string }
   eraser: { icon: 'eraser', label: 'Radierer' },
   lasso: { icon: 'highlightAlt', label: 'Lasso' },
 };
-const TOOLS = PEN_TOOLS.map((tool) => ({ tool, ...TOOL_LOOK[tool] }));
+/** The tools as a row of choices – the one look every such row has (`SegmentedControl`). */
+const TOOLS = PEN_TOOLS.map((tool) => {
+  const { icon, label, key } = TOOL_LOOK[tool];
+  return { value: tool, icon, label, title: key ? `${label} (${key})` : label };
+});
 const COLORS: AccentColor[] = ['red', 'blue', 'green', 'violet', 'yellow'];
 const ERASER_MODES = [
   { value: 'stroke', label: 'Ganze Striche' },
@@ -178,19 +182,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
-      {TOOLS.map((option) => (
-        <IconButton
-          key={option.tool}
-          size="compact"
-          icon={option.icon}
-          label={option.label}
-          title={option.key ? `${option.label} (${option.key})` : undefined}
-          aria-keyshortcuts={option.key}
-          active={tool === option.tool}
-          aria-pressed={tool === option.tool}
-          onClick={() => setPen({ tool: option.tool })}
-        />
-      ))}
+      <SegmentedControl
+        bare
+        iconOnly
+        label="Werkzeug"
+        segments={TOOLS}
+        value={tool}
+        onChange={(next) => setPen({ tool: next })}
+      />
       <ToolbarDivider />
       <IconButton
         icon="undo"
