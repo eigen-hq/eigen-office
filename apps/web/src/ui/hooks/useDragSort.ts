@@ -23,6 +23,8 @@ interface Drag {
   /** How far the pointer moved along the axis. */
   delta: number;
   order: string[];
+  /** The order when it began – the page shows it until the new one is kept. */
+  from: string[];
   /** Let go: gliding into its slot. */
   settling: boolean;
   /** In its slot – the transforms hold until the new order is on the page. */
@@ -98,9 +100,10 @@ export function useDragSort({
   const stop = useRef<() => void>(() => undefined);
   useEffect(() => () => stop.current(), []);
 
-  // Dropped and kept: once the page has the new order, the transforms go – in the same render,
-  // so it never shows the old order for a frame.
-  const active = drag && !(drag.done && same(ids, drag.order)) ? drag : null;
+  // Dropped: the transforms hold while the page still has the old order, and go in the render
+  // that brings any other – the kept one, never the old for a frame, nor stale ones over a change
+  // made right after (the menu).
+  const active = drag && (!drag.done || same(ids, drag.from)) ? drag : null;
   // What is left of it goes after a while – then too where the order was kept nowhere (refused).
   useEffect(() => {
     if (!drag?.done) return;
@@ -168,6 +171,7 @@ export function useDragSort({
           geometry,
           delta: 0,
           order: [...ids],
+          from: [...ids],
           settling: false,
           done: false,
         };
