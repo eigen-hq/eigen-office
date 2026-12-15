@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
@@ -10,7 +10,7 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Icon, IconButton, PopoverPanel, useMediaQuery, usePopover } from '@/ui';
+import { cn, Icon, PopoverPanel, Tooltip, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -22,6 +22,10 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
  */
+
+/** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
+const FOOT_ICON =
+  'flex size-9 items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg';
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -161,40 +165,45 @@ export function SideBarFoot({
         )}
         {open &&
           (folded ? (
-            // Folded: a narrow column of icons and pictures over the arrow – no wide menu (the
-            // user, 2026-12-16).
-            <PopoverPanel
+            // Folded: the rest as rows of the bar's icons over the arrow – no wide menu, no panel
+            // of its own: no ground, no border, only a blur for what may lie under it, so it
+            // reads as the bar itself (the user, 2026-12-16). A menu opened in it takes the blur.
+            <div
               id={panelId}
-              ref={panelRef}
-              side="top"
-              // Exactly the arrow's width, flush over it: its 36px buttons in its 38px column.
-              className="w-[38px] items-center gap-1 py-1"
+              ref={panelRef as Ref<HTMLDivElement>}
+              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-[38px] origin-bottom animate-pop-in flex-col items-center gap-0.5 rounded-chip backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
             >
-              <IconButton
-                icon="search"
-                label="Suchen"
-                variant="ghost"
-                size="lg"
-                onClick={() => {
-                  close();
-                  onSearch();
-                }}
-              />
-              <IconButton
-                icon="event"
-                label="Kalender öffnen"
-                variant="ghost"
-                size="lg"
-                onClick={() => {
-                  close();
-                  void navigate(routes.cloudCalendar(workspace.id));
-                }}
-              />
+              <Tooltip label="Suchen" align="start">
+                <button
+                  type="button"
+                  aria-label="Suchen"
+                  className={FOOT_ICON}
+                  onClick={() => {
+                    close();
+                    onSearch();
+                  }}
+                >
+                  <Icon name="search" size={18} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Kalender öffnen" align="start">
+                <button
+                  type="button"
+                  aria-label="Kalender öffnen"
+                  className={FOOT_ICON}
+                  onClick={() => {
+                    close();
+                    void navigate(routes.cloudCalendar(workspace.id));
+                  }}
+                >
+                  <Icon name="event" size={18} />
+                </button>
+              </Tooltip>
               <CompanionButton />
               {children}
               <AccountMenu row="folded" />
               <WorkspaceMenu row="foot" footAlign="left" />
-            </PopoverPanel>
+            </div>
           ) : (
             <PopoverPanel
               id={panelId}
