@@ -3098,8 +3098,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the note's end (a page holds no files). The notes as tiles (the top of their words: `excerpt`,
   given on every `app=pages` list from `searchText`, kept per version) or rows, the last changed
   first; a page opens at a plain click (`fileClicks`), its details by a right click. Open
-  (`/dateien/notizen/:pageId`; `PagePage` sends a note there), the notes stand at its left as a
-  column (from lg) to go from one to the next. No Startseite of its own (a `Startseite.md` there
+  (`/dateien/notizen/:pageId?`, one route – no remount; `OpensHere` opens a note there directly,
+  `PagePage` sends one opened elsewhere), the notes stand at its left (from lg): the overview
+  narrowed – field and the same tiles or rows at the same place (e2e compares the boxes), one
+  tile wide (rows 320 px), the path over it (`--crumbs-shift`); the switch is a view transition
+  (`.note-morph`: field and rows narrow from the right, not scaled). Beside a note the field takes
+  no typing (`typeInto`). A `Composer` under three times as wide as its tools puts them in „Mehr“. No Startseite of its own (a `Startseite.md` there
   from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
   dropped the same day: „Seiten“ (every place's Startseite as tabs – a second way to the areas)
   and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“, `?von=` a place
