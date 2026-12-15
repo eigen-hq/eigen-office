@@ -181,7 +181,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {TOOLS.map((option) => (
         <IconButton
           key={option.tool}
-          size="sm"
+          size="compact"
           icon={option.icon}
           label={option.label}
           title={option.key ? `${option.label} (${option.key})` : undefined}
@@ -195,14 +195,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
       <IconButton
         icon="undo"
         label="Rückgängig"
-        size="sm"
+        size="compact"
         disabled={!canUndo || !editable}
         onClick={() => editor.commands.undo()}
       />
       <IconButton
         icon="redo"
         label="Wiederholen"
-        size="sm"
+        size="compact"
         disabled={!canRedo || !editable}
         onClick={() => editor.commands.redo()}
       />
@@ -240,6 +240,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
           <ToolbarDivider />
           <SegmentedControl
             bare
+            size="sm"
             label="Radieren"
             segments={ERASER_MODES}
             value={pen.eraser}
@@ -275,7 +276,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         <>
           <ToolbarDivider />
           <IconButton
-            size="sm"
+            size="compact"
             icon="delete"
             label="Löschen"
             disabled={!holding}
@@ -285,14 +286,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
           {readable && (
             <>
               <IconButton
-                size="sm"
+                size="compact"
                 icon="contentCopy"
                 label="Als Text kopieren"
                 disabled={!holding || reading}
                 onClick={copyText}
               />
               <IconButton
-                size="sm"
+                size="compact"
                 icon="textSnippet"
                 label="In Text umwandeln"
                 disabled={!holding || reading}

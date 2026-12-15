@@ -96,7 +96,7 @@ export function PageRow({
     <div className="flex min-w-0 items-center gap-x-4 gap-y-2 max-sm:flex-wrap">
       {/* The pill's height, and on a phone its own line, from before it is there: nothing moves as the page is read. */}
       {tools && (
-        <div ref={tools} className="flex min-h-10 max-w-full min-w-0 shrink-0 max-sm:basis-full" />
+        <div ref={tools} className="flex min-h-9 max-w-full min-w-0 shrink-0 max-sm:basis-full" />
       )}
       <ViewSearch
         label="Seite durchsuchen"
