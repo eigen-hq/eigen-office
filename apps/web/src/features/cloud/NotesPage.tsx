@@ -250,7 +250,8 @@ function OpenNote({ pageId }: { pageId: string }) {
           ))}
         </ul>
       </nav>
-      <div className="min-w-0 flex-1">
+      {/* The path over the column too, where every page has it (16rem column, -0.5rem, gap). */}
+      <div className="min-w-0 flex-1 lg:[--crumbs-shift:17rem]">
         <PageScreen
           key={pageId}
           pageId={pageId}

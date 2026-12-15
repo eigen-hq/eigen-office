@@ -655,10 +655,12 @@ export function CloudPage({
       >
         <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
           {crumbs && crumbs.length > 0 && (
-            // In the gap under the app's header: the title stays where it is on every page.
+            // In the gap under the app's header: the title stays where it is on every page. A
+            // page beside a column (an open note's notes) sets `--crumbs-shift`: the path starts
+            // where the content does, over the column.
             <nav
               aria-label="Pfad"
-              className="absolute inset-x-0 -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
+              className="absolute right-0 left-[calc(0px-var(--crumbs-shift,0px))] -top-8 z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body"
             >
               {crumbs.map((crumb, index) => (
                 <span key={index} className="flex min-w-0 items-center gap-1">
