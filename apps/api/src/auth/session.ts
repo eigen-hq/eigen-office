@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import type { Context } from 'hono';
-import { ACCOUNT_HEADER } from '@slider/shared';
+import { ACCOUNT_HEADER, PRODUCT_NAME } from '@slider/shared';
 import { sessions, users, type SessionRow, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
@@ -60,7 +60,7 @@ export const accountBlocked = () =>
   new ApiError(
     403,
     'account_blocked',
-    'Dieses Konto wurde von der Person gesperrt, die Eigen Office hier betreibt.',
+    `Dieses Konto wurde von der Person gesperrt, die ${PRODUCT_NAME} hier betreibt.`,
   );
 
 /**

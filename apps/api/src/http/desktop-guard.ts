@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
-import { DESKTOP_PAGE_COOKIE, DESKTOP_SECRET_HEADER } from '@slider/shared';
+import { DESKTOP_PAGE_COOKIE, DESKTOP_SECRET_HEADER, PRODUCT_COMPOUND } from '@slider/shared';
 import { forbidden } from './errors';
 
 /*
@@ -56,6 +56,8 @@ export function desktopGuard(
       return next();
     if (same(getCookie(c, DESKTOP_PAGE_COOKIE), token)) return next();
     if (same(c.req.header(DESKTOP_SECRET_HEADER), secret)) return next();
-    throw forbidden('Diese Anfrage kommt nicht von einer Eigen-Office-App und wurde abgelehnt.');
+    throw forbidden(
+      `Diese Anfrage kommt nicht von einer ${PRODUCT_COMPOUND}-App und wurde abgelehnt.`,
+    );
   });
 }

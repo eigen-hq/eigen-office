@@ -5,6 +5,7 @@ import MailComposer from 'nodemailer/lib/mail-composer';
 import {
   MAIL_FOLDER_NAMES,
   mailProviderOf,
+  PRODUCT_NAME,
   type MailCheckFailure,
   type MailFolderRole,
 } from '@slider/shared';
@@ -340,7 +341,7 @@ export function mailFailure(
     if (login?.internal)
       // The firm's own server turned the person's token down (its scope, audience or age).
       return {
-        text: `Der ${side}-Server der Firma hat deine Anmeldung abgelehnt – melde dich bei Eigen Office ab und wieder an.`,
+        text: `Der ${side}-Server der Firma hat deine Anmeldung abgelehnt – melde dich bei ${PRODUCT_NAME} ab und wieder an.`,
         step,
         ...(serverSays ? { serverSays } : {}),
       };
@@ -361,7 +362,7 @@ export function mailFailure(
       return {
         text:
           (host && MICROSOFT_HOST.test(host) && provider?.noPassword) ||
-          `Der ${side}-Server nimmt keine Passwörter an, auch keine App-Passwörter – nur die Anmeldung über den Anbieter selbst (OAuth). Die kann Eigen Office noch nicht.`,
+          `Der ${side}-Server nimmt keine Passwörter an, auch keine App-Passwörter – nur die Anmeldung über den Anbieter selbst (OAuth). Die kann ${PRODUCT_NAME} noch nicht.`,
         step,
         ...(serverSays ? { serverSays } : {}),
       };
@@ -384,7 +385,7 @@ export function mailFailure(
     /certificate/i.test(raw)
   )
     return {
-      text: `Dem Zertifikat des ${side}-Servers traut Eigen Office nicht – es passt nicht zu seinem Namen oder ist abgelaufen. Stimmen Servername und Port?`,
+      text: `Dem Zertifikat des ${side}-Servers traut ${PRODUCT_NAME} nicht – es passt nicht zu seinem Namen oder ist abgelaufen. Stimmen Servername und Port?`,
       step: `${lower}-tls`,
     };
   // Encryption that does not fit the port: TLS against a plain port fails the handshake, plain
@@ -528,7 +529,7 @@ export async function tooLargeMail(
     date: Number.isNaN(date.getTime()) ? new Date() : date,
     messageId: envelope.messageId || `<too-large-${place}@slider>`,
     inReplyTo: envelope.inReplyTo || undefined,
-    text: `Diese Mail ist zu groß für Eigen Office (${Math.ceil(bytes / (1024 * 1024))} MB). Lies sie in deinem Postfach beim Anbieter.`,
+    text: `Diese Mail ist zu groß für ${PRODUCT_NAME} (${Math.ceil(bytes / (1024 * 1024))} MB). Lies sie in deinem Postfach beim Anbieter.`,
   });
   const built = await new Promise<Buffer>((resolve, reject) =>
     composer.compile().build((error, message) => (error ? reject(error) : resolve(message))),

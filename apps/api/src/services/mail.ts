@@ -20,6 +20,7 @@ import {
   mailFolderList,
   MAX_MAIL_ATTACHED_BYTES,
   MAX_MAIL_UPLOAD_BYTES,
+  PRODUCT_NAME,
   searchFold,
   withoutSignature,
   withSignature,
@@ -532,7 +533,9 @@ export async function addMailCalendars(
   const row = await ownAccount(deps, userId, accountId);
   if (row.withCalendars) return { signIn: false };
   if (row.auth === 'cell')
-    throw badRequest('Das Postfach der Firma bringt keinen Kalender mit, den Eigen Office liest.');
+    throw badRequest(
+      `Das Postfach der Firma bringt keinen Kalender mit, den ${PRODUCT_NAME} liest.`,
+    );
   if (row.auth !== 'password') {
     if (row.state === 'signin' || !row.refreshToken) return { signIn: true };
     try {

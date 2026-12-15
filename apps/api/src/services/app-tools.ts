@@ -4,6 +4,7 @@ import { OidcError } from '../auth/oidc';
 import type { AppDeps } from '../deps';
 import { readBodyCapped } from '../sources/safe-fetch';
 import { answerIn } from './cloud-connections';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /*
  * Other apps of the cell, through its MCP gateway (eigen-platform `access.appTools`, E-529):
@@ -195,7 +196,7 @@ class GatewaySession {
     const said = await this.request('initialize', {
       protocolVersion: LATEST_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: 'Eigen Office', version: '1' },
+      clientInfo: { name: PRODUCT_NAME, version: '1' },
     });
     this.version = typeof said.protocolVersion === 'string' ? said.protocolVersion : null;
     const done = await this.post({ jsonrpc: '2.0', method: 'notifications/initialized' });

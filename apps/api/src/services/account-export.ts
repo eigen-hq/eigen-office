@@ -1,6 +1,11 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
-import { mailFolderList, READER_SIGNATURE_PREFIX, withoutCredentials } from '@slider/shared';
+import {
+  mailFolderList,
+  PRODUCT_NAME,
+  READER_SIGNATURE_PREFIX,
+  withoutCredentials,
+} from '@slider/shared';
 import {
   aiProposalReactions,
   aiProposals,
@@ -94,8 +99,7 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
  */
 const EXPORTS_AT_ONCE = 2;
 const MAX_EXPORT_FILE_BYTES = 1024 ** 3;
-const LEFT_OUT =
-  'Zu groß für dieses Archiv. In Eigen Office lässt sich die Datei einzeln herunterladen.';
+const LEFT_OUT = `Zu groß für dieses Archiv. In ${PRODUCT_NAME} lässt sich die Datei einzeln herunterladen.`;
 const running = new WeakMap<object, Set<string>>();
 
 export async function exportAccount(
@@ -1240,7 +1244,7 @@ const safeName = (name: string) =>
     .slice(-100)
     .trim() || 'praesentation.odp';
 
-const README = `Deine Daten aus Eigen Office
+const README = `Deine Daten aus ${PRODUCT_NAME}
 
 konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, KI-Apps, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in der Cloud und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
 praesentationen.json  Präsentationen, die dir gehören; die Originaldateien liegen in praesentationen/

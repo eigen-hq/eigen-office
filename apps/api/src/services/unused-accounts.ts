@@ -6,6 +6,7 @@ import { deleteAccount, justAfter } from './account-deletion';
 import { dataRequestToken, dataRequestUrl, sendMail } from './data-requests';
 import { addMonths, DAY_MS, formatDate, retentionStep, type Reminder } from './retention-rules';
 import { laterOf, unusedDeletionSince } from './unused-deletion';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /**
  * Unused accounts are deleted (BER-147): nothing personal should stay around for nobody. Use
@@ -100,7 +101,7 @@ function reminderMail(deps: AppDeps, user: UserRow, stage: number, deletesAt: Da
     url: dataRequestUrl(deps, token),
     subject: `Dein Konto wird ${when} gelöscht`,
     heading: 'Konto behalten?',
-    intro: `Du hast Eigen Office seit über einem Jahr nicht genutzt. Ungenutzte Konten werden gelöscht, damit keine Daten unnötig liegen bleiben. Deins wird am ${formatDate(deletesAt)} gelöscht, mit deinen Präsentationen. Kommentare in fremden Präsentationen bleiben ohne deinen Namen.`,
+    intro: `Du hast ${PRODUCT_NAME} seit über einem Jahr nicht genutzt. Ungenutzte Konten werden gelöscht, damit keine Daten unnötig liegen bleiben. Deins wird am ${formatDate(deletesAt)} gelöscht, mit deinen Präsentationen. Kommentare in fremden Präsentationen bleiben ohne deinen Namen.`,
     button: 'Konto behalten',
     outro:
       'Ein Klick genügt, oder melde dich einfach an. Eine Kopie deiner Daten bekommst du nach dem Anmelden unter „Konto & Anmeldung“.',

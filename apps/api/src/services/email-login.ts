@@ -16,6 +16,7 @@ import {
   type SignInResult,
 } from './accounts';
 import { sendMail } from './data-requests';
+import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 
 /**
  * Login by mail, no password (BER-168): the address typed gets a link, the link signs in – or
@@ -98,12 +99,11 @@ export async function sendEmailLogin(
       deps,
       inviteMail({
         ...base,
-        subject: 'Deine Anmeldung bei Eigen Office',
+        subject: `Deine Anmeldung bei ${PRODUCT_NAME}`,
         outro: 'Du warst das nicht? Dann ignoriere diese Mail, es ändert sich nichts.',
         heading: 'Noch kein Konto',
-        intro:
-          'Für diese Adresse gibt es auf dieser Eigen-Office-Instanz kein Konto, und neue Konten entstehen hier nur mit einer Einladung. Bitte jemanden aus deinem Team, dich in euren Workspace einzuladen.',
-        button: 'Zu Eigen Office',
+        intro: `Für diese Adresse gibt es auf dieser ${PRODUCT_COMPOUND}-Instanz kein Konto, und neue Konten entstehen hier nur mit einer Einladung. Bitte jemanden aus deinem Team, dich in euren Workspace einzuladen.`,
+        button: `Zu ${PRODUCT_NAME}`,
         url: url(loginPath()),
       }),
     );
@@ -126,10 +126,10 @@ export async function sendEmailLogin(
     deps,
     inviteMail({
       ...base,
-      subject: known ? 'Bei Eigen Office anmelden' : 'Dein Konto erstellen',
-      heading: known ? 'Bei Eigen Office anmelden' : 'Konto erstellen',
+      subject: known ? `Bei ${PRODUCT_NAME} anmelden` : 'Dein Konto erstellen',
+      heading: known ? `Bei ${PRODUCT_NAME} anmelden` : 'Konto erstellen',
       intro: known
-        ? 'Mit diesem Link meldest du dich bei Eigen Office an.'
+        ? `Mit diesem Link meldest du dich bei ${PRODUCT_NAME} an.`
         : 'Mit diesem Link erstellst du dein Konto, ganz ohne Passwort. Danach kannst du einen Passkey anlegen und dich künftig damit anmelden.',
       button: known ? 'Anmelden' : 'Konto erstellen',
       url: url(`/anmelden/${token}`),

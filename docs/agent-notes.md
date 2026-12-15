@@ -1314,6 +1314,14 @@ a scratch clone) plus Office's tests.
   (`SLIDER_NAMES`, `SLIDER_TEMPLATE_PREFIX`), stored ids (`SLIDER_NS` in files, `slider:` ids,
   `slider_at_` tokens) and the compose project, volumes and Postgres user `slider` – renaming those
   starts production on empty volumes.
+- Names people read come from `packages/shared/src/brand.ts` (2026-12-15, the user's call):
+  `BRAND_NAME` „Eigen“, `PRODUCT_NAME` „Eigen Office“, `PRODUCT_COMPOUND` for compounds
+  („Eigen-Office-Server“), `PLATFORM_NAME` „Eigen-Plattform“ – where keys, models, logins and
+  admins come from („Von der Eigen-Plattform“, not „von der Instanz“). Never write the literal in
+  a string or JSX text again. Not `COMPANY_NAME`: that is the customer's company. Articles around
+  them („der Eigen-Plattform“) don't follow a rename. Comments, tests, `eigen-platform`,
+  `EIGEN_PLATFORM`, desktop (`desktop/*.mjs`, `package.json`), mobile, `cell.yaml` and workflows
+  still carry the literal.
 
 ## Bun
 

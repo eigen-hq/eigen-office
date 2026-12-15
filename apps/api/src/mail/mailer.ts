@@ -1,4 +1,4 @@
-import { flatten, THEME } from '@slider/shared';
+import { flatten, PRODUCT_NAME, THEME } from '@slider/shared';
 import { createTransport, type Transporter } from 'nodemailer';
 import type { SmtpConfig } from '../config';
 import type { Logger } from '../logger';
@@ -154,9 +154,6 @@ const APP_MARKS: Record<MailApp, { name: string; png: string; height: number }> 
   sender: { name: 'Sender', png: SENDER_LOGO_PNG_BASE64, height: 71 },
 };
 
-/** The name over mails of the whole software (sign-in, account, data, plan): no app's. */
-const OFFICE = 'Eigen Office';
-
 const logoOf = (app: MailApp): InlineImage => ({
   cid: `${app}-logo`,
   filename: `${app}.png`,
@@ -238,7 +235,7 @@ export function inviteMail(input: {
   const origin = new URL(input.url).origin;
   const imprint = escapeHtml(`${origin}/impressum`);
   const privacy = escapeHtml(`${origin}/datenschutz`);
-  const name = input.app ? APP_MARKS[input.app].name : OFFICE;
+  const name = input.app ? APP_MARKS[input.app].name : PRODUCT_NAME;
   const wordStyle = `font-size:18px;line-height:24px;font-weight:600;letter-spacing:-0.025em;color:${C.fg};`;
   return {
     to: input.to,

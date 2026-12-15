@@ -2,10 +2,11 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import {
   LIVE_EVENT,
+  livePresenceInputSchema,
   liveTextJoinInputSchema,
   liveTextLeaveInputSchema,
   liveTextUpdateInputSchema,
-  livePresenceInputSchema,
+  PRODUCT_NAME,
 } from '@slider/shared';
 import { requireDeckAccess } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
@@ -44,7 +45,7 @@ export function liveRoutes(
           throw new ApiError(
             429,
             'rate_limited',
-            'Du hast Eigen Office in sehr vielen Tabs offen. Schließ ein paar davon und lade die Seite neu.',
+            `Du hast ${PRODUCT_NAME} in sehr vielen Tabs offen. Schließ ein paar davon und lade die Seite neu.`,
           );
         }
         // Someone in a deck is online in its workspace too – members only, not guests by link.

@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import {
   loginIdentitySchema,
+  PRODUCT_NAME,
   renamePasskeyInputSchema,
   verifyPasskeyLoginInputSchema,
   verifyPasskeyRegistrationInputSchema,
@@ -15,7 +16,6 @@ import {
   CHALLENGE_TTL_MS,
   defaultPasskeyName,
   relyingParty,
-  RP_NAME,
   simpleWebAuthn,
 } from '../auth/passkeys';
 import { readSignedCookie, removeCookie, writeSignedCookie } from '../auth/cookies';
@@ -162,7 +162,7 @@ export function passkeysRoutes(deps: AppDeps) {
           .from(passkeys)
           .where(eq(passkeys.userId, userId));
         const options = await webauthn.generateRegistrationOptions({
-          rpName: RP_NAME,
+          rpName: PRODUCT_NAME,
           rpID,
           userName: user.email,
           userDisplayName: user.name,
@@ -282,7 +282,7 @@ export function passkeysRoutes(deps: AppDeps) {
             : [];
         if (!row) {
           throw badRequest(
-            'Diesen Passkey kennt Eigen Office nicht (mehr). Melde dich anders an und lege ihn unter „Konto & Anmeldung“ neu an.',
+            `Diesen Passkey kennt ${PRODUCT_NAME} nicht (mehr). Melde dich anders an und lege ihn unter „Konto & Anmeldung“ neu an.`,
           );
         }
         let verification: Awaited<ReturnType<typeof webauthn.verifyAuthenticationResponse>>;

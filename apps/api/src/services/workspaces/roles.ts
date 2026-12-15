@@ -3,6 +3,7 @@ import type { DeckPermissions, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { workspaceMembers, workspaces } from '../../db/schema';
 import { ApiError, forbidden, notFound } from '../../http/errors';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /** Workspace roles and what they allow (BER-129). */
 
@@ -43,7 +44,7 @@ export const workspaceBlocked = () =>
   new ApiError(
     403,
     'workspace_blocked',
-    'Dieser Workspace wurde von der Person gesperrt, die Eigen Office hier betreibt. Austreten geht weiter.',
+    `Dieser Workspace wurde von der Person gesperrt, die ${PRODUCT_NAME} hier betreibt. Austreten geht weiter.`,
   );
 
 /**

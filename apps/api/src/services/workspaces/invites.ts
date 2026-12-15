@@ -27,6 +27,7 @@ import { fileUrl } from '../../storage/blob-storage';
 import { createdByAdmin, liftRemoval, removedSince } from './domains';
 import { getRole, lockWorkspaceRow, membership, requireRole, stronger } from './roles';
 import { getWorkspace } from './workspaces';
+import { PRODUCT_NAME } from '@slider/shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** E-mail invites and links alike. */
@@ -184,10 +185,10 @@ async function insertInvite(
               }
             : {
                 ...shared,
-                subject: `${actor.name} lädt dich zu „${workspace?.name ?? 'Eigen Office'}“ ein`,
+                subject: `${actor.name} lädt dich zu „${workspace?.name ?? PRODUCT_NAME}“ ein`,
                 heading: 'Du bist eingeladen',
                 // The whole office, not one app: the workspace holds files, presentations, documents, chats.
-                intro: `${actor.name} hat dich zu „${workspace?.name ?? ''}“ auf Eigen Office eingeladen. Dort arbeitet ihr gemeinsam an Dateien, Präsentationen, Dokumenten und Nachrichten.`,
+                intro: `${actor.name} hat dich zu „${workspace?.name ?? ''}“ auf ${PRODUCT_NAME} eingeladen. Dort arbeitet ihr gemeinsam an Dateien, Präsentationen, Dokumenten und Nachrichten.`,
                 button: 'Einladung annehmen',
               },
         ),

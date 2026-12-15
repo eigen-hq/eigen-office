@@ -3,6 +3,7 @@ import {
   DEFAULT_INTEGRATION_RULE,
   INTEGRATION_INHERITS,
   INTEGRATION_KINDS,
+  PRODUCT_NAME,
   SERVER_PROVIDER,
   type CallModel,
   type IntegrationKind,
@@ -379,7 +380,7 @@ const MISSING = {
 
 /** On a platform: what it does not give yet, per kind (German). */
 const MISSING_ON_PLATFORM = {
-  ai: 'In dieser Zelle ist keine KI eingerichtet – die Plattform gibt Eigen Office noch kein Modell.',
+  ai: `In dieser Zelle ist keine KI eingerichtet – die Plattform gibt ${PRODUCT_NAME} noch kein Modell.`,
   speech:
     'Sprache zu Text gibt es in dieser Zelle noch nicht – die Plattform liefert sie noch nicht.',
   images:

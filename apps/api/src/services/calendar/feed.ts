@@ -9,7 +9,7 @@
  * desktop app: its server is this computer's, no calendar app elsewhere reaches it.
  */
 import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
-import { API_PREFIX } from '@slider/shared';
+import { API_PREFIX, PRODUCT_NAME } from '@slider/shared';
 import { hashToken, newSecretToken } from '../../auth/session';
 import { calendarEvents, calendarFeeds, calendars, users, workspaces } from '../../db/schema';
 import type { CalendarEventRow } from '../../db/schema';
@@ -245,7 +245,7 @@ function icsOf(name: string, rows: CalendarEventRow[]): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Eigen Office//Kalender//DE',
+    `PRODID:-//${PRODUCT_NAME}//Kalender//DE`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escape(name)}`,

@@ -2,6 +2,7 @@ import { personAccessToken } from '../auth/managed-session';
 import { decodeJwtPayload } from '../auth/id-token';
 import { OidcError } from '../auth/oidc';
 import type { AppDeps } from '../deps';
+import { PRODUCT_NAME } from '@slider/shared';
 
 /*
  * People's own mailboxes on the cell's mail server (eigen-platform `needs.mailboxes`, E-446): the
@@ -18,8 +19,7 @@ export const CELL_MAIL_SCOPE = 'urn:ietf:params:oauth:scope:mail';
 export const CELL_MAIL_AUDIENCE = 'cell-mail';
 
 /** Said on a cell mailbox nobody can sign in to right now. */
-export const CELL_MAIL_AWAY =
-  'Dein Postfach der Firma wird abgerufen, während du in Eigen Office im Browser angemeldet bist.';
+export const CELL_MAIL_AWAY = `Dein Postfach der Firma wird abgerufen, während du in ${PRODUCT_NAME} im Browser angemeldet bist.`;
 
 /** The login provider did not answer: the next round tries again. */
 export class CellMailUnreachable extends Error {

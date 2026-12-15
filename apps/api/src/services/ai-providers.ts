@@ -3,10 +3,11 @@ import { createCanvas } from '@napi-rs/canvas';
 import { loadImage } from '../import/load-image';
 import { imageSize } from '@slider/odp';
 import {
+  defaultQuickModel,
+  PRODUCT_NAME,
   PROVIDER_BASE_URLS,
   PROVIDER_LABELS,
   SERVER_PROVIDER,
-  defaultQuickModel,
   type AiFeature,
   type CallVoice,
   type ModelProvider,
@@ -144,7 +145,7 @@ export function keyProblem(
     const refused =
       error instanceof ProviderHttpError && (error.status === 401 || error.status === 403);
     return refused
-      ? 'Die Plattform hat den Key von Eigen Office abgelehnt – der Admin sieht in ihrer Konsole nach.'
+      ? `Die Plattform hat den Key von ${PRODUCT_NAME} abgelehnt – der Admin sieht in ihrer Konsole nach.`
       : null;
   }
   const name = providerName(connection);

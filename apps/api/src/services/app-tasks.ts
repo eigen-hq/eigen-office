@@ -2,6 +2,7 @@ import {
   answerText,
   APP_TASKS_SAID,
   appTitle,
+  PRODUCT_NAME,
   readTaskAnswer,
   TASK_SCHEMAS,
   taskToolsOf,
@@ -46,7 +47,7 @@ function gatewayRefusal(error: AppToolsError, app: string): ApiError {
   return forbidden(
     error.code === 'not_signed_in'
       ? APP_TASKS_SAID.not_signed_in
-      : `${appTitle(app)} lässt Eigen Office gerade nicht hinein.`,
+      : `${appTitle(app)} lässt ${PRODUCT_NAME} gerade nicht hinein.`,
   );
 }
 

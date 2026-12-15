@@ -1,5 +1,6 @@
 import { createMiddleware } from 'hono/factory';
 import { forbidden } from './errors';
+import { PRODUCT_NAME } from '@slider/shared';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -20,6 +21,6 @@ export function sameOriginWrites(webOrigin: string, exemptPaths: readonly string
     // `same-origin`: the page itself (also behind the dev server's proxy or another host name).
     if (site === 'same-origin' || origin === webOrigin) return next();
     if (site === undefined && origin === undefined) return next();
-    throw forbidden('Diese Anfrage kommt nicht von Eigen Office und wurde abgelehnt.');
+    throw forbidden(`Diese Anfrage kommt nicht von ${PRODUCT_NAME} und wurde abgelehnt.`);
   });
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TodoPriority, TodoStatus } from './todos';
+import { PRODUCT_NAME } from './brand';
 
 /*
  * The task contract („Aufgaben-Vertrag“): one fixed shape in which any app offers its tasks – its
@@ -252,8 +253,8 @@ export const appTitle = (app: string) => app.charAt(0).toUpperCase() + app.slice
 
 /** „Aufgaben“'s words for the other apps not there (all of them, `reached`). */
 export const APP_TASKS_SAID: Record<Exclude<AppTasks['reached'], 'yes' | 'off'>, string> = {
-  not_signed_in: 'Andere Apps erreicht Eigen Office nur, wenn du im Browser angemeldet bist.',
-  refused: 'Die anderen Apps lassen Eigen Office gerade nicht hinein.',
+  not_signed_in: `Andere Apps erreicht ${PRODUCT_NAME} nur, wenn du im Browser angemeldet bist.`,
+  refused: `Die anderen Apps lassen ${PRODUCT_NAME} gerade nicht hinein.`,
   unreachable: 'Die anderen Apps antworten gerade nicht.',
 };
 
@@ -261,8 +262,8 @@ export const APP_TASKS_SAID: Record<Exclude<AppTasks['reached'], 'yes' | 'off'>,
 export function appTaskSaid(app: string, error: AppTaskError): string {
   const name = appTitle(app);
   return {
-    refused: `${name} lässt Eigen Office seine Aufgaben nicht lesen.`,
+    refused: `${name} lässt ${PRODUCT_NAME} seine Aufgaben nicht lesen.`,
     unreachable: `${name} antwortet gerade nicht.`,
-    unfit: `${name} schickt seine Aufgaben in einer Form, die Eigen Office nicht liest.`,
+    unfit: `${name} schickt seine Aufgaben in einer Form, die ${PRODUCT_NAME} nicht liest.`,
   }[error];
 }
