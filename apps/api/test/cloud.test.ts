@@ -76,6 +76,7 @@ import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { standAlone } from '../src/services/cloud/files';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
+import { toPdf } from '../src/services/cloud/pictures';
 import { createNote } from '../src/services/notes';
 import { placeOlderDecks } from '../src/services/deck-places';
 import { sweepCloud } from '../src/services/cloud';
@@ -765,9 +766,24 @@ describe('Cloud – the workspace’s files', () => {
       { text: 'Obstkorb\nÄpfel', attachments: [], write: false, parentId: notes },
     );
     expect(lookedFor).toEqual(['Obstkorb']);
-    expect(await (await content(pictured.id)).text()).toMatch(
+    const pictureMd = await (await content(pictured.id)).text();
+    expect(pictureMd).toMatch(
       /^---\ncover: \{"url":"https:\/\/images\.unsplash\.com\/korb[^\n]*\n---\n\nÄpfel$/,
     );
+    // Its picture (the tile of a note without words, its preview) without the front matter.
+    const printed: string[] = [];
+    await toPdf(
+      {
+        ...ctx.deps,
+        documentPdf: async (bytes) => {
+          printed.push(new TextDecoder().decode(bytes));
+          return new Uint8Array();
+        },
+      },
+      { name: 'Obstkorb.md', workspaceId: ctx.workspaceId },
+      new TextEncoder().encode(pictureMd),
+    );
+    expect(printed).toEqual(['Äpfel']);
     // A page's front matter (its „Hintergrundbild“) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,

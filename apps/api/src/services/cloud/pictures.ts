@@ -136,6 +136,9 @@ function facesNamed(rows: FontRows, names: readonly string[]): string {
     .join(',');
 }
 
+/** A page's front matter (a cover, an icon): kept beside the page, no word of it – as `splitUnits`. */
+const FRONT_MATTER = /^---\r?\n(?:.*\r?\n){0,58}?---(?:\r?\n|$)/;
+
 /**
  * An office file drawn as a PDF by the server Chrome – a text document as Writer reads it, a
  * presentation as Slider draws it, a sheet (its tables) and text as a text document. `null` when
@@ -152,6 +155,12 @@ export async function toPdf(
 ): Promise<{ pdf: Uint8Array; drawnWith?: DrawnWith } | null> {
   const extension = cloudExtension(node.name);
   const chrome = { ...rendererOf(deps), log: deps.log };
+  if (isWriterMarkdown(node.name)) {
+    const text = new TextDecoder().decode(bytes);
+    const body = text.replace(FRONT_MATTER, '');
+    // With the blank line Markdown writes after it.
+    if (body !== text) bytes = new TextEncoder().encode(body.replace(/^(?:[ \t]*\r?\n)+/, ''));
+  }
   if (isTextDocument(node.name)) {
     const pdf = await documentPdf(chrome, bytes);
     return pdf ? { pdf } : null;
@@ -413,8 +422,7 @@ export async function searchText(
     if (bytes) text = new TextDecoder().decode(bytes);
     // A page's drawings are strokes, not words.
     if (isWriterMarkdown(node.name)) {
-      // Its front matter (a cover, an icon) is kept beside the page, no word of it.
-      text = text.replace(/^---\r?\n(?:.*\r?\n){0,58}?---(?:\r?\n|$)/, '');
+      text = text.replace(FRONT_MATTER, '');
       const lines = text.split('\n');
       const strokes = inkStrokeLines(lines);
       if (strokes.size > 0) text = lines.filter((_, index) => !strokes.has(index)).join('\n');
