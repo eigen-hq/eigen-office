@@ -4,16 +4,27 @@ import {
   cloudExtension,
   stockPhotoUrl,
 } from '@slider/shared';
-import type { CloudNode, StockPhoto } from '@slider/shared';
-import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
+import type { CloudNode, PhotoProvider, StockPhoto } from '@slider/shared';
+import {
+  isSharedHead,
+  readCover,
+  type HeadCovers,
+  type HeadKey,
+  type PageCover,
+  type SetPageCoverInput,
+} from '@slider/shared/page';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   documentToolsQuery,
+  headCoversKey,
   pageCoverFileUrl,
+  setHeadCover,
   setPageCover,
   useCloudList,
   useDocumentTools,
+  useHeadCovers,
+  type CoverPhotosAt,
 } from '@/lib/api';
 import { accountHeader, api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
@@ -24,15 +35,16 @@ import {
   PageCoverPhotos,
 } from '../components/PageCover';
 import { isHomePage } from '../lib/pages';
-import { sendFile } from '../lib/upload';
+import { sendFile, type UploadTarget } from '../lib/upload';
 import { useCloud } from './useCloud';
 
 /*
- * A page's „Hintergrundbild“ (`PageScreen`): what stands in its file's front matter
- * (`PageEditor` › `onFront`), shown at once as it is changed here – a photo of the workspace's
- * photo service, a picture or video of one's own (the picked file shown from the browser while it
- * goes up), how a video plays, none. Its ⋯ has the actions; the photo search opens in the page.
- * A place's Startseite without a file yet (`make`) has them too: picking one makes it first.
+ * A „Hintergrundbild“ behind a page's head: a photo of the workspace's photo service, a picture or
+ * video of one's own (the picked file shown from the browser while it goes up), how a video plays,
+ * which part of it shows, none. Its ⋯ has the actions; the photo search opens in the page. Kept in
+ * a page's file (`usePageCover`: its front matter, `PageEditor` › `onFront`) – a place's Startseite
+ * without a file yet has them too, picking one makes it first –, or by the head of a page without
+ * a file (`useHeadCover`: the workspace's for everyone, one's own one's own).
  */
 
 /**
@@ -57,7 +69,7 @@ const ON_COVER: CSSProperties = {
 /** A page's cover as its file has it – a place's Startseite's, behind its other views too. */
 const fileCoverKey = (pageId: string) => ['cloud', 'page-cover', pageId] as const;
 
-/** Same cover (the file's, and the one shown meanwhile). */
+/** Same cover (the one kept, and the one shown meanwhile). */
 const same = (a: PageCover | null, b: PageCover | null) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Stands for the picked file until it is up. */
@@ -68,23 +80,37 @@ const isVideo = (file: File) =>
 const isPicture = (file: File) =>
   file.type.startsWith('image/') || CLOUD_INLINE_IMAGES.has(cloudExtension(file.name));
 
-export function usePageCover({
-  pageId,
-  node,
-  canEdit,
-  make,
-  notify,
-}: {
-  pageId: string | null;
-  node: CloudNode | undefined;
+/** Where a cover is kept – a page's file or a head – and what it needs from there. */
+interface CoverStore {
+  /** Which cover: another one leaves nothing of what was under way for the last. */
+  key: string | null;
+  /** As it is kept. */
+  kept: PageCover | null;
   canEdit: boolean;
-  /** The page without a file made, empty (`null`: not made, said already). */
-  make?: () => Promise<CloudNode | null>;
+  /** Its workspace's photo service; `undefined`: asked once one is picked (a page not made yet). */
+  photoSource: PhotoProvider | null | undefined;
+  /** Where the photo search looks (`null`: not yet – a page not made). */
+  photosAt: CoverPhotosAt | null;
+  /** Ready to be set: the key it is set on, where one's own picture goes, and its `of`. */
+  ready: () => Promise<{
+    key: string;
+    workspaceId: string;
+    target: UploadTarget;
+    of: string;
+  } | null>;
+  /** Not known before (a page just made): whether its workspace has a photo service. */
+  findPhotos?: (key: string) => Promise<boolean>;
+  /** Set; what is kept now. */
+  write: (key: string, ask: SetPageCoverInput) => Promise<PageCover | null>;
+  /** The question before it goes. */
+  deleting: string;
   notify: (text: string, tone?: 'neutral' | 'danger') => void;
-}) {
-  const queryClient = useQueryClient();
-  // As the file has it; and the one shown meanwhile, until the file says the same.
-  const [front, setFront] = useState<PageCover | null>(null);
+}
+
+/** The menu, picker, question, search and picture of a cover, wherever it is kept. */
+function useCoverControls(store: CoverStore) {
+  const { key, kept, canEdit, notify } = store;
+  // The one shown meanwhile, until it is kept the same.
   const [shown, setShown] = useState<PageCover | null | undefined>(undefined);
   // The picked file shown from the browser, for as long as it is the cover.
   const [local, setLocal] = useState<{ fileId: string; url: string } | null>(null);
@@ -94,13 +120,12 @@ export function usePageCover({
   const [moving, setMoving] = useState(false);
   const [dragY, setDragY] = useState<number | null>(null);
   const [ratio, setRatio] = useState<number | null>(null);
-  // Another page in the same screen (an open note's column): nothing of the last one stays. The
-  // file made for this one (from none) is the same page: what is under way goes on.
-  const [forPage, setForPage] = useState(pageId);
-  if (forPage !== pageId && forPage === null) setForPage(pageId);
-  else if (forPage !== pageId) {
-    setForPage(pageId);
-    setFront(null);
+  // Another cover in the same screen (an open note's column): nothing of the last one stays. The
+  // one made for this one (a page from none) is the same: what is under way goes on.
+  const [forKey, setForKey] = useState(key);
+  if (forKey !== key && forKey === null) setForKey(key);
+  else if (forKey !== key) {
+    setForKey(key);
     setShown(undefined);
     setLocal(null);
     setSearching(false);
@@ -109,37 +134,21 @@ export function usePageCover({
     setDragY(null);
     setRatio(null);
   }
+  if (shown !== undefined && same(shown, kept)) setShown(undefined);
   const input = useRef<HTMLInputElement>(null);
-  // The page now shown: an upload that ends after a switch sets its own page, not this one.
-  const onPage = useRef(pageId);
+  // The cover now shown: an upload that ends after a switch sets its own, not this one.
+  const onKey = useRef(key);
   useEffect(() => {
-    onPage.current = pageId;
+    onKey.current = key;
   });
-  const tools = useDocumentTools(pageId ?? '', canEdit && pageId !== null).data;
-  const cover = shown === undefined ? front : shown;
+  const cover = shown === undefined ? kept : shown;
 
-  const onFront = (lines: readonly string[]) => {
-    const now = readCover(lines);
-    setFront(now);
-    // The place's other views show it at once (`usePlaceCover`).
-    if (pageId) queryClient.setQueryData(fileCoverKey(pageId), now);
-    setShown((meanwhile) =>
-      meanwhile !== undefined && same(meanwhile, now) ? undefined : meanwhile,
-    );
-  };
-
-  // The page to set it on, and where its own picture goes beside it: made first if it has no file.
-  const ensure = async (): Promise<CloudNode | null> => {
-    if (pageId) return node ?? null;
-    return make ? make() : null;
-  };
-
-  const set = async (next: PageCover | null, ask: SetPageCoverInput, id = pageId) => {
-    if (!id) return;
+  const set = async (next: PageCover | null, ask: SetPageCoverInput, at = key) => {
+    if (!at) return;
     const before = cover;
     setShown(next);
     try {
-      const { cover: written } = await setPageCover(id, ask);
+      const written = await store.write(at, ask);
       setShown((meanwhile) => (meanwhile === next ? written : meanwhile));
       return written;
     } catch (error) {
@@ -157,21 +166,20 @@ export function usePageCover({
     await set({ url: stockPhotoUrl(photo, 2400), credit: photo.credit }, { photoId: photo.id });
   };
 
-  // „Hintergrundbild suchen“: the photo service is the page's workspace's, read once it has a file.
+  // „Hintergrundbild suchen“: the photo service known, or asked once it is ready (a page made).
   const search = async () => {
-    if (pageId) {
+    if (store.photoSource !== undefined) {
       setSearching(true);
       return;
     }
-    const page = await ensure();
-    if (!page) return;
-    const found = await queryClient.fetchQuery(documentToolsQuery(page.id)).catch(() => null);
-    if (found?.stockPhotos) setSearching(true);
+    const place = await store.ready();
+    if (!place) return;
+    if (await store.findPhotos?.(place.key)) setSearching(true);
     else notify('Für diesen Workspace ist kein Foto-Dienst verbunden.', 'danger');
   };
 
   const upload = async (file: File | undefined) => {
-    if (!file || (pageId ? !node : !make)) return;
+    if (!file) return;
     const video = isVideo(file);
     if (!video && !isPicture(file)) {
       notify('Als Hintergrundbild geht ein Bild oder ein Video.', 'danger');
@@ -185,46 +193,39 @@ export function usePageCover({
     setLocal({ fileId: PICKED, url });
     const before = cover;
     setShown(picked);
-    // Still on its page: the one set on, or – made here from none – none yet as it is read.
-    let id = pageId;
-    const here = () => onPage.current === id || (pageId === null && onPage.current === null);
+    // Still on its cover: the one set on, or – made here from none – none yet as it is read.
+    let at = key;
+    const here = () => onKey.current === at || (key === null && onKey.current === null);
     try {
-      const page = await ensure();
-      // Not made (said already): as before.
-      if (!page) {
+      const place = await store.ready();
+      // Not ready (said already): as before.
+      if (!place) {
         setShown((meanwhile) => (meanwhile === picked ? before : meanwhile));
         setLocal(null);
         URL.revokeObjectURL(url);
         return;
       }
-      id = page.id;
-      // Beside the page, the page's own (not among the files): a copy of the page keeps it.
+      at = place.key;
+      // Its own (not among the files): where it is kept says where.
       const { node: up } = await sendFile(
-        {
-          workspaceId: page.workspaceId,
-          file,
-          ...(page.parentId ? { parentId: page.parentId } : {}),
-          ...(page.areaId ? { areaId: page.areaId } : {}),
-          keepBoth: true,
-          app: 'pages',
-        },
+        { workspaceId: place.workspaceId, file, ...place.target, keepBoth: true, app: 'pages' },
         () => {},
         new AbortController().signal,
       );
       const ask = { fileId: up.id, ...(motion && { motion }) };
       if (!here()) {
         URL.revokeObjectURL(url);
-        await setPageCover(id, ask).catch(() => {});
+        await store.write(at, ask).catch(() => {});
         return;
       }
       setLocal({ fileId: up.id, url });
-      // As the server writes it (`of`: put up for this page), so the file's word matches it.
+      // As the server writes it (`of`: put up for this one), so what is kept matches it.
       const written = await set(
         video
-          ? { fileId: up.id, video: true, motion: motion ?? 'loop', of: id }
-          : { fileId: up.id, of: id },
+          ? { fileId: up.id, video: true, motion: motion ?? 'loop', of: place.of }
+          : { fileId: up.id, of: place.of },
         ask,
-        id,
+        at,
       );
       // Not taken (said already): the file put up for it goes again.
       if (written === undefined) {
@@ -242,62 +243,60 @@ export function usePageCover({
   };
 
   const video = cover && 'fileId' in cover && cover.video ? cover : null;
-  const actions: MenuAction[] =
-    canEdit && (pageId || make)
-      ? [
-          {
-            label: cover ? 'Anderes Hintergrundbild …' : 'Hintergrundbild hochladen …',
-            icon: 'image',
-            divider: true,
-            onSelect: () => input.current?.click(),
-          },
-          // Without a file its workspace's photo service is asked once one is picked.
-          ...(tools?.stockPhotos || !pageId
-            ? [
-                {
-                  label: 'Hintergrundbild suchen',
-                  icon: 'search' as const,
-                  onSelect: () => void search(),
-                },
-              ]
-            : []),
-          ...(cover
-            ? [
-                {
-                  label: 'Ausschnitt verschieben',
-                  icon: 'crop' as const,
-                  onSelect: () => setMoving(true),
-                },
-              ]
-            : []),
-          ...(video
-            ? [
-                video.motion === 'bounce'
-                  ? {
-                      label: 'Video in Schleife',
-                      icon: 'repeat' as const,
-                      onSelect: () => void set({ ...video, motion: 'loop' }, { motion: 'loop' }),
-                    }
-                  : {
-                      label: 'Video vor und zurück',
-                      icon: 'sync' as const,
-                      onSelect: () =>
-                        void set({ ...video, motion: 'bounce' }, { motion: 'bounce' }),
-                    },
-              ]
-            : []),
-          ...(cover
-            ? [
-                {
-                  label: 'Hintergrundbild löschen',
-                  icon: 'delete' as const,
-                  tone: 'danger' as const,
-                  onSelect: () => setDeleting(true),
-                },
-              ]
-            : []),
-        ]
-      : [];
+  const actions: MenuAction[] = canEdit
+    ? [
+        {
+          label: cover ? 'Anderes Hintergrundbild …' : 'Hintergrundbild hochladen …',
+          icon: 'image',
+          divider: true,
+          onSelect: () => input.current?.click(),
+        },
+        // Not known yet (a page not made): its workspace's photo service is asked once picked.
+        ...(store.photoSource !== null
+          ? [
+              {
+                label: 'Hintergrundbild suchen',
+                icon: 'search' as const,
+                onSelect: () => void search(),
+              },
+            ]
+          : []),
+        ...(cover
+          ? [
+              {
+                label: 'Ausschnitt verschieben',
+                icon: 'crop' as const,
+                onSelect: () => setMoving(true),
+              },
+            ]
+          : []),
+        ...(video
+          ? [
+              video.motion === 'bounce'
+                ? {
+                    label: 'Video in Schleife',
+                    icon: 'repeat' as const,
+                    onSelect: () => void set({ ...video, motion: 'loop' }, { motion: 'loop' }),
+                  }
+                : {
+                    label: 'Video vor und zurück',
+                    icon: 'sync' as const,
+                    onSelect: () => void set({ ...video, motion: 'bounce' }, { motion: 'bounce' }),
+                  },
+            ]
+          : []),
+        ...(cover
+          ? [
+              {
+                label: 'Hintergrundbild löschen',
+                icon: 'delete' as const,
+                tone: 'danger' as const,
+                onSelect: () => setDeleting(true),
+              },
+            ]
+          : []),
+      ]
+    : [];
 
   const src = cover && 'fileId' in cover && local?.fileId === cover.fileId ? local.url : undefined;
 
@@ -318,7 +317,7 @@ export function usePageCover({
         <ConfirmDialog
           onClose={() => setDeleting(false)}
           title="Hintergrundbild löschen?"
-          description="Über der Seite steht dann wieder nur ihr Titel."
+          description={store.deleting}
           confirmLabel="Löschen"
           confirmIcon="delete"
           onConfirm={() => {
@@ -331,11 +330,11 @@ export function usePageCover({
   );
 
   const panel: ReactNode =
-    searching && pageId && tools?.photoSource ? (
+    searching && store.photosAt && store.photoSource ? (
       <Suspense fallback={null}>
         <PageCoverPhotos
-          pageId={pageId}
-          source={tools.photoSource}
+          at={store.photosAt}
+          source={store.photoSource}
           take={takePhoto}
           onClose={() => setSearching(false)}
           onError={(message) => notify(message, 'danger')}
@@ -344,7 +343,6 @@ export function usePageCover({
     ) : null;
 
   return {
-    onFront,
     actions,
     extra,
     panel,
@@ -360,7 +358,7 @@ export function usePageCover({
                 ratio={ratio}
                 onMove={setDragY}
                 onDrop={(y) => {
-                  // Shown as dropped until the file says the same.
+                  // Shown as dropped until it is kept the same.
                   setDragY(null);
                   void set({ ...cover, y }, { y });
                 }}
@@ -372,6 +370,120 @@ export function usePageCover({
         }
       : null,
   };
+}
+
+/** A page's „Hintergrundbild“ (`PageScreen`): kept in its file's front matter. */
+export function usePageCover({
+  pageId,
+  node,
+  canEdit,
+  make,
+  notify,
+}: {
+  pageId: string | null;
+  node: CloudNode | undefined;
+  canEdit: boolean;
+  /** The page without a file made, empty (`null`: not made, said already). */
+  make?: () => Promise<CloudNode | null>;
+  notify: (text: string, tone?: 'neutral' | 'danger') => void;
+}) {
+  const queryClient = useQueryClient();
+  // As the file has it.
+  const [front, setFront] = useState<PageCover | null>(null);
+  const [forPage, setForPage] = useState(pageId);
+  if (forPage !== pageId) {
+    setForPage(pageId);
+    // The file made for this one (from none) is the same page: it says the same.
+    if (forPage !== null) setFront(null);
+  }
+  const tools = useDocumentTools(pageId ?? '', canEdit && pageId !== null).data;
+  const onFront = (lines: readonly string[]) => {
+    const now = readCover(lines);
+    setFront(now);
+    // The place's other views show it at once (`usePlaceCover`).
+    if (pageId) queryClient.setQueryData(fileCoverKey(pageId), now);
+  };
+  // The page to set it on, and where its own picture goes beside it: made first if it has no file.
+  const ensure = async (): Promise<CloudNode | null> => {
+    if (pageId) return node ?? null;
+    return make ? make() : null;
+  };
+  const controls = useCoverControls({
+    key: pageId,
+    kept: front,
+    canEdit: canEdit && Boolean(pageId || make),
+    photoSource: pageId ? (tools ? tools.photoSource : null) : undefined,
+    photosAt: pageId ? { pageId } : null,
+    ready: async () => {
+      const page = await ensure();
+      if (!page) return null;
+      // Beside the page, the page's own (not among the files): a copy of the page keeps it.
+      return {
+        key: page.id,
+        workspaceId: page.workspaceId,
+        target: {
+          ...(page.parentId ? { parentId: page.parentId } : {}),
+          ...(page.areaId ? { areaId: page.areaId } : {}),
+        },
+        of: page.id,
+      };
+    },
+    // Without a file its workspace's photo service is asked once one is picked.
+    findPhotos: async (id) =>
+      Boolean(
+        (await queryClient.fetchQuery(documentToolsQuery(id)).catch(() => null))?.stockPhotos,
+      ),
+    write: async (id, ask) => (await setPageCover(id, ask)).cover,
+    deleting: 'Über der Seite steht dann wieder nur ihr Titel.',
+    notify,
+  });
+  return { onFront, ...controls };
+}
+
+/**
+ * The „Hintergrundbild“ of a Cloud page without a file of its own, by its head (`HeadKey`): the
+ * workspace's pages one for everyone in it, set by who may edit there – one's own picture goes
+ * into the workspace's own area so all see it –; one's own pages and each of one's mailboxes one's
+ * own, its picture among one's own (`null`: none here).
+ */
+export function useHeadCover(head: HeadKey | null) {
+  const ui = useCloud();
+  const queryClient = useQueryClient();
+  const workspaceId = ui.workspace.id;
+  const heads = useHeadCovers(workspaceId, head !== null);
+  const shared = head !== null && isSharedHead(head);
+  const root = ui.home?.areas.find((area) => area.root);
+  return useCoverControls({
+    key: head,
+    kept: (head && heads.data?.covers[head]) ?? null,
+    canEdit: head !== null && heads.data !== undefined && (!shared || heads.data.canEditShared),
+    photoSource: heads.data?.photoSource ?? null,
+    photosAt: { workspaceId },
+    ready: async () => {
+      if (!head || (shared && !root)) return null;
+      return {
+        key: head,
+        workspaceId,
+        target: shared && root ? { areaId: root.id } : {},
+        of: `head:${head}`,
+      };
+    },
+    write: async (at, ask) => {
+      const { cover } = await setHeadCover(workspaceId, at as HeadKey, ask);
+      queryClient.setQueryData<HeadCovers>(headCoversKey(workspaceId), (data) => {
+        if (!data) return data;
+        const covers = { ...data.covers };
+        if (cover) covers[at as HeadKey] = cover;
+        else delete covers[at as HeadKey];
+        return { ...data, covers };
+      });
+      return cover;
+    },
+    deleting: shared
+      ? 'Über der Seite steht dann für alle wieder nur ihr Titel.'
+      : 'Über der Seite steht dann wieder nur ihr Titel.',
+    notify: ui.notify,
+  });
 }
 
 /**

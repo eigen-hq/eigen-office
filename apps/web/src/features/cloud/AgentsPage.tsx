@@ -73,6 +73,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Agenten"
+      head="agents"
       title={<ScopeTabs tabs={tabs} current={current} />}
       crumbs={[{ label: 'Agenten' }]}
       nodes={[]}

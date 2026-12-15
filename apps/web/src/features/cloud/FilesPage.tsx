@@ -319,6 +319,8 @@ function Place({
       crumbs={crumbs}
       barRow={barRow}
       cover={cover}
+      // The overview of the workspace's files: its picture for everyone.
+      head={overview ? 'files' : null}
       subtitle={subtitle}
       nodes={pickable}
       target={target}

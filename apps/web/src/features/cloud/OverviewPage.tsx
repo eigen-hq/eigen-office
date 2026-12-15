@@ -121,6 +121,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Übersicht"
+      head="overview"
       title="Übersicht"
       crumbs={[{ label: 'Übersicht' }]}
       subtitle={`${workspace.name} | ${pluralize(workspace.memberCount, 'Person', 'Personen')}`}

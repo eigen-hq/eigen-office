@@ -1749,6 +1749,14 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - Its part shown: `y` in the cover (0 top … 100 bottom, `object-position`, the middle unset), set by
   „Ausschnitt verschieben“ in the ⋯ – the picture dragged up and down over the head, each drag
   kept as it ends (`PUT …/cover {y}`), „Fertig“/Esc/Enter end it. A new picture starts centred.
+- Pages without a file of their own have one too, by head (`CloudPage head=…`, `useHeadCover`,
+  `head_covers`, `GET/PUT /workspaces/:id/heads`, the user 2026-12-15: „Workspace-Sachen sind
+  geteilt, meine eigenen sind meine eigenen“): `SHARED_HEADS` (Übersicht, Dateien, Aufgaben,
+  Agenten, Kontakte) one for everyone, set by `member`+, an own picture into the workspace's own
+  area; `OWN_HEADS` (Aktuell, Notizen, Entwürfe, Kalender, Post, Verbindungen) and each own mailbox
+  (`mail:<id>`, owner only) one's own, an own picture among one's own files. `of: head:<key>`. An
+  area's views keep their Startseite's (`usePlaceCover`). The ⋯ (`Aktionen für diese Seite`)
+  comes with `head`; a page's first row goes on the picture with `headRow` + `InHead`.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 

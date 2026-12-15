@@ -24,6 +24,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Aktuell"
+      head="recent"
       // Beside it the library, as in Slider: one click across.
       title={<WorkspaceViews workspaceId={workspace.id} current="reviews" app="cloud" />}
       crumbs={[{ label: 'Aktuell' }]}

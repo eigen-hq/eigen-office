@@ -504,6 +504,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Verbindungen"
+      head="connections"
       title="Verbindungen"
       crumbs={[{ label: 'Verbindungen' }]}
       nodes={[]}

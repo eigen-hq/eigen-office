@@ -1,7 +1,7 @@
 import type { PhotoProvider, StockPhoto } from '@slider/shared';
 import { useEffect, useRef } from 'react';
 import { PhotoGrid, usePhotoTerm } from '@/features/viewer';
-import { useDocumentPhotos } from '@/lib/api';
+import { useCoverPhotos, type CoverPhotosAt } from '@/lib/api';
 import { IconButton } from '@/ui';
 
 /**
@@ -10,20 +10,21 @@ import { IconButton } from '@/ui';
  * closes it, a photo taken does too. Loaded only when wanted: it brings the viewer's grid along.
  */
 export function PageCoverPhotos({
-  pageId,
+  at,
   source,
   take,
   onClose,
   onError,
 }: {
-  pageId: string;
+  /** The page's workspace's service, or (a head without a file) the workspace's. */
+  at: CoverPhotosAt;
   source: PhotoProvider;
   take: (photo: StockPhoto) => Promise<void>;
   onClose: () => void;
   onError: (message: string) => void;
 }) {
   const asked = usePhotoTerm();
-  const search = useDocumentPhotos(pageId, asked.term);
+  const search = useCoverPhotos(at, asked.term);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Opened from the head: where it opens shown, its field typed into.

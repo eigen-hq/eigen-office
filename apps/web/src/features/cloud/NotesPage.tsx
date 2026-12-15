@@ -16,6 +16,7 @@ import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
+import { InHead } from '@/lib/head-row';
 import { cn, SegmentedControl, Spinner } from '@/ui';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
@@ -179,10 +180,12 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
   return (
     <CloudPage
       docTitle="Notizen"
+      head="notes"
       title="Notizen"
       crumbs={[{ label: 'Notizen' }]}
       barRow={routes.cloudNotes(workspace.id)}
       nodes={found}
+      headRow
     >
       {(selection) =>
         !ownFiles ? (
@@ -193,29 +196,32 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
           />
         ) : (
           <>
-            {selection.bar}
-            {/* The new note's field, the search and how they are shown: one line – as Agenten's. */}
-            <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
-              <div className="min-w-48 flex-1">
-                <NoteField folderId={folder?.id ?? null} goTo={goTo} />
+            {/* The new note's field, the search and how they are shown: one line – as Agenten's, in
+                the page's head (on its picture). */}
+            <InHead>
+              {selection.bar}
+              <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
+                <div className="min-w-48 flex-1">
+                  <NoteField folderId={folder?.id ?? null} goTo={goTo} />
+                </div>
+                {notes.length > 0 && (
+                  <ViewSearch label="Notizen durchsuchen" value={query} onChange={setQuery} />
+                )}
+                {notes.length > 0 && (
+                  <SegmentedControl
+                    label="Ansicht"
+                    iconOnly
+                    value={view}
+                    onChange={setView}
+                    segments={[
+                      { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+                      { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+                    ]}
+                    className="shrink-0"
+                  />
+                )}
               </div>
-              {notes.length > 0 && (
-                <ViewSearch label="Notizen durchsuchen" value={query} onChange={setQuery} />
-              )}
-              {notes.length > 0 && (
-                <SegmentedControl
-                  label="Ansicht"
-                  iconOnly
-                  value={view}
-                  onChange={setView}
-                  segments={[
-                    { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
-                    { value: 'list', label: 'Listenansicht', icon: 'viewList' },
-                  ]}
-                  className="shrink-0"
-                />
-              )}
-            </div>
+            </InHead>
             {listing.isPending ? (
               <FileBrowserSkeleton view={view} />
             ) : listing.isLoadingError ? (

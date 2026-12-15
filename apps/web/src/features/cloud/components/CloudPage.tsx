@@ -27,7 +27,9 @@ import { HeadRowProvider } from '@/lib/head-row';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
-import { cn, ContextMenu, Icon, SelectionBar, type MenuAction } from '@/ui';
+import type { HeadKey } from '@slider/shared/page';
+import { cn, ContextMenu, Icon, Menu, SelectionBar, type MenuAction } from '@/ui';
+import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { useCloudMakeActions } from '../hooks/useNewActions';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
@@ -154,6 +156,11 @@ interface CloudPageProps {
     /** Over the picture and the head, as wide (its „Ausschnitt verschieben“). */
     over?: ReactNode;
   } | null;
+  /**
+   * A page without a file of its own: its picture kept by this name (`useHeadCover`), set from a
+   * ⋯ beside its actions – where it brings no `cover` of its own.
+   */
+  head?: HeadKey | null;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -365,9 +372,21 @@ export function CloudPage({
   along,
   target = null,
   fill = false,
-  cover = null,
+  cover: given = null,
+  head = null,
   children,
 }: CloudPageProps) {
+  const headCover = useHeadCover(given ? null : head);
+  const cover = given ?? headCover.cover;
+  const allActions =
+    actions || headCover.actions.length > 0 ? (
+      <>
+        {actions}
+        {headCover.actions.length > 0 && (
+          <Menu label="Aktionen für diese Seite" actions={headCover.actions} />
+        )}
+      </>
+    ) : null;
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
@@ -716,9 +735,9 @@ export function CloudPage({
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. On a
             phone only their icons, the words stay their names (`aria`). */}
-      {actions && (
+      {allActions && (
         <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:gap-0 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:px-2.5 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:text-[0px]">
-          {actions}
+          {allActions}
         </div>
       )}
     </header>
@@ -757,6 +776,8 @@ export function CloudPage({
       {...drop}
     >
       <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+      {/* Its picker and question – outside the head, whose words stand light on a picture. */}
+      {headCover.extra}
       {/* The head where it stands on every page; a picture only lies behind it – from under the
           app's header down under the toolbar, over a column beside too (`--head-shift`). */}
       <div className={cn('relative flex shrink-0 flex-col gap-5', cover && 'isolate')}>
@@ -805,6 +826,7 @@ export function CloudPage({
             fill ? 'h-full min-h-[560px]' : 'min-h-full',
           )}
         >
+          {headCover.panel}
           {/* The head has the menu's button: a conversation shown in the page (an area's chat,
               a mail beside the list) brings none of its own. */}
           <SenderMenuContext.Provider value={null}>

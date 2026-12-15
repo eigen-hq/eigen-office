@@ -19,7 +19,7 @@ import {
   type StockSearch,
   type WriterPresence,
 } from '@slider/shared';
-import type { PageCover, SetPageCoverInput } from '@slider/shared/page';
+import type { HeadCovers, HeadKey, PageCover, SetPageCoverInput } from '@slider/shared/page';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { accountHeader, api, apiErrorFromText, unreachableError } from '../api-client';
@@ -187,18 +187,50 @@ export const sendDocumentEdit = (documentId: string, input: WriterEditInput) =>
 export const uploadDocumentPicture = (documentId: string, file: Blob) =>
   postBytes<{ path: string }>(`${documentPath(documentId)}/pictures`, file, file.type);
 
+/** Where a „Hintergrundbild“ is looked for: a page's workspace, or one's own (a head's). */
+export type CoverPhotosAt = { pageId: string } | { workspaceId: string };
+
 /** Photos of the workspace's photo service for a search, as for a slide; empty: at random. */
-export const useDocumentPhotos = (documentId: string, query: string) =>
-  useQuery({
-    queryKey: ['documents', documentId, 'stock', query.trim().toLowerCase()],
+export const useCoverPhotos = (at: CoverPhotosAt, query: string) => {
+  const q = new URLSearchParams({ q: query.trim() });
+  return useQuery({
+    queryKey: [
+      ...('pageId' in at ? ['documents', at.pageId] : ['workspaces', at.workspaceId, 'heads']),
+      'stock',
+      query.trim().toLowerCase(),
+    ],
     queryFn: () =>
       api.get<StockSearch>(
-        `${documentPath(documentId)}/stock/photos?${new URLSearchParams({ q: query.trim() })}`,
+        'pageId' in at
+          ? `${documentPath(at.pageId)}/stock/photos?${q}`
+          : `/workspaces/${encodeURIComponent(at.workspaceId)}/heads/photos?${q}`,
       ),
     // One letter is no search yet.
     enabled: query.trim().length !== 1,
     staleTime: 10 * 60_000,
   });
+};
+
+/** A file's photo search (the picture panel, a page's „Hintergrundbild“). */
+export const useDocumentPhotos = (documentId: string, query: string) =>
+  useCoverPhotos({ pageId: documentId }, query);
+
+/** The pictures behind the heads of Cloud's pages without a file (`HeadKey`), and who sets them. */
+export const headCoversKey = (workspaceId: string) => ['workspaces', workspaceId, 'heads'] as const;
+export const useHeadCovers = (workspaceId: string, enabled = true) =>
+  useQuery({
+    queryKey: headCoversKey(workspaceId),
+    queryFn: () => api.get<HeadCovers>(`/workspaces/${encodeURIComponent(workspaceId)}/heads`),
+    enabled,
+    staleTime: 60_000,
+  });
+
+/** A head's „Hintergrundbild“ set: what it is now. */
+export const setHeadCover = (workspaceId: string, head: HeadKey, input: SetPageCoverInput) =>
+  api.put<{ cover: PageCover | null }>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/heads/${encodeURIComponent(head)}`,
+    input,
+  );
 
 /** The workspace's services the picture panel offers, as on a slide. */
 export const documentToolsQuery = (documentId: string) => ({

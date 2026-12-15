@@ -30,6 +30,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Entwürfe"
+      head="drafts"
       title="Entwürfe"
       crumbs={[{ label: 'Entwürfe' }]}
       nodes={[]}

@@ -1,3 +1,4 @@
+import { mailboxHead } from '@slider/shared/page';
 import { Outlet } from 'react-router';
 import { MailBody, MailboxTabs, MailToolbar, UnreadFilter, useMailView } from '@/features/sender';
 import { routes } from '@/lib/routes';
@@ -16,6 +17,8 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Post"
+      // Each mailbox its own picture; all of them together „Post“'s.
+      head={view.account ? mailboxHead(view.account.id) : 'mail'}
       title={<MailboxTabs view={view} />}
       crumbs={[{ label: 'Post' }]}
       // „Ungelesen“ beside „Postfächer“, as in Sender: on or off, for every mailbox.
