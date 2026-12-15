@@ -36,11 +36,6 @@ export interface DesktopBridge {
    */
   addAccount?(): Promise<boolean>;
   /**
-   * „Installationen“: another Eigen Office's pages in the app's window – signed in there through
-   * the browser first, the first time. Missing in older apps.
-   */
-  openInstallation?(origin: string): Promise<boolean>;
-  /**
    * What the presentation offers in the app's tab bar, top right (Präsentieren,
    * Referentenansicht, Exportieren, ✕); `null`: nothing. A click there arrives as
    * `DESKTOP_BAR_EVENT` on `window`, within a user gesture. Missing in older apps.

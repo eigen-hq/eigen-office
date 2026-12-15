@@ -11,12 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { HOSTED_SERVER } from '../hosted.mjs';
 import {
   cookieName,
+  keepOtherSession,
   keepServer,
   keepSession,
   lastServer,
   readSession,
   serverOf,
   setCookie,
+  takeOtherSession,
+  takeOtherSessions,
 } from '../session.mjs';
 import { createTabWindow } from '../tabs.mjs';
 
@@ -124,6 +127,8 @@ async function takeLink(link) {
     const answer = await response.json();
     if (!response.ok)
       throw new Error(answer?.error?.message ?? 'Die Anmeldung hat nicht geklappt.');
+    // Another installation (`cloud:installation`): the one left is kept to go back to.
+    if (signedIn && signedIn.server !== server) keepOtherSession(signedIn);
     signedIn = { server, token: answer.token, account: answer.account };
     keepSession(signedIn);
     await enter();
@@ -156,13 +161,21 @@ async function signOut({ ask = true } = {}) {
   }
   clearInterval(signalTimer);
   await drive(['signout']).catch(() => {});
-  await fetch(`${server}/api/auth/desktop/logout`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token }),
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => {});
-  await session.defaultSession.cookies.remove(server, cookieName(server)).catch(() => {});
+  // Signing out by hand ends the other installations' sessions (`cloud:installation`) with it:
+  // the computer is left clean, as the dialog says. A session that ended there takes only itself.
+  await Promise.all(
+    [{ server, token }, ...(ask ? takeOtherSessions() : [])].map(async (each) => {
+      await fetch(`${each.server}/api/auth/desktop/logout`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: each.token }),
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => {});
+      await session.defaultSession.cookies
+        .remove(each.server, cookieName(each.server))
+        .catch(() => {});
+    }),
+  );
   showStart();
 }
 
@@ -591,6 +604,43 @@ const appsNow = () =>
   Object.fromEntries(
     Object.keys(APPS).map((each) => [each, { where: appsWhere[each], installed: installed(each) }]),
   );
+/**
+ * „Installationen“ in the account menu: another Eigen Office in this window, the Finder's place
+ * with it (the app and its drive are one account's). Signed in there before: at once, the one left
+ * kept to come back to. Not yet: signed in through the browser, as at the start – the window stays
+ * where it is until that is done. Only an exact https origin (or this machine).
+ */
+ipcMain.handle('cloud:installation', async (event, origin) => {
+  if (!fromServer(event) || !signedIn || typeof origin !== 'string') return false;
+  let server;
+  try {
+    server = serverOf(origin);
+  } catch {
+    return false;
+  }
+  if (server !== origin) return false;
+  if (server === signedIn.server) return true;
+  const other = takeOtherSession(server);
+  if (!other) {
+    try {
+      await startSignIn(server);
+      return true;
+    } catch (error) {
+      pending = null;
+      dialog.showErrorBox(
+        'Wechseln hat nicht geklappt',
+        error instanceof Error ? error.message : 'Das hat nicht geklappt.',
+      );
+      return false;
+    }
+  }
+  keepOtherSession(signedIn);
+  signedIn = other;
+  keepSession(signedIn);
+  await enter();
+  return true;
+});
+
 ipcMain.handle('cloud:apps', (event) => (fromServer(event) ? appsNow() : null));
 ipcMain.handle('cloud:set-app', (event, name, where) => {
   if (!fromServer(event) || !Object.hasOwn(APPS, name) || !WHERE.has(where)) return null;

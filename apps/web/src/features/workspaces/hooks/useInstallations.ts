@@ -6,7 +6,6 @@ import {
 } from '@slider/shared';
 import { useEffect } from 'react';
 import { useKept, useMe } from '@/lib/api';
-import { desktopBridge } from '@/lib/desktop-bridge';
 
 /*
  * „Installationen“ in the account menu: the other Eigen Offices one goes to – kept per account on
@@ -65,9 +64,12 @@ export function useInstallations() {
   const remove = (origin: string) =>
     setKept((current) => current.filter((each) => each !== origin));
 
-  /** To the other one – in the desktop app its own window shows it (the bridge), else this tab. */
+  /**
+   * To the other one – Cloud's app shows it in its window (its bridge), else this tab goes there.
+   * Slider's app has its one server to sync with: its tabs hand the address to the browser.
+   */
   const goTo = (origin: string) => {
-    const bridge = desktopBridge();
+    const bridge = window.cloudDesktop;
     if (bridge?.openInstallation) return void bridge.openInstallation(origin);
     window.location.assign(`${origin}/?${new URLSearchParams({ [FROM]: here }).toString()}`);
   };

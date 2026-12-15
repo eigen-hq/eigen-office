@@ -28,6 +28,53 @@ export function keepSession(value) {
   keepServer(value.server);
 }
 
+/**
+ * The sessions of the other servers this app was signed in to – the account menu's
+ * „Installationen“ (`openInstallation`): back to one without signing in again. Sealed like the
+ * session, by server.
+ */
+const othersFile = () => path.join(app.getPath('userData'), 'sessions.bin');
+
+function readOthers() {
+  try {
+    if (!existsSync(othersFile()) || !safeStorage.isEncryptionAvailable()) return {};
+    const others = JSON.parse(safeStorage.decryptString(readFileSync(othersFile())));
+    return others && typeof others === 'object' ? others : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeOthers(others) {
+  if (Object.keys(others).length === 0) return void rmSync(othersFile(), { force: true });
+  mkdirSync(path.dirname(othersFile()), { recursive: true });
+  writeFileSync(othersFile(), safeStorage.encryptString(JSON.stringify(others)), { mode: 0o600 });
+}
+
+/** The session left for another server's: kept to go back to. */
+export function keepOtherSession(value) {
+  if (!value?.server || !value.token) return;
+  writeOthers({ ...readOthers(), [value.server]: value });
+}
+
+/** The session kept for `server`, taken out of the others (it becomes the app's) – or `null`. */
+export function takeOtherSession(server) {
+  const others = readOthers();
+  const value = others[server] ?? null;
+  if (value) {
+    delete others[server];
+    writeOthers(others);
+  }
+  return value?.token ? value : null;
+}
+
+/** All of them, gone from here (signing out leaves the computer clean). */
+export function takeOtherSessions() {
+  const others = Object.values(readOthers()).filter((value) => value?.server && value.token);
+  rmSync(othersFile(), { force: true });
+  return others;
+}
+
 /** Kept on signing out too – signed in before server.txt was kept, it is written then. */
 export function keepServer(server) {
   writeFileSync(serverFile(), server);

@@ -28,5 +28,7 @@ if (location.protocol === 'file:') {
     reveal: (workspaceId, nodeId) => ipcRenderer.invoke('cloud:reveal', workspaceId, nodeId),
     /** Its content leaves this computer; the file stays and is fetched again when opened. */
     free: (workspaceId, nodeId) => ipcRenderer.invoke('cloud:free', workspaceId, nodeId),
+    /** „Installationen“: another Eigen Office in this window (signed in there first, once). */
+    openInstallation: (origin) => ipcRenderer.invoke('cloud:installation', origin),
   });
 }

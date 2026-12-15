@@ -31,6 +31,11 @@ interface CloudBridge {
    * opened. `false` when the computer keeps it (changed and not sent yet). Not in older apps.
    */
   free?(workspaceId: string, nodeId: string): Promise<boolean>;
+  /**
+   * „Installationen“: another Eigen Office in this window – signed in there through the browser
+   * first, the first time. Not in older apps.
+   */
+  openInstallation?(origin: string): Promise<boolean>;
 }
 
 declare global {

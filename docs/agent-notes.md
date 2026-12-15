@@ -4901,7 +4901,14 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   redirects, `takeArrival`), keeps it for the tab and adds A once someone is signed in – the way
   back without typing. Only the host is shown, never a name the other side hands over (a link can
   carry any address). `von` alone is taken (`/dateien/seiten?von=`).
-- In the desktop apps the click goes through the bridge (`openInstallation`), not the address.
+- Cloud's app (`desktop/cloud`) switches in its window: `cloudDesktop.openInstallation` →
+  `cloud:installation` (only an exact https origin, or this machine). Signed in there before: the
+  session kept for it (`sessions.bin` beside `session.bin`, sealed, `session.mjs`) becomes the
+  app's, the one left is kept – the Finder's place follows (one account's). Not yet: the browser
+  signs in as at the start, the window stays until it is done. „Abmelden …“ ends them all; a
+  session that ended on its server only itself. Slider's app syncs with its one server
+  (`/desktop/cloud/start` refuses another while signed in): no switch there – its tabs hand the
+  other address to the browser.
 
 ## Hosted instance
 
