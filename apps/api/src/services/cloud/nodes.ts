@@ -586,7 +586,7 @@ async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
   );
 }
 
-/** A share opened – its folder stepped into, its file looked at – is seen: „Für dich“ lets it go. */
+/** A share opened – its folder stepped into, its file looked at – is seen: „Geteilt“ counts it no more. */
 export async function seeShare(
   deps: Pick<CloudDeps, 'db' | 'clock'>,
   userId: string,

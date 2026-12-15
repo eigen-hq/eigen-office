@@ -479,7 +479,7 @@ function todosSaying(todos: readonly Todo[], query: string) {
 }
 
 /**
- * „Deine Aufgaben“ on „Aktuell“ (a widget): the few most pressing of one's own and those given to
+ * „Deine Aufgaben“ on the phone (`companion`): the few most pressing of one's own and those given to
  * one, each changed where it stands as in the list.
  */
 export function MyTodos({
@@ -488,7 +488,7 @@ export function MyTodos({
   empty = null,
 }: {
   shown?: number;
-  /** The widget's heading with this link at its end (`home/`). */
+  /** The heading with this link at its end. */
   head: (link: ReactNode) => ReactNode;
   /** Shown while there is none. */
   empty?: ReactNode;

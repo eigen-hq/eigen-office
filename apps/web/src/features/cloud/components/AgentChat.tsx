@@ -131,7 +131,7 @@ export function AgentChat({
   typeInto?: boolean;
   /**
    * Takes the files dropped on its row in Cloud's side bar (`useHandedToChat`) – its own page
-   * only: a chat of it elsewhere on the page being left (under „Für dich“, beside a mailbox)
+   * only: a chat of it elsewhere on the page being left (beside a mailbox, in a column)
    * would take them and lose them with that page.
    */
   takesHanded?: boolean;

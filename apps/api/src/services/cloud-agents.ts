@@ -3475,7 +3475,7 @@ export async function createCloudAgent(
   if (areaId) await areaToWorkIn(deps, workspaceId, userId, areaId);
   // Beside a mail only in one's own private agent: a shared one's chat others read.
   if (mailThreadId && shared) throw notFound('Diese Mail gibt es nicht.');
-  let prompt = mailThreadId
+  const prompt = mailThreadId
     ? await besideMail(deps, userId, workspaceId, mailThreadId, text)
     : undefined;
   // Refused before anything is kept: no agent without an AI to run it.

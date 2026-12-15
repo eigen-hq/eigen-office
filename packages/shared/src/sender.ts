@@ -236,8 +236,6 @@ export type SenderEvent =
   | { type: 'todos' }
   /** Calendars or events one sees changed: the calendar is fetched anew. */
   | { type: 'calendar' }
-  /** The start's AI look („Aktuell“) was made anew in the background: it is fetched again. */
-  | { type: 'triage' }
   /** One's planned messages of a conversation changed (planned, sent, refused): fetched anew. */
   | { type: 'scheduled'; channelId: string };
 

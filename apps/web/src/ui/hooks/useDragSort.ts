@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { motionMs, prefersReducedMotion } from '@/lib/motion';
 
-/** Travel (px) before a press becomes a drag – below it, it stays a click (as `HomeBoard`). */
+/** Travel (px) before a press becomes a drag – below it, it stays a click. */
 const DRAG_PX = 4;
 /** How long the others take to make room, and the dropped one to settle into its slot. */
 const SLIDE_MS = 200;

@@ -32,7 +32,7 @@ function when(entry: Entry, now: Date) {
 }
 
 /**
- * „Anstehende Termine“ on „Aktuell“ (a widget): the next few of the calendars one shows, each
+ * „Anstehende Termine“ on the phone (`companion`): the next few of the calendars one shows, each
  * opened beside the page as in the calendar.
  */
 export function UpcomingEvents({
@@ -41,7 +41,7 @@ export function UpcomingEvents({
   empty = null,
 }: {
   shown?: number;
-  /** The widget's heading with this link at its end (`home/`). */
+  /** The heading with this link at its end. */
   head: (link: ReactNode) => ReactNode;
   /** Shown while there is none. */
   empty?: ReactNode;
@@ -128,7 +128,9 @@ function EventRow({
           </span>
         )}
         <span className="max-w-40 shrink-0 truncate text-xs text-fg-muted">{entry.place}</span>
-        <span className="min-w-26 shrink-0 text-right text-xs text-fg-muted tabular-nums">{label}</span>
+        <span className="min-w-26 shrink-0 text-right text-xs text-fg-muted tabular-nums">
+          {label}
+        </span>
       </button>
     </li>
   );

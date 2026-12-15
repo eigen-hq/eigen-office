@@ -793,12 +793,6 @@ export function useSenderLive(
         case 'calendar':
           calendarChanged(queryClient, workspaceId);
           break;
-        // The start's AI look was made anew (`useSenderTriage`): the page shows the new one.
-        case 'triage':
-          void queryClient.invalidateQueries({
-            queryKey: [...senderKeys.all(workspaceId), 'triage'],
-          });
-          break;
         case 'scheduled':
           void queryClient.invalidateQueries({
             queryKey: senderKeys.scheduled(workspaceId, event.channelId),

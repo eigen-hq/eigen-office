@@ -4,7 +4,6 @@ import {
   type CloudAreaCreate,
   type CloudAreaUpdate,
   type CloudBatchResult,
-  type CloudEvent,
   type CloudHome,
   type CloudListing,
   type CloudNode,
@@ -68,8 +67,6 @@ export const cloudKeys = {
       filter.owner ?? '',
       query,
     ] as const,
-  activity: (workspaceId: string, areaId: string | null) =>
-    ['cloud', workspaceId, 'activity', areaId ?? ''] as const,
   people: (workspaceId: string) => ['cloud', workspaceId, 'people'] as const,
   overview: (workspaceId: string) => ['cloud', workspaceId, 'overview'] as const,
   public: (token: string, nodeId: string | null) => ['cloud-public', token, nodeId ?? ''] as const,
@@ -149,17 +146,6 @@ export const useCloudSearch = (
     placeholderData: keepPreviousData,
     // Files not read yet are read on with each asking.
     refetchInterval: (state) => (state.state.data?.pending ? 1500 : false),
-  });
-
-export const useCloudActivity = (workspaceId: string, areaId: string | null, enabled = true) =>
-  useQuery({
-    queryKey: cloudKeys.activity(workspaceId, areaId),
-    queryFn: () =>
-      api.get<CloudEvent[]>(
-        `${base(workspaceId)}/activity${queryOf({ area: areaId ?? undefined })}`,
-      ),
-    enabled,
-    refetchInterval: 30_000,
   });
 
 export const useCloudPeople = (workspaceId: string, enabled = true) =>
