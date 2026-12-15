@@ -127,10 +127,16 @@ async function takeLink(link) {
     const answer = await response.json();
     if (!response.ok)
       throw new Error(answer?.error?.message ?? 'Die Anmeldung hat nicht geklappt.');
-    // Another installation (`cloud:installation`): the one left is kept to go back to.
-    if (signedIn && signedIn.server !== server) keepOtherSession(signedIn);
+    // Another installation (`cloud:installation`): the one left is kept to go back to, its tabs
+    // and drive go, as on signing out.
+    const leaving = signedIn && signedIn.server !== server ? signedIn : null;
+    if (leaving) keepOtherSession(leaving);
     signedIn = { server, token: answer.token, account: answer.account };
     keepSession(signedIn);
+    if (leaving) {
+      tabsWindow?.reset();
+      await drive(['signout']).catch(() => {});
+    }
     await enter();
   } catch (error) {
     tellStart(error instanceof Error ? error.message : 'Die Anmeldung hat nicht geklappt.');
@@ -604,11 +610,26 @@ const appsNow = () =>
   Object.fromEntries(
     Object.keys(APPS).map((each) => [each, { where: appsWhere[each], installed: installed(each) }]),
   );
+/** A session kept for another server still holds there (`/api/me` knows its person). */
+async function stillSignedIn({ server, token }) {
+  try {
+    const response = await fetch(`${server}/api/me`, {
+      headers: { cookie: `${cookieName(server)}=${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok && Boolean((await response.json())?.user);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * „Installationen“ in the account menu: another Eigen Office in this window, the Finder's place
- * with it (the app and its drive are one account's). Signed in there before: at once, the one left
- * kept to come back to. Not yet: signed in through the browser, as at the start – the window stays
- * where it is until that is done. Only an exact https origin (or this machine).
+ * with it (the app and its drive are one account's) – as signing out here and in there, only
+ * without the start screen. Signed in there before (and still): at once, the one left kept to
+ * come back to. Not yet: asked first, naming the server (a list's address may have come by a
+ * link), then signed in through the browser as at the start – the window stays where it is until
+ * that is done. Only an exact https origin (or this machine).
  */
 ipcMain.handle('cloud:installation', async (event, origin) => {
   if (!fromServer(event) || !signedIn || typeof origin !== 'string') return false;
@@ -620,25 +641,38 @@ ipcMain.handle('cloud:installation', async (event, origin) => {
   }
   if (server !== origin) return false;
   if (server === signedIn.server) return true;
-  const other = takeOtherSession(server);
-  if (!other) {
-    try {
-      await startSignIn(server);
-      return true;
-    } catch (error) {
-      pending = null;
-      dialog.showErrorBox(
-        'Wechseln hat nicht geklappt',
-        error instanceof Error ? error.message : 'Das hat nicht geklappt.',
-      );
-      return false;
-    }
+  const kept = takeOtherSession(server);
+  if (kept && (await stillSignedIn(kept))) {
+    keepOtherSession(signedIn);
+    signedIn = kept;
+    keepSession(signedIn);
+    // The other server's tabs and drive go first, as on signing out.
+    tabsWindow?.reset();
+    await drive(['signout']).catch(() => {});
+    await enter();
+    return true;
   }
-  keepOtherSession(signedIn);
-  signedIn = other;
-  keepSession(signedIn);
-  await enter();
-  return true;
+  const host = new URL(server).host;
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    message: `Bei ${host} anmelden?`,
+    detail: `Cloud zeigt dann die Dateien von ${host} in diesem Fenster und im Finder. Angemeldet wird im Browser.`,
+    buttons: ['Anmelden', 'Abbrechen'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response !== 0) return false;
+  try {
+    await startSignIn(server);
+    return true;
+  } catch (error) {
+    pending = null;
+    dialog.showErrorBox(
+      'Anmelden hat nicht geklappt',
+      error instanceof Error ? error.message : 'Das hat nicht geklappt.',
+    );
+    return false;
+  }
 });
 
 ipcMain.handle('cloud:apps', (event) => (fromServer(event) ? appsNow() : null));
