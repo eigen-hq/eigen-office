@@ -1348,11 +1348,26 @@ async function aViewerSeesTheSame(a: Page, browser: Browser, decoder: Page, deck
     colorScheme: 'dark',
   });
   const v = await context.newPage();
-  // Signed in by the mail's link (the API logs it: no SMTP here), then in A's workspace as viewer.
+  // Invited to A's workspace as viewer – an account is made here only with an invitation (one
+  // workspace per installation) – then signed in by the mail's link (the API logs it: no SMTP).
+  const { workspaceId } = (await (await a.request.get(`/api/decks/${deckId}`)).json()) as {
+    workspaceId: string;
+  };
+  const invite = await a.request.post(`/api/workspaces/${workspaceId}/invites`, {
+    data: { role: 'viewer' },
+  });
+  const { url } = (await invite.json()) as { url: string };
+  const join = url.split('/join/')[1]!;
   const log = new URL('../.data/api.log', import.meta.url);
   const email = `leser${Date.now()}@example.org`;
   const before = readFileSync(log, 'utf8').length;
-  expect((await v.request.post('/api/auth/email/start', { data: { email } })).status()).toBe(204);
+  expect(
+    (
+      await v.request.post('/api/auth/email/start', {
+        data: { email, returnTo: `/join/${join}` },
+      })
+    ).status(),
+  ).toBe(204);
   let token: string | undefined;
   await expect
     .poll(
@@ -1361,14 +1376,7 @@ async function aViewerSeesTheSame(a: Page, browser: Browser, decoder: Page, deck
     )
     .toBeTruthy();
   expect((await v.request.post('/api/auth/email/confirm', { data: { token } })).ok()).toBe(true);
-  const { workspaceId } = (await (await a.request.get(`/api/decks/${deckId}`)).json()) as {
-    workspaceId: string;
-  };
-  const invite = await a.request.post(`/api/workspaces/${workspaceId}/invites`, {
-    data: { role: 'viewer' },
-  });
-  const { url } = (await invite.json()) as { url: string };
-  expect((await v.request.post(`/api/join/${url.split('/join/')[1]}`)).ok()).toBe(true);
+  expect((await v.request.post(`/api/join/${join}`)).ok()).toBe(true);
   // A new deck is its maker's alone: opened to the workspace.
   const opened = await a.request.put(`/api/decks/${deckId}/access`, {
     data: { restricted: false, userIds: [] },
