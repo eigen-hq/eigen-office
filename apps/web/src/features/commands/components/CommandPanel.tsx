@@ -291,7 +291,7 @@ function CommandBody({
           // Found by what it says: where it says so, as Cloud's search shows it.
           subtitle:
             search.data?.snippets?.[node.id] ||
-            [whereOf(node), node.updatedBy.name, formatRelativeTime(node.updatedAt)]
+            [whereOf(node, me?.user?.id), node.updatedBy.name, formatRelativeTime(node.updatedAt)]
               .filter(Boolean)
               .join(' | '),
           run: () => openHit(node, workspace.id),
