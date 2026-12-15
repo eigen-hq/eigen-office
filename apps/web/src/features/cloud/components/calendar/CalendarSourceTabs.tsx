@@ -56,8 +56,9 @@ export function CalendarSourceTabs({
             key={tab.id ?? ''}
             aria-current="page"
             title={tab.title}
+            data-label={tab.label}
             style={name}
-            className="shrink-0 [view-transition-class:view-title]"
+            className="shrink-0 view-label [view-transition-class:view-title]"
           >
             {tab.label}
           </span>
@@ -69,10 +70,11 @@ export function CalendarSourceTabs({
             viewTransition
             onClick={startViewSwitch}
             title={tab.title}
+            data-label={tab.label}
             style={name}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-control-sm outline-none [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
+              'shrink-0 rounded-control-sm outline-none view-label [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             {tab.label}

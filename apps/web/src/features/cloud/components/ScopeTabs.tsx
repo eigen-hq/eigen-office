@@ -32,8 +32,9 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             key={tab.key}
             aria-current="page"
             title={title}
+            data-label={tab.label}
             style={name}
-            className="shrink-0 [view-transition-class:view-title]"
+            className="shrink-0 view-label [view-transition-class:view-title]"
           >
             {tab.label}
           </span>
@@ -44,10 +45,11 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             viewTransition
             onClick={startViewSwitch}
             title={title}
+            data-label={tab.label}
             style={name}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-control-sm outline-none [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
+              'shrink-0 rounded-control-sm outline-none view-label [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             {tab.label}

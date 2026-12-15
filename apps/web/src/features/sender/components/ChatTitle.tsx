@@ -62,7 +62,15 @@ export function ChatViews({
     { key: 'chat', label: name, morph: VIEW_NAMES.first, grow: true, to: href('chat') },
     { key: 'files', label: 'Dateien', morph: VIEW_NAMES.second, grow: false, to: href('files') },
     ...(areas
-      ? [{ key: 'areas' as const, label: 'Bereiche', morph: VIEW_NAMES.areas, grow: false, to: areas }]
+      ? [
+          {
+            key: 'areas' as const,
+            label: 'Bereiche',
+            morph: VIEW_NAMES.areas,
+            grow: false,
+            to: areas,
+          },
+        ]
       : []),
   ];
   return (
@@ -72,6 +80,7 @@ export function ChatViews({
           <span
             key={each.key}
             aria-current="page"
+            data-label={each.label}
             className={cn(
               each.morph,
               VIEW_TITLE_CLASS,
@@ -86,6 +95,7 @@ export function ChatViews({
             to={each.to}
             viewTransition
             onClick={startViewSwitch}
+            data-label={each.label}
             className={cn(
               each.morph,
               VIEW_TITLE_CLASS,

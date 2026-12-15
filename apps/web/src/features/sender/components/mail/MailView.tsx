@@ -90,8 +90,9 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
           <span
             aria-current="page"
             title="Alle Postfächer"
+            data-label="Alle"
             style={{ viewTransitionName: 'mailbox-title-0' }}
-            className="shrink-0 [view-transition-class:view-title]"
+            className="shrink-0 view-label [view-transition-class:view-title]"
           >
             Alle
           </span>
@@ -104,10 +105,11 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
               startViewSwitch();
             }}
             title="Alle Postfächer"
+            data-label="Alle"
             style={{ viewTransitionName: 'mailbox-title-0' }}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-control-sm outline-none [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
+              'shrink-0 rounded-control-sm outline-none view-label [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             Alle
@@ -137,8 +139,9 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             key={account.id}
             aria-current="page"
             title={account.address}
+            data-label={label}
             style={name}
-            className="shrink-0 [view-transition-class:view-title]"
+            className="shrink-0 view-label [view-transition-class:view-title]"
             onDoubleClick={() => setRenaming(account.id)}
             onContextMenu={menuFor(account.id)}
           >
@@ -155,10 +158,11 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             }}
             onContextMenu={menuFor(account.id)}
             title={account.address}
+            data-label={label}
             style={name}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-control-sm outline-none [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
+              'shrink-0 rounded-control-sm outline-none view-label [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             {label}

@@ -109,7 +109,7 @@ export function ViewTitles({
   useViewSwitchTop(current);
   if (kept) return <KeptViewTitles views={views} current={current} kept={kept} />;
   return (
-    <span className="flex min-w-0 items-baseline gap-5">
+    <span className={VIEW_ROW_CLASS}>
       {views.map((view) => (
         <ViewLabel key={view.key} view={view} current={current} />
       ))}
@@ -130,7 +130,12 @@ function ViewLabel({
   ref?: (node: HTMLElement | null) => void;
 } & Omit<HTMLAttributes<HTMLElement>, 'className'>) {
   return view.key === current ? (
-    <span aria-current="page" className={cn(view.name, VIEW_TITLE_CLASS, className)} {...rest}>
+    <span
+      aria-current="page"
+      data-label={view.label}
+      className={cn(view.name, VIEW_TITLE_CLASS, className)}
+      {...rest}
+    >
       {view.label}
     </span>
   ) : (
@@ -138,6 +143,7 @@ function ViewLabel({
       to={view.to}
       viewTransition
       onClick={startViewSwitch}
+      data-label={view.label}
       className={cn(view.name, VIEW_TITLE_CLASS, VIEW_LINK_CLASS, className)}
       {...rest}
     >
@@ -145,6 +151,13 @@ function ViewLabel({
     </Link>
   );
 }
+
+/**
+ * The row of labels, as the mailboxes' and scopes' (`MailView`, `ScopeTabs`): all of the title's
+ * size, so where they don't fit it scrolls sideways (on a phone fading at its end).
+ */
+const VIEW_ROW_CLASS =
+  '-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%';
 
 const NOTHING_KEPT: string[] = [];
 
@@ -200,7 +213,7 @@ function KeptViewTitles({
     keep((before) => [...order, ...before.filter((each) => !order.includes(each))]);
   const sort = useDragSort({ ids, onSort: keepOrder });
   return (
-    <span className="flex min-w-0 items-baseline gap-5">
+    <span className={VIEW_ROW_CLASS}>
       {ordered.map((view, index) => (
         <KeptViewLabel
           key={view.key}

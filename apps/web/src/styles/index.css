@@ -1444,37 +1444,30 @@
 ::view-transition-old(cloud-sidebar) {
   display: none;
 }
-/* `.view-title`: every view's label in a page title (ViewTitles, ScopeTabs, the calendars, the
-   mailboxes, a chat's) – each its own name, it grows or shrinks to its new place. It is the same
-   word before and after, so there is no crossfade: the old picture goes, the new one alone is
-   scaled evenly from the old box (its height; the width follows). Crossfading the small, lighter
-   word into the big, bolder one stretched both to the same box and doubled them – the longer the
-   word, the further the letters ran apart. A label only on one side still fades. Elsewhere (an app
-   switch, where one name may hold another word) the default crossfade stays. */
-::view-transition-group(.view-title) {
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-emphasized);
+/* A view's label in a page title: as wide as it would be bold (`data-label`, its words), so a
+   switch only changes the weight and nothing beside it moves. Out of the accessible name. */
+@utility view-label {
+  &::after {
+    content: attr(data-label) / '';
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+    pointer-events: none;
+    user-select: none;
+  }
 }
+/* `.view-title`: every view's label in a page title (ViewTitles, ScopeTabs, the calendars, the
+   mailboxes, a chat's) – each its own name. All of one size, each as wide as it is bold
+   (`view-label`): in a switch only the weight changes, the old word crossfades into the new where
+   it stands. Elsewhere (an app switch, where one name may hold another word) it morphs to its new
+   place. */
+::view-transition-group(.view-title),
 ::view-transition-old(.view-title),
 ::view-transition-new(.view-title) {
-  width: auto;
-  height: 100%;
-  animation-duration: 420ms;
+  animation-duration: 200ms;
   animation-timing-function: var(--ease-emphasized);
-}
-/* Only in a switch of views: there a name is the same label on both sides. */
-:root[data-transition='workspace-view']::view-transition-old(.view-title) {
-  display: none;
-}
-:root[data-transition='workspace-view']::view-transition-new(.view-title) {
-  animation-name: none;
-}
-:root[data-transition='workspace-view']::view-transition-old(.view-title):only-child {
-  display: block;
-  animation-name: view-fade-out;
-}
-:root[data-transition='workspace-view']::view-transition-new(.view-title):only-child {
-  animation-name: view-fade-in;
 }
 /* Switching mailbox: the folder group (MailFolderPicker) is its own piece instead of fading with
    the page – the same buttons stand still, where the other mailbox has other folders the group
