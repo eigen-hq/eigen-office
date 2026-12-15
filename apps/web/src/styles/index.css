@@ -663,6 +663,31 @@
   box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
 }
 
+/* A row of several picked (`selectedRowClass`): tinted, its edge in the selection colour inside
+   it. Rows picked one under the other make one block, as in the Finder – no line and no corners
+   between them, where two rings would lie on top of each other. */
+@utility selected-row {
+  --row-edge: color-mix(in oklab, var(--selection) 60%, transparent);
+  --row-top: 1px;
+  --row-bottom: 1px;
+  background-color: color-mix(in oklab, var(--selection) 15%, transparent) !important;
+  box-shadow:
+    inset 1px 0 0 var(--row-edge),
+    inset -1px 0 0 var(--row-edge),
+    inset 0 var(--row-top) 0 var(--row-edge),
+    inset 0 calc(var(--row-bottom) * -1) 0 var(--row-edge);
+  .selected-row + & {
+    --row-top: 0px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  &:has(+ .selected-row) {
+    --row-bottom: 0px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
 /* Inset quote / reply well (quoted message, composer, reply dialogs). */
 @utility field-well {
   background-color: var(--color-surface-1);

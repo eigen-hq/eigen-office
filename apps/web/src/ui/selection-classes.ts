@@ -1,7 +1,7 @@
 /** Classes of a selected item: the card's picture steps back with a ring in the selection colour. */
 export const selectedCardClass = 'scale-[0.97] ring-(--selection)!';
-/** …and a selected list row is tinted. */
-export const selectedRowClass = 'bg-(--selection)/15! ring-1 ring-(--selection)/60';
+/** …and a selected list row is tinted; rows picked one under the other join (`selected-row`). */
+export const selectedRowClass = 'selected-row';
 /**
  * One item picked by a click (Cloud): it shows as the one in hand, not as a selection – a step
  * above an open folder's `surface-2` in the columns.
