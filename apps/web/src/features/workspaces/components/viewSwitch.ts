@@ -34,6 +34,9 @@ const STILL =
   '[data-app-header], [data-cloud-sidebar], dialog, [popover], [role="dialog"], [aria-live], .fixed, [data-mail-folders], [data-mail-list]';
 /** A row of pieces in one: each of its entries comes in on its own. */
 const LIST = 'ul, ol, tbody, [role="list"], [role="grid"], [role="listbox"]';
+/** What blurs what lies behind it (`backdrop-filter`): the glass utilities and Tailwind's. */
+const GLASS =
+  '.glass, .glass-panel, .glass-floating, .glass-control, .glass-elevated, .glass-dark, .glass-dark-strong, [class*="backdrop-blur"]';
 
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */
 let switching = false;
@@ -52,12 +55,15 @@ let front: { at: number; top: number } | undefined;
  */
 let stood = new Set<string>();
 
-/** Every view's label in the title, open or not: how it grows or shrinks in a switch (index.css). */
-export const VIEW_TITLE_CLASS = '[view-transition-class:view-title]';
+/**
+ * Every view's label in the title, open or not: the title's size, room for its bold (a
+ * `data-label` with its words), and how it changes in a switch (index.css).
+ */
+export const VIEW_TITLE_CLASS = 'view-label [view-transition-class:view-title]';
 
-/** The other views' labels: smaller and lighter than the open one, ink on hover. */
+/** The other views' labels: as big as the open one, not bold and lighter, ink on hover. */
 export const VIEW_LINK_CLASS =
-  'text-xl font-medium text-fg-subtle transition-colors duration-200 hover:text-fg';
+  'font-normal text-fg-subtle transition-colors duration-200 hover:text-fg';
 
 /**
  * A click on another view's label (a `Link` with `viewTransition`): the labels morph and the
@@ -152,6 +158,13 @@ function collectPieces(node: Element, keep: Element | null, pieces: HTMLElement[
  * big to come as one (a page's text: its sections; a panel: its groups).
  */
 function splitPiece(node: Element, depth: number, pieces: HTMLElement[]) {
+  // Glass in a piece fading as a whole blurred nothing until it stood (a see-through ancestor is
+  // where its backdrop ends): the field and pills over a head's picture came in sharp and blurred
+  // only after. Around glass its parts come in each, the glass itself as one.
+  if (!node.matches(GLASS) && node.querySelector(GLASS)) {
+    for (const child of node.children) splitPiece(child, depth, pieces);
+    return;
+  }
   let row: Element = node;
   while (row.children.length === 1) row = row.children[0]!;
   const big = node.getBoundingClientRect().height > ENTER_BIG_PX;
