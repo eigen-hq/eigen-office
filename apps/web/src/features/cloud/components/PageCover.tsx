@@ -1,5 +1,13 @@
 import type { PageCover } from '@slider/shared/page';
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
 import { Button, GlassPanel } from '@/ui';
@@ -91,6 +99,65 @@ function CoverVideo({
   );
 }
 
+/** The pictures of heads seen lately, loaded and decoded: each view of a place mounts its head anew. */
+const coverImages = new Map<string, HTMLImageElement>();
+const KEPT_COVERS = 12;
+
+/**
+ * A head's picture: the same `<img>` element for the same file, moved into the new head before it
+ * is painted. A new element waited on the server (the file is `no-cache`) whenever the browser had
+ * let go of its copy – every few switches of tabs the head stood empty for a moment.
+ */
+function CoverImage({
+  src,
+  position,
+  onRatio,
+}: {
+  src: string;
+  position: string;
+  onRatio?: (ratio: number) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const ratio = useRef(onRatio);
+  const shownImage = useRef<HTMLImageElement | null>(null);
+  useLayoutEffect(() => {
+    ratio.current = onRatio;
+  });
+  useLayoutEffect(() => {
+    let image = coverImages.get(src);
+    // One shown in another head at once (a column beside) stays there: this one gets its own.
+    if (image && !image.isConnected) {
+      coverImages.delete(src);
+    } else {
+      image = document.createElement('img');
+      image.alt = '';
+      image.draggable = false;
+      image.decoding = 'sync';
+      image.className = 'size-full object-cover';
+      image.src = src;
+    }
+    // Last seen last: the oldest go first.
+    coverImages.set(src, image);
+    if (coverImages.size > KEPT_COVERS) coverImages.delete(coverImages.keys().next().value!);
+    const shown = image;
+    const measure = () => {
+      if (shown.naturalWidth > 0) ratio.current?.(shown.naturalHeight / shown.naturalWidth);
+    };
+    if (shown.complete) measure();
+    shown.addEventListener('load', measure);
+    box.current?.prepend(shown);
+    shownImage.current = shown;
+    return () => {
+      shown.removeEventListener('load', measure);
+      shown.remove();
+    };
+  }, [src]);
+  useLayoutEffect(() => {
+    if (shownImage.current) shownImage.current.style.objectPosition = position;
+  }, [src, position]);
+  return <div ref={box} className="contents" />;
+}
+
 /**
  * The picture or video filling the head's field, darkened enough for light words: round only at
  * the bottom left, as it meets the window's top and right edge.
@@ -119,20 +186,7 @@ export function PageCoverMedia({
       {'fileId' in cover && cover.video ? (
         <CoverVideo src={src} bounce={cover.motion === 'bounce'} style={style} onRatio={onRatio} />
       ) : (
-        // Each view of a place mounts its head anew: decoded in the frame it is put in (from the
-        // cache), the picture never leaves an empty frame behind on a switch of tabs.
-        <img
-          src={src}
-          alt=""
-          decoding="sync"
-          draggable={false}
-          className="size-full object-cover"
-          style={style}
-          onLoad={(event) => {
-            const { naturalWidth, naturalHeight } = event.currentTarget;
-            if (naturalWidth > 0) onRatio?.(naturalHeight / naturalWidth);
-          }}
-        />
+        <CoverImage src={src} position={style.objectPosition as string} onRatio={onRatio} />
       )}
       {/* Darker where the words stand: the path above, the title on the left. */}
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.38)_0%,rgb(0_0_0/0.12)_45%,rgb(0_0_0/0.3)_100%)]" />
