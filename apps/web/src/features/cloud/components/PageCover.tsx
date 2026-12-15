@@ -119,9 +119,12 @@ export function PageCoverMedia({
       {'fileId' in cover && cover.video ? (
         <CoverVideo src={src} bounce={cover.motion === 'bounce'} style={style} onRatio={onRatio} />
       ) : (
+        // Each view of a place mounts its head anew: decoded in the frame it is put in (from the
+        // cache), the picture never leaves an empty frame behind on a switch of tabs.
         <img
           src={src}
           alt=""
+          decoding="sync"
           draggable={false}
           className="size-full object-cover"
           style={style}
