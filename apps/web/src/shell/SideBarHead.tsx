@@ -167,13 +167,14 @@ export function SideBarFoot({
               id={panelId}
               ref={panelRef}
               side="top"
-              padding="sm"
-              className="-ml-1 w-[46px] items-center gap-1"
+              // Exactly the arrow's width, flush over it: its 36px buttons in its 38px column.
+              className="w-[38px] items-center gap-1 py-1"
             >
               <IconButton
                 icon="search"
                 label="Suchen"
                 variant="ghost"
+                size="lg"
                 onClick={() => {
                   close();
                   onSearch();
@@ -183,6 +184,7 @@ export function SideBarFoot({
                 icon="event"
                 label="Kalender öffnen"
                 variant="ghost"
+                size="lg"
                 onClick={() => {
                   close();
                   void navigate(routes.cloudCalendar(workspace.id));

@@ -885,6 +885,18 @@ export function CloudSidebar({
       <StorageBar storage={home.storage} className="h-1" />
     </NavLink>
   );
+  // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
+  const footRing = home && (
+    <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
+      <NavLink
+        to={overviewTo ?? routes.cloud(ui.workspace.id)}
+        aria-label="Übersicht öffnen"
+        className="flex size-9 items-center justify-center rounded-control transition-colors hover:bg-hover"
+      >
+        <StorageRing storage={home.storage} />
+      </NavLink>
+    </Tooltip>
+  );
   return (
     <Folded value={folded}>
       <nav aria-label="Cloud" className={cn(sideBarNav(folded), className)}>
@@ -1099,7 +1111,7 @@ export function CloudSidebar({
         )}
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={unfold}>{folded ? storage : footStorage}</SideBarFoot>
+          <SideBarFoot onSearch={unfold}>{folded ? footRing : footStorage}</SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-3 pt-8">{storage}</div>
         )}

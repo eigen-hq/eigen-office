@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { cn, Icon, MenuHeading, MenuItem } from '@/ui';
-import { installationHost } from '../hooks/useInstallations';
+import { cn, Icon, IconButton, MenuHeading, MenuItem } from '@/ui';
+import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
 import { InstallationRows } from './InstallationRows';
@@ -29,11 +29,18 @@ export function WorkspaceMenu({
   row?: 'open' | 'folded' | 'foot' | null;
   /** In the open row, before the chevron: who of it is online. */
   after?: ReactNode;
-  /** `foot`: which edge the menu keeps – the open bar's right, the folded column's left. */
+  /**
+   * `foot`: which edge the menu keeps – the open bar's right; `left`: the folded column's, where
+   * it is a column of pictures beside the mark, no wider than it.
+   */
   footAlign?: 'left' | 'right';
 } = {}) {
   const { data: me } = useMe();
   const { pathname } = useLocation();
+  const { others, goTo } = useInstallations();
+  // The folded column's: pictures only, till „Workspace beitreten“ needs its field.
+  const [joining, setJoining] = useState(false);
+  const column = row === 'foot' && footAlign === 'left' && !joining;
   const current = useActiveWorkspace();
   // The desktop app's own pages are this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
@@ -51,11 +58,17 @@ export function WorkspaceMenu({
       label={`Workspace: ${current.name}`}
       className={row === 'open' ? 'w-full' : undefined}
       // At the foot's end (`SideBarFoot`): over it, the side bar's width, flush with its edges.
-      {...(row === 'foot' && {
-        side: 'top' as const,
-        align: footAlign,
-        panelClassName: 'w-[228px]',
-      })}
+      {...(row === 'foot' &&
+        (footAlign === 'left'
+          ? {
+              // Beside the mark, its bottom level with it: a column as wide as the bar's.
+              panelPosition: 'none' as const,
+              panelClassName: cn(
+                'absolute -bottom-1 left-full ml-2 origin-bottom-left',
+                column ? 'w-[38px] items-center gap-1 px-px! py-1!' : 'w-[260px]',
+              ),
+            }
+          : { side: 'top' as const, align: footAlign, panelClassName: 'w-[228px]' }))}
       triggerClassName={
         row === 'open'
           ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
@@ -78,25 +91,59 @@ export function WorkspaceMenu({
         </>
       )}
     >
-      {(close) => (
-        <>
-          {/* In a side bar its trigger says what this is: no heading over the list. */}
-          {!row && <MenuHeading>Workspaces</MenuHeading>}
-          <MenuItem
-            size="md"
-            selected
-            icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
-            onClick={close}
-          >
-            <span className="truncate">{current.name}</span>
-            {/* In a side bar the menu is its width: the name gets the room, not the address. */}
-            {showHost && (
-              <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
-            )}
-          </MenuItem>
-          <InstallationRows close={close} />
-        </>
-      )}
+      {(close) =>
+        column ? (
+          <>
+            <button
+              type="button"
+              aria-label={current.name}
+              aria-current="true"
+              title={current.name}
+              className="flex size-9 items-center justify-center rounded-chip bg-hover"
+              onClick={close}
+            >
+              <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
+            </button>
+            {others.map((origin) => (
+              <IconButton
+                key={origin}
+                icon="public"
+                label={`Zu ${installationHost(origin)} wechseln`}
+                variant="ghost"
+                size="lg"
+                onClick={() => {
+                  close();
+                  goTo(origin);
+                }}
+              />
+            ))}
+            <IconButton
+              icon="add"
+              label="Workspace beitreten …"
+              variant="ghost"
+              size="lg"
+              onClick={() => setJoining(true)}
+            />
+          </>
+        ) : (
+          <>
+            {/* In a side bar its trigger says what this is: no heading over the list. */}
+            {!row && <MenuHeading>Workspaces</MenuHeading>}
+            <MenuItem
+              size="md"
+              selected
+              icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
+              onClick={close}
+            >
+              <span className="truncate">{current.name}</span>
+              {showHost && (
+                <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+              )}
+            </MenuItem>
+            <InstallationRows close={close} joining={joining} />
+          </>
+        )
+      }
     </HeaderPopover>
   );
 }

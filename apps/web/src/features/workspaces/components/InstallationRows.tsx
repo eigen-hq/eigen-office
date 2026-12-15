@@ -8,9 +8,16 @@ import { installationHost, useInstallations } from '../hooks/useInstallations';
  * stood: an address or an invitation link, and one is there; „Entfernen“ takes one off the list
  * (the installation stays).
  */
-export function InstallationRows({ close }: { close: () => void }) {
+export function InstallationRows({
+  close,
+  joining = false,
+}: {
+  close: () => void;
+  /** Opened for „Workspace beitreten“ (a folded side bar's „+“): its field at once. */
+  joining?: boolean;
+}) {
   const { others, join, remove, goTo } = useInstallations();
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState(joining);
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
 
