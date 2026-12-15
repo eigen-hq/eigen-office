@@ -98,6 +98,7 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   inviteRateLimit: 1000,
   microsoft: null,
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
+  bucket: null,
   ...overrides,
 });
 

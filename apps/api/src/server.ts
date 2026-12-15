@@ -43,7 +43,7 @@ import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
 import { ensurePersonalWorkspace } from './services/workspaces';
 import { createSourceAdapters } from './sources/source-adapter';
-import { FsBlobStorage } from './storage/fs-blob-storage';
+import { openBlobStores } from './storage/stores';
 import type { AppDeps } from './deps';
 import { deckFontAdopter } from './services/deck-fonts';
 import { allowOwn, createRenderer, findRenderChrome } from './render';
@@ -85,11 +85,15 @@ async function main(): Promise<void> {
   // Agent chats from before they were Sender conversations (migration 0185): moved once.
   await moveAgentChats(db, log);
   const config = loadConfig(env);
-  const { storage, media } = encryptedStores(dataKey, {
-    storage: new FsBlobStorage(blobsDir),
-    // Recordings (BER-116) in their own folder – `MEDIA_DIR` may point at any linked folder.
-    media: new FsBlobStorage(config.media.dir),
+  // The data folder, or with S3_* set a bucket – on eigen-platform the cell's (`needs.bucket`).
+  // Recordings (BER-116) apart – `MEDIA_DIR` may point at any linked folder.
+  const blobStores = await openBlobStores({
+    blobsDir,
+    mediaDir: config.media.dir,
+    bucket: config.bucket,
+    log,
   });
+  const { storage, media } = encryptedStores(dataKey, blobStores);
 
   // Without a login (dev only), every request acts as the dev owner; see `auth/viewer`.
   const owner = config.auth.devLogin ? await upsertUser(db, config.devOwner) : null;
@@ -216,6 +220,10 @@ async function main(): Promise<void> {
   backfillPageNodes({ db, storage, log }).catch((error: unknown) =>
     log.error('Marking older pages as pages failed', error),
   );
+  // Files kept in the data folder before the bucket are copied into it, in the background.
+  blobStores
+    .settle({ db, log })
+    .catch((error: unknown) => log.error('Moving the data folder into the bucket failed', error));
   // What was stored before encryption at rest gets sealed once, in the background.
   backfillContentEncryption({ db, stores: [storage, media], log }).catch((error: unknown) =>
     log.error('Encrypting content stored before encryption at rest failed', error),

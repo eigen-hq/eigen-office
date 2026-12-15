@@ -145,11 +145,13 @@ export class FsBlobStorage implements BlobStorage {
     await locks.hold(folder + path.sep, () => rm(folder, { recursive: true, force: true }));
   }
 
+  /** Every key under `prefix`; `''` lists the whole store (moving it, `moving-blob-storage`). */
   async list(prefix: string): Promise<string[]> {
-    if (!prefix.endsWith('/')) throw new Error(`Prefix must end with "/": ${prefix}`);
+    if (prefix !== '' && !prefix.endsWith('/'))
+      throw new Error(`Prefix must end with "/": ${prefix}`);
     let entries;
     try {
-      entries = await readdir(this.resolve(prefix.slice(0, -1)), {
+      entries = await readdir(prefix === '' ? this.root : this.resolve(prefix.slice(0, -1)), {
         recursive: true,
         withFileTypes: true,
       });

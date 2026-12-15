@@ -13,6 +13,7 @@ import {
   type SignupMode,
 } from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
+import type { S3Config } from './storage/s3-client';
 
 /** A LiveKit server for calls (`services/call-sfu.ts`). */
 export interface SfuConfig {
@@ -94,6 +95,12 @@ export interface Config {
   microsoft: MicrosoftConfig | null;
   /** Voice and video comments (BER-116). */
   media: MediaConfig;
+  /**
+   * `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`: the blobs
+   * and recordings in an S3 bucket instead of the data folder (eigen-platform `needs.bucket`;
+   * `storage/stores.ts`). `null`: the data folder, as before.
+   */
+  bucket: S3Config | null;
   /**
    * Calls (`services/calls.ts`): `CALL_ICE_SERVERS`, a JSON list of STUN/TURN servers the
    * browsers find each other through (`[{"urls":"stun:turn.example.org:3478"},{"urls":
@@ -460,6 +467,11 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(3).optional(),
   CONTACT_EMAIL: z.email().optional(),
   MEDIA_DIR: z.string().min(1).optional(),
+  S3_ENDPOINT: z.url().optional(),
+  S3_BUCKET: z.string().min(1).optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
   RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
@@ -730,6 +742,7 @@ export function loadConfig(
         : path.join(dataDir, 'media'),
       maxBytes: parsed.MAX_MEDIA_BYTES,
     },
+    bucket: bucketFrom(parsed),
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
     ...(parsed.OFFICE_TEMPLATES_DIR && {
       sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.OFFICE_TEMPLATES_DIR)),
@@ -775,6 +788,30 @@ export function loadConfig(
       turnSecret: parsed.CALL_TURN_SECRET ?? null,
       sfu: sfuFrom(parsed, dataDir, warn),
     },
+  };
+}
+
+/** The bucket when every `S3_*` value is there; none: `null`; only some: an error at start. */
+function bucketFrom(parsed: z.infer<typeof envSchema>): S3Config | null {
+  const values = {
+    S3_ENDPOINT: parsed.S3_ENDPOINT,
+    S3_BUCKET: parsed.S3_BUCKET,
+    S3_ACCESS_KEY_ID: parsed.S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY: parsed.S3_SECRET_ACCESS_KEY,
+  };
+  const missing = Object.entries(values)
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length === Object.keys(values).length) return null;
+  if (missing.length > 0) {
+    throw new Error(`A bucket needs every S3 value: ${missing.join(', ')} not set.`);
+  }
+  return {
+    endpoint: values.S3_ENDPOINT as string,
+    bucket: values.S3_BUCKET as string,
+    region: parsed.S3_REGION,
+    accessKeyId: values.S3_ACCESS_KEY_ID as string,
+    secretAccessKey: values.S3_SECRET_ACCESS_KEY as string,
   };
 }
 
