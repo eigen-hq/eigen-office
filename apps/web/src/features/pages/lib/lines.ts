@@ -46,6 +46,13 @@ export class PageLines {
     this.units = null;
   }
 
+  /** The front matter's lines, `---` and all; none: `[]`. */
+  front(): string[] {
+    // It closes within its first lines (`splitUnits`): only those read.
+    const { units } = splitUnits(linesOf(this.raw.slice(0, 61)));
+    return units[0]?.kind === 'front' ? units[0].lines.map((line) => line.text) : [];
+  }
+
   /** The file's blocks, its front matter left out (as the page shows them, `readPage`). */
   private blocks(): Unit[] {
     if (!this.units) {

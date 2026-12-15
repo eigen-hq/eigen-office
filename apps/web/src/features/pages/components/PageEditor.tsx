@@ -77,6 +77,11 @@ export interface PageEditorProps {
   /** The page without a file typed in (each change until it has one): what stands in it now, as Markdown. */
   onTyped?: (markdown: () => string) => void;
   onSync?: (state: PageSyncState) => void;
+  /**
+   * The file's front matter, its lines (none: `[]`) – as it opens and as it changes, by anyone
+   * (a page's „Hintergrundbild“ stands there, `@slider/shared/page` › `cover.ts`).
+   */
+  onFront?: (lines: readonly string[]) => void;
   /** Shown in an empty page. */
   placeholder?: string;
 }
@@ -108,12 +113,20 @@ function PageBody(props: PageEditorProps) {
   const lines = useRef<PageLines | null>(null);
 
   const onState = useEffectEvent((state: PageSyncState) => onSync?.(state));
+  const tellFront = useEffectEvent(() => {
+    if (lines.current) props.onFront?.(lines.current.front());
+  });
   const onRefused = useEffectEvent((message: string) => host.notify(message, 'danger'));
   const onEvent = useEffectEvent((event: LiveEvent) => {
-    if (event.type === 'step' && 'step' in event) lines.current?.step(event.step);
-    else if (event.type === 'restored' && id) {
+    if (event.type === 'step' && 'step' in event) {
+      lines.current?.step(event.step);
+      tellFront();
+    } else if (event.type === 'restored' && id) {
       void fetchDocument(id)
-        .then((fresh) => lines.current?.reset(fresh.content))
+        .then((fresh) => {
+          lines.current?.reset(fresh.content);
+          tellFront();
+        })
         .catch(() => {});
     }
     // The AI began or ended on a comment: how it went is read anew.
@@ -156,7 +169,10 @@ function PageBody(props: PageEditorProps) {
     if (id && collab) void collab.adopt(id);
   }, [id, collab]);
   useEffect(() => {
-    if (opened && !lines.current) lines.current = new PageLines(opened.content);
+    if (opened && !lines.current) {
+      lines.current = new PageLines(opened.content);
+      tellFront();
+    }
   }, [opened]);
   useEffect(() => {
     collab?.setMe(canEdit && me ? pageUser(me) : null);
