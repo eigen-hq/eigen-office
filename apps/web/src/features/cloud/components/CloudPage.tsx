@@ -141,6 +141,12 @@ interface CloudPageProps {
    * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
    */
   cover?: { media: ReactNode; credit?: ReactNode; style?: CSSProperties } | null;
+  /**
+   * Beside a column (an open note's notes, `--head-shift`): the picture behind the path and the
+   * title only, over the column too – the toolbar under it on its own, level with the column's
+   * field.
+   */
+  coverOverColumn?: boolean;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -349,6 +355,7 @@ export function CloudPage({
   target = null,
   fill = false,
   cover = null,
+  coverOverColumn = false,
   children,
 }: CloudPageProps) {
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
@@ -637,80 +644,87 @@ export function CloudPage({
     },
   };
 
-  const head = (
-    <>
-      <header
-        className={cn(
-          // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
-          'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
-          !cover && GIVE_WAY_TO_PANEL,
-          // A page beside a column (an open note's notes, `--head-shift`): its path and title
-          // start where the content does, over the column – where the column's own page had them.
-          !cover && 'ml-[calc(0px-var(--head-shift,0px))]',
+  // The toolbar on the picture – or under it, where the picture stands over a column.
+  const toolsOnCover = cover && !coverOverColumn ? cover : null;
+  const header = (
+    <header
+      className={cn(
+        // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
+        'flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
+        !cover && GIVE_WAY_TO_PANEL,
+        // A page beside a column (an open note's notes, `--head-shift`): its path and title
+        // start where the content does, over the column – where the column's own page had them.
+        !cover && 'ml-[calc(0px-var(--head-shift,0px))]',
+      )}
+      style={cover?.style}
+    >
+      <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
+        {crumbs && crumbs.length > 0 && (
+          // In the gap under the app's header: the title stays where it is on every page. Moved
+          // with the title over a column (`--head-shift`).
+          <nav
+            aria-label="Pfad"
+            className={cn(
+              'absolute z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body',
+              // On a picture: inside its field, its credit right of it.
+              cover
+                ? cn('top-2.5 right-4 left-4', cover.credit && 'sm:right-72')
+                : 'right-0 left-[calc(0px-var(--head-shift,0px))] -top-8',
+            )}
+          >
+            {crumbs.map((crumb, index) => (
+              <span key={index} className="flex min-w-0 items-center gap-1">
+                {index > 0 && (
+                  <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
+                )}
+                {crumb.to ? (
+                  <CrumbLink crumb={crumb} to={crumb.to} />
+                ) : (
+                  <span className="truncate text-fg">{crumb.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
         )}
-        style={cover?.style}
-      >
-        <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
-          {crumbs && crumbs.length > 0 && (
-            // In the gap under the app's header: the title stays where it is on every page. Moved
-            // with the title over a column (`--head-shift`).
-            <nav
-              aria-label="Pfad"
-              className={cn(
-                'absolute z-(--z-overlay) flex h-6 min-w-0 items-center gap-1 text-body',
-                // On a picture: inside its field, its credit right of it.
-                cover
-                  ? cn('top-2.5 right-4 left-4', cover.credit && 'sm:right-72')
-                  : 'right-0 left-[calc(0px-var(--head-shift,0px))] -top-8',
-              )}
-            >
-              {crumbs.map((crumb, index) => (
-                <span key={index} className="flex min-w-0 items-center gap-1">
-                  {index > 0 && (
-                    <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
-                  )}
-                  {crumb.to ? (
-                    <CrumbLink crumb={crumb} to={crumb.to} />
-                  ) : (
-                    <span className="truncate text-fg">{crumb.label}</span>
-                  )}
-                </span>
-              ))}
-            </nav>
-          )}
-          {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
-          <div className="flex min-h-9 min-w-0 items-center gap-3">
-            {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
-            <MenuButton />
-            {lead}
-            {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
+        {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
+        <div className="flex min-h-9 min-w-0 items-center gap-3">
+          {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
+          <MenuButton />
+          {lead}
+          {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
                 it only where the window is too narrow. */}
-            <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-tight font-semibold tracking-tight text-fg">
-                {title}
-              </h1>
-              {typeof subtitle === 'string' && (
-                <p className="min-w-0 truncate text-body text-fg-subtle">{subtitle}</p>
-              )}
-            </hgroup>
-          </div>
-          {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
-          {typeof subtitle === 'string' ? null : subtitle}
+          <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-tight font-semibold tracking-tight text-fg">
+              {title}
+            </h1>
+            {typeof subtitle === 'string' && (
+              <p className="min-w-0 truncate text-body text-fg-subtle">{subtitle}</p>
+            )}
+          </hgroup>
         </div>
-        {/* Pushed to the right also where a long title wraps them onto a line of their own. On a
+        {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
+        {typeof subtitle === 'string' ? null : subtitle}
+      </div>
+      {/* Pushed to the right also where a long title wraps them onto a line of their own. On a
             phone only their icons, the words stay their names (`aria`). */}
-        {actions && (
-          <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:gap-0 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:px-2.5 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:text-[0px]">
-            {actions}
-          </div>
-        )}
-      </header>
+      {actions && (
+        <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:gap-0 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:px-2.5 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:text-[0px]">
+          {actions}
+        </div>
+      )}
+    </header>
+  );
+  const tools = (
+    <>
       {/* Its filters level with the side bar's search: the title's row stands on „Aktuell“'s
           (both 36px), the search 10px under it (`CloudSidebar`) – so 10px here, not the gap's 20.
           Without a toolbar the page's own first row (a field, a choice, a list) stands there too:
           the scroll's room above is 10px then (below). */}
       {toolbar && (
-        <div className={cn('-mt-2.5 shrink-0', !cover && GIVE_WAY_TO_PANEL)} style={cover?.style}>
+        <div
+          className={cn('-mt-2.5 shrink-0', !toolsOnCover && GIVE_WAY_TO_PANEL)}
+          style={toolsOnCover?.style}
+        >
           {selectionBar ?? toolbar}
         </div>
       )}
@@ -740,8 +754,11 @@ export function CloudPage({
             'relative isolate -mt-8 flex shrink-0 flex-col gap-5 px-4 pt-11 pb-3',
             // On a phone its credit stands under the tools.
             cover.credit && 'max-sm:pb-8',
+            // From the column's left edge, where the path and the title stand without one.
+            coverOverColumn && 'ml-[calc(0px-var(--head-shift,0px))]',
             GIVE_WAY_TO_PANEL,
           )}
+          data-page-cover=""
         >
           {cover.media}
           {cover.credit && (
@@ -752,11 +769,13 @@ export function CloudPage({
               {cover.credit}
             </div>
           )}
-          {head}
+          {header}
+          {toolsOnCover && tools}
         </div>
       ) : (
-        head
+        header
       )}
+      {!toolsOnCover && tools}
       <div
         ref={scrollRef}
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the

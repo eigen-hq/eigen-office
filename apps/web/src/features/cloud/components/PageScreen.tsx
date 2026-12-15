@@ -52,6 +52,8 @@ export interface PageScreenProps {
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
+  /** Beside a column (an open note's notes): its picture over the column too (`CloudPage`). */
+  besideColumn?: boolean;
 }
 
 export function PageScreen({
@@ -65,6 +67,7 @@ export function PageScreen({
   fresh = false,
   toolKey,
   onTyped,
+  besideColumn = false,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -197,6 +200,7 @@ export function PageScreen({
         barRow={barRow}
         actions={actions}
         cover={cover.cover}
+        coverOverColumn={besideColumn}
         toolbar={
           opened.error ? undefined : (
             <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
