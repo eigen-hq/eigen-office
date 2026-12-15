@@ -733,15 +733,24 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await tools.getByRole('button', { name: 'Löschen' }).click();
   await expect(over).toHaveCount(1);
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
-  // A drawing with room of its own („/Zeichnung“) keeps its own pen.
+  // A drawing with room of its own (```ink 360, older pages – none made new) keeps its own pen.
   await end.click();
   await page.waitForTimeout(100);
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  await page.keyboard.type('/');
-  await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
-  await page.keyboard.type('Zeichnung');
-  await page.keyboard.press('Enter');
+  await page.evaluate(() =>
+    (
+      document.querySelector('.page-body') as HTMLElement & {
+        editor: {
+          chain: () => { focus: () => { insertContent: (node: object) => { run: () => boolean } } };
+        };
+      }
+    ).editor
+      .chain()
+      .focus()
+      .insertContent({ type: 'rawBlock', attrs: { text: '```ink 360\n```', raw: 'ink' } })
+      .run(),
+  );
   const sheet = page.locator('.page-ink-editing svg.page-ink-surface');
   const sheetBox = (await sheet.boundingBox())!;
   await tools.getByRole('button', { name: 'Stift' }).click();

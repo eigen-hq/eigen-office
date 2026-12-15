@@ -280,7 +280,7 @@ Parity script (from `apps/web`): `bun --tsconfig-override=tsconfig.app.json scri
   the start of its block puts the new line above the ink and both move down, ⌫ brings them back,
   and no typing (⌫, Entf, a selection deleted or typed over) deletes ink – only the Radierer, the
   lasso's „Löschen“ or ⌫ on lassoed ink do. Radierer and Lasso never make a stroke; a
-  „/Zeichnung“ box keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
+  box of its own (```` ```ink 360 ````, older pages) keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
   `components/PenCatcher.tsx`, `RawBlock.tsx`. Check: e2e `16-pages` (the
   ink part: stroke over „Milch und Brot“, Enter/⌫, words joined from above and ⌘Z, cut and
   paste, a join to a full line, a selection typed over, someone's step during a stroke, a lasso

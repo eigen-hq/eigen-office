@@ -3187,7 +3187,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Pages have no agent bar: hidden since 2026-11-30, deleted 2026-12-02 (the user) with its live
   voice and `lib/look.ts`. Every field an AI is written to is Sender's `Composer`: one types,
   speaks (a voice memo) and films, nothing more – no „Mit … sprechen“ live voice in a field.
-- Drawing by hand („/Zeichnung“, `lib/ink.ts`, `components/InkBlock.tsx`): a fenced block
+- Drawing by hand in a box of its own (older pages; no new one since 2026-12-15 – „/Zeichnung“ left the slash menu, one draws anywhere on the page as ink over the text; `lib/ink.ts`, `components/InkBlock.tsx`): a fenced block
   ` ```ink <height> ` kept byte-exact as a `rawBlock` (`raw: 'ink'`) like a table – a
   stroke drawn is one line more before the fence, a stroke wiped one line less, so the file gets
   only those. Lines (1000-wide frame): `draw <pen|marker> <text|accent> <width> x y force …` (force
@@ -3218,7 +3218,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   („Ansehen“/„Schreiben“, as Reader's „Auswählen (V)“/„Text (T)“), ⌘Z/⇧⌘Z (typable only; the
   buttons disabled in „Ansehen“) and Tab (`tabStep`, `PEN_TOOLS` order); the lasso's own Esc/⌫
   (`PenCatcher`, capture) come first. The pen's eraser button (buttons & 32) wipes. A
-  „/Zeichnung“ box (` ```ink <h> `, `InkBlock`) keeps its room: near its foot it grows by
+  room-of-its-own box (` ```ink <h> `, `InkBlock`) keeps its room: near its foot it grows by
   240, the grip sets its height; read, it is as tall as its ink and gone when empty.
 - **Blocks are moved by a grip, and set side by side** (`components/BlockHandle.tsx`, only in
   „Schreiben“): hovering a block shows ⋮⋮ left of its first line; a click picks it (NodeSelection),
@@ -3255,7 +3255,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the ink goes with its words onto the clipboard, ⌘V brings it once. Steps back, others' changes
   and `INK_EDIT` (the ink tools' own transactions) are left alone. A list item's or heading's ⌫
   at a fence is not joined: the ink stops it. A stroke, eraser or lasso under way (`penBusy()`:
-  PenCatcher's `start`, or `holdPen` from InkBlock's own pen in a „/Zeichnung“) holds others'
+  PenCatcher's `start`, or `holdPen` from InkBlock's own pen in a room-of-its-own box) holds others'
   updates back (`PageCollab.penHeld`), applied once the pen is up – after the stroke went in, so
   both stay. The lasso lets go when another tool is picked and when the page is left. Esc outside the text waits a tick: a panel's window listener (side bar,
   preview, event) that `preventDefault`s takes it first. The caret is restored by its index
@@ -3273,8 +3273,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   on a list's 3rd item or a long paragraph's 4th line does not follow edits inside that block; the live stroke, the lasso
   loop and the held box draw in one page layer (`svg.page-ink-layer`); wipe/move preview through
   `setInkPreview` (one tagged update at the end). Radierer and Lasso never make a stroke. The lasso
-  holds per fence (not across a „/Zeichnung“ box and ink over text); moved, the strokes go to the
-  block under the box's new top (moved less than a unit: nothing). Begun on a „/Zeichnung“ box, a
+  holds per fence (not across a room-of-its-own box and ink over text); moved, the strokes go to the
+  block under the box's new top (moved less than a unit: nothing). Begun on a room-of-its-own box, a
   stroke is handed to that box (`PenStart.key`, client px; `InkBlock` claims it). A tap (< 4 px) places
   the caret (`caretRangeFromPoint`) or follows a link. Stylus `touchstart` is prevented (no
   scroll, no Scribble). In e2e, after a mouse stroke, a click placed the caret only with the
@@ -3288,7 +3288,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   links. Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
   again (not in the text of a page one may change: two taps pick a word there); no pinch while a pen is down or on
-  the tools. A „/Zeichnung“ surface has the same `touch-action: pan-x pan-y`. Pinch checked with
+  the tools. A room-of-its-own surface has the same `touch-action: pan-x pan-y`. Pinch checked with
   CDP touch only. Its left margin (48 × scale) lies out in Cloud's scroll box's `pl-10`: above
   scale ≈ 0.83 (48 × scale > 40) the outer strip is cut – ink drawn far out in the margin loses
   that strip (about 11 px at 1280, 44 px at 1920). Fitting the sheet into the room instead moved

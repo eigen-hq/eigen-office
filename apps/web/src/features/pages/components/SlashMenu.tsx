@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { Icon, MenuItem, type IconName } from '@/ui';
 import { keepPos, placeBlock } from '../lib/blocks';
-import { newInk } from '../lib/ink';
 import { usePageHost, type PageHost } from './PageHost';
 
 /*
@@ -101,12 +100,6 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
       'lineSolid',
       'divider linie hr',
       block((nodes) => nodes.horizontalRule!.create()),
-    ),
-    run(
-      'Zeichnung',
-      'gesture',
-      'zeichnen stift pen handschrift skizze ink draw',
-      block((nodes) => nodes.rawBlock!.create({ text: newInk(), raw: 'ink' })),
     ),
     ...LIVE.map((live) =>
       run(
