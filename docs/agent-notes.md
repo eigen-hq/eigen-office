@@ -1312,15 +1312,20 @@ a scratch clone) plus Office's tests.
   - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
     (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
   - #418 rembg and LiveKit → `REMBG_URL`, `LIVEKIT_*` from the platform.
-- **Files in the cell's bucket (2026-12-15, the user's call: Cloud should hold a terabyte per
-  person, a volume would have to be grown by hand and is copied whole by every snapshot):**
-  `needs.bucket: true` → `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`,
-  `S3_SECRET_ACCESS_KEY` (`config.bucket`; every one or none, else the start stops). The cell's
-  bucket is Garage, plain HTTP, path-style, reached inside the cell only.
+- **Files in a bucket (2026-12-15, the user's call: Cloud should hold a terabyte per person; a
+  volume has to be grown by approval and is copied whole by every snapshot):** `S3_ENDPOINT`,
+  `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (`config.bucket`; every one
+  or none, else the start stops). Ready for `needs.bucket`, but **not in `cell.yaml` yet**: the
+  cell's bucket is one Garage (`--single-node`, `replication_factor = 1`) on one 20Gi PVC shared
+  by every app's bucket, which nothing grows (E-383 grows app volumes and databases only), and a
+  backup stages the whole bucket on the machine's disk (emptyDir). Turn it on (the `S3_*` from
+  `.bucket.url`/`.name`/`.region`/`.secretName` keys `accessKeyId`, `secretAccessKey`) once the
+  platform can size it. Garage there: plain HTTP, path-style, inside the cell only.
   - `storage/s3-client.ts`: our own SigV4 over `fetch` (tests run in Node, so no `Bun.S3Client`),
     bodies buffered and hashed, 3 tries on network errors and 5xx. Checked against AWS's own
     signature examples (`bucket-storage.test.ts`); the S3 API against an in-process fake
-    (`test/fake-s3.ts`, checks the payload hash, not the signature). Not run against Garage yet.
+    (`test/fake-s3.ts`, recomputes each signature from the request as received and checks the
+    payload hash). Not run against Garage yet.
   - `S3BlobStorage` under a prefix: `blobs/` and `media/` share the one bucket as both folders
     share the volume (`decks/<id>/media/…` exists in both stores' key space). Below
     `EncryptedBlobStorage`: objects are ciphertext, the bound key is the blob's key without the
@@ -1332,10 +1337,14 @@ a scratch clone) plus Office's tests.
     then the old folder; writes the bucket; deletes both; lists both. `copyAll` (background after
     start, `settle`) streams the folder's files over raw, with their mtime as `x-amz-meta-mtime`
     (`old-edit-images` sweeps by it), skipping keys the bucket has; per-key locks keep a copy
-    from overwriting a newer write or reviving a delete. Done → `instance_settings`
-    `__blobs_in_bucket` = `v1`; a file that failed is tried on the next start. The folder's files
-    are never deleted: a rolled-back update starts on them, the volume cannot shrink, and the
-    fallback read stays for good.
+    from overwriting a newer write or reviving a delete. Only valid keys the store owns are copied
+    (media: `decks/<id>/media/<file>` – `MEDIA_DIR` may hold other things). Done →
+    `instance_settings` `__blobs_in_bucket` = `v1`; a file that failed is tried on the next start.
+    The folder's files are never deleted: a rolled-back update starts on them and the volume
+    cannot shrink. The fallback read stays for good – but a key the old version rewrote after a
+    rollback (`page.yjs`) reads as the bucket's older copy.
+  - A range read decrypts from byte 0 (`EncryptedBlobStorage`), so seeking in a large file pulls
+    the object from its start – from the bucket over the network.
   - Still on the volume: uploads in progress (`/data/tmp/cloud-uploads`, tus) – a file larger than
     the volume's free room cannot be uploaded. `deck-storage` sizes a deck by `HEAD` per key.
 

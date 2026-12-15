@@ -1,6 +1,6 @@
 # Eigen Office as an app of an eigen-platform cell (its app manifest, read by a deploy of this
 # repository, E-187, and the template for the platform's catalog). The office brings only itself:
-# accounts, database, bucket, data volume, models, system mail and TURN come from the cell. The plan and
+# accounts, database, data volume, models, system mail and TURN come from the cell. The plan and
 # the open platform issues: docs/plan-platform.md.
 #
 # Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
@@ -10,6 +10,10 @@
 # office (#413).
 #
 # What is left out on purpose for now:
+# - needs.bucket – the office keeps files and recordings in a bucket once S3_* is set
+#   (apps/api/src/storage/stores.ts: S3_ENDPOINT {{ .bucket.url }}, S3_BUCKET {{ .bucket.name }},
+#   S3_REGION {{ .bucket.region }}, S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY from .bucket.secretName),
+#   but the cell's one Garage has a fixed 20Gi for every app's bucket and nothing grows it yet.
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
 # - needs.speech, needs.sfu – the cell gives them (#412, #418); the office does not read them yet
 #   (speech with the gateway's key, LiveKit's key from the cell). Calls run browser to browser.
@@ -126,25 +130,6 @@ spec:
             secretKeyRef:
               name: '{{ .turn.secretName }}'
               key: secret
-        # Files in the cell's bucket (needs.bucket): blobs under blobs/, recordings under media/,
-        # sealed by the office before they go (apps/api/src/storage/stores.ts). What an older
-        # version kept in /data is read from there and copied over in the background.
-        - name: S3_ENDPOINT
-          value: '{{ .bucket.url }}'
-        - name: S3_BUCKET
-          value: '{{ .bucket.name }}'
-        - name: S3_REGION
-          value: '{{ .bucket.region }}'
-        - name: S3_ACCESS_KEY_ID
-          valueFrom:
-            secretKeyRef:
-              name: '{{ .bucket.secretName }}'
-              key: accessKeyId
-        - name: S3_SECRET_ACCESS_KEY
-          valueFrom:
-            secretKeyRef:
-              name: '{{ .bucket.secretName }}'
-              key: secretAccessKey
         # People's own mailboxes on the cell's mail server (needs.mailboxes).
         - name: CELL_MAIL_IMAP_HOST
           value: '{{ .mailboxes.imapHost }}'
@@ -168,16 +153,12 @@ spec:
       # the larger sizes. The platform reserves the size on a machine (also for a restore test's
       # copy) and grows it on the app's page („Give it more room“, E-383).
       size: 5Gi
-    # The keys the database belongs to (secret, data-key), uploads in progress (tmp/) and what an
-    # office before the bucket kept here (blobs/, media/ – read until copied, then left for a
-    # rollback): a restore brings it back with the database (generated secrets would be new).
+    # Files, recordings and the keys the database belongs to (secret, data-key): they stay in the
+    # volume, which a restore brings back with the database (generated secrets would be new).
     volumes:
       - name: data
         size: 20Gi
         mountPath: /data
-    # Files, their versions and pictures, decks and recordings: a bucket grows with them, a
-    # volume would have to be made larger by hand (and is copied whole by every snapshot).
-    bucket: true
     secrets:
       - scim
     mail: true
