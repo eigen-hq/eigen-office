@@ -1,7 +1,7 @@
 import { cn } from './cn';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
-export type ButtonSize = '2xs' | 'xs' | 'sm' | 'md' | 'field' | 'lg' | 'toolbar';
+export type ButtonSize = '2xs' | 'xs' | 'segment' | 'sm' | 'md' | 'field' | 'lg' | 'toolbar';
 /**
  * Colour tone on top of the variant:
  * - `subtle`: quieter text (`fg-subtle`) for ghost buttons in dense rows.
@@ -47,6 +47,9 @@ const sizeClasses: Record<ButtonSize, string> = {
   '2xs': 'h-5 px-1.5 text-xs gap-1 rounded-badge',
   /** Small text pills in comment rows and notes (24px). */
   xs: 'h-6 px-2 text-xs gap-1 rounded-badge',
+  /** A segment's size in a page's 36px pill (`SegmentedControl` md: `p-1` round `h-7`) –
+   * `SelectionBar`, in the place of the filters, as tall as they are (28px). */
+  segment: 'h-7 px-2.5 text-body gap-1.5 rounded-control',
   sm: 'h-8 px-3 text-body gap-1.5 rounded-control-sm',
   md: 'h-9 px-4 text-sm gap-2 rounded-control',
   /** Next to a 36px `TextField` / `Select` (as tall as md, kept as the name for that place). */
@@ -59,6 +62,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 export const BUTTON_ICON_PX: Record<ButtonSize, number> = {
   '2xs': 16,
   xs: 14,
+  segment: 18,
   sm: 18,
   md: 18,
   field: 18,

@@ -28,6 +28,9 @@ const GAP = 4;
  * place), the comments under the slides (out of the split handle). Several items, one bar: close
  * (Esc), the count, the actions as buttons whose labels give way to their icons on phones.
  *
+ * As tall as the row of filters it stands in for (36px: `p-1` round 28px controls, as the
+ * `SegmentedControl`'s segments), so nothing below moves by a pixel when a pick comes or goes.
+ *
  * One row: what does not fit beside the count (a panel beside the page, a narrow window) goes,
  * from the end, behind a „…“ menu – measured on invisible copies of the buttons, as `ViewToolbar`
  * measures its parts, so the choice never flips back and forth.
@@ -107,7 +110,7 @@ export function SelectionBar({
   const button = (action: MenuAction) => (
     <Button
       variant={action.tone === 'danger' ? 'danger' : 'ghost'}
-      size="sm"
+      size="segment"
       // Selection actions use icon names; a node icon (brand mark) only appears in menus.
       icon={typeof action.icon === 'string' ? (action.icon as IconName) : undefined}
       disabled={action.disabled}
@@ -126,7 +129,7 @@ export function SelectionBar({
       data-selection-bar
       label={label}
       tone="elevated"
-      className={cn('min-h-10', className)}
+      className={cn('min-h-9', className)}
       {...props}
     >
       {backdrop}
@@ -134,7 +137,7 @@ export function SelectionBar({
         ref={closeRef}
         icon="close"
         label="Auswahl aufheben (Esc)"
-        size="sm"
+        size="compact"
         onClick={onClear}
       />
       <span
@@ -149,7 +152,7 @@ export function SelectionBar({
         {actions.slice(0, shown).map((action) => (
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
-        {rest.length > 0 && <Menu label="Weitere Aktionen" actions={rest} />}
+        {rest.length > 0 && <Menu label="Weitere Aktionen" actions={rest} triggerSize="compact" />}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
           ref={measureRef}
@@ -167,7 +170,7 @@ export function SelectionBar({
             </div>
           ))}
           <div className="flex shrink-0" data-measure="more">
-            <IconButton icon="moreVert" label="Weitere Aktionen" size="sm" />
+            <IconButton icon="moreVert" label="Weitere Aktionen" size="compact" />
           </div>
         </div>
       </div>
