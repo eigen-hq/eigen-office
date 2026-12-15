@@ -1366,6 +1366,18 @@
   animation-duration: 420ms;
   animation-timing-function: var(--ease-emphasized);
 }
+/* Notes, the grid ⇄ the column beside an open note (NotesPage `morph`): a field or a row going from
+   wide to narrow keeps its height – it narrows from the right, its picture cut, not scaled down. */
+::view-transition-image-pair(.note-morph) {
+  overflow: clip;
+}
+::view-transition-old(.note-morph),
+::view-transition-new(.note-morph) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: none;
+  object-position: left center;
+}
 /* Cloud, things moved out of the list shown (lib/fly.ts `leaveList`): the page stands still, the
    rest slide up into the gap, what went shrinks and fades from its place. */
 :root[data-transition='cloud-leave']::view-transition-old(root) {

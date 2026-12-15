@@ -132,8 +132,8 @@ export const router = createBrowserRouter([
                     lazy: () => import('@/features/cloud/FilesPage'),
                   },
                   { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
-                  { path: 'notizen', lazy: () => import('@/features/cloud/NotesPage') },
-                  { path: 'notizen/:pageId', lazy: () => import('@/features/cloud/NotesPage') },
+                  // One entry: the notes and a note open beside them stay one page (no remount).
+                  { path: 'notizen/:pageId?', lazy: () => import('@/features/cloud/NotesPage') },
                   {
                     // Links from before „Notizen“: one's own lead there, a place's to its Startseite.
                     path: 'seiten',

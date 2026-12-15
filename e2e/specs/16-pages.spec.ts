@@ -845,17 +845,34 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(notes.getByRole('listitem')).toHaveCount(2);
   await expect(notes.getByRole('listitem').first()).toContainText('Milch und Brot');
   await shot(page, 'notes');
-  // A click opens one (its details by a right click); the notes stay at its left, a click there
-  // goes to the next.
+  // A click opens one (its details by a right click); the notes stay at its left as they stood –
+  // the field and the same tiles, one wide – and a click there goes to the next.
+  const fieldAt = (await page.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
+  const tileAt = (await notes.getByRole('listitem').first().boundingBox())!;
   await notes.getByRole('link', { name: /^Einkauf(\.md)?$/ }).click();
   await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
-  const column = page.getByRole('navigation', { name: 'Notizen', exact: true });
-  await expect(column.locator('[aria-current="page"]')).toContainText('Einkauf');
+  const column = page.getByRole('complementary', { name: 'Notizen' });
+  await expect(column.locator('[data-selected]')).toContainText('Einkauf');
+  await expect(async () => {
+    const field = (await column.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
+    const tile = (await column.getByRole('listitem').first().boundingBox())!;
+    for (const [a, b] of [
+      [field.x, fieldAt.x],
+      [field.y, fieldAt.y],
+      [field.height, fieldAt.height],
+      [tile.x, tileAt.x],
+      [tile.y, tileAt.y],
+      [tile.width, tileAt.width],
+      [tile.height, tileAt.height],
+    ] as const) {
+      near(a, b);
+    }
+  }).toPass();
   await shot(page, 'note-open');
-  await column.getByRole('link').filter({ hasText: 'Meine Woche' }).click();
-  await expect(column.locator('[aria-current="page"]')).toContainText('Meine Woche');
+  await column.getByRole('link', { name: /^Meine Woche(\.md)?$/ }).click();
+  await expect(column.locator('[data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Einkauf');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {

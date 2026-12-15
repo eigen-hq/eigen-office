@@ -1,19 +1,27 @@
 import { cloudNameKey, type Attachment, type CloudNode } from '@slider/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useCloudList } from '@/lib/api';
-import { formatRelativeTime } from '@/lib/format';
+import { SELECT_ID } from '@/lib/collection-selection';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { cn, IconButton, SegmentedControl, Spinner } from '@/ui';
+import { cn, SegmentedControl, Spinner } from '@/ui';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
-import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
+import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
-import { useCloud } from './hooks/useCloud';
+import { OpensHere, useCloud } from './hooks/useCloud';
 import { isWorkspaceOwn } from './lib/areas';
 import { isPageName, NEW_PAGE_PARAM, NOTES_FOLDER, pageTitle, useCreateNote } from './lib/pages';
 import { OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
@@ -24,13 +32,71 @@ import { OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
  * voice message or video sent alone, has the workspace's quick model write its title and text
  * from what was said (`services/notes.ts`); files put on it go into one's own „Notiz-Dateien“,
  * linked from it. The notes as tiles (the top of each, as it reads) or rows, the last changed
- * first; a click opens one, its details by a right click. Open, the notes stay at its left, to
- * go from one to the next (`/notizen/:pageId`). They lie in „Meine Dateien“'s „Notizen“ as pages
+ * first; a click opens one, its details by a right click. Open, the notes stay at its left as a
+ * column, to go from one to the next (`/notizen/:pageId`): the field and the same tiles or rows
+ * where they stood, one tile wide – the page only grows the note beside them, and with motion
+ * they slide there (a view transition). They lie in „Meine Dateien“'s „Notizen“ as pages
  * (`app: 'pages'`). An area's pages stay in the area, under its Startseite – one's own place was
  * „Seiten“, then „Privat“; the user wants notes (2026-12-15).
  */
 
 const NOTE_VIEWS = ['tiles', 'list'] as const;
+const useNoteView = () => useViewChoice('slider.cloud.view:notes', NOTE_VIEWS, 'tiles');
+
+/** The tiles' grid (`TILE_GRID`): tracks at least 188 px, 16 px apart. */
+const TILE_MIN = 188;
+const TILE_GAP = 16;
+/** How wide a tile of the grid is in `width`: the open note's column is one of them. */
+function tileWidth(width: number) {
+  const tracks = Math.max(1, Math.floor((width + TILE_GAP) / (TILE_MIN + TILE_GAP)));
+  return (width - TILE_GAP * (tracks - 1)) / tracks;
+}
+
+/** Rows need room for a name, the line under it and the date; a tile is one tile wide. */
+const LIST_COLUMN = 320;
+function columnWidth(view: (typeof NOTE_VIEWS)[number], width: number) {
+  const tile = tileWidth(width);
+  return view === 'list' ? Math.max(LIST_COLUMN, tile) : tile;
+}
+
+/*
+ * Between the notes and one open: the field and each note keep a name for the view transition
+ * (`.cloud-fly`, as into a folder) – they slide from the grid to the column and back, the rest
+ * crossfades. Named only while it runs: a named element is a backdrop root (`lib/fly.ts`).
+ */
+const MORPH_MS = 650;
+let morphing = false;
+function nameForMorph(on: boolean) {
+  for (const element of document.querySelectorAll<HTMLElement>(
+    `[data-note-field], [data-note-morph] [${SELECT_ID}]`,
+  )) {
+    if (!on) {
+      element.style.removeProperty('view-transition-name');
+      element.style.removeProperty('view-transition-class');
+      continue;
+    }
+    const id = element.getAttribute(SELECT_ID);
+    element.style.setProperty('view-transition-name', id ? `note-${id}` : 'note-field');
+    element.style.setProperty('view-transition-class', 'cloud-fly note-morph');
+  }
+}
+/** The page drawn anew while a morph runs: what it shows is named too. */
+function useMorphNames() {
+  useLayoutEffect(() => {
+    if (morphing) nameForMorph(true);
+  });
+}
+function morph(go: (animate: boolean) => void) {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || !('startViewTransition' in document)) return go(false);
+  morphing = true;
+  nameForMorph(true);
+  go(true);
+  setTimeout(() => {
+    morphing = false;
+    nameForMorph(false);
+  }, MORPH_MS);
+}
 
 /** One's own notes: „Notizen“ (made with the first), its pages, the last changed first. */
 function useNotes() {
@@ -59,15 +125,48 @@ function useNotes() {
   return { ownFiles, folder, listing: folder ? inside : top, notes };
 }
 
+type Notes = ReturnType<typeof useNotes>;
+
 export function Component() {
   const { pageId } = useParams();
-  return pageId ? <OpenNote key="open" pageId={pageId} /> : <Notes />;
+  const ui = useCloud();
+  const navigate = useNavigate();
+  const notes = useNotes();
+  const folderId = notes.folder?.id ?? null;
+  // From the notes to one: it slides into the column; from one to the next: the column stays.
+  const goTo = useCallback(
+    (to: string) => {
+      if (pageId) void navigate(to);
+      else morph((animate) => void navigate(to, { viewTransition: animate }));
+    },
+    [pageId, navigate],
+  );
+  // A note opens here, not at its page's own address and back (`PagePage`).
+  const open = useCallback(
+    (node: CloudNode) => {
+      if (node.kind !== 'file' || !folderId || node.parentId !== folderId) return false;
+      if (!isPageName(node.name)) return false;
+      goTo(routes.cloudNote(ui.workspace.id, node.id));
+      return true;
+    },
+    [folderId, goTo, ui.workspace.id],
+  );
+  useMorphNames();
+  return (
+    <OpensHere open={open}>
+      {pageId ? (
+        <OpenNote pageId={pageId} notes={notes} goTo={goTo} />
+      ) : (
+        <Overview notes={notes} goTo={goTo} />
+      )}
+    </OpensHere>
+  );
 }
 
-function Notes() {
+function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => void }) {
   const ui = useCloud();
   const { workspace } = ui;
-  const { ownFiles, folder, listing, notes } = useNotes();
+  const { ownFiles, folder, listing, notes } = all;
   // The page's own field (⌘F): those with every word in their title or words.
   const [query, setQuery] = useState('');
   const found = useMemo(() => notesSaying(notes, query), [notes, query]);
@@ -75,7 +174,7 @@ function Notes() {
     () => Object.fromEntries(found.map((note) => [note.id, note.excerpt ?? ''])),
     [found],
   );
-  const [view, setView] = useViewChoice('slider.cloud.view:notes', NOTE_VIEWS, 'tiles');
+  const [view, setView] = useNoteView();
 
   return (
     <CloudPage
@@ -98,7 +197,7 @@ function Notes() {
             {/* The new note's field, the search and how they are shown: one line – as Agenten's. */}
             <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
               <div className="min-w-48 flex-1">
-                <NoteField folderId={folder?.id ?? null} />
+                <NoteField folderId={folder?.id ?? null} goTo={goTo} />
               </div>
               {notes.length > 0 && (
                 <ViewSearch label="Notizen durchsuchen" value={query} onChange={setQuery} />
@@ -130,13 +229,15 @@ function Notes() {
             ) : found.length === 0 ? (
               <Empty icon="search" title="Keine Treffer" message={`Keine Notiz sagt „${query}“.`} />
             ) : (
-              <FileBrowser
-                nodes={found}
-                mode="folder"
-                view={view}
-                selection={selection}
-                notes={excerpts}
-              />
+              <div data-note-morph="">
+                <FileBrowser
+                  nodes={found}
+                  mode="folder"
+                  view={view}
+                  selection={selection}
+                  notes={excerpts}
+                />
+              </div>
             )}
           </>
         )
@@ -150,7 +251,16 @@ function Notes() {
  * the spark – or a recording sent alone – has the AI write it; files, a video or a voice message
  * go with it. Made, it opens – where one still is on the notes; else a toast leads to it.
  */
-function NoteField({ folderId }: { folderId: string | null }) {
+function NoteField({
+  folderId,
+  goTo,
+  beside = false,
+}: {
+  folderId: string | null;
+  goTo: (to: string) => void;
+  /** Beside an open note: what is typed is the note's, not the field's (`useTypeInto`). */
+  beside?: boolean;
+}) {
   const ui = useCloud();
   const { workspace } = ui;
   const navigate = useNavigate();
@@ -180,7 +290,7 @@ function NoteField({ folderId }: { folderId: string | null }) {
         ...(folderId ? { parentId: folderId } : {}),
       });
       const to = `${routes.cloudNote(workspace.id, note.id)}?${NEW_PAGE_PARAM}`;
-      if (here.current) void navigate(to);
+      if (here.current) goTo(to);
       else {
         ui.notify(`„${pageTitle(note.name)}“ ist fertig`, 'neutral', {
           label: 'Öffnen',
@@ -196,7 +306,7 @@ function NoteField({ folderId }: { folderId: string | null }) {
     }
   };
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1.5">
+    <div data-note-field="" className="flex w-full min-w-0 flex-col gap-1.5">
       <Composer
         conversationId={`notes:${workspace.id}`}
         keepDraft={false}
@@ -208,6 +318,7 @@ function NoteField({ folderId }: { folderId: string | null }) {
         attach={attach}
         maxHeight={200}
         focusOnOpen={false}
+        typeInto={!beside}
         memoWithWords
         onSend={(text, files) => make(text, files, false)}
         onAsk={(text, files) => make(text, files, true)}
@@ -223,101 +334,87 @@ function NoteField({ folderId }: { folderId: string | null }) {
   );
 }
 
-/** A note open, the notes at its left – a click goes to the next (Apple Notes' column). */
-function OpenNote({ pageId }: { pageId: string }) {
+/**
+ * A note open, the notes at its left as they were (Apple Notes' column): the overview's field and
+ * its tiles or rows where they stood, one tile wide – the open one picked. A click goes to the next.
+ */
+function OpenNote({
+  pageId,
+  notes: all,
+  goTo,
+}: {
+  pageId: string;
+  notes: Notes;
+  goTo: (to: string) => void;
+}) {
   const ui = useCloud();
   const { workspace } = ui;
+  const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { folder, notes } = useNotes();
+  const { folder, notes } = all;
+  const [view] = useNoteView();
+  const excerpts = useMemo(
+    () => Object.fromEntries(notes.map((note) => [note.id, note.excerpt ?? ''])),
+    [notes],
+  );
+  // The open one is the one in hand; nothing else is picked here.
+  const picked = useMemo<CloudItems>(
+    () => ({
+      selected: new Set([pageId]),
+      onModifiedClick: () => false,
+      onSelectionMenu: () => {},
+    }),
+    [pageId],
+  );
+  // One tile of the overview's grid wide, measured before it is drawn.
+  const frame = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    setWidth(element.getBoundingClientRect().width);
+    const watch = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, []);
+  const notesHome = routes.cloudNotes(workspace.id);
   return (
-    <div className="flex gap-6">
-      <nav
+    <div
+      ref={frame}
+      className="flex gap-4"
+      style={{ '--note-column': `${columnWidth(view, width || TILE_MIN)}px` } as CSSProperties}
+      // Back to the notes by the path: they slide back into the grid.
+      onClickCapture={(event) => {
+        const link = (event.target as Element).closest('a');
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        if (new URL(link.href).pathname !== notesHome) return;
+        event.preventDefault();
+        event.stopPropagation();
+        morph((animate) => void navigate(notesHome, { viewTransition: animate }));
+      }}
+    >
+      {/* The overview's rhythm: its title's row (CloudPage: 36 + 20 − 10 px) above the field, the
+          list 20 px under it; 8 px aside for a picked tile's ring. */}
+      <aside
         aria-label="Notizen"
-        className="-ml-2 flex h-[calc(100dvh-92px)] w-64 shrink-0 flex-col gap-1 overflow-y-auto pb-6 max-lg:hidden"
+        data-note-morph=""
+        className="-ml-2 flex h-[calc(100dvh-92px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-[46px] pb-6 max-lg:hidden"
       >
-        <div className="flex min-h-9 items-center justify-between pl-2">
-          <Link
-            to={routes.cloudNotes(workspace.id)}
-            className="text-sm font-medium text-fg-muted hover:text-fg"
-          >
-            Alle Notizen
-          </Link>
-          <NewNoteButton folderId={folder?.id ?? null} />
-        </div>
-        <ul className="flex flex-col gap-0.5">
-          {notes.map((note) => (
-            <NoteRow key={note.id} note={note} current={note.id === pageId} />
-          ))}
-        </ul>
-      </nav>
-      {/* The path over the column too, where every page has it (16rem column, -0.5rem, gap). */}
-      <div className="min-w-0 flex-1 lg:[--crumbs-shift:17rem]">
+        <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
+        <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />
+      </aside>
+      {/* The path over the column too, where every page has it. */}
+      <div className="min-w-0 flex-1 lg:[--crumbs-shift:calc(var(--note-column)+1.5rem)]">
         <PageScreen
           key={pageId}
           pageId={pageId}
           place={{ workspaceId: workspace.id, areaId: null, parentId: folder?.id ?? null }}
-          crumbs={(title) => [
-            { label: 'Notizen', to: routes.cloudNotes(workspace.id) },
-            { label: title },
-          ]}
-          barRow={routes.cloudNotes(workspace.id)}
+          crumbs={(title) => [{ label: 'Notizen', to: notesHome }, { label: title }]}
+          barRow={notesHome}
           fresh={params.has(NEW_PAGE_PARAM)}
         />
       </div>
     </div>
-  );
-}
-
-function NoteRow({ note, current }: { note: CloudNode; current: boolean }) {
-  const { workspace } = useCloud();
-  return (
-    <li>
-      <Link
-        to={routes.cloudNote(workspace.id, note.id)}
-        aria-current={current ? 'page' : undefined}
-        className={cn(
-          'flex flex-col gap-0.5 rounded-control px-2 py-2 hover:bg-hover',
-          current && 'bg-selected hover:bg-selected',
-        )}
-      >
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-            {pageTitle(note.name)}
-          </span>
-          <span className="shrink-0 text-xs text-fg-subtle">
-            {formatRelativeTime(note.updatedAt)}
-          </span>
-        </span>
-        {note.excerpt && (
-          <span className="line-clamp-2 text-xs text-fg-subtle">{note.excerpt}</span>
-        )}
-      </Link>
-    </li>
-  );
-}
-
-/** An empty note, opened to be named and written. */
-function NewNoteButton({ folderId }: { folderId: string | null }) {
-  const ui = useCloud();
-  const navigate = useNavigate();
-  const create = useCreateNote(ui.workspace.id);
-  return (
-    <IconButton
-      icon="add"
-      label="Neue Notiz"
-      size="sm"
-      onClick={() =>
-        void create({
-          text: 'Neue Notiz',
-          attachments: [],
-          ...(folderId ? { parentId: folderId } : {}),
-        }).then(
-          (note) =>
-            void navigate(`${routes.cloudNote(ui.workspace.id, note.id)}?${NEW_PAGE_PARAM}`),
-          (error: Error) => ui.notify(error.message, 'danger'),
-        )
-      }
-    />
   );
 }
 

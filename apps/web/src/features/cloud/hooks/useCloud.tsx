@@ -222,6 +222,25 @@ export function useCloud(): CloudUi {
   return ui;
 }
 
+/**
+ * A part of a page that opens some files its own way – the notes among the notes (`NotesPage`),
+ * not through the page's own address and back. `open` answers whether it took the file.
+ */
+export function OpensHere({
+  open,
+  children,
+}: {
+  open: (node: CloudNode) => boolean;
+  children: ReactNode;
+}) {
+  const ui = useCloud();
+  const value = useMemo(
+    () => ({ ...ui, open: (node: CloudNode) => void (open(node) || ui.open(node)) }),
+    [ui, open],
+  );
+  return <CloudContext value={value}>{children}</CloudContext>;
+}
+
 const named = (nodes: readonly { name: string }[], one: string, many: string) => {
   const [first] = nodes;
   return nodes.length === 1 && first
