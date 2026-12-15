@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { DomainWorkspace, PendingInvite } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { appHome, appTitle, useCurrentApp } from '@/lib/apps';
@@ -18,7 +18,6 @@ import {
   type ShowToast,
 } from '@/ui';
 import { useAccount } from '@/features/auth';
-import { CreateWorkspaceDialog } from './CreateWorkspaceDialog';
 import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { useAcceptPendingInvite, useJoinDomainWorkspace } from '../hooks/useJoinActions';
 import { inviteDetails, memberCountLabel } from '../lib/join-labels';
@@ -30,11 +29,11 @@ import { SpaceBackdrop } from './SpaceBackdrop';
 import { WorkspaceMark } from './WorkspaceMark';
 
 /**
- * Without a workspace (BER-130): join the company workspace of one's domain (BER-148), or
- * found one, or join one by invitation – a pending e-mail invite, or a pasted link or code.
- * Signing up without either founds one right away, so this is mostly seen by people whose
- * company is already in Slider, or who were invited: then those workspaces are the page –
- * wide cards, no frame – and founding one's own is a quiet link above them.
+ * Without a workspace (BER-130): join the company workspace of one's domain (BER-148), or join
+ * by invitation – a pending e-mail invite, or a pasted link or code. Founding is only there
+ * while the installation has none (`canCreateWorkspace`: it has one, the user 2026-12-15) –
+ * signing up founds it right away, so this is mostly seen by people who were invited or whose
+ * company opened it to their domain: then those are the page, wide cards, no frame.
  */
 export function WorkspaceOnboarding() {
   const { user, pendingInvites, domainWorkspace, canCreateWorkspace } = useAccount();
@@ -42,7 +41,6 @@ export function WorkspaceOnboarding() {
   // The new workspace opens in the app last open, else in Cloud – where the start page leads.
   const app = useCurrentApp();
   const [toast, showToast] = useToast();
-  const [creating, setCreating] = useState(false);
   const firstName = user.name.split(/\s+/)[0] ?? user.name;
   const invited = pendingInvites.length > 0;
   const available = invited || domainWorkspace !== null;
@@ -70,13 +68,6 @@ export function WorkspaceOnboarding() {
               : 'Deine Crew wartet schon. Steig ein und bring eure Visionen gemeinsam auf die Folie.'
           }
         />
-        {canCreateWorkspace && (
-          <div className="-mt-2 flex justify-center">
-            <Button variant="ghost" size="sm" icon="add" onClick={() => setCreating(true)}>
-              Eigenen Workspace erstellen
-            </Button>
-          </div>
-        )}
         <ul aria-label="Workspaces zum Beitreten" className="flex flex-col gap-3">
           {domainWorkspace && <CompanyCard workspace={domainWorkspace} onError={showToast} />}
           {pendingInvites.map((invite) => (
@@ -85,7 +76,21 @@ export function WorkspaceOnboarding() {
         </ul>
         <Divider label="oder" />
         {byCode}
-        <CreateWorkspaceDialog open={creating} onClose={() => setCreating(false)} />
+        <Toast toast={toast} />
+      </Page>
+    );
+  }
+
+  // The installation has its workspace: in by invitation only.
+  if (!canCreateWorkspace) {
+    return (
+      <Page narrow>
+        <PageHeader
+          align="center"
+          title={`Willkommen an Bord, ${firstName}`}
+          subtitle="Hier geht es mit einer Einladung weiter. Frag im Team nach dem Link und steig unten ein."
+        />
+        {byCode}
         <Toast toast={toast} />
       </Page>
     );
@@ -96,24 +101,18 @@ export function WorkspaceOnboarding() {
       <PageHeader
         align="center"
         title={`Willkommen an Bord, ${firstName}`}
-        subtitle="Starte deinen eigenen Workspace und bring deine Visionen mit deinem Team auf die Folie. Eingeladen? Dann steig unten mit dem Link ein."
+        subtitle="Starte den Workspace und bring deine Visionen mit deinem Team auf die Folie. Eingeladen? Dann steig unten mit dem Link ein."
       />
       <Section
         density="compact"
         icon="add"
         title="Workspace erstellen"
-        description={
-          canCreateWorkspace
-            ? 'Du bist Admin und kannst danach dein Team einladen. Neue Workspaces starten im Free-Plan.'
-            : 'Du hast bereits zwei eigene Workspaces gegründet – weiteren trittst du per Einladung bei.'
-        }
+        description="Du bist Admin und kannst danach dein Team einladen."
       >
-        {canCreateWorkspace && (
-          <CreateWorkspaceForm
-            autoFocus
-            onCreated={(workspace) => void navigate(appHome(app, workspace.id).to)}
-          />
-        )}
+        <CreateWorkspaceForm
+          autoFocus
+          onCreated={(workspace) => void navigate(appHome(app, workspace.id).to)}
+        />
       </Section>
       <Divider label="oder" />
       {byCode}

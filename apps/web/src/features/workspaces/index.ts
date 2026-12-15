@@ -7,7 +7,6 @@ export { UsageOverview } from './components/UsageOverview';
 export { CloudUsage } from './components/CloudUsage';
 export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';
-export { WorkspaceSwitcher } from './components/WorkspaceSwitcher';
 export { ViewToolbar } from './components/ViewToolbar';
 export { ViewSearch } from './components/ViewSearch';
 export { ViewTitles, VIEW_NAMES, WorkspaceViews } from './components/WorkspaceViews';
