@@ -20,7 +20,6 @@ import {
   Icon,
   IconButton,
   MenuDivider,
-  MenuHeading,
   MenuItem,
   PasskeyMark,
   type Segment,
@@ -48,7 +47,7 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * presentations and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
  * files of their own), "Einstellungen" (its own page, kept apart from the
  * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, the theme (Hell, System,
- * Dunkel), then „Workspace“: the settings and „Verbindungen“
+ * Dunkel), then under a line the workspace's: its settings and „Verbindungen“
  * of the workspace one is in, for the instance admin its „Dashboard“ and – off eigen-platform –
  * „Einrichtung“ (BER-167; the user, 2026-12-15: one workspace on the platform, so „Instanz“ is
  * it), sign out – and once,
@@ -326,7 +325,6 @@ export function AccountMenu() {
               {(workspace || user.isInstanceAdmin) && (
                 <>
                   <MenuDivider />
-                  <MenuHeading>Workspace</MenuHeading>
                   {workspace && (
                     <>
                       <MenuItem
