@@ -50,9 +50,9 @@ function placeLater(editor: Editor, at: () => number, node: PMNode) {
 const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] = [
   {
     kind: 'unterseiten',
-    label: 'Seiten',
+    label: 'Seitenübersicht',
     icon: 'article',
-    words: 'unterseiten pages liste inhalt',
+    words: 'seiten unterseiten pages liste inhalt',
   },
   { kind: 'dateien', label: 'Dateien', icon: 'folderOpen', words: 'files ordner' },
   { kind: 'aufgaben', label: 'Aufgaben', icon: 'checkCircle', words: 'todos tasks' },
