@@ -118,15 +118,17 @@ export function AppHeader({
   const endRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const header = headerRef.current;
-    const sides = [startRef.current, endRef.current];
-    if (!header || !sides[0] || !sides[1]) return;
+    const start = startRef.current;
+    const end = endRef.current;
+    if (!header || !start || !end) return;
     const measure = () => {
-      const side = Math.max(...sides.map((each) => each!.getBoundingClientRect().width));
+      const side = Math.max(start.getBoundingClientRect().width, end.getBoundingClientRect().width);
       header.style.setProperty('--header-side', `${Math.ceil(side)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const each of sides) observer.observe(each!);
+    observer.observe(start);
+    observer.observe(end);
     return () => observer.disconnect();
   }, []);
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {

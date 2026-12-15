@@ -2129,7 +2129,8 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   `shared` false first (the FK only nulls `area_id`; left `shared` they would be the
   workspace's). One list from the server (`CloudAgentSummary.areaId`), split in the pages.
   „Agenten“ and „Aufgaben“ (their own section atop the side bar) are overviews whose title is
-  tabs, as Post's mailboxes (`ScopeTabs`, `lib/scopes.ts`, `?von=`): „Alle“, „Meine“ (agents:
+  tabs, as Post's mailboxes (`ScopeTabs`, `lib/scopes.ts`, `?von=`; none given „Alle“ – Dateien
+  too, the user's call 2026-12-15; „Meine Dateien“ links say `?von=meine`): „Alle“, „Meine“ (agents:
   all one's own, in an area named by its dot – `showArea`; to-dos: those in no area),
   „Workspace“ (agents shared in no area; to-dos of the workspace's own area) and every other
   area; the root area's „Agenten“ tab opens „Workspace“. Under the title the order field,

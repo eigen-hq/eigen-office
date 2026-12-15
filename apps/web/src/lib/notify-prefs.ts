@@ -44,8 +44,8 @@ function refreshPermission() {
   permission = now;
   for (const listener of permissionListeners) listener();
 }
-// One window listener for all: removed only when the last one goes (the account menu's offer listens on
-// after the settings page closes).
+// One window listener for all: removed only when the last one goes (the account menu's offer
+// listens on after the settings page closes).
 function subscribePermission(listener: () => void) {
   if (permissionListeners.size === 0) window.addEventListener('focus', refreshPermission);
   permissionListeners.add(listener);

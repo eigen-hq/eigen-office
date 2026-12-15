@@ -87,7 +87,7 @@ export function Component() {
           {selection.bar}
           {(orders || list.length > 0) && (
             // The order's field and how the agents below are shown: one line. Under the bar it
-            // stays as typed (hidden, not gone: its field would take the focus back).
+            // stays as typed (hidden, not gone).
             <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
               {orders && (
                 <div className="min-w-48 flex-1">

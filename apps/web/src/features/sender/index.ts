@@ -12,7 +12,7 @@ export { DRAFT_KINDS, draftsOf, type DraftKind, type DraftView } from './lib/dra
 export { MenuButton, SenderMenuContext } from './components/MenuButton';
 export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
-export { NotifyPreferences } from './components/NotifyOffer';
+export { NotifyPreferences } from './components/NotifyPreferences';
 export { SenderToast } from './components/SenderToast';
 export {
   SummaryAside,
