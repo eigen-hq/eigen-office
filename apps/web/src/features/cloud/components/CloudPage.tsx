@@ -141,7 +141,13 @@ interface CloudPageProps {
    * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
    * Beside a column (`--head-shift`) it reaches over the column too.
    */
-  cover?: { media: ReactNode; credit?: ReactNode; style?: CSSProperties } | null;
+  cover?: {
+    media: ReactNode;
+    credit?: ReactNode;
+    style?: CSSProperties;
+    /** Over the picture and the head, as wide (its „Ausschnitt verschieben“). */
+    over?: ReactNode;
+  } | null;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -335,6 +341,9 @@ function usePickedBar({
  * presentations: nothing lies over the list), ⌫ to delete,
  * a right click on empty space, and files dragged in from the desktop.
  */
+/** Where a page's picture lies: from under the app's header down under the toolbar, a little out. */
+const COVER_BOX = 'absolute -top-8 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
+
 export function CloudPage({
   docTitle,
   title,
@@ -741,10 +750,7 @@ export function CloudPage({
         {cover && (
           <div
             data-page-cover=""
-            className={cn(
-              'pointer-events-none absolute -top-8 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))] -z-10',
-              GIVE_WAY_TO_PANEL,
-            )}
+            className={cn('pointer-events-none -z-10', COVER_BOX, GIVE_WAY_TO_PANEL)}
           >
             {cover.media}
           </div>
@@ -762,6 +768,11 @@ export function CloudPage({
         )}
         {header}
         {tools}
+        {cover?.over && (
+          <div className={cn('z-(--z-overlay)', COVER_BOX, GIVE_WAY_TO_PANEL)} style={cover.style}>
+            {cover.over}
+          </div>
+        )}
       </div>
       <div
         ref={scrollRef}

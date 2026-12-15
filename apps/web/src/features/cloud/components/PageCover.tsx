@@ -1,7 +1,8 @@
 import type { PageCover } from '@slider/shared/page';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
+import { Button, GlassPanel } from '@/ui';
 
 /*
  * A page's „Hintergrundbild“ behind its path, title and tools (`CloudPage` › `cover`): a photo of
@@ -54,7 +55,17 @@ function useBounce(video: HTMLVideoElement | null, on: boolean) {
   }, [video, on]);
 }
 
-function CoverVideo({ src, bounce }: { src: string; bounce: boolean }) {
+function CoverVideo({
+  src,
+  bounce,
+  style,
+  onRatio,
+}: {
+  src: string;
+  bounce: boolean;
+  style: CSSProperties;
+  onRatio?: (ratio: number) => void;
+}) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const still = prefersReducedMotion();
   useBounce(video, bounce && !still);
@@ -71,6 +82,11 @@ function CoverVideo({ src, bounce }: { src: string; bounce: boolean }) {
       disablePictureInPicture
       aria-hidden
       className="size-full object-cover"
+      style={style}
+      onLoadedMetadata={(event) => {
+        const { videoWidth, videoHeight } = event.currentTarget;
+        if (videoWidth > 0) onRatio?.(videoHeight / videoWidth);
+      }}
     />
   );
 }
@@ -79,18 +95,35 @@ function CoverVideo({ src, bounce }: { src: string; bounce: boolean }) {
 export function PageCoverMedia({
   cover,
   src: picked,
+  y,
+  onRatio,
 }: {
   cover: PageCover;
   /** The file as picked, shown from the browser while (and after) it goes up. */
   src?: string;
+  /** Which part shows while it is moved; the cover's own (`y`, the middle) otherwise. */
+  y?: number;
+  /** Its height to its width, once known – how far it can be moved (`PageCoverMover`). */
+  onRatio?: (ratio: number) => void;
 }) {
   const src = picked ?? ('url' in cover ? cover.url : pageCoverFileUrl(cover.fileId));
+  const style: CSSProperties = { objectPosition: `50% ${y ?? cover.y ?? 50}%` };
   return (
     <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-panel bg-fg-faint">
       {'fileId' in cover && cover.video ? (
-        <CoverVideo src={src} bounce={cover.motion === 'bounce'} />
+        <CoverVideo src={src} bounce={cover.motion === 'bounce'} style={style} onRatio={onRatio} />
       ) : (
-        <img src={src} alt="" draggable={false} className="size-full object-cover" />
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="size-full object-cover"
+          style={style}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalWidth > 0) onRatio?.(naturalHeight / naturalWidth);
+          }}
+        />
       )}
       {/* Darker where the words stand: the path above, the title on the left. */}
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.38)_0%,rgb(0_0_0/0.12)_45%,rgb(0_0_0/0.3)_100%)]" />
@@ -105,5 +138,79 @@ export function PageCoverCredit({ cover }: { cover: PageCover }) {
     <Suspense fallback={null}>
       <PhotoCredit credit={cover.credit} className="text-right" />
     </Suspense>
+  );
+}
+
+/**
+ * „Ausschnitt verschieben“: the picture follows the pointer up and down over its whole field (as
+ * Notion's „Reposition“), each drag kept as it ends. „Fertig“, Esc or Enter end it.
+ */
+export function PageCoverMover({
+  y,
+  ratio,
+  onMove,
+  onDrop,
+  onDone,
+}: {
+  y: number;
+  /** The picture's height to its width (`PageCoverMedia` › `onRatio`). */
+  ratio: number | null;
+  onMove: (y: number) => void;
+  onDrop: (y: number) => void;
+  onDone: () => void;
+}) {
+  const field = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ from: number; y: number; room: number; at: number } | null>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' && event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onDone();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onDone]);
+  return (
+    <div
+      ref={field}
+      className="absolute inset-0 flex cursor-grab touch-none items-end justify-center rounded-panel pb-3 ring-2 ring-white/60 active:cursor-grabbing"
+      onPointerDown={(event) => {
+        if (event.button !== 0 || (event.target as Element).closest('button')) return;
+        const box = field.current?.getBoundingClientRect();
+        if (!box) return;
+        // How much taller than its field the picture stands (`object-fit: cover`): what moves.
+        const room = ratio ? box.width * ratio - box.height : 0;
+        if (room <= 1) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { from: event.clientY, y, room, at: y };
+      }}
+      onPointerMove={(event) => {
+        const now = drag.current;
+        if (!now) return;
+        const next = Math.min(
+          100,
+          Math.max(0, now.y - ((event.clientY - now.from) / now.room) * 100),
+        );
+        now.at = next;
+        onMove(next);
+      }}
+      onPointerUp={() => {
+        const now = drag.current;
+        drag.current = null;
+        if (now && now.at !== now.y) onDrop(now.at);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        onMove(y);
+      }}
+    >
+      <GlassPanel className="flex items-center gap-3 py-1.5 pr-1.5 pl-3 text-body text-fg">
+        Zum Verschieben ziehen
+        <Button size="sm" onClick={onDone}>
+          Fertig
+        </Button>
+      </GlassPanel>
+    </div>
   );
 }

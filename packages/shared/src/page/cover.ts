@@ -14,6 +14,12 @@ export const PAGE_COVER_MOTIONS = ['loop', 'bounce'] as const;
 export const pageCoverMotionSchema = z.enum(PAGE_COVER_MOTIONS);
 export type PageCoverMotion = z.infer<typeof pageCoverMotionSchema>;
 
+/**
+ * Which part of a picture taller than its field shows: from its top (0) to its bottom (100) – the
+ * middle where none is set (`object-position`'s second value).
+ */
+export const pageCoverYSchema = z.number().min(0).max(100);
+
 /** Where a photo service's pictures are shown from – no other address is fetched for a cover. */
 export const PAGE_COVER_HOSTS = ['images.unsplash.com', 'images.pexels.com'] as const;
 
@@ -24,7 +30,7 @@ const photoUrlSchema = z.url().refine((url) => {
 
 export const pageCoverSchema = z.union([
   /** A photo of the workspace's photo service, shown from there (hotlinked) with its credit. */
-  z.object({ url: photoUrlSchema, credit: imageCreditSchema }),
+  z.object({ url: photoUrlSchema, credit: imageCreditSchema, y: pageCoverYSchema.optional() }),
   /** A picture or a video of one's own, a file beside the page. */
   z.object({
     fileId: z.string().min(1).max(64),
@@ -32,15 +38,20 @@ export const pageCoverSchema = z.union([
     motion: pageCoverMotionSchema.optional(),
     /** The page it was put up for (`app: 'pages'`): goes with it, not with a copy of the page. */
     of: z.string().min(1).max(64).optional(),
+    y: pageCoverYSchema.optional(),
   }),
 ]);
 export type PageCover = z.infer<typeof pageCoverSchema>;
 
-/** `PUT /documents/:id/cover`: a photo picked, a file taken, how its video plays – or none. */
+/**
+ * `PUT /documents/:id/cover`: a photo picked, a file taken, how its video plays, which part of it
+ * shows – or none.
+ */
 export const setPageCoverInputSchema = z.union([
   z.object({ photoId: z.string().min(1).max(200) }),
   z.object({ fileId: z.string().min(1).max(64), motion: pageCoverMotionSchema.optional() }),
   z.object({ motion: pageCoverMotionSchema }),
+  z.object({ y: pageCoverYSchema }),
   z.object({ remove: z.literal(true) }),
 ]);
 export type SetPageCoverInput = z.infer<typeof setPageCoverInputSchema>;

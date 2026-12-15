@@ -280,9 +280,19 @@ describe('page file and nodes', () => {
       '| 1 | 2 |',
       '',
     ]);
-    expect(texts(shifted).slice(-5)).toEqual(['Ende', '', 'Ein Absatz, der', 'über zwei Zeilen geht.', '']);
+    expect(texts(shifted).slice(-5)).toEqual([
+      'Ende',
+      '',
+      'Ein Absatz, der',
+      'über zwei Zeilen geht.',
+      '',
+    ]);
     expect(
-      lineSteps(base, shifted).filter((step) => step.type !== 'moveBlock' && !(step.type === 'insertParagraph' && step.paragraph.runs.length === 0)),
+      lineSteps(base, shifted).filter(
+        (step) =>
+          step.type !== 'moveBlock' &&
+          !(step.type === 'insertParagraph' && step.paragraph.runs.length === 0),
+      ),
     ).toEqual([]);
 
     // Everything deleted (the live block alone, or with the text over it): one blank line stays,
@@ -380,14 +390,34 @@ describe('page file and nodes', () => {
     ]);
     const rowWritten = writePage(lines(ROW), replaced(row, 1, typedRow));
     expect(lineSteps(lines(ROW), rowWritten)).toEqual([
-      { type: 'setParagraph', id: 'L5', paragraph: { kind: 'text', runs: [{ text: 'Links neu' }] } },
+      {
+        type: 'setParagraph',
+        id: 'L5',
+        paragraph: { kind: 'text', runs: [{ text: 'Links neu' }] },
+      },
     ]);
     // A third column put in, a new row written: read back the same.
-    const third = nodes.columns!.create(null, [...children(typedRow), nodes.column!.create(null, [p('Drei')])]);
+    const third = nodes.columns!.create(null, [
+      ...children(typedRow),
+      nodes.column!.create(null, [p('Drei')]),
+    ]);
     const grown = writePage(lines(ROW), replaced(row, 1, third));
-    expect(texts(grown).slice(11, 18)).toEqual(['Rechts', '', '<!-- column -->', '', 'Drei', '', '<!-- /columns -->']);
+    expect(texts(grown).slice(11, 18)).toEqual([
+      'Rechts',
+      '',
+      '<!-- column -->',
+      '',
+      'Drei',
+      '',
+      '<!-- /columns -->',
+    ]);
     expect(keyOfDoc(readPage(grown))).toBe(keyOfDoc(replaced(row, 1, third)));
-    const fresh = serializeBlock(nodes.columns!.create(null, [nodes.column!.create(null, [p('A')]), nodes.column!.create(null, [p()])]));
+    const fresh = serializeBlock(
+      nodes.columns!.create(null, [
+        nodes.column!.create(null, [p('A')]),
+        nodes.column!.create(null, [p()]),
+      ]),
+    );
     expect(fresh).toBe('<!-- columns -->\n\nA\n\n<!-- column -->\n\n<!-- /columns -->');
     expect(children(readPage(lines(fresh.split('\n'))))[0]!.childCount).toBe(2);
 
@@ -475,6 +505,8 @@ describe('page file and nodes', () => {
     const photo = {
       url: 'https://images.unsplash.com/photo-1?w=2400',
       credit: { name: 'A', profileUrl: 'https://u/a', photoUrl: 'https://u/p' },
+      // Which part of it shows, from its top.
+      y: 30,
     };
     expect(readCover(writeCover(covered, photo).map((line) => line.text))).toEqual(photo);
     expect(writeCover(covered, null).map((line) => line.text)).toEqual(FILE);
@@ -490,8 +522,18 @@ describe('page file and nodes', () => {
     expect(writeCover(own, null)).toEqual(bare);
     expect(readCover(['---', 'cover: {kaputt', '---'])).toBeNull();
     // Only the photo services' own hosts are fetched; a page written anew whole keeps its cover.
-    expect(readCover(['---', 'cover: {"url":"https://evil.example/x.jpg","credit":{"name":"A","profileUrl":"p","photoUrl":"q"}}', '---'])).toBeNull();
-    expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe('---\ncover: {"fileId":"f2"}\n---\n\n# B');
-    expect(keepFrontMatter('---\nicon: x\n---\n# A', '---\nicon: y\n---\n# B')).toBe('---\nicon: y\n---\n# B');
+    expect(
+      readCover([
+        '---',
+        'cover: {"url":"https://evil.example/x.jpg","credit":{"name":"A","profileUrl":"p","photoUrl":"q"}}',
+        '---',
+      ]),
+    ).toBeNull();
+    expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe(
+      '---\ncover: {"fileId":"f2"}\n---\n\n# B',
+    );
+    expect(keepFrontMatter('---\nicon: x\n---\n# A', '---\nicon: y\n---\n# B')).toBe(
+      '---\nicon: y\n---\n# B',
+    );
   });
 });

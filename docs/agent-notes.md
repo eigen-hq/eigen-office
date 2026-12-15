@@ -1746,6 +1746,9 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   stand exactly where they stand without one – the title level with „Aktuell“ (the user,
   2026-12-15). From under the app's header down under the toolbar; beside a column (an open note)
   over the column too (`--head-shift`), its field on the picture.
+- Its part shown: `y` in the cover (0 top … 100 bottom, `object-position`, the middle unset), set by
+  „Ausschnitt verschieben“ in the ⋯ – the picture dragged up and down over the head, each drag
+  kept as it ends (`PUT …/cover {y}`), „Fertig“/Esc/Enter end it. A new picture starts centred.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 

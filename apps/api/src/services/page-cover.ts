@@ -79,6 +79,9 @@ export async function setPageCover(
           }
         : { fileId: file.fileId };
       if (file.own) cover = { ...cover, of: pageId };
+    } else if ('y' in input) {
+      if (!was) throw badRequest('Die Seite hat kein Hintergrundbild.');
+      cover = { ...was, y: Math.round(input.y * 10) / 10 };
     } else {
       if (!was || !('fileId' in was) || !was.video) {
         throw badRequest('Nur ein Video spielt so oder so.');

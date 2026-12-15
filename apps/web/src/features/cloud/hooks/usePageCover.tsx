@@ -10,7 +10,12 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { setPageCover, useDocumentTools } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
-import { PageCoverCredit, PageCoverMedia, PageCoverPhotos } from '../components/PageCover';
+import {
+  PageCoverCredit,
+  PageCoverMedia,
+  PageCoverMover,
+  PageCoverPhotos,
+} from '../components/PageCover';
 import { sendFile } from '../lib/upload';
 
 /*
@@ -68,6 +73,10 @@ export function usePageCover({
   const [local, setLocal] = useState<{ fileId: string; url: string } | null>(null);
   const [searching, setSearching] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // „Ausschnitt verschieben“ under way, the part shown while dragged, the picture's height to width.
+  const [moving, setMoving] = useState(false);
+  const [dragY, setDragY] = useState<number | null>(null);
+  const [ratio, setRatio] = useState<number | null>(null);
   // Another page in the same screen (an open note's column): nothing of the last one stays.
   const [forPage, setForPage] = useState(pageId);
   if (forPage !== pageId) {
@@ -77,6 +86,9 @@ export function usePageCover({
     setLocal(null);
     setSearching(false);
     setDeleting(false);
+    setMoving(false);
+    setDragY(null);
+    setRatio(null);
   }
   const input = useRef<HTMLInputElement>(null);
   // The page now shown: an upload that ends after a switch sets its own page, not this one.
@@ -195,6 +207,15 @@ export function usePageCover({
                 },
               ]
             : []),
+          ...(cover
+            ? [
+                {
+                  label: 'Ausschnitt verschieben',
+                  icon: 'crop' as const,
+                  onSelect: () => setMoving(true),
+                },
+              ]
+            : []),
           ...(video
             ? [
                 video.motion === 'bounce'
@@ -275,7 +296,23 @@ export function usePageCover({
     panel,
     cover: cover
       ? {
-          media: <PageCoverMedia cover={cover} src={src} />,
+          media: (
+            <PageCoverMedia cover={cover} src={src} y={dragY ?? undefined} onRatio={setRatio} />
+          ),
+          over:
+            moving && canEdit ? (
+              <PageCoverMover
+                y={dragY ?? cover.y ?? 50}
+                ratio={ratio}
+                onMove={setDragY}
+                onDrop={(y) => {
+                  // Shown as dropped until the file says the same.
+                  setDragY(null);
+                  void set({ ...cover, y }, { y });
+                }}
+                onDone={() => setMoving(false)}
+              />
+            ) : undefined,
           credit: 'credit' in cover ? <PageCoverCredit cover={cover} /> : undefined,
           style: ON_COVER,
         }
