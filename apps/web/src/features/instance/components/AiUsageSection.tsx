@@ -1,4 +1,5 @@
 import {
+  PLATFORM_NAME,
   PROVIDER_LABELS,
   type AiFeature,
   type AiUsageSum,
@@ -67,7 +68,7 @@ export function AiUsageSection({ usage, phrase }: { usage: InstanceAiUsage; phra
         <KpiTile
           label="KI-Anfragen"
           value={formatCount(total.requests)}
-          delta={`${formatCount(instanceKeys.requests)} über Instanz-Keys`}
+          delta={`${formatCount(instanceKeys.requests)} über Keys der ${PLATFORM_NAME}`}
           trend={trend((bucket) => bucket.requests)}
         />
         <KpiTile

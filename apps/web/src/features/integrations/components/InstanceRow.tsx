@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import {
+  PLATFORM_NAME,
   PROVIDER_LABELS,
   SERVER_PROVIDER,
   defaultQuickModel,
@@ -52,7 +53,7 @@ export function InstanceRow({
   const options = [
     {
       value: '',
-      label: `${offered.find((m) => m.id === inherited.defaultModel)?.name ?? inherited.defaultModel} (Standard der Instanz)`,
+      label: `${offered.find((m) => m.id === inherited.defaultModel)?.name ?? inherited.defaultModel} (Standard der ${PLATFORM_NAME})`,
     },
     ...offered
       .filter((model) => model.id !== inherited.defaultModel)
@@ -83,7 +84,7 @@ export function InstanceRow({
       <div className="flex flex-wrap items-center gap-2">
         <ProviderLogo provider={inherited.provider} size={18} className="text-fg" />
         <span className="text-body font-medium text-fg">{name}</span>
-        <Badge>Von der Instanz</Badge>
+        <Badge>Von der {PLATFORM_NAME}</Badge>
         {choosable && !activeKeyId && <Badge tone="success">Aktiv</Badge>}
         {activeKeyId && (
           <Button
@@ -105,8 +106,8 @@ export function InstanceRow({
                 <Select
                   aria-label={
                     isAi
-                      ? `Modell für ${AI_MODEL_ROLES.review.label} mit dem Key der Instanz`
-                      : 'Modell für den Key der Instanz'
+                      ? `Modell für ${AI_MODEL_ROLES.review.label} mit dem Key der ${PLATFORM_NAME}`
+                      : `Modell für den Key der ${PLATFORM_NAME}`
                   }
                   size="sm"
                   value={inherited.model === inherited.defaultModel ? '' : inherited.model}
@@ -128,12 +129,12 @@ export function InstanceRow({
             {pickModel ? (
               <RoleModelSelect
                 role="create"
-                where="mit dem Key der Instanz"
+                where={`mit dem Key der ${PLATFORM_NAME}`}
                 offered={offered}
                 standard={createStandard}
                 standardLabel={
                   inherited.defaultCreateModel
-                    ? `${nameOf(inherited.defaultCreateModel)} (Standard der Instanz)`
+                    ? `${nameOf(inherited.defaultCreateModel)} (Standard der ${PLATFORM_NAME})`
                     : `Wie oben (${nameOf(inherited.model)})`
                 }
                 current={createModel === createStandard ? null : createModel}
@@ -150,12 +151,12 @@ export function InstanceRow({
             {pickModel ? (
               <RoleModelSelect
                 role="quick"
-                where="mit dem Key der Instanz"
+                where={`mit dem Key der ${PLATFORM_NAME}`}
                 offered={offered}
                 standard={quickStandard}
                 standardLabel={
                   inherited.defaultQuickModel
-                    ? `${nameOf(inherited.defaultQuickModel)} (Standard der Instanz)`
+                    ? `${nameOf(inherited.defaultQuickModel)} (Standard der ${PLATFORM_NAME})`
                     : quickStandard === inherited.model
                       ? `Wie oben (${nameOf(inherited.model)})`
                       : `${nameOf(quickStandard)} (Standard)`

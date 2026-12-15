@@ -60,3 +60,4 @@ export * from './calendar';
 export * from './attachments';
 export * from './diagram';
 export * from './health';
+export * from './brand';

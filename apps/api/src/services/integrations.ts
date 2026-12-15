@@ -2,8 +2,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   DEFAULT_AI_NAME,
-  aiNameOf,
   INTEGRATION_KINDS,
+  PLATFORM_NAME,
+  aiNameOf,
   isSpeechKind,
   providerAddress,
   type AddIntegrationKeyInput,
@@ -325,7 +326,7 @@ async function requireOffered(
 async function activeInstanceKey(deps: AppDeps, kind: IntegrationKind) {
   if (kind === 'photos') throw badRequest('Fotodienste haben kein Modell.');
   const [row] = await keyRows(deps, null, kind).then((rows) => rows.filter((each) => each.active));
-  if (!row) throw notFound('Die Instanz hat dafür gerade keinen Key aktiv.');
+  if (!row) throw notFound(`Die ${PLATFORM_NAME} hat dafür gerade keinen Key aktiv.`);
   return row as IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> };
 }
 

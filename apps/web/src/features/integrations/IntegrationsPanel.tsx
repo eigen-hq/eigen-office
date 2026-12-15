@@ -2,9 +2,10 @@ import { useState } from 'react';
 import {
   CALL_MODELS,
   DEFAULT_AI_NAME,
-  MAX_AI_NAME_LENGTH,
-  INTEGRATION_KIND_LABELS,
   INTEGRATION_KINDS,
+  INTEGRATION_KIND_LABELS,
+  MAX_AI_NAME_LENGTH,
+  PLATFORM_NAME,
   PROVIDER_LABELS,
   updateWorkspaceAiInputSchema,
   type CallModel,
@@ -307,7 +308,7 @@ function Applies({
   if (!inherited && rule.inherit === 'none' && keys.length === 0) {
     return (
       <p className="text-sm text-fg-muted">
-        Die Instanz stellt dafür keinen Key – hinterlegt einen eigenen.
+        Die {PLATFORM_NAME} stellt dafür keinen Key – hinterlegt einen eigenen.
       </p>
     );
   }

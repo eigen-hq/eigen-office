@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  PLATFORM_NAME,
   defaultQuickModel,
   type IntegrationArea,
   type IntegrationKey,
@@ -71,7 +72,7 @@ export function WorkspaceRules({
       {missing && (
         <p className="flex items-start gap-1.5 text-sm text-fg-muted">
           <Icon name="info" size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
-          Die Instanz hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben das bis dahin
+          Die {PLATFORM_NAME} hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben das bis dahin
           nicht.
         </p>
       )}
@@ -192,9 +193,9 @@ function RuleGrid({
     <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-3">
       <span className={ROW_LABEL}>Key</span>
       <div className="flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2">
-        <Labeled caption="Von der Instanz">
+        <Labeled caption={`Von der ${PLATFORM_NAME}`}>
           <SegmentedControl
-            label="Key von der Instanz"
+            label={`Key von der ${PLATFORM_NAME}`}
             value={inherits ? 'yes' : 'no'}
             segments={[
               { value: 'yes', label: 'Ja', disabled },
@@ -202,7 +203,7 @@ function RuleGrid({
                 value: 'no',
                 label: 'Nein',
                 disabled: disabled || !rule.ownKeys,
-                ...(!rule.ownKeys && { title: 'Ohne eigene Keys braucht es den der Instanz.' }),
+                ...(!rule.ownKeys && { title: `Ohne eigene Keys braucht es den der ${PLATFORM_NAME}.` }),
               },
             ]}
             onChange={(value) => onChange({ ...rule, inherit: value === 'yes' ? 'all' : 'none' })}
@@ -218,7 +219,7 @@ function RuleGrid({
                 value: 'no',
                 label: 'Nein',
                 disabled: disabled || !inherits,
-                ...(!inherits && { title: 'Ohne den Key der Instanz braucht es eigene.' }),
+                ...(!inherits && { title: `Ohne den Key der ${PLATFORM_NAME} braucht es eigene.` }),
               },
             ]}
             onChange={(value) => onChange({ ...rule, ownKeys: value === 'yes' })}
@@ -232,10 +233,10 @@ function RuleGrid({
             {inherits ? (
               <>
                 <SegmentedControl
-                  label="Modell des Instanz-Keys"
+                  label={`Modell des Keys der ${PLATFORM_NAME}`}
                   value={rule.inherit === 'key' ? 'key' : 'all'}
                   segments={[
-                    { value: 'all', label: 'Von der Instanz', disabled },
+                    { value: 'all', label: `Von der ${PLATFORM_NAME}`, disabled },
                     { value: 'key', label: 'Selbst wählen', disabled },
                   ]}
                   onChange={(inherit) => onChange({ ...rule, inherit })}

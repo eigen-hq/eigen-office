@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_AI_NAME_LENGTH } from './model';
+import { PLATFORM_NAME } from './brand';
 
 // ── Integrations ─────────────────────────────────────────────────────────
 
@@ -345,7 +346,7 @@ export const updateIntegrationPolicyInputSchema = z
     if (input.rule && !input.rule.ownKeys && input.rule.inherit === 'none') {
       context.addIssue({
         code: 'custom',
-        message: 'Ohne eigene Keys und ohne den der Instanz hätte der Workspace nichts.',
+        message: `Ohne eigene Keys und ohne den der ${PLATFORM_NAME} hätte der Workspace nichts.`,
         path: ['rule'],
       });
     }
