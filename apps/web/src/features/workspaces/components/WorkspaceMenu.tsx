@@ -80,7 +80,10 @@ export function WorkspaceMenu({
             onClick={close}
           >
             <span className="truncate">{current.name}</span>
-            <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+            {/* In a side bar the menu is its width: the name gets the room, not the address. */}
+            {!row && (
+              <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+            )}
           </MenuItem>
           <InstallationRows close={close} />
         </>
