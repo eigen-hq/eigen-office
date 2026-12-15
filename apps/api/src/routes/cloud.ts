@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
 import {
   cloudActivityQuerySchema,
-  cloudAskSchema,
   cloudSummaryQuerySchema,
   cloudAreaCreateSchema,
   cloudAreaMembersInputSchema,
@@ -46,7 +45,6 @@ import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { createUploadedDeck, existingDeckDto } from './decks';
-import { cloudAsk } from '../services/cloud-ask';
 import { cloudFocus } from '../services/cloud-focus';
 import { cloudSummary } from '../services/cloud-news';
 import { createNote } from '../services/notes';
@@ -340,12 +338,6 @@ export function cloudRoutes(deps: AppDeps) {
             ai: c.req.query('ai') === '1',
           }),
         );
-      })
-      // The header's field, sent (↵): where it takes one – a page, or nowhere (the search stays).
-      .post('/workspaces/:id/cloud/ask', viewer, async (c) => {
-        user(c);
-        const { text } = await readJson(c, cloudAskSchema);
-        return c.json(await cloudAsk(deps, c.var.viewer, c.req.param('id'), text));
       })
       .get('/workspaces/:id/cloud/people', viewer, async (c) =>
         c.json(await listPeople(deps, user(c), c.req.param('id'))),

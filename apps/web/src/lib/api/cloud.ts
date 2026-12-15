@@ -1,6 +1,5 @@
 import {
   type CloudArea,
-  type CloudAskAnswer,
   type CloudAreaColor,
   type CloudAreaCreate,
   type CloudAreaUpdate,
@@ -212,12 +211,6 @@ export function useCloudFocus(workspaceId: string, stamp: string | null) {
   });
   return { plain, told };
 }
-
-/** The header's field, sent (↵): where the AI takes one for what was typed (`CloudAskAnswer`). */
-export const useCloudAsk = (workspaceId: string) =>
-  useMutation({
-    mutationFn: (text: string) => api.post<CloudAskAnswer>(`${base(workspaceId)}/ask`, { text }),
-  });
 
 export const useCloudPeople = (workspaceId: string, enabled = true) =>
   useQuery({

@@ -22,14 +22,12 @@ import { searchKeyLabel } from '@/lib/platform';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
 import {
-  AI_ICON,
   Avatar,
   cn,
   Icon,
   IconButton,
   Kbd,
   PopoverPanel,
-  Spinner,
   TextField,
   useDebounced,
   useDismiss,
@@ -76,9 +74,7 @@ const FIELD_MIN_PX = 200;
  * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
  * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
  * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
- * the header's row. With `onAsk` (Cloud) it is the field for anything: it says only „…“, and ↵
- * hands what is typed over – the search still shows while one types. Both lie quiet until one
- * points at them, is in them or has typed (the user, 2026-12-15: „ohne Rahmen und schmaler und
+ * the header's row. It lies quiet until one points at it, is in it or has typed (the user, 2026-12-15: „ohne Rahmen und schmaler und
  * erst on Hover wird die breit oder halt wenn ich ⌘⇧F drücke“).
  */
 export function HeaderSearch({
@@ -86,8 +82,6 @@ export function HeaderSearch({
   onQuery,
   label,
   hits,
-  onAsk,
-  asking = false,
 }: {
   query: string;
   onQuery: (query: string) => void;
@@ -97,10 +91,6 @@ export function HeaderSearch({
    * panel: the page shows what the query finds (Cloud's `SearchResults`).
    */
   hits?: (onPicked: () => void) => ReactNode;
-  /** ↵ sends what is typed here (Cloud: where the AI takes one for it). */
-  onAsk?: (text: string) => void;
-  /** What ↵ sent is still being answered. */
-  asking?: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -177,8 +167,6 @@ export function HeaderSearch({
       ref={root}
       {...{ [FIELD]: '' }}
       data-header-search={covering ? 'over' : shown ? 'open' : undefined}
-      // The field for anything is wider than a search (`AppHeader`'s middle column).
-      data-header-ask={onAsk ? '' : undefined}
       className={cn(
         'flex w-full justify-center',
         covering && 'absolute inset-0 z-(--z-raised) items-center px-4',
@@ -199,7 +187,7 @@ export function HeaderSearch({
     >
       {narrow && !over ? (
         <IconButton
-          icon={onAsk ? AI_ICON : 'search'}
+          icon="search"
           label={label}
           title={`Suchen (${searchKeyLabel('main')})`}
           variant="glass"
@@ -237,15 +225,15 @@ export function HeaderSearch({
             className="pointer-events-none invisible absolute top-0 left-0 flex w-max items-center gap-3 px-3 text-sm"
           >
             <span className="size-5 shrink-0" />
-            <span>{onAsk ? '…' : 'Suchen'}</span>
+            <span>Suchen</span>
             <Kbd>{searchKeyLabel('main')}</Kbd>
           </div>
           <TextField
             ref={field}
             type="search"
-            icon={onAsk ? AI_ICON : 'search'}
+            icon="search"
             aria-label={label}
-            placeholder={onAsk ? '…' : 'Suchen'}
+            placeholder="Suchen"
             // One inset edge at both ends (transparent when quiet), so it fades instead of jumping.
             // Quiet, Chrome's hidden clear button would still take its room and cut the word.
             fieldClassName={cn(
@@ -260,20 +248,12 @@ export function HeaderSearch({
             }}
             onFocus={() => setOpen(true)}
             onClick={() => setOpen(true)}
-            trailing={
-              asking ? (
-                <Spinner size={16} className="text-fg-subtle" label="Die KI überlegt" />
-              ) : query === '' ? (
-                <Kbd>{searchKeyLabel('main')}</Kbd>
-              ) : undefined
-            }
+            trailing={query === '' ? <Kbd>{searchKeyLabel('main')}</Kbd> : undefined}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
                 if (event.nativeEvent.isComposing) return;
-                if (onAsk) {
-                  if (query.trim() && !asking) onAsk(query.trim());
-                } else hitsIn(event.currentTarget)[0]?.click();
+                hitsIn(event.currentTarget)[0]?.click();
               } else if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 hitsIn(event.currentTarget)[0]?.focus();
