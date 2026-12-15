@@ -4,7 +4,17 @@ import type { AccountAuthor, SenderAgent, SenderChannel } from '@slider/shared';
 import { useCloudSearch, useMembers, useOpenSenderDirect } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { searchConversations, useMailHits, useSenderOrNull } from '@/features/sender';
+import {
+  HIT,
+  PAGE_HIT,
+  PAGE_HITS,
+  searchConversations,
+  toSearchField,
+  useMailHits,
+  useSenderOrNull,
+} from '@/features/sender';
+import { SELECT_ID } from '@/lib/collection-selection';
+import { isModKey } from '@/lib/keyboard';
 import { Avatar, cn, Icon, Select, useDebounced } from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
@@ -164,7 +174,39 @@ export function SearchResults() {
       }
     >
       {(selection) => (
-        <div className="flex flex-col gap-8 pt-2 pb-10">
+        // ↓ in the header's field comes here; ↑↓ step through every hit – files, areas, mails, chats
+        // –, Enter opens it, ↑ on the first goes back to the field. A file stepped to is picked.
+        <div
+          {...{ [PAGE_HITS]: '' }}
+          className="flex flex-col gap-8 pt-2 pb-10"
+          onFocus={(event) => {
+            const at = event.target as Element;
+            const id = at.matches('[data-name]')
+              ? at.closest(`[${SELECT_ID}]`)?.getAttribute(SELECT_ID)
+              : null;
+            // Not its bar's buttons: only a hit of another kind ends the pick.
+            if (!id) {
+              if (at.matches(`[${HIT}]`)) selection.clear?.();
+            } else if (!(selection.selected.size === 1 && selection.selected.has(id)))
+              selection.pickOne?.(id);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            if (event.altKey || event.shiftKey || isModKey(event)) return;
+            const all = [...event.currentTarget.querySelectorAll<HTMLElement>(PAGE_HIT)];
+            const at = all.indexOf(document.activeElement as HTMLElement);
+            if (at < 0) return;
+            const next = all[at + (event.key === 'ArrowDown' ? 1 : -1)];
+            // From file to file the list's own step: its details follow, as in every list.
+            const isFile = (element?: Element) => !!element?.matches('[data-name]');
+            if (isFile(all[at]) && isFile(next)) return;
+            event.preventDefault();
+            if (next) {
+              next.focus();
+              next.scrollIntoView({ block: 'nearest' });
+            } else if (event.key === 'ArrowUp') toSearchField();
+          }}
+        >
           {selection.bar}
           {(nodes.length > 0 || (search.isPending && !nothing)) && (
             <Section title="Dateien" count={search.data ? nodes.length : undefined}>
@@ -193,6 +235,7 @@ export function SearchResults() {
                 {areas.map((area) => (
                   <Link
                     key={area.id}
+                    {...{ [HIT]: '' }}
                     to={routes.cloudArea(ui.workspace.id, area.id)}
                     onClick={() => setQuery('')}
                     className={rowClass}
@@ -214,6 +257,7 @@ export function SearchResults() {
                   return (
                     <button
                       key={thread.id}
+                      {...{ [HIT]: '' }}
                       type="button"
                       onClick={() => go(routes.cloudMailThread(ui.workspace.id, thread.id))}
                       className={rowClass}
@@ -238,6 +282,7 @@ export function SearchResults() {
                   'type' in chat ? (
                     <button
                       key={chat.id}
+                      {...{ [HIT]: '' }}
                       type="button"
                       aria-busy={starting === chat.id}
                       onClick={() => start(chat)}
@@ -249,6 +294,7 @@ export function SearchResults() {
                   ) : (
                     <button
                       key={chat.id}
+                      {...{ [HIT]: '' }}
                       type="button"
                       onClick={() =>
                         go('title' in chat ? sender.agentPath(chat.id) : sender.pathOf(chat))

@@ -52,6 +52,8 @@ export type BrowserMode = 'folder' | 'across' | 'trash';
 /** The page's selection (`CloudPage`): `pickOne` makes a clicked file the one picked. */
 export interface CloudItems extends SelectableItems {
   pickOne?: (id: string) => void;
+  /** Nothing picked (stepped from a file to another kind of hit, `SearchResults`). */
+  clear?: () => void;
 }
 
 interface BrowserProps {

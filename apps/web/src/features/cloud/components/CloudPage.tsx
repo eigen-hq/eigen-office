@@ -642,6 +642,7 @@ export function CloudPage({
       );
     },
     pickOne: selection.pickOne,
+    clear: selection.clear,
     onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar && !headRow ? null : selectionBar,
   };

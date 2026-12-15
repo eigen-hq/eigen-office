@@ -24,7 +24,13 @@ export {
 export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/SenderSidebar';
 export { chatsOf } from './lib/direct';
-export { HeaderSearch } from './components/ConversationSearch';
+export {
+  HeaderSearch,
+  HIT,
+  PAGE_HIT,
+  PAGE_HITS,
+  toSearchField,
+} from './components/ConversationSearch';
 export { useMailHits } from './components/mail/MailHits';
 export { searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull, type ChannelPlace } from './hooks/useSender';

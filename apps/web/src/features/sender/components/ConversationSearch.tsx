@@ -46,10 +46,25 @@ const FIELD = 'data-bar-search';
 export const hitClass =
   'flex h-8 w-full shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:-outline-offset-2';
 
-/** The hits of the search something stands in. */
-const hitsIn = (element: Element) => [
-  ...(element.closest(`[${FIELD}]`)?.querySelectorAll<HTMLElement>(`[${HIT}]`) ?? []),
-];
+/**
+ * Where a page shows the header's hits itself (Cloud's „Suche“): ↓ in the field goes to its first.
+ * Its hits are those marked `HIT` and the files' names (`[data-name]`), in the order they stand.
+ */
+export const PAGE_HITS = 'data-page-hits';
+export const PAGE_HIT = `[${HIT}], [data-name]`;
+
+/** The hits of the search something stands in – in its panel, else on the page. */
+const hitsIn = (element: Element) => {
+  const own = element.closest(`[${FIELD}]`)?.querySelectorAll<HTMLElement>(`[${HIT}]`);
+  if (own?.length) return [...own];
+  return [
+    ...(document.querySelector(`[${PAGE_HITS}]`)?.querySelectorAll<HTMLElement>(PAGE_HIT) ?? []),
+  ];
+};
+
+/** The header's field, back from its hits (↑ on the first). */
+export const toSearchField = () =>
+  document.querySelector<HTMLInputElement>(`[${FIELD}] input`)?.focus();
 
 /** On the hits' list: ↑↓ step through them; ↑ on the first goes back to the field. */
 function stepHits(event: KeyboardEvent<HTMLElement>) {
@@ -70,8 +85,9 @@ const FIELD_MIN_PX = 200;
 /**
  * The app's search, in the middle of the header (Cloud, Sender – `HeaderCenter`). With `hits`
  * (Sender), found while one types, in a panel right under the field; without (Cloud), the page
- * shows what it finds and nothing opens under the field. Enter takes the
- * first hit, ↓ steps into them, Tab goes round field and hits, Esc empties the field and then
+ * shows what it finds and nothing opens under the field. ↓ steps into the hits, ↑↓ through them,
+ * Enter opens the one stepped to – Enter in the field opens nothing (the user, 2026-12-15: „mindestens
+ * einmal mit der Pfeiltaste nach unten“). Tab goes round field and hits, Esc empties the field and then
  * leaves it, a click elsewhere closes the hits. ⇧⌘F types here, always – a page's own field is
  * ⌘F's (`ViewSearch`). Where the header has no room for it (a phone), a magnifier lays it over
  * the header's row. It lies quiet until one points at it, is in it or has typed (the user, 2026-12-15: „ohne Rahmen und schmaler und
@@ -252,8 +268,6 @@ export function HeaderSearch({
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                if (event.nativeEvent.isComposing) return;
-                hitsIn(event.currentTarget)[0]?.click();
               } else if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 hitsIn(event.currentTarget)[0]?.focus();

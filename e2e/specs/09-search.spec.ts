@@ -79,6 +79,10 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await page.keyboard.type('Bericht', { delay: 0 });
   await expect(bar).toHaveValue('Bericht');
   await expect(page).toHaveURL(/suche=Bericht/);
+  // ↵ in the field opens nothing – ↓ steps into the hits first.
+  await page.keyboard.press('Enter');
+  await expect(bar).toBeFocused();
+  await expect(page).toHaveURL(/suche=Bericht/);
   await page.goBack();
   await expect(bar).toHaveValue('');
 
