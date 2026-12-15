@@ -18,7 +18,6 @@ import {
   type CloudShare,
   type CloudShareInput,
   type CloudShareUpdate,
-  type CloudFocus,
   type CloudVersion,
   type Comment,
   type Deck,
@@ -162,35 +161,6 @@ export const useCloudActivity = (workspaceId: string, areaId: string | null, ena
     enabled,
     refetchInterval: 30_000,
   });
-
-/**
- * „Für dich“ on Cloud's start: what waits for the person across the apps. `plain` at once (and
- * every minute: to-dos, comments and shares change without telling), `told` by the AI for exactly
- * those entries – asked anew when they change; the server answers from its last look while only
- * some went.
- */
-export function useCloudFocus(workspaceId: string, stamp: string | null) {
-  const plain = useQuery({
-    queryKey: ['cloud-focus', workspaceId, false, stamp],
-    queryFn: () => api.get<CloudFocus>(`${base(workspaceId)}/focus?ai=0`),
-    enabled: stamp !== null,
-    placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-    // Back on the page after dealing with a row: asked anew, so it goes at once.
-    refetchOnMount: 'always',
-  });
-  const entries = plain.data?.items.map((item) => `${item.key}@${item.at ?? ''}`).join(',');
-  const told = useQuery({
-    queryKey: ['cloud-focus', workspaceId, true, entries],
-    queryFn: () => api.get<CloudFocus>(`${base(workspaceId)}/focus?ai=1`),
-    enabled: entries !== undefined && (plain.data?.items.length ?? 0) > 0,
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    retry: false,
-  });
-  return { plain, told };
-}
 
 export const useCloudPeople = (workspaceId: string, enabled = true) =>
   useQuery({

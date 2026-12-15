@@ -24,9 +24,7 @@ import type {
   SenderMessage,
   SenderMessagePage,
   SenderScheduled,
-  SenderSummary,
   SenderUnread,
-  SenderTriage,
   SenderDraft,
   WorkspaceRole,
   LinkedMailAccount,
@@ -41,7 +39,6 @@ import type {
   MailThreadSummary,
 } from '@slider/shared';
 import {
-  ALL_MAILBOXES,
   MAX_DRAFT_TEXT,
   agentsTagged,
   callableHere,
@@ -96,7 +93,6 @@ import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { dkimDomains } from '../src/mail/dkim';
 import { MAIL_TOOLS, preparedMailbox } from '../src/services/mail-agent';
 import { besideMail, runMailTool } from '../src/services/mail-agent-run';
-import { triageContext } from '../src/services/sender-triage';
 import { askPin, askText } from '../src/services/cloud-agent-asks';
 import {
   appendSent,
@@ -786,7 +782,7 @@ describe('Sender – the workspace’s messages', () => {
     expect(channelOf(await home(), 'Vertrieb').pinnedAt).toBeNull();
     // Sender's start: what is unread where one reads, with its latest line – never a closed
     // area's or a group one left; without the workspace's AI no summary is asked for.
-    const startOf = <T>(what: 'unread' | 'summary', cookie?: string) =>
+    const startOf = <T>(what: 'unread', cookie?: string) =>
       ok<T>(send('GET', `/workspaces/${ctx.workspaceId}/sender/${what}`, undefined, cookie));
     const annaStart = await startOf<SenderUnread>('unread', anna.cookie);
     expect(
@@ -802,15 +798,6 @@ describe('Sender – the workspace’s messages', () => {
       (each) => each.id,
     );
     expect(bensStart).toEqual([]);
-    expect(await startOf<SenderSummary>('summary', anna.cookie)).toMatchObject({
-      state: 'off',
-      parts: [],
-      reason: expect.stringContaining('KI'),
-    });
-    expect(await startOf<SenderSummary>('summary')).toMatchObject({
-      state: 'nothing',
-      since: null,
-    });
 
     // Typing goes to the others who see it.
     await ok(send('POST', `/sender/channels/${toAnna.id}/typing`, {}, anna.cookie), 204);
@@ -2662,13 +2649,6 @@ describe('Sender – the workspace’s messages', () => {
     );
     expect(beside).toMatch(new RegExp(`^Was will er\\?\\n\\n\\[Beside .*thread id ${offer.id}`));
     expect(beside).not.toContain('Bitte um ein Angebot');
-    // Under a mailbox's „Übersicht“ with all read, the agent still gets the mailbox by its address
-    // and the read mails the headline may speak of, by id – no calendar, no AI asked.
-    const underBox = await triageContext(ctx.deps, ctx.ownerId, ctx.workspaceId, account.id);
-    expect([
-      underBox.includes(`mailbox robert@firma.de (account ${account.id})`),
-      underBox.includes(`Mail conversation ${offer.id}`),
-    ]).toEqual([true, true]);
     expect(
       (
         await send(
@@ -3266,12 +3246,7 @@ describe('Sender – the workspace’s messages', () => {
       ],
     );
     const newsThread = await ingestMail(ctx.deps, mailbox!, newsMail);
-    // ── Sender's start as a to-do list: the newsletter (its List-Unsubscribe) in its own group,
-    // left in one click (RFC 8058: a POST, no page) and read at once; a mailbox's own view.
-    const triage = (query = '') =>
-      ok<SenderTriage>(send('GET', `/workspaces/${ctx.workspaceId}/sender/triage${query}`));
-    const groupOf = (found: SenderTriage, id: string) =>
-      found.groups.find((group) => group.items.some((one) => one.item.id === id))?.key;
+    // ── A newsletter (its List-Unsubscribe) is left in one click (RFC 8058: a POST, no page).
     const [newsRow] = await ctx.deps.db
       .select({ unsubscribe: mailMessages.unsubscribe })
       .from(mailMessages)
@@ -3281,26 +3256,12 @@ describe('Sender – the workspace’s messages', () => {
       mailto: 'mailto:leave@news.de?subject=weg',
       oneClick: true,
     });
-    const triaged = await triage();
-    expect([triaged.ai, groupOf(triaged, newsThread!)]).toEqual(['none', 'newsletters']);
-    const onlyMailbox = await triage(`?mailbox=${mailbox!.id}`);
-    expect(
-      onlyMailbox.groups.flatMap((group) => group.items.map((one) => one.item.kind)),
-    ).not.toContain('channel');
-    expect(groupOf(onlyMailbox, newsThread!)).toBe('newsletters');
-    // „Alle“'s „Übersicht“: every mailbox's mail, still no chats.
-    const allMail = await triage(`?mailbox=${ALL_MAILBOXES}`);
-    expect(
-      allMail.groups.flatMap((group) => group.items.map((one) => one.item.kind)),
-    ).not.toContain('channel');
-    expect(groupOf(allMail, newsThread!)).toBe('newsletters');
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),
     );
     expect(leftList).toEqual([{ threadId: newsThread, result: 'done', url: null }]);
     expect(fetched.at(-1)).toBe('https://news.de/leave?u=1');
-    expect(groupOf(await triage(), newsThread!)).toBeUndefined();
     // Someone else's mail is no one's to leave.
     expect(
       (
@@ -5342,30 +5303,5 @@ describe('Sender – the workspace’s messages', () => {
     const unreadAgain = (await home(ben.cookie)).groups.find((each) => each.id === allChat.id);
     expect(unreadAgain?.unread).toBe(1);
     expect((await page(allChat.id, ben.cookie)).readSeq).toBe(0);
-    // „Alle gelesen“ on the start page: what is the caller's to read goes, the rest is left alone.
-    const bensTriage = () =>
-      ok<SenderTriage>(
-        send('GET', `/workspaces/${ctx.workspaceId}/sender/triage`, undefined, ben.cookie),
-      );
-    const unreadIds = async () =>
-      (await bensTriage()).groups.flatMap((group) => group.items.map((one) => one.item.id));
-    expect(await unreadIds()).toContain(allChat.id);
-    await ok(
-      send(
-        'POST',
-        `/workspaces/${ctx.workspaceId}/sender/triage/read`,
-        {
-          // A mail gone since the list loaded is skipped, the rest still read.
-          items: [
-            { kind: 'mail', id: 'gone-meanwhile' },
-            { kind: 'channel', id: allChat.id },
-            { kind: 'channel', id: 'not-his' },
-          ],
-        },
-        ben.cookie,
-      ),
-      204,
-    );
-    expect(await unreadIds()).not.toContain(allChat.id);
   });
 });

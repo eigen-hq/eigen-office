@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { MAX_ATTACHMENTS } from './attachments';
 import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSchema } from './model';
-import type { SenderSummary, SenderSummaryPart } from './sender';
 
 /**
  * Cloud – the workspace's files beside its presentations: areas („Bereiche“) with a colour and
@@ -677,84 +676,6 @@ export const cloudActivityQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(40),
 });
 export type CloudActivityQuery = z.input<typeof cloudActivityQuerySchema>;
-
-/**
- * `GET /cloud/summary?since=`: „Seit deinem letzten Besuch“ on Cloud's start – `since` is when
- * the caller was last there (the browser keeps it); without it the last days.
- */
-export const cloudSummaryQuerySchema = z.object({ since: z.iso.datetime().optional() });
-
-/**
- * A part of Cloud's summary: a conversation's (as Sender's start has it) or what others did
- * with files – named by the server, opened from its name while the file is still there.
- */
-export type CloudSummaryPart =
-  | SenderSummaryPart
-  | {
-      kind: 'file';
-      /** The file or folder; `null` once it is gone. */
-      id: string | null;
-      nodeKind: CloudNodeKind | null;
-      areaId: string | null;
-      name: string;
-      text: string;
-    };
-
-/** As `SenderSummary`, over the unread conversations and what happened to the files. */
-export interface CloudSummary {
-  state: SenderSummary['state'];
-  /** The oldest news: an unread line, or the last visit when files changed since. */
-  since: string | null;
-  parts: CloudSummaryPart[];
-  reason: string | null;
-}
-
-/** Where an entry of „Für dich“ opens. */
-export type CloudFocusTarget =
-  | {
-      kind: 'channel';
-      id: string;
-      areaId: string | null;
-      channelKind: SenderSummaryPart['channelKind'];
-    }
-  | { kind: 'mail'; id: string }
-  | { kind: 'agent'; id: string }
-  | { kind: 'event'; day: string }
-  | { kind: 'todo'; id: string }
-  | { kind: 'node'; id: string; nodeKind: CloudNodeKind }
-  | { kind: 'deck'; id: string; slideId: string | null }
-  | { kind: 'document'; id: string; commentId: string | null };
-
-/**
- * One thing that waits for the person, from any app: named in Sender or written to directly, a
- * mail that asks something, an agent waiting for a yes, something shared with them, a to-do due,
- * today's appointments, comments on their presentations and documents (or naming them).
- */
-export interface CloudFocusItem {
-  /** Stable across asks: `<kind>:<id>`. */
-  key: string;
-  app: 'sender' | 'mail' | 'agent' | 'share' | 'todo' | 'calendar' | 'slider' | 'writer';
-  target: CloudFocusTarget;
-  /** Where it is: the conversation, the presentation, the document, the file. */
-  place: string;
-  /** What it is, as the server says it. */
-  text: string;
-  /** What the AI makes of it: what it is and what to do. */
-  line: string | null;
-  /** When it came or is („Heute 14:00“ for an appointment). */
-  when: string | null;
-  at: string | null;
-}
-
-/** `GET /workspaces/:id/cloud/focus`: „Für dich“ on Cloud's start – plain, or told by the AI. */
-export interface CloudFocus {
-  ai: 'none' | 'done' | 'off' | 'failed';
-  /** One sentence on top: what needs the person now. */
-  headline: string | null;
-  /** The most pressing first; only what wants something of the person. */
-  items: CloudFocusItem[];
-  reason: string | null;
-}
 
 // ── One file, opened ────────────────────────────────────────────────────────
 

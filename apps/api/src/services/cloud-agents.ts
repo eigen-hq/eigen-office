@@ -31,7 +31,6 @@ import {
   type Author,
   type CloudAgentChat,
   type CloudAgentDetail,
-  type CloudAgentOverview,
   type CloudAgentFile,
   type CloudAgentFileContent,
   type CloudAgentAsk,
@@ -3450,33 +3449,6 @@ async function begin(
   });
 }
 
-/**
- * Written under an overview (`CloudAgentOverview`): what it shows now goes along to the agent with
- * each message – its chat keeps the person's words alone. In one's own private agent only: a
- * shared one's chat others read, and the overview is made of one's own mail and calendar.
- */
-async function underOverview(
-  deps: AppDeps,
-  viewer: Viewer,
-  workspaceId: string,
-  overview: CloudAgentOverview,
-  text: string,
-): Promise<string> {
-  // Loaded when asked: both stand on `sender`, which stands on this file.
-  const told = await (
-    overview.of === 'cloud'
-      ? import('./cloud-focus').then((focus) => focus.focusContext(deps, viewer, workspaceId))
-      : import('./sender-triage').then((triage) =>
-          triage.triageContext(deps, viewer.author.id, workspaceId, overview.mailbox),
-        )
-  ).catch((failure: unknown) => {
-    // Not read: the words go all the same – the agent looks itself.
-    deps.log.info(`Overview for an agent failed: ${String(failure)}`);
-    return `[Written under ${overview.of === 'cloud' ? '„Für dich“ on Cloud' : 'Sender'}'s overview – what it shows could not be read now: look it up with your tools.]`;
-  });
-  return `${text}\n\n${told}`;
-}
-
 /** A new agent with its order; it starts working at once. */
 export async function createCloudAgent(
   deps: AppDeps,
@@ -3495,8 +3467,6 @@ export async function createCloudAgent(
   attachmentIds: readonly string[] = [],
   /** Given to its area's people (in none the workspace's) from the start, not its owner's alone. */
   shared = false,
-  /** Written under an overview (`underOverview`): what it shows is told. */
-  overview?: CloudAgentOverview,
   /** Made for a call's turn (the agent that writes along): its model (`Waiting.model`). */
   model?: CallModel,
 ): Promise<CloudAgentDetail> {
@@ -3505,11 +3475,9 @@ export async function createCloudAgent(
   if (areaId) await areaToWorkIn(deps, workspaceId, userId, areaId);
   // Beside a mail only in one's own private agent: a shared one's chat others read.
   if (mailThreadId && shared) throw notFound('Diese Mail gibt es nicht.');
-  if (overview && shared) throw badRequest('Zur Übersicht fragt nur ein eigener Agent.');
   let prompt = mailThreadId
     ? await besideMail(deps, userId, workspaceId, mailThreadId, text)
     : undefined;
-  if (overview) prompt = await underOverview(deps, viewer, workspaceId, overview, prompt ?? text);
   // Refused before anything is kept: no agent without an AI to run it.
   const found = await workspaceAiConnection(deps, workspaceId);
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
@@ -3774,8 +3742,6 @@ export async function messageCloudAgent(
   replyTo?: string,
   /** A call's turn: the model it thinks on (`Waiting.model`). */
   model?: CallModel,
-  /** Written under an overview (`underOverview`): what it shows is told. */
-  overview?: CloudAgentOverview,
 ): Promise<CloudAgentDetail> {
   const row = await agentFor(deps, viewer.author.id, agentId);
   await membersWork(deps, row.workspaceId, viewer.author.id);
@@ -3783,13 +3749,8 @@ export async function messageCloudAgent(
   // shared with reads – the mailbox and the subject would reach them. As besideMail: no such mail.
   if (mailThreadId && (row.userId !== viewer.author.id || row.shared))
     throw notFound('Diese Mail gibt es nicht.');
-  // Refused as forbidden: the overview then forgets that agent and asks a fresh one of its own.
-  if (overview && (row.userId !== viewer.author.id || row.shared))
-    throw forbidden('Zur Übersicht fragt nur ein eigener Agent.');
   if (mailThreadId && !prompt)
     prompt = await besideMail(deps, viewer.author.id, row.workspaceId, mailThreadId, text);
-  if (overview)
-    prompt = await underOverview(deps, viewer, row.workspaceId, overview, prompt ?? text);
   // Called in a conversation, it works for that one, apart from its chats: nothing is kept but
   // what it posts there (`Waiting.tag`) – a run of its own per conversation.
   const chat: AgentChatRow = tag

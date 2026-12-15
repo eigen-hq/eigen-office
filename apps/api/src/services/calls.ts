@@ -833,7 +833,6 @@ export class CallHub {
           peopleIn(call) > 1,
           [],
           false,
-          undefined,
           model,
         );
         break;

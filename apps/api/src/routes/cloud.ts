@@ -5,7 +5,6 @@ import { setPageCoverInputSchema, type PageCover } from '@slider/shared/page';
 import {
   stockOrientationSchema,
   cloudActivityQuerySchema,
-  cloudSummaryQuerySchema,
   cloudAreaCreateSchema,
   cloudAreaMembersInputSchema,
   cloudAreaUpdateSchema,
@@ -47,8 +46,6 @@ import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { createUploadedDeck, existingDeckDto } from './decks';
-import { cloudFocus } from '../services/cloud-focus';
-import { cloudSummary } from '../services/cloud-news';
 import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
 import { assertWithinLimit, fixedWindow, rateLimit } from '../http/rate-limit';
@@ -328,22 +325,6 @@ export function cloudRoutes(deps: AppDeps) {
           ),
         ),
       )
-      .get('/workspaces/:id/cloud/summary', viewer, async (c) => {
-        const userId = user(c);
-        const { since } = cloudSummaryQuerySchema.parse(c.req.query());
-        return c.json(
-          await cloudSummary(deps, userId, c.req.param('id'), c.var.viewer.author.name, since),
-        );
-      })
-      // „Für dich“ on Cloud's start: `?ai=1` said by the AI, else at once as the server finds it.
-      .get('/workspaces/:id/cloud/focus', viewer, async (c) => {
-        user(c);
-        return c.json(
-          await cloudFocus(deps, c.var.viewer, c.req.param('id'), {
-            ai: c.req.query('ai') === '1',
-          }),
-        );
-      })
       // The pictures behind the heads of the pages without a file (`services/head-covers.ts`).
       .get('/workspaces/:id/heads', viewer, async (c) =>
         c.json(await listHeadCovers(deps, user(c), c.req.param('id'))),

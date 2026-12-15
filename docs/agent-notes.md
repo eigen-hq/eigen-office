@@ -2817,7 +2817,8 @@ no „all“ link (the side bar has the rest); „Alles gelesen.“ when nothing
 own start is „Präsentationen“, not
 „Zuletzt“ – nothing there. A colleagues-only mail shows the group mark as in the side bar.
 
-„Zuletzt“'s „Für dich“ (user 2026-11-24: an AI overview „was steht für mich an“ over all apps,
+Gone since 2026-12-15 (the user: the starts empty): `/cloud/focus`, `/cloud/summary`, `cloud-focus.ts`,
+`cloud-news.ts` – history below. „Zuletzt“'s „Für dich“ (user 2026-11-24: an AI overview „was steht für mich an“ over all apps,
 only what wants something of one): page-wide under the field, Sender's headline look
 (`ForYou.tsx`, `services/cloud-focus.ts`, `GET /cloud/focus?ai=0|1`). The server finds the
 entries, the AI only words them (a line each, a headline, the order; `act: false` drops one) and
@@ -3976,7 +3977,8 @@ https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
   Gmail's scope is restricted – its verification needs a yearly CASA audit; app password till then.
 - Calls: see „Calls“ below (also calling an agent and the agent that writes along).
 
-- Sender's start („Aktuell“; the user 2026-11-24: „kompakt sehen was es zu tun gibt … komplett
+- Gone since 2026-12-15 (the user: the starts empty): `/sender/triage(/read)`, `/sender/summary`,
+  `sender-triage.ts` – history below. Sender's start („Aktuell“; the user 2026-11-24: „kompakt sehen was es zu tun gibt … komplett
   AI-native“) is a to-do list, `components/Triage.tsx` over
   `GET /sender/triage?ai=0|1&mailbox=` (`services/sender-triage.ts`): everything unread – chats,
   agents, mail incl. spam – in `TRIAGE_GROUPS` (mentions, direct, requests, conversations, agents,
@@ -4009,7 +4011,8 @@ https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
   „mach aus post die übersicht seite wieder raus“): a mailbox opens on its Posteingang (`INBOX`),
   an old `?ordner=uebersicht` lands there too. The server still takes `mailbox=` (and an
   `overview.mailbox`), the web no longer asks for it.
-- Under the headline of „Aktuell“ and Cloud's „Für dich“ (the user
+- Gone since 2026-12-15 (the user: the starts empty): an agent's `overview`, `AsideAgent bare` – history below.
+  Under the headline of „Aktuell“ and Cloud's „Für dich“ (the user
   2026-11-25: „direkt drauf antworten … fragen stellen oder agenten losschicken“): „Nachfragen“ as
   beside a mail – `AsideAgent bare` (no heading, the chat in its own ≤ 480 px scroll so an answer
   never moves the page, `typeInto` off), the agent per workspace + overview in localStorage

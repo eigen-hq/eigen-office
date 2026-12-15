@@ -65,7 +65,7 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       .post('/workspaces/:id/cloud/agents', viewer, async (c) => {
         requireOwner(c.var.viewer);
-        const { text, attachments, areaId, shared, zone, mailThreadId, overview } = await readJson(
+        const { text, attachments, areaId, shared, zone, mailThreadId } = await readJson(
           c,
           cloudAgentOrderSchema,
         );
@@ -83,7 +83,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
             false,
             attachments,
             shared,
-            overview,
           ),
           201,
         );
@@ -94,7 +93,7 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       .post('/cloud/agents/:agentId/messages', viewer, async (c) => {
         requireOwner(c.var.viewer);
-        const { text, attachments, chatId, zone, mailThreadId, replyTo, overview } = await readJson(
+        const { text, attachments, chatId, zone, mailThreadId, replyTo } = await readJson(
           c,
           cloudAgentInputSchema,
         );
@@ -115,8 +114,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
             attachments,
             [],
             replyTo,
-            undefined,
-            overview,
           ),
         );
       })

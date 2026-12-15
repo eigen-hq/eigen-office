@@ -14,7 +14,6 @@ import {
   senderPostSchema,
   senderReadSchema,
   senderScheduleSchema,
-  senderTriageReadSchema,
   senderUpdateChannelSchema,
   type AccountAuthor,
   senderFilePlaceSchema,
@@ -53,14 +52,13 @@ import {
   seenChannel,
 } from '../services/sender';
 import { fileSenderFile, folderFilings, listSenderFiles } from '../services/sender-files';
-import { senderSummary, senderUnread } from '../services/sender-news';
+import { senderUnread } from '../services/sender-news';
 import {
   deleteScheduled,
   listScheduled,
   scheduleMessage,
   sendScheduledNow,
 } from '../services/sender-scheduled';
-import { readTriage, senderTriage } from '../services/sender-triage';
 import { askChatAi, chatAiReady } from '../services/chat-ai';
 import { pinSender } from '../services/sender-pins';
 import { linkPreview, linkPreviewIcon, linkPreviewImage } from '../services/link-previews';
@@ -170,25 +168,6 @@ export function senderRoutes(deps: AppDeps) {
       .get('/workspaces/:id/sender/unread', viewer, async (c) =>
         c.json(await senderUnread(deps, me(c).id, c.req.param('id'))),
       )
-      /** The start as a to-do list: grouped at once (`ai=0`), or sorted and told by the AI. */
-      .get('/workspaces/:id/sender/triage', viewer, async (c) => {
-        const author = me(c);
-        return c.json(
-          await senderTriage(deps, author.id, c.req.param('id'), author.name, {
-            mailbox: c.req.query('mailbox') || undefined,
-            ai: c.req.query('ai') === '1',
-          }),
-        );
-      })
-      .post('/workspaces/:id/sender/triage/read', viewer, async (c) => {
-        const input = await readJson(c, senderTriageReadSchema);
-        await readTriage(deps, me(c).id, c.req.param('id'), input);
-        return c.body(null, 204);
-      })
-      .get('/workspaces/:id/sender/summary', viewer, async (c) => {
-        const author = me(c);
-        return c.json(await senderSummary(deps, author.id, c.req.param('id'), author.name));
-      })
       .post('/workspaces/:id/sender/channels', viewer, async (c) => {
         const input = await readJson(c, senderCreateChannelSchema);
         limitOpened(c, me(c).id);
