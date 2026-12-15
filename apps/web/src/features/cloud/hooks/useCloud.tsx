@@ -229,7 +229,7 @@ const named = (nodes: readonly { name: string }[], one: string, many: string) =>
     : `${nodes.length} Elemente ${many}`;
 };
 
-/** A page: a Markdown file, in „Seiten“ or among the files (a drawing on one is its own file). */
+/** A page: a Markdown file, a note or among the files (a drawing on one is its own file). */
 const isPage = (node: CloudNode) => node.kind === 'file' && pageTitle(node.name) !== node.name;
 
 /** As the lists show it: a page by its title, a file without its ending unless that is asked for. */

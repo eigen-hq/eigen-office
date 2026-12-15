@@ -146,7 +146,10 @@ export function PageScreen({
   const menu: MenuAction[] = node
     ? [
         { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
-        ...(cloudAccessAtLeast(node.access, 'edit') && !isHomePage(node.name)
+        // An area's Startseite belongs to the area – emptied, never deleted; one of that name
+        // among one's notes is a note.
+        ...(cloudAccessAtLeast(node.access, 'edit') &&
+        !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
           ? [
               {
                 label: 'Löschen',
@@ -154,7 +157,7 @@ export function PageScreen({
                 tone: 'danger' as const,
                 onSelect: () =>
                   ui.trash([node], () => {
-                    void navigate(barRow ?? routes.cloudPages(workspace.id), { replace: true });
+                    void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
                     // Gone from where one lands: said, with the way back.
                     ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
                       label: 'Rückgängig',

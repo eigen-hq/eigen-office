@@ -143,7 +143,7 @@ const keepPlace = () => {};
 
 /**
  * An area's Startseite (the workspace's: its own area's) – at `/bereich/:id` with the area's
- * views as its title, on „Seiten“ under its tabs (`chrome`).
+ * views as its title (`chrome`).
  */
 export function AreaHome({
   areaId,

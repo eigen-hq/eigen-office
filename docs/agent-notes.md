@@ -3063,11 +3063,18 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`PageSteps`) ends a step where the next change is elsewhere or changes the number of lines, as
   ProseMirror's own history does. Others' changes and steps back carry `ySyncPluginKey`'s
   `isChangeOrigin` – `typedHere(tr)` is false for them.
-- No DB pointer, no list: every place lands on its Startseite, the file `Startseite.md` where its
-  pages lie (`PlaceHome.tsx`) – an area's at its top (`AreaHome`, `/bereich/:id`, its files at
-  `/bereich/:id/dateien`), the workspace's in its own area, one's own in the folder `Notizen` of
-  „Meine Dateien“. „Seiten“ (`/dateien/seiten`, `/dateien/notizen` redirects) is those
-  Startseiten under `ScopeTabs` (Meine, Workspace, areas – no „Alle“). Not written yet, it shows
+- No DB pointer: every area lands on its Startseite, the file `Startseite.md` at its top where its
+  pages lie (`PlaceHome.tsx`, `AreaHome`, `/bereich/:id`, its files at `/bereich/:id/dateien`),
+  the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
+  is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
+  bar (`/dateien/notizen`, `NotesPage`; the row's id still `pages`), a field at the top (Enter:
+  the first line the title, the rest its text, opened `?neu`), the notes below as files are
+  listed (`FileBrowser` – pick, ⌫, rename), the last changed first, no Startseite of its own (a
+  `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's
+  top one). Tried and dropped the same day: „Seiten“ (every place's Startseite as tabs – a second
+  way to the areas) and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“,
+  `?von=` a place to its Startseite. A file's details panel is not kept onto that file's own page
+  (`keptPanel`). An area's Startseite not written yet shows
   an empty page, „Schreiben“ in hand (`PageScreen` with `pageId` null, `PageEditor` `opened`
   null); the first change makes the file with what stands (`onlyNew`, a 409 reads the list
   anew), then the same editor goes on with it – no remount (`PageEditor` keeps the key it began
@@ -3082,8 +3089,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   lists a `Startseite`. The folder kept its name – renaming people's folders would be a migration.
 - The slash menu puts the block named exactly as typed first, then those whose name begins so –
   „/Seite“ + Enter took the live list „Seiten“ before.
-- Pages belong to „Seiten“, not to the files (the user, 2026-11-29): `cloud_nodes.app = 'pages'`
-  on what „Seiten“ makes – pages (`createPage` sends `app=pages`, and „Notizen“ made on the way
+- Pages belong to the pages, not to the files (the user, 2026-11-29): `cloud_nodes.app = 'pages'`
+  on what pages make – pages (`createPage` sends `app=pages`, and „Notizen“ made on the way
   gets it too via `ensurePath`) and diagrams made on a page (`createDiagram` with `app: 'pages'`).
   Marked by origin only: Cloud's „Neu“, uploads, MCP `write_file`/`create_diagram` stay files.
   Every file listing filters `asFile`/`isFileRow` (`tree.ts`): folder lists, Zuletzt, search,

@@ -32,6 +32,9 @@ export function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base:
   if (PANELS.some(([key]) => next.has(key))) return null;
   const open = PANELS.find(([key]) => now.has(key));
   if (!open) return null;
+  // A file's details are not kept on the file's own page (a page, a diagram opened from them).
+  const file = now.get(CLOUD_FILE_PARAM);
+  if (open[0] === CLOUD_FILE_PARAM && file && target.pathname.split('/').includes(file)) return null;
   for (const key of open) {
     const value = now.get(key);
     if (value !== null) next.set(key, value);

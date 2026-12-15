@@ -906,14 +906,15 @@ export function CloudSidebar({
                 ),
               },
               {
-                // One's own pages – a folder in one's own files, so only where there are those.
+                // One's own notes – a folder in one's own files, so only where there are those
+                // (the id from when they were „Seiten“, so kept orders keep them).
                 id: 'pages',
-                label: 'Seiten',
+                label: 'Notizen',
                 icon: 'noteStack',
                 available: home?.ownFiles !== false,
                 row: (
-                  <NavRow to={routes.cloudPages(workspace.id)} icon="noteStack">
-                    Seiten
+                  <NavRow to={routes.cloudNotes(workspace.id)} icon="noteStack">
+                    Notizen
                   </NavRow>
                 ),
               },

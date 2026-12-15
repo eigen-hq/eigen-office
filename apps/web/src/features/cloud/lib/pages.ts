@@ -6,10 +6,10 @@ import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-cli
 
 /*
  * Pages: Markdown files read as Notion pages (`features/pages`). They lie in folders and areas and
- * are shared and deleted as files are, but belong to „Seiten“ (`app: 'pages'`): no list of the
- * files shows them, nor the diagrams drawn on them – a page's menu downloads it. Each place has its
- * Startseite, the page „Startseite“ where its pages lie: an area's at its top, one's own in „Meine
- * Dateien“'s folder „Notizen“. Pages made from a page lie beside it.
+ * are shared and deleted as files are, but belong to the pages (`app: 'pages'`): no list of the
+ * files shows them, nor the diagrams drawn on them – a page's menu downloads it. An area has its
+ * Startseite, the page „Startseite“ at its top where its pages lie; one's own pages are notes, in
+ * „Meine Dateien“'s folder „Notizen“ (`NotesPage`). Pages made from a page lie beside it.
  */
 
 export const isPageName = (name: string) => /\.(md|markdown)$/i.test(name);
@@ -21,7 +21,7 @@ export const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '')
 export const HOME_PAGE_NAME = 'Startseite.md';
 /** A place's Startseite: it belongs to the place – emptied, never deleted. */
 export const isHomePage = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
-/** The folder in „Meine Dateien“ one's own pages lie in (its name from before „Seiten“). */
+/** The folder in „Meine Dateien“ one's own pages – the notes – lie in. */
 export const NOTES_FOLDER = 'Notizen';
 /** `?neu` on a page's address: just made, it opens to be written in. */
 export const NEW_PAGE_PARAM = 'neu';
@@ -45,7 +45,7 @@ export interface NewPage {
 
 export async function createPage(workspaceId: string, input: NewPage): Promise<CloudNode> {
   const params = new URLSearchParams({ name: `${input.title.trim() || 'Neue Seite'}.md` });
-  // „Seiten“'s, not a file among the files (and „Notizen“ made on the way with it).
+  // A page, not a file among the files (and „Notizen“ made on the way with it).
   params.set('app', 'pages');
   if (input.onlyNew) params.set('ifVersion', 'none');
   else params.set('keepBoth', '1');

@@ -132,12 +132,12 @@ export const router = createBrowserRouter([
                     lazy: () => import('@/features/cloud/FilesPage'),
                   },
                   { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
-                  { path: 'seiten', lazy: () => import('@/features/cloud/PagesPage') },
+                  { path: 'notizen', lazy: () => import('@/features/cloud/NotesPage') },
                   {
-                    // Links from before „Seiten“.
-                    path: 'notizen',
+                    // Links from before „Notizen“: one's own lead there, a place's to its Startseite.
+                    path: 'seiten',
                     lazy: async () => ({
-                      Component: (await import('@/features/cloud/PagesPage')).Redirect,
+                      Component: (await import('@/features/cloud/NotesPage')).Redirect,
                     }),
                   },
                   {
