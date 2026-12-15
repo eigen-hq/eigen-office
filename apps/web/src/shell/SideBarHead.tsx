@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { isSearchKey } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
 import { CloudChatButton, DateButton, MeetingNotice } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
@@ -92,16 +93,33 @@ export function SideBarSearchRow({
   );
 }
 
-/** Unfolds the bar for the search's magnifier: the field then takes the typing. */
-export function useSearchUnfold(onFold: ((folded: boolean) => void) | undefined) {
+/**
+ * Unfolds the bar for the search – its magnifier at the folded foot or ⇧⌘F, which folded has no
+ * field to go to: the field then takes the typing (once; a later unfold leaves the focus be).
+ */
+export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => void) | undefined) {
   const [typing, setTyping] = useState(false);
-  return {
-    typing,
-    unfold: () => {
-      setTyping(true);
-      onFold?.(false);
-    },
+  const unfold = () => {
+    setTyping(true);
+    onFold?.(false);
   };
+  useEffect(() => {
+    if (!typing) return;
+    const frame = requestAnimationFrame(() => setTyping(false));
+    return () => cancelAnimationFrame(frame);
+  }, [typing]);
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    unfold();
+  });
+  useEffect(() => {
+    if (!folded || !onFold) return;
+    const listen = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, [folded, onFold]);
+  return { typing, unfold };
 }
 
 /**
@@ -118,6 +136,7 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
+  const navigate = useNavigate();
   if (!workspace) return null;
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
@@ -133,6 +152,13 @@ export function SideBarFoot({
           <span className="flex lg:w-[38px] lg:justify-center">
             <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
           </span>
+          <IconButton
+            icon="event"
+            label="Kalender öffnen"
+            variant="ghost"
+            className="lg:w-[38px]"
+            onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
+          />
           <span className="flex lg:w-[38px] lg:justify-center">
             <AccountMenu row="folded" />
           </span>
@@ -143,7 +169,7 @@ export function SideBarFoot({
           <div className="flex min-w-0 items-center gap-1">
             <AccountMenu row="open" />
             <CompanionButton />
-            <DateButton workspaceId={workspace.id} />
+            <DateButton workspaceId={workspace.id} short />
           </div>
         </>
       )}

@@ -357,7 +357,7 @@ export function SenderSidebar({
   search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useSender();
-  const { typing, unfold } = useSearchUnfold(onFold);
+  const { typing, unfold } = useSearchUnfold(folded, onFold);
   const home = ui.home;
   const navigate = useNavigate();
   const newPath = useNewPath();

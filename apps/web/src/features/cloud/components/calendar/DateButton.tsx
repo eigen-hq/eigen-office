@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Button, Icon, PopoverPanel } from '@/ui';
+import { Button, cn, Icon, PopoverPanel } from '@/ui';
 import { dayFormat, iso, todayNoon } from './days';
 import { MonthGrid } from './MonthGrid';
 import { useBusyDays } from './useBusyDays';
@@ -41,7 +41,14 @@ const PEEK_UNTIL_MS = 150;
  * Resting the pointer on it shows a small month – a dot where an event is or a to-do is due; a day
  * there opens the calendar on it.
  */
-export function DateButton({ workspaceId }: { workspaceId: string }) {
+export function DateButton({
+  workspaceId,
+  short = false,
+}: {
+  workspaceId: string;
+  /** Without the weekday: at the side bar's foot, beside one's name. */
+  short?: boolean;
+}) {
   const today = useToday();
   const navigate = useNavigate();
   const [peek, setPeek] = useState(false);
@@ -70,10 +77,12 @@ export function DateButton({ workspaceId }: { workspaceId: string }) {
         onClick={() => go()}
         aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
         // On a phone the header has no room for the weekday, on the narrowest none for the date.
-        className="tabular-nums max-sm:px-2"
+        className={cn('tabular-nums max-sm:px-2', short && 'px-2')}
       >
         <Icon name="event" size={20} className="min-[360px]:hidden" />
-        <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
+        <span className={cn('whitespace-pre max-sm:hidden', short && 'hidden')}>
+          {labelParts(today)[0]}
+        </span>
         <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
       </Button>
       {peek && (

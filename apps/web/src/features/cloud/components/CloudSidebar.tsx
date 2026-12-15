@@ -787,7 +787,7 @@ export function CloudSidebar({
   search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useCloud();
-  const { typing, unfold } = useSearchUnfold(onFold);
+  const { typing, unfold } = useSearchUnfold(folded, onFold);
   const sender = useSenderOrNull();
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);

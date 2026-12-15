@@ -178,7 +178,9 @@ export function InkPalette({ editor }: { editor: Editor }) {
   return (
     <Toolbar
       label="Werkzeuge (Tab wechselt)"
-      className="page-palette max-w-full min-w-0 overflow-x-auto"
+      // 40px high (its 32px buttons), standing on the 36px row of the page's toolbars: 2px out above
+      // and below, so its middle is „Aktuell“'s in the side bar beside.
+      className="page-palette -my-0.5 max-w-full min-w-0 overflow-x-auto"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
