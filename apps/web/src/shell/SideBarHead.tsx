@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
 import { DateButton, MeetingNotice } from '@/features/cloud';
@@ -10,7 +10,7 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, IconButton, useMediaQuery } from '@/ui';
+import { cn, Icon, MenuItem, PopoverPanel, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -108,15 +108,12 @@ export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => v
   return { typing, unfold };
 }
 
-/** The foot's „Mehr“ open or not – kept while one goes between Cloud and Sender (each its bar). */
-let footOpen = false;
-
 /**
- * The bar's foot: folded away by default – only its arrow at the very bottom (the user,
- * 2026-12-16: „per Default da unten immer alles eingeklappt … darüber sieht man den Scheiß
- * dann“). Opened, over the arrow: the storage (Cloud's, `children`), one's profile with today's
- * date (the calendar) and the workspace, each a row of the bar's width; folded the same as icons,
- * with the magnifier. A meeting coming up shows either way.
+ * The bar's foot: one button its width (folded the icons' column), its arrow up – the rest in a
+ * menu over the bar and the page, glass as every popover (the user, 2026-12-16: „per Default da
+ * unten alles eingeklappt … als Menü, das drüber liegt, mit Transparency und Blur“): the storage
+ * (Cloud's, `children`), one's profile with today's date (the calendar) and the workspace; folded
+ * the search first. A meeting coming up shows over the button while the bar is open.
  */
 export function SideBarFoot({
   onSearch,
@@ -128,62 +125,52 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
-  const navigate = useNavigate();
-  const [more, setMoreState] = useState(footOpen);
-  const setMore = (next: boolean) => {
-    footOpen = next;
-    setMoreState(next);
-  };
+  const { open, close, wrapperRef, panelRef, panelId, triggerProps } = usePopover();
   if (!workspace) return null;
-  const column = 'flex bar:w-[38px] bar:justify-center';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
       {!folded && <MeetingNotice workspaceId={workspace.id} />}
-      {more &&
-        (folded ? (
-          <>
-            <IconButton
-              icon="search"
-              label="Suchen"
-              variant="ghost"
-              className="bar:w-[38px]"
-              onClick={onSearch}
-            />
-            <IconButton
-              icon="event"
-              label="Kalender öffnen"
-              variant="ghost"
-              className="bar:w-[38px]"
-              onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
-            />
-            <CompanionButton />
-            {children}
-            <span className={column}>
-              <AccountMenu row="folded" />
-            </span>
-            <span className={column}>
-              <WorkspaceMenu row="folded" />
-            </span>
-          </>
-        ) : (
-          <>
-            {children && <div className="mb-2 flex flex-col">{children}</div>}
+      <div ref={wrapperRef} className="relative">
+        <button
+          type="button"
+          aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
+          {...triggerProps}
+          className={cn(
+            'flex h-9 items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
+            folded ? 'w-9 bar:w-[38px]' : 'w-full',
+          )}
+        >
+          <Icon name={open ? 'expandMore' : 'expandLess'} size={20} />
+        </button>
+        {open && (
+          <PopoverPanel
+            id={panelId}
+            ref={panelRef}
+            side="top"
+            padding="md"
+            className={cn('gap-1', folded ? 'w-[260px]' : 'w-full')}
+          >
+            {folded && (
+              <MenuItem
+                icon={<Icon name="search" size={20} />}
+                onClick={() => {
+                  close();
+                  onSearch();
+                }}
+              >
+                Suchen
+              </MenuItem>
+            )}
+            {children && <div className="flex flex-col">{children}</div>}
             <div className="flex min-w-0 items-center gap-1">
               <AccountMenu row="open" />
               <CompanionButton />
               <DateButton workspaceId={workspace.id} short />
             </div>
             <WorkspaceMenu row="open" after={<OnlineMembers />} />
-          </>
-        ))}
-      <IconButton
-        icon={more ? 'expandMore' : 'expandLess'}
-        label={more ? 'Weniger zeigen' : 'Mehr zeigen'}
-        variant="ghost"
-        aria-expanded={more}
-        className="ml-[3px] bar:w-[38px] bar:ml-0"
-        onClick={() => setMore(!more)}
-      />
+          </PopoverPanel>
+        )}
+      </div>
     </div>
   );
 }

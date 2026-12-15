@@ -87,7 +87,7 @@ import { areaColor, AreaAvatar } from './AreaDot';
 import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
-import { StorageMeter, StorageRing, usedText } from './StorageMeter';
+import { StorageBar, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -871,6 +871,20 @@ export function CloudSidebar({
       )}
     </>
   );
+  // In the foot's menu (`SideBarFoot`): one slim row – the words over a thin bar, its width.
+  const footStorage = home && (
+    <NavLink
+      to={overviewTo ?? routes.cloud(ui.workspace.id)}
+      title="Übersicht öffnen"
+      className="flex flex-col gap-1 rounded-chip px-[7px] py-1.5 transition-colors hover:bg-hover"
+    >
+      <span className="flex items-baseline justify-between gap-2 text-xs whitespace-nowrap">
+        <span className="text-fg-muted">Speicher</span>
+        <span className="text-fg-subtle tabular-nums">{usedText(home.storage)}</span>
+      </span>
+      <StorageBar storage={home.storage} className="h-1" />
+    </NavLink>
+  );
   return (
     <Folded value={folded}>
       <nav aria-label="Cloud" className={cn(sideBarNav(folded), className)}>
@@ -1085,7 +1099,7 @@ export function CloudSidebar({
         )}
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={unfold}>{storage}</SideBarFoot>
+          <SideBarFoot onSearch={unfold}>{footStorage}</SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-3 pt-8">{storage}</div>
         )}
