@@ -98,7 +98,8 @@ export function Component() {
                         ? 'Was soll erledigt werden?'
                         : `Was soll in „${place === WORKSPACE_SCOPE ? ui.workspace.name : (tab?.label ?? '')}“ erledigt werden?`
                     }
-                    autoFocus
+                    // Not focused on opening (no ring at once): the first key typed goes in.
+                    typeInto
                     keep={{
                       key: draftKeys.newAgent(ui.workspace.id),
                       target: { kind: 'agent-new', workspaceId: ui.workspace.id },

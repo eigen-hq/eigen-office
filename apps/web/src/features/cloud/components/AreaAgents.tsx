@@ -73,7 +73,8 @@ export function AreaAgents({
             <AgentComposer
               top
               placeholder={`Was soll in „${area.name}“ erledigt werden?`}
-              autoFocus
+              // Not focused on opening (no ring at once): the first key typed goes in.
+              typeInto
               // The area's own draft – on „Entwürfe“ by its name, a click comes back here.
               keep={
                 area.root
