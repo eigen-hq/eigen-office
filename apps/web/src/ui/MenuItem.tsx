@@ -47,8 +47,8 @@ export type MenuItemProps<T extends ElementType = 'button'> = MenuItemOwnProps<T
   Omit<ComponentPropsWithRef<T>, keyof MenuItemOwnProps<T>>;
 
 const sizeClasses = {
-  sm: 'min-h-9 gap-2.5 px-2.5 py-1.5 text-body',
-  md: 'min-h-9 gap-3 px-3 py-2 text-sm',
+  sm: 'min-h-9 gap-2.5 px-2.5 py-[5px] text-body',
+  md: 'min-h-9 gap-3 px-3 py-[7px] text-sm',
 } as const;
 
 /**
@@ -94,6 +94,10 @@ export function MenuItem<T extends ElementType = 'button'>({
       onClick={interactive ? handleClick : undefined}
       className={cn(
         'flex w-full items-center text-left outline-none',
+        // 1px clear above and below the tint: two lit rows (the current one, the one under the
+        // pointer) stand 2px apart instead of touching; the padding gives the 1px back, so the row
+        // keeps its height.
+        'border-y border-transparent bg-clip-padding',
         sizeClasses[size],
         inset === 4 ? 'rounded-control' : 'rounded-control-sm',
         interactive && 'transition-colors',
