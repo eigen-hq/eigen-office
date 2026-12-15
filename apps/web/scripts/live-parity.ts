@@ -1789,21 +1789,6 @@ function effectsSlide(document: OdpDocument) {
 }
 
 /**
- * `fn` with a `document` that makes canvases (`@napi-rs/canvas`): a gradient out from a centre is
- * painted as the editor paints it (`gradientBackground`), not CSS's near guess.
- */
-function withCanvas<T>(fn: () => T): T {
-  const global = globalThis as { document?: unknown };
-  const before = global.document;
-  global.document = { createElement: () => createCanvas(1, 1) };
-  try {
-    return fn();
-  } finally {
-    global.document = before;
-  }
-}
-
-/**
  * Shapes filled with a picture of the file's (`paint.fillPicture`): tiled from LibreOffice's
  * default reference point and from others, moved by a share of a tile, tiny tiles (Grey Elegant's
  * dots) under a shadow, stretched over a polygon, a path and a rounded box.
@@ -1930,6 +1915,21 @@ function markersSlide(document: OdpDocument) {
     document.slides().length,
     `<draw:page draw:name="markers" draw:master-page-name="Title_20_and_20_Content">${shapes.join('')}</draw:page>`,
   );
+}
+
+/**
+ * `fn` with a `document` that makes canvases (`@napi-rs/canvas`): a gradient out from a centre is
+ * painted as the editor paints it (`gradientBackground`), not CSS's near guess.
+ */
+function withCanvas<T>(fn: () => T): T {
+  const global = globalThis as { document?: unknown };
+  const before = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  try {
+    return fn();
+  } finally {
+    global.document = before;
+  }
 }
 
 /**
