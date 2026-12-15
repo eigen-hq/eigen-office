@@ -6,12 +6,11 @@ import {
   type Workspace,
   type WorkspaceRole,
 } from '@slider/shared';
-import type { Executor } from '../../db/client';
+import { advisoryXactLock, type Executor } from '../../db/client';
 import {
   cloudConnections,
   decks,
   mailAccounts,
-  users,
   workspaceMembers,
   workspaces,
   type WorkspaceRow,
@@ -24,13 +23,7 @@ import { revokeCloudConnection } from '../cloud-connections';
 import { deleteDeck } from '../decks';
 import { billingNames, toBillingDto } from '../billing';
 import { assertMayDeletePaid } from '../billing-owner';
-import {
-  canCreateWorkspace,
-  isOverLimit,
-  OWN_WORKSPACE_LIMIT_MESSAGE,
-  planLimit,
-  workspaceUsages,
-} from '../plans';
+import { canCreateWorkspace, isOverLimit, ONE_WORKSPACE_MESSAGE, workspaceUsages } from '../plans';
 import { requireRole, workspaceNotFound } from './roles';
 
 /** What reading workspaces with their usage needs. */
@@ -91,13 +84,9 @@ async function insertWithFreeSlug(
   }
 }
 
-/** On eigen-platform the cell is one company: its workspace is the only one (`canCreateWorkspace`). */
-const ONE_WORKSPACE_ON_PLATFORM =
-  'In dieser Zelle gibt es nur den Workspace der Firma – für kleinere Gruppen gibt es Bereiche.';
-
 /**
- * Founds a workspace for `userId` (BER-130: on a limited instance two per account – a team's
- * and a private one – as long as they exist). Joining others by invitation is unlimited.
+ * Founds the installation's workspace for `userId` – only while it has none
+ * ({@link canCreateWorkspace}). Joining it goes by invitation or the company's domain.
  */
 export async function foundWorkspace(
   deps: Pick<AppDeps, 'db' | 'clock' | 'config'>,
@@ -105,14 +94,15 @@ export async function foundWorkspace(
   name: string,
 ): Promise<WorkspaceRow> {
   return deps.db.transaction(async (tx) => {
-    // The account's row, locked: two requests at once must not both take the last slot.
-    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
-    if (deps.config.platform) throw forbidden(ONE_WORKSPACE_ON_PLATFORM);
-    if (!(await canCreateWorkspace(tx, deps.config, userId)))
-      throw planLimit(OWN_WORKSPACE_LIMIT_MESSAGE);
+    // Two requests at once must not both found one.
+    await advisoryXactLock(tx, ONE_WORKSPACE_LOCK);
+    if (!(await canCreateWorkspace(tx, deps.config))) throw forbidden(ONE_WORKSPACE_MESSAGE);
     return createWorkspace(tx, userId, name, deps.clock.now());
   });
 }
+
+/** Held while the installation's one workspace is founded (by hand or at sign-up). */
+export const ONE_WORKSPACE_LOCK = 'one_workspace';
 
 /** Creates a workspace with `userId` as its creator and admin – no limits; see {@link foundWorkspace}. */
 export async function createWorkspace(

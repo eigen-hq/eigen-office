@@ -31,6 +31,7 @@ import {
   slides,
   slideVersions,
   users,
+  workspaces,
   type UserRow,
 } from '../src/db/schema';
 import type { BillingProvider } from '../src/billing/stripe-billing';
@@ -512,6 +513,14 @@ export const pinComment = (slideId: string, body = 'Bitte prüfen.'): CreateComm
   body,
   anchor: { type: 'point', point: { x: 0.5, y: 0.5 }, shapeRef: null },
 });
+
+/**
+ * The installation as just set up: no workspace yet, so the next account founds it – an
+ * installation has one (`canCreateWorkspace`). `ctx.workspaceId` is gone after this.
+ */
+export async function withoutWorkspace(ctx: Pick<TestContext, 'deps'>): Promise<void> {
+  await ctx.deps.db.delete(workspaces);
+}
 
 /** A user with a login session (BER-129); `cookie` signs requests in as them. */
 export async function signedInUser(

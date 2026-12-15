@@ -33,6 +33,7 @@ import {
   createTestContext,
   pinComment,
   signedInUser,
+  withoutWorkspace,
   type TestContext,
 } from './helpers';
 
@@ -76,35 +77,32 @@ const invite = async (body: { email?: string; role?: string }, cookie?: string) 
 };
 
 describe('workspaces', () => {
-  it('the dev owner has "Mein Workspace"; others found their own', async () => {
+  it('the dev owner has "Mein Workspace", the installation\'s one; a second is never founded', async () => {
     const me = (await (await ctx.request('/api/me')).json()) as MeResponse;
     expect(me.workspaces).toEqual([
       expect.objectContaining({ id: ctx.workspaceId, name: 'Mein Workspace', role: 'admin' }),
     ]);
-    // Two self-founded workspaces per account (BER-130): a team's and a private one.
-    expect(me.limits).toEqual({ canCreateWorkspace: true, domainJoin: false });
+    // An installation is one organisation with one workspace (the user, 2026-12-15).
+    expect(me.limits).toEqual({ canCreateWorkspace: false, domainJoin: false });
     const found = (name: string, cookie?: string) =>
       ctx.request('/api/workspaces', { method: 'POST', json: { name }, cookie });
-    expect((await found('Privat')).status).toBe(201);
-    expect(((await (await ctx.request('/api/me')).json()) as MeResponse).limits).toEqual({
-      canCreateWorkspace: false,
-      domainJoin: false,
+    const second = await found('Privat');
+    expect(second.status).toBe(403);
+    expect(await second.json()).toMatchObject({
+      error: { code: 'forbidden', message: expect.stringContaining('schon einen Workspace') },
     });
-    const third = await found('Noch einer');
-    expect(third.status).toBe(403);
-    expect(await third.json()).toMatchObject({
-      error: { code: 'plan_limit', message: 'Du hast bereits 2 eigene Workspaces.' },
-    });
-
     const anna = await signedInUser(ctx, { name: 'Anna', email: 'anna@firma.de' });
-    const res = await ctx.request('/api/workspaces', {
-      method: 'POST',
-      json: { name: 'Q4 Team' },
-      cookie: anna.cookie,
-    });
+    expect((await found('Q4 Team', anna.cookie)).status).toBe(403);
+
+    // Without one (its last member gone, deleted) the next account founds it again.
+    await withoutWorkspace(ctx);
+    const annaMe = (await (
+      await ctx.request('/api/me', { cookie: anna.cookie })
+    ).json()) as MeResponse;
+    expect(annaMe.limits?.canCreateWorkspace).toBe(true);
+    const res = await found('Q4 Team', anna.cookie);
     expect(res.status).toBe(201);
-    const created = workspaceSchema.parse(await res.json());
-    expect(created).toMatchObject({
+    expect(workspaceSchema.parse(await res.json())).toMatchObject({
       name: 'Q4 Team',
       slug: 'q4-team',
       role: 'admin',
@@ -113,21 +111,7 @@ describe('workspaces', () => {
       usage: { members: 1, seatsUsed: 1, maxMembers: 5, decks: 0, maxDecks: null },
     });
     const ben = await signedInUser(ctx, { name: 'Ben', email: 'ben@firma.de' });
-    const again = workspaceSchema.parse(
-      await (
-        await ctx.request('/api/workspaces', {
-          method: 'POST',
-          json: { name: 'Q4 Team' },
-          cookie: ben.cookie,
-        })
-      ).json(),
-    );
-    expect(again.slug).toBe('q4-team-2');
-    expect(
-      workspaceSchema
-        .array()
-        .parse(await (await ctx.request('/api/workspaces', { cookie: anna.cookie })).json()),
-    ).toHaveLength(1);
+    expect((await found('Q4 Team', ben.cookie)).status).toBe(403);
   });
 
   it('admins rename, set the logo and delete (with decks and files); others may not, outsiders see nothing', async () => {

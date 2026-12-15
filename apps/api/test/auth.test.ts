@@ -57,6 +57,7 @@ import {
   signedInUser,
   testConfig,
   type TestContext,
+  withoutWorkspace,
 } from './helpers';
 import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
@@ -407,7 +408,9 @@ describe('sessions', () => {
         };
       };
       const desktop = await signedInUser(cloud, { name: 'Dana Desk', email: 'dana@example.org' });
-      // Dana's team on the server has a deck, this machine one of its own.
+      // Dana's team on the server has a deck, this machine one of its own. The server's one
+      // workspace is hers (an installation has one).
+      await withoutWorkspace(cloud);
       const teamSpace = z.object({ id: z.string() }).parse(
         await (
           await cloud.request('/api/workspaces', {
@@ -884,6 +887,8 @@ describe('OIDC login', () => {
   it('signs up (SIGNUP=open) with code + PKCE + nonce and lands on returnTo', async () => {
     const idp = fakeOidc();
     await oidcContext(idp, { signup: 'open' });
+    // A new installation: the first account founds its workspace.
+    await withoutWorkspace(ctx);
     const start = await ctx.request('/api/auth/oidc/login?returnTo=%2Fdecks');
     expect(Object.fromEntries(location(start).searchParams)).toMatchObject({
       client_id: 'slider',
@@ -904,8 +909,8 @@ describe('OIDC login', () => {
     expect(body.workspaces).toEqual([
       expect.objectContaining({ name: 'Firma', role: 'admin', audiencePending: true }),
     ]);
-    // Their own one; on the limited test instance a second (private) one may follow.
-    expect(body.limits).toEqual({ canCreateWorkspace: true, domainJoin: true });
+    // The installation's one: no second.
+    expect(body.limits).toEqual({ canCreateWorkspace: false, domainJoin: true });
 
     // The same identity signs into the same account again – over its own session, which ends:
     // nothing signed in here outlives its place in the cookie. Not the desktop app's: its token
@@ -1044,8 +1049,15 @@ describe('OIDC login', () => {
 
     await ctx.cleanup();
     await oidcContext(idp, { signup: 'domains', signupDomains: ['firma.de'] });
+    await withoutWorkspace(ctx);
     expect(sessionCookieFrom(await redirectLogin('oidc', idp))).toBeTruthy();
     idp.claims = { ...idp.claims, sub: 'other', email: 'max@gmail.com' };
+    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
+      /error=signup_closed/,
+    );
+    // Anna founded the installation's one workspace: a colleague comes in by invitation or
+    // once it is opened to the domain – an account of one's own would have none to be in.
+    idp.claims = { ...idp.claims, sub: 'ben', email: 'ben@firma.de' };
     expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
       /error=signup_closed/,
     );
@@ -1750,7 +1762,9 @@ describe('Microsoft login', () => {
       isInstanceAdmin: false,
     });
     expect(body.user?.id).not.toBe(ctx.ownerId);
-    expect(body.workspaces).toEqual([expect.objectContaining({ name: 'Example', role: 'admin' })]);
+    // The installation has its workspace (the dev owner's): none of their own – the claim hands
+    // it over (`adoptDevOwner`).
+    expect(body.workspaces).toEqual([]);
     expect(body.instanceClaimed).toBe(false);
     // Unclaimed: nothing but the setup token before the claim – the dev owner's decks stay put.
     const deck = await ctx.request(`/api/decks/${deckId}`, { cookie });
@@ -1897,6 +1911,8 @@ describe('Microsoft login', () => {
       email: 'neu@example.org',
       xms_edov: 'true',
     };
+    // On a new installation, where an open sign-up founds its workspace.
+    await withoutWorkspace(ctx);
     expect((await redirectLogin('microsoft', idp)).headers.get('location')).not.toMatch(/error=/);
   });
 });

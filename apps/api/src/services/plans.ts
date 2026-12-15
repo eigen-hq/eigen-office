@@ -51,9 +51,9 @@ export const planLimit = (message: string) => new ApiError(403, 'plan_limit', me
 export const ssoAvailable = (config: Pick<Config, 'limited'>, plan: string) =>
   !config.limited || plan === 'paid';
 
-/** Workspaces one account may found on a limited instance: one for a team, one for oneself. */
-export const MAX_OWN_WORKSPACES = 2;
-export const OWN_WORKSPACE_LIMIT_MESSAGE = `Du hast bereits ${MAX_OWN_WORKSPACES} eigene Workspaces.`;
+/** Refusing a second workspace: an installation has one ({@link canCreateWorkspace}). */
+export const ONE_WORKSPACE_MESSAGE =
+  'Hier gibt es schon einen Workspace – für kleinere Gruppen gibt es Bereiche.';
 export const workspaceFullMessage = () =>
   'Dieser Workspace ist voll. Bitte die Person, die dich eingeladen hat, einen Platz freizumachen.';
 export const seatsFullMessage = (max: number) =>
@@ -320,22 +320,18 @@ export async function assertSeatForJoin(
 }
 
 /**
- * Whether the user still may found a workspace – on a limited instance (the demo) up to
- * {@link MAX_OWN_WORKSPACES}, say a team's and a private one; self-hosted, anyone may found as
- * many as they like. "Own" means founded by the user (`createdBy`), whoever owns it now: handing
- * one over doesn't free its slot, only deleting it does. On a platform nobody does: the cell is one
- * company, its workspace the one everyone is in (its areas hold the smaller groups).
+ * Whether a workspace may be founded: an installation is one organisation with one workspace, its
+ * areas hold the smaller groups (the user, 2026-12-15: „eine Installation = ein Workspace“; one in
+ * several organisations switches between their addresses). So only while there is none – the
+ * first account founds it, or an instance whose workspace was deleted gets one again. Where the
+ * login provider runs the accounts, the company workspace comes with the first login
+ * (`managed-accounts`), never by hand.
  */
 export async function canCreateWorkspace(
   db: Executor,
-  config: Pick<Config, 'limited' | 'platform'>,
-  userId: string,
+  config: Pick<Config, 'auth'>,
 ): Promise<boolean> {
-  if (config.platform) return false;
-  if (!config.limited) return true;
-  const [row] = await db
-    .select({ count: count() })
-    .from(workspaces)
-    .where(eq(workspaces.createdBy, userId));
-  return (row?.count ?? 0) < MAX_OWN_WORKSPACES;
+  if (config.auth.managed != null) return false;
+  const [row] = await db.select({ id: workspaces.id }).from(workspaces).limit(1);
+  return row === undefined;
 }

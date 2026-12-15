@@ -19,13 +19,18 @@ import {
   type WorkspaceRow,
 } from '../../db/schema';
 import { emailHash } from '../../crypto/content-crypto';
-import type { Executor } from '../../db/client';
+import { advisoryXactLock, type Executor } from '../../db/client';
 import type { AppDeps } from '../../deps';
 import { ApiError, badRequest, forbidden, isUniqueViolation } from '../../http/errors';
 import { fileUrl } from '../../storage/blob-storage';
-import { assertSeatForJoin, lockWorkspaceRow } from '../plans';
+import { assertSeatForJoin, canCreateWorkspace, lockWorkspaceRow } from '../plans';
 import { getRole, requireRole, stronger, workspaceNotFound } from './roles';
-import { createWorkspace, getWorkspace, PERSONAL_WORKSPACE_NAME } from './workspaces';
+import {
+  createWorkspace,
+  getWorkspace,
+  ONE_WORKSPACE_LOCK,
+  PERSONAL_WORKSPACE_NAME,
+} from './workspaces';
 
 /** SQL twin of `creatorIsAdmin` (`invites`): the invite's creator is still an admin there. */
 export const createdByAdmin = sql`exists (select 1 from ${workspaceMembers} join ${workspaces} on ${workspaces.id} = ${workspaceMembers.workspaceId} where ${workspaceMembers.workspaceId} = ${workspaceInvites.workspaceId} and ${workspaceMembers.userId} = ${workspaceInvites.createdBy} and ${workspaceMembers.role} = 'admin' and ${workspaces.blockedAt} is null)`;
@@ -346,10 +351,11 @@ async function domainInUse(db: Executor, domain: string): Promise<boolean> {
 }
 
 /**
- * A new account (not invited) gets a workspace of its own right away – unless the company
- * of its domain already has one, which the onboarding offers to join. A mail provider's address
- * gets a private one; a company address one named after the company, whose admin is asked
- * whether it is private or the company's.
+ * A new account (not invited) on an installation without a workspace founds it right away – the
+ * installation has one (`canCreateWorkspace`); later ones come by invitation or the company's
+ * domain, which the onboarding offers to join. A mail provider's address names it „Mein
+ * Workspace“; a company address after the company, whose admin is asked whether it is private or
+ * the company's.
  */
 export async function foundAtSignUp(deps: AppDeps, user: UserRow): Promise<void> {
   const domain = emailDomain(user.email);
@@ -363,6 +369,8 @@ export async function foundAtSignUp(deps: AppDeps, user: UserRow): Promise<void>
   // blocked (BER-167): no offer to join it, so a private one of their own – the domain is taken.
   const companyOwn = company && !existing && !(await domainInUse(deps.db, domain));
   await deps.db.transaction(async (tx) => {
+    await advisoryXactLock(tx, ONE_WORKSPACE_LOCK);
+    if (!(await canCreateWorkspace(tx, deps.config))) return;
     const workspace = await createWorkspace(
       tx,
       user.id,

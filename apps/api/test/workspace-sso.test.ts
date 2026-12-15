@@ -24,6 +24,7 @@ import {
   fakeJwt,
   sessionCookieFrom,
   signedInUser,
+  withoutWorkspace,
   testConfig,
   type TestContext,
 } from './helpers';
@@ -97,8 +98,9 @@ async function context(idp: FakeIdp, auth: Partial<Config['auth']> = {}, mailer?
   });
 }
 
-/** Anna, admin of a paid workspace opened to firma.de. */
+/** Anna, admin of the installation's workspace – paid, opened to firma.de. */
 async function companyAdmin(plan = 'paid') {
+  await withoutWorkspace(ctx);
   const { user, cookie } = await signedInUser(ctx, { name: 'Anna Becker', email: 'anna@firma.de' });
   const res = await ctx.request('/api/workspaces', {
     method: 'POST',

@@ -58,7 +58,7 @@ async function meResponse(
       listWorkspaces(deps, user.id),
       pendingInvitesFor(deps.db, user, deps.clock.now()),
       domainWorkspaceFor(deps, user),
-      canCreateWorkspace(deps.db, deps.config, user.id),
+      canCreateWorkspace(deps.db, deps.config),
       managed ? companyWorkspaceOf(deps.db) : null,
     ]);
   return {

@@ -13,6 +13,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { isUniqueViolation } from '../http/errors';
+import { canCreateWorkspace } from './plans';
 import { instanceClaimed, removeSetupToken, setupTokenMatches } from './instance-settings';
 import {
   companyLoginRequired,
@@ -91,7 +92,8 @@ export async function loginCount(db: Executor, userId: string): Promise<number> 
  * Whether a person without an account may create one: an invitation (pending for the address or
  * the link they came through), `SIGNUP=open`, `SIGNUP=domains` with a verified address of the
  * list, or `SIGNUP=company` with a verified address at a domain a workspace is opened to
- * (BER-148). `SIGNUP=invite` is only invitations. The domain rules also need the login to vouch
+ * (BER-148). `SIGNUP=invite` is only invitations. Once the installation has its workspace, the
+ * modes other than `invite` let in only addresses at the domain it is opened to. The domain rules also need the login to vouch
  * for the domain (`domainVouched`, not a personal Microsoft account – `vouchesForDomain`).
  */
 export async function maySignUp(
@@ -116,6 +118,13 @@ export async function maySignUp(
     }
   }
   const { signup, signupDomains } = deps.config.auth;
+  // The installation has its workspace: without an invitation only the company's domain leads
+  // in – an account of one's own would have no workspace to be in (`canCreateWorkspace`).
+  if (signup !== 'invite' && !(await canCreateWorkspace(deps.db, deps.config))) {
+    const joins =
+      emailVerified && domainVouched && (await findDomainWorkspace(deps, emailDomain(email)));
+    return { allowed: Boolean(joins), viaInvite: false };
+  }
   if (signup === 'open') return { allowed: true, viaInvite: false };
   // A workspace opened to the domain invites everyone there – its admins chose so.
   if (

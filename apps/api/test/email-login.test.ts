@@ -7,6 +7,7 @@ import {
   sessionCookieFrom,
   testConfig,
   type TestContext,
+  withoutWorkspace,
 } from './helpers';
 
 let ctx: TestContext;
@@ -20,6 +21,8 @@ describe('login by mail (BER-168)', () => {
       mailer,
       instanceAdmin: true,
     });
+    // A new installation: Anna's open sign-up founds its workspace.
+    await withoutWorkspace(ctx);
     const start = await ctx.request('/api/auth/email/start', {
       method: 'POST',
       json: { email: 'anna@firma.de', returnTo: '/' },
@@ -119,6 +122,17 @@ describe('login by mail (BER-168)', () => {
 
     // An account that signs in another way (Google here) gets the link and code too – not a mail
     // saying it signs in otherwise – and signs into itself, with „E-Mail“ among its logins then.
+    // Bert, invited to Anna's workspace (the installation's one).
+    const anna = sessionCookieFrom(byLink) ?? '';
+    const { workspaces } = (await (await ctx.request('/api/me', { cookie: anna })).json()) as {
+      workspaces: { id: string }[];
+    };
+    const invite = await ctx.request(`/api/workspaces/${workspaces[0]?.id}/invites`, {
+      method: 'POST',
+      json: { email: 'bert@firma.de', role: 'member' },
+      cookie: anna,
+    });
+    expect(invite.status).toBe(201);
     const google = await signInWithIdentity(ctx.deps, {
       provider: 'google',
       subject: 'g-bert',
@@ -142,9 +156,8 @@ describe('login by mail (BER-168)', () => {
     expect(await bert.json()).toEqual({ redirectTo: '/', newAccount: false });
     const bertMe = await ctx.request('/api/me', { cookie: sessionCookieFrom(bert) ?? '' });
     expect(await bertMe.json()).toMatchObject({ user: { id: google.user.id } });
-    expect((await listIdentities(ctx.deps.db, google.user.id)).map((i) => i.provider).sort()).toEqual([
-      'email',
-      'google',
-    ]);
+    expect(
+      (await listIdentities(ctx.deps.db, google.user.id)).map((i) => i.provider).sort(),
+    ).toEqual(['email', 'google']);
   });
 });
