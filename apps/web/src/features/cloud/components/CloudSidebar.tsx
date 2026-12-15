@@ -1099,7 +1099,7 @@ export function CloudSidebar({
         )}
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={unfold}>{footStorage}</SideBarFoot>
+          <SideBarFoot onSearch={unfold}>{folded ? storage : footStorage}</SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-3 pt-8">{storage}</div>
         )}

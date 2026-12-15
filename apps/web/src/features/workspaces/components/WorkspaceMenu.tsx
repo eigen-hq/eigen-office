@@ -18,14 +18,17 @@ import { WorkspaceMark } from './WorkspaceMark';
 export function WorkspaceMenu({
   row = null,
   after,
+  footAlign = 'right',
 }: {
   /**
    * At a side bar's foot (Cloud, Sender – no header): `open` a row of its whole width with the
    * name, `folded` the mark alone in the icons' column.
    */
-  row?: 'open' | 'folded' | null;
+  row?: 'open' | 'folded' | 'foot' | null;
   /** In the open row, before the chevron: who of it is online. */
   after?: ReactNode;
+  /** `foot`: which edge the menu keeps – the open bar's right, the folded column's left. */
+  footAlign?: 'left' | 'right';
 } = {}) {
   const { data: me } = useMe();
   const current = useActiveWorkspace();
@@ -38,10 +41,16 @@ export function WorkspaceMenu({
     <HeaderPopover
       label={`Workspace: ${current.name}`}
       className={row === 'open' ? 'w-full' : undefined}
+      // At the foot's end (`SideBarFoot`): over it, the side bar's width, flush with its edges.
+      {...(row === 'foot' && {
+        side: 'top' as const,
+        align: footAlign,
+        panelClassName: 'w-[228px]',
+      })}
       triggerClassName={
         row === 'open'
           ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
-          : row === 'folded'
+          : row === 'folded' || row === 'foot'
             ? 'flex size-9 items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
             : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
       }
@@ -50,7 +59,7 @@ export function WorkspaceMenu({
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
           {row === 'open' && <span className="min-w-0 truncate">{current.name}</span>}
           {row === 'open' && after}
-          {row !== 'folded' && (
+          {(row === 'open' || !row) && (
             <Icon
               name="expandMore"
               size={18}
@@ -62,7 +71,8 @@ export function WorkspaceMenu({
     >
       {(close) => (
         <>
-          <MenuHeading>Workspaces</MenuHeading>
+          {/* In a side bar its trigger says what this is: no heading over the list. */}
+          {!row && <MenuHeading>Workspaces</MenuHeading>}
           <MenuItem
             size="md"
             selected
