@@ -5,6 +5,7 @@ import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
 import { HeaderCenter } from '@/shell/HeaderCenter';
+import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { ConversationHits, HeaderSearch } from './components/ConversationSearch';
 import { SenderMenuContext } from './components/MenuButton';
 import { NewConversation } from './components/NewConversation';
@@ -69,7 +70,7 @@ function Layout() {
   const [params] = useSearchParams();
   const asked = params.get('neu');
   const [menu, setMenu] = useState<string | null>(null);
-  const narrow = useMediaQuery('(max-width: 1023px)');
+  const narrow = useMediaQuery(NARROW_QUERY);
   const open = narrow && menu === location.pathname + location.search;
   const panelRef = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -132,7 +133,7 @@ function Layout() {
         ))}
       {/* The AI's panel stands beside the page, not over it – as in Cloud (`CloudLayout`); a page's
           own column (`data-page-aside`, the mail's) is lain over instead. */}
-      <div className="dot-grid flex h-[calc(100dvh-var(--app-header))] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-3 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] lg:pl-6">
+      <div className="dot-grid flex h-[calc(100dvh-var(--app-header))] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-3 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] bar:pl-6">
         <SenderMenuContext.Provider
           value={
             narrow

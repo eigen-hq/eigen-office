@@ -858,12 +858,12 @@ export function CloudSidebar({
             <NavLink
               to={overviewTo}
               aria-label="Übersicht öffnen"
-              className="hidden h-[46px] w-full items-center justify-center rounded-chip lg:flex"
+              className="hidden h-[46px] w-full items-center justify-center rounded-chip bar:flex"
             >
               <StorageRing storage={home.storage} />
             </NavLink>
           ) : (
-            <span className="hidden h-[46px] w-full items-center justify-center lg:flex">
+            <span className="hidden h-[46px] w-full items-center justify-center bar:flex">
               <StorageRing storage={home.storage} />
             </span>
           )}
@@ -1004,7 +1004,7 @@ export function CloudSidebar({
               >
                 Angepinnt
               </p>
-              {folded && <div className="mx-2 my-2 hidden border-t border-hairline lg:block" />}
+              {folded && <div className="mx-2 my-2 hidden border-t border-hairline bar:block" />}
               {home.pins.map((pin) => (
                 <PinRow key={pin.id} pin={pin} />
               ))}

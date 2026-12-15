@@ -108,7 +108,8 @@ export function AppLogo({
               ? inSender
               : atHome));
   // Folded only its mark; on a phone too.
-  const word = folded ? '[&>span]:hidden' : 'max-sm:[&>span]:hidden';
+  // In the side bar's row the name stays however narrow the window (it has the bar's width).
+  const word = folded ? '[&>span]:hidden' : row ? '' : 'max-sm:[&>span]:hidden';
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
     if (!atHome) return;
     event.preventDefault();

@@ -23,8 +23,12 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
  */
 
-/** Below this the side bar is a panel over the page and the header stays (`CloudLayout`). */
-export const NARROW_QUERY = '(max-width: 1023px)';
+/**
+ * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
+ * tablet below lg – never a computer, however narrow its window. As `no-bar:` (index.css).
+ */
+export const NARROW_QUERY =
+  '(max-width: 1023.98px) and (not (hover: hover)), (max-width: 1023.98px) and (not (pointer: fine))';
 
 /** Whether the header's things stand in the side bar: Cloud or Sender, wide. */
 export function useHeadInBar() {
@@ -43,7 +47,7 @@ export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
     <div
-      className={cn('flex h-9 shrink-0 items-center', folded && 'lg:w-[38px] lg:justify-center')}
+      className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-[38px] bar:justify-center')}
     >
       <AppLogo folded={folded} row />
     </div>
@@ -123,7 +127,7 @@ export function SideBarFoot({
   const navigate = useNavigate();
   const [more, setMore] = useState(false);
   if (!workspace) return null;
-  const column = 'flex lg:w-[38px] lg:justify-center';
+  const column = 'flex bar:w-[38px] bar:justify-center';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
       {folded ? (
@@ -134,14 +138,14 @@ export function SideBarFoot({
                 icon="search"
                 label="Suchen"
                 variant="ghost"
-                className="lg:w-[38px]"
+                className="bar:w-[38px]"
                 onClick={onSearch}
               />
               <IconButton
                 icon="event"
                 label="Kalender öffnen"
                 variant="ghost"
-                className="lg:w-[38px]"
+                className="bar:w-[38px]"
                 onClick={() => void navigate(routes.cloudCalendar(workspace.id))}
               />
               <CompanionButton />
@@ -153,7 +157,7 @@ export function SideBarFoot({
             label={more ? 'Weniger zeigen' : 'Mehr zeigen'}
             variant="ghost"
             aria-expanded={more}
-            className="lg:w-[38px]"
+            className="bar:w-[38px]"
             onClick={() => setMore(!more)}
           />
           <span className={column}>

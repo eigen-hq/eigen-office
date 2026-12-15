@@ -3,6 +3,24 @@
 @import '@fontsource-variable/plus-jakarta-sans';
 
 /*
+ * Where Cloud's and Sender's side bar stands beside the page (`bar:`): on a computer – a mouse that
+ * hovers – however narrow its window, elsewhere from lg (the user, 2026-12-16: „auf Desktop die
+ * Seitenleiste immer da … egal wie schmal“). `no-bar:` the rest – a phone, a tablet held upright:
+ * the places come as a panel over the page and the header stays. Mirrored by `NARROW_QUERY`.
+ */
+@custom-variant bar {
+  @media (min-width: 64rem), (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant no-bar {
+  @media (max-width: 63.98rem) and (not (hover: hover)),
+    (max-width: 63.98rem) and (not (pointer: fine)) {
+    @slot;
+  }
+}
+
+/*
  * Design tokens – mirror the Figma UI kit "UI-Kit | Slider" (node 87:394).
  * Dark by default: slides are the only bright surface on screen. The light theme (chosen in the
  * account menu, `lib/theme.ts`) overrides the colour tokens under `:root[data-theme='light']`.

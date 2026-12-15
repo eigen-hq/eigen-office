@@ -828,15 +828,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     await page.keyboard.press('Escape');
     await inHand('Ansehen');
   }).toPass();
-  // Narrow, the places' panel open over the page: Esc closes it, the pen stays in hand.
+  // Narrow on a computer the side bar stays beside the page (no places' panel, no header – the
+  // user, 2026-12-16), the pen in hand.
   await tools.getByRole('radio', { name: 'Stift' }).click();
   await page.setViewportSize({ width: 900, height: viewport.height });
-  await page.getByRole('button', { name: 'Orte zeigen' }).click();
-  const closePlaces = page.getByRole('button', { name: 'Schließen (Esc)' });
-  await expect(closePlaces).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(closePlaces).toHaveCount(0);
-  await page.waitForTimeout(100);
+  await expect(page.getByRole('button', { name: 'Seitenleiste einklappen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Orte zeigen' })).toHaveCount(0);
   await inHand('Stift');
   await page.setViewportSize(viewport);
   await page.waitForTimeout(300);
