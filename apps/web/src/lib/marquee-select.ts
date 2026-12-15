@@ -56,11 +56,12 @@ export const GRIP = 'data-grip';
 export const isOnControl = (target: EventTarget) =>
   (target as Element).closest('a, button, input, textarea, select, [role="menu"]') !== null;
 
-/** Whether the page means this to be marked (`select-text`) – Safari knows only the prefixed name. */
-function markable(target: Element) {
-  const style = getComputedStyle(target);
-  return (style.userSelect || style.webkitUserSelect) === 'text';
-}
+/**
+ * Whether the page means this to be marked (`select-text`) – by the class, not the computed
+ * `user-select`: WebKit resolves `auto` to `text` in the prefixed name, which Safari may give
+ * alone, so every empty space would count as text there and no box would ever start.
+ */
+const markable = (target: Element) => target.closest('.select-text') !== null;
 
 /**
  * Whether a character stands under the point – not the blank beside a line, which the browser's
