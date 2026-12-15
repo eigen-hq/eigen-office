@@ -150,6 +150,7 @@ export function SearchResults() {
   return (
     <CloudPage
       docTitle="Suche"
+      head="search"
       title="Suche"
       crumbs={[{ label: `Suche nach: „${query.trim()}“` }]}
       nodes={nodes}

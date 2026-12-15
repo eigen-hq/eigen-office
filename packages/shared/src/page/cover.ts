@@ -67,7 +67,15 @@ export type SetPageCoverInput = z.infer<typeof setPageCoverInputSchema>;
 /** The workspace's pages: one picture for everyone, set by who may edit there. */
 export const SHARED_HEADS = ['overview', 'files', 'todos', 'agents', 'contacts'] as const;
 /** One's own pages: one's own picture. */
-export const OWN_HEADS = ['recent', 'notes', 'drafts', 'calendar', 'mail', 'connections'] as const;
+export const OWN_HEADS = [
+  'recent',
+  'notes',
+  'drafts',
+  'calendar',
+  'mail',
+  'connections',
+  'search',
+] as const;
 export type SharedHead = (typeof SHARED_HEADS)[number];
 export type OwnHead = (typeof OWN_HEADS)[number];
 /**
@@ -89,7 +97,9 @@ export const mailboxHead = (accountId: string): HeadKey => `mail:${accountId}`;
 export const chatOfHead = (key: string) => CHAT_HEAD.exec(key)?.[1] ?? null;
 export const chatHead = (channelId: string): HeadKey => `chat:${channelId}`;
 export const isHeadKey = (key: string): key is HeadKey =>
-  isSharedHead(key) || (OWN_HEADS as readonly string[]).includes(key) || MAILBOX_HEAD.test(key) ||
+  isSharedHead(key) ||
+  (OWN_HEADS as readonly string[]).includes(key) ||
+  MAILBOX_HEAD.test(key) ||
   CHAT_HEAD.test(key);
 
 /**
