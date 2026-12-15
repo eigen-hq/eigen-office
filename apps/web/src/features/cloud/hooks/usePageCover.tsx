@@ -444,15 +444,17 @@ export function usePageCover({
  * The „Hintergrundbild“ of a Cloud page without a file of its own, by its head (`HeadKey`): the
  * workspace's pages one for everyone in it, set by who may edit there – one's own picture goes
  * into the workspace's own area so all see it –; one's own pages and each of one's mailboxes one's
- * own, its picture among one's own (`null`: none here).
+ * own, its picture among one's own (`null`: none here). `place`: the workspace, its own area
+ * (where a shared picture goes) and the app's toasts – Cloud's or Sender's, both show it.
  */
-export function useHeadCover(head: HeadKey | null) {
-  const ui = useCloud();
+export function useHeadCover(
+  head: HeadKey | null,
+  place: { workspaceId: string; rootAreaId?: string; notify: CoverStore['notify'] },
+) {
   const queryClient = useQueryClient();
-  const workspaceId = ui.workspace.id;
+  const { workspaceId, rootAreaId } = place;
   const heads = useHeadCovers(workspaceId, head !== null);
   const shared = head !== null && isSharedHead(head);
-  const root = ui.home?.areas.find((area) => area.root);
   return useCoverControls({
     key: head,
     kept: (head && heads.data?.covers[head]) ?? null,
@@ -460,11 +462,11 @@ export function useHeadCover(head: HeadKey | null) {
     photoSource: heads.data?.photoSource ?? null,
     photosAt: { workspaceId },
     ready: async () => {
-      if (!head || (shared && !root)) return null;
+      if (!head || (shared && !rootAreaId)) return null;
       return {
         key: head,
         workspaceId,
-        target: shared && root ? { areaId: root.id } : {},
+        target: shared && rootAreaId ? { areaId: rootAreaId } : {},
         of: `head:${head}`,
       };
     },
@@ -482,7 +484,7 @@ export function useHeadCover(head: HeadKey | null) {
     deleting: shared
       ? 'Über der Seite steht dann für alle wieder nur ihr Titel.'
       : 'Über der Seite steht dann wieder nur ihr Titel.',
-    notify: ui.notify,
+    notify: place.notify,
   });
 }
 

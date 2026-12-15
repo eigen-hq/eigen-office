@@ -1754,7 +1754,9 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   geteilt, meine eigenen sind meine eigenen“): `SHARED_HEADS` (Übersicht, Dateien, Aufgaben,
   Agenten, Kontakte) one for everyone, set by `member`+, an own picture into the workspace's own
   area; `OWN_HEADS` (Aktuell, Notizen, Entwürfe, Kalender, Post, Verbindungen) and each own mailbox
-  (`mail:<id>`, owner only) one's own, an own picture among one's own files. `of: head:<key>`. An
+  (`mail:<id>`, owner only) and each conversation one sees (`chat:<id>`, as a messenger's chat
+  wallpaper; in its own head, Sender's and Cloud's, `CoverHead`) one's own, an own picture among
+  one's own files. `of: head:<key>`. An
   area's views keep their Startseite's (`usePlaceCover`). The ⋯ (`Aktionen für diese Seite`)
   comes with `head`; a page's first row goes on the picture with `headRow` + `InHead`.
 

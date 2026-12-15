@@ -826,6 +826,15 @@ describe('Cloud – the workspace’s files', () => {
     expect((await setHead('todos', { remove: true }, vera.cookie)).status).toBe(400);
     expect((await setHead('notes', { remove: true }, vera.cookie)).status).toBe(200);
     expect(Object.keys((await seen()).covers).sort()).toEqual(['notes', 'todos']);
+    // A conversation's picture is each one's own – only for a conversation one sees.
+    const chat = (await (
+      await post(`/workspaces/${ctx.workspaceId}/sender/direct`, { userId: vera.user.id })
+    ).json()) as { id: string };
+    expect((await setHead(`chat:${chat.id}`, { fileId: wall.node.id })).status).toBe(200);
+    expect((await seen(vera.cookie)).covers[`chat:${chat.id}`]).toBeUndefined();
+    const ben = await member('Ben', 'member');
+    expect((await setHead(`chat:${chat.id}`, { remove: true }, ben.cookie)).status).toBe(404);
+    expect((await setHead(`chat:${chat.id}`, { remove: true })).status).toBe(200);
     // The file put up for it goes into the trash when none takes its place.
     expect(await (await setHead('todos', { remove: true })).json()).toEqual({ cover: null });
     expect(names(await list({ scope: 'trash' }))).toContain('Wand.png');

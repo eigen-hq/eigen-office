@@ -70,19 +70,27 @@ export const SHARED_HEADS = ['overview', 'files', 'todos', 'agents', 'contacts']
 export const OWN_HEADS = ['recent', 'notes', 'drafts', 'calendar', 'mail', 'connections'] as const;
 export type SharedHead = (typeof SHARED_HEADS)[number];
 export type OwnHead = (typeof OWN_HEADS)[number];
-/** A head: one of those, or one of one's mailboxes. */
-export type HeadKey = SharedHead | OwnHead | `mail:${string}`;
+/**
+ * A head: one of those, one of one's mailboxes, or a conversation one sees – a chat's picture is
+ * one's own, as a messenger's chat wallpaper.
+ */
+export type HeadKey = SharedHead | OwnHead | `mail:${string}` | `chat:${string}`;
 
 // Short enough that `head:<key>` fits a cover's `of`.
 const MAILBOX_HEAD = /^mail:([A-Za-z0-9_-]{1,48})$/;
+const CHAT_HEAD = /^chat:([A-Za-z0-9_-]{1,48})$/;
 
 export const isSharedHead = (key: string): key is SharedHead =>
   (SHARED_HEADS as readonly string[]).includes(key);
 /** The mailbox a head is of; `null`: none. */
 export const mailboxOfHead = (key: string) => MAILBOX_HEAD.exec(key)?.[1] ?? null;
 export const mailboxHead = (accountId: string): HeadKey => `mail:${accountId}`;
+/** The conversation a head is of; `null`: none. */
+export const chatOfHead = (key: string) => CHAT_HEAD.exec(key)?.[1] ?? null;
+export const chatHead = (channelId: string): HeadKey => `chat:${channelId}`;
 export const isHeadKey = (key: string): key is HeadKey =>
-  isSharedHead(key) || (OWN_HEADS as readonly string[]).includes(key) || MAILBOX_HEAD.test(key);
+  isSharedHead(key) || (OWN_HEADS as readonly string[]).includes(key) || MAILBOX_HEAD.test(key) ||
+  CHAT_HEAD.test(key);
 
 /**
  * `GET /workspaces/:id/heads`: the pictures of the heads one sees there, by head; the workspace's

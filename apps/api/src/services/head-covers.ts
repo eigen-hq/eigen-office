@@ -1,6 +1,7 @@
 import type { StockOrientation, StockPhoto } from '@slider/shared';
 import {
   isHeadKey,
+  chatOfHead,
   isSharedHead,
   mailboxOfHead,
   type HeadCovers,
@@ -13,6 +14,7 @@ import { headCovers, mailAccounts } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
 import { coverFile, dropOldCover, nextCover } from './page-cover';
+import { seenChannel } from './sender';
 import {
   findPhoto,
   photoSource,
@@ -25,8 +27,8 @@ import { atLeast, requireRole } from './workspaces/roles';
 
 /*
  * The „Hintergrundbild“ of a Cloud page without a file of its own (`HeadKey`): the workspace's
- * pages one for everyone in it, set by who may edit there; one's own pages and each of one's
- * mailboxes one's own. The same picture, photo or file as a page's (`page-cover.ts`).
+ * pages one for everyone in it, set by who may edit there; one's own pages, each of one's
+ * mailboxes and each conversation one sees one's own. The same picture, photo or file as a page's (`page-cover.ts`).
  */
 
 const NO_COVER = 'Diese Seite hat kein Hintergrundbild.';
@@ -60,6 +62,10 @@ async function ownerOf(
         ),
       );
     if (!account) throw notFound('Dieses Postfach gibt es nicht (mehr).');
+  }
+  const chat = chatOfHead(head);
+  if (chat && (await seenChannel(deps, userId, chat)).workspaceId !== workspaceId) {
+    throw notFound('Diese Unterhaltung gibt es nicht.');
   }
   return userId;
 }

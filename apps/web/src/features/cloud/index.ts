@@ -92,6 +92,7 @@ export { useCalendarSource } from './components/calendar/sources';
 export { useBusyDays } from './components/calendar/useBusyDays';
 export { EventPanel } from './components/calendar/EventPanel';
 export { MyTodos, TodoPanel } from './components/todos/TodoList';
-export { usePagePicks, usePicksPage, type CloudPicks } from './components/CloudPage';
+export { CoverHead, usePagePicks, usePicksPage, type CloudPicks } from './components/CloudPage';
+export { useHeadCover } from './hooks/usePageCover';
 export { useStoredChoice } from './hooks/useStoredChoice';
 export { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';

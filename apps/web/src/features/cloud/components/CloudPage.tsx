@@ -357,6 +357,50 @@ function usePickedBar({
 /** Where a page's picture lies: from under the app's header down under the toolbar, a little out. */
 const COVER_BOX = 'absolute -top-8 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
 
+/**
+ * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
+ * the gap above, and over both its „Ausschnitt verschieben“. Its words take `cover.style`.
+ */
+export function CoverHead({
+  cover,
+  className,
+  children,
+}: {
+  cover: CloudPageProps['cover'];
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn('relative', cover && 'isolate', className)}>
+      {cover && (
+        <div
+          data-page-cover=""
+          className={cn('pointer-events-none -z-10', COVER_BOX, GIVE_WAY_TO_PANEL)}
+        >
+          {cover.media}
+        </div>
+      )}
+      {cover?.credit && (
+        <div
+          className={cn(
+            'absolute -top-8 right-0 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end',
+            GIVE_WAY_TO_PANEL,
+          )}
+          style={cover.style}
+        >
+          {cover.credit}
+        </div>
+      )}
+      {children}
+      {cover?.over && (
+        <div className={cn('z-(--z-overlay)', COVER_BOX, GIVE_WAY_TO_PANEL)} style={cover.style}>
+          {cover.over}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CloudPage({
   docTitle,
   title,
@@ -376,7 +420,12 @@ export function CloudPage({
   head = null,
   children,
 }: CloudPageProps) {
-  const headCover = useHeadCover(given ? null : head);
+  const ui = useCloud();
+  const headCover = useHeadCover(given ? null : head, {
+    workspaceId: ui.workspace.id,
+    rootAreaId: ui.home?.areas.find((area) => area.root)?.id,
+    notify: ui.notify,
+  });
   const cover = given ?? headCover.cover;
   const allActions =
     actions || headCover.actions.length > 0 ? (
@@ -393,7 +442,6 @@ export function CloudPage({
   // picks no files of its own.
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
   const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
-  const ui = useCloud();
   const { user } = useAccount();
   // A page shown in Slider too (its „Agenten“) carries that app's name.
   const appName = usePageApp() === 'cloud' ? 'Cloud' : 'Slider';
@@ -780,34 +828,10 @@ export function CloudPage({
       {headCover.extra}
       {/* The head where it stands on every page; a picture only lies behind it – from under the
           app's header down under the toolbar, over a column beside too (`--head-shift`). */}
-      <div className={cn('relative flex shrink-0 flex-col gap-5', cover && 'isolate')}>
-        {cover && (
-          <div
-            data-page-cover=""
-            className={cn('pointer-events-none -z-10', COVER_BOX, GIVE_WAY_TO_PANEL)}
-          >
-            {cover.media}
-          </div>
-        )}
-        {cover?.credit && (
-          <div
-            className={cn(
-              'absolute -top-8 right-0 z-(--z-overlay) flex h-6 max-w-64 items-center justify-end',
-              GIVE_WAY_TO_PANEL,
-            )}
-            style={cover.style}
-          >
-            {cover.credit}
-          </div>
-        )}
+      <CoverHead cover={cover} className="flex shrink-0 flex-col gap-5">
         {header}
         {tools}
-        {cover?.over && (
-          <div className={cn('z-(--z-overlay)', COVER_BOX, GIVE_WAY_TO_PANEL)} style={cover.style}>
-            {cover.over}
-          </div>
-        )}
-      </div>
+      </CoverHead>
       <div
         ref={scrollRef}
         // Room around, so a focus ring, a card that grows or a floating field's shadow (the
