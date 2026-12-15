@@ -14,7 +14,11 @@ export function notifyState(): NotifyState {
 // Kept as "1" before it was a store: either counts.
 const yes = (value: unknown) => value === true || value === 1 || value === '1';
 
-/** „Später“ on the offer in the header: hidden in this browser until settings bring it back. */
+/** What notifications bring – said where they are offered and in the settings. */
+export const NOTIFY_ABOUT =
+  'Sender meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.';
+
+/** ✕ on the offer in the account menu: hidden in this browser until settings bring it back. */
 const laterStore = createStoredStore({
   key: 'sender:notify-later',
   parse: yes,
@@ -40,7 +44,7 @@ function refreshPermission() {
   permission = now;
   for (const listener of permissionListeners) listener();
 }
-// One window listener for all: removed only when the last one goes (the header's offer listens on
+// One window listener for all: removed only when the last one goes (the account menu's offer listens on
 // after the settings page closes).
 function subscribePermission(listener: () => void) {
   if (permissionListeners.size === 0) window.addEventListener('focus', refreshPermission);
@@ -65,7 +69,7 @@ export async function askToNotify(): Promise<NotifyState> {
 }
 
 /**
- * Notifications in this browser, for the offer in the header and the settings: the browser's
+ * Notifications in this browser, for the offer in the account menu and the settings: the browser's
  * answer, „Später“ and whether they are silenced – each change shows everywhere at once.
  */
 export function useNotifyPrefs() {

@@ -1,40 +1,10 @@
 import { AppTag } from '@/features/cloud';
-import { askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
-import { Button, Icon, Section, Toggle } from '@/ui';
-
-const ABOUT = 'Sender meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.';
-
-/**
- * In the app's header beside the AI, in every app, while the browser was not asked yet:
- * notifications only come once one allows them, and browsers ask only at a click. „Später“
- * hides it in this browser – `/einstellungen` › Benachrichtigungen brings it back.
- */
-export function NotifyOffer() {
-  const { state, later, setLater } = useNotifyPrefs();
-  if (state !== 'ask' || later) return null;
-  return (
-    <div
-      title={ABOUT}
-      className="glass flex h-9 shrink-0 items-center gap-1.5 rounded-control pr-1 pl-2.5 max-md:hidden"
-    >
-      <Icon name="notifications" size={16} className="text-fg-muted" />
-      {/* An iPad upright has no room for the words: the bell says it, `title` the rest. */}
-      <span className="text-sm font-medium whitespace-nowrap text-fg max-lg:hidden">
-        Nichts verpassen
-      </span>
-      <Button size="xs" variant="primary" className="ml-1" onClick={() => void askToNotify()}>
-        Einschalten
-      </Button>
-      <Button size="xs" variant="ghost" onClick={() => setLater(true)}>
-        Später
-      </Button>
-    </div>
-  );
-}
+import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
+import { Button, Section, Toggle } from '@/ui';
 
 /**
  * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click), silence
- * them here once allowed, or bring back the offer in the header. A block in the browser is the
+ * them here once allowed, or bring back the offer in the account menu. A block in the browser is the
  * browser's to lift – it says where.
  */
 export function NotifyPreferences() {
@@ -71,8 +41,8 @@ export function NotifyPreferences() {
             </div>
             <Toggle
               className="pt-3"
-              label="Oben anbieten"
-              description="„Nichts verpassen“ im Kopf, bis du es einschaltest"
+              label="Im Kontomenü anbieten"
+              description="„Nichts verpassen“ im Kontomenü, bis du es einschaltest"
               checked={!later}
               onChange={(on) => setLater(!on)}
             />

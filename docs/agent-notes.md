@@ -3606,8 +3606,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Telling (`features/sender/lib/notify.ts`, wired in `useSender`): a message from the stream is
   a notification when it is to oneself, in a group, or names one (`mentionsIn`, shared) – not
   when that conversation is open and the window focused. One per conversation (`tag`), a click
-  opens it. Permission is asked only at a click (`NotifyOffer`: a one-line pill in
-  `AppHeader` beside the AI, in every app – the user's call 2026-11-19; „Später“ in localStorage `sender:notify-later`). The icon's count (`badgeCount`: direct +
+  opens it. Permission is asked only at a click (a card „Nichts verpassen“ in the account menu
+  under the passkey's, `AccountMenu` – the user's call 2026-12-15, before a pill in the header;
+  its ✕ in localStorage `sender:notify-later`). The icon's count (`badgeCount`: direct +
   groups + mentioned channels + agents) goes to `window.senderDesktop.setBadge` and
   `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
   no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).

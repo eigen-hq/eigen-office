@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { rememberApp, showAppIcon, useCurrentApp, usePageApp } from '@/lib/apps';
@@ -14,7 +21,6 @@ import {
 } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
 import { HomeChatButton } from '@/features/reviews';
-import { NotifyOffer } from '@/features/sender';
 import { AccountMenu, OnlineMembers, useActiveWorkspace } from '@/features/workspaces';
 import { cn, Logo, LOGO_ANIMATIONS, ToolbarDivider, type LogoAnimation } from '@/ui';
 import { headerCenterRef } from './HeaderCenter';
@@ -101,6 +107,23 @@ export function AppHeader({
           : app === 'sender'
             ? inSender
             : atHome);
+  // The search stands in the window's middle: both sides as wide as the wider one's content.
+  const headerRef = useRef<HTMLElement>(null);
+  const startRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const sides = [startRef.current, endRef.current];
+    if (!header || !sides[0] || !sides[1]) return;
+    const measure = () => {
+      const side = Math.max(...sides.map((each) => each!.getBoundingClientRect().width));
+      header.style.setProperty('--header-side', `${Math.ceil(side)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const each of sides) observer.observe(each!);
+    return () => observer.disconnect();
+  }, []);
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
     if (!atHome) return;
     event.preventDefault();
@@ -112,16 +135,20 @@ export function AppHeader({
 
   return (
     <header
+      ref={headerRef}
       data-app-header
       className={cn(
         // 60px: 12px above and below its 36px controls (`h-9`), as 16px at its sides.
         // Over what stands close under it (Cloud's path) only while one of its menus or the
         // search's hits are open. The search over the whole row (a phone): the sides step back.
-        // Cloud's field for anything (`data-header-ask`) is wider than a search.
-        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true],[data-header-search]]:z-(--z-chrome) has-[[data-header-search=over]]:[&>:not(:nth-child(2))]:invisible shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,400px)_minmax(max-content,1fr)] has-[[data-header-ask]]:grid-cols-[minmax(max-content,1fr)_minmax(0,560px)_minmax(max-content,1fr)] items-center gap-3 px-4 sm:gap-6',
+        // Cloud's field for anything (`data-header-ask`) is wider than a search. The sides are
+        // as wide as the wider one (`--header-side`): the search stays in the middle. A side panel
+        // in Cloud takes the whole height: the header steps aside for it – 400 px and its 12 from
+        // the edge, so 16 stay as at the window's edge.
+        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true],[data-header-search]]:z-(--z-chrome) has-[[data-header-search=over]]:[&>:not(:nth-child(2))]:invisible shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] has-[[data-header-ask]]:grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,560px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 transition-[padding] duration-300 ease-out sm:gap-6 md:[body:has([data-cloud-panel])_&]:pr-[428px]',
       )}
     >
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
         {/* The mark (24px) stands on the axis of Cloud's and Sender's side bar icons (19px in
           from its edge), open or folded – on every page with room for that bar, with it or not:
           the logo never moves between the apps and their settings. */}
@@ -192,12 +219,8 @@ export function AppHeader({
       </div>
       {/* The page's search (Cloud, Sender – `HeaderCenter`), centred whatever the sides take. */}
       <div ref={headerCenterRef} className="flex min-w-0 justify-center" />
-      {/* A side panel in Cloud takes the whole height: the people step aside for it – 400 px and its
-          12 from the edge, so 16 stay between them as at the window's edge. */}
-      <div className="flex items-center justify-end gap-3 transition-[margin] duration-300 ease-out md:[body:has([data-cloud-panel])_&]:mr-[412px]">
+      <div ref={endRef} className="flex items-center justify-end gap-3 justify-self-end">
         {actions}
-        {/* Every app: whoever writes reaches one, wherever one is. */}
-        <NotifyOffer />
         {/* Today, and from it the calendar – where one's to-dos are (Cloud, Sender). */}
         {/* A meeting coming up, left of the date: joined from here. */}
         {/* The phone beside the computer: offered here, on a phone, every app. */}

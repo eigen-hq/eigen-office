@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
+import { NOTIFY_ABOUT, askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { dismissPasskeyHint, passkeyHintDismissed, passkeysSupported } from '@/lib/passkeys';
 import {
   useAuthProviders,
@@ -85,6 +86,7 @@ export function AccountMenu() {
   // No passkeys where the login provider runs the accounts: its login is the only way in.
   const passkeys = usePasskeys(Boolean(me?.user) && hintWanted && !managed);
   const [theme, setTheme] = useThemePreference();
+  const notify = useNotifyPrefs();
   const workspace = useActiveWorkspace();
   // As Cloud gives own files (and so something to delete): members and admins.
   const trash =
@@ -122,6 +124,9 @@ export function AccountMenu() {
   const user = me.user;
   if (!user) return <Avatar author={me.viewer.author} size={32} ring />;
   const passkeyHint = !desktop && !managed && hintWanted && passkeys.data?.length === 0;
+  // Notifications not asked for yet in this browser – until „Später“ (✕) or an answer.
+  const notifyHint = notify.state === 'ask' && !notify.later;
+  const hints = passkeyHint || notifyHint;
   // Cloud's app (`window.cloudDesktop`) is one account's, as its place in the Finder: no second one
   // there. Nor where the login provider runs the accounts: its login would only bring back the one
   // signed in there.
@@ -166,47 +171,34 @@ export function AccountMenu() {
             </SidePanelHeader>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
               {passkeyHint && (
-                // A card of its own, set in from the panel's edge; its mark on the rows' icons.
-                <div
-                  data-passkey-hint
-                  className="mb-1 flex items-start gap-2.5 rounded-control bg-surface-1 py-3 pr-2 pl-3"
-                >
-                  <PasskeyMark size={18} className="mt-0.5 text-fg-muted" />
-                  <button
-                    type="button"
-                    className="group/hint flex min-w-0 flex-1 flex-col text-left"
-                    onClick={() => {
-                      close();
-                      void navigate(routes.account());
-                    }}
-                  >
-                    <span className="text-body font-medium text-fg group-hover/hint:underline">
-                      Schneller anmelden
-                    </span>
-                    <span className="text-xs text-fg-subtle">Passkey hinzufügen</span>
-                  </button>
-                  <IconButton
-                    icon="close"
-                    label="Hinweis ausblenden"
-                    size="sm"
-                    onClick={(event) => {
-                      // The focused button goes away with the hint: the focus moves on to the next
-                      // item instead of dropping to <body>.
-                      const hint = event.currentTarget.closest('[data-passkey-hint]');
-                      const next = [
-                        ...(hint?.parentElement?.querySelectorAll<HTMLElement>('a[href], button') ??
-                          []),
-                      ].find((element) => !hint?.contains(element));
-                      next?.focus();
-                      dismissPasskeyHint();
-                      setHintWanted(false);
-                    }}
-                  />
-                </div>
+                <AccountHint
+                  mark={<PasskeyMark size={18} className="mt-0.5 text-fg-muted" />}
+                  title="Schneller anmelden"
+                  detail="Passkey hinzufügen"
+                  onPick={() => {
+                    close();
+                    void navigate(routes.account());
+                  }}
+                  onDismiss={() => {
+                    dismissPasskeyHint();
+                    setHintWanted(false);
+                  }}
+                />
+              )}
+              {notifyHint && (
+                // Allowed at a click only – the browser asks; once answered the card goes.
+                <AccountHint
+                  mark={<Icon name="notifications" size={18} className="mt-0.5 text-fg-muted" />}
+                  title="Nichts verpassen"
+                  detail="Benachrichtigungen einschalten"
+                  about={NOTIFY_ABOUT}
+                  onPick={() => void askToNotify()}
+                  onDismiss={() => notify.setLater(true)}
+                />
               )}
               {accountsList && (
                 <>
-                  {passkeyHint && <MenuDivider />}
+                  {hints && <MenuDivider />}
                   {others.map((other) => (
                     // As a workspace's row: its own button over the right edge – here „Abmelden“.
                     <div key={other.user.id} className="group relative">
@@ -280,7 +272,7 @@ export function AccountMenu() {
                 </>
               )}
               {/* A line only between groups – none under the header with nothing above it. */}
-              {(passkeyHint || accountsList) && <MenuDivider />}
+              {(hints || accountsList) && <MenuDivider />}
               {/* Not on the desktop app's own pages: they are this computer's, no installation. */}
               {!desktop && (
                 <>
@@ -496,4 +488,57 @@ function syncTrouble(sync: CloudSync | null): string | null {
   if (sync?.state === 'offline') return 'Offline, Änderungen warten';
   if (sync?.state === 'error') return sync.message ?? 'Synchronisieren hat nicht geklappt';
   return null;
+}
+
+/**
+ * A nudge at the panel's top (a passkey, notifications): a card of its own, set in from the
+ * panel's edge, its mark on the rows' icons; picked it does the thing, ✕ hides it.
+ */
+function AccountHint({
+  mark,
+  title,
+  detail,
+  about,
+  onPick,
+  onDismiss,
+}: {
+  mark: ReactNode;
+  title: string;
+  detail: string;
+  about?: string;
+  onPick: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      data-account-hint
+      title={about}
+      className="mb-1 flex items-start gap-2.5 rounded-control bg-surface-1 py-3 pr-2 pl-3"
+    >
+      {mark}
+      <button
+        type="button"
+        className="group/hint flex min-w-0 flex-1 flex-col text-left"
+        onClick={onPick}
+      >
+        <span className="text-body font-medium text-fg group-hover/hint:underline">{title}</span>
+        <span className="text-xs text-fg-subtle">{detail}</span>
+      </button>
+      <IconButton
+        icon="close"
+        label="Hinweis ausblenden"
+        size="sm"
+        onClick={(event) => {
+          // The focused button goes away with the hint: the focus moves on to the next item
+          // instead of dropping to <body>.
+          const hint = event.currentTarget.closest('[data-account-hint]');
+          const next = [
+            ...(hint?.parentElement?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
+          ].find((element) => !hint?.contains(element));
+          next?.focus();
+          onDismiss();
+        }}
+      />
+    </div>
+  );
 }
