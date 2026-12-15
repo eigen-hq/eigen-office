@@ -11,6 +11,7 @@ import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { PeopleGraph } from './components/PeopleGraph';
 import { useCloud } from './hooks/useCloud';
+import { usePlaceCover } from './hooks/usePageCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { peopleFound } from './lib/people-graph';
@@ -210,6 +211,8 @@ export function Component() {
   const ui = useCloud();
   // The workspace's own area is the tree's top, not one of these.
   const root = ui.home?.areas.find((area) => area.root);
+  // Its Startseite's picture behind the head, as on every view of the area.
+  const cover = usePlaceCover(root?.id);
   const areas = (ui.home?.areas ?? []).filter((area) => !isWorkspaceOwn(area));
   const people = new Set(areas.flatMap((area) => area.members.map((member) => member.id)));
   const [view, setView] = useStoredChoice<View>(
@@ -230,6 +233,7 @@ export function Component() {
       crumbs={root ? [{ label: root.name }] : undefined}
       barRow={root ? routes.cloudArea(ui.workspace.id, root.id) : undefined}
       lead={root ? <AreaMark area={root} size="lg" /> : null}
+      cover={cover}
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
       fill={view === 'people' && areas.length > 0}

@@ -6,10 +6,16 @@ import {
 } from '@slider/shared';
 import type { CloudNode, StockPhoto } from '@slider/shared';
 import { readCover, type PageCover, type SetPageCoverInput } from '@slider/shared/page';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { documentToolsQuery, setPageCover, useDocumentTools } from '@/lib/api';
-import { api } from '@/lib/api-client';
+import {
+  documentToolsQuery,
+  pageCoverFileUrl,
+  setPageCover,
+  useCloudList,
+  useDocumentTools,
+} from '@/lib/api';
+import { accountHeader, api } from '@/lib/api-client';
 import { ConfirmDialog, type MenuAction } from '@/ui';
 import {
   PageCoverCredit,
@@ -17,7 +23,9 @@ import {
   PageCoverMover,
   PageCoverPhotos,
 } from '../components/PageCover';
+import { isHomePage } from '../lib/pages';
 import { sendFile } from '../lib/upload';
+import { useCloud } from './useCloud';
 
 /*
  * A page's „Hintergrundbild“ (`PageScreen`): what stands in its file's front matter
@@ -45,6 +53,9 @@ const ON_COVER: CSSProperties = {
   ['--color-hairline-strong' as string]: 'rgb(255 255 255 / 0.22)',
   textShadow: '0 1px 12px rgb(0 0 0 / 0.35)',
 };
+
+/** A page's cover as its file has it – a place's Startseite's, behind its other views too. */
+const fileCoverKey = (pageId: string) => ['cloud', 'page-cover', pageId] as const;
 
 /** Same cover (the file's, and the one shown meanwhile). */
 const same = (a: PageCover | null, b: PageCover | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -110,6 +121,8 @@ export function usePageCover({
   const onFront = (lines: readonly string[]) => {
     const now = readCover(lines);
     setFront(now);
+    // The place's other views show it at once (`usePlaceCover`).
+    if (pageId) queryClient.setQueryData(fileCoverKey(pageId), now);
     setShown((meanwhile) =>
       meanwhile !== undefined && same(meanwhile, now) ? undefined : meanwhile,
     );
@@ -359,4 +372,41 @@ export function usePageCover({
         }
       : null,
   };
+}
+
+/**
+ * The „Hintergrundbild“ of an area's Startseite behind the head of its other views too – Dateien,
+ * Chat, Aufgaben, Agenten, Bereiche – as one place (the user, 2026-12-15: „es soll bei allen das
+ * Bild des bereichs da sein“). Read from the file's front matter, only shown there: it is set and
+ * moved on the Startseite.
+ */
+export function usePlaceCover(areaId: string | null | undefined) {
+  const { workspace } = useCloud();
+  // The list the Startseite reads (`AreaHome`): known already when one comes from it.
+  const list = useCloudList(
+    workspace.id,
+    { scope: 'folder', area: areaId ?? '', app: 'pages' },
+    Boolean(areaId),
+  );
+  const home = list.data?.nodes.find((node) => node.kind === 'file' && isHomePage(node.name));
+  const read = useQuery({
+    queryKey: fileCoverKey(home?.id ?? ''),
+    queryFn: async () => {
+      const response = await fetch(pageCoverFileUrl(home!.id), {
+        credentials: 'same-origin',
+        cache: 'no-cache',
+        headers: accountHeader(),
+      });
+      return response.ok ? readCover((await response.text()).split(/\r?\n/)) : null;
+    },
+    enabled: Boolean(home),
+  });
+  const cover = home ? (read.data ?? null) : null;
+  return cover
+    ? {
+        media: <PageCoverMedia cover={cover} />,
+        credit: 'credit' in cover ? <PageCoverCredit cover={cover} /> : undefined,
+        style: ON_COVER,
+      }
+    : null;
 }
