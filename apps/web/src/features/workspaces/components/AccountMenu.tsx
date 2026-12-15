@@ -47,10 +47,10 @@ const THEMES: readonly Segment<ThemePreference>[] = [
  * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (members,
  * presentations and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
  * files of their own), "Einstellungen" (its own page, kept apart from the
- * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, the theme (Hell, System,
- * Dunkel), then under a line the workspace's: its settings and „Verbindungen“
+ * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, then
+ * under a line the workspace's: its settings and „Verbindungen“
  * of the workspace one is in, for the instance admin its „Dashboard“ (BER-167; eigen-platform
- * sets the instance up – the user, 2026-12-15), sign out – and once,
+ * sets the instance up – the user, 2026-12-15), at the foot the theme and sign out – and once,
  * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
@@ -163,7 +163,16 @@ export function AccountMenu({
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&
         createPortal(
-          <SidePanel ref={panelRef} id={panelId} aria-labelledby={titleId} data-account-panel>
+          // `data-floating-menu`: opened from inside another popover (the folded side bar's foot),
+          // a press in it must not close that one – which would take this menu, and the press,
+          // with it (`useDismiss`).
+          <SidePanel
+            ref={panelRef}
+            id={panelId}
+            aria-labelledby={titleId}
+            data-account-panel
+            data-floating-menu
+          >
             <SidePanelHeader gap="sm">
               <div className="flex items-center gap-3">
                 <Avatar author={me.viewer.author} size={32} nativeTitle={false} />
@@ -328,15 +337,6 @@ export function AccountMenu({
               >
                 Einstellungen
               </MenuItem>
-              <div className="px-2 pt-2 pb-1">
-                <SegmentedControl
-                  label="Darstellung"
-                  segments={THEMES}
-                  value={theme}
-                  onChange={setTheme}
-                  fill
-                />
-              </div>
               {(workspace || user.isInstanceAdmin) && (
                 <>
                   <MenuDivider />
@@ -378,8 +378,17 @@ export function AccountMenu({
                   )}
                 </>
               )}
-              {/* Signing out stands at the panel's foot. */}
+              {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
               <div className="mt-auto pt-2">
+                <div className="px-2 pt-2 pb-1">
+                  <SegmentedControl
+                    label="Darstellung"
+                    segments={THEMES}
+                    value={theme}
+                    onChange={setTheme}
+                    fill
+                  />
+                </div>
                 {desktop && (
                   <>
                     <MenuDivider />
