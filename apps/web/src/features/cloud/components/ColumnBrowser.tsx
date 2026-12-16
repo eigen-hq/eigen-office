@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { readString, writeString } from '@/lib/storage';
+import { BarHandle } from '@/shell/BarHandle';
 import type { CloudNode } from '@slider/shared';
 import { cn, highlightedRowClass, Icon, selectedRowClass } from '@/ui';
 import { Marks, NameLink, RowIcon, useItem, type CloudItems } from './FileBrowser';
@@ -75,6 +77,7 @@ export function ColumnBrowser({
   onPick: (depth: number, node: CloudNode) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [widths, setWidth] = useColumnWidths();
   // A column more: it is the one to see.
   useEffect(() => {
     const element = scroller.current;
@@ -83,15 +86,15 @@ export function ColumnBrowser({
   // Picking goes over every column at once.
   const all = columns.flatMap((column) => column.nodes ?? []);
   return (
-    // On the page itself, no panel of its own (the user, 2026-12-16): only lines between columns.
-    <div ref={scroller} className="flex h-[max(360px,calc(100dvh-320px))] overflow-x-auto">
+    // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
+    // only the lines between the columns – each one the handle that widens the column before it.
+    <div ref={scroller} className="flex min-h-[360px] flex-1 overflow-x-auto">
       {columns.map((column, depth) => (
-        <ul
+        <Column
           key={column.id}
-          aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
-          // ↑/↓ step within a column (`CloudPage`).
-          data-pick-group
-          className="flex w-[264px] shrink-0 flex-col gap-px overflow-y-auto border-r border-hairline p-1.5"
+          depth={depth}
+          width={widths[depth] ?? WIDTH}
+          onWidth={(width) => setWidth(depth, width)}
         >
           {column.nodes === null ? (
             column.error ? (
@@ -121,8 +124,74 @@ export function ColumnBrowser({
               />
             ))
           )}
-        </ul>
+        </Column>
       ))}
     </div>
+  );
+}
+
+/** A column's width before it is dragged, and how narrow and wide a drag takes it. */
+const WIDTH = 264;
+const MIN_WIDTH = 160;
+const MAX_WIDTH = 640;
+const WIDTHS_KEY = 'slider.cloud.columnWidths';
+
+/** One width per column (by its place from the left), remembered in this browser. */
+function useColumnWidths() {
+  const [widths, setWidths] = useState<readonly (number | null)[]>(() => {
+    try {
+      const stored: unknown = JSON.parse(readString(WIDTHS_KEY) ?? '[]');
+      return Array.isArray(stored)
+        ? stored.map((width) => (typeof width === 'number' ? width : null))
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const setWidth = (depth: number, width: number) => {
+    const next = [...widths];
+    next[depth] = width;
+    setWidths(next);
+    writeString(WIDTHS_KEY, JSON.stringify(next));
+  };
+  return [widths, setWidth] as const;
+}
+
+function Column({
+  depth,
+  width,
+  onWidth,
+  children,
+}: {
+  depth: number;
+  width: number;
+  onWidth: (width: number) => void;
+  children: ReactNode;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  return (
+    <>
+      <ul
+        ref={list}
+        aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
+        // ↑/↓ step within a column (`CloudPage`).
+        data-pick-group
+        style={{ width }}
+        className="flex shrink-0 flex-col gap-px overflow-y-auto p-1.5"
+      >
+        {children}
+      </ul>
+      <BarHandle
+        label="Spaltenbreite"
+        axis="x"
+        before
+        line
+        target={list}
+        min={MIN_WIDTH}
+        max={() => MAX_WIDTH}
+        onSize={onWidth}
+        onReset={() => onWidth(WIDTH)}
+      />
+    </>
   );
 }

@@ -321,6 +321,8 @@ function Place({
 
   return (
     <CloudPage
+      // Columns take the room the window leaves and scroll in themselves, as Finder's.
+      fill={asColumns}
       docTitle={overview ? 'Dateien' : atAreaTop && area ? `${area.name} | Dateien` : name}
       title={
         tabs ? (

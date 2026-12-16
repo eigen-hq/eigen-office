@@ -29,6 +29,7 @@ export function BarHandle({
   max,
   before = false,
   even = false,
+  line = false,
   className,
 }: {
   label: string;
@@ -44,6 +45,11 @@ export function BarHandle({
   before?: boolean;
   /** Upright: as much room before it as after – beside a card with its own edge (a mail). */
   even?: boolean;
+  /**
+   * Upright: the hairline between two columns is the handle itself (as across), no grip and no
+   * room of its own – Cloud's columns.
+   */
+  line?: boolean;
   className?: string;
 }) {
   const across = axis === 'y';
@@ -129,13 +135,18 @@ export function BarHandle({
       className={
         across
           ? 'group mx-2 flex h-4 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none'
-          : // Room on both sides, more before it (avatars at a chat's edge, a row's end): the eye
-            // wants more on the side with things at the edge (`even`: a card's edge, no more).
-            `group relative w-8 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? '' : 'ml-3'} ${className ?? ''}`
+          : line
+            ? // 8px to take, over the columns' edges: the line stays where the hairline was.
+              `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none select-none ${className ?? ''}`
+            : // Room on both sides, more before it (avatars at a chat's edge, a row's end): the eye
+              // wants more on the side with things at the edge (`even`: a card's edge, no more).
+              `group relative w-8 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? '' : 'ml-3'} ${className ?? ''}`
       }
     >
       {across ? (
         <div className="h-px w-full bg-hairline-strong transition-[background-color,height] group-hover:h-0.5 group-hover:bg-fg-subtle group-active:bg-fg-muted" />
+      ) : line ? (
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline transition-[background-color,width] group-hover:w-0.5 group-hover:bg-fg-subtle group-focus-visible:w-0.5 group-focus-visible:bg-focus group-active:bg-fg-muted" />
       ) : (
         // Upright, a grip as Slider's (`SplitHandle`): a short pill a little above the middle (the
         // eye's middle – the column starts under the page's head), the whole height takes the drag.
