@@ -15,7 +15,7 @@ export { CloudChatButton, FileChat, FileChatButton, WorkspaceChat } from './comp
 export { AiSessions } from './components/AiSessions';
 export { DateButton } from './components/calendar/DateButton';
 export { lastCalendarKey, plainEventCalendar } from './lib/event-calendar';
-export { AppMark, AppTag, type AppName } from './components/AppMark';
+export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
 export { keptText } from './lib/kept';

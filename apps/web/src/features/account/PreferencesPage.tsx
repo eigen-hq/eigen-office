@@ -39,8 +39,9 @@ const NAV = [
 
 /**
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
- * your colour first (every app), the voice agents speak with in your calls, then each app's part,
- * marked with its sign: how the files open (Cloud), how presentations open (Slider), how the mail list looks (Sender). Kept apart from "Konto & Anmeldung" (`/konto`), which
+ * your colour first (every app), the voice agents speak with in your calls, then how the files
+ * open and how the mail list looks. Each section under its own icon, as in the nav – not under the
+ * app it came from (the user, 2026-12-17). Kept apart from "Konto & Anmeldung" (`/konto`), which
  * is only about who you are and how you sign in, and from the instance's dashboard (`/instanz`),
  * reached by the account menu.
  */
@@ -60,7 +61,12 @@ export function Component() {
       nav={NAV}
       toast={toast}
     >
-      <Section id="darstellung" title="Darstellung" description="Gilt überall, in jeder App.">
+      <Section
+        id="darstellung"
+        title="Darstellung"
+        icon="palette"
+        description="Gilt überall, in jeder App."
+      >
         <div className="flex flex-col divide-y divide-hairline">
           <div className="pb-3">
             <ColorPicker color={user.color} onNotify={showToast} />
@@ -77,7 +83,7 @@ export function Component() {
       <FilesPreferences onNotify={showToast} />
       {SLIDER_SETTINGS && <WorkSection />}
       <MailPreferences />
-      <Section id="version" title="Version">
+      <Section id="version" title="Version" icon="info">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-sm text-fg">
             {running ? `Version ${running}` : 'Entwicklungsversion'}

@@ -3,7 +3,6 @@ import type { AccentColor } from '@slider/shared';
 import { useUpdateMe } from '@/lib/api';
 import {
   AppMark,
-  AppTag,
   cloudBridge,
   type AppWhere,
   type CloudApps,
@@ -192,7 +191,7 @@ export function AppsSection() {
     <Section
       id="apps"
       title="Apps"
-      aside={<AppTag app="cloud" />}
+      icon="apps"
       description="Wo sich Präsentationen, Dokumente, PDFs und Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was die App kann. Gilt für diesen Computer."
     >
       <div className="flex flex-col divide-y divide-hairline">
@@ -255,7 +254,7 @@ export function WorkSection() {
     <Section
       id="arbeiten"
       title="Präsentationen"
-      aside={<AppTag app="slider" />}
+      icon="slideshow"
       description="So öffnet sich jede Präsentation. Gilt für diesen Browser – in der Präsentation selbst kannst du alles weiterhin umschalten."
     >
       <div className="flex flex-col divide-y divide-hairline">

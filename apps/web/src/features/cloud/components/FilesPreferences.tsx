@@ -3,7 +3,6 @@ import { useSetShowExtensions } from '@/lib/api';
 import { Section, SegmentedControl, Select, Toggle, type ShowToast } from '@/ui';
 import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
-import { AppTag } from './AppMark';
 import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/kinds';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
@@ -27,7 +26,7 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
     <Section
       id="dateien"
       title="Dateien"
-      aside={<AppTag app="cloud" />}
+      icon="folder"
       description="So öffnen sich die Dateien. Seitenleiste und Reihenfolge gelten für diesen Browser, über jeder Liste kannst du weiterhin umschalten."
     >
       <div className="flex flex-col divide-y divide-hairline">

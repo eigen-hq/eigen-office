@@ -22,22 +22,3 @@ export function AppMark({ app, width = 18 }: { app: AppName; width?: number }) {
     />
   );
 }
-
-const NAMES: Record<AppName, string> = {
-  cloud: 'Cloud',
-  slider: 'Slider',
-  writer: 'Writer',
-  reader: 'Reader',
-  sender: 'Sender',
-  solver: 'Solver',
-};
-
-/** „Slider“ with its mark: the sign at a section's head that what stands there is one app's. */
-export function AppTag({ app }: { app: AppName }) {
-  return (
-    <span className="flex h-6 shrink-0 items-center gap-1.5 rounded-chip bg-surface-2 px-2 text-xs font-medium text-fg-muted">
-      <AppMark app={app} width={14} />
-      {NAMES[app]}
-    </span>
-  );
-}

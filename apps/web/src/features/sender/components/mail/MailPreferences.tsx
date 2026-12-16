@@ -1,5 +1,4 @@
 import type { MailSyncMinutes } from '@slider/shared';
-import { AppTag } from '@/features/cloud';
 import { useMailSync, useSetMailSync } from '@/lib/api';
 import { Section, SegmentedControl } from '@/ui';
 import {
@@ -60,7 +59,7 @@ export function MailPreferences() {
     <Section
       id="mail"
       title="Post"
-      aside={<AppTag app="sender" />}
+      icon="mail"
       description="So zeigen sich Mails und ihre Liste, in Sender und in Cloud. Gilt für diesen Browser."
     >
       <div className="flex flex-col divide-y divide-hairline">
@@ -104,7 +103,7 @@ export function MailPreferences() {
             onChange={(pictures) => setLook({ pictures })}
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <span className="text-sm text-fg">
             Senden verzögern
             <span className="block text-xs text-fg-subtle">

@@ -150,6 +150,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
     <Section
       id="anrufe"
       title="Anrufe"
+      icon="call"
       description="Wenn du einen Agent anrufst oder in einen Anruf holst, spricht er mit deiner Stimme – für alle im Anruf."
     >
       {rows}

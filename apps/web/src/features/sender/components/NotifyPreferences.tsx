@@ -1,4 +1,3 @@
-import { AppTag } from '@/features/cloud';
 import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
 import { Button, Section, Toggle } from '@/ui';
 
@@ -13,7 +12,7 @@ export function NotifyPreferences() {
     <Section
       id="benachrichtigungen"
       title="Benachrichtigungen"
-      aside={<AppTag app="sender" />}
+      icon="notifications"
       description={`${ABOUT} Gilt für diesen Browser.`}
     >
       <div className="flex flex-col divide-y divide-hairline">
