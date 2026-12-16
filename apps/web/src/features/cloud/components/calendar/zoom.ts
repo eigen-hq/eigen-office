@@ -206,9 +206,12 @@ let running: (() => void) | null = null;
 /** A zoom on its way ends now, nothing undone (the page goes away). */
 export const stopZoom = () => running?.();
 
-const motionOk = () =>
-  typeof Element.prototype.animate === 'function' &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * Nothing moves: the calendar takes the way it has for reduced motion – the view changes at once,
+ * a pinch only as far as a wheel's step (the user, 2026-12-16: Cloud and Sender without motion).
+ * The flight below stays for now, unused.
+ */
+const motionOk = () => false;
 
 /**
  * Before the view changes: the page as it is, copied over it (`overlay`), and where what will fly
