@@ -134,7 +134,7 @@ function Versions({ detail }: { detail: CloudNodeDetail }) {
   );
 }
 
-/** What stands as an icon in the head beside the „…“ (the user, 2026-12-16); the rest behind it. */
+/** What stands as an icon at the panel's foot (the user, 2026-12-16); the rest behind „…“. */
 const AT_HAND = ['Umbenennen', 'Verschieben …', 'Löschen'];
 
 // ── The whole view ──────────────────────────────────────────────────────────
@@ -233,18 +233,6 @@ export function Preview() {
               </p>
             )}
           </div>
-          {node &&
-            actions
-              .filter((action) => AT_HAND.includes(action.label))
-              .map((action) => (
-                <IconButton
-                  key={action.label}
-                  icon={action.icon as IconName}
-                  label={action.label.replace(' …', '')}
-                  size="sm"
-                  onClick={action.onSelect}
-                />
-              ))}
           {node && (
             <Menu
               label={`Aktionen für „${node.name}“`}
@@ -331,6 +319,22 @@ export function Preview() {
           <Versions detail={data} />
         )}
       </div>
+      {/* Its foot (the user, 2026-12-16): what changes it, as icons – the rest behind „…“. */}
+      {node && actions.some((action) => AT_HAND.includes(action.label)) && (
+        <footer className="flex shrink-0 items-center gap-1 px-3 pb-3">
+          {actions
+            .filter((action) => AT_HAND.includes(action.label))
+            .map((action) => (
+              <IconButton
+                key={action.label}
+                icon={action.icon as IconName}
+                label={action.label.replace(' …', '')}
+                size="sm"
+                onClick={action.onSelect}
+              />
+            ))}
+        </footer>
+      )}
     </SidePanel>
   );
 }
