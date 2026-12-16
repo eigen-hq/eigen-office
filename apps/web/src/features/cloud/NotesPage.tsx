@@ -23,6 +23,7 @@ import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
 import { OpensHere, useCloud } from './hooks/useCloud';
+import { ON_COVER, useFileCover } from './hooks/usePageCover';
 import { isWorkspaceOwn } from './lib/areas';
 import { isPageName, NEW_PAGE_PARAM, NOTES_FOLDER, pageTitle, useCreateNote } from './lib/pages';
 import { ALL_SCOPE, OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
@@ -360,6 +361,8 @@ function OpenNote({
   const [params] = useSearchParams();
   const { folder, notes } = all;
   const [view] = useNoteView();
+  // Its picture lies behind the column's top too: the field on it light, as the note's tools.
+  const onCover = Boolean(useFileCover(pageId).data);
   const excerpts = useMemo(
     () => Object.fromEntries(notes.map((note) => [note.id, note.excerpt ?? ''])),
     [notes],
@@ -400,15 +403,19 @@ function OpenNote({
         morph((animate) => void navigate(notesHome, { viewTransition: animate }));
       }}
     >
-      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 8 + 32 + 4 px) above the field, the
-          list 20 px under it; 8 px aside for a picked tile's ring. Over the note's picture where
-          it has one (it lies behind the column's top too). */}
+      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 8 + 32 + 2 px)
+          above the field, level with the note's tools – the column starts there, not over the
+          path, whose links take clicks (2px over it for the field's ring); the list 8 px under it, level with the side bar's rows;
+          8 px aside for a picked tile's ring. Over the note's picture where it has one
+          (it lies behind the column's top too). */}
       <aside
         aria-label="Notizen"
         data-note-morph=""
-        className="-ml-2 flex h-[calc(100dvh-var(--app-header)-12px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-20 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-88px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-0.5 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
-        <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
+        <div className="contents" style={onCover ? ON_COVER : undefined}>
+          <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
+        </div>
         <FileBrowser
           nodes={notes}
           mode="folder"

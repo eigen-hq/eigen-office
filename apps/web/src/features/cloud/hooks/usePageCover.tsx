@@ -51,7 +51,7 @@ import { useCloud } from './useCloud';
  * Over the picture the head's words and tools are light, whichever theme: its colour tokens set
  * anew for what stands on it (panels opened from there lie outside it, in their own colours).
  */
-const ON_COVER: CSSProperties = {
+export const ON_COVER: CSSProperties = {
   ['--color-fg' as string]: 'rgb(255 255 255 / 0.96)',
   ['--color-fg-muted' as string]: 'rgb(255 255 255 / 0.82)',
   ['--color-fg-subtle' as string]: 'rgb(255 255 255 / 0.72)',
@@ -70,6 +70,25 @@ const ON_COVER: CSSProperties = {
 
 /** A page's cover as its file has it – a place's Startseite's, behind its other views too. */
 const fileCoverKey = (pageId: string) => ['cloud', 'page-cover', pageId] as const;
+
+/**
+ * A page's cover read from its file – as its editor has it once open (`usePageCover`'s `onFront`
+ * sets the same): a place's Startseite's behind its views, an open note's behind the notes' column.
+ */
+export function useFileCover(pageId: string | null | undefined) {
+  return useQuery({
+    queryKey: fileCoverKey(pageId ?? ''),
+    queryFn: async () => {
+      const response = await fetch(pageCoverFileUrl(pageId!), {
+        credentials: 'same-origin',
+        cache: 'no-cache',
+        headers: accountHeader(),
+      });
+      return response.ok ? readCover((await response.text()).split(/\r?\n/)) : null;
+    },
+    enabled: Boolean(pageId),
+  });
+}
 
 /** Same cover (the one kept, and the one shown meanwhile). */
 const same = (a: PageCover | null, b: PageCover | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -505,18 +524,7 @@ export function usePlaceCover(areaId: string | null | undefined) {
     Boolean(areaId),
   );
   const home = list.data?.nodes.find((node) => node.kind === 'file' && isHomePage(node.name));
-  const read = useQuery({
-    queryKey: fileCoverKey(home?.id ?? ''),
-    queryFn: async () => {
-      const response = await fetch(pageCoverFileUrl(home!.id), {
-        credentials: 'same-origin',
-        cache: 'no-cache',
-        headers: accountHeader(),
-      });
-      return response.ok ? readCover((await response.text()).split(/\r?\n/)) : null;
-    },
-    enabled: Boolean(home),
-  });
+  const read = useFileCover(home?.id);
   const cover = home ? (read.data ?? null) : null;
   return cover
     ? {
