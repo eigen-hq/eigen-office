@@ -378,6 +378,21 @@ describe('Calls – in a conversation, heard on every page', () => {
       204,
     );
     expect(await annas.last('ended')).toMatchObject({ callId: again.call.id, reason: 'declined' });
+    // Without speech to text the answered call is still kept – when, how long, who – with no
+    // notes to write; the declined one, where no two were in it, is not.
+    const unheard = await vi.waitFor(async () => {
+      const [row] = await ctx.deps.db
+        .select()
+        .from(callRecords)
+        .where(eq(callRecords.id, call.call.id));
+      expect(row).toBeDefined();
+      return row!;
+    });
+    expect(unheard).toMatchObject({ lines: [], notesState: 'none' });
+    expect([...unheard.personIds].sort()).toEqual([anna.user.id, ben.user.id].sort());
+    expect(
+      await ctx.deps.db.select().from(callRecords).where(eq(callRecords.id, again.call.id)),
+    ).toEqual([]);
     // A tab that comes later hears of no call.
     const late = await tab('ben-tab-0002', ben.cookie);
     expect((await late.last('hello')).calls).toEqual([]);

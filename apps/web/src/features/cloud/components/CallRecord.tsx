@@ -186,7 +186,9 @@ function Notes({
           <p className="text-body text-fg-muted">
             {record.notesState === 'failed'
               ? 'Die Notizen zu diesem Anruf konnten nicht geschrieben werden.'
-              : 'Ohne KI im Workspace gibt es zu Anrufen keine Notizen.'}
+              : record.lines.length === 0
+                ? 'Ohne Mitschrift gibt es zu diesem Anruf keine Notizen.'
+                : 'Ohne KI im Workspace gibt es zu Anrufen keine Notizen.'}
           </p>
         )}
       </Card>
@@ -264,7 +266,7 @@ export function CallRecordStack({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={record.agentId} />
         ) : (
-          <p className="text-body text-fg-muted">In diesem Anruf wurde nichts gesagt.</p>
+          <p className="text-body text-fg-muted">Von diesem Anruf wurde nichts mitgeschrieben.</p>
         )}
       </section>
     </div>
@@ -310,7 +312,7 @@ export function CallRecordView({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={agentId} />
         ) : (
-          <p className="text-body text-fg-muted">In diesem Anruf wurde nichts gesagt.</p>
+          <p className="text-body text-fg-muted">Von diesem Anruf wurde nichts mitgeschrieben.</p>
         )}
       </section>
       {aside.handle}

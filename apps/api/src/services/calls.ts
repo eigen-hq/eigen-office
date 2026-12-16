@@ -2049,7 +2049,9 @@ export class CallHub {
     if (call.viaSfu) this.options.sfu?.close(call.id);
     this.publish(call, { type: 'ended', callId: call.id, channelId: call.channelId, reason });
     const endedAt = new Date();
-    if (call.record.length > 0 && this.options.keep) {
+    // Kept where something was said, or once two were in it: without speech to text a call still
+    // shows in its conversation – when, how long, who.
+    if ((call.record.length > 0 || call.joined.size > 1) && this.options.keep) {
       this.options.keep({
         id: call.id,
         workspaceId: call.workspaceId,

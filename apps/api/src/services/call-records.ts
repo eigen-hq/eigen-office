@@ -29,8 +29,8 @@ import { announceCallNotes, conversationForCall, keepCallInConversation } from '
  * Calls that are over, kept (`call_records`): what was said turn by turn – people's words and the
  * agent's –, who was in it, what was sent to agents; the AI writes the notes once after it in the
  * background (summary, decisions, to-dos, open questions, and what the talk named, linked). A
- * call is kept only where it was written down (an agent in it, or notes on) and something was
- * said. One's own call with an agent stands in that agent's chat as one entry (`keepCallInChat`)
+ * call is kept where something was written down (an agent in it, or notes on) or two were in
+ * it. One's own call with an agent stands in that agent's chat as one entry (`keepCallInChat`)
  * – seen by who sees the agent; a conversation's call in the conversation as one message
  * (`keepCallInConversation`) – seen by who sees the conversation.
  * Personal data: in the account export (`callsOf`) and anonymised on deletion
@@ -69,12 +69,14 @@ export interface KeptCall {
 const writing = new Set<string>();
 
 /**
- * Keeps a call that is over – where something was said – and has its notes written in the
- * background. One's own call with an agent goes into its chat as one entry.
+ * Keeps a call that is over and has its notes written in the background – only where something
+ * was written down (else it shows when, how long and who alone). One's own call with an agent
+ * goes into its chat as one entry.
  */
 export async function keepCall(deps: AppDeps, call: KeptCall): Promise<void> {
-  if (call.lines.length === 0) return;
-  const { connection } = await workspaceAiConnection(deps, call.workspaceId);
+  if (call.lines.length === 0 && call.joined.length < 2) return;
+  const connection =
+    call.lines.length > 0 ? (await workspaceAiConnection(deps, call.workspaceId)).connection : null;
   const lines: CallRecordLine[] = call.lines.map((line) => ({
     userId: line.userId,
     name: line.name,
