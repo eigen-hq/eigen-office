@@ -217,12 +217,6 @@ const inPillClasses: Record<SegmentSize, string> = {
  */
 const SQUARE_PADDING = { sm: 'px-1.5', short: 'px-[5px]', tall: 'px-[7px]' };
 
-// `--morph-duration`: as long as the column a toolbar stands in moves beside a panel (`index.css`);
-// elsewhere none – nothing moves.
-const CHIP_TRANSITION = '[transition:padding_var(--morph-duration,0s)_var(--ease-emphasized)]';
-const FOLD_TRANSITION =
-  'transition-[grid-template-columns,margin] duration-[var(--morph-duration,0s)] ease-(--ease-emphasized)';
-
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 
 /**
@@ -272,7 +266,8 @@ export function FilterChip({
       }}
       className={cn(
         'relative isolate inline-flex shrink-0 items-center whitespace-nowrap',
-        animate ? CHIP_TRANSITION : '',
+        // „Seite weicht“: as long as its column moves beside a panel; elsewhere nothing moves.
+        animate && 'motion-morph',
         (inPill ? inPillClasses : sizeClasses)[size],
         short ? 'h-7' : 'h-8',
         square
@@ -304,7 +299,7 @@ export function FilterChip({
         aria-hidden={iconOnly || undefined}
         className={cn(
           'grid',
-          animate && FOLD_TRANSITION,
+          animate && 'motion-morph',
           iconOnly ? 'ml-0 grid-cols-[0fr]' : cn('grid-cols-[1fr]', spaced),
         )}
       >

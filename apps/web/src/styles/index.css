@@ -2748,6 +2748,9 @@
 .page-keeps-width {
   --page-give: var(--page-room, 0px);
   transition: --page-give var(--duration-fast) var(--ease-emphasized);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 /* The side bar folding to its icons or opening (`sideBarNav`, 228 ⇄ 36 px): the page's column
    takes its new width at once and slides along with the bar's edge – the page moves, nothing on it
@@ -2763,9 +2766,9 @@
   --bar-at: var(--bar-to, 0px);
   transition-property: --page-give, --bar-at;
   margin-right: calc(var(--page-give) + var(--bar-to, 0px) - var(--bar-at));
-  /* As the bar: at once. */
+  /* „Bewegung reduzieren“: the column is where it goes at once. */
   @media (prefers-reduced-motion: reduce) {
-    transition-property: --page-give;
+    transition: none;
   }
 }
 @variant bar {
@@ -2789,11 +2792,63 @@
 .page-gives-way {
   --morph-duration: 0s;
 }
-:root[data-panel-moves] .page-gives-way {
-  --morph-duration: var(--duration-fast);
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-panel-moves] .page-gives-way {
+    --morph-duration: var(--duration-fast);
+  }
 }
 /* The side bar moving (`useSideBarMoves`): the column is at its new width already – what morphs
    on it goes there at once, the page slides as it will stand. */
 :root[data-bar-moves] .page-gives-way {
   --morph-duration: 0s;
+}
+
+/* ── Motion catalog ─────────────────────────────────────────────────────────────────────────────
+   Cloud and Sender move in these named ways and no others (the user, 2026-12-16: a catalog, so
+   one knows what goes on): design-system.md §7, the Office page „Animationen und Hover“, guarded
+   by `motion-catalog.test.ts`. Each is still for „Bewegung reduzieren“. The page's column itself
+   is `page-gives-way` above. */
+
+/* „Panel kommt“: a side panel slides in and out (`SidePanel`). */
+@utility motion-panel {
+  transition-property: translate, right;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-emphasized);
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}
+
+/* „Seite weicht“: what stands on the page steps aside for a panel – eased only while one is there
+   (it comes: the same frame sees it and this) or goes (`data-panel-moves`, `lib/page-give.ts`).
+   Any other change of its margin (a picture's credit that comes in late) is there at once: no
+   jolt as a page loads. */
+@utility motion-give {
+  transition-property: margin, padding, right;
+  transition-duration: 0s;
+  transition-timing-function: var(--ease-emphasized);
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-panel-moves] &,
+    body:has([data-cloud-panel]) & {
+      transition-duration: var(--duration-fast);
+    }
+  }
+}
+
+/* Part of „Seite weicht“: a toolbar's parts (segments, the search) narrowing with the column as
+   long as it moves (`--morph-duration`, set above). */
+@utility motion-morph {
+  transition-property: width, grid-template-columns, margin, padding;
+  transition-duration: var(--morph-duration, 0s);
+  transition-timing-function: var(--ease-emphasized);
+}
+
+/* „Seitenleiste falten“: the side bar folds to its icons and opens. */
+@utility motion-fold {
+  transition-property: width;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-emphasized);
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
 }

@@ -8,19 +8,20 @@ import { flushSync } from 'react-dom';
 export const SIDE_PANEL_MOVED = 'side-panel-moved';
 
 /**
- * While a side panel comes or goes (`--duration-fast`): what morphs on the page's column runs
- * with it (`data-panel-moves`, `index.css`) – registered before any toolbar listens, so it is set
- * when they fit themselves again.
+ * While a side panel comes or goes (`--duration-fast`): what gives way to it and what morphs on
+ * the page's column runs with it (`data-panel-moves`: `motion-give`, `motion-morph`, `index.css`)
+ * – any other time those change at once. Set as the panel's node comes or goes (`SidePanel`'s
+ * ref), before anything reads the layout: else the page took its new place at once, before the
+ * flag (the user, 2026-12-16: a jolt).
  */
 let panelMovesEnd: ReturnType<typeof setTimeout> | undefined;
-if (typeof window !== 'undefined') {
-  window.addEventListener(SIDE_PANEL_MOVED, () => {
-    const root = document.documentElement;
-    root.dataset.panelMoves = '';
-    clearTimeout(panelMovesEnd);
-    panelMovesEnd = setTimeout(() => delete root.dataset.panelMoves, 300);
-  });
+export function panelMoves() {
+  const root = document.documentElement;
+  root.dataset.panelMoves = '';
+  clearTimeout(panelMovesEnd);
+  panelMovesEnd = setTimeout(() => delete root.dataset.panelMoves, 300);
 }
+if (typeof window !== 'undefined') window.addEventListener(SIDE_PANEL_MOVED, panelMoves);
 
 /**
  * How much wider the page's column (`page-gives-way`) still gets as it eases beside a side panel

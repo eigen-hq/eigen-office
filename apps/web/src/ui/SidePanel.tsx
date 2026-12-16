@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
-import { SIDE_PANEL_MOVED } from '@/lib/page-give';
+import { panelMoves, SIDE_PANEL_MOVED } from '@/lib/page-give';
 import { cn } from './cn';
 
 /**
@@ -67,6 +67,7 @@ export function SidePanel({
   const own = useRef<HTMLElement | null>(null);
   const setRef = useCallback(
     (node: HTMLElement | null) => {
+      panelMoves();
       own.current = node;
       if (typeof ref === 'function') return ref(node);
       if (ref) ref.current = node;
@@ -99,7 +100,7 @@ export function SidePanel({
         'glass-floating fixed z-(--z-panel) flex flex-col overflow-hidden outline-none',
         // `right` beside `translate`: at the right edge it slides by `right`, a layout property as
         // the page's margin giving way – both move in the same frames, never one ahead.
-        'transition-[translate,right] duration-300 ease-emphasized',
+        'motion-panel',
         side === 'left'
           ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-panel starting:-translate-x-[calc(100%+12px)]'
           : side === 'bottom'
