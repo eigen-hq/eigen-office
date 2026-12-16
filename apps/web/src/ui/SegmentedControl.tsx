@@ -23,6 +23,8 @@ export interface Segment<T extends string> {
   /** Not selectable here, e.g. a feature this browser lacks; `title` says why. */
   disabled?: boolean;
   title?: string;
+  /** Its key, told to screen readers (`aria-keyshortcuts`), as „V“. */
+  shortcut?: string;
 }
 
 /**
@@ -187,6 +189,7 @@ export function SegmentedControl<T extends string>({
           count={segment.count}
           disabled={segment.disabled}
           title={segment.title}
+          shortcut={segment.shortcut}
           size={size}
           onClick={() => onChange(segment.value)}
           role={tabs ? 'tab' : 'radio'}
@@ -210,6 +213,7 @@ interface FilterChipProps {
   count?: number | undefined;
   disabled?: boolean | undefined;
   title?: string | undefined;
+  shortcut?: string | undefined;
   onClick: () => void;
   children: string;
   /** `tab`: `aria-selected`, and disabled via `aria-disabled` (stays hoverable for its title). */
@@ -260,6 +264,7 @@ export function FilterChip({
   count,
   disabled = false,
   title,
+  shortcut,
   onClick,
   children,
   role = 'checkbox',
@@ -287,6 +292,7 @@ export function FilterChip({
       tabIndex={tab && disabled ? -1 : tabIndex}
       aria-label={iconOnly ? children : undefined}
       title={iconOnly ? (title ?? children) : title}
+      aria-keyshortcuts={shortcut}
       data-segment={value}
       onClick={() => {
         if (!disabled) onClick();

@@ -48,7 +48,7 @@ const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string; key?: string }
 /** The tools as a row of choices – the one look every such row has (`SegmentedControl`). */
 const TOOLS = PEN_TOOLS.map((tool) => {
   const { icon, label, key } = TOOL_LOOK[tool];
-  return { value: tool, icon, label, title: key ? `${label} (${key})` : label };
+  return { value: tool, icon, label, title: key ? `${label} (${key})` : label, shortcut: key };
 });
 const COLORS: AccentColor[] = ['red', 'blue', 'green', 'violet', 'yellow'];
 const ERASER_MODES = [
