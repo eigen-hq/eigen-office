@@ -802,7 +802,7 @@ export function Composer({
                     <Icon name="groups" size={16} />
                   </span>
                 ) : named.id ? (
-                  <AgentAvatar id={named.id} size={20} className="rounded-mark" />
+                  <AgentAvatar id={named.id} size={20} />
                 ) : (
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
                     <Icon name="autoAwesome" size={14} />

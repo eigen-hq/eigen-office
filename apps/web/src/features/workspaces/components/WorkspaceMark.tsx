@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { generatedLandscape } from '@/lib/generated-avatar';
-import { cn } from '@/ui';
+import { cn, markRadius } from '@/ui';
 
 /**
  * Square mark of a workspace (boxy, like the rest of the app – not a circle): its uploaded logo,
@@ -25,18 +25,9 @@ export function WorkspaceMark({
       aria-hidden
       className={cn(
         'inline-flex shrink-0 items-center justify-center overflow-hidden bg-surface-3',
-        size === 18
-          ? 'rounded-mark'
-          : size === 24
-            ? 'rounded-badge'
-            : size === 32
-              ? 'rounded-chip'
-              : size === 40
-                ? 'rounded-control-sm'
-                : 'rounded-control',
         className,
       )}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, borderRadius: markRadius(size) }}
     >
       {children ?? (
         <img

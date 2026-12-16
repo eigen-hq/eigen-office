@@ -319,7 +319,7 @@ function ConnectHelper({ agentId, onClose }: { agentId: string; onClose: () => v
     >
       <div className="flex items-center gap-3">
         {agent ? (
-          <AgentAvatar id={agent.id} size={28} className="rounded-mark" />
+          <AgentAvatar id={agent.id} size={28} />
         ) : (
           <Icon name="autoAwesome" size={20} className="text-fg-muted" />
         )}

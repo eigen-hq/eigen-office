@@ -625,7 +625,7 @@ function AgentsAt({ node }: { node: CloudNode }) {
             {...AGENT_STILL}
             className={link}
           >
-            <AgentAvatar id={agent.id} size={24} className="rounded-[6px]" />
+            <AgentAvatar id={agent.id} size={24} />
           </Link>
         </Tooltip>
       </Fragment>
@@ -662,7 +662,7 @@ function AgentsBar({ node }: { node: CloudNode }) {
                 key={agent.id}
                 id={agent.id}
                 size={28}
-                className="-ml-2 rounded-control-sm ring-1 ring-black/20 first:ml-0"
+                className="-ml-2 ring-1 ring-black/20 first:ml-0"
               />
             ))}
           </span>

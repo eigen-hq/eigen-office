@@ -50,7 +50,7 @@ export function ChatAgents({
               key={agent.id}
               className="group relative flex items-center gap-3 rounded-control px-1 py-1.5 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
             >
-              <AgentAvatar id={agent.id} size={28} className="shrink-0 rounded-mark" />
+              <AgentAvatar id={agent.id} size={28} className="shrink-0" />
               <Link
                 to={ui.agentPath(agent.id)}
                 className="min-w-0 flex-1 truncate text-body text-fg after:absolute after:inset-0 focus-visible:outline-none"

@@ -91,6 +91,7 @@ export {
   selectedOutlineClass,
   selectedRowClass,
 } from './selection-classes';
+export { markRadius } from './mark-radius';
 export { pageRowClass, pageRowsClass } from './page-row';
 export { Select, type SelectOption } from './Select';
 export { Spinner } from './Spinner';

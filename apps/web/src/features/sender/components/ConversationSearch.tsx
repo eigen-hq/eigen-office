@@ -23,8 +23,7 @@ export const toSearchField = () =>
 /** A conversation's mark: an agent's face, a person, a group, an area. */
 export function ConversationMark({ conversation }: { conversation: SenderChannel | SenderAgent }) {
   const ui = useSender();
-  if ('title' in conversation)
-    return <AgentAvatar id={conversation.id} size={18} className="rounded-mark" />;
+  if ('title' in conversation) return <AgentAvatar id={conversation.id} size={18} />;
   if (conversation.person) return <Avatar author={conversation.person} size={18} />;
   if (conversation.kind === 'group') return <Icon name="groups" size={18} />;
   if (conversation.kind === 'channel') return <Icon name="chatBubble" size={16} />;

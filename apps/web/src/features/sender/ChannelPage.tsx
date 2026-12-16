@@ -845,7 +845,7 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
           aria-label={agent.title}
           className="rounded-mark ring-2 ring-bg focus-visible:outline-none focus-visible:ring-focus"
         >
-          <AgentAvatar id={agent.id} size={24} className="rounded-mark" />
+          <AgentAvatar id={agent.id} size={24} />
         </Link>
       ))}
     </div>

@@ -369,9 +369,7 @@ function CommandBody({
   };
   const chatMark = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat)
-      return markSlot(
-        <AgentAvatar id={chat.id} workspaceId={workspace?.id} size={32} className="rounded-chip" />,
-      );
+      return markSlot(<AgentAvatar id={chat.id} workspaceId={workspace?.id} size={32} />);
     if (chat.person) return markSlot(<Avatar author={chat.person} size={32} />);
     if (chat.kind === 'group') return <PaletteMark icon="groups" />;
     const area = areas.find((each) => each.id === chat.areaId);

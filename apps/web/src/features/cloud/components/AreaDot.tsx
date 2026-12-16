@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { ACCENT_COLORS, type AccentColor, type CloudAreaColor } from '@slider/shared';
 import { accentColor, isLightAccent } from '@/lib/accent';
 import { generatedAreaInitials } from '@/lib/generated-avatar';
-import { cn } from '@/ui';
+import { cn, markRadius } from '@/ui';
 
 const isAccent = (color: CloudAreaColor): color is AccentColor =>
   (ACCENT_COLORS as readonly string[]).includes(color);
@@ -39,12 +39,8 @@ export function AreaAvatar({
   return (
     <span
       aria-hidden
-      className={cn(
-        'inline-flex shrink-0 overflow-hidden',
-        size === 24 ? 'rounded-badge' : 'rounded-chip',
-        className,
-      )}
-      style={{ width: size, height: size, ...fill(area.color) }}
+      className={cn('inline-flex shrink-0 overflow-hidden', className)}
+      style={{ width: size, height: size, borderRadius: markRadius(size), ...fill(area.color) }}
     >
       {letters && <img src={letters} alt="" draggable={false} className="size-full" />}
     </span>

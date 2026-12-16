@@ -24,8 +24,7 @@ import { ConversationMark } from './ConversationSearch';
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
   if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
-  if (place.kind === 'agent')
-    return <AgentAvatar id={place.agentId} size={18} className="rounded-mark" />;
+  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} size={18} />;
   if (place.kind === 'mail' || place.kind === 'mail-new') return <Icon name="mail" size={18} />;
   return <Icon name="autoAwesome" size={18} />;
 }

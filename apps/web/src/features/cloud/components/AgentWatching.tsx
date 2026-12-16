@@ -56,7 +56,7 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
   return (
     <li aria-live="polite" className="flex flex-col gap-2">
       <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
-        <AgentAvatar id={agent.id} size={22} className="rounded-mark" />
+        <AgentAvatar id={agent.id} size={22} />
         <span className="truncate">{agent.title}</span>
       </div>
       {agent.watching.map((each) => {

@@ -68,7 +68,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
                 (person ? (
                   <Avatar author={person} size={28} nativeTitle={false} />
                 ) : (
-                  <AgentAvatar id={agentId ?? line.name} size={28} className="rounded-mark" />
+                  <AgentAvatar id={agentId ?? line.name} size={28} />
                 ))}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -146,7 +146,7 @@ function Links({
             className="flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             {link.kind === 'agent' ? (
-              <AgentAvatar id={link.id} size={20} className="rounded-mark" />
+              <AgentAvatar id={link.id} size={20} />
             ) : (
               <NamedIcon named={{ kind: link.kind, id: link.id, name: link.name }} />
             )}

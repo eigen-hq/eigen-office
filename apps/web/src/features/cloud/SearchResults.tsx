@@ -203,7 +203,7 @@ export function SearchResults() {
       .join(' | ');
   };
   const markOf = (chat: SenderChannel | SenderAgent) => {
-    if ('title' in chat) return <AgentAvatar id={chat.id} size={32} className="rounded-chip" />;
+    if ('title' in chat) return <AgentAvatar id={chat.id} size={32} />;
     if (chat.person) return <Avatar author={chat.person} size={32} />;
     if (chat.kind === 'group') return <Icon name="groups" size={20} />;
     if (chat.kind === 'channel') return <Icon name="chatBubble" size={20} />;
