@@ -120,7 +120,7 @@ export function Component() {
       barRow={where.barRow}
       toolbar={
         agent ? (
-          <div className="flex items-center gap-3 max-sm:flex-wrap">
+          <div className="flex items-center gap-2 max-sm:flex-wrap">
             <ViewSearch
               label={view === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
               value={query}

@@ -32,8 +32,8 @@ interface ViewToolbarProps {
 /** 0 all labels, 1 the filter's icons only, 2 the action's icon only too. */
 type Labels = 0 | 1 | 2;
 
-/** `gap-3` between filter and action and between the two halves (px). */
-const GAP = 12;
+/** `gap-2` between filter and action and between the two halves (px): 8 between groups. */
+const GAP = 8;
 /** The search's width (`ViewSearch`, 352px) and how narrow it gets before the row wraps. */
 const SEARCH = 352;
 const SEARCH_MIN = 200;
@@ -132,8 +132,8 @@ export function ViewToolbar({
   }, [hasAction, variants]);
 
   return (
-    <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex max-w-full min-w-0" data-view-part="filter">
           {filter(labels >= 1)}
         </div>

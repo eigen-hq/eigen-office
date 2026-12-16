@@ -70,7 +70,7 @@ export function AreaAgents({
         {bar}
         {/* The order's field, search and tiles or rows: one line, as on „Agenten“ – hidden under
           the bar, not gone. */}
-        <div className={cn('flex items-center gap-3', bar && 'hidden')}>
+        <div className={cn('flex items-center gap-2', bar && 'hidden')}>
           {orders && (
             <div className="min-w-48 flex-1">
               <AgentComposer

@@ -201,7 +201,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
                 the page's head (on its picture). */}
             <InHead>
               {selection.bar}
-              <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
+              <div className={cn('flex items-center gap-2', selection.bar && 'hidden')}>
                 <div className="min-w-48 flex-1">
                   <NoteField folderId={folder?.id ?? null} goTo={goTo} />
                 </div>

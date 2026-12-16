@@ -93,7 +93,7 @@ export function PageRow({
   const changes = usePageChanges(root);
   const find = usePageFind(root, changes);
   return (
-    <div className="flex min-w-0 items-center gap-x-3 gap-y-2 max-sm:flex-wrap">
+    <div className="flex min-w-0 items-center gap-x-2 gap-y-2 max-sm:flex-wrap">
       {/* On the right, the search left of the tools (the user, 2026-12-16). */}
       <ViewSearch
         label="Seite durchsuchen"

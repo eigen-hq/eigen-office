@@ -279,7 +279,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           as typed (hidden, not gone). */}
         <div
           className={cn(
-            'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2',
+            'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2',
             selection?.bar && 'hidden',
           )}
         >
@@ -309,7 +309,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
               />
             </div>
           )}
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 max-sm:w-full">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:w-full">
             {projectPlace && (placeProjects.length > 0 || canAdd) && (
               <ProjectTabs
                 own={own}
