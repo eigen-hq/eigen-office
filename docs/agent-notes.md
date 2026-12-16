@@ -3617,8 +3617,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   account deletes its agents (cascade), an area's own too – `agent_id` goes null and the next
   `@Agent` there makes a new one.
   Web: `Composer` `agents` prop (`TagAgent`: those here first, then people, then the other
-  callable ones), `ChannelPage` header: faces of the agents here (links), the ✨ `AddAgent` menu
-  („Neuer Agent“, then callable ones not here; toast „X hinzugefügt“), „X entfernen“ in „…“.
+  callable ones), `ChannelPage` header: faces of the agents here (links), „X entfernen“ in „…“.
+  „Agent hinzufügen“ (✨ menu in the head, „Neuer Agent“ in the @ list) is gone from the web
+  (the user's call 2026-12-16): an agent comes in by `@Agent`. The API route stays.
 - (Before 2026-12-16 – Sender is Cloud now, see „Sender is Cloud“.) UI: route `/w/:id/nachrichten` (`SenderLayout` = side bar + outlet). The side bar knows two
   sorts (the user's call 2026-11-19): channels under their area – from Cloud's side like a folder
   in it – and „Direkt“, one list of people, groups and agents, the latest first. „Neu“ has one

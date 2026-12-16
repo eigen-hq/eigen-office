@@ -6,7 +6,6 @@ import {
   type SenderReplyQuote,
   type SenderMessageHit,
   type SenderChannel,
-  type SenderChannelAgent,
   type SenderCreateGroup,
   type SenderEvent,
   type SenderHome,
@@ -523,36 +522,6 @@ function channelCame(queryClient: QueryClient, workspaceId: string, channel: Sen
   queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channel.id), (data) =>
     data ? { ...data, pages: data.pages.map((page) => ({ ...page, channel })) } : data,
   );
-}
-
-/**
- * „Agent hinzufügen“: one picked stands there at once; none picked (`agent` left out), a new one
- * is made – it stands there once the server made it, and the agents list learns of it.
- */
-export function useAddSenderAgent(workspaceId: string, channelId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ agent }: { agent?: SenderChannelAgent }) =>
-      api.post<SenderChannel>(
-        `/sender/channels/${channelId}/agents`,
-        agent ? { agentId: agent.id } : {},
-      ),
-    onMutate: ({ agent }) => {
-      if (agent)
-        patchChannel(queryClient, workspaceId, channelId, (channel) => ({
-          ...channel,
-          agents: channel.agents.some((each) => each.id === agent.id)
-            ? channel.agents
-            : [...channel.agents, agent],
-        }));
-    },
-    onSuccess: (channel, { agent }) => {
-      channelCame(queryClient, workspaceId, channel);
-      if (!agent)
-        void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-    onError: () => queryClient.invalidateQueries({ queryKey: senderKeys.all(workspaceId) }),
-  });
 }
 
 /** „Entfernen“: an added agent goes out of the conversation at once – it stays. */

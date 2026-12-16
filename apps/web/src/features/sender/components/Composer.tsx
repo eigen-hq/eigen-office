@@ -90,17 +90,15 @@ function mentionAt(text: string, caret: number): { start: number; query: string 
 export interface TagAgent {
   id: string | null;
   name: string;
-  /** In the conversation („Agent hinzufügen“, an area's own): offered before the people. */
+  /** In the conversation (an area's own): offered before the people. */
   here?: boolean;
 }
 
-/** One to name with @: a person, or an agent – or „Neuer Agent“, made for the conversation. */
+/** One to name with @: a person or an agent. */
 type Named =
   | { kind: 'person'; person: AccountAuthor }
   | ({ kind: 'agent' } & TagAgent)
-  | { kind: 'new' }
   | { kind: 'everyone' };
-const NEW_AGENT = 'Neuer Agent';
 
 /**
  * The field every conversation is written in – with people or with an agent (`AgentComposer`
@@ -118,7 +116,6 @@ export function Composer({
   placeholder,
   people,
   agents = [],
-  onNewAgent,
   onSend,
   onSchedule,
   onTyping,
@@ -159,11 +156,6 @@ export function Composer({
   people: readonly AccountAuthor[];
   /** The agents one may call here with @. */
   agents?: readonly TagAgent[];
-  /**
-   * „Neuer Agent“ first in the @ list (as „Hinzufügen“ in a call): made and put in the
-   * conversation – its name, once it has one, in the field. `null`: refused (said by the caller).
-   */
-  onNewAgent?: () => Promise<string | null>;
   /**
    * The words – and the files put on them, where `attach` is. A promise of `false`: refused – the
    * words and the files go back into the field.
@@ -336,14 +328,9 @@ export function Composer({
     agents
       .filter((agent) => !!agent.here === here && (fits(agent.name) || fits('Agent')))
       .map((agent) => ({ kind: 'agent' as const, ...agent }));
-  // As „Hinzufügen“ in a call: „Neuer Agent“ and the agents (those in the conversation first),
-  // a line, then the people.
+  // The agents (those in the conversation first), a line, then the people.
   const agentRows: Named[] = mention
-    ? [
-        ...(onNewAgent && fits(NEW_AGENT) ? [{ kind: 'new' as const }] : []),
-        ...agentsFitting(true),
-        ...agentsFitting(false),
-      ].slice(0, SUGGESTIONS)
+    ? [...agentsFitting(true), ...agentsFitting(false)].slice(0, SUGGESTIONS)
     : [];
   const personRows: Named[] = mention
     ? [
@@ -357,11 +344,9 @@ export function Composer({
   const nameOf = (named: Named) =>
     named.kind === 'person'
       ? named.person.name
-      : named.kind === 'new'
-        ? NEW_AGENT
-        : named.kind === 'everyone'
-          ? EVERYONE_TAG
-          : named.name;
+      : named.kind === 'everyone'
+        ? EVERYONE_TAG
+        : named.name;
 
   const change = (text: string) => {
     setBody(text);
@@ -376,27 +361,12 @@ export function Composer({
   const pick = (named: Named) => {
     if (rich) {
       setMention(null);
-      if (named.kind === 'new')
-        // Made first: its name (`Agent 2`) takes the place of the `@…` once it is there.
-        void onNewAgent?.().then((name) => name && richRef.current?.replaceMention(name));
-      else richRef.current?.replaceMention(nameOf(named));
+      richRef.current?.replaceMention(nameOf(named));
       return;
     }
     const field = fieldRef.current;
     if (!field || !mention) return;
     const caret = field.selectionStart;
-    if (named.kind === 'new') {
-      // Made first: its name (`Agent 2`) takes the place of the `@…` once it is there.
-      const { start } = mention;
-      setMention(null);
-      void onNewAgent?.().then((name) => {
-        const now = fieldRef.current?.value ?? body;
-        if (!name || now.slice(start, caret) !== body.slice(start, caret)) return;
-        change(`${now.slice(0, start)}@${name} ${now.slice(caret)}`);
-        caretAfter.current = start + name.length + 2;
-      });
-      return;
-    }
     const name = nameOf(named);
     const text = `${body.slice(0, mention.start)}@${name} ${body.slice(caret)}`;
     change(text);
@@ -766,7 +736,7 @@ export function Composer({
                 key={
                   named.kind === 'person'
                     ? named.person.id
-                    : named.kind === 'new' || named.kind === 'everyone'
+                    : named.kind === 'everyone'
                       ? named.kind
                       : `agent:${named.id ?? ''}`
                 }
@@ -793,10 +763,6 @@ export function Composer({
                 )}
                 {named.kind === 'person' ? (
                   <Avatar author={named.person} size={20} nativeTitle={false} />
-                ) : named.kind === 'new' ? (
-                  <span className="flex size-5 shrink-0 items-center justify-center">
-                    <Icon name="add" size={16} />
-                  </span>
                 ) : named.kind === 'everyone' ? (
                   <span className="flex size-5 shrink-0 items-center justify-center">
                     <Icon name="groups" size={16} />

@@ -29,7 +29,6 @@ import {
   useReadSenderChannel,
   useSenderMessages,
   useCloudAgents,
-  useAddSenderAgent,
   useRemoveSenderAgent,
   useUpdateSenderChannel,
   useDeleteSenderScheduled,
@@ -43,7 +42,7 @@ import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
-import { useAgentAvatars, ViewSearch, WorkspaceMark } from '@/features/workspaces';
+import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import {
   AvatarStack,
   cn,
@@ -207,7 +206,6 @@ export function Conversation({
   const remove = useDeleteSenderMessage(workspaceId, channelId);
   const react = useReactSenderMessage(workspaceId, channelId, ui.me);
   const update = useUpdateSenderChannel(workspaceId, channelId);
-  const addAgent = useAddSenderAgent(workspaceId, channelId);
   const removeAgent = useRemoveSenderAgent(workspaceId, channelId);
   const cloudAgents = useCloudAgents(workspaceId);
   const deleteChannel = useDeleteSenderChannel(workspaceId);
@@ -351,31 +349,6 @@ export function Conversation({
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // Gone from the head and the AI's column: no toast.
   const dropAgent = (agent: SenderChannelAgent) => removeAgent.mutate(agent.id, { onError: fail });
-  // An agent into the conversation (`undefined`: a new one) – its name, once there; `null`: refused.
-  const bringAgent = (agent?: SenderChannelAgent) =>
-    addAgent.mutateAsync({ agent }).then(
-      (added) => {
-        const title =
-          agent?.title ??
-          added.agents.find((each) => !channel.agents.some((was) => was.id === each.id))?.title ??
-          'Agent';
-        return title;
-      },
-      (error: Error) => {
-        fail(error);
-        return null;
-      },
-    );
-  const addAgentMenu = (icon?: 'add') =>
-    channel.canWrite && (
-      <AddAgent
-        workspaceId={workspaceId}
-        callable={callable}
-        here={channel.agents}
-        icon={icon}
-        onPick={(agent) => void bringAgent(agent)}
-      />
-    );
   // Not sent: it stays in the list with why, „Erneut senden“ or „Löschen“ – no toast.
   const send = (text: string, attachments: Attachment[], askAi = false) => {
     post.mutate({
@@ -568,7 +541,6 @@ export function Conversation({
             />
             {!own && <CallButtons channel={channel} />}
             <AgentsHere channel={channel} />
-            {addAgentMenu()}
             {channel.kind !== 'direct' && channel.members.length > 0 && (
               <AvatarStack authors={channel.members} max={4} size={24} interactive />
             )}
@@ -671,7 +643,6 @@ export function Conversation({
                     placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                     people={people}
                     agents={agentsToTag(channel, callable)}
-                    onNewAgent={() => bringAgent()}
                     onSend={send}
                     onAsk={
                       ui.home?.aiReady
@@ -806,52 +777,3 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
   );
 }
 
-/**
- * „Agent hinzufügen“: a new one („Neuer Agent“ – shared with the area in its channels, one's own
- * elsewhere), or one of those one may call here and that is not here yet.
- */
-function AddAgent({
-  workspaceId,
-  callable,
-  here,
-  icon = 'autoAwesome',
-  onPick,
-}: {
-  workspaceId: string;
-  callable: readonly CloudAgentSummary[];
-  here: readonly SenderChannelAgent[];
-  /** In the AI's column beside its heading: a plus. */
-  icon?: 'autoAwesome' | 'add';
-  /** `undefined`: a new one. */
-  onPick: (agent?: SenderChannelAgent) => void;
-}) {
-  const avatarOf = useAgentAvatars(workspaceId);
-  const there = new Set(here.map((agent) => agent.id));
-  const more = callable.filter((agent) => !there.has(agent.id)).slice(0, 12);
-  return (
-    <Menu
-      label="Agent hinzufügen"
-      triggerIcon={icon}
-      triggerVariant="subtle"
-      actions={[
-        { label: 'Neuer Agent', key: 'new', icon: 'add', onSelect: () => onPick() },
-        ...more.map((agent, index) => ({
-          label: agent.title,
-          key: agent.id,
-          divider: index === 0,
-          icon: (
-            <img src={avatarOf(agent.id)} alt="" className="size-5 rounded-control object-cover" />
-          ),
-          onSelect: () =>
-            onPick({
-              id: agent.id,
-              title: agent.title,
-              userId: agent.owner.id,
-              shared: agent.shared,
-              areaId: agent.areaId,
-            }),
-        })),
-      ]}
-    />
-  );
-}
