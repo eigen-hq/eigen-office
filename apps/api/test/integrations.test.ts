@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { deckSchema, integrationsSchema } from '@slider/shared';
 import { aiUsage, instanceSettings, integrationKeys, workspaces } from '../src/db/schema';
 import {
-  anthropicClient,
   contextWindow,
   failureMessage,
   keyProblem,

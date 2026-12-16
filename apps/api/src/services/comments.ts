@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import type { createCommentInputSchema } from '@slider/shared';
 import {
   isDrawing,
@@ -552,7 +552,6 @@ export async function deleteComment(
     throw badRequest('Dieser Kommentar hat nichts auf der Folie, das stehen bleiben könnte.');
   const now = deps.clock.now();
   const replies = eq(comments.parentId, commentId);
-  const deleted = keepDrawing ? replies : or(eq(comments.id, commentId), replies);
   const mediaKeys = await deps.db.transaction(async (tx) => {
     // The thread locked: no reply or recording joins it on the way out, its blobs are all known.
     await tx
