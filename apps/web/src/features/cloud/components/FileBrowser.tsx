@@ -439,9 +439,28 @@ export function RowIcon({ node, size = 32 }: { node: CloudNode; size?: 20 | 32 }
   return state ? (
     <Fetching state={state} size={size} />
   ) : node.kind === 'folder' ? (
-    <FolderMini node={node} size={size} />
+    // In a list's 20px row a folder is the folder icon alone (the side bar's „Dateien“'s), in
+    // its colour where it has one – no files peeking out.
+    size === 20 ? (
+      <FolderGlyph node={node} />
+    ) : (
+      <FolderMini node={node} size={size} />
+    )
   ) : (
     <FileIcon kind={node.kind} type={node.fileType} size={size} />
+  );
+}
+
+function FolderGlyph({ node }: { node: CloudNode }) {
+  const tint = useFolderTint(node);
+  return (
+    <span
+      aria-hidden
+      className={cn('flex size-5 shrink-0 items-center justify-center', !tint && 'text-fg-muted')}
+      style={tint ? { color: tint } : undefined}
+    >
+      <Icon name="folder" size={18} />
+    </span>
   );
 }
 
