@@ -7,8 +7,10 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import {
   cn,
+  ColumnLabel,
   ConfirmDialog,
   Icon,
+  ListHeader,
   ListRow,
   Menu,
   RowList,
@@ -147,41 +149,49 @@ export function DraftList({
           ))}
         </ul>
       ) : (
-        <RowList variant="hover" aria-label="Entwürfe">
-          {entries.map(({ key, place, name: title, draft }) => (
-            <ListRow
-              key={key}
-              variant="hover"
-              padding="wide"
-              itemProps={pick(key)}
-              className={cn('relative', isPicked(key) && selectedRowClass)}
-              leading={
-                <span className="flex size-[18px] shrink-0 items-center justify-center">
-                  <PlaceMark place={place} />
-                </span>
-              }
-              title={
-                // The whole row opens the conversation; the menu stands above that. Its name is
-                // the row's, as a file's: a box starts from the rest of it.
-                <Link
-                  data-grip
-                  to={pathOf(place)}
-                  className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
-                >
-                  {title}
-                </Link>
-              }
-              subtitle={summary(draft)}
-              subtitleTitle={draft.text}
-              trailing={
-                <span className="relative flex items-center gap-2">
-                  <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
-                  {menuOf(key, title)}
-                </span>
-              }
-            />
-          ))}
-        </RowList>
+        <div>
+          {/* Over the rows' name and time, where `ListRow` has them (its list 8px out). */}
+          <ListHeader className="-mx-2 flex gap-2" inset="px-2.5">
+            <ColumnLabel label="Name" className="flex-1" />
+            <ColumnLabel label="Geändert" className="justify-end" />
+            <span aria-hidden className="w-8 shrink-0" />
+          </ListHeader>
+          <RowList variant="hover" aria-label="Entwürfe">
+            {entries.map(({ key, place, name: title, draft }) => (
+              <ListRow
+                key={key}
+                variant="hover"
+                padding="wide"
+                itemProps={pick(key)}
+                className={cn('relative', isPicked(key) && selectedRowClass)}
+                leading={
+                  <span className="flex size-[18px] shrink-0 items-center justify-center">
+                    <PlaceMark place={place} />
+                  </span>
+                }
+                title={
+                  // The whole row opens the conversation; the menu stands above that. Its name is
+                  // the row's, as a file's: a box starts from the rest of it.
+                  <Link
+                    data-grip
+                    to={pathOf(place)}
+                    className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
+                  >
+                    {title}
+                  </Link>
+                }
+                subtitle={summary(draft)}
+                subtitleTitle={draft.text}
+                trailing={
+                  <span className="relative flex items-center gap-2">
+                    <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
+                    {menuOf(key, title)}
+                  </span>
+                }
+              />
+            ))}
+          </RowList>
+        </div>
       )}
       {deleting && deleting.length > 0 && (
         <ConfirmDialog
