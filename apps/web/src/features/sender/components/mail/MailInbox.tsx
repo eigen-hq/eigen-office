@@ -351,7 +351,14 @@ export function MailInbox({ view }: { view: MailViewState }) {
   return (
     <>
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
-      <RowList variant="hover" aria-label={query ? 'Treffer' : folderName} data-mail-list>
+      <RowList
+        variant="hover"
+        // As a page's rows (`pageRowClass`): its 12px inset outside the page's edge, the avatar
+        // where the field above starts.
+        className="-mx-3!"
+        aria-label={query ? 'Treffer' : folderName}
+        data-mail-list
+      >
         {shown.map((thread) => {
           const group = mailThreadKind(thread.people) === 'group';
           const unread = thread.unread > 0;
@@ -400,6 +407,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
               // The open one: a list's picked row (`surface-2`).
               className={cn(
                 'relative',
+                'px-3!',
                 // Several lines: avatar, time and menu stand in the first, by the name.
                 LINE_HEIGHTS[look.lines],
                 open && 'bg-surface-2',
