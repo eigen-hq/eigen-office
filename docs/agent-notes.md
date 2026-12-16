@@ -1307,7 +1307,14 @@ a scratch clone) plus Office's tests.
     (XOAUTH2) on the configured host, `internal` past the public-address guard. No browser sign-in →
     `MailSignInNeeded` with `CELL_MAIL_AWAY`, quiet. Cannot be removed, no calendars. The platform
     allows only `mail`/`turn` in `needs.optional`: on a cell without its own mail server the office
-    waits. Not yet tried against a real cell.
+    waits. Works on the real cell (2026-12-16, 0.1.9): `robert` signed in in the browser, Sender
+    had `robert@eigen-platform.com` by itself. Only people an admin made a mailbox for (console →
+    Mail → Mailboxes; the platform's role `cell-mailbox`) get the scope: the start admin `admin`
+    has none, so nothing appears for them, silently. The address „known to apps“ on a person's
+    console card is not a mailbox. Testing: `ensureCellMailbox` looks once per person and
+    workspace per 10 minutes (`CELL_LOOK_MS`, in memory, set before the token check), so a
+    re-sign-in shows only after that. A person without an outside address is invited with a
+    one-time password the console shows the admin once (Team → person → „Send again“).
   - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
   - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
     (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
