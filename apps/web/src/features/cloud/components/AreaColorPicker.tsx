@@ -1,6 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { BRAND_COLORS, freeBrandColor, type CloudAreaColor } from '@slider/shared';
-import { ACCENT_COLOR_NAMES } from '@/lib/accent';
+import {
+  BRAND_COLORS,
+  freeBrandColor,
+  type AccentColor,
+  type CloudAreaColor,
+} from '@slider/shared';
+import { ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { cn, ColorMixer, Icon, IconButton } from '@/ui';
 import { areaColor } from './AreaDot';
 
@@ -15,8 +20,7 @@ export const freeAreaColor = (taken: readonly CloudAreaColor[]): CloudAreaColor 
 
 /** Dark fills take a white check, bright ones a black one. */
 function onFill(color: CloudAreaColor): string {
-  const light: readonly string[] = ['yellow', 'green', 'cyan'];
-  if (!color.startsWith('#')) return light.includes(color) ? 'text-black' : 'text-white';
+  if (!color.startsWith('#')) return onAccentClass(color as AccentColor);
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
   return 0.299 * (r ?? 0) + 0.587 * (g ?? 0) + 0.114 * (b ?? 0) > 160 ? 'text-black' : 'text-white';
 }

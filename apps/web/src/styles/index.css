@@ -111,13 +111,15 @@
   /* Brand */
   --color-powerpoint: #d35230;
 
-  /* Reviewer accents – pins, connector lines, drawings (BER-99) */
-  /* Spread for maximal distinctness (OKLab), incl. against PowerPoint orange. */
-  --color-accent-red: #ff1f5a;
-  --color-accent-yellow: #ffd000;
-  --color-accent-green: #00c853;
+  /* Reviewer accents – pins, connector lines, drawings (BER-99). Green, blue, yellow and red are
+     the brand's, the website's tones for a dark ground (eigen-website `packages/brand/tokens.css`,
+     `--color-accent-*-on-dark`): equally light, black on them in both themes. Cyan and violet
+     only for what already wears them (`BRAND_COLORS`). */
+  --color-accent-red: #fc6064;
+  --color-accent-yellow: #ffb100;
+  --color-accent-green: #1eaa6d;
   --color-accent-cyan: #00e0ff;
-  --color-accent-blue: #0048ff;
+  --color-accent-blue: #6595e5;
   --color-accent-violet: #a259ff;
   /* Comments of a deleted account (BER-145): no person, no colour of theirs. */
   --color-accent-deleted: #8e8e93;
