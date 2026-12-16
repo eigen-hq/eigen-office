@@ -63,12 +63,8 @@ export function AcrossPage({
 }) {
   const ui = useCloud();
   const listing = useCloudList(ui.workspace.id, { scope });
-  const [view, setView] = useViewChoice(
-    `slider.cloud.view:${scope}`,
-    CLOUD_VIEWS,
-    'list',
-    CLOUD_VIEW_KEY,
-  );
+  // The same one view as every place of the files (`FilesPage`).
+  const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
   // As a place's (`FilesPage`): the header over the rows sorts, as tiles the toolbar's choice –
   // newest first unless changed. What `items` adds stands first whatever the order.
   const [sort, setSort] = useStoredChoice(`slider.cloud.sort:${scope}`, CLOUD_SORTS, 'changed');

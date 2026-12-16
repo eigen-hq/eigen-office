@@ -121,13 +121,9 @@ function Place({
     setTurn('as-is');
     setSort(next);
   };
-  // Each place its own; one never switched opens as the last one did.
-  const [view, setView] = useViewChoice(
-    `slider.cloud.view:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
-    CLOUD_VIEWS,
-    'list',
-    CLOUD_VIEW_KEY,
-  );
+  // One view for every place: stepping through folders keeps the one picked, no flip to what a
+  // folder had last (the user, 2026-12-16).
+  const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
 
   const data = listing.data;
   const areas = ui.home?.areas ?? [];

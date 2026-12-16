@@ -1991,16 +1991,15 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 
 Every page with a rows/tiles switch keeps its own choice in this browser (localStorage, never the
 account – user 2026-11-26: each device its own) through `useViewChoice(key, options, fallback,
-inherit?)`: Präsentationen, Dokumente, PDFs, Bibliothek (per filter), Cloud per place (folder,
-area, „Alle“, „Meine Dateien“ – `slider.cloud.view:<id>`; „Geteilt“/„Gelöscht“ per scope),
-Entwürfe, Aufgaben, Agenten. `/einstellungen` → Darstellung „Liste oder Kacheln“
+inherit?)`: Präsentationen, Dokumente, PDFs, Bibliothek (per filter), Cloud's files (one
+`slider.cloud.view` for every folder, area, „Alle“, „Geteilt“, „Gelöscht“ – user 2026-12-16:
+stepping through folders keeps the view, no flip to what a folder had last), Entwürfe,
+Aufgaben, Agenten. `/einstellungen` → Darstellung „Liste oder Kacheln“
 (`slider.view.default`, also per browser): „Automatisch“ (default) opens each page as it was
 there last; „Liste“/„Kacheln“ open every page so, and a switch holds only until the page is left
 (it is still written, so „Automatisch“ finds it again). „Kacheln“ maps to the page's own word
 (`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
-Cloud's places inherit `slider.cloud.view` (written on every switch): a folder never switched
-opens as the last one did, no flip on stepping down. Cloud's own „Darstellung“ row is gone –
-one setting for all.
+Cloud's own „Darstellung“ row is gone – one setting for all.
 
 ## Cloud – the workspace's files (`services/cloud/`, `features/cloud/`)
 
