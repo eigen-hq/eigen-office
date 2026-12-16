@@ -67,6 +67,8 @@ interface BrowserProps {
   notes?: Readonly<Record<string, string>> | undefined;
   /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
   aside?: ((node: CloudNode) => ReactNode) | undefined;
+  /** As rows, no icon before a name: all of one kind („Notizen“), what they say tells them apart. */
+  plain?: boolean;
   /**
    * More items first in the same list – `<li>`s drawn as rows (`ROW_GRID`) or tiles – what is not
    * a file in Cloud but lies with them (the deleted presentations in „Papierkorb“), picked with
@@ -706,9 +708,6 @@ export function Marks({ node }: { node: CloudNode }) {
           <Icon name="groups" size={14} className="text-fg-subtle" label="Geteilt" />
         </Tooltip>
       )}
-      {node.kind === 'file' && node.versionCount > 1 && !node.deleted && (
-        <Badge>{node.versionCount} Fassungen</Badge>
-      )}
       {!node.deleted && <AgentsAt node={node} />}
     </span>
   );
@@ -790,6 +789,7 @@ function FileRow({
   selection,
   note,
   aside,
+  plain = false,
 }: {
   node: CloudNode;
   nodes: readonly CloudNode[];
@@ -797,6 +797,7 @@ function FileRow({
   selection: CloudItems;
   note?: string | undefined;
   aside?: ReactNode;
+  plain?: boolean;
 }) {
   const { selected, alone, over, props, menu } = useItem(node, selection, nodes);
   const when = node.deleted?.at ?? node.updatedAt;
@@ -824,15 +825,20 @@ function FileRow({
           LIFTED_FAINT,
         )}
       >
-        <RowIcon node={node} size={20} />
+        {!plain && <RowIcon node={node} size={20} />}
         <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
       </div>
       {more && (
-        // Under the name, where it starts (its icon's 20 and the 10 after it), in the middle of
-        // the second row – level with the side bar's next.
-        <span className="col-span-full row-start-2 flex min-w-0 items-center gap-2 self-center pl-[30px]">
+        // Under the name, where it starts (after its icon's 20 and the 10 after it), in the middle
+        // of the second row – level with the side bar's next; two lines of it fit there.
+        <span
+          className={cn(
+            'col-span-full row-start-2 flex min-w-0 items-center gap-2 self-center',
+            !plain && 'pl-[30px]',
+          )}
+        >
           {note && (
-            <span className="min-w-0 truncate text-xs text-fg-subtle" title={note}>
+            <span className="line-clamp-2 min-w-0 text-xs text-fg-subtle" title={note}>
               {note}
             </span>
           )}
@@ -1147,7 +1153,16 @@ export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] g
  * and a dragged box select, a right click opens the menu, dragging onto a
  * folder moves there. Folders come first (`sortNodes`), in the same grid or list as the files.
  */
-export function FileBrowser({ nodes, mode, view, selection, notes, aside, lead }: BrowserProps) {
+export function FileBrowser({
+  nodes,
+  mode,
+  view,
+  selection,
+  notes,
+  aside,
+  plain,
+  lead,
+}: BrowserProps) {
   const first = lead?.(view === 'tiles' ? 'tiles' : 'list', selection);
   return (
     <div className="flex flex-col gap-5">
@@ -1173,6 +1188,7 @@ export function FileBrowser({ nodes, mode, view, selection, notes, aside, lead }
                   selection={selection}
                   note={notes?.[node.id] || undefined}
                   aside={aside?.(node)}
+                  plain={plain}
                 />
               ))}
             </ul>

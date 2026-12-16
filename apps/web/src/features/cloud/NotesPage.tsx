@@ -242,6 +242,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
                   view={view}
                   selection={selection}
                   notes={excerpts}
+                  plain
                 />
               </div>
             )}
@@ -408,7 +409,14 @@ function OpenNote({
         className="-ml-2 flex h-[calc(100dvh-var(--app-header)-12px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-20 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
-        <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />
+        <FileBrowser
+          nodes={notes}
+          mode="folder"
+          view={view}
+          selection={picked}
+          notes={excerpts}
+          plain
+        />
       </aside>
       {/* The path and the title over the column, where the notes had theirs. */}
       <div className="min-w-0 flex-1 lg:[--head-shift:calc(var(--note-column)+1.5rem)]">
