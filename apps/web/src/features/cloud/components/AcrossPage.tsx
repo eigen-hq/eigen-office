@@ -4,10 +4,15 @@ import { useCloudList } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
 import { Icon, type IconName } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
+import { useStoredChoice } from '../hooks/useStoredChoice';
 import {
+  CLOUD_SORTS,
   CLOUD_VIEW_KEY,
   CLOUD_VIEWS,
   filterNodes,
+  SORT_TURNS,
+  sortNodes,
+  type CloudSort,
   type CloudView,
   type TypeFilter,
 } from '../lib/kinds';
@@ -64,10 +69,14 @@ export function AcrossPage({
     'list',
     CLOUD_VIEW_KEY,
   );
+  // As a place's (`FilesPage`): the header over the rows sorts, as tiles the toolbar's choice –
+  // newest first unless changed. What `items` adds stands first whatever the order.
+  const [sort, setSort] = useStoredChoice(`slider.cloud.sort:${scope}`, CLOUD_SORTS, 'changed');
+  const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn:${scope}`, SORT_TURNS, 'as-is');
   const all = listing.data?.nodes ?? [];
   const needle = searchFold(query.trim());
   const named = needle ? all.filter((node) => searchFold(node.name).includes(needle)) : all;
-  const nodes = filter ? filterNodes(named, filter) : named;
+  const nodes = sortNodes(filter ? filterNodes(named, filter) : named, sort, turn);
   return (
     <CloudPage
       docTitle={title}
@@ -82,6 +91,15 @@ export function AcrossPage({
           filter={filter}
           onFilterChange={onFilterChange}
           count={count}
+          {...(view === 'list'
+            ? {}
+            : {
+                sort,
+                onSortChange: (next: CloudSort) => {
+                  setTurn('as-is');
+                  setSort(next);
+                },
+              })}
           view={view}
           onViewChange={setView}
         />
@@ -111,7 +129,21 @@ export function AcrossPage({
               <Empty {...empty} />
             )
           ) : (
-            <FileBrowser nodes={nodes} mode={mode} view={view} selection={selection} lead={items} />
+            <FileBrowser
+              nodes={nodes}
+              mode={mode}
+              view={view}
+              selection={selection}
+              lead={items}
+              sorting={{
+                sort,
+                turn,
+                onSort: (next) => {
+                  setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
+                  setSort(next);
+                },
+              }}
+            />
           )}
         </>
       )}

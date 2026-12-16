@@ -137,7 +137,9 @@ export function sortNodes(
     if (sort === 'place') return collator.compare(where(a), where(b)) || byName(a, b);
     if (sort === 'size') return b.sizeBytes - a.sizeBytes || byName(a, b);
     if (sort === 'type') return kindRank(a) - kindRank(b) || byName(a, b);
-    return b.updatedAt.localeCompare(a.updatedAt) || byName(a, b);
+    // In „Papierkorb“ when it was deleted, as its row says.
+    const when = (node: CloudNode) => node.deleted?.at ?? node.updatedAt;
+    return when(b).localeCompare(when(a)) || byName(a, b);
   };
   const order = (a: CloudNode, b: CloudNode) =>
     turn === 'reversed' ? ordered(b, a) : ordered(a, b);

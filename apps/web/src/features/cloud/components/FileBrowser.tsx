@@ -23,9 +23,11 @@ import {
   Avatar,
   Badge,
   cn,
+  ColumnLabel,
   ContextMenu,
   Icon,
   IconButton,
+  ListHeader,
   Menu,
   highlightedCardClass,
   highlightedRowClass,
@@ -81,7 +83,7 @@ interface BrowserProps {
    * them (`CloudPage`'s `along`).
    */
   lead?: ((view: 'list' | 'tiles', selection: CloudItems) => ReactNode) | undefined;
-  /** As rows, a header over the columns: a click sorts by one, a second turns it round. */
+  /** As rows, a header over the columns (`FilesHeader`): a click sorts by one, a second turns it round. */
   sorting?: ListSorting | undefined;
   /**
    * As tiles, the first row left free – where rows have their header, the first tile stands
@@ -912,45 +914,42 @@ function FileRow({
 }
 
 /**
- * Over the rows: what each column is – a plain header, no icons; a click sorts by it, a second
- * the other way round. In the rows' grid and hidden where their columns are.
+ * Over the rows: what each column is (`ListHeader`) – a click sorts by it, a second the other way
+ * round. In the rows' grid and hidden where their columns are. In „Papierkorb“ as its rows say it:
+ * when and by whom deleted, how long it stays (not sorted by: that is when it was deleted).
  */
-function ListHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting }) {
-  const column = (sort: CloudSort, label: string, className?: string) => {
-    const on = sorting.sort === sort;
-    return (
-      <span
-        role="columnheader"
-        aria-sort={on ? (sorting.turn === 'reversed' ? 'descending' : 'ascending') : 'none'}
-        className={cn('flex min-w-0', className)}
-      >
-        <button
-          type="button"
-          onClick={() => sorting.onSort(sort)}
-          className={cn(
-            '-mx-1.5 truncate rounded-chip px-1.5 py-0.5 text-xs transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-            on ? 'font-medium text-fg' : 'text-fg-subtle',
-          )}
-        >
-          {label}
-        </button>
-      </span>
-    );
-  };
+function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting }) {
+  const sort = (by: CloudSort) => ({
+    on: sorting.sort === by,
+    reversed: sorting.turn === 'reversed',
+    onSort: () => sorting.onSort(by),
+  });
+  const trash = mode === 'trash';
   return (
-    <div
-      role="row"
-      className={cn('grid h-9 items-center gap-x-3 px-3 select-none', ROW_GRID[mode])}
-    >
-      {column('name', 'Name')}
+    <ListHeader className={cn('grid gap-x-3', ROW_GRID[mode])}>
+      <ColumnLabel label="Name" sort={sort('name')} />
       <span aria-hidden />
-      {column('changed', 'Geändert', '@max-xl:hidden')}
-      {mode === 'across'
-        ? column('place', 'Ort', '@max-4xl:hidden')
-        : column('person', 'Person', '@max-4xl:hidden')}
-      {column('size', 'Größe', 'justify-end @max-4xl:hidden')}
+      <ColumnLabel
+        label={trash ? 'Gelöscht' : 'Geändert'}
+        sort={sort('changed')}
+        className="@max-xl:hidden"
+      />
+      {mode === 'across' ? (
+        <ColumnLabel label="Ort" sort={sort('place')} className="@max-4xl:hidden" />
+      ) : (
+        <ColumnLabel
+          label={trash ? 'Gelöscht von' : 'Person'}
+          sort={sort('person')}
+          className="@max-4xl:hidden"
+        />
+      )}
+      {trash ? (
+        <ColumnLabel label="Bleibt" className="justify-end @max-4xl:hidden" />
+      ) : (
+        <ColumnLabel label="Größe" sort={sort('size')} className="justify-end @max-4xl:hidden" />
+      )}
       <span aria-hidden />
-    </div>
+    </ListHeader>
   );
 }
 
@@ -1362,7 +1361,7 @@ export function FileBrowser({
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
-            {sorting && <ListHeader mode={mode} sorting={sorting} />}
+            {sorting && <FilesHeader mode={mode} sorting={sorting} />}
             <ul aria-label="Dateien" className={pageRowsClass}>
               {first}
               {nodes.map((node) => (
@@ -1385,10 +1384,19 @@ export function FileBrowser({
 }
 
 /** Rows and tiles while a list loads. */
-export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?: number }) {
+export function FileBrowserSkeleton({
+  view,
+  rows = 6,
+  headed = true,
+}: {
+  view: CloudView;
+  rows?: number;
+  /** Room for the header the rows will have (`FilesHeader`), or the tiles' free row. */
+  headed?: boolean;
+}) {
   if (view === 'tiles') {
     return (
-      <div aria-hidden className={cn(TILE_GRID, TILES_HEAD_ROOM)}>
+      <div aria-hidden className={cn(TILE_GRID, headed && TILES_HEAD_ROOM)}>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex flex-col gap-2.5">
             <div className="skeleton aspect-[5/3] rounded-panel" />
@@ -1399,7 +1407,7 @@ export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?
     );
   }
   return (
-    <div aria-hidden className={cn(pageRowsClass, 'pt-8')}>
+    <div aria-hidden className={cn(pageRowsClass, headed && 'pt-9')}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex h-9 items-center gap-2.5 px-3">
           <div className="skeleton size-5 rounded-mark" />

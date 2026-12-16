@@ -289,7 +289,7 @@ export function SearchResults() {
           {(nodes.length > 0 || (search.isPending && !nothing && settled.trim() !== '')) && (
             <Section title="Dateien" count={search.data ? nodes.length : undefined}>
               {search.isPending ? (
-                <FileBrowserSkeleton view="list" />
+                <FileBrowserSkeleton view="list" headed={false} />
               ) : (
                 // Found by what it says: the place stands under its name.
                 <FileBrowser
