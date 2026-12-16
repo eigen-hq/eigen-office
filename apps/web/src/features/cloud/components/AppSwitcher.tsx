@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { HeaderPopover } from '@/features/workspaces';
-import { desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
+import { BRAND_NAME } from '@slider/shared';
+import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { Badge, cn, Icon, Logo, LogoMark, MenuHeading, MenuItem } from '@/ui';
 import cloudMark from '../assets/cloud-mark.svg';
@@ -74,6 +75,37 @@ export function SenderLogo({ className }: { className?: string }) {
     <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
       <SenderMark />
       <span className="text-lg font-semibold tracking-tight">Sender</span>
+    </span>
+  );
+}
+
+/** Eigen's mark: three blocks, as on the website and in the platform's console. */
+export function EigenMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} fill="currentColor" aria-hidden>
+      <rect x="0" width="18" height="8" rx="1" />
+      <path d="M0 11C0 10.4477 0.447715 10 1 10H17C17.5523 10 18 10.4477 18 11V17C18 17.5523 17.5523 18 17 18H1C0.447715 18 0 17.5523 0 17V11Z" />
+      <path d="M32 31C32 31.5523 31.5523 32 31 32H9C8.44772 32 8 31.5523 8 31V25C8 24.4477 8.44772 24 9 24H23C23.5523 24 24 23.5523 24 23V9C24 8.44772 24.4477 8 25 8H31C31.5523 8 32 8.44772 32 9V31Z" />
+    </svg>
+  );
+}
+
+/**
+ * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
+ * and the app's name, no app mark; folded the mark alone.
+ */
+export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-3 text-fg">
+      <EigenMark size={22} />
+      {!folded && (
+        <>
+          <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
+          <span className="border-l border-hairline-strong pl-3 text-lg leading-none text-fg-muted">
+            {APP_NAMES[app]}
+          </span>
+        </>
+      )}
     </span>
   );
 }

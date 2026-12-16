@@ -16,6 +16,7 @@ import {
   CloudLogo,
   SenderLogo,
   ReaderLogo,
+  SuiteLogo,
   WriterLogo,
 } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
@@ -166,7 +167,9 @@ export function AppLogo({
         )
       }
       logo={
-        !logoSwitches ? undefined : app === 'cloud' ? (
+        !logoSwitches ? undefined : row || folded ? (
+          <SuiteLogo app={app} folded={folded} />
+        ) : app === 'cloud' ? (
           <CloudLogo className={word} />
         ) : app === 'reader' ? (
           <ReaderLogo className={word} />

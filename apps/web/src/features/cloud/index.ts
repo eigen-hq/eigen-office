@@ -5,6 +5,7 @@ export {
   CloudLogo,
   SenderLogo,
   ReaderLogo,
+  SuiteLogo,
   WriterLogo,
   suiteApps,
   useOpenApp,
