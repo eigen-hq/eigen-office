@@ -26,6 +26,7 @@ export function AgentAvatar({
         src={avatarOf(id)}
         alt=""
         draggable={false}
+        data-mark=""
         className={cn('shrink-0 bg-placeholder object-cover', className)}
         style={{ width: size, height: size, borderRadius: markRadius(size) }}
       />
@@ -34,6 +35,7 @@ export function AgentAvatar({
   // At work the corners (a quarter of its side, as every mark's) and shadow given are the frame's; picture, light and glow take its corners.
   return (
     <span
+      data-mark=""
       className={cn('relative inline-flex shrink-0', className)}
       style={{ width: size, height: size, borderRadius: markRadius(size) }}
     >

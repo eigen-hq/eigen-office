@@ -50,6 +50,7 @@ export function Avatar({
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
   return (
     <span
+      data-mark=""
       className={cn('relative inline-flex shrink-0', className)}
       // A rounded square, as an area's and an agent's mark (the user, 2026-12-16).
       style={{ width: size, height: size, borderRadius: markRadius(size) }}

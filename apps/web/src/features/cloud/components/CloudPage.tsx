@@ -777,9 +777,12 @@ export function CloudPage({
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
           {/* On a picture at the row's top, 4px from its edges as the field under it – its corners
-                concentric with the picture's (16 − 4). */}
+                concentric with the picture's (16 − 4) – a person's or agent's picture in its button
+                too (`data-mark`). */}
           {lead && cover ? (
-            <span className="-ml-2.5 flex shrink-0 self-start [&>*]:rounded-control!">{lead}</span>
+            <span className="-ml-2.5 flex shrink-0 self-start [&_[data-mark]]:rounded-control! [&>*]:rounded-control!">
+              {lead}
+            </span>
           ) : (
             lead
           )}
