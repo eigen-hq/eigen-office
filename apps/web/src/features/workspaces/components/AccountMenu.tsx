@@ -342,16 +342,19 @@ export function AccountMenu({
                   <MenuDivider />
                   {workspace && (
                     <>
-                      <MenuItem
-                        size="md"
-                        icon="manageAccounts"
-                        onClick={() => {
-                          close();
-                          void navigate(routes.workspaceSettings(workspace.id));
-                        }}
-                      >
-                        Workspace-Einstellungen
-                      </MenuItem>
+                      {/* In a side bar its foot has the gear beside the workspace's picture. */}
+                      {!row && (
+                        <MenuItem
+                          size="md"
+                          icon="manageAccounts"
+                          onClick={() => {
+                            close();
+                            void navigate(routes.workspaceSettings(workspace.id));
+                          }}
+                        >
+                          Workspace-Einstellungen
+                        </MenuItem>
+                      )}
                       <MenuItem
                         size="md"
                         icon="link"

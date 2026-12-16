@@ -27,8 +27,11 @@ export interface PopoverPanelProps extends HTMLAttributes<HTMLElement> {
   position?: 'anchored' | 'none' | 'around';
   /** Distance to the trigger: `sm` 4px (menus), `md` 8px (popovers, default). */
   offset?: 'sm' | 'md';
-  /** `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`. */
-  tone?: 'elevated' | 'default';
+  /**
+   * `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`; `bare`: no
+   * ground or border, only a blur – rows of a side bar opened over it (its foot).
+   */
+  tone?: 'elevated' | 'default' | 'bare';
   /**
    * Inner padding: `none`; `sm` 4px (menus, items get `inset={4}`); `md` 6px (header popovers,
    * `inset={6}`); `lg` 12px (free content such as a colour picker).
@@ -140,8 +143,13 @@ export function PopoverPanel({
       // A glass it opens in leaves its blur meanwhile (index.css), so this one blurs the page.
       data-popover-panel=""
       className={cn(
-        tone === 'elevated' ? 'glass-elevated' : 'glass-control',
-        'z-(--z-popover) flex animate-pop-in flex-col rounded-panel',
+        tone === 'elevated'
+          ? 'glass-elevated'
+          : tone === 'bare'
+            ? 'backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none'
+            : 'glass-control',
+        'z-(--z-popover) flex animate-pop-in flex-col',
+        tone === 'bare' ? 'gap-0.5 rounded-chip' : 'rounded-panel',
         paddingClasses[padding],
         anchored && [
           'absolute',

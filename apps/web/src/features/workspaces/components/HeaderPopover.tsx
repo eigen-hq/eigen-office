@@ -16,6 +16,7 @@ export function HeaderPopover({
   side = 'bottom',
   panelPosition = 'anchored',
   panelClassName,
+  panelTone,
   children,
 }: {
   /** Accessible name of the trigger. */
@@ -32,6 +33,8 @@ export function HeaderPopover({
   /** `none`: placed by `panelClassName` alone (beside the trigger, a folded side bar's foot). */
   panelPosition?: 'anchored' | 'none';
   panelClassName?: string;
+  /** `bare`: rows of a side bar's foot – no ground, no padding, close over the trigger. */
+  panelTone?: 'bare';
   children: (close: () => void) => ReactNode;
 }) {
   const { open, close, wrapperRef, panelId, triggerProps } = usePopover();
@@ -62,7 +65,9 @@ export function HeaderPopover({
           align={align === 'left' ? 'start' : 'end'}
           side={side}
           position={panelPosition}
-          padding="md"
+          tone={panelTone}
+          offset={panelTone ? 'sm' : 'md'}
+          padding={panelTone ? 'none' : 'md'}
           // A width of its own replaces the default (no class merging: both would fight).
           className={panelClassName ?? 'w-[min(320px,calc(100vw-32px))]'}
         >

@@ -63,12 +63,19 @@ export function WorkspaceMenu({
           ? {
               // Beside the mark, its bottom level with it: a column as wide as the bar's.
               panelPosition: 'none' as const,
-              panelClassName: cn(
-                'absolute -bottom-1 left-full ml-2 origin-bottom-left',
-                column ? 'w-[38px] items-center gap-0.5 px-0! py-0!' : 'w-[260px]',
-              ),
+              // The pictures as the bar's rows (no ground); the field to join on glass.
+              ...(column && { panelTone: 'bare' as const }),
+              panelClassName: column
+                ? 'absolute bottom-0 left-full ml-2 w-[38px] origin-bottom-left items-center'
+                : 'absolute -bottom-1 left-full ml-2 w-[260px] origin-bottom-left',
             }
-          : { side: 'top' as const, align: footAlign, panelClassName: 'w-[228px]' }))}
+          : {
+              // Rows of the bar over its foot, as wide as the bar (the user, 2026-12-16).
+              side: 'top' as const,
+              align: footAlign,
+              panelTone: 'bare' as const,
+              panelClassName: 'w-[228px]',
+            }))}
       triggerClassName={
         row === 'open'
           ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
