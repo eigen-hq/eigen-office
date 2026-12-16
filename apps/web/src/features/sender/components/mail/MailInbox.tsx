@@ -358,9 +358,10 @@ export function MailInbox({ view }: { view: MailViewState }) {
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <RowList
         variant="hover"
-        // As a page's rows (`pageRowClass`): its 12px inset outside the page's edge, the avatar
-        // where the field above starts.
-        className="-mx-3!"
+        // As a page's rows (`pageRowClass`, `pageRowsClass`): its 12px inset outside the page's
+        // edge, the avatar where the field above starts; 2px apart, so each row of a mail stands
+        // level with one of the side bar's.
+        className="-mx-3! gap-0.5"
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >

@@ -281,10 +281,11 @@ export function Component() {
                 {viewTitle(view, anchor)}
               </h2>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <GlassPanel className="flex shrink-0 items-center gap-1 p-1">
+                {/* 36px as every pill of choices: 28px segments in it, 12px round. */}
+                <GlassPanel className="flex shrink-0 items-center gap-1 rounded-control! p-1">
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="segment"
                     disabled={isToday}
                     onClick={() => navigate(view, todayNoon())}
                     title="Heute (T)"
@@ -295,13 +296,13 @@ export function Component() {
                     <IconButton
                       icon="chevronLeft"
                       label="Zurück (←)"
-                      size="sm"
+                      size="compact"
                       onClick={() => step(-1)}
                     />
                     <IconButton
                       icon="chevronRight"
                       label="Weiter (→)"
-                      size="sm"
+                      size="compact"
                       onClick={() => step(1)}
                     />
                   </div>
@@ -464,12 +465,13 @@ function useCalendarAside() {
 /** The switch for the AI's column at the head's end – as „KI zur Mail“ in the folders' row. */
 function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
-    <GlassPanel className="flex shrink-0 p-1">
+    // 36px as the row's other controls: a segment's 28px in a pill 12px round.
+    <GlassPanel className="flex shrink-0 rounded-control! p-1">
       <IconButton
         icon={shown ? 'aiPanelOpen' : 'aiPanel'}
         label="KI zum Kalender"
         title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-        size="sm"
+        size="compact"
         active={shown}
         aria-expanded={shown}
         onClick={onToggle}

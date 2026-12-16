@@ -101,7 +101,8 @@ export function MailAsideButton({
           ? 'KI zur Mail – öffne dafür eine Mail'
           : 'KI zur Mail – Zusammenfassung, Beteiligte, passende Dateien'
       }
-      size="sm"
+      // In its glass a segment's 28px, the glass 36px as the row's other controls; bare 32px.
+      size={bare ? 'sm' : 'compact'}
       active={shown}
       aria-expanded={shown}
       disabled={disabled}
@@ -109,7 +110,11 @@ export function MailAsideButton({
     />
   );
   if (bare) return button;
-  return <GlassPanel className={cn('flex shrink-0 p-1', className)}>{button}</GlassPanel>;
+  return (
+    <GlassPanel className={cn('flex shrink-0 rounded-control! p-1', className)}>
+      {button}
+    </GlassPanel>
+  );
 }
 
 /**
