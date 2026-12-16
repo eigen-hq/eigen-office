@@ -798,12 +798,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // forth, Esc lets go of what the lasso holds, then puts the tool down – „Ansehen“ again.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
-  await expect(tools.getByRole('radio', { name: 'Lasso' })).toHaveAttribute('aria-pressed', 'true');
+  await inHand('Lasso');
   await page.keyboard.press('Shift+Tab');
-  await expect(tools.getByRole('radio', { name: 'Radierer' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await inHand('Radierer');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+z');
