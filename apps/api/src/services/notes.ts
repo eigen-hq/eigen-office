@@ -141,7 +141,12 @@ export async function createNote(
         deps,
         userId,
         workspaceId,
-        { name: file.name, path: CLOUD_NOTE_FILES_FOLDER, keepBoth: true },
+        {
+          name: file.name,
+          path: CLOUD_NOTE_FILES_FOLDER,
+          keepBoth: true,
+          ...(input.areaId ? { areaId: input.areaId } : {}),
+        },
         upload,
       );
       const name = node.name.replace(/[[\]]/g, '');
@@ -167,7 +172,11 @@ export async function createNote(
     workspaceId,
     {
       name: `${noteName(written.title)}.md`,
-      ...(input.parentId ? { parentId: input.parentId } : { path: CLOUD_NOTES_FOLDER }),
+      ...(input.areaId
+        ? { areaId: input.areaId }
+        : input.parentId
+          ? { parentId: input.parentId }
+          : { path: CLOUD_NOTES_FOLDER }),
       keepBoth: true,
       app: 'pages',
     },

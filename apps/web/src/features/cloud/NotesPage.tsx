@@ -1,4 +1,5 @@
-import { cloudNameKey, type Attachment, type CloudNode } from '@slider/shared';
+import { useQueries } from '@tanstack/react-query';
+import { cloudAccessAtLeast, cloudNameKey, type Attachment, type CloudNode } from '@slider/shared';
 import {
   useCallback,
   useEffect,
@@ -9,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useCloudList } from '@/lib/api';
+import { cloudListQuery, useCloudList } from '@/lib/api';
 import { SELECT_ID } from '@/lib/collection-selection';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
@@ -22,11 +23,26 @@ import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
+import { ScopeTabs } from './components/ScopeTabs';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { ON_COVER, useFileCover } from './hooks/usePageCover';
 import { isWorkspaceOwn } from './lib/areas';
-import { isPageName, NEW_PAGE_PARAM, NOTES_FOLDER, pageTitle, useCreateNote } from './lib/pages';
-import { ALL_SCOPE, OWN_SCOPE, useScope, WORKSPACE_SCOPE } from './lib/scopes';
+import {
+  isHomePage,
+  isPageName,
+  NEW_PAGE_PARAM,
+  NOTES_FOLDER,
+  pageTitle,
+  useCreateNote,
+} from './lib/pages';
+import {
+  ALL_SCOPE,
+  OWN_SCOPE,
+  SCOPE_PARAM,
+  scopeTabs,
+  useScope,
+  WORKSPACE_SCOPE,
+} from './lib/scopes';
 
 /*
  * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
@@ -100,31 +116,91 @@ function morph(go: (animate: boolean) => void) {
   }, MORPH_MS);
 }
 
-/** One's own notes: „Notizen“ (made with the first), its pages, the last changed first. */
+/**
+ * The notes' tab (`?von=`), as „Dateien“'s: all one reaches, one's own, the workspace's, then each
+ * area's – an area's notes are its pages. Kept in a note's address opened from it (`search`): the
+ * column beside it and the way back show the same tab.
+ */
+function useNotesScope() {
+  const ui = useCloud();
+  const areas = ui.home?.areas ?? [];
+  const { tabs, current } = scopeTabs(
+    areas,
+    useScope(),
+    { own: 'Nur du siehst sie', workspace: 'Alle im Workspace sehen sie' },
+    ui.workspace.name,
+  );
+  const root = areas.find((each) => isWorkspaceOwn(each));
+  // The workspace's own not known (yet): all of it, never one's own under its name.
+  const scope = current === WORKSPACE_SCOPE && !root ? ALL_SCOPE : current;
+  const area =
+    scope === WORKSPACE_SCOPE
+      ? (root ?? null)
+      : scope === ALL_SCOPE || scope === OWN_SCOPE
+        ? null
+        : (areas.find((each) => each.id === scope) ?? null);
+  const search = current === ALL_SCOPE ? '' : `?${SCOPE_PARAM}=${encodeURIComponent(current)}`;
+  return { tabs, current, scope, area, search };
+}
+
+/** Where a note from the field goes: one's own „Notizen“, or an area's top. */
+type NotePlace = { parentId: string | null } | { areaId: string };
+
+/**
+ * The notes of the open tab, the last changed first: one's own – „Notizen“ (made with the first),
+ * its pages – and the areas' pages (not their Startseite: it is the area's, reached there).
+ */
 function useNotes() {
   const ui = useCloud();
   const { workspace } = ui;
+  const at = useNotesScope();
+  const areas = ui.home?.areas ?? [];
   const ownFiles = ui.home?.ownFiles !== false;
+  const mine = ownFiles && (at.scope === ALL_SCOPE || at.scope === OWN_SCOPE);
   // „Notizen“ is the pages' – or, with files of one's own in it from before, still a folder of them.
-  const top = useCloudList(workspace.id, { scope: 'folder', app: 'pages' }, ownFiles);
-  const topFiles = useCloudList(workspace.id, { scope: 'folder' }, ownFiles);
+  const top = useCloudList(workspace.id, { scope: 'folder', app: 'pages' }, mine);
+  const topFiles = useCloudList(workspace.id, { scope: 'folder' }, mine);
   const isNotes = (node: { kind: string; name: string }) =>
     node.kind === 'folder' && node.name === NOTES_FOLDER;
   const folder = top.data?.nodes.find(isNotes) ?? topFiles.data?.nodes.find(isNotes) ?? null;
   const inside = useCloudList(
     workspace.id,
     { scope: 'folder', folder: folder?.id ?? '', app: 'pages' },
-    Boolean(folder),
+    mine && Boolean(folder),
   );
-  const notes = useMemo(
-    () =>
-      (folder ? (inside.data?.nodes ?? []) : [])
-        // Pages only: a diagram drawn on one lies beside it too.
-        .filter((node) => node.kind === 'file' && isPageName(node.name))
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [folder, inside.data],
-  );
-  return { ownFiles, folder, listing: folder ? inside : top, notes };
+  const places = at.scope === ALL_SCOPE ? areas : at.area ? [at.area] : [];
+  const theirs = useQueries({
+    queries: places.map((area) =>
+      cloudListQuery(workspace.id, { scope: 'folder', area: area.id, app: 'pages' }),
+    ),
+  });
+  const notes = [
+    ...(mine && folder ? (inside.data?.nodes ?? []) : []),
+    ...theirs.flatMap((each) => (each.data?.nodes ?? []).filter((node) => !isHomePage(node.name))),
+  ]
+    // Pages only: a diagram drawn on one lies beside it too.
+    .filter((node) => node.kind === 'file' && isPageName(node.name))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const own = folder ? inside : top;
+  const failed =
+    (mine && own.isLoadingError ? own : null) ?? theirs.find((each) => each.isLoadingError);
+  const listing = {
+    isPending: (mine && own.isPending) || theirs.some((each) => each.isPending),
+    failed: failed?.error?.message ?? null,
+    refetch: () => {
+      if (mine) void own.refetch();
+      for (const each of theirs) void each.refetch();
+    },
+  };
+  // New notes: into the area of its tab where one may add there, else one's own.
+  const place: NotePlace | null = at.area
+    ? cloudAccessAtLeast(at.area.access, 'edit')
+      ? { areaId: at.area.id }
+      : null
+    : ownFiles
+      ? { parentId: folder?.id ?? null }
+      : null;
+  return { ownFiles, folder, listing, notes, place, at };
 }
 
 type Notes = ReturnType<typeof useNotes>;
@@ -134,7 +210,7 @@ export function Component() {
   const ui = useCloud();
   const navigate = useNavigate();
   const notes = useNotes();
-  const folderId = notes.folder?.id ?? null;
+  const shown = notes.notes;
   // From the notes to one: it slides into the column; from one to the next: the column stays.
   const goTo = useCallback(
     (to: string) => {
@@ -146,12 +222,12 @@ export function Component() {
   // A note opens here, not at its page's own address and back (`PagePage`).
   const open = useCallback(
     (node: CloudNode) => {
-      if (node.kind !== 'file' || !folderId || node.parentId !== folderId) return false;
-      if (!isPageName(node.name)) return false;
-      goTo(routes.cloudNote(ui.workspace.id, node.id));
+      if (node.kind !== 'file' || !isPageName(node.name)) return false;
+      if (!shown.some((each) => each.id === node.id)) return false;
+      goTo(`${routes.cloudNote(ui.workspace.id, node.id)}${notes.at.search}`);
       return true;
     },
-    [folderId, goTo, ui.workspace.id],
+    [shown, goTo, ui.workspace.id, notes.at.search],
   );
   useMorphNames();
   return (
@@ -168,7 +244,7 @@ export function Component() {
 function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => void }) {
   const ui = useCloud();
   const { workspace } = ui;
-  const { ownFiles, folder, listing, notes } = all;
+  const { ownFiles, listing, notes, place, at } = all;
   // The page's own field (⌘F): those with every word in their title or words.
   const [query, setQuery] = useState('');
   const found = useMemo(() => notesSaying(notes, query), [notes, query]);
@@ -182,14 +258,14 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
     <CloudPage
       docTitle="Notizen"
       head="notes"
-      title="Notizen"
+      title={<ScopeTabs tabs={at.tabs} current={at.current} />}
       crumbs={[{ label: 'Notizen' }]}
       barRow={routes.cloudNotes(workspace.id)}
       nodes={found}
       headRow
     >
       {(selection) =>
-        !ownFiles ? (
+        !ownFiles && at.scope === OWN_SCOPE ? (
           <Empty
             icon="noteStack"
             title="Keine Notizen"
@@ -202,9 +278,13 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
             <InHead>
               {selection.bar}
               <div className={cn('flex items-center gap-2', selection.bar && 'hidden')}>
-                <div className="min-w-48 flex-1">
-                  <NoteField folderId={folder?.id ?? null} goTo={goTo} />
-                </div>
+                {place ? (
+                  <div className="min-w-48 flex-1">
+                    <NoteField place={place} goTo={goTo} />
+                  </div>
+                ) : (
+                  <span className="flex-1" />
+                )}
                 {notes.length > 0 && (
                   <ViewSearch label="Notizen durchsuchen" value={query} onChange={setQuery} />
                 )}
@@ -225,8 +305,8 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
             </InHead>
             {listing.isPending ? (
               <FileBrowserSkeleton view={view} />
-            ) : listing.isLoadingError ? (
-              <LoadFailed message={listing.error.message} onRetry={() => void listing.refetch()} />
+            ) : listing.failed ? (
+              <LoadFailed message={listing.failed} onRetry={listing.refetch} />
             ) : notes.length === 0 ? (
               <Empty
                 icon="noteStack"
@@ -260,11 +340,11 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
  * go with it. Made, it opens – where one still is on the notes; else a toast leads to it.
  */
 function NoteField({
-  folderId,
+  place,
   goTo,
   beside = false,
 }: {
-  folderId: string | null;
+  place: NotePlace;
   goTo: (to: string) => void;
   /** Beside an open note: what is typed is the note's, not the field's (`useTypeInto`). */
   beside?: boolean;
@@ -273,6 +353,7 @@ function NoteField({
   const { workspace } = ui;
   const navigate = useNavigate();
   const create = useCreateNote(workspace.id);
+  const { search } = useNotesScope();
   const attach = useAttachments({
     workspaceId: workspace.id,
     keep: `notes:${workspace.id}`,
@@ -295,9 +376,13 @@ function NoteField({
         text,
         attachments: files.map((file) => file.id),
         write,
-        ...(folderId ? { parentId: folderId } : {}),
+        ...('areaId' in place
+          ? { areaId: place.areaId }
+          : place.parentId
+            ? { parentId: place.parentId }
+            : {}),
       });
-      const to = `${routes.cloudNote(workspace.id, note.id)}?${NEW_PAGE_PARAM}`;
+      const to = `${routes.cloudNote(workspace.id, note.id)}${search ? `${search}&` : '?'}${NEW_PAGE_PARAM}`;
       if (here.current) goTo(to);
       else {
         ui.notify(`„${pageTitle(note.name)}“ ist fertig`, 'neutral', {
@@ -359,8 +444,10 @@ function OpenNote({
   const { workspace } = ui;
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { folder, notes } = all;
+  const { folder, notes, place, at } = all;
   const [view] = useNoteView();
+  // Where it lies: its area's top or one's own „Notizen“ (its pages beside it, its files).
+  const open = notes.find((each) => each.id === pageId);
   // Its picture lies behind the column's top too: the field on it light, as the note's tools.
   const onCover = Boolean(useFileCover(pageId).data);
   const excerpts = useMemo(
@@ -387,7 +474,8 @@ function OpenNote({
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
-  const notesHome = routes.cloudNotes(workspace.id);
+  const notesBase = routes.cloudNotes(workspace.id);
+  const notesHome = `${notesBase}${at.search}`;
   return (
     <div
       ref={frame}
@@ -397,7 +485,7 @@ function OpenNote({
       onClickCapture={(event) => {
         const link = (event.target as Element).closest('a');
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
-        if (new URL(link.href).pathname !== notesHome) return;
+        if (new URL(link.href).pathname !== notesBase) return;
         event.preventDefault();
         event.stopPropagation();
         morph((animate) => void navigate(notesHome, { viewTransition: animate }));
@@ -414,7 +502,7 @@ function OpenNote({
         className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-88px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-0.5 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <div className="contents" style={onCover ? ON_COVER : undefined}>
-          <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
+          {place && <NoteField place={place} goTo={goTo} beside />}
         </div>
         <FileBrowser
           nodes={notes}
@@ -431,7 +519,11 @@ function OpenNote({
         <PageScreen
           key={pageId}
           pageId={pageId}
-          place={{ workspaceId: workspace.id, areaId: null, parentId: folder?.id ?? null }}
+          place={{
+            workspaceId: workspace.id,
+            areaId: open ? open.areaId : null,
+            parentId: open ? open.parentId : (folder?.id ?? null),
+          }}
           crumbs={(title) => [{ label: 'Notizen', to: notesHome }, { label: title }]}
           barRow={notesHome}
           fresh={params.has(NEW_PAGE_PARAM)}

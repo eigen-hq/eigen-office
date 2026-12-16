@@ -723,6 +723,21 @@ describe('Cloud – the workspace’s files', () => {
     expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
     // No photo service here: no picture, the words as typed.
     expect(await (await content(note.id)).text()).toBe('Milch und **Brot**');
+    // On an area's tab: at the area's top as its page, never in one's own „Notizen“.
+    const lager = await area('Notizlager');
+    const areaNote = (await (
+      await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
+        text: 'Inventur\nRegale zählen',
+        attachments: [],
+        areaId: lager.id,
+      })
+    ).json()) as CloudNode;
+    expect([areaNote.name, areaNote.app, areaNote.areaId, areaNote.parentId]).toEqual([
+      'Inventur.md',
+      'pages',
+      lager.id,
+      null,
+    ]);
     const lookedFor: string[] = [];
     const pictured = await createNote(
       {

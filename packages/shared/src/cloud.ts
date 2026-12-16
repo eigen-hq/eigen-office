@@ -471,6 +471,11 @@ export const cloudNoteInputSchema = z.object({
   write: z.boolean().default(false),
   /** „Notizen“ where it is known (an older one may be a plain folder); else made on the way. */
   parentId: z.string().min(1).optional(),
+  /**
+   * An area's note („Notizen“ on its tab): at the area's top as its pages, the files put on it in
+   * its „Notiz-Dateien“ – never in one's own, where the others could not open them.
+   */
+  areaId: z.string().min(1).optional(),
 });
 /** The folder in one's own files the notes lie in, as pages. */
 export const CLOUD_NOTES_FOLDER = 'Notizen';
