@@ -2491,6 +2491,32 @@ export function MeAvatar() {
   );
 }
 
+/**
+ * Who wrote it – in the app, by MCP (the one whose access it came through) or by their agent: a
+ * line of its fields like the others, not to be changed.
+ */
+function AuthorRow({ todo }: { todo: Todo }) {
+  const ui = useCloud();
+  const author = todo.createdBy;
+  const name = author ? (author.id === ui.userId ? 'Du' : author.name) : 'Unbekannt';
+  return (
+    <div
+      title={`Autor: ${name}`}
+      className="flex h-9 w-full min-w-0 items-center gap-2.5 rounded-control px-2 text-sm text-fg-muted"
+    >
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        {author ? (
+          <Avatar author={author} size={20} nativeTitle={false} />
+        ) : (
+          <Icon name="person" size="md" />
+        )}
+      </span>
+      <span className="shrink-0">Autor</span>
+      <span className={cn('truncate', author && 'text-fg')}>{name}</span>
+    </div>
+  );
+}
+
 /** Where it stands: one's own, or an area one may write in. */
 function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
   const ui = useCloud();
@@ -2772,6 +2798,7 @@ function TodoDetail({
               <BlockedByPicker todo={todo} onChange={onChange} />
               <PlacePicker todo={todo} onChange={onChange} />
               <ProjectPicker todo={todo} onChange={onChange} />
+              <AuthorRow todo={todo} />
             </div>
           </div>
         </PickerLook>
@@ -2794,12 +2821,8 @@ function TodoDetail({
           )}
           <p className="flex flex-wrap items-center gap-x-3 border-t border-hairline pt-3 text-xs text-fg-faint">
             <span>
-              {todo.agent
-                ? `Angelegt von ${todo.agent.title}`
-                : todo.createdBy
-                  ? `Angelegt von ${todo.createdBy.id === ui.userId ? 'dir' : todo.createdBy.name}`
-                  : 'Angelegt'}{' '}
-              am {new Date(todo.createdAt).toLocaleDateString('de-DE')}
+              {/* Who wrote it stands in its fields („Autor“); an agent that did it for them here. */}
+              {todo.agent ? `Angelegt von ${todo.agent.title}` : 'Angelegt'} am {new Date(todo.createdAt).toLocaleDateString('de-DE')}
             </span>
             {todo.source?.kind === 'mail' && (
               <Link

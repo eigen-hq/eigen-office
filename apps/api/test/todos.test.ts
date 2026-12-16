@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   CloudArea,
@@ -348,6 +348,12 @@ describe('To-dos', () => {
     });
     expect(fair.text).toMatch(/^Made: .*Messe planen – area „Vertrieb“.*Anna Lenz/);
     const fairNumber = /#(\d+)/.exec(fair.text)?.[1];
+    // Its author: the one whose MCP it came through („Autor“ in its panel).
+    const [fairRow] = await ctx.deps.db
+      .select()
+      .from(todos)
+      .where(and(eq(todos.workspaceId, ctx.workspaceId), eq(todos.number, Number(fairNumber))));
+    expect(fairRow?.createdBy).toBe(ctx.ownerId);
     expect((await app('update_todo', { todo: fairNumber, status: 'done' })).text).toContain(
       '[done',
     );
