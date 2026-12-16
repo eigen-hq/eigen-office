@@ -139,7 +139,7 @@ export function Component() {
               // crossfade when a view switches (index.css).
               <div
                 data-cloud-sidebar
-                className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-3 pl-3"
+                className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-3 pl-2"
               >
                 <CloudSidebar
                   className="h-full"

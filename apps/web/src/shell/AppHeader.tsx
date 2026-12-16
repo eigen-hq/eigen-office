@@ -245,10 +245,10 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
       )}
     >
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
-        {/* The mark (24px) stands on the axis of Cloud's and Sender's side bar icons (19px in
+        {/* The mark (24px) stands on the axis of Cloud's and Sender's side bar icons (11px in
           from its edge), open or folded – on every page with room for that bar, with it or not:
           the logo never moves between the apps and their settings. */}
-        <div className="flex shrink-0 items-center gap-0.5 lg:ml-[7px]">
+        <div className="flex shrink-0 items-center gap-0.5 lg:-ml-px">
           <AppLogo logoLink={logoLink} />
         </div>
         <ToolbarDivider spacing="none" className="max-sm:hidden" />
