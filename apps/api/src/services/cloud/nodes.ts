@@ -428,8 +428,8 @@ async function listFolder(
   };
 }
 
-/** How much of a page's words a list shows of it. */
-const EXCERPT_CHARS = 280;
+/** How much of a page's words a list shows of it: two full lines across a wide row. */
+const EXCERPT_CHARS = 600;
 
 /** A page's Markdown as words: links by their names, no marks of headings, lists, emphasis. */
 export const plainExcerpt = (text: string) =>
