@@ -962,7 +962,7 @@ function AppTaskGroups({
         count={open.length}
       >
         {source.error ? (
-          <li className="flex h-10 items-center px-3 text-sm text-fg-muted">
+          <li className="flex h-9 items-center px-3 text-sm text-fg-muted">
             {appTaskSaid(source.app, source.error)}
           </li>
         ) : (
@@ -992,7 +992,7 @@ function AppTaskRow({
   const overdue = dueOn !== null && isOpenTodo(status) && dueOn < today();
   return (
     <li>
-      <div className="group relative flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover">
+      <div className="group relative flex h-9 items-center gap-2 rounded-control px-3 hover:bg-hover">
         {/* Where one's own carry their number: the marks stand in one line. */}
         <span className="w-9 shrink-0" />
         <Picker
@@ -1091,7 +1091,7 @@ function Group({
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            'flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
+            'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
@@ -1279,7 +1279,7 @@ function NewTodoRow({
   const [title, setTitle] = useState('');
   return (
     <li className={cn(tiles && 'col-span-full')}>
-      <label className="flex h-10 items-center gap-2 rounded-control border border-hairline bg-surface-1 px-3 focus-within:ring-2 focus-within:ring-focus">
+      <label className="flex h-9 items-center gap-2 rounded-control border border-hairline bg-surface-1 px-3 focus-within:ring-2 focus-within:ring-focus">
         <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
         <input
           autoFocus
@@ -1343,7 +1343,7 @@ function TodoRow({
       <TodoActions todo={todo} {...contextMenu} />
       <div
         className={cn(
-          'group relative flex h-10 items-center gap-2 rounded-control px-3 hover:bg-hover',
+          'group relative flex h-9 items-center gap-2 rounded-control px-3 hover:bg-hover',
           // Its title opens it from anywhere on the row; its pickers and marks stand over that.
           '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
           open && 'bg-selected hover:bg-selected',

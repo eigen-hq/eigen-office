@@ -112,7 +112,7 @@ function EventRow({
         onClick={onToggle}
         aria-pressed={open}
         className={cn(
-          'flex h-10 w-full items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
+          'flex h-9 w-full items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
           open && 'bg-selected hover:bg-selected',
         )}
       >
