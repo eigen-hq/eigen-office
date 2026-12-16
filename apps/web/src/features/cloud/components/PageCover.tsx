@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
-import { Button, GlassPanel } from '@/ui';
+import { Button, cn, GlassPanel } from '@/ui';
 
 /*
  * A page's „Hintergrundbild“ behind its path, title and tools (`CloudPage` › `cover`): a photo of
@@ -160,6 +160,9 @@ function CoverImage({
   return <div ref={box} className="contents" />;
 }
 
+/** A picture's corners: its top the panel's, its bottom 8px rounder (`PageCoverMedia`). */
+const COVER_ROUND = 'rounded-t-panel rounded-b-[calc(var(--radius-panel)+0.5rem)]';
+
 /** The picture or video filling the head's rounded field, darkened enough for light words. */
 export function PageCoverMedia({
   cover,
@@ -178,7 +181,13 @@ export function PageCoverMedia({
   const src = picked ?? ('url' in cover ? cover.url : pageCoverFileUrl(cover.fileId));
   const style: CSSProperties = { objectPosition: `50% ${y ?? cover.y ?? 50}%` };
   return (
-    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-panel bg-fg-faint">
+    // Concentric with what stands 8px in (`COVER_BOX`), which keeps its look with or without a
+    // picture (the user, 2026-12-16): on top the area's mark (8 + 8), below the row of pills and
+    // toolbar buttons (16 + 8).
+    <div
+      aria-hidden
+      className={cn('absolute inset-0 -z-10 overflow-hidden bg-fg-faint', COVER_ROUND)}
+    >
       {'fileId' in cover && cover.video ? (
         <CoverVideo src={src} bounce={cover.motion === 'bounce'} style={style} onRatio={onRatio} />
       ) : (
@@ -233,7 +242,10 @@ export function PageCoverMover({
   return (
     <div
       ref={field}
-      className="absolute inset-0 flex cursor-grab touch-none items-end justify-center rounded-panel pb-3 ring-2 ring-white/60 active:cursor-grabbing"
+      className={cn(
+        'absolute inset-0 flex cursor-grab touch-none items-end justify-center pb-3 ring-2 ring-white/60 active:cursor-grabbing',
+        COVER_ROUND,
+      )}
       onPointerDown={(event) => {
         if (event.button !== 0 || (event.target as Element).closest('button')) return;
         const box = field.current?.getBoundingClientRect();
