@@ -131,6 +131,7 @@ import { DueCalendar } from './DueCalendar';
 import { TodoActions, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
+import { TILES_HEAD_ROOM } from '../FileBrowser';
 import { heldUpBy } from './timeline';
 import { byUrgency, isMine } from './order';
 import { WebTextarea } from '@/lib/links';
@@ -377,64 +378,72 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ) : view === 'timeline' ? (
         // On a timeline, under their milestones – the place's, area and project (on „Alle“ every
         // place's).
-        <TodoTimeline
-          todos={list}
-          milestones={filter.milestone ? [filter.milestone] : filter.without ? [] : shownMilestones}
-          openId={shown.id}
-          onToggle={shown.toggle}
-          newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
-          // Each line's „+“: into that milestone – one of the place made in, or the one filtered
-          // by; „Ohne Meilenstein“ while not filtered by one.
-          addTo={
-            addable
-              ? (milestone) =>
-                  milestone
-                    ? ofPlace(milestone) || milestone.id === into?.id
-                      ? (title) =>
-                          addTodo(title, {
-                            areaId: milestone.areaId,
-                            projectId: milestone.projectId,
-                            milestoneId: milestone.id,
-                          })
-                      : undefined
-                    : into
-                      ? undefined
-                      : (title) => addTodo(title, newFields)
-              : undefined
-          }
-          lead={
-            area || scope
-              ? undefined
-              : (areaId) => {
-                  const place = areas.find((each) => each.id === areaId);
-                  return place ? <AreaDot color={place.color} /> : <MeAvatar />;
-                }
-          }
-        />
+        // Not a list: as tiles on „Dateien“, the first row left free (`TILES_HEAD_ROOM`).
+        <div className={TILES_HEAD_ROOM}>
+          <TodoTimeline
+            todos={list}
+            milestones={
+              filter.milestone ? [filter.milestone] : filter.without ? [] : shownMilestones
+            }
+            openId={shown.id}
+            onToggle={shown.toggle}
+            newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
+            // Each line's „+“: into that milestone – one of the place made in, or the one filtered
+            // by; „Ohne Meilenstein“ while not filtered by one.
+            addTo={
+              addable
+                ? (milestone) =>
+                    milestone
+                      ? ofPlace(milestone) || milestone.id === into?.id
+                        ? (title) =>
+                            addTodo(title, {
+                              areaId: milestone.areaId,
+                              projectId: milestone.projectId,
+                              milestoneId: milestone.id,
+                            })
+                        : undefined
+                      : into
+                        ? undefined
+                        : (title) => addTodo(title, newFields)
+                : undefined
+            }
+            lead={
+              area || scope
+                ? undefined
+                : (areaId) => {
+                    const place = areas.find((each) => each.id === areaId);
+                    return place ? <AreaDot color={place.color} /> : <MeAvatar />;
+                  }
+            }
+          />
+        </div>
       ) : (
         // By status everywhere – an area, a tab of the overview, „Alle“: who has it stands on the
         // right of each row (on „Alle“ where it stands too). The open ones' „+“ types a new one in.
-        BY_STATUS.map((status) => {
-          const here = list.filter((todo) => todo.status === status);
-          if (here.length === 0) return null;
-          return (
-            <Group
-              key={status}
-              lead={<StatusMark status={status} />}
-              title={TODO_STATUS_LABELS[status]}
-              count={here.length}
-              folded={!isOpenTodo(status)}
-              tiles={tiles}
-              add={
-                addable && isOpenTodo(status)
-                  ? (title) => addTodo(title, { ...newFields, status })
-                  : undefined
-              }
-            >
-              {rows(here)}
-            </Group>
-          );
-        })
+        // As tiles under a free row (as on „Dateien“), the groups' heads under it.
+        <div className={cn('flex flex-col gap-10', tiles && TILES_HEAD_ROOM)}>
+          {BY_STATUS.map((status) => {
+            const here = list.filter((todo) => todo.status === status);
+            if (here.length === 0) return null;
+            return (
+              <Group
+                key={status}
+                lead={<StatusMark status={status} />}
+                title={TODO_STATUS_LABELS[status]}
+                count={here.length}
+                folded={!isOpenTodo(status)}
+                tiles={tiles}
+                add={
+                  addable && isOpenTodo(status)
+                    ? (title) => addTodo(title, { ...newFields, status })
+                    : undefined
+                }
+              >
+                {rows(here)}
+              </Group>
+            );
+          })}
+        </div>
       )}
       {/* The other apps of the cell, each its own group under one's own (they know no milestone
           and no one assigned here). */}

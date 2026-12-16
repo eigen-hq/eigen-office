@@ -23,6 +23,7 @@ import {
 import {
   Button,
   ButtonLink,
+  cn,
   GlassPanel,
   IconButton,
   LoadingState,
@@ -30,6 +31,7 @@ import {
   useMediaQuery,
 } from '@/ui';
 import { CloudPage } from './components/CloudPage';
+import { TILES_HEAD_ROOM } from './components/FileBrowser';
 import { InHead } from '@/lib/head-row';
 import { CalendarAside } from './components/calendar/CalendarAside';
 import { useCalendarOAuthOutcome } from './components/calendar/CalendarAccounts';
@@ -380,7 +382,13 @@ export function Component() {
             </div>
           </InHead>
           {/* Under the head, as „KI zur Mail“ under the folders: the days, the AI's column beside. */}
-          <div className="relative flex min-h-0 flex-1 gap-6">
+          {/* Not a list (all but „Agenda“): as tiles on „Dateien“, the first row left free. */}
+          <div
+            className={cn(
+              'relative flex min-h-0 flex-1 gap-6',
+              view !== 'agenda' && TILES_HEAD_ROOM,
+            )}
+          >
             {/* A panel over the column (400 + 12 from the edge) reaches 44px past it (24 page edge
                 + 320 column + 24 gap): the days give way that far and 16px more – the room every
                 page keeps beside a panel, as from the window's edge – as it slides in. */}
