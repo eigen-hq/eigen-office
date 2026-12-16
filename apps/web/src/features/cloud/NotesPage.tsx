@@ -25,6 +25,8 @@ import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/
 import { PageScreen } from './components/PageScreen';
 import { ScopeTabs } from './components/ScopeTabs';
 import { OpensHere, useCloud } from './hooks/useCloud';
+import { useStoredChoice } from './hooks/useStoredChoice';
+import { CLOUD_SORTS, SORT_TURNS, sortNodes } from './lib/kinds';
 import { ON_COVER, useFileCover } from './hooks/usePageCover';
 import { isWorkspaceOwn } from './lib/areas';
 import {
@@ -247,7 +249,13 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
   const { ownFiles, listing, notes, place, at } = all;
   // The page's own field (⌘F): those with every word in their title or words.
   const [query, setQuery] = useState('');
-  const found = useMemo(() => notesSaying(notes, query), [notes, query]);
+  // As rows the header sorts (newest first unless changed); the tiles keep that order.
+  const [sort, setSort] = useStoredChoice('slider.cloud.sort:notes', CLOUD_SORTS, 'changed');
+  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:notes', SORT_TURNS, 'as-is');
+  const found = useMemo(
+    () => sortNodes(notesSaying(notes, query), sort, turn),
+    [notes, query, sort, turn],
+  );
   const excerpts = useMemo(
     () => Object.fromEntries(found.map((note) => [note.id, note.excerpt ?? ''])),
     [found],
@@ -324,6 +332,14 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
                   selection={selection}
                   notes={excerpts}
                   plain
+                  sorting={{
+                    sort,
+                    turn,
+                    onSort: (next) => {
+                      setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
+                      setSort(next);
+                    },
+                  }}
                 />
               </div>
             )}
