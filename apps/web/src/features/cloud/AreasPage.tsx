@@ -1,10 +1,25 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { searchFold, type CloudArea } from '@slider/shared';
+import { useId, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { searchFold, type CloudArea, type CloudAreaColor } from '@slider/shared';
+import { useCreateCloudArea } from '@/lib/api';
 import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { Avatar, Badge, Button, cn, Icon, Menu, SegmentedControl, type MenuAction } from '@/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  cn,
+  Icon,
+  Menu,
+  PopoverPanel,
+  SegmentedControl,
+  usePopover,
+  type MenuAction,
+} from '@/ui';
+import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
+import { AreaDot } from './components/AreaDot';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
@@ -206,6 +221,91 @@ function Branches({
   );
 }
 
+/**
+ * „Neuer Bereich“: the field on the page's picture a new area's name is typed into – as „Aufgaben“'s
+ * and „Agenten“'s. Its colour is picked in front, as a to-do's status there; Enter makes it at the
+ * top and opens it. Under another one it is made from that one's ⋯, where it then stands.
+ */
+function NewAreaField() {
+  const ui = useCloud();
+  const navigate = useNavigate();
+  const create = useCreateCloudArea(ui.workspace.id);
+  const [color, setColor] = useState<CloudAreaColor>(() =>
+    freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
+  );
+  const colorLabel = useId();
+  const { open, close, wrapperRef, panelId, triggerProps } = usePopover({ hasPopup: 'dialog' });
+  const colorName = AREA_COLORS.find((each) => each.color === color)?.name ?? 'Eigene';
+  return (
+    <Composer
+      conversationId={`areas:${ui.workspace.id}`}
+      keepDraft={false}
+      rich={false}
+      variant="top"
+      label="Name des neuen Bereichs"
+      placeholder="Neuer Bereich …"
+      people={[]}
+      maxLength={60}
+      focusOnOpen={false}
+      busy={create.isPending}
+      onSend={(text) => {
+        const name = text.trim().split('\n')[0]?.trim() ?? '';
+        if (!name) return Promise.resolve(false);
+        return create
+          .mutateAsync({ name, description: '', color, visibility: 'workspace', parentId: null })
+          .then(
+            (area) => {
+              void navigate(routes.cloudArea(ui.workspace.id, area.id));
+              return true;
+            },
+            (error: Error) => {
+              ui.notify(error.message, 'danger');
+              return false;
+            },
+          );
+      }}
+      leading={
+        <div ref={wrapperRef} className="relative flex shrink-0">
+          <button
+            type="button"
+            {...triggerProps}
+            aria-label={`Farbe des neuen Bereichs: ${colorName}`}
+            title="Farbe"
+            className="flex h-7 items-center gap-1.5 rounded-control-sm px-1.5 text-sm hover:bg-hover aria-expanded:bg-hover"
+          >
+            <AreaDot color={color} size="md" />
+            <span className="text-fg-muted">{colorName}</span>
+            <Icon name="expandMore" size={16} className="text-fg-subtle" />
+          </button>
+          {open && (
+            <PopoverPanel
+              id={panelId}
+              padding="md"
+              side="bottom"
+              role="dialog"
+              aria-labelledby={colorLabel}
+              className="w-64 gap-2"
+            >
+              <span id={colorLabel} className="text-xs text-fg-subtle">
+                Farbe
+              </span>
+              <AreaColorPicker
+                value={color}
+                onChange={(next) => {
+                  if (!next) return;
+                  setColor(next);
+                  close();
+                }}
+                labelledBy={colorLabel}
+              />
+            </PopoverPanel>
+          )}
+        </div>
+      }
+    />
+  );
+}
+
 /** The areas named so, with those they lie under – the tree stays in one piece. */
 function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
   const byId = new Map(areas.map((area) => [area.id, area]));
@@ -259,16 +359,16 @@ export function Component() {
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
       fill={view === 'people' && areas.length > 0}
-      // The page's toolbar, on its picture: „Neuer Bereich“ at the start, the search and the
-      // views at the end – Ordner | Personen switch the view, as Liste | Kacheln do on the files'
+      // The page's toolbar, on its picture: „Neuer Bereich“'s field at the start, as wide as the
+      // row leaves (as „Aufgaben“'s and „Agenten“'s), the search and the views at the end – Ordner | Personen switch the view, as Liste | Kacheln do on the files'
       // pages (the user, 2026-12-16).
       toolbar={
         shows ? (
           <div className="flex flex-wrap items-center gap-3">
             {ui.home?.canCreateAreas && (
-              <Button variant="secondary" icon="add" onClick={() => ui.newArea()}>
-                Neuer Bereich
-              </Button>
+              <div className="min-w-48 flex-1">
+                <NewAreaField />
+              </div>
             )}
             <div className="ml-auto flex items-center gap-3">
               {words !== '' && (
