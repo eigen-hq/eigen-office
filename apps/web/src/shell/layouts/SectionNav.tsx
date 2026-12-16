@@ -5,7 +5,7 @@ import { useActiveSection } from './useActiveSection';
 /** Height of one entry – the highlight moves by it. */
 const ITEM_PX = 32;
 /** The highlight's edges: the leading one goes first, the trailing one follows this much later. */
-const STRETCH_MS = 260;
+const STRETCH_MS = 300;
 const TRAIL_MS = 90;
 
 /**

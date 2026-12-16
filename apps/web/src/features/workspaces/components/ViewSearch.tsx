@@ -73,7 +73,7 @@ export function ViewSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        'block w-full max-w-full transition-[width] duration-420 ease-(--ease-emphasized)',
+        'block w-full max-w-full transition-[width] duration-500 ease-(--ease-emphasized)',
         open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-9',
         className,
       )}
@@ -90,7 +90,7 @@ export function ViewSearch({
         // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
         fieldClassName={cn(
           'relative overflow-hidden bg-transparent! shadow-none! [backdrop-filter:none]!',
-          '[transition:padding_420ms_var(--ease-emphasized)]',
+          '[transition:padding_500ms_var(--ease-emphasized)]',
           '[&>:first-child]:transition-colors hover:[&>:first-child]:text-fg',
           !open && 'sm:cursor-pointer sm:px-2',
         )}

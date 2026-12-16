@@ -209,8 +209,13 @@ Stacking uses named layers (`z-(--z-…)`):
 
 ## 7. Motion
 
-Durations come from Tailwind's scale only: `duration-150` (default: hover, colour), `200`
-(cards, pins, cursors), `300` (panels, layout), `500` (import stage). Easings are tokens:
+Whatever moves or opens takes one of two speeds: **fast** 300ms (`--duration-fast`,
+`duration-300`) – a side panel sliding in, the page giving way, a menu or popover, a row
+unrolling, the side bar folding – and **medium** 500ms (`--duration-medium`, `duration-500`) – a
+bigger move: a folder's flight, a segment's pick sliding over. No long ones. Outside the rule:
+hover and focus feedback (`duration-150`/`200`, colour, a card's lift), loops (spinners, the AI's),
+what follows the pointer (cursors, drag, progress bars) and the logo's and reactions' little
+shows. Easings are tokens:
 
 | Class             | Curve                            | Use                  |
 | ----------------- | -------------------------------- | -------------------- |

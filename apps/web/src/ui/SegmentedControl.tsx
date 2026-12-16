@@ -76,7 +76,7 @@ const pillClasses: Record<SegmentSize, string> = {
 };
 
 /** How long a pick slides and a label folds (`--ease-emphasized`, as the views' morph). */
-const MORPH_MS = 420;
+const MORPH_MS = 500;
 
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild).
@@ -254,9 +254,9 @@ const SQUARE_PADDING = { sm: 'px-1.5', short: 'px-[5px]', tall: 'px-[7px]' };
 
 /** Colours as quick as before, padding, margin and the label's fold as the pick's slide. */
 const CHIP_TRANSITION =
-  '[transition:color_150ms,background-color_150ms,padding_420ms_var(--ease-emphasized)]';
+  '[transition:color_150ms,background-color_150ms,padding_500ms_var(--ease-emphasized)]';
 const FOLD_TRANSITION =
-  'transition-[grid-template-columns,margin] duration-420 ease-(--ease-emphasized)';
+  'transition-[grid-template-columns,margin] duration-500 ease-(--ease-emphasized)';
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 

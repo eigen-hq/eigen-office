@@ -222,26 +222,32 @@
   /* Logo hop. */
   --ease-hop: cubic-bezier(0.3, 0.7, 0.4, 1);
 
-  --animate-fade-in: fade-in 160ms ease-out;
-  --animate-pop-in: pop-in 180ms var(--ease-overshoot);
+  /* Two speeds for whatever moves or opens (the user, 2026-12-16): fast – a panel sliding in, a
+     menu, a row unrolling, a page giving way – and medium for a bigger move (a flight, a pick
+     sliding over). Tailwind: `duration-300` / `duration-500`. Not for hover feedback, loops
+     (spinners, the AI's), what follows the pointer, or the logo's and reactions' little shows. */
+  --duration-fast: 300ms;
+  --duration-medium: 500ms;
+  --animate-fade-in: fade-in var(--duration-fast) ease-out;
+  --animate-pop-in: pop-in var(--duration-fast) var(--ease-overshoot);
   /* A file being fetched (Cloud's `Fetching`): the arrow falls through, the tick lands. */
   --animate-fetch-drop: fetch-drop 900ms var(--ease-symmetric) infinite;
-  --animate-fetch-tick: fetch-tick 320ms var(--ease-overshoot) backwards;
+  --animate-fetch-tick: fetch-tick var(--duration-fast) var(--ease-overshoot) backwards;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-slide-in-x: slide-in-x 220ms var(--ease-settle);
+  --animate-slide-in-x: slide-in-x var(--duration-fast) var(--ease-settle);
   /* A pane opening beside a list (a mail beside the inbox): in from the right, settling. */
-  --animate-pane-in: pane-in 260ms var(--ease-settle);
+  --animate-pane-in: pane-in var(--duration-fast) var(--ease-settle);
   /* Content coming back after something gave it room (e.g. a picker closing). */
-  --animate-rise-in: rise-in 320ms var(--ease-settle) backwards;
+  --animate-rise-in: rise-in var(--duration-fast) var(--ease-settle) backwards;
   /* Friendly little jump, e.g. the logo when clicked while already home. */
-  --animate-hop: hop 420ms var(--ease-hop);
+  --animate-hop: hop var(--duration-medium) var(--ease-hop);
   /* A one-row grid sliding open to its content's height, e.g. the panel under a list row. */
-  --animate-expand-rows: expand-rows 320ms var(--ease-emphasized);
+  --animate-expand-rows: expand-rows var(--duration-fast) var(--ease-emphasized);
   /* …and sliding shut again; stays shut until it is removed. */
-  --animate-collapse-rows: collapse-rows 240ms var(--ease-exit) forwards;
+  --animate-collapse-rows: collapse-rows var(--duration-fast) var(--ease-exit) forwards;
   /* A panel over a card's thumbnail unrolling upwards from its bottom edge, and back down. */
-  --animate-unroll-up: unroll-up 320ms var(--ease-emphasized);
-  --animate-roll-down: roll-down 240ms var(--ease-exit) forwards;
+  --animate-unroll-up: unroll-up var(--duration-fast) var(--ease-emphasized);
+  --animate-roll-down: roll-down var(--duration-fast) var(--ease-exit) forwards;
   /* A star slowly brightening and fading (welcome page); delays vary per star. */
   --animate-twinkle: twinkle 5s ease-in-out infinite;
   /* An export card at work (the PDF being made): a light sweeping across it, its pages breathing. */
@@ -262,10 +268,10 @@
   /* The review's find bar growing out of the split handle's line (BER-176), and shrinking back
      into it; the line itself fades into the bar on the way. */
   /* Separate keyframes each way: the same name, merely reversed, would not run again. */
-  --animate-morph-out-of-handle: morph-out-of-handle 280ms var(--ease-emphasized);
-  --animate-morph-into-handle: morph-into-handle 200ms var(--ease-exit) forwards;
-  --animate-handle-fade-out: handle-fade-out 280ms ease-out forwards;
-  --animate-handle-fade-in: handle-fade-in 200ms ease-in forwards;
+  --animate-morph-out-of-handle: morph-out-of-handle var(--duration-fast) var(--ease-emphasized);
+  --animate-morph-into-handle: morph-into-handle var(--duration-fast) var(--ease-exit) forwards;
+  --animate-handle-fade-out: handle-fade-out var(--duration-fast) ease-out forwards;
+  --animate-handle-fade-in: handle-fade-in var(--duration-fast) ease-in forwards;
 
   @keyframes fade-in {
     from {
@@ -1352,7 +1358,7 @@
 }
 /* Cloud, into a folder (lib/fly.ts): the files that peeked out of it slide to their places. */
 ::view-transition-group(.cloud-fly) {
-  animation-duration: 420ms;
+  animation-duration: var(--duration-medium);
   animation-timing-function: var(--ease-emphasized);
 }
 /* Notes, the grid ⇄ the column beside an open note (NotesPage `morph`): a field or a row going from
@@ -1376,11 +1382,11 @@
   animation: none;
 }
 ::view-transition-group(.cloud-leave) {
-  animation-duration: 340ms;
+  animation-duration: var(--duration-fast);
   animation-timing-function: var(--ease-emphasized);
 }
 ::view-transition-old(.cloud-leave):only-child {
-  animation: cloud-leave 260ms var(--ease-exit) both;
+  animation: cloud-leave var(--duration-fast) var(--ease-exit) both;
 }
 @keyframes cloud-leave {
   to {
@@ -1424,7 +1430,7 @@
 ::view-transition-group(.view-title),
 ::view-transition-old(.view-title),
 ::view-transition-new(.view-title) {
-  animation-duration: 200ms;
+  animation-duration: var(--duration-fast);
   animation-timing-function: var(--ease-emphasized);
 }
 @media (prefers-reduced-motion: reduce) {

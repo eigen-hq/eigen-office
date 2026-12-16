@@ -9,7 +9,8 @@ import { SELECT_ID } from '@/lib/collection-selection';
 let flying: ReadonlySet<string> = new Set();
 
 const nameOf = (id: string) => `cloud-fly-${id}`;
-const FLY_MS = 420;
+/** As `--duration-medium` (`.cloud-fly` in index.css). */
+const FLY_MS = 500;
 
 /** For a file's picture in a list: the name it carries while it is flown to. */
 export const flyStyle = (

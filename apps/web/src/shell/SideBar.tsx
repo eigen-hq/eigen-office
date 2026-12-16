@@ -31,7 +31,7 @@ export const sideBarFoldedRow = 'bar:w-[38px] bar:justify-center bar:px-0';
 export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-0.5',
-    'bar:transition-[width] bar:duration-200 bar:ease-emphasized motion-reduce:transition-none',
+    'bar:transition-[width] bar:duration-300 bar:ease-emphasized motion-reduce:transition-none',
     folded && 'bar:w-[38px]',
   );
 
