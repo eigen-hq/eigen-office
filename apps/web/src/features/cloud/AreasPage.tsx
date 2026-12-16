@@ -12,8 +12,8 @@ import {
   Button,
   cn,
   Icon,
+  FloatingPanel,
   Menu,
-  PopoverPanel,
   SegmentedControl,
   usePopover,
   type MenuAction,
@@ -234,7 +234,11 @@ function NewAreaField() {
     freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
   );
   const colorLabel = useId();
-  const { open, close, wrapperRef, panelId, triggerProps } = usePopover({ hasPopup: 'dialog' });
+  // Its colours in `<body>` (as the side bar's new area): inside the field's glass and the head's
+  // layer they turned the field's glass and took no click.
+  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+    hasPopup: 'dialog',
+  });
   const colorName = AREA_COLORS.find((each) => each.color === color)?.name ?? 'Eigene';
   return (
     <Composer
@@ -265,7 +269,7 @@ function NewAreaField() {
           );
       }}
       leading={
-        <div ref={wrapperRef} className="relative flex shrink-0">
+        <div className="relative flex shrink-0">
           <button
             type="button"
             {...triggerProps}
@@ -278,10 +282,11 @@ function NewAreaField() {
             <Icon name="expandMore" size={16} className="text-fg-subtle" />
           </button>
           {open && (
-            <PopoverPanel
+            <FloatingPanel
+              ref={panelRef}
               id={panelId}
+              anchor={triggerRef}
               padding="md"
-              side="bottom"
               role="dialog"
               aria-labelledby={colorLabel}
               className="w-64 gap-2"
@@ -298,7 +303,7 @@ function NewAreaField() {
                 }}
                 labelledBy={colorLabel}
               />
-            </PopoverPanel>
+            </FloatingPanel>
           )}
         </div>
       }
