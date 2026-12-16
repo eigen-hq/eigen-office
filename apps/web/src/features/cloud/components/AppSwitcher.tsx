@@ -257,9 +257,13 @@ export function AppSwitcher({
       }
       // In a side bar's first row rows of the bar under it, as wide as the bar – as its foot's
       // workspace menu (the user, 2026-12-16); elsewhere a panel.
+      // Folded the same rows as marks alone: a column under the mark, as narrow as the bar, as
+      // the folded foot's workspace menu (the user, 2026-12-16).
       {...(row
         ? { panelTone: 'bare' as const, panelClassName: 'w-full' }
-        : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
+        : compact
+          ? { panelTone: 'bare' as const, panelClassName: 'w-[38px] items-center' }
+          : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
       trigger={() =>
         row ? (
           <>
@@ -282,48 +286,74 @@ export function AppSwitcher({
         )
       }
     >
-      {(close) => (
-        <>
-          {/* In a side bar its trigger says what this is: no heading, no note. */}
-          {!row && <MenuHeading>Apps</MenuHeading>}
-          <div className="flex flex-col gap-0.5">
-            {apps.map((each) => (
-              <MenuItem
-                key={each.id}
-                size={row ? 'bar' : 'sm'}
-                // Alpha: greyed, still a click away – one sees it is early before going there.
-                icon={
-                  each.stage === 'Alpha' ? (
-                    <span className="opacity-60 grayscale">{each.mark}</span>
-                  ) : (
-                    each.mark
-                  )
-                }
-                selected={each.id === app}
-                trailing={each.stage && <Badge>{each.stage}</Badge>}
-                onClick={() => {
-                  close();
-                  openApp(each);
-                }}
-              >
-                <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
-                  {each.name}
-                </span>
-                {!row && (
-                  <span
-                    className={cn(
-                      'shrink-0 text-xs',
-                      each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
-                    )}
-                  >
-                    {each.note}
+      {(close) =>
+        compact ? (
+          apps.map((each) => (
+            <button
+              key={each.id}
+              type="button"
+              aria-label={each.name}
+              aria-current={each.id === app ? 'page' : undefined}
+              title={each.stage ? `${each.name} | ${each.stage}` : each.name}
+              className={cn(
+                'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover',
+                each.id === app && 'bg-hover',
+              )}
+              onClick={() => {
+                close();
+                openApp(each);
+              }}
+            >
+              {each.stage === 'Alpha' ? (
+                <span className="opacity-60 grayscale">{each.mark}</span>
+              ) : (
+                each.mark
+              )}
+            </button>
+          ))
+        ) : (
+          <>
+            {/* In a side bar its trigger says what this is: no heading, no note. */}
+            {!row && <MenuHeading>Apps</MenuHeading>}
+            <div className="flex flex-col gap-0.5">
+              {apps.map((each) => (
+                <MenuItem
+                  key={each.id}
+                  size={row ? 'bar' : 'sm'}
+                  // Alpha: greyed, still a click away – one sees it is early before going there.
+                  icon={
+                    each.stage === 'Alpha' ? (
+                      <span className="opacity-60 grayscale">{each.mark}</span>
+                    ) : (
+                      each.mark
+                    )
+                  }
+                  selected={each.id === app}
+                  trailing={each.stage && <Badge>{each.stage}</Badge>}
+                  onClick={() => {
+                    close();
+                    openApp(each);
+                  }}
+                >
+                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
+                    {each.name}
                   </span>
-                )}
-              </MenuItem>
-            ))}
-          </div>
-        </>
-      )}
+                  {!row && (
+                    <span
+                      className={cn(
+                        'shrink-0 text-xs',
+                        each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
+                      )}
+                    >
+                      {each.note}
+                    </span>
+                  )}
+                </MenuItem>
+              ))}
+            </div>
+          </>
+        )
+      }
     </HeaderPopover>
   );
 }
