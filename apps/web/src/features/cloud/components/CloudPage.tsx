@@ -768,8 +768,13 @@ export function CloudPage({
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
-          {/* On a picture at the row's top, 4px from its edges as the field under it. */}
-          {lead && cover ? <span className="-ml-2.5 flex shrink-0 self-start">{lead}</span> : lead}
+          {/* On a picture at the row's top, 4px from its edges as the field under it – its corners
+                concentric with the picture's (16 − 4). */}
+          {lead && cover ? (
+            <span className="-ml-2.5 flex shrink-0 self-start [&>*]:rounded-control!">{lead}</span>
+          ) : (
+            lead
+          )}
           {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
                 it only where the window is too narrow. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
