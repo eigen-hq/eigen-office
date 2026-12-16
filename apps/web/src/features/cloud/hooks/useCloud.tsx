@@ -67,7 +67,6 @@ import { FolderColorDialog } from '../components/FolderColorDialog';
 import { DestinationDialog, type Destination } from '../components/DestinationDialog';
 import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
-import { flyInto, leaveList } from '../lib/fly';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
 import {
@@ -450,16 +449,7 @@ export function CloudProvider({
   const open = useCallback(
     (node: CloudNode) => {
       if (node.kind === 'folder') {
-        // Its newest files peek out of it: they slide to where they lie inside.
-        const to = routes.cloudFolder(workspace.id, node.id);
-        void flyInto(
-          (node.peek ?? []).map((file) => file.id),
-          client.prefetchQuery({
-            ...cloudListQuery(workspace.id, { scope: 'folder', folder: node.id, area: undefined }),
-            staleTime: 10_000,
-          }),
-          (flown) => void navigate(to, { viewTransition: flown }),
-        );
+        void navigate(routes.cloudFolder(workspace.id, node.id));
         return;
       }
       if (fetching.has(node.id)) return;
@@ -623,7 +613,7 @@ export function CloudProvider({
                 ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
               ),
           );
-          // Seen leaving the list: no word about it („Papierkorb“ holds it) – only about what stayed.
+          // Seen gone from the list: no word about it („Papierkorb“ holds it) – only about what stayed.
           if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
           else if (skipped) {
             notify(
@@ -649,34 +639,30 @@ export function CloudProvider({
 
   const moveInto = useCallback(
     (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) =>
-      leaveList(
-        nodes.map((node) => node.id),
-        () =>
-          moveNodes.mutate(
-            {
-              ids: nodes.map((node) => node.id),
-              parentId: destination.parentId,
-              areaId: destination.areaId,
-            },
-            {
-              onSuccess: (result) => {
-                // Seen leaving the list: no word about it – only about what stayed where it was.
-                const [skipped] = result.skipped;
-                if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
-                else if (skipped) {
-                  notify(
-                    withSkipped(
-                      `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
-                      result.skipped,
-                    ),
-                    'danger',
-                  );
-                }
-                close();
-              },
-              onError: failed,
-            },
-          ),
+      moveNodes.mutate(
+        {
+          ids: nodes.map((node) => node.id),
+          parentId: destination.parentId,
+          areaId: destination.areaId,
+        },
+        {
+          onSuccess: (result) => {
+            // Seen gone from the list: no word about it – only about what stayed where it was.
+            const [skipped] = result.skipped;
+            if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
+            else if (skipped) {
+              notify(
+                withSkipped(
+                  `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
+                  result.skipped,
+                ),
+                'danger',
+              );
+            }
+            close();
+          },
+          onError: failed,
+        },
       ),
     [failed, moveNodes, notify],
   );

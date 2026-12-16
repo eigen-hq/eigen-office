@@ -3273,9 +3273,14 @@
   }
 }
 /* What morphs in such a column – a toolbar's labels folding, its search narrowing (`ListToolbar`,
-   `SegmentedControl`, `ViewSearch`) – runs as long as the column moves: started in the same frame
-   (`onSidePanelMoved`), each part's width goes as the column's, the row fits all the way. */
+   `SegmentedControl`, `ViewSearch`, `useWidthMorph`) – runs as long as the column moves while a
+   panel comes or goes (`data-panel-moves`, `lib/page-give.ts`): started in the same frame
+   (`onSidePanelMoved`), each part's width goes as the column's, the row fits all the way. Any
+   other time it changes at once – nothing else moves (the user, 2026-12-16). */
 .page-gives-way {
+  --morph-duration: 0s;
+}
+:root[data-panel-moves] .page-gives-way {
   --morph-duration: var(--duration-fast);
 }
 /* The side bar moving (`useSideBarMoves`): the column is at its new width already – what morphs

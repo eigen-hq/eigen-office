@@ -54,8 +54,7 @@ import {
  * linked from it. The notes as tiles (the top of each, as it reads) or rows, the last changed
  * first; a click opens one, its details by a right click. Open, the notes stay at its left as a
  * column, to go from one to the next (`/notizen/:pageId`): the field and the same tiles or rows
- * where they stood, one tile wide – the page only grows the note beside them, and with motion
- * they slide there (a view transition). They lie in „Meine Dateien“'s „Notizen“ as pages
+ * where they stood, one tile wide – the page only grows the note beside them. They lie in „Meine Dateien“'s „Notizen“ as pages
  * (`app: 'pages'`). An area's pages stay in the area, under its Startseite – one's own place was
  * „Seiten“, then „Privat“; the user wants notes (2026-12-15).
  */
@@ -77,45 +76,6 @@ const LIST_COLUMN = 320;
 function columnWidth(view: (typeof NOTE_VIEWS)[number], width: number) {
   const tile = tileWidth(width);
   return view === 'list' ? Math.max(LIST_COLUMN, tile) : tile;
-}
-
-/*
- * Between the notes and one open: the field and each note keep a name for the view transition
- * (`.cloud-fly`, as into a folder) – they slide from the grid to the column and back, the rest
- * crossfades. Named only while it runs: a named element is a backdrop root (`lib/fly.ts`).
- */
-const MORPH_MS = 650;
-let morphing = false;
-function nameForMorph(on: boolean) {
-  for (const element of document.querySelectorAll<HTMLElement>(
-    `[data-note-field], [data-note-morph] [${SELECT_ID}]`,
-  )) {
-    if (!on) {
-      element.style.removeProperty('view-transition-name');
-      element.style.removeProperty('view-transition-class');
-      continue;
-    }
-    const id = element.getAttribute(SELECT_ID);
-    element.style.setProperty('view-transition-name', id ? `note-${id}` : 'note-field');
-    element.style.setProperty('view-transition-class', 'cloud-fly note-morph');
-  }
-}
-/** The page drawn anew while a morph runs: what it shows is named too. */
-function useMorphNames() {
-  useLayoutEffect(() => {
-    if (morphing) nameForMorph(true);
-  });
-}
-function morph(go: (animate: boolean) => void) {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (still || !('startViewTransition' in document)) return go(false);
-  morphing = true;
-  nameForMorph(true);
-  go(true);
-  setTimeout(() => {
-    morphing = false;
-    nameForMorph(false);
-  }, MORPH_MS);
 }
 
 /**
@@ -213,14 +173,7 @@ export function Component() {
   const navigate = useNavigate();
   const notes = useNotes();
   const shown = notes.notes;
-  // From the notes to one: it slides into the column; from one to the next: the column stays.
-  const goTo = useCallback(
-    (to: string) => {
-      if (pageId) void navigate(to);
-      else morph((animate) => void navigate(to, { viewTransition: animate }));
-    },
-    [pageId, navigate],
-  );
+  const goTo = useCallback((to: string) => void navigate(to), [navigate]);
   // A note opens here, not at its page's own address and back (`PagePage`).
   const open = useCallback(
     (node: CloudNode) => {
@@ -231,7 +184,6 @@ export function Component() {
     },
     [shown, goTo, ui.workspace.id, notes.at.search],
   );
-  useMorphNames();
   return (
     <OpensHere open={open}>
       {pageId ? (
@@ -324,7 +276,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
             ) : found.length === 0 ? (
               <Empty icon="search" title="Keine Treffer" message={`Keine Notiz sagt „${query}“.`} />
             ) : (
-              <div data-note-morph="">
+              <div>
                 <FileBrowser
                   nodes={found}
                   mode="folder"
@@ -497,14 +449,14 @@ function OpenNote({
       ref={frame}
       className="group/note flex gap-4"
       style={{ '--note-column': `${columnWidth(view, width || TILE_MIN)}px` } as CSSProperties}
-      // Back to the notes by the path: they slide back into the grid.
+      // Back to the notes by the path: to the notes as they were (`notesHome`).
       onClickCapture={(event) => {
         const link = (event.target as Element).closest('a');
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         if (new URL(link.href).pathname !== notesBase) return;
         event.preventDefault();
         event.stopPropagation();
-        morph((animate) => void navigate(notesHome, { viewTransition: animate }));
+        void navigate(notesHome);
       }}
     >
       {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 4 + 36 + 2 px)
@@ -514,7 +466,7 @@ function OpenNote({
           (it lies behind the column's top too). */}
       <aside
         aria-label="Notizen"
-        data-note-morph=""
+
         className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-88px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-0.5 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <div className="contents" style={onCover ? ON_COVER : undefined}>

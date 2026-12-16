@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -93,7 +92,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             aria-current="page"
             title="Alle Postfächer"
             data-label="Alle"
-            style={{ viewTransitionName: 'mailbox-title-0' }}
             className={cn('shrink-0', VIEW_TITLE_CLASS)}
           >
             Alle
@@ -107,7 +105,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             }}
             title="Alle Postfächer"
             data-label="Alle"
-            style={{ viewTransitionName: 'mailbox-title-0' }}
             className={cn(
               VIEW_LINK_CLASS,
               VIEW_TITLE_CLASS,
@@ -119,10 +116,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
         ))}
       {accounts.map((account, at) => {
         const label = view.labels.get(account.id) ?? account.address;
-        // Each its own name to morph under, by its place (the order stays).
-        const name = {
-          viewTransitionName: `mailbox-title-${at + lead}`,
-        } satisfies CSSProperties;
         if (renaming === account.id)
           return (
             <MailboxNameInput
@@ -142,7 +135,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             aria-current="page"
             title={account.address}
             data-label={label}
-            style={name}
             className={cn('shrink-0', VIEW_TITLE_CLASS)}
             onDoubleClick={() => setRenaming(account.id)}
             onContextMenu={menuFor(account.id)}
@@ -160,7 +152,6 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             onContextMenu={menuFor(account.id)}
             title={account.address}
             data-label={label}
-            style={name}
             className={cn(
               VIEW_LINK_CLASS,
               VIEW_TITLE_CLASS,

@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   startViewSwitch,
@@ -29,8 +28,6 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
     // On a phone the row fades out at its end: there is more to scroll to.
     <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
       {tabs.map((tab, at) => {
-        // Each its own name to morph under, by its place (the order stays).
-        const name = { viewTransitionName: `scope-title-${at}` } satisfies CSSProperties;
         const title = tab.hint ? `${tab.label} | ${tab.hint}` : undefined;
         return tab.key === current ? (
           <span
@@ -38,7 +35,6 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             aria-current="page"
             title={title}
             data-label={tab.label}
-            style={name}
             className={cn('shrink-0', VIEW_TITLE_CLASS)}
           >
             {tab.label}
@@ -50,7 +46,6 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             onClick={startViewSwitch}
             title={title}
             data-label={tab.label}
-            style={name}
             className={cn(
               VIEW_LINK_CLASS,
               VIEW_TITLE_CLASS,

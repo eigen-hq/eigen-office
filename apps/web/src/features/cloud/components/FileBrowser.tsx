@@ -44,7 +44,6 @@ import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { folderColor } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
-import { flyStyle } from '../lib/fly';
 import { carriesNodes, carryNodes, NODES_DRAG } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
@@ -1195,7 +1194,6 @@ function FileTile({
         <div
           data-flown
           data-paper="card"
-          style={flyStyle(node.id)}
           className={cn(
             'absolute inset-0 isolate flex flex-col justify-end group-data-lifted:opacity-0',
             frame,
@@ -1219,7 +1217,6 @@ function FileTile({
     <li {...props} className="group relative flex flex-col gap-2.5">
       <div
         data-flown
-        style={flyStyle(node.id)}
         className={cn(
           'relative aspect-[5/3] overflow-hidden bg-surface-1',
           // Its edge is a shadow too: it would take the place of the picked ring.

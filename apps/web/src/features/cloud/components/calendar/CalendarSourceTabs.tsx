@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { mailboxLabels, type Calendar } from '@slider/shared';
 import {
@@ -54,15 +53,12 @@ export function CalendarSourceTabs({
     // On a phone the row fades out at its end: there is more to scroll to.
     <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
       {tabs.map((tab, at) => {
-        // Each its own name to morph under, by its place (the order stays).
-        const name = { viewTransitionName: `calendar-title-${at}` } satisfies CSSProperties;
         return tab.id === source ? (
           <span
             key={tab.id ?? ''}
             aria-current="page"
             title={tab.title}
             data-label={tab.label}
-            style={name}
             className={cn('shrink-0', VIEW_TITLE_CLASS)}
           >
             {tab.label}
@@ -75,7 +71,6 @@ export function CalendarSourceTabs({
             onClick={startViewSwitch}
             title={tab.title}
             data-label={tab.label}
-            style={name}
             className={cn(
               VIEW_LINK_CLASS,
               VIEW_TITLE_CLASS,

@@ -1,13 +1,21 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { prefersReducedMotion } from './motion';
 
-/** As a `SegmentedControl`'s pick and fold (`--ease-emphasized`). */
-const MORPH_MS = 420;
+/**
+ * How long a morph runs where `element` stands: as long as its column moves beside a panel
+ * coming or going (`--morph-duration`, `index.css`); elsewhere 0 – nothing moves.
+ */
+function morphMs(element: Element) {
+  const value = getComputedStyle(element).getPropertyValue('--morph-duration').trim();
+  const ms = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  return Number.isFinite(ms) ? ms : 0;
+}
 
 /**
  * A part sized by what it holds (a toolbar's action that drops its label, the selects a filter
- * brings along): when a render makes it wider or narrower, it grows or shrinks there – what holds
- * it clipped meanwhile, its neighbours moving with it – instead of jumping. Changes from outside
+ * brings along): when a render beside a panel coming or going makes it wider or narrower, it
+ * grows or shrinks there with the column – what holds it clipped meanwhile, its neighbours moving
+ * with it – instead of jumping; anywhere else it changes at once. Changes from outside
  * a render (the window) only update the width it starts from. Not in an `inert` copy that is
  * measured (`ViewToolbar`): that one has to show the end width at once.
  */
@@ -32,7 +40,9 @@ export function useWidthMorph(
     const to = element.getBoundingClientRect().width;
     const from = now ?? last.current;
     last.current = to;
-    if (from === undefined || Math.abs(from - to) < 1 || prefersReducedMotion()) return;
+    const duration = morphMs(element);
+    if (from === undefined || Math.abs(from - to) < 1 || duration <= 0 || prefersReducedMotion())
+      return;
     const easing =
       getComputedStyle(element).getPropertyValue('--ease-emphasized').trim() || 'ease-out';
     const animation = element.animate(
@@ -40,7 +50,7 @@ export function useWidthMorph(
         { width: `${from}px`, overflow: 'clip' },
         { width: `${to}px`, overflow: 'clip' },
       ],
-      { duration: MORPH_MS, easing },
+      { duration, easing },
     );
     running.current = animation;
     animation.onfinish = () => {

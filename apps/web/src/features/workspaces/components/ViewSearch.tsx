@@ -73,7 +73,7 @@ export function ViewSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        'block w-full max-w-full transition-[width] duration-[var(--morph-duration,500ms)] ease-(--ease-emphasized)',
+        'block w-full max-w-full transition-[width] duration-[var(--morph-duration,0s)] ease-(--ease-emphasized)',
         open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-9',
         className,
       )}

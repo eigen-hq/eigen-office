@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
-import { prefersReducedMotion } from '@/lib/motion';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from './cn';
 import { Icon, type IconName } from './Icon';
 
@@ -75,14 +67,11 @@ const pillClasses: Record<SegmentSize, string> = {
   md: cn(PILL, 'rounded-control'),
 };
 
-/** How long a pick slides and a label folds (`--ease-emphasized`, as the views' morph). */
-const MORPH_MS = 500;
-
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild).
- * Rendered as a radio group or a tab list, so it is keyboard and screen-reader friendly. Every one
- * moves alike: a new pick's backing slides over from the old one, labels fold away and back
- * (`iconOnly`) – the pill grows and shrinks with them.
+ * Rendered as a radio group or a tab list, so it is keyboard and screen-reader friendly. A new
+ * pick is backed at once; labels fold away and back (`iconOnly`) at once too – only beside a
+ * panel coming or going they fold as long as the column moves (`--morph-duration`).
  */
 export function SegmentedControl<T extends string>({
   segments,
@@ -99,7 +88,6 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const tabs = mode === 'tabs';
   const rootRef = useRef<HTMLDivElement>(null);
-  const pickedRef = useRef<HTMLElement | null>(null);
   // Labels fold only from the first frame on: what a toolbar fits them to before it (`ViewToolbar`
   // measures in a layout effect) is how the page opens, not a change to watch.
   const [settled, setSettled] = useState(false);
@@ -107,29 +95,6 @@ export function SegmentedControl<T extends string>({
     const frame = requestAnimationFrame(() => setSettled(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  // A new pick: its backing (the chip's ::before) slides over from where the old one stood.
-  useLayoutEffect(() => {
-    const chip = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-segment]') ?? [])].find(
-      (each) => each.dataset.segment === value,
-    );
-    const before = pickedRef.current;
-    pickedRef.current = chip ?? null;
-    if (!chip || !before || before === chip || !before.isConnected || prefersReducedMotion()) {
-      return;
-    }
-    const from = before.getBoundingClientRect();
-    const to = chip.getBoundingClientRect();
-    if (from.width === 0 || to.width === 0) return;
-    const easing =
-      getComputedStyle(chip).getPropertyValue('--ease-emphasized').trim() || 'ease-out';
-    chip.animate(
-      [
-        { left: `${from.left - to.left}px`, width: `${from.width}px` },
-        { left: '0px', width: `${to.width}px` },
-      ],
-      { duration: MORPH_MS, easing, pseudoElement: '::before' },
-    );
-  }, [value]);
   const enabled = segments.filter((segment) => !segment.disabled);
   // Roving focus: the selected segment takes Tab; the first enabled one if none is selected.
   const focusable = enabled.some((segment) => segment.value === value) ? value : enabled[0]?.value;
@@ -252,12 +217,11 @@ const inPillClasses: Record<SegmentSize, string> = {
  */
 const SQUARE_PADDING = { sm: 'px-1.5', short: 'px-[5px]', tall: 'px-[7px]' };
 
-/** Colours as quick as before, padding, margin and the label's fold as the pick's slide. */
-// `--morph-duration`: as long as the column a toolbar stands in moves beside a panel (`index.css`).
-const CHIP_TRANSITION =
-  '[transition:color_150ms,background-color_150ms,padding_var(--morph-duration,500ms)_var(--ease-emphasized)]';
+// `--morph-duration`: as long as the column a toolbar stands in moves beside a panel (`index.css`);
+// elsewhere none – nothing moves.
+const CHIP_TRANSITION = '[transition:padding_var(--morph-duration,0s)_var(--ease-emphasized)]';
 const FOLD_TRANSITION =
-  'transition-[grid-template-columns,margin] duration-[var(--morph-duration,500ms)] ease-(--ease-emphasized)';
+  'transition-[grid-template-columns,margin] duration-[var(--morph-duration,0s)] ease-(--ease-emphasized)';
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 

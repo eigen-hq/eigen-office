@@ -8,6 +8,21 @@ import { flushSync } from 'react-dom';
 export const SIDE_PANEL_MOVED = 'side-panel-moved';
 
 /**
+ * While a side panel comes or goes (`--duration-fast`): what morphs on the page's column runs
+ * with it (`data-panel-moves`, `index.css`) – registered before any toolbar listens, so it is set
+ * when they fit themselves again.
+ */
+let panelMovesEnd: ReturnType<typeof setTimeout> | undefined;
+if (typeof window !== 'undefined') {
+  window.addEventListener(SIDE_PANEL_MOVED, () => {
+    const root = document.documentElement;
+    root.dataset.panelMoves = '';
+    clearTimeout(panelMovesEnd);
+    panelMovesEnd = setTimeout(() => delete root.dataset.panelMoves, 300);
+  });
+}
+
+/**
  * How much wider the page's column (`page-gives-way`) still gets as it eases beside a side panel
  * – negative while it narrows. Added to a width measured now, it is the width the column is
  * heading for: a toolbar fits that, not one frame of the way.
