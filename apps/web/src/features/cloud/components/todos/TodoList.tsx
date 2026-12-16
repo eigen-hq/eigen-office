@@ -979,12 +979,16 @@ function Group({
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
-          <Icon
-            name="chevronRight"
-            size="xs"
-            className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
-          />
-          {lead}
+          {/* The arrow in the middle of the rows' number column (the whole line folds), its mark
+              and title over theirs. */}
+          <span className="flex w-9 shrink-0 justify-center">
+            <Icon
+              name="chevronRight"
+              size="xs"
+              className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
+            />
+          </span>
+          {lead && <span className="flex shrink-0 px-1">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
         </button>
