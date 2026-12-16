@@ -403,7 +403,7 @@ function OpenNote({
         morph((animate) => void navigate(notesHome, { viewTransition: animate }));
       }}
     >
-      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 8 + 32 + 2 px)
+      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 4 + 36 + 2 px)
           above the field, level with the note's tools – the column starts there, not over the
           path, whose links take clicks (2px over it for the field's ring); the list 8 px under it, level with the side bar's rows;
           8 px aside for a picked tile's ring. Over the note's picture where it has one

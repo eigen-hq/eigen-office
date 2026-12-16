@@ -395,7 +395,7 @@ export function CoverHead({
       {cover?.credit && (
         <div
           className={cn(
-            'absolute top-11 right-0 z-(--z-overlay) flex h-8 max-w-64 items-center justify-end',
+            'absolute top-10 right-0 z-(--z-overlay) flex h-9 max-w-64 items-center justify-end',
             GIVE_WAY_TO_PANEL,
           )}
           style={cover.style}
@@ -806,7 +806,8 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        'mt-2 flex h-8 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-body',
+        // The side bar's fold row's height and place (52–88): its words in that row's middle.
+        'mt-1 flex h-9 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-body',
         'ml-[calc(0px-var(--head-shift,0px))]',
         // On a picture its credit right of it.
         cover?.credit && 'mr-72',
