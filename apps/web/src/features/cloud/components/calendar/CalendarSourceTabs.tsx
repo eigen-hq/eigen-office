@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { mailboxLabels, type Calendar } from '@slider/shared';
-import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from '@/features/workspaces';
+import {
+  startViewSwitch,
+  useViewSwitchTop,
+  VIEW_LINK_CLASS,
+  VIEW_TITLE_CLASS,
+} from '@/features/workspaces';
 import { cn } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { useCalendarAccounts } from './CalendarAccounts';
@@ -58,7 +63,7 @@ export function CalendarSourceTabs({
             title={tab.title}
             data-label={tab.label}
             style={name}
-            className="shrink-0 view-label [view-transition-class:view-title]"
+            className={cn('shrink-0', VIEW_TITLE_CLASS)}
           >
             {tab.label}
           </span>
@@ -73,7 +78,8 @@ export function CalendarSourceTabs({
             style={name}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-control-sm outline-none view-label [view-transition-class:view-title] focus-visible:ring-2 focus-visible:ring-focus',
+              VIEW_TITLE_CLASS,
+              'shrink-0 rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             {tab.label}
