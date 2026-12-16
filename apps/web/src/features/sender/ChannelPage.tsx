@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   aiInSentence,
   CONVERSATION_AGENT_TAG,
@@ -39,7 +39,6 @@ import {
 } from '@/lib/api';
 import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
-import { routes } from '@/lib/routes';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
@@ -169,12 +168,6 @@ function Intro({ channel }: { channel: SenderChannel }) {
 
 type Asking = { kind: 'message'; message: SenderMessage } | { kind: 'channel' } | { kind: 'leave' };
 
-/** Sender's route: the conversation named in the address. */
-export function Component() {
-  const { channelId = '' } = useParams();
-  return <Conversation channelId={channelId} />;
-}
-
 /**
  * One conversation: its name above, the messages, who is writing, the field. What one
  * writes stands at once; changes and deletions too. `compact`: under a title of its own (an
@@ -188,7 +181,7 @@ export function Conversation({
 }: {
   channelId: string;
   compact?: boolean;
-  callHref?: (callId: string) => string;
+  callHref: (callId: string) => string;
 }) {
   const ui = useSender();
   const navigate = useNavigate();
@@ -636,10 +629,7 @@ export function Conversation({
                   }}
                   onDiscard={(message) => discard(message.id)}
                   onReply={channel.canWrite ? reply : undefined}
-                  callHref={
-                    callHref ??
-                    ((callId) => routes.messagesChannelCall(workspaceId, channelId, callId))
-                  }
+                  callHref={callHref}
                   search={{ query: search, clear: () => setSearch('') }}
                 />
               </div>

@@ -18,18 +18,14 @@ export function callTitle(call: CallState, me: string | null): string {
   return call.title;
 }
 
-/** Where an agent opens: in Cloud while one is in Cloud, else its chat in Sender. */
-export function agentPath(workspaceId: string, agentId: string, pathname: string): string {
-  return pathname.startsWith(`/w/${workspaceId}/dateien`)
-    ? routes.cloudAgent(workspaceId, agentId)
-    : routes.messagesAgent(workspaceId, agentId);
+/** Where an agent opens: its page – in Sender while one is in Sender, else in Cloud (`routes`). */
+export function agentPath(workspaceId: string, agentId: string): string {
+  return routes.cloudAgent(workspaceId, agentId);
 }
 
-/** Where its conversation (or the agent's chat) opens: in Cloud while one is in Cloud, else in Sender. */
-export function callPath(call: CallState, pathname: string): string {
-  const inCloud = pathname.startsWith(`/w/${call.workspaceId}/dateien`);
-  if (call.agent && !call.channelId) return agentPath(call.workspaceId, call.agent.id, pathname);
-  if (!inCloud) return routes.messagesChannel(call.workspaceId, call.channelId);
+/** Where its conversation (or the agent's chat) opens – in Sender while one is in Sender. */
+export function callPath(call: CallState): string {
+  if (call.agent && !call.channelId) return agentPath(call.workspaceId, call.agent.id);
   return call.areaId
     ? routes.cloudAreaChat(call.workspaceId, call.areaId, call.channelId)
     : routes.cloudChat(call.workspaceId, call.channelId);

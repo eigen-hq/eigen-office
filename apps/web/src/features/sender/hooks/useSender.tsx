@@ -83,16 +83,16 @@ export const allChannels = (home: SenderHome | undefined): SenderChannel[] =>
 
 export function SenderProvider({
   workspace,
-  pathOf = (channel) => routes.messagesChannel(workspace.id, channel.id),
-  agentPath = (agentId) => routes.messagesAgent(workspace.id, agentId),
-  homePath = routes.messages(workspace.id),
-  draftsPath = routes.messagesDrafts(workspace.id),
-  areasPath = routes.messagesAreas(workspace.id),
-  mailPath = routes.messagesMail(workspace.id),
-  mailThreadPath = (threadId) => routes.messagesMailThread(workspace.id, threadId),
-  mailAccountsPath = routes.messagesMailAccounts(workspace.id),
-  newMailboxPath = routes.messagesNewMailbox(workspace.id),
-  newBase = routes.messages(workspace.id),
+  pathOf = (channel) => routes.cloudChat(workspace.id, channel.id),
+  agentPath = (agentId) => routes.cloudAgent(workspace.id, agentId),
+  homePath = routes.cloud(workspace.id),
+  draftsPath = routes.cloudDrafts(workspace.id),
+  areasPath = routes.cloudAreas(workspace.id),
+  mailPath = routes.cloudMail(workspace.id),
+  mailThreadPath = (threadId) => routes.cloudMailThread(workspace.id, threadId),
+  mailAccountsPath = routes.cloudMailAccounts(workspace.id),
+  newMailboxPath = routes.cloudNewMailbox(workspace.id),
+  newBase = routes.cloud(workspace.id),
   children,
 }: {
   workspace: Workspace;

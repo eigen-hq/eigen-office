@@ -23,13 +23,12 @@ showPageApp(router.state.location.pathname);
 router.subscribe((state) => showPageApp(state.location.pathname));
 
 const navigate = (to: string) => void router.navigate(to);
-const pathname = () => router.state.location.pathname;
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Calls ring and go on on every page – around the router, not inside a route. */}
-      <CallProvider navigate={navigate} pathname={pathname}>
+      <CallProvider navigate={navigate}>
         <RouterProvider router={router} />
       </CallProvider>
       {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
-import { routes } from '@/lib/routes';
+import { isSenderPath, routes } from '@/lib/routes';
 import {
   isNewKind,
   NewConversation,
   SenderMenuContext,
+  SenderChrome,
   SenderProvider,
   SenderToast,
   useSenderOrNull,
@@ -94,6 +95,8 @@ export function Component() {
       newMailboxPath={routes.cloudNewMailbox(workspace.id)}
       newBase={routes.cloud(workspace.id)}
     >
+      {/* Sender is these pages under `/nachrichten`: its tab title and desktop menu on top. */}
+      {isSenderPath(location.pathname) && <SenderChrome />}
       <CloudProvider
         workspace={workspace}
         // A new area is typed in the side bar: its panel opens for it, folded it unfolds – as by

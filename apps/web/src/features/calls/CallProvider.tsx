@@ -97,12 +97,9 @@ const isPopup = () => typeof window !== 'undefined' && !!window.opener;
  */
 export function CallProvider({
   navigate,
-  pathname,
   children,
 }: {
   navigate: (to: string) => void;
-  /** Where the app is right now (read when a link is followed). */
-  pathname: () => string;
   children: ReactNode;
 }) {
   const [client] = useState(() => new CallClient());
@@ -270,8 +267,8 @@ export function CallProvider({
       floating,
       setFloating,
       inBackground,
-      open: (call) => navigate(callPath(call, pathname())),
-      openAgent: (workspaceId, agentId) => navigate(agentPath(workspaceId, agentId, pathname())),
+      open: (call) => navigate(callPath(call)),
+      openAgent: (workspaceId, agentId) => navigate(agentPath(workspaceId, agentId)),
     }),
     [
       snap,
@@ -285,7 +282,6 @@ export function CallProvider({
       setFloating,
       inBackground,
       navigate,
-      pathname,
     ],
   );
 

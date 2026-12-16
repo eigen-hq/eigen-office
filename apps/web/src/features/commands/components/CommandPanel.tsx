@@ -30,7 +30,7 @@ import {
   useSenderHome,
 } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { useCurrentApp, windowForApp } from '@/lib/apps';
+import { windowForApp } from '@/lib/apps';
 import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
@@ -197,7 +197,6 @@ function CommandBody({
   const keyHints = useKeyHints();
   const navigate = useNavigate();
   const openApp = useOpenApp();
-  const app = useCurrentApp();
   const { data: me } = useMe();
   const active = useActiveWorkspace();
   const [theme, setTheme] = useThemePreference();
@@ -379,15 +378,9 @@ function CommandBody({
       <PaletteMark icon="chatBubble" />
     );
   };
-  // A conversation opens where one is: in Sender its own pages, anywhere else Cloud's.
+  // A conversation opens where one is: in Sender while one is in Sender, anywhere else Cloud.
   const chatPath = (workspaceId: string, chat: SenderChannel | SenderAgent) =>
-    'title' in chat
-      ? app === 'sender'
-        ? routes.messagesAgent(workspaceId, chat.id)
-        : routes.cloudAgent(workspaceId, chat.id)
-      : app === 'sender'
-        ? routes.messagesChannel(workspaceId, chat.id)
-        : cloudChatPath(workspaceId, chat);
+    'title' in chat ? routes.cloudAgent(workspaceId, chat.id) : cloudChatPath(workspaceId, chat);
   // Someone not talked to yet: the chat is begun, then opened – the row turns meanwhile.
   const startWith = (person: AccountAuthor) => {
     if (!workspace || openDirect.isPending) return;

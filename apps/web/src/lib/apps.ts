@@ -242,7 +242,7 @@ export const appHome = (app: AppId | null, workspaceId: string | null | undefine
     : app === 'cloud'
       ? // Without a workspace Cloud's start page, never Slider's.
         {
-          to: workspaceId ? routes.cloud(workspaceId) : routes.home(),
+          to: workspaceId ? routes.cloudApp(workspaceId) : routes.home(),
           label: 'Zurück zu den Dateien',
         }
       : app === 'reader'

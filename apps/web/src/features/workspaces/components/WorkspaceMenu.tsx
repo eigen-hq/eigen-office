@@ -45,7 +45,7 @@ export function WorkspaceMenu({
   // or tablet (the user, 2026-12-16: „Adresse weg“). Writer, Reader and Slider keep it.
   const showHost =
     !row &&
-    !pathname.startsWith(routes.cloud(current.id)) &&
+    !pathname.startsWith(routes.cloudApp(current.id)) &&
     !pathname.startsWith(routes.messages(current.id));
 
   return (

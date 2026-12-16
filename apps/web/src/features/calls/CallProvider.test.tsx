@@ -132,7 +132,7 @@ describe('CallProvider', () => {
     // No <Router> on purpose: the provider sits around it in `App.tsx`.
     const page = (panel: boolean) => (
       <QueryClientProvider client={queryClient}>
-        <CallProvider navigate={() => {}} pathname={() => '/'}>
+        <CallProvider navigate={() => {}}>
           <p>Seite</p>
           <PanelPage panel={panel} />
         </CallProvider>

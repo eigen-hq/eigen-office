@@ -77,7 +77,7 @@ function useChatPlace(agentId: string) {
     me: sender.me,
     people: sender.home?.people ?? [],
     notify: (text: string, tone?: 'neutral' | 'danger') => sender.notify(text, tone),
-    callHref: (callId: string) => routes.messagesAgentCall(workspaceId, agentId, callId),
+    callHref: (callId: string) => routes.cloudAgentCall(workspaceId, agentId, callId),
     openNamed,
   };
 }

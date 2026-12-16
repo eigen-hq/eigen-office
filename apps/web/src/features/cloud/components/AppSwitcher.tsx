@@ -146,7 +146,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
       name: 'Cloud',
       note: 'Dateien',
       mark: mark(<CloudMark width={22} />),
-      to: routes.cloud(workspaceId),
+      to: routes.cloudApp(workspaceId),
       stage: 'Beta',
     },
     {

@@ -1,9 +1,87 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { CommandKey } from '@/features/commands';
 import { InstallationArrival } from '@/features/workspaces';
 import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
+
+/** Cloud's pages – Sender's too, under `/nachrichten` (`SENDER_PLACE` in `lib/routes`). */
+const cloudPages: RouteObject[] = [
+  { index: true, lazy: () => import('@/features/cloud/RecentPage') },
+  { path: 'meine', lazy: () => import('@/features/cloud/FilesPage') },
+  { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/AreaHomePage') },
+  {
+    path: 'bereich/:areaId/dateien',
+    lazy: () => import('@/features/cloud/FilesPage'),
+  },
+  { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
+  // One entry: the notes and a note open beside them stay one page (no remount).
+  { path: 'notizen/:pageId?', lazy: () => import('@/features/cloud/NotesPage') },
+  {
+    // Links from before „Notizen“: one's own lead there, a place's to its Startseite.
+    path: 'seiten',
+    lazy: async () => ({
+      Component: (await import('@/features/cloud/NotesPage')).Redirect,
+    }),
+  },
+  {
+    path: 'bereich/:areaId/agenten',
+    lazy: () => import('@/features/cloud/AreaAgentsPage'),
+  },
+  {
+    path: 'bereich/:areaId/aufgaben',
+    lazy: () => import('@/features/cloud/AreaTodosPage'),
+  },
+  {
+    path: 'bereich/:areaId/chat/:channelId?',
+    lazy: () => import('@/features/cloud/AreaChatPage'),
+  },
+  { path: 'chat/:channelId', lazy: () => import('@/features/cloud/ChatPage') },
+  { path: 'ordner/:folderId', lazy: () => import('@/features/cloud/FilesPage') },
+  { path: 'geloescht', lazy: () => import('@/features/cloud/TrashPage') },
+  { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
+  { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
+  { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },
+  { path: 'kalender', lazy: () => import('@/features/cloud/CalendarPage') },
+  {
+    path: 'kalender/konten',
+    lazy: () => import('@/features/cloud/CalendarAccountsPage'),
+  },
+  {
+    // The list – wide, with the open mail beside it (`MailBody`).
+    path: 'mail',
+    lazy: () => import('@/features/cloud/MailPage'),
+    children: [
+      { index: true, element: null },
+      { path: ':threadId', lazy: () => import('@/features/cloud/MailThreadPage') },
+    ],
+  },
+  {
+    path: 'mail/postfaecher',
+    lazy: () => import('@/features/cloud/MailAccountsPage'),
+  },
+  {
+    path: 'mail/postfaecher/neu',
+    lazy: () => import('@/features/cloud/NewMailboxPage'),
+  },
+  { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
+  { path: 'agenten', lazy: () => import('@/features/cloud/AgentsPage') },
+  { path: 'agenten/:agentId', lazy: () => import('@/features/cloud/AgentPage') },
+  {
+    path: 'agenten/:agentId/anruf/:callId',
+    lazy: () => import('@/features/cloud/AgentCallPage'),
+  },
+  // „Bibliothek“: Slider's pages, here beside the files (`useLibrary`).
+  { path: 'bibliothek', lazy: () => import('@/features/workspaces/MaterialPage') },
+  {
+    path: 'bibliothek/neu',
+    lazy: () => import('@/features/onboarding/NewMaterialPage'),
+  },
+  {
+    path: 'bibliothek/vorlagen/:masterId',
+    lazy: () => import('@/features/workspaces/MasterPage'),
+  },
+];
 
 /**
  * Feature pages are lazy-loaded so the viewer doesn't ship the whole app.
@@ -115,122 +193,20 @@ export const router = createBrowserRouter([
                 // Cloud – the workspace's files, with a side bar of its own.
                 path: 'dateien',
                 lazy: () => import('@/features/cloud/CloudLayout'),
-                children: [
-                  { index: true, lazy: () => import('@/features/cloud/RecentPage') },
-                  { path: 'meine', lazy: () => import('@/features/cloud/FilesPage') },
-                  { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/AreaHomePage') },
-                  {
-                    path: 'bereich/:areaId/dateien',
-                    lazy: () => import('@/features/cloud/FilesPage'),
-                  },
-                  { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
-                  // One entry: the notes and a note open beside them stay one page (no remount).
-                  { path: 'notizen/:pageId?', lazy: () => import('@/features/cloud/NotesPage') },
-                  {
-                    // Links from before „Notizen“: one's own lead there, a place's to its Startseite.
-                    path: 'seiten',
-                    lazy: async () => ({
-                      Component: (await import('@/features/cloud/NotesPage')).Redirect,
-                    }),
-                  },
-                  {
-                    path: 'bereich/:areaId/agenten',
-                    lazy: () => import('@/features/cloud/AreaAgentsPage'),
-                  },
-                  {
-                    path: 'bereich/:areaId/aufgaben',
-                    lazy: () => import('@/features/cloud/AreaTodosPage'),
-                  },
-                  {
-                    path: 'bereich/:areaId/chat/:channelId?',
-                    lazy: () => import('@/features/cloud/AreaChatPage'),
-                  },
-                  { path: 'chat/:channelId', lazy: () => import('@/features/cloud/ChatPage') },
-                  { path: 'ordner/:folderId', lazy: () => import('@/features/cloud/FilesPage') },
-                  { path: 'geloescht', lazy: () => import('@/features/cloud/TrashPage') },
-                  { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
-                  { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
-                  { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },
-                  { path: 'kalender', lazy: () => import('@/features/cloud/CalendarPage') },
-                  {
-                    path: 'kalender/konten',
-                    lazy: () => import('@/features/cloud/CalendarAccountsPage'),
-                  },
-                  {
-                    // The list – wide, with the open mail beside it (`MailBody`).
-                    path: 'mail',
-                    lazy: () => import('@/features/cloud/MailPage'),
-                    children: [
-                      { index: true, element: null },
-                      { path: ':threadId', lazy: () => import('@/features/cloud/MailThreadPage') },
-                    ],
-                  },
-                  {
-                    path: 'mail/postfaecher',
-                    lazy: () => import('@/features/cloud/MailAccountsPage'),
-                  },
-                  {
-                    path: 'mail/postfaecher/neu',
-                    lazy: () => import('@/features/cloud/NewMailboxPage'),
-                  },
-                  { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
-                  { path: 'agenten', lazy: () => import('@/features/cloud/AgentsPage') },
-                  { path: 'agenten/:agentId', lazy: () => import('@/features/cloud/AgentPage') },
-                  {
-                    path: 'agenten/:agentId/anruf/:callId',
-                    lazy: () => import('@/features/cloud/AgentCallPage'),
-                  },
-                  // „Bibliothek“: Slider's pages, here beside the files (`useLibrary`).
-                  { path: 'bibliothek', lazy: () => import('@/features/workspaces/MaterialPage') },
-                  {
-                    path: 'bibliothek/neu',
-                    lazy: () => import('@/features/onboarding/NewMaterialPage'),
-                  },
-                  {
-                    path: 'bibliothek/vorlagen/:masterId',
-                    lazy: () => import('@/features/workspaces/MasterPage'),
-                  },
-                ],
+                children: cloudPages,
               },
               {
-                // Sender – the workspace's conversations, with a side bar of its own.
+                // Sender: Cloud's pages and side bar, Sender's defaults on them (the user,
+                // 2026-12-16: „eine und dieselbe App“); its old addresses lead on.
                 path: 'nachrichten',
-                lazy: () => import('@/features/sender/SenderLayout'),
+                lazy: () => import('@/features/cloud/CloudLayout'),
                 children: [
-                  { index: true, lazy: () => import('@/features/sender/SenderHomePage') },
-                  { path: 'kanal/:channelId', lazy: () => import('@/features/sender/ChannelPage') },
+                  ...cloudPages,
                   {
-                    path: 'kanal/:channelId/anruf/:callId',
-                    lazy: () => import('@/features/sender/CallPage'),
+                    path: 'kanal/:channelId/*',
+                    lazy: () => import('@/features/sender/OldAddress'),
                   },
-                  { path: 'agent/:agentId', lazy: () => import('@/features/sender/AgentChatPage') },
-                  {
-                    path: 'agent/:agentId/anruf/:callId',
-                    lazy: () => import('@/features/sender/CallPage'),
-                  },
-                  { path: 'entwuerfe', lazy: () => import('@/features/sender/DraftsPage') },
-                  { path: 'bereiche', lazy: () => import('@/features/sender/AreasPage') },
-                  { path: 'kontakte', lazy: () => import('@/features/sender/ContactsPage') },
-                  {
-                    // The list – wide, with the open mail beside it (`MailBody`).
-                    path: 'mail',
-                    lazy: () => import('@/features/sender/MailPage'),
-                    children: [
-                      { index: true, element: null },
-                      {
-                        path: ':threadId',
-                        lazy: () => import('@/features/sender/MailThreadPage'),
-                      },
-                    ],
-                  },
-                  {
-                    path: 'mail/postfaecher',
-                    lazy: () => import('@/features/sender/MailAccountsPage'),
-                  },
-                  {
-                    path: 'mail/postfaecher/neu',
-                    lazy: () => import('@/features/sender/NewMailboxPage'),
-                  },
+                  { path: 'agent/:agentId/*', lazy: () => import('@/features/sender/OldAddress') },
                 ],
               },
               {

@@ -24,7 +24,7 @@ import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
-import { routes } from '@/lib/routes';
+import { isSenderPath, routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
@@ -791,6 +791,9 @@ export function CloudSidebar({
   const ui = useCloud();
   const { openSearch } = useBarSearch();
   const sender = useSenderOrNull();
+  // Sender is Cloud with other places on at first (the user, 2026-12-16): no to-dos, no notes,
+  // its contacts – kept apart, „Anpassen“ in each its own.
+  const inSender = isSenderPath(useLocation().pathname);
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);
   const drafts = useWorkspaceDrafts();
@@ -861,7 +864,7 @@ export function CloudSidebar({
   );
   return (
     <Folded value={folded}>
-      <nav aria-label="Cloud" className={cn(sideBarNav(folded), className)}>
+      <nav aria-label={inSender ? 'Sender' : 'Cloud'} className={cn(sideBarNav(folded), className)}>
         {/* The app and the workspace level with the page's title, the fold button and the search
           with its path – „Aktuell“ then with its toolbar. */}
         {search && (
@@ -885,7 +888,7 @@ export function CloudSidebar({
         >
           {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
           <SideBarPlaces
-            app="cloud"
+            app={inSender ? 'sender' : 'cloud'}
             places={[
               {
                 // What works shows on the agents' page, not as a count here.
@@ -902,6 +905,7 @@ export function CloudSidebar({
                 id: 'todos',
                 label: 'Aufgaben',
                 icon: 'checklist',
+                shown: !inSender,
                 row: (
                   <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
                     Aufgaben
@@ -926,11 +930,11 @@ export function CloudSidebar({
                 ),
               },
               {
-                // Everyone of the workspace – off at first (Sender has it on), „Anpassen“.
+                // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
                 id: 'contacts',
                 label: 'Kontakte',
                 icon: 'person',
-                shown: false,
+                shown: inSender,
                 row: (
                   <NavRow to={routes.cloudContacts(workspace.id)} icon="person">
                     Kontakte
@@ -943,6 +947,7 @@ export function CloudSidebar({
                 id: 'pages',
                 label: 'Notizen',
                 icon: 'noteStack',
+                shown: !inSender,
                 available: home?.ownFiles !== false,
                 row: (
                   <NavRow to={routes.cloudNotes(workspace.id)} icon="noteStack">

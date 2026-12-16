@@ -1,5 +1,17 @@
 import { loginPath } from './return-to';
 
+/**
+ * Cloud's pages are Sender's too (the user, 2026-12-16: „eine und dieselbe App“): the same pages
+ * under `/nachrichten`, Sender's defaults on them. A link made while one is in Sender stays in
+ * Sender, one made in Cloud in Cloud – by the page one is on. To go to the other app on purpose:
+ * `cloudApp`, `messages`.
+ */
+export const SENDER_PLACE = 'nachrichten';
+/** Whether an address is one of Sender's (Cloud's pages under `/nachrichten`). */
+export const isSenderPath = (pathname: string) => /^\/w\/[^/]+\/nachrichten(\/|$)/.test(pathname);
+const inSender = () => typeof window !== 'undefined' && isSenderPath(window.location.pathname);
+const place = (workspaceId: string) => `/w/${workspaceId}/${inSender() ? SENDER_PLACE : 'dateien'}`;
+
 /** Typed URL builders – the only place that knows the URL structure. */
 export const routes = {
   /** Redirects to the last used workspace (or the onboarding without one). */
@@ -62,105 +74,87 @@ export const routes = {
    */
   cloudLibrary: (workspaceId: string, filter?: string) =>
     filter
-      ? `/w/${workspaceId}/dateien/bibliothek?filter=${encodeURIComponent(filter)}`
-      : `/w/${workspaceId}/dateien/bibliothek`,
-  cloudLibraryNew: (workspaceId: string) => `/w/${workspaceId}/dateien/bibliothek/neu`,
+      ? `${place(workspaceId)}/bibliothek?filter=${encodeURIComponent(filter)}`
+      : `${place(workspaceId)}/bibliothek`,
+  cloudLibraryNew: (workspaceId: string) => `${place(workspaceId)}/bibliothek/neu`,
   cloudLibraryMaster: (workspaceId: string, masterId: string) =>
-    `/w/${workspaceId}/dateien/bibliothek/vorlagen/${masterId}`,
+    `${place(workspaceId)}/bibliothek/vorlagen/${masterId}`,
   /** Cloud – the workspace's files; its start is „Aktuell“. */
-  cloud: (workspaceId: string) => `/w/${workspaceId}/dateien`,
+  cloud: (workspaceId: string) => `${place(workspaceId)}`,
+  /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
+  cloudApp: (workspaceId: string) => `/w/${workspaceId}/dateien`,
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
    * workspace's, each area's (`?von=`).
    */
-  cloudFiles: (workspaceId: string) => `/w/${workspaceId}/dateien/meine`,
+  cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
   /** One's own files („Meine Dateien“): „Dateien“'s tab „Meine“. */
-  cloudOwn: (workspaceId: string) => `/w/${workspaceId}/dateien/meine?von=meine`,
+  cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
   /** An area's top: its Startseite („Startseite.md“ in it), the files beside it. */
-  cloudArea: (workspaceId: string, areaId: string) => `/w/${workspaceId}/dateien/bereich/${areaId}`,
-  /** An area's files: the view beside its Startseite. */
+  /** An area: its Startseite – in Sender its chat, the first there (the user, 2026-12-16). */
+  cloudArea: (workspaceId: string, areaId: string) =>
+    `${place(workspaceId)}/bereich/${areaId}${inSender() ? '/chat' : ''}`,
+  /**
+   * An area's files: the view beside its Startseite – in Sender only those sent in its chat, who
+   * sent what when (the chat's „Dateien“, `?ansicht=dateien`).
+   */
   cloudAreaFiles: (workspaceId: string, areaId: string) =>
-    `/w/${workspaceId}/dateien/bereich/${areaId}/dateien`,
+    `${place(workspaceId)}/bereich/${areaId}/${inSender() ? 'chat?ansicht=dateien' : 'dateien'}`,
   /** A page (a Markdown file), read and written in Cloud. */
-  cloudPage: (workspaceId: string, pageId: string) => `/w/${workspaceId}/dateien/seite/${pageId}`,
+  cloudPage: (workspaceId: string, pageId: string) => `${place(workspaceId)}/seite/${pageId}`,
   /** „Notizen“: one's own pages, in „Meine Dateien“' folder „Notizen“. */
-  cloudNotes: (workspaceId: string) => `/w/${workspaceId}/dateien/notizen`,
+  cloudNotes: (workspaceId: string) => `${place(workspaceId)}/notizen`,
   /** A note open, the notes beside it to go from one to the next. */
-  cloudNote: (workspaceId: string, pageId: string) => `/w/${workspaceId}/dateien/notizen/${pageId}`,
+  cloudNote: (workspaceId: string, pageId: string) => `${place(workspaceId)}/notizen/${pageId}`,
   /** An area's agents: the view beside its files. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
-    `/w/${workspaceId}/dateien/bereich/${areaId}/agenten`,
+    `${place(workspaceId)}/bereich/${areaId}/agenten`,
   /** An area's chat: its own channel, or another of its channels. */
   cloudAreaChat: (workspaceId: string, areaId: string, channelId?: string) =>
-    `/w/${workspaceId}/dateien/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
+    `${place(workspaceId)}/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
   /** A group or direct conversation, in Cloud. */
-  cloudChat: (workspaceId: string, channelId: string) =>
-    `/w/${workspaceId}/dateien/chat/${channelId}`,
+  cloudChat: (workspaceId: string, channelId: string) => `${place(workspaceId)}/chat/${channelId}`,
   /** A folder, wherever it lies. */
   cloudFolder: (workspaceId: string, folderId: string) =>
-    `/w/${workspaceId}/dateien/ordner/${folderId}`,
+    `${place(workspaceId)}/ordner/${folderId}`,
   /** A file by itself, from elsewhere (an agent's desk): its details over the files' start. */
   cloudFile: (workspaceId: string, nodeId: string) =>
-    `/w/${workspaceId}/dateien?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
-  cloudTrash: (workspaceId: string) => `/w/${workspaceId}/dateien/geloescht`,
+    `${place(workspaceId)}?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
+  cloudTrash: (workspaceId: string) => `${place(workspaceId)}/geloescht`,
   /** „Entwürfe“: what was written in any conversation and not sent. */
-  cloudDrafts: (workspaceId: string) => `/w/${workspaceId}/dateien/entwuerfe`,
-  cloudTodos: (workspaceId: string) => `/w/${workspaceId}/dateien/aufgaben`,
+  cloudDrafts: (workspaceId: string) => `${place(workspaceId)}/entwuerfe`,
+  cloudTodos: (workspaceId: string) => `${place(workspaceId)}/aufgaben`,
   /** „Kalender“: the month with the to-dos due; a day given, its month with that day marked. */
   cloudCalendar: (workspaceId: string, day?: string, view?: string) => {
     const query = new URLSearchParams();
     if (day) query.set(CLOUD_DAY_PARAM, day);
     if (view) query.set(CLOUD_VIEW_PARAM, view);
-    return `/w/${workspaceId}/dateien/kalender${query.size ? `?${query}` : ''}`;
+    return `${place(workspaceId)}/kalender${query.size ? `?${query}` : ''}`;
   },
   /** „Konten“: the accounts whose calendars stand in the calendar (as Post's „Postfächer“). */
-  cloudCalendarAccounts: (workspaceId: string) => `/w/${workspaceId}/dateien/kalender/konten`,
+  cloudCalendarAccounts: (workspaceId: string) => `${place(workspaceId)}/kalender/konten`,
   cloudAreaTodos: (workspaceId: string, areaId: string) =>
-    `/w/${workspaceId}/dateien/bereich/${areaId}/aufgaben`,
+    `${place(workspaceId)}/bereich/${areaId}/aufgaben`,
   /** „Post“: one's mail conversations, one of them, one's mailboxes – as in Sender. */
-  cloudMail: (workspaceId: string) => `/w/${workspaceId}/dateien/mail`,
+  cloudMail: (workspaceId: string) => `${place(workspaceId)}/mail`,
   cloudMailThread: (workspaceId: string, threadId: string) =>
-    `/w/${workspaceId}/dateien/mail/${threadId}`,
-  cloudMailAccounts: (workspaceId: string) => `/w/${workspaceId}/dateien/mail/postfaecher`,
+    `${place(workspaceId)}/mail/${threadId}`,
+  cloudMailAccounts: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher`,
   /** „Neues Postfach“: the form alone, a page of its own (agent beside it). */
-  cloudNewMailbox: (workspaceId: string) => `/w/${workspaceId}/dateien/mail/postfaecher/neu`,
+  cloudNewMailbox: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher/neu`,
   /** „Agenten“: the orders the AI works on in the server, and one of them. */
-  cloudAgents: (workspaceId: string) => `/w/${workspaceId}/dateien/agenten`,
-  cloudAgent: (workspaceId: string, agentId: string) =>
-    `/w/${workspaceId}/dateien/agenten/${agentId}`,
+  cloudAgents: (workspaceId: string) => `${place(workspaceId)}/agenten`,
+  cloudAgent: (workspaceId: string, agentId: string) => `${place(workspaceId)}/agenten/${agentId}`,
   /** A call with the agent, over: what was said, and the notes after it. */
   cloudAgentCall: (workspaceId: string, agentId: string, callId: string) =>
-    `/w/${workspaceId}/dateien/agenten/${agentId}/anruf/${callId}`,
-  cloudContacts: (workspaceId: string) => `/w/${workspaceId}/dateien/kontakte`,
+    `${place(workspaceId)}/agenten/${agentId}/anruf/${callId}`,
+  cloudContacts: (workspaceId: string) => `${place(workspaceId)}/kontakte`,
   /** Every area with its people. */
-  cloudAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
+  cloudAreas: (workspaceId: string) => `${place(workspaceId)}/bereiche`,
   /** Sender – where the installed app starts: on to the messages of the workspace last open. */
   senderStart: () => '/sender',
-  /** „Nachrichten“: the workspace's conversations. */
+  /** Sender: Cloud's pages under `/nachrichten`, Sender's defaults on them (`SENDER_PLACE`). */
   messages: (workspaceId: string) => `/w/${workspaceId}/nachrichten`,
-  /** A channel, group or direct conversation. */
-  messagesChannel: (workspaceId: string, channelId: string) =>
-    `/w/${workspaceId}/nachrichten/kanal/${channelId}`,
-  /** A call in it, over: what was said, and the notes after it. */
-  messagesChannelCall: (workspaceId: string, channelId: string, callId: string) =>
-    `/w/${workspaceId}/nachrichten/kanal/${channelId}/anruf/${callId}`,
-  /** „Entwürfe“: what was written in any conversation and not sent. */
-  messagesDrafts: (workspaceId: string) => `/w/${workspaceId}/nachrichten/entwuerfe`,
-  /** Sender's „Bereiche“: the areas' people, to find whom to write to. */
-  messagesAreas: (workspaceId: string) => `/w/${workspaceId}/nachrichten/bereiche`,
-  /** Sender's „Kontakte“: everyone of the workspace, each with their „Profil“. */
-  messagesContacts: (workspaceId: string) => `/w/${workspaceId}/nachrichten/kontakte`,
-  /** „Post“: one's mail conversations, one of them, one's mailboxes („Postfächer“). */
-  messagesMail: (workspaceId: string) => `/w/${workspaceId}/nachrichten/mail`,
-  messagesMailThread: (workspaceId: string, threadId: string) =>
-    `/w/${workspaceId}/nachrichten/mail/${threadId}`,
-  messagesMailAccounts: (workspaceId: string) => `/w/${workspaceId}/nachrichten/mail/postfaecher`,
-  messagesNewMailbox: (workspaceId: string) => `/w/${workspaceId}/nachrichten/mail/postfaecher/neu`,
-  /** An agent as a conversation of its own. */
-  messagesAgent: (workspaceId: string, agentId: string) =>
-    `/w/${workspaceId}/nachrichten/agent/${agentId}`,
-  messagesAgentCall: (workspaceId: string, agentId: string, callId: string) =>
-    `/w/${workspaceId}/nachrichten/agent/${agentId}/anruf/${callId}`,
   /** Writer – where the installed app starts: on to the documents of the workspace last open. */
   writerStart: () => '/writer',
   /** „Dokumente“: the workspace's text documents. */

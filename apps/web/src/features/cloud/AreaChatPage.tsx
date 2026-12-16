@@ -1,6 +1,6 @@
-import { Navigate, useNavigate, useParams } from 'react-router';
-import { routes } from '@/lib/routes';
-import { Conversation, useSenderOrNull } from '@/features/sender';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { isSenderPath, routes } from '@/lib/routes';
+import { ChatFiles, Conversation, useChatView, useSenderOrNull } from '@/features/sender';
 import { SegmentedControl } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
@@ -21,6 +21,9 @@ export function Component() {
   const sender = useSenderOrNull();
   const navigate = useNavigate();
   const shownCall = useShownCall();
+  // In Sender the area's „Dateien“ are its chat's: who sent what when (`?ansicht=dateien`).
+  const inSender = isSenderPath(useLocation().pathname);
+  const { view } = useChatView(inSender);
   const { workspace } = ui;
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
@@ -30,13 +33,18 @@ export function Component() {
   const cover = usePlaceCover(area?.id);
   // Gone, not one's to see, or without a channel: the area's own page says so.
   if ((areas && !area) || (sender?.home && !open)) {
-    return <Navigate to={routes.cloudArea(workspace.id, areaId)} replace />;
+    return (
+      <Navigate
+        to={inSender ? routes.cloud(workspace.id) : routes.cloudArea(workspace.id, areaId)}
+        replace
+      />
+    );
   }
   const own = channels?.[0];
   return (
     <CloudPage
-      docTitle={area ? `${area.name} | Chat` : 'Chat'}
-      title={area ? <AreaViews area={area} current="chat" /> : ' '}
+      docTitle={area ? `${area.name} | ${view === 'files' ? 'Dateien' : 'Chat'}` : 'Chat'}
+      title={area ? <AreaViews area={area} current={view} /> : ' '}
       lead={area ? <AreaMark area={area} size="lg" /> : null}
       cover={cover}
       // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.
@@ -69,7 +77,9 @@ export function Component() {
       fill
     >
       {() =>
-        open ? (
+        open && view === 'files' ? (
+          <ChatFiles channelId={open.id} workspaceId={workspace.id} search="" notify={ui.notify} />
+        ) : open ? (
           // Its own clicks and drags: text is picked here, no selection box is drawn.
           <div
             className="flex min-h-0 flex-1 flex-col"

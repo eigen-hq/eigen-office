@@ -40,7 +40,7 @@ import { useSender } from '../../hooks/useSender';
 import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { pinnedFirst } from '../../lib/pins';
 import { PinnedMark } from '../PinnedMark';
-import { Unread } from '../SenderSidebar';
+import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';

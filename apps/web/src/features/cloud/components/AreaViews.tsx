@@ -1,5 +1,6 @@
 import { KEPT_AREA_VIEWS, type CloudArea } from '@slider/shared';
-import { routes } from '@/lib/routes';
+import { useLocation } from 'react-router';
+import { isSenderPath, routes } from '@/lib/routes';
 import { ViewTitles, VIEW_NAMES } from '@/features/workspaces';
 
 /**
@@ -18,6 +19,29 @@ export function AreaViews({
   area: CloudArea;
   current: 'home' | 'files' | 'agents' | 'chat' | 'todos' | 'areas';
 }) {
+  // Sender: the chat first, then the files sent in it – nothing else (the user, 2026-12-16:
+  // „ein vernünftiger Chat-Ersatz oder Slack-Ersatz“).
+  if (isSenderPath(useLocation().pathname)) {
+    return (
+      <ViewTitles
+        current={current}
+        views={[
+          {
+            key: 'chat',
+            label: area.name,
+            to: routes.cloudAreaChat(area.workspaceId, area.id),
+            name: VIEW_NAMES.first,
+          },
+          {
+            key: 'files',
+            label: 'Dateien',
+            to: routes.cloudAreaFiles(area.workspaceId, area.id),
+            name: VIEW_NAMES.files,
+          },
+        ]}
+      />
+    );
+  }
   return (
     <ViewTitles
       kept={KEPT_AREA_VIEWS}

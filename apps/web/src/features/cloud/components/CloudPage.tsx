@@ -471,8 +471,9 @@ export function CloudPage({
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
   const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
   const { user } = useAccount();
-  // A page shown in Slider too (its „Agenten“) carries that app's name.
-  const appName = usePageApp() === 'cloud' ? 'Cloud' : 'Slider';
+  // A page shown in Slider too (its „Agenten“) carries that app's name, in Sender Sender's.
+  const pageApp = usePageApp();
+  const appName = pageApp === 'cloud' ? 'Cloud' : pageApp === 'sender' ? 'Sender' : 'Slider';
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
