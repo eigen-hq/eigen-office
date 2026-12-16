@@ -41,6 +41,8 @@ import type { CloudItems } from './FileBrowser';
 
 export interface Crumb {
   label: string;
+  /** Typed into in the path's place (the search's own words, `SearchResults`). */
+  field?: ReactNode;
   to?: string;
   /** Where files and folders dragged onto it go, as onto the side bar's row – unset, nowhere. */
   into?: CloudTarget | undefined;
@@ -789,7 +791,7 @@ export function CloudPage({
           {crumb.to ? (
             <CrumbLink crumb={crumb} to={crumb.to} />
           ) : (
-            <span className="truncate text-fg">{crumb.label}</span>
+            (crumb.field ?? <span className="truncate text-fg">{crumb.label}</span>)
           )}
         </span>
       ))}
@@ -808,7 +810,7 @@ export function CloudPage({
           {headRow ? toolbar : (selectionBar ?? toolbar)}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}
-          {headRow && <div ref={setHeadSlot} className="flex min-h-8 min-w-0 flex-col gap-3" />}
+          {headRow && <div ref={setHeadSlot} className="flex min-h-9 min-w-0 flex-col gap-3" />}
         </div>
       )}
     </>
