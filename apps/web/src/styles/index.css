@@ -3223,3 +3223,31 @@
     transform: translateY(-2.6px);
   }
 }
+
+/* A panel of Cloud's beside the page (`data-cloud-panel`, 400 + 12 from the edge – `lib/panel.ts`):
+   the page's column gives way, eased as the panel slides (`page-gives-way`: its head and toolbar
+   move with it). What lies on the page (`page-keeps-width`: `CloudPage`'s lists and tiles) takes
+   its new width at once and keeps it while the column moves – a grid of tiles reflows once, not
+   every frame, never 4, 3, 2 columns on the way (the user, 2026-12-16). Each eases its own
+   `--page-give`, not inherited: a frame restyles the two, not all under them. */
+@property --page-give {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.page-gives-way,
+.page-keeps-width {
+  --page-give: var(--page-room, 0px);
+  transition: --page-give var(--duration-fast) var(--ease-emphasized);
+}
+.page-gives-way {
+  margin-right: var(--page-give);
+}
+.page-keeps-width {
+  margin-right: calc(var(--page-room, 0px) - var(--page-give));
+}
+@media (min-width: 768px) {
+  body:has([data-cloud-panel]):not(:has([data-page-aside])) .page-gives-way {
+    --page-room: 412px;
+  }
+}

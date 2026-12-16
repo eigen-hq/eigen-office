@@ -37,7 +37,7 @@ import { useCloudMakeActions } from '../hooks/useNewActions';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL } from '../lib/panel';
+import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 
@@ -651,9 +651,10 @@ export function CloudPage({
         ? along.actions(alongPicked, selected)
         : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
     clear: selection.clear,
-    // One file picked, its details open: no „1 ausgewählt“ over the list – what can be done with
-    // it stands in the details (the user, 2026-12-16).
-    beside: !picks && detailsShown,
+    // One file picked: its details open with it (`fileClicks`), what can be done with it stands
+    // there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By its kind, not by the
+    // details' address: that comes a render later, and the toolbar would blink.
+    beside: !picks && count === 1 && selected[0]?.kind === 'file',
   });
   const selectionBar = picked.bar;
   const items: CloudSelection = {
@@ -913,7 +914,7 @@ export function CloudPage({
           // under one 8px (its picture's 4 and 4), its first row level with the bar's next (as
           // „Agenten“ under „Aktuell“).
           className={cn(
-            '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
+            '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
             toolbar || headRow ? 'pt-2' : 'pt-0.5',
           )}
         >
@@ -921,6 +922,8 @@ export function CloudPage({
             ref={contentRef}
             className={cn(
               'relative flex flex-col gap-5',
+              // Its width at once when a panel comes or goes, while the column eases (`panel.ts`).
+              PAGE_KEEPS_WIDTH,
               fill ? 'h-full min-h-[560px]' : 'min-h-full',
             )}
           >
