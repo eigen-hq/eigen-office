@@ -11,7 +11,7 @@ import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { usePageCommands } from '@/features/commands';
 import { useAccount } from '@/features/auth';
-import { WorkspaceChat } from '@/features/cloud';
+import { TILES_HEAD_ROOM, WorkspaceChat } from '@/features/cloud';
 import { useDeckContextMenu, useStoredChoice } from '@/features/reviews';
 import {
   canCreateDecks,
@@ -84,7 +84,7 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
     );
   }
   return (
-    <div className={GRID} aria-hidden>
+    <div className={`${GRID} ${TILES_HEAD_ROOM}`} aria-hidden>
       {items.map((index) => (
         <div key={index} className="flex flex-col gap-3">
           <div className="skeleton aspect-[210/297] rounded-control" />
@@ -400,7 +400,12 @@ export function Component() {
             />
           ) : (
             <ul
-              className={view === 'grid' ? GRID : 'glass flex flex-col gap-1 rounded-panel p-1.5'}
+              // Not a list: the first row left free, as tiles in Cloud (`TILES_HEAD_ROOM`).
+              className={
+                view === 'grid'
+                  ? `${GRID} ${TILES_HEAD_ROOM}`
+                  : 'glass flex flex-col gap-1 rounded-panel p-1.5'
+              }
             >
               {visible.map((pdf) => (
                 <li key={pdf.id} className="min-w-0" {...selectableItemProps(pdf.id, selectable)}>

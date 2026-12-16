@@ -1,6 +1,7 @@
 import type { Deck, DeckSearchResult } from '@slider/shared';
 import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
-import { collectionGridClass, type ShowToast } from '@/ui';
+import { TILES_HEAD_ROOM } from '@/features/cloud';
+import { cn, collectionGridClass, type ShowToast } from '@/ui';
 import { DeckCard, DeckRow } from './DeckCard';
 
 export type DeckView = 'grid' | 'list';
@@ -28,7 +29,10 @@ export function DeckCollection({
   const Item = view === 'grid' ? DeckCard : DeckRow;
   const selection = { selected, onModifiedClick, onSelectionMenu };
   return (
-    <ul className={view === 'grid' ? collectionGridClass : 'flex flex-col gap-1'}>
+    // Not a list: the first row left free, as tiles in Cloud (`TILES_HEAD_ROOM`).
+    <ul
+      className={view === 'grid' ? cn(collectionGridClass, TILES_HEAD_ROOM) : 'flex flex-col gap-1'}
+    >
       {decks.map((deck) => (
         <li
           key={deck.id}
@@ -65,7 +69,7 @@ export function DeckCollectionSkeleton({ view, count = 6 }: { view: DeckView; co
     );
   }
   return (
-    <div className={collectionGridClass} aria-hidden>
+    <div className={cn(collectionGridClass, TILES_HEAD_ROOM)} aria-hidden>
       {items.map((index) => (
         <div key={index} className="flex flex-col gap-3">
           <div className="skeleton aspect-video rounded-control-sm" />

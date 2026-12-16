@@ -15,7 +15,7 @@ import { isOnControl } from '@/lib/marquee-select';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAccount } from '@/features/auth';
-import { WorkspaceChat } from '@/features/cloud';
+import { TILES_HEAD_ROOM, WorkspaceChat } from '@/features/cloud';
 import { usePageCommands } from '@/features/commands';
 import { useDeckContextMenu, useStoredChoice } from '@/features/reviews';
 import {
@@ -95,7 +95,7 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
     );
   }
   return (
-    <div className={GRID} aria-hidden>
+    <div className={`${GRID} ${TILES_HEAD_ROOM}`} aria-hidden>
       {items.map((index) => (
         <div key={index} className="flex flex-col gap-3">
           <div className="skeleton aspect-[210/297] rounded-control" />
@@ -434,7 +434,12 @@ export function Component() {
             />
           ) : (
             <ul
-              className={view === 'grid' ? GRID : 'glass flex flex-col gap-1 rounded-panel p-1.5'}
+              // Not a list: the first row left free, as tiles in Cloud (`TILES_HEAD_ROOM`).
+              className={
+                view === 'grid'
+                  ? `${GRID} ${TILES_HEAD_ROOM}`
+                  : 'glass flex flex-col gap-1 rounded-panel p-1.5'
+              }
             >
               {visible.map((document) => (
                 <li
