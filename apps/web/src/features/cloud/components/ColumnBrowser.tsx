@@ -3,7 +3,7 @@ import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
 import type { CloudNode } from '@slider/shared';
 import { cn, highlightedRowClass, Icon, selectedRowClass } from '@/ui';
-import { Marks, NameLink, RowIcon, useItem, type CloudItems } from './FileBrowser';
+import { Marks, NameLink, RowIcon, TILES_HEAD_ROOM, useItem, type CloudItems } from './FileBrowser';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -68,6 +68,7 @@ export function ColumnBrowser({
   trail,
   selection,
   onPick,
+  headRoom = true,
 }: {
   columns: readonly BrowserColumn[];
   /** The folders opened, one per column after the first. */
@@ -75,6 +76,8 @@ export function ColumnBrowser({
   selection: CloudItems;
   /** A row of column `depth` was clicked. */
   onPick: (depth: number, node: CloudNode) => void;
+  /** The first row left free, as over tiles (`TILES_HEAD_ROOM`) – not if something stands above. */
+  headRoom?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [widths, setWidth] = useColumnWidths();
@@ -90,7 +93,10 @@ export function ColumnBrowser({
     // only the lines between the columns – each one the handle that widens the column before it.
     // `-mb-6`: down through the page's bottom room (`CloudPage`'s pb-6), so the lines reach its
     // foot, as the side bar does.
-    <div ref={scroller} className="-mb-6 flex min-h-[360px] flex-1 overflow-x-auto">
+    <div
+      ref={scroller}
+      className={cn('-mb-6 flex min-h-[360px] flex-1 overflow-x-auto', headRoom && TILES_HEAD_ROOM)}
+    >
       {columns.map((column, depth) => (
         <Column
           key={column.id}

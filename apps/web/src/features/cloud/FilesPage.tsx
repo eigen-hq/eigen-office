@@ -14,7 +14,12 @@ import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
-import { AreaFolder, FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
+import {
+  AreaFolder,
+  FileBrowser,
+  FileBrowserSkeleton,
+  TILES_HEAD_ROOM,
+} from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { ScopeTabs } from './components/ScopeTabs';
@@ -423,6 +428,8 @@ function Place({
               columns={columns}
               trail={trail}
               selection={selection}
+              // The free first row goes over the areas when they stand above.
+              headRoom={under.length === 0}
               onPick={(depth, node) =>
                 setTrail((now) => [
                   ...now.slice(0, depth),
@@ -463,7 +470,7 @@ function Place({
 /** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`AreaFolder`). */
 function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
   return (
-    <nav aria-label="Unterbereiche">
+    <nav aria-label="Unterbereiche" className={TILES_HEAD_ROOM}>
       <ul className="flex flex-wrap gap-2">
         {areas.map((area) => (
           <li key={area.id}>
