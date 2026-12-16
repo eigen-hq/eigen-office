@@ -65,7 +65,7 @@ export function WorkspaceMenu({
               panelPosition: 'none' as const,
               panelClassName: cn(
                 'absolute -bottom-1 left-full ml-2 origin-bottom-left',
-                column ? 'w-[38px] items-center gap-1 px-px! py-1!' : 'w-[260px]',
+                column ? 'w-[38px] items-center gap-0.5 px-0! py-0!' : 'w-[260px]',
               ),
             }
           : { side: 'top' as const, align: footAlign, panelClassName: 'w-[228px]' }))}
@@ -73,7 +73,7 @@ export function WorkspaceMenu({
         row === 'open'
           ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
           : row === 'folded' || row === 'foot'
-            ? 'flex size-9 items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
+            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
             : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
       }
       trigger={() => (
@@ -99,7 +99,7 @@ export function WorkspaceMenu({
               aria-label={current.name}
               aria-current="true"
               title={current.name}
-              className="flex size-9 items-center justify-center rounded-chip bg-hover"
+              className="flex h-9 w-[38px] items-center justify-center rounded-chip bg-hover"
               onClick={close}
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />

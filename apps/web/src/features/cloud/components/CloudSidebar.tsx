@@ -891,7 +891,7 @@ export function CloudSidebar({
       <NavLink
         to={overviewTo ?? routes.cloud(ui.workspace.id)}
         aria-label="Übersicht öffnen"
-        className="flex size-9 items-center justify-center rounded-chip transition-colors hover:bg-hover"
+        className="flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover"
       >
         <StorageRing storage={home.storage} />
       </NavLink>

@@ -6,7 +6,7 @@ import { buttonClasses, cn, Icon, IconButton, type IconButtonProps } from '@/ui'
  * A side bar's start as its first button – „Aktuell“ in Cloud and Sender: the ink of the
  * bar, the same from every page. Open, as wide as the bar, its icon and name where the rows' stand
  * (`px-2.5`, `gap-2.5`). `away`: on a page that stands over it (`?neu=`) it is not where one is.
- * Folded (`lg`), only its icon. `action` stands at its right end (`BarStartAction`). `count`: what
+ * Folded (`bar:`), only its icon. `action` stands at its right end (`BarStartAction`). `count`: what
  * is unread, at its right end as the rows' counts („Post“, „Entwürfe“) – under the pointer the
  * action takes its place (the user, 2026-12-15: „dass Home eben auch eine Zahl da haben kann“).
  */
@@ -35,18 +35,19 @@ export function BarStartLink({
         {...(away ? { 'aria-current': false as const } : {})}
         className={cn(
           buttonClasses({ variant: 'primary', size: 'md' }),
-          'min-w-0 flex-1',
+          // The rows' radius: one size and shape for every button of the bar (the user,
+          // 2026-12-16: „nicht so ein crazy Sonder-Treatment“).
+          'min-w-0 flex-1 rounded-chip!',
           folded
-            ? // Folded a square as high as it is open (36px, the page's title row), 1px in from
-              // the bar's 38px edges so its icon stands over the rows' icons.
-              'lg:mx-px lg:w-9 lg:flex-none lg:gap-0 lg:px-0'
+            ? // Folded as a folded row: the bar's 38px wide, 36px high.
+              'bar:w-[38px] bar:flex-none bar:gap-0 bar:px-0'
             : // `cn` does not merge: the row's inset over the button's.
               'justify-start! gap-2.5! px-2.5!',
           !folded && (action || count > 0) && 'pr-9!',
         )}
       >
         <Icon name="home" size={18} />
-        <span className={cn('truncate', folded && 'lg:hidden')}>{label}</span>
+        <span className={cn('truncate', folded && 'bar:hidden')}>{label}</span>
       </NavLink>
       {count > 0 && !folded && (
         <span

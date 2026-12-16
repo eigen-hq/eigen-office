@@ -85,7 +85,7 @@ export function SideBarFoldButton({
       variant="subtle"
       aria-expanded={!folded}
       onClick={() => onFold(!folded)}
-      className="ml-[3px] shrink-0 no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
+      className="h-9! w-[38px]! shrink-0 rounded-chip! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
     />
   );
 }

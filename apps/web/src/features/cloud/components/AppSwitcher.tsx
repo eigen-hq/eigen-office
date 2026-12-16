@@ -218,7 +218,7 @@ export function AppSwitcher({
         row
           ? 'flex h-9 w-full items-center gap-0.5 rounded-chip px-[7px] text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
           : compact
-            ? 'flex size-9 items-center justify-center rounded-control transition-colors hover:bg-hover aria-expanded:bg-hover'
+            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
             : logo
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg'

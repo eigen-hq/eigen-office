@@ -25,7 +25,7 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
 /** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
 const FOOT_ICON =
-  'flex size-9 items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg';
+  'flex h-9 w-[38px] items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg';
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -76,7 +76,7 @@ export function SideBarSearchRow({
   // 6px over it and 2 under, with the bar's 2px gaps: 56–88 from the window's top, as the page's
   // path – „Aktuell“ then at 92, as its toolbar.
   return (
-    <div className="mt-1.5 mb-0.5 flex h-8 shrink-0 items-center gap-1">
+    <div className="mt-1 flex h-9 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search(typing)}</div>}
     </div>
