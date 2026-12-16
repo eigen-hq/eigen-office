@@ -4,7 +4,7 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, cn, Icon, Logo, LogoMark, MenuHeading, MenuItem } from '@/ui';
+import { Badge, cn, Icon, Logo, MenuHeading, MenuItem } from '@/ui';
 import cloudMark from '../assets/cloud-mark.svg';
 import senderMark from '../assets/sender-mark.svg';
 import readerMark from '../assets/reader-mark.svg';
@@ -134,7 +134,11 @@ const mark = (child: ReactNode) => (
   <span className="flex size-6 shrink-0 items-center justify-center">{child}</span>
 );
 
-/** The family's apps in a workspace, as the switcher lists them (the command panel too). */
+/**
+ * The family's apps in a workspace, as the switcher lists them (the command panel too). Cloud and
+ * Sender only for now: Slider, Writer and Reader wait until Cloud is out (the user, 2026-12-16) –
+ * their pages still open from Cloud's files.
+ */
 export function suiteApps(workspaceId: string): AppEntry[] {
   return [
     {
@@ -144,30 +148,6 @@ export function suiteApps(workspaceId: string): AppEntry[] {
       mark: mark(<CloudMark width={22} />),
       to: routes.cloud(workspaceId),
       stage: 'Beta',
-    },
-    {
-      id: 'slider',
-      name: 'Slider',
-      note: 'Präsentationen',
-      mark: mark(<LogoMark width={22} />),
-      to: routes.workspace(workspaceId),
-      stage: 'Beta',
-    },
-    {
-      id: 'writer',
-      name: 'Writer',
-      note: 'Dokumente',
-      mark: mark(<WriterMark width={22} />),
-      to: routes.documents(workspaceId),
-      stage: 'Alpha',
-    },
-    {
-      id: 'reader',
-      name: 'Reader',
-      note: 'PDFs',
-      mark: mark(<ReaderMark width={22} />),
-      to: routes.pdfs(workspaceId),
-      stage: 'Alpha',
     },
     {
       id: 'sender',
