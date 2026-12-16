@@ -20,7 +20,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
   return (
     <Link
       to={to}
-      className="glass group flex w-full flex-col gap-2 rounded-panel p-3 transition-colors hover:bg-glass-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+      className="glass group flex w-full flex-col gap-2 rounded-panel p-3 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
     >
       <span className="flex items-center gap-3">
         <IconTile size={36}>
@@ -33,11 +33,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
           </span>
         </span>
         <AvatarStack authors={call.people} size={24} max={3} />
-        <Icon
-          name="chevronRight"
-          size={20}
-          className="shrink-0 text-fg-subtle group-hover:text-fg-muted"
-        />
+        <Icon name="chevronRight" size={20} className="shrink-0 text-fg-subtle" />
       </span>
       {call.summary && <span className="line-clamp-2 text-body text-fg-muted">{call.summary}</span>}
     </Link>
@@ -143,7 +139,7 @@ function Links({
                 ? agentHref(link.id)
                 : namedHref(workspaceId, { kind: link.kind, id: link.id, name: link.name })
             }
-            className="flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            className="flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1.5 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             {link.kind === 'agent' ? (
               <AgentAvatar id={link.id} size={20} />

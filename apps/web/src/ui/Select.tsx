@@ -218,8 +218,8 @@ export function Select<T extends string>({
           bare
             ? 'cursor-pointer disabled:cursor-default'
             : [
-                'glass w-full min-w-0 cursor-pointer pr-8 text-left text-fg-muted transition-colors hover:text-fg aria-expanded:text-fg',
-                'disabled:cursor-default disabled:opacity-40 disabled:hover:text-fg-muted',
+                'glass w-full min-w-0 cursor-pointer pr-8 text-left text-fg-muted aria-expanded:text-fg',
+                'disabled:cursor-default disabled:opacity-40',
                 size === 'sm'
                   ? 'h-7 rounded-chip pl-2.5 text-xs'
                   : size === 'toolbar'

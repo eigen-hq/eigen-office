@@ -13,7 +13,7 @@ const knobSize: Record<SwitchSize, { box: string; on: string }> = {
 
 function trackClasses(checked: boolean, size: SwitchSize) {
   return cn(
-    'relative shrink-0 rounded-badge transition-colors',
+    'relative shrink-0 rounded-badge',
     trackSize[size],
     checked ? 'bg-primary' : 'bg-surface-4',
   );
@@ -23,7 +23,7 @@ function Knob({ checked, size }: { checked: boolean; size: SwitchSize }) {
   return (
     <span
       className={cn(
-        'absolute top-0.5 left-0.5 rounded-thumb transition-transform',
+        'absolute top-0.5 left-0.5 rounded-thumb',
         knobSize[size].box,
         checked ? cn(knobSize[size].on, 'bg-on-primary') : 'bg-fg',
       )}
@@ -74,7 +74,7 @@ export function Toggle({
         className={cn(
           trackClasses(checked, size),
           'disabled:pointer-events-none disabled:opacity-40',
-          checked ? 'hover:bg-primary-hover' : 'hover:bg-fg-faint',
+          checked ? '' : '',
         )}
       >
         <Knob checked={checked} size={size} />

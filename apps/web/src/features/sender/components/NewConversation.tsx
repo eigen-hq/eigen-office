@@ -69,7 +69,7 @@ function NewDirect() {
                   type="button"
                   onClick={() => toggle(person)}
                   aria-label={`${person.name} herausnehmen`}
-                  className="flex h-7 items-center gap-1.5 rounded-full bg-hover pr-2.5 pl-1 text-xs text-fg transition-colors hover:bg-selected"
+                  className="flex h-7 items-center gap-1.5 rounded-full bg-hover pr-2.5 pl-1 text-xs text-fg"
                 >
                   <Avatar author={person} size={20} nativeTitle={false} />
                   {person.name}

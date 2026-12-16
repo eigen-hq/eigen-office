@@ -112,7 +112,7 @@ export function CalendarAside({
                     disabled={order.isPending}
                     title="Einem Agenten auftragen"
                     onClick={() => propose(text)}
-                    className="-mx-1 flex w-[calc(100%+0.5rem)] items-start gap-2 rounded-chip px-1 py-1 text-left text-body text-fg transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
+                    className="-mx-1 flex w-[calc(100%+0.5rem)] items-start gap-2 rounded-chip px-1 py-1 text-left text-body text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
                   >
                     <Icon name="send" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
                     <span className="min-w-0 flex-1">{text}</span>

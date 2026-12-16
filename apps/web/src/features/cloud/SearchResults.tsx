@@ -31,7 +31,7 @@ import { useBarSearch, type SearchPlace } from './hooks/useBarSearch';
 import { useCloud } from './hooks/useCloud';
 
 const rowClass =
-  'flex h-14 w-full items-center gap-3 rounded-control px-3 text-left transition-colors hover:bg-hover focus-visible:-outline-offset-2';
+  'flex h-14 w-full items-center gap-3 rounded-control px-3 text-left focus-visible:-outline-offset-2';
 
 function Section({
   title,

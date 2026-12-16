@@ -53,7 +53,7 @@ export function SectionNav({
           style={highlight}
         >
           <span
-            className="absolute inset-0 origin-left bg-fg/8 transition-transform duration-150 ease-linear"
+            className="absolute inset-0 origin-left bg-fg/8"
             style={{ transform: `scaleX(${progress})` }}
           />
         </span>
@@ -68,19 +68,14 @@ export function SectionNav({
                   onClick={() => go(section.id)}
                   style={{ height: ITEM_PX }}
                   className={cn(
-                    'group relative flex w-full items-center gap-2 rounded-control px-2.5 text-left text-body transition-colors',
-                    current
-                      ? 'font-semibold text-fg'
-                      : 'text-fg-subtle hover:bg-hover hover:text-fg',
+                    'group relative flex w-full items-center gap-2 rounded-control px-2.5 text-left text-body',
+                    current ? 'font-semibold text-fg' : 'text-fg-subtle',
                   )}
                 >
                   <Icon
                     name={section.icon}
                     size={16}
-                    className={cn(
-                      'shrink-0 transition-[color,transform] duration-300 ease-emphasized',
-                      current ? 'scale-110 text-fg' : 'group-hover:text-fg',
-                    )}
+                    className={cn('shrink-0', current ? 'scale-110 text-fg' : '')}
                   />
                   {section.title}
                 </button>

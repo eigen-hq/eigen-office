@@ -123,7 +123,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
         // corners as round as the frame's, a sheet laid in under the sender.
         // Grows where the latest mail does: the page's own background fills the rest.
         className={cn(
-          'block w-full shrink-0 grow rounded-t-panel border-0 bg-white transition-opacity duration-150 motion-reduce:transition-none',
+          'block w-full shrink-0 grow rounded-t-panel border-0 bg-white',
           !height && 'opacity-0',
         )}
       />

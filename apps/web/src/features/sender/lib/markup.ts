@@ -172,5 +172,5 @@ export const MARKUP_LOOK = {
   quote: 'border-l-2 border-hairline-strong pl-2 text-fg-muted',
   ul: 'my-0.5 list-disc pl-5',
   ol: 'my-0.5 list-decimal pl-5',
-  link: 'text-info underline decoration-info/40 underline-offset-2 hover:decoration-info',
+  link: 'text-info underline decoration-info/40 underline-offset-2',
 };

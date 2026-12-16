@@ -33,7 +33,7 @@ export function ReplyQuote({
   return onShow ? (
     <button
       type="button"
-      className={cn(look, 'hover:text-fg-muted')}
+      className={cn(look, '')}
       title="Nachricht zeigen"
       onClick={(event) => {
         event.stopPropagation();

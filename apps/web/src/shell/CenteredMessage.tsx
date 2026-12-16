@@ -30,11 +30,7 @@ export function CenteredMessage({
       <EmptyState
         size="lg"
         illustration={
-          <Link
-            to={home.to}
-            aria-label={home.label}
-            className="transition-opacity hover:opacity-80"
-          >
+          <Link to={home.to} aria-label={home.label} className="hover:opacity-80">
             <AppLogo app={app} />
           </Link>
         }

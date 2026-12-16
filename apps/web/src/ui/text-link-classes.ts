@@ -20,9 +20,9 @@ export interface TextLinkStyle {
 }
 
 const variantClasses: Record<Exclude<TextLinkVariant, 'quiet'>, string> = {
-  underline: 'text-fg-muted underline underline-offset-4 transition-colors hover:text-fg',
-  inline: 'text-fg underline underline-offset-2 transition-opacity hover:opacity-80',
-  mention: 'text-mention underline underline-offset-2 transition-colors hover:text-fg',
+  underline: 'text-fg-muted underline underline-offset-4',
+  inline: 'text-fg underline underline-offset-2 hover:opacity-80',
+  mention: 'text-mention underline underline-offset-2',
 };
 
 const sizeClasses: Record<TextLinkSize, string | undefined> = {
@@ -41,7 +41,7 @@ export function textLinkClasses({
 }: TextLinkStyle = {}): string {
   return cn(
     variant === 'quiet'
-      ? cn(tone === 'muted' ? 'text-fg-muted' : 'text-fg-subtle', 'transition-colors hover:text-fg')
+      ? cn(tone === 'muted' ? 'text-fg-muted' : 'text-fg-subtle', '')
       : variantClasses[variant],
     sizeClasses[size],
     weight === 'medium' && 'font-medium',

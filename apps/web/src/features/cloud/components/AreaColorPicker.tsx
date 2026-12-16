@@ -25,8 +25,7 @@ function onFill(color: CloudAreaColor): string {
   return 0.299 * (r ?? 0) + 0.587 * (g ?? 0) + 0.114 * (b ?? 0) > 160 ? 'text-black' : 'text-white';
 }
 
-const SWATCH =
-  'flex size-7 items-center justify-center rounded-full outline-offset-2 transition-transform hover:scale-110';
+const SWATCH = 'flex size-7 items-center justify-center rounded-full outline-offset-2';
 const PICKED = 'ring-2 ring-fg ring-offset-2 ring-offset-glass-solid';
 
 /**

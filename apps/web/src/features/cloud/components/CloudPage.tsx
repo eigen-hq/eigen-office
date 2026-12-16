@@ -99,7 +99,7 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
     <Link
       to={to}
       className={cn(
-        '-mx-1 truncate rounded-control-sm px-1 text-fg-subtle transition-colors hover:text-fg',
+        '-mx-1 truncate rounded-control-sm px-1 text-fg-subtle',
         drop.over && 'bg-selected text-fg ring-1 ring-focus',
       )}
       {...drop.handlers}
@@ -958,7 +958,7 @@ export function CloudPage({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg transition-opacity duration-200',
+            'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg',
             dragOver ? 'opacity-100' : 'opacity-0',
           )}
         >

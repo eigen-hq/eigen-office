@@ -19,7 +19,7 @@ export function OnlineMembers() {
       size={28}
       max={4}
       interactive
-      className="shrink-0 animate-fade-in max-sm:hidden"
+      className="shrink-0 max-sm:hidden"
     />
   );
 }

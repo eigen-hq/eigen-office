@@ -107,7 +107,6 @@ export function MonthGrid({
                 picked
                   ? 'bg-primary font-medium text-on-primary'
                   : cn(
-                      'hover:bg-hover',
                       sameMonth(day, month) ? 'text-fg' : 'text-fg-faint',
                       isToday && 'font-semibold text-danger',
                     ),

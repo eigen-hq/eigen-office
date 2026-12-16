@@ -23,22 +23,21 @@ export interface ButtonStyle {
 
 /** Background + text per variant; hover and open (`aria-expanded`) per docs §9. */
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  secondary: 'glass-control text-fg hover:bg-selected aria-expanded:bg-selected',
-  soft: 'bg-surface-2 text-fg hover:bg-selected aria-expanded:bg-selected',
-  ghost: 'text-fg-muted hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
-  danger: 'bg-danger/15 text-danger hover:bg-danger/25',
+  primary: 'bg-primary text-on-primary',
+  secondary: 'glass-control text-fg aria-expanded:bg-selected',
+  soft: 'bg-surface-2 text-fg aria-expanded:bg-selected',
+  ghost: 'text-fg-muted aria-expanded:bg-hover aria-expanded:text-fg',
+  danger: 'bg-danger/15 text-danger',
 };
 
 /** Tones replace the variant's classes where they apply (cn is plain clsx – no merging). */
 const toneClasses: Partial<Record<ButtonVariant, Partial<Record<ButtonTone, string>>>> = {
   ghost: {
-    subtle:
-      'text-fg-subtle hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
+    subtle: 'text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg',
   },
   soft: {
-    strong: 'bg-surface-3 text-fg hover:bg-surface-4 aria-expanded:bg-surface-4',
-    warning: 'bg-warning/15 text-warning hover:bg-warning/25 aria-expanded:bg-warning/25',
+    strong: 'bg-surface-3 text-fg aria-expanded:bg-surface-4',
+    warning: 'bg-warning/15 text-warning aria-expanded:bg-warning/25',
   },
 };
 
@@ -80,9 +79,7 @@ export function buttonClasses({
 }: ButtonStyle = {}): string {
   return cn(
     'inline-flex shrink-0 items-center justify-center whitespace-nowrap',
-    glow
-      ? 'shadow-glow transition-[background-color,box-shadow] hover:shadow-glow-hover'
-      : 'transition-colors',
+    glow ? 'shadow-glow' : '',
     weight === 'medium' && 'font-medium',
     'disabled:pointer-events-none disabled:opacity-40',
     toneClasses[variant]?.[tone] ?? variantClasses[variant],

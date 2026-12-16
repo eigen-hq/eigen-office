@@ -183,8 +183,8 @@ export function ScopeDialog({
             aria-checked={option.scope === scope}
             onClick={() => setScope(option.scope)}
             className={cn(
-              'flex items-center gap-3 rounded-control px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-              option.scope === scope ? 'bg-selected text-fg' : 'text-fg-muted hover:bg-hover',
+              'flex items-center gap-3 rounded-control px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+              option.scope === scope ? 'bg-selected text-fg' : 'text-fg-muted',
             )}
           >
             <span

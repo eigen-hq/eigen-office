@@ -176,7 +176,7 @@ function Tools({
             type="button"
             aria-label={action.label}
             title={action.label}
-            className="grid size-6 place-items-center rounded-control hover:bg-hover"
+            className="grid size-6 place-items-center rounded-control"
             onClick={action.onSelect}
           >
             {action.icon}
@@ -570,7 +570,7 @@ export function MessageList({
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
               <button
                 type="button"
-                className="font-medium text-fg underline-offset-2 hover:underline"
+                className="font-medium text-fg underline-offset-2"
                 onClick={() => onRetry?.(message)}
               >
                 Erneut senden
@@ -580,7 +580,7 @@ export function MessageList({
               </span>
               <button
                 type="button"
-                className="font-medium text-fg underline-offset-2 hover:underline"
+                className="font-medium text-fg underline-offset-2"
                 onClick={() => onDiscard?.(message)}
               >
                 Löschen

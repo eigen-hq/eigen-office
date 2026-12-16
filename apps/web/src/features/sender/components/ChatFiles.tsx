@@ -142,7 +142,7 @@ export function ChatFiles({
           return (
             <li
               key={one.attachment.id}
-              className="group flex items-center gap-3 rounded-control px-2 py-2 hover:bg-surface-1 max-sm:flex-wrap"
+              className="group flex items-center gap-3 rounded-control px-2 py-2 max-sm:flex-wrap"
             >
               <a
                 href={open}
@@ -178,7 +178,7 @@ export function ChatFiles({
                   href={open}
                   target={pointed ? undefined : '_blank'}
                   rel="noreferrer"
-                  className="truncate text-body font-medium text-fg hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                  className="truncate text-body font-medium text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                 >
                   {one.attachment.name}
                 </a>
@@ -208,7 +208,7 @@ export function ChatFiles({
                       <Link
                         to={routes.cloudFile(workspaceId, one.node.id)}
                         title={`In Cloud: ${one.node.place}`}
-                        className="truncate hover:text-fg hover:underline"
+                        className="truncate"
                       >
                         {one.node.place}
                       </Link>

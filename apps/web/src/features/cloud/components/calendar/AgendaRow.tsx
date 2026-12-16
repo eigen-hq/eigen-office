@@ -32,8 +32,8 @@ export function AgendaRow({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'flex h-9 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm hover:bg-hover',
-        pressed && 'bg-selected hover:bg-selected',
+        'flex h-9 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm',
+        pressed && 'bg-selected',
       )}
     >
       <span className={cn('shrink-0 text-fg-subtle tabular-nums', compact ? 'w-24' : 'w-28')}>

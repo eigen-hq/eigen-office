@@ -100,7 +100,7 @@ function Mark({ state }: { state: CallOrder['state'] }) {
   if (state === 'running')
     return (
       <span className="flex size-4 shrink-0 items-center justify-center" aria-label="Läuft">
-        <span className="size-2 animate-pulse rounded-full bg-info" />
+        <span className="size-2 rounded-full bg-info" />
       </span>
     );
   return (

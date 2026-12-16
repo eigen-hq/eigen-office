@@ -15,7 +15,7 @@ function useNow(on: boolean) {
 }
 
 const LINK =
-  'rounded-chip px-1.5 py-0.5 font-semibold text-primary hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary';
+  'rounded-chip px-1.5 py-0.5 font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary';
 
 /**
  * A mail written here that is not out yet, under its sender: waiting („Im Postausgang, geht in

@@ -228,12 +228,12 @@ export function AppSwitcher({
       }
       triggerClassName={
         row
-          ? 'flex h-9 w-full items-center gap-0.5 rounded-chip px-[7px] text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+          ? 'flex h-9 w-full items-center gap-0.5 rounded-chip px-[7px] text-fg aria-expanded:bg-hover'
           : compact
-            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
+            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
             : logo
-              ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
-              : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg'
+              ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
+              : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'
       }
       // In a side bar's first row rows of the bar under it, as wide as the bar – as its foot's
       // workspace menu (the user, 2026-12-16); elsewhere a panel.
@@ -276,7 +276,7 @@ export function AppSwitcher({
               aria-current={each.id === app ? 'page' : undefined}
               title={each.stage ? `${each.name} | ${each.stage}` : each.name}
               className={cn(
-                'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover',
+                'flex h-9 w-[38px] items-center justify-center rounded-chip',
                 each.id === app && 'bg-hover',
               )}
               onClick={() => {

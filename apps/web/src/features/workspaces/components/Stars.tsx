@@ -13,7 +13,7 @@ export function Stars({ sky, opacity }: { sky: ReturnType<typeof stars>; opacity
       r={star.r}
       fill="var(--color-fg)"
       opacity={star.twinkle === null ? opacity : undefined}
-      className={star.twinkle === null ? undefined : 'motion-safe:animate-twinkle'}
+      className={star.twinkle === null ? undefined : ''}
       style={star.twinkle === null ? undefined : { animationDelay: `${star.twinkle}s` }}
     />
   ));

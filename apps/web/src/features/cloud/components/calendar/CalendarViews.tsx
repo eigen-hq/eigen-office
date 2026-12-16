@@ -106,8 +106,8 @@ function EntryChip({
       className={cn(
         'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-control-sm px-1.5 text-left text-xs',
         entry.allDay && !entry.todo
-          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-fg hover:bg-[color-mix(in_srgb,var(--entry)_32%,transparent)]'
-          : 'hover:bg-hover',
+          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-fg'
+          : '',
         picked && 'shadow-[inset_0_0_0_1.5px_var(--entry)]',
         done ? 'text-fg-muted line-through decoration-fg-faint' : 'text-fg',
       )}
@@ -151,11 +151,7 @@ function DayNumber({
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
         // Over a cell that shows its own hover: one step stronger, today a ring round the red.
-        isToday
-          ? 'bg-danger font-semibold text-white hover:ring-3 hover:ring-danger/30'
-          : faint
-            ? 'text-fg-faint hover:bg-selected hover:text-fg'
-            : 'text-fg hover:bg-selected',
+        isToday ? 'bg-danger font-semibold text-white' : faint ? 'text-fg-faint' : 'text-fg',
       )}
     >
       {day.getDate()}
@@ -242,7 +238,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             {...clicks(() => ({ day: key }))}
             className={cn(
               '@container flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-t border-l border-hairline p-1',
-              outside ? 'bg-surface-1 hover:bg-hover' : 'hover:bg-surface-1',
+              outside ? 'bg-surface-1' : '',
               key === framed && 'shadow-[inset_0_0_0_2px_var(--color-border-focus)]',
             )}
           >
@@ -257,7 +253,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
                   event.stopPropagation();
                   onOpen('tag', key);
                 }}
-                className="h-5.5 shrink-0 rounded-control-sm px-1.5 text-left text-xs text-fg-subtle hover:bg-hover"
+                className="h-5.5 shrink-0 rounded-control-sm px-1.5 text-left text-xs text-fg-subtle"
               >
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
@@ -420,7 +416,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                     <span
                       key={hour}
                       aria-hidden
-                      className="absolute inset-x-0 hover:bg-surface-1"
+                      className="absolute inset-x-0"
                       style={{ top: hour * HOUR, height: HOUR }}
                     />
                   ))}
@@ -522,7 +518,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
               type="button"
               onClick={() => onOpen('monat', iso(month))}
               className={cn(
-                'self-start rounded-control-sm px-1 text-sm font-semibold hover:bg-hover',
+                'self-start rounded-control-sm px-1 text-sm font-semibold',
                 sameMonth(month, todayNoon()) ? 'text-danger' : 'text-fg',
               )}
             >
@@ -564,9 +560,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                       data-morph={`n:${key}`}
                       className={cn(
                         'relative mx-auto flex size-7 items-center justify-center rounded-full tabular-nums',
-                        key === today
-                          ? 'bg-danger font-semibold text-white'
-                          : 'text-fg hover:bg-hover',
+                        key === today ? 'bg-danger font-semibold text-white' : 'text-fg',
                       )}
                     >
                       {date.getDate()}
@@ -616,7 +610,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
               type="button"
               onClick={() => onOpen('tag', key)}
               className={cn(
-                'flex h-9 items-center gap-2 self-start rounded-control px-3 text-left text-sm whitespace-nowrap hover:bg-hover',
+                'flex h-9 items-center gap-2 self-start rounded-control px-3 text-left text-sm whitespace-nowrap',
                 key === today ? 'font-semibold text-danger' : 'text-fg',
               )}
             >

@@ -745,7 +745,7 @@ export function Composer({
           // A page's field stands in its head row beside its row of choices and toolbar buttons:
           // as high (36) and as round (`rounded-control`, 12 as every 36px button) as they are.
           variant === 'top'
-            ? 'glass focus-field min-h-9 rounded-control py-1 transition-shadow'
+            ? 'glass focus-field min-h-9 rounded-control py-1'
             : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'rounded-control py-1'),
           // More than a line: the words take the whole width, the buttons a row of their own below.
           tall && 'flex-wrap justify-end',

@@ -43,7 +43,7 @@ export function SearchOpener({
       // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
       className={cn(
         'ml-auto flex h-9 shrink-0 items-center gap-2 rounded-control px-2 text-fg-subtle outline-none',
-        'transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus',
+        'focus-visible:ring-2 focus-visible:ring-focus',
         active && 'text-fg',
       )}
     >

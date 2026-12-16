@@ -41,16 +41,14 @@ export function DeleteButton({
       }}
       // Armed it is the comment dialog's „Löschen“ (Button `danger`, `sm`).
       className={cn(
-        'flex h-8 shrink-0 items-center overflow-hidden rounded-control-sm text-body font-medium transition-[background-color,color,padding] duration-150 disabled:pointer-events-none disabled:opacity-40',
-        armed
-          ? 'bg-danger/15 px-3 text-danger hover:bg-danger/25'
-          : 'px-[7px] text-fg-muted hover:bg-hover hover:text-fg',
+        'flex h-8 shrink-0 items-center overflow-hidden rounded-control-sm text-body font-medium disabled:pointer-events-none disabled:opacity-40',
+        armed ? 'bg-danger/15 px-3 text-danger' : 'px-[7px] text-fg-muted',
       )}
     >
       <Icon name="delete" size={18} />
       <span
         className={cn(
-          'whitespace-nowrap transition-[max-width,opacity,margin] duration-150',
+          'whitespace-nowrap',
           armed ? 'ml-1.5 max-w-20 opacity-100' : 'max-w-0 opacity-0',
         )}
       >

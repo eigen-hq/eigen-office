@@ -993,7 +993,7 @@ function Group({
           <Icon
             name="chevronRight"
             size="xs"
-            className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
+            className={cn('text-fg-faint', !shut && 'rotate-90')}
           />
         </span>
         <button
@@ -1001,7 +1001,7 @@ function Group({
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm hover:bg-hover',
+            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
@@ -1253,7 +1253,7 @@ function TodoRow({
           'flex gap-2',
           // Its title opens it from anywhere on the row; its pickers and marks stand over that.
           '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
-          open && 'bg-selected hover:bg-selected',
+          open && 'bg-selected',
           selected && selectedRowClass,
         )}
       >
@@ -1369,10 +1369,10 @@ function TodoCard({
       {...(selection ? selectableItemProps(todo.id, selection) : {})}
       onContextMenu={todo.canEdit ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-150 hover:bg-glass-hover',
+        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4',
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-(--z-raised) has-[button[data-card]:focus-visible]:ring-2 has-[button[data-card]:focus-visible]:ring-focus',
-        open && 'bg-selected hover:bg-selected',
+        open && 'bg-selected',
         // Picked with others: as an agent's card.
         selected && 'scale-[0.97] ring-2 ring-(--selection)!',
       )}
@@ -1487,7 +1487,7 @@ export function Picker({
             card: 'min-h-12 w-full min-w-0 gap-3 rounded-control px-2 py-1.5 text-left',
           }[look],
           fluid && 'min-w-0',
-          disabled ? 'cursor-default' : 'hover:bg-hover aria-expanded:bg-hover',
+          disabled ? 'cursor-default' : 'aria-expanded:bg-hover',
           className,
         )}
       >
@@ -1725,7 +1725,7 @@ function WhoPicker({
               <span className="relative flex shrink-0 rounded-control">
                 <AgentAvatar id={todo.assigneeAgent.id} size={32} />
                 {working && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-2.5 animate-pulse rounded-full bg-success ring-2 ring-canvas" />
+                  <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-canvas" />
                 )}
               </span>
             ) : (
@@ -1752,7 +1752,7 @@ function WhoPicker({
                 <span className="relative flex rounded-control">
                   <AgentAvatar id={todo.assigneeAgent.id} size={20} />
                   {working && (
-                    <span className="absolute -right-0.5 -bottom-0.5 size-2 animate-pulse rounded-full bg-success ring-2 ring-canvas" />
+                    <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-canvas" />
                   )}
                 </span>
               )}
@@ -2859,7 +2859,7 @@ function TodoDetail({
             {todo.source?.kind === 'mail' && (
               <Link
                 to={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
-                className="flex items-center gap-1 hover:text-fg"
+                className="flex items-center gap-1"
               >
                 <Icon name="mail" size="xs" />
                 Aus einer Mail
@@ -2870,7 +2870,7 @@ function TodoDetail({
                 href={todo.source.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="flex items-center gap-1 hover:text-fg"
+                className="flex items-center gap-1"
               >
                 <Icon name="openInNew" size="xs" />
                 {todo.source.label ?? 'Öffnen'}

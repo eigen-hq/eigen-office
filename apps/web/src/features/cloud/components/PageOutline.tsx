@@ -203,10 +203,8 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
                     onClick={() => outline.go(index)}
                     style={{ paddingLeft: 10 + head.depth * INDENT }}
                     className={cn(
-                      'flex h-8 w-full items-center rounded-control pr-2.5 text-left text-body transition-colors',
-                      current
-                        ? 'bg-selected font-semibold text-fg'
-                        : 'text-fg-subtle hover:bg-hover hover:text-fg',
+                      'flex h-8 w-full items-center rounded-control pr-2.5 text-left text-body',
+                      current ? 'bg-selected font-semibold text-fg' : 'text-fg-subtle',
                     )}
                   >
                     <span className="truncate">{head.label}</span>

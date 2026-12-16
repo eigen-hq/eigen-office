@@ -106,7 +106,7 @@ function AreaCard({
   const actions = areaActions(ui, area, areas);
   const shown = area.members.slice(0, SHOWN_PEOPLE);
   return (
-    <div className="glass group relative flex w-60 flex-col gap-3 rounded-panel p-4 max-sm:w-full text-left transition-colors hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
+    <div className="glass group relative flex w-60 flex-col gap-3 rounded-panel p-4 max-sm:w-full text-left has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
       <div className="flex items-start gap-3">
         <AreaMark area={area} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -276,7 +276,7 @@ function NewAreaField() {
             {...triggerProps}
             aria-label={`Farbe des neuen Bereichs: ${colorName}`}
             title="Farbe"
-            className="flex h-7 items-center gap-1.5 rounded-control-sm px-1.5 text-sm hover:bg-hover aria-expanded:bg-hover"
+            className="flex h-7 items-center gap-1.5 rounded-control-sm px-1.5 text-sm aria-expanded:bg-hover"
           >
             <AreaDot color={color} size="md" />
             <span className="text-fg-muted">{colorName}</span>

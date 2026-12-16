@@ -150,7 +150,7 @@ export function PopoverPanel({
       data-popover-panel=""
       className={cn(
         tone === 'elevated' ? 'glass-elevated' : tone === 'bare' ? 'bg-canvas' : 'glass-control',
-        'z-(--z-popover) flex animate-pop-in flex-col',
+        'z-(--z-popover) flex flex-col',
         tone === 'bare' ? 'gap-0.5 rounded-chip' : 'rounded-panel',
         paddingClasses[padding],
         anchored && [

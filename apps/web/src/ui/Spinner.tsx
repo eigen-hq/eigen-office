@@ -19,7 +19,7 @@ export function Spinner({
       height={px}
       viewBox="0 0 24 24"
       fill="none"
-      className={cn('animate-spin', className)}
+      className={cn('', className)}
       role="status"
       aria-label={label}
     >

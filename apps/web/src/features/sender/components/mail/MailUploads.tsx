@@ -28,7 +28,7 @@ export function MailUploads({
         <span
           aria-hidden
           style={{ width: `${Math.round(progress * 100)}%` }}
-          className="absolute inset-y-0 left-0 bg-selected transition-[width] duration-200"
+          className="absolute inset-y-0 left-0 bg-selected"
         />
       )}
       <Icon name="attachFile" size={14} className="relative shrink-0 text-fg-subtle" />
@@ -40,7 +40,7 @@ export function MailUploads({
         type="button"
         aria-label={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
         onClick={() => onRemove(id)}
-        className="relative flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-selected hover:text-fg"
+        className="relative flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle"
       >
         <Icon name="close" size={14} />
       </button>

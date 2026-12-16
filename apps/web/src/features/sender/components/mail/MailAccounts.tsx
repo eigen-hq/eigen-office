@@ -713,7 +713,7 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
       <label htmlFor={id} className="text-xs text-fg-subtle">
         Signatur
       </label>
-      <div className="glass focus-field rounded-control px-3 py-2.5 transition-shadow">
+      <div className="glass focus-field rounded-control px-3 py-2.5">
         <AutosizeTextarea
           id={id}
           rows={2}

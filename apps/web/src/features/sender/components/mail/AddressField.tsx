@@ -151,7 +151,7 @@ export function AddressField({
               type="button"
               aria-label={`${name || address} entfernen`}
               onClick={() => onChange(value.filter((_, at) => at !== index))}
-              className="flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-selected hover:text-fg"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle"
             >
               <Icon name="close" size={14} />
             </button>

@@ -22,13 +22,13 @@ export function FeaturedJoinCard({
   const followPointer = usePointerSpot();
   return (
     <li
-      className="group hero-glow relative flex min-h-72 flex-col justify-between gap-20 overflow-hidden rounded-panel p-6 shadow-card-rest transition-[scale,box-shadow] duration-150 ease-emphasized focus-within:shadow-card-glow hover:shadow-card-glow motion-safe:hover:scale-[1.006] sm:p-8"
+      className="group hero-glow relative flex min-h-72 flex-col justify-between gap-20 overflow-hidden rounded-panel p-6 shadow-card-rest focus-within:shadow-card-glow sm:p-8"
       onPointerMove={followPointer}
     >
       {/* First, so the positioned content after it paints on top. */}
       <TransitLines className="absolute inset-0 size-full" />
-      <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
-      <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+      <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100" />
+      <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 group-hover:opacity-100" />
       <span className="relative flex min-w-0 items-center gap-4">
         <span className="flex shrink-0">{leading}</span>
         <span className="flex min-w-0 flex-col gap-1">

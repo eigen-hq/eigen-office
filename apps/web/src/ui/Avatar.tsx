@@ -185,20 +185,14 @@ function StackItem({
 }) {
   if (!interactive) return <span className={cn('flex', !first && '-ml-2')}>{children}</span>;
   return (
-    <span
-      className={cn(
-        'group/avatar relative flex transition-transform duration-150 ease-out',
-        'hover:z-(--z-raised) hover:-translate-y-1 hover:scale-110',
-        !first && '-ml-2',
-      )}
-    >
+    <span className={cn('group/avatar relative flex', !first && '-ml-2')}>
       {children}
       <span
         role="tooltip"
         className={cn(
           'pointer-events-none absolute bottom-full left-1/2 mb-1.5 w-max max-w-48 -translate-x-1/2 translate-y-1 rounded-badge',
           'bg-glass-solid px-2 py-1 text-caption leading-4 text-fg opacity-0 shadow-lift ring-1 ring-hover',
-          'transition-[opacity,translate] duration-150 group-hover/avatar:translate-y-0 group-hover/avatar:opacity-100',
+          'group-hover/avatar:opacity-100',
         )}
       >
         {label}

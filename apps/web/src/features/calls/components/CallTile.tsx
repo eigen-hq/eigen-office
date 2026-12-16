@@ -91,7 +91,7 @@ export function CallTile({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-control bg-surface-1 transition-shadow',
+        'relative overflow-hidden rounded-control bg-surface-1',
         speaking ? 'ring-2 ring-success' : 'ring-hairline',
         className,
       )}
@@ -148,7 +148,7 @@ export function AgentTile({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-control bg-surface-1 transition-shadow',
+        'relative overflow-hidden rounded-control bg-surface-1',
         saying ? 'ring-2 ring-success' : 'ring-hairline',
         className,
       )}
@@ -160,7 +160,7 @@ export function AgentTile({
           draggable={false}
           className={cn(
             'rounded-control object-cover',
-            agent.state === 'thinking' && !saying && 'animate-pulse',
+            agent.state === 'thinking' && !saying && '',
           )}
           style={{ width: big ? 64 : 32, height: big ? 64 : 32 }}
         />

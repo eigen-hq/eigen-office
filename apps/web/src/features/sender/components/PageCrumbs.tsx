@@ -19,10 +19,7 @@ export function PageCrumbs({ crumbs }: { crumbs: PageCrumb[] }) {
         <span key={index} className="flex min-w-0 items-center gap-1">
           {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />}
           {crumb.to ? (
-            <Link
-              to={crumb.to}
-              className="-mx-1 truncate rounded-control-sm px-1 text-fg-subtle transition-colors hover:text-fg"
-            >
+            <Link to={crumb.to} className="-mx-1 truncate rounded-control-sm px-1 text-fg-subtle">
               {crumb.label}
             </Link>
           ) : (

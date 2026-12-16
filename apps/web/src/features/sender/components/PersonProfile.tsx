@@ -69,7 +69,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
                     {channel ? (
                       <Link
                         to={ui.pathOf(channel)}
-                        className={`${row} transition-colors hover:bg-surface-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
+                        className={`${row} focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
                       >
                         {inner}
                       </Link>

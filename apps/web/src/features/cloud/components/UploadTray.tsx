@@ -90,14 +90,14 @@ export function UploadTray({
           {items.map((item) => (
             <li
               key={item.id}
-              className="group flex min-h-11 items-center gap-2.5 rounded-control-sm px-2 py-1.5 hover:bg-surface-1"
+              className="group flex min-h-11 items-center gap-2.5 rounded-control-sm px-2 py-1.5"
             >
               <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
               <div className="flex min-w-0 flex-1 flex-col">
                 {item.node ? (
                   <button
                     type="button"
-                    className="truncate text-left text-body text-fg hover:underline"
+                    className="truncate text-left text-body text-fg"
                     onClick={() => item.node && onOpen(item.node.id)}
                   >
                     {item.node.name}

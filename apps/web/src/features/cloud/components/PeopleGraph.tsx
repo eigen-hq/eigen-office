@@ -280,7 +280,7 @@ export function PeopleGraph({
               <span
                 key={spot.id}
                 aria-hidden
-                className="absolute top-0 left-0 rounded-full transition-opacity duration-150"
+                className="absolute top-0 left-0 rounded-full"
                 style={{
                   width: spot.radius * 2,
                   height: spot.radius * 2,
@@ -301,7 +301,7 @@ export function PeopleGraph({
                 <li
                   key={person.key}
                   className={cn(
-                    'absolute top-0 left-0 flex flex-col items-center transition-opacity duration-150',
+                    'absolute top-0 left-0 flex flex-col items-center',
                     someLit && !on && 'opacity-20',
                   )}
                   style={{
@@ -357,7 +357,7 @@ export function PeopleGraph({
                     onPointerLeave={() => setOverArea(null)}
                     style={{ transform: `translate(-50%, -100%) scale(${label})` }}
                     className={cn(
-                      'flex h-7 max-w-[180px] origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-fg-muted transition-colors outline-none hover:bg-glass-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus',
+                      'flex h-7 max-w-[180px] origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus',
                       picked === area.id && 'bg-glass-hover text-fg',
                       someLit && lit !== area.id && words === '' && !overPerson && 'opacity-60',
                     )}
@@ -411,7 +411,7 @@ export function PeopleGraph({
             <span className="flex min-w-0 items-center gap-1.5">
               <Link
                 to={areaTo(pickedArea)}
-                className="truncate rounded-mark text-body font-semibold text-fg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+                className="truncate rounded-mark text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {pickedArea.name}
               </Link>

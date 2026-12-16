@@ -24,7 +24,7 @@ export function ScrubHandle({
       title={`${label}: ziehen oder scrollen`}
       data-scrub-handle=""
       className={cn(
-        'flex h-full shrink-0 cursor-ew-resize touch-none items-center justify-center px-1 text-xs text-fg-subtle select-none hover:text-fg',
+        'flex h-full shrink-0 cursor-ew-resize touch-none items-center justify-center px-1 text-xs text-fg-subtle select-none',
         dragging && 'text-fg',
       )}
     >

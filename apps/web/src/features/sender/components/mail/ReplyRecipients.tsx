@@ -42,7 +42,7 @@ export function ReplyRecipients({
           aria-expanded={false}
           title="Empfänger bearbeiten"
           onClick={() => onOpenChange(true)}
-          className="group flex h-7 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted hover:text-fg"
+          className="group flex h-7 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           <span className="min-w-0 truncate">
@@ -104,7 +104,7 @@ export function ReplyRecipients({
           type="button"
           aria-expanded
           onClick={() => onOpenChange(false)}
-          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted hover:text-fg"
+          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           Empfänger

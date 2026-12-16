@@ -96,7 +96,7 @@ export function CenteredCard({
     <section
       aria-labelledby={headingId}
       className={cn(
-        'glass flex animate-fade-in flex-col items-center rounded-panel pt-10 pb-8 text-center',
+        'glass flex flex-col items-center rounded-panel pt-10 pb-8 text-center',
         density === 'compact' ? 'gap-5 px-8' : 'gap-6 px-6 sm:px-10',
       )}
     >

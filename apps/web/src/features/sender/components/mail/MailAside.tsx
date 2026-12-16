@@ -126,7 +126,7 @@ function DocumentRow({
   const [open, setOpen] = useState(false);
   return (
     <li className="flex flex-col">
-      <div className="relative flex items-center gap-3 rounded-control px-1 py-1.5 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
+      <div className="relative flex items-center gap-3 rounded-control px-1 py-1.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
         <span className="flex size-8 shrink-0 items-center justify-center">
           <NamedIcon named={named(document)} />
         </span>
@@ -147,7 +147,7 @@ function DocumentRow({
             size="sm"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="relative z-10 shrink-0 aria-expanded:bg-transparent aria-expanded:hover:bg-hover"
+            className="relative z-10 shrink-0 aria-expanded:bg-transparent"
           />
         )}
       </div>
@@ -176,7 +176,7 @@ const eventDay = (event: MailContextEvent) =>
   event.allDay ? event.start : new Date(event.start).toLocaleDateString('sv-SE');
 
 const LINK_CLASS =
-  'rounded-chip transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * One from outside: the firm (its logo where it vouched, its site a click away) or the person, who
@@ -213,7 +213,7 @@ function Party({ party }: { party: MailParty }) {
             href={party.url}
             {...BESIDE}
             title={`Website von ${party.name} öffnen`}
-            className="-mx-1 flex min-h-6 min-w-0 items-center gap-2 rounded-chip px-1 transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            className="-mx-1 flex min-h-6 min-w-0 items-center gap-2 rounded-chip px-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             {head}
           </a>
@@ -367,7 +367,7 @@ export function MailAside({
               <a
                 href={context.todoLink.url}
                 {...BESIDE}
-                className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
               >
                 <Icon name="openInNew" size={16} className="shrink-0 text-fg-muted" />
                 <span className="min-w-0 flex-1 truncate text-body text-fg">
@@ -447,7 +447,7 @@ export function MailAside({
             <a
               href={unsubscribe}
               {...BESIDE}
-              className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+              className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
               <Icon name="openInNew" size={16} className="shrink-0 text-fg-muted" />
               <span className="shrink-0 text-body text-fg">Abbestellen</span>
@@ -490,7 +490,7 @@ export function MailAside({
                     <a
                       href={link.url}
                       {...BESIDE}
-                      className="flex items-center gap-2 rounded-chip px-1 py-1 transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      className="flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                     >
                       <Icon name="link" size={16} className="shrink-0 text-fg-muted" />
                       <span className="min-w-0 flex-1 truncate text-body text-fg">

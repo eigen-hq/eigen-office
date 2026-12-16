@@ -414,7 +414,7 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-fit items-center gap-1 rounded-control text-caption text-fg-subtle hover:text-fg-muted"
+        className="flex w-fit items-center gap-1 rounded-control text-caption text-fg-subtle"
       >
         <Icon name={open ? 'expandLess' : 'expandMore'} size={16} />
         {pluralize(steps.length, 'Schritt', 'Schritte')}

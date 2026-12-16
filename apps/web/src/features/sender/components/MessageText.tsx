@@ -68,7 +68,7 @@ function Mentioned({
     const agent = mine ? undefined : agents.get(token.slice(1).toLocaleLowerCase('de'));
     parts.push(
       agent ? (
-        <Link key={index} to={agent} className="font-medium text-info hover:underline">
+        <Link key={index} to={agent} className="font-medium text-info">
           {token}
         </Link>
       ) : (

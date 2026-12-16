@@ -14,14 +14,11 @@ export function IncomingCall({ call }: { call: CallState }) {
     <section
       aria-label={`${call.startedBy.name} ruft an`}
       aria-live="assertive"
-      className="glass-elevated pointer-events-auto animate-pop-in rounded-panel p-3"
+      className="glass-elevated pointer-events-auto rounded-panel p-3"
     >
       <div className="flex items-center gap-3">
         <span className="relative grid shrink-0 place-items-center">
-          <span
-            className="absolute inset-0 animate-ping rounded-full ring-2 ring-success"
-            aria-hidden
-          />
+          <span className="absolute inset-0 rounded-full ring-2 ring-success" aria-hidden />
           <Avatar author={call.startedBy} size={32} />
         </span>
         <div className="min-w-0 flex-1">

@@ -308,7 +308,7 @@ export function FilterChip({
       }}
       className={cn(
         'relative isolate inline-flex shrink-0 items-center whitespace-nowrap',
-        animate ? CHIP_TRANSITION : 'transition-colors',
+        animate ? CHIP_TRANSITION : '',
         (inPill ? inPillClasses : sizeClasses)[size],
         short ? 'h-7' : 'h-8',
         square
@@ -331,7 +331,7 @@ export function FilterChip({
           ? 'cursor-not-allowed text-fg-muted opacity-40'
           : selected
             ? 'font-medium text-fg'
-            : 'text-fg-muted hover:bg-hover hover:text-fg',
+            : 'text-fg-muted',
       )}
     >
       {lead ?? (icon && <Icon name={icon} size={ICON_PX[size]} />)}

@@ -124,7 +124,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => files.remove(one.key)}
         className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-selected hover:text-fg',
+          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle',
           src &&
             'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100',
         )}
@@ -151,7 +151,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
           <span
             aria-hidden
             style={{ width: percent ?? undefined }}
-            className="absolute inset-y-0 left-0 bg-selected transition-[width] duration-200"
+            className="absolute inset-y-0 left-0 bg-selected"
           />
         )}
         <Icon
@@ -215,7 +215,7 @@ export function SentAttachments({
         title="Löschen"
         onClick={() => onDelete(one)}
         className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-selected hover:text-fg',
+          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle',
           onPicture &&
             'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100',
         )}
@@ -243,7 +243,7 @@ export function SentAttachments({
         <Link
           to={referenceRoute(workspace.id, one)}
           title={`${one.name} in Cloud öffnen`}
-          className={cn(CHIP, 'pr-2 hover:bg-selected', onDelete && 'rounded-r-none')}
+          className={cn(CHIP, 'pr-2', onDelete && 'rounded-r-none')}
         >
           <Icon name={chipIcon(one)} size={14} className="shrink-0 text-fg-subtle" />
           <span className="truncate">{one.name}</span>
@@ -256,7 +256,7 @@ export function SentAttachments({
           href={attachmentUrl(one.id, true)}
           download={one.name}
           title={`${one.name} laden`}
-          className={cn(CHIP, 'pr-2 hover:bg-selected', onDelete && 'rounded-r-none')}
+          className={cn(CHIP, 'pr-2', onDelete && 'rounded-r-none')}
         >
           <Icon name="attachFile" size={14} className="shrink-0 text-fg-subtle" />
           <span className="truncate">{one.name}</span>

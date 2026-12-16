@@ -90,8 +90,6 @@ export function ViewSearch({
         // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
         fieldClassName={cn(
           'relative overflow-hidden bg-transparent! shadow-none! [backdrop-filter:none]!',
-          '[transition:padding_500ms_var(--ease-emphasized)]',
-          '[&>:first-child]:transition-colors hover:[&>:first-child]:text-fg',
           !open && 'sm:cursor-pointer sm:px-2',
         )}
         inputClassName={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}

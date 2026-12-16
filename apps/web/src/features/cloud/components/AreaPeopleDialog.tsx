@@ -112,7 +112,7 @@ export function AreaPeopleDialog({
                 key={person.id}
                 className={cn(
                   'flex min-h-12 items-center gap-3 rounded-control-sm px-2',
-                  inArea ? 'bg-surface-1' : 'hover:bg-surface-1',
+                  inArea ? 'bg-surface-1' : '',
                 )}
               >
                 <button

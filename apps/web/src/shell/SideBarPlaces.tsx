@@ -149,7 +149,7 @@ export function SideBarPlaces({
               {...sort.item(place.id)}
               className={cn(
                 'flex h-9 shrink-0 items-center gap-1 rounded-control pr-2 text-sm',
-                sort.dragging === place.id ? 'bg-selected' : 'hover:bg-hover',
+                sort.dragging === place.id ? 'bg-selected' : '',
               )}
             >
               <IconButton

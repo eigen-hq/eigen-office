@@ -32,7 +32,7 @@ function ColumnRow({
     <li
       {...props}
       className={cn(
-        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         open && 'bg-surface-2',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         over && 'bg-selected ring-1 ring-focus',

@@ -493,7 +493,7 @@ export function MailCompose() {
             <button
               type="button"
               onClick={() => setCopies(true)}
-              className="mt-2 shrink-0 self-start rounded-chip px-1.5 py-1 text-body text-fg-subtle hover:bg-surface-2 hover:text-fg"
+              className="mt-2 shrink-0 self-start rounded-chip px-1.5 py-1 text-body text-fg-subtle"
             >
               Cc/Bcc
             </button>

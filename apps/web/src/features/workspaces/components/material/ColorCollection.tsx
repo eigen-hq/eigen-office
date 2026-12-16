@@ -39,10 +39,7 @@ export function ColorCollection({ workspaceId, masters, view, onNotify }: ColorC
     return (
       <ul className="glass flex flex-col gap-1 rounded-panel p-1.5">
         {masters.map((master) => (
-          <li
-            key={master.id}
-            className="flex items-center gap-4 rounded-control-sm px-3 py-2.5 transition-colors hover:bg-surface-1"
-          >
+          <li key={master.id} className="flex items-center gap-4 rounded-control-sm px-3 py-2.5">
             <h3 className="w-48 shrink-0 truncate text-sm font-medium text-fg max-sm:w-28">
               <Link to={masterLink(library, workspaceId, master.id)}>{master.name}</Link>
             </h3>
@@ -98,7 +95,7 @@ function Swatch({
     <span
       aria-hidden
       className={cn(
-        'block shrink-0 rounded-full ring-hairline-strong transition-transform duration-150 group-hover/swatch:scale-110',
+        'block shrink-0 rounded-full ring-hairline-strong',
         size === 'lg' ? 'size-11' : 'size-6',
       )}
       style={{ backgroundColor: color.color }}

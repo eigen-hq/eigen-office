@@ -125,11 +125,8 @@ export function ColorSwatches({
               'flex items-center justify-center rounded-full',
               size === 32 ? 'size-8' : 'size-7',
               fill
-                ? cn(
-                    'outline-offset-2 transition-transform hover:scale-110 disabled:cursor-wait disabled:hover:scale-100',
-                    selected && ring,
-                  )
-                : 'transition-colors hover:bg-hover disabled:cursor-wait disabled:hover:bg-transparent',
+                ? cn('outline-offset-2 disabled:cursor-wait', selected && ring)
+                : 'disabled:cursor-wait',
             )}
             style={fill ? { backgroundColor: accentColor(color) } : undefined}
           >

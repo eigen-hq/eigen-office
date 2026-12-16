@@ -150,7 +150,7 @@ function ListEnd({
           Ältere Mails ließen sich nicht laden.{' '}
           <button
             type="button"
-            className="font-medium text-fg-muted underline-offset-2 hover:underline"
+            className="font-medium text-fg-muted underline-offset-2"
             onClick={() => setFailed(false)}
           >
             Erneut versuchen
@@ -402,7 +402,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 SPACING_CLASSES[look.spacing],
                 // Several lines: avatar, time and menu stand at the top, by the name.
                 look.preview > 1 && 'items-start!',
-                open && 'bg-surface-2 hover:bg-surface-2',
+                open && 'bg-surface-2',
                 selection?.selected.has(thread.id) && selectedRowClass,
               )}
               titleWeight={unread ? 'medium' : 'normal'}

@@ -54,7 +54,7 @@ export function ColumnLabel({
           type="button"
           onClick={sort.onSort}
           className={cn(
-            '-mx-1.5 truncate rounded-chip px-1.5 py-0.5 text-xs transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+            '-mx-1.5 truncate rounded-chip px-1.5 py-0.5 text-xs focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
             sort.on ? 'font-medium text-fg' : 'text-fg-subtle',
           )}
         >

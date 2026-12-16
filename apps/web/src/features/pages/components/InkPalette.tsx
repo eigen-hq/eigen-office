@@ -216,7 +216,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
             title="Farbe Text"
             aria-pressed={color === 'text'}
             onClick={() => pickColor('text')}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-hover"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full"
           >
             <span
               className={cn(
@@ -261,7 +261,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
               aria-pressed={size === each}
               onClick={() => pickSize(each)}
               className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-hover',
+                'flex size-7 shrink-0 items-center justify-center rounded-full',
                 size === each && 'bg-selected',
               )}
             >

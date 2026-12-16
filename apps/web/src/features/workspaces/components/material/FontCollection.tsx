@@ -174,7 +174,6 @@ function FontCard({ family, actions, selected }: FontItemProps) {
           aria-hidden
           className={cn(
             'pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 blur-2xl',
-            'transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105',
             // A paper poster would glare: its halo stays softer.
             posterLook(family).paper
               ? 'opacity-12 group-hover:opacity-25'
@@ -186,7 +185,6 @@ function FontCard({ family, actions, selected }: FontItemProps) {
         <div
           className={cn(
             'relative aspect-video overflow-hidden rounded-panel ring-2 ring-transparent',
-            'transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg',
             selected && selectedCardClass,
           )}
         >
@@ -197,7 +195,7 @@ function FontCard({ family, actions, selected }: FontItemProps) {
           family={family}
           actions={actions}
           glass
-          className="absolute top-2 right-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100"
+          className="absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100"
         />
       </div>
 
@@ -222,7 +220,7 @@ function FontRow({ family, actions, selected }: FontItemProps) {
     <article
       ref={ref}
       className={cn(
-        'group flex items-center gap-4 rounded-control-sm px-3 py-2.5 transition-colors hover:bg-surface-1',
+        'group flex items-center gap-4 rounded-control-sm px-3 py-2.5',
         selected && selectedRowClass,
       )}
     >

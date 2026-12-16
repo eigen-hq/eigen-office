@@ -169,7 +169,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
       <div className="relative isolate">
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
+          className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl group-hover:opacity-30"
         >
           <LayoutPicture master={master} index={0} className="size-full rounded-panel" />
         </div>
@@ -180,11 +180,11 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
               master={master}
               index={index}
               className={cn(
-                'absolute inset-0 aspect-video w-full rounded-panel opacity-70 shadow-mark transition-transform duration-150',
+                'absolute inset-0 aspect-video w-full rounded-panel opacity-70 shadow-mark',
                 // Fanned up and right, never further than the grid's top padding.
                 index === 1
-                  ? 'translate-x-2.5 -translate-y-2.5 rotate-[1.5deg] group-hover:translate-x-4 group-hover:-translate-y-3.5'
-                  : 'translate-x-5 -translate-y-5 rotate-3 group-hover:translate-x-7 group-hover:-translate-y-6',
+                  ? 'translate-x-2.5 -translate-y-2.5 rotate-[1.5deg]'
+                  : 'translate-x-5 -translate-y-5 rotate-3',
               )}
             />
           ) : null,
@@ -193,7 +193,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
           to={to}
           aria-label={`„${master.name}“ öffnen`}
           className={cn(
-            'relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none',
+            'relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent focus-visible:ring-fg focus-visible:outline-none',
             selected && selectedCardClass,
           )}
         >
@@ -204,7 +204,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
           label={`Aktionen für „${master.name}“`}
           actions={actions}
           triggerVariant="glass"
-          className="absolute top-2 right-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100"
+          className="absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100"
         />
       </div>
 
@@ -235,7 +235,7 @@ function MasterRow({ master, selected, create, actions, to, name }: MasterItemPr
   return (
     <article
       className={cn(
-        'group relative flex items-center gap-4 rounded-control-sm px-3 py-2.5 transition-colors hover:bg-surface-1',
+        'group relative flex items-center gap-4 rounded-control-sm px-3 py-2.5',
         selected && selectedRowClass,
       )}
     >
@@ -300,7 +300,7 @@ export function MasterLayouts({ master }: { master: WorkspaceMaster }) {
                 <div className="relative isolate">
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
+                    className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl group-hover:opacity-30"
                   >
                     <LayoutPicture
                       master={master}
@@ -308,7 +308,7 @@ export function MasterLayouts({ master }: { master: WorkspaceMaster }) {
                       className="size-full rounded-panel"
                     />
                   </div>
-                  <div className="relative aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent">
                     <LayoutPicture master={master} index={index} full className="size-full" />
                   </div>
                 </div>

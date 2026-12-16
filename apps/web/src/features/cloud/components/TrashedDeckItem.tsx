@@ -19,7 +19,7 @@ import { RefusedMark, ROW_GRID, type CloudItems } from './FileBrowser';
 import { FileIcon } from './FileIcon';
 
 const SHOW_ON_HOVER =
-  'opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100';
+  'opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100';
 
 /**
  * A deleted presentation in Cloud's „Papierkorb“, drawn as a deleted file there (`FileRow`,
@@ -68,7 +68,7 @@ export function TrashedDeckItem({
       <li {...pick} className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
         <div
           className={cn(
-            'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 transition-[scale,background-color] duration-150 group-hover:bg-surface-2',
+            'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1',
             // Its edge is a shadow too: it would take the place of the picked ring (as a file's).
             selected && !alone ? 'scale-[0.97] ring-2 ring-(--selection)!' : 'ring-hairline',
             alone && highlightedCardClass,

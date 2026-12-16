@@ -84,11 +84,7 @@ export function Notice({
     return (
       <div
         role={role}
-        className={cn(
-          'flex items-center gap-2 text-body text-fg-subtle',
-          animated && 'animate-fade-in',
-          className,
-        )}
+        className={cn('flex items-center gap-2 text-body text-fg-subtle', className)}
       >
         {iconNode}
         <div className="min-w-0 flex-1">
@@ -114,15 +110,7 @@ export function Notice({
   // Plain wells put the icon in the title line; the other variants give it its own column.
   if (variant === 'plain') {
     return (
-      <div
-        role={role}
-        className={cn(
-          'flex flex-col gap-2 text-left',
-          box,
-          animated && 'animate-fade-in',
-          className,
-        )}
-      >
+      <div role={role} className={cn('flex flex-col gap-2 text-left', box, className)}>
         {(title || onDismiss) && (
           <div className="flex items-start gap-2">
             {title && (
@@ -155,7 +143,7 @@ export function Notice({
   return (
     <div
       role={role}
-      className={cn('flex flex-col gap-3 text-left', box, animated && 'animate-fade-in', className)}
+      className={cn('flex flex-col gap-3 text-left', box, animated && '', className)}
     >
       <div className={cn('flex items-start', small ? 'gap-2' : 'gap-3')}>
         {iconNode && (

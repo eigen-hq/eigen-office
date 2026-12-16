@@ -5,7 +5,7 @@ import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
 
 const LINK =
-  'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary';
+  'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary';
 
 /** Now, anew each minute – „heute“ turns into „morgen“ while the page stands. */
 function useMinute() {

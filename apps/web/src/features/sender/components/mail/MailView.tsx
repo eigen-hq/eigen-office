@@ -242,10 +242,8 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
           className="min-w-0"
           triggerClassName={cn(
             // A segment's look (`FilterChip`, md in a pill): picked backed, else bare until hover.
-            'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
-            picked
-              ? 'bg-selected font-medium text-fg'
-              : 'text-fg-muted hover:bg-hover hover:text-fg',
+            'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
+            picked ? 'bg-selected font-medium text-fg' : 'text-fg-muted',
           )}
           trigger={() => (
             <>
@@ -367,10 +365,7 @@ function FetchMailButton({ view }: { view: MailViewState }) {
       variant="ghost"
       size="sm"
       aria-busy={fetching.busy}
-      className={cn(
-        'shrink-0',
-        fetching.busy && '[&_svg]:animate-spin motion-reduce:[&_svg]:animate-none',
-      )}
+      className={cn('shrink-0')}
       onClick={fetching.fetch}
     />
   );
@@ -385,7 +380,6 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
       className={cn(
         'flex shrink-0 items-end justify-center overflow-hidden text-fg-subtle',
         // Following the finger at once; let go, it goes as the rows come up.
-        pull === 0 && 'transition-[height] duration-200',
       )}
       style={{ height: shown }}
     >
@@ -396,14 +390,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
           transform: busy ? undefined : `rotate(${(pull / PULL_AT) * 270}deg)`,
         }}
       >
-        <Icon
-          name="sync"
-          size={20}
-          className={cn(
-            busy && 'animate-spin motion-reduce:animate-none',
-            pull >= PULL_AT && 'text-fg-muted',
-          )}
-        />
+        <Icon name="sync" size={20} className={cn(pull >= PULL_AT && 'text-fg-muted')} />
       </span>
     </div>
   );
@@ -577,7 +564,7 @@ export function MailBody({
         // in from the right as it opens; another mail opened in it changes in place.
         <div
           // No padding of its own below: the page's already keeps the reply field where a chat's is.
-          className="flex min-h-0 min-w-0 flex-1 animate-pane-in flex-col motion-reduce:animate-none"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
           onMouseDown={(event) => event.stopPropagation()}
         >
           <Outlet context={pane} />

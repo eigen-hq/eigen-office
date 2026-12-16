@@ -23,16 +23,16 @@ export interface IconButtonStyle {
 /** Text colour + hover per variant; the `aria-expanded` step follows docs §9. */
 const variantClasses: Record<IconButtonVariant, { fill: string; text: string }> = {
   ghost: {
-    fill: 'hover:bg-hover aria-expanded:bg-hover',
-    text: 'text-fg-muted hover:text-fg aria-expanded:text-fg',
+    fill: 'aria-expanded:bg-hover',
+    text: 'text-fg-muted aria-expanded:text-fg',
   },
   subtle: {
-    fill: 'hover:bg-hover aria-expanded:bg-hover',
-    text: 'text-fg-subtle hover:text-fg aria-expanded:text-fg',
+    fill: 'aria-expanded:bg-hover',
+    text: 'text-fg-subtle aria-expanded:text-fg',
   },
-  glass: { fill: 'glass-control hover:bg-selected aria-expanded:bg-selected', text: 'text-fg' },
-  primary: { fill: 'bg-primary hover:bg-primary-hover', text: 'text-on-primary' },
-  danger: { fill: 'bg-danger hover:bg-danger/85', text: 'text-fg' },
+  glass: { fill: 'glass-control aria-expanded:bg-selected', text: 'text-fg' },
+  primary: { fill: 'bg-primary', text: 'text-on-primary' },
+  danger: { fill: 'bg-danger', text: 'text-fg' },
 };
 
 /** Concentric radius per size (docs §5); `round` overrides it. */
@@ -64,7 +64,7 @@ export function iconButtonClasses({
   const look = variantClasses[variant];
   const selectable = variant === 'ghost' || variant === 'subtle';
   return cn(
-    'inline-flex shrink-0 items-center justify-center transition-colors',
+    'inline-flex shrink-0 items-center justify-center',
     sizeClasses[size].box,
     // Under 40px on a touch screen a finger hits 4px around it too (unseen) – no further, or it
     // would take a tap meant for the button beside it. Positioned for it unless it already is.
@@ -72,7 +72,7 @@ export function iconButtonClasses({
       "pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] pointer-coarse:[&:not(.absolute,.fixed,.sticky)]:relative",
     shape === 'round' ? 'rounded-full' : sizeClasses[size].radius,
     disabledStyle === 'dim'
-      ? 'disabled:cursor-default disabled:text-fg-faint disabled:hover:bg-transparent'
+      ? 'disabled:cursor-default disabled:text-fg-faint'
       : 'disabled:pointer-events-none disabled:opacity-40',
     active && selectable ? 'bg-selected text-fg' : look.fill,
     !(active && selectable) && (iconTone === 'success' ? 'text-success' : look.text),

@@ -144,13 +144,13 @@ export function BarHandle({
       }
     >
       {across ? (
-        <div className="h-px w-full bg-hairline-strong transition-[background-color,height] group-hover:h-0.5 group-hover:bg-fg-subtle group-active:bg-fg-muted" />
+        <div className="h-px w-full bg-hairline-strong" />
       ) : line ? (
-        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline transition-[background-color,width] group-hover:w-0.5 group-hover:bg-fg-subtle group-focus-visible:w-0.5 group-focus-visible:bg-focus group-active:bg-fg-muted" />
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
       ) : (
         // Upright, a grip as Slider's (`SplitHandle`): a short pill a little above the middle (the
         // eye's middle – the column starts under the page's head), the whole height takes the drag.
-        <div className="absolute top-[35%] left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle transition-[background-color,height] duration-150 group-hover:h-28 group-hover:bg-fg-muted group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus group-active:h-28 group-active:bg-fg" />
+        <div className="absolute top-[35%] left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus" />
       )}
     </div>
   );

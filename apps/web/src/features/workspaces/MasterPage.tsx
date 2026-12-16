@@ -78,12 +78,7 @@ export function Component() {
   return (
     <div className="dot-grid relative min-h-full overflow-x-clip">
       <title>{`${master?.name ?? 'Vorlage'} | ${workspace.name} | ${library.appName}`}</title>
-      <main
-        className={cn(
-          '@container flex flex-col gap-6 pt-2 pb-16',
-          !library.cloud && 'px-4',
-        )}
-      >
+      <main className={cn('@container flex flex-col gap-6 pt-2 pb-16', !library.cloud && 'px-4')}>
         <PageHeader
           titleRow
           title={<WorkspaceViews workspaceId={workspace.id} current="material" app={library.app} />}
@@ -95,7 +90,7 @@ export function Component() {
           <GlassPanel className="flex min-w-0 items-center gap-1 p-1">
             <Link
               to={back}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-body whitespace-nowrap text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-body whitespace-nowrap text-fg-muted"
             >
               <Icon name="arrowBack" size={18} />
               {fromColors ? 'Farben' : 'Vorlagen'}

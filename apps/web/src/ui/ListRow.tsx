@@ -23,7 +23,7 @@ export function RowList({ variant = 'divided', className, ...props }: RowListPro
 
 const ROW_VARIANTS: Record<ListRowVariant, string> = {
   divided: 'py-3 first:pt-0 last:pb-0',
-  hover: 'hover:bg-surface-1',
+  hover: '',
   flush: '',
 };
 

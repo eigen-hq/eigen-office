@@ -121,7 +121,7 @@ export function DraftList({
               key={key}
               {...pick(key)}
               className={cn(
-                'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-150 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+                'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
                 // Picked with others: as an agent's card.
                 isPicked(key) && 'scale-[0.97] ring-2 ring-(--selection)!',
               )}

@@ -31,7 +31,7 @@ export function CountBubble({
     <button
       type={type}
       className={cn(
-        'flex items-center justify-center rounded-full px-1.5 text-caption font-semibold text-white ring-2 ring-canvas transition-[filter] hover:brightness-125',
+        'flex items-center justify-center rounded-full px-1.5 text-caption font-semibold text-white ring-2 ring-canvas',
         size === 'md' ? 'h-6 min-w-6' : 'h-5 min-w-5',
         className,
       )}

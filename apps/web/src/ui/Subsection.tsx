@@ -55,7 +55,7 @@ export function Subsection({
                 aria-expanded={open}
                 aria-controls={contentId}
                 onClick={() => setOpen((now) => !now)}
-                className="-ml-1 flex items-center gap-1 rounded-control-sm pr-1.5 text-left hover:text-fg-muted"
+                className="-ml-1 flex items-center gap-1 rounded-control-sm pr-1.5 text-left"
               >
                 <Icon
                   name={open ? 'expandMore' : 'chevronRight'}

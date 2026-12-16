@@ -1011,7 +1011,7 @@ function When({
           inputMode="numeric"
           aria-label={`${label}: Uhrzeit`}
           className={cn(
-            'h-7 w-16 rounded-control-sm bg-transparent px-2 text-sm text-fg tabular-nums outline-none hover:bg-hover focus:bg-hover',
+            'h-7 w-16 rounded-control-sm bg-transparent px-2 text-sm text-fg tabular-nums outline-none focus:bg-hover',
           )}
         />
       )}

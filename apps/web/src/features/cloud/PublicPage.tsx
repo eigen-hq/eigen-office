@@ -101,7 +101,7 @@ function Row({
       <Icon
         name={node.kind === 'folder' ? 'chevronRight' : 'download'}
         size={18}
-        className="text-fg-faint transition-colors group-hover:text-fg"
+        className="text-fg-faint"
       />
     </li>
   );

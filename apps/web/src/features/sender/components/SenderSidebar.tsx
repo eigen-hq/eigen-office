@@ -250,7 +250,7 @@ function AreaRows({
                 : `Unterbereiche von ${area.name} ausklappen`
             }
             onClick={onToggle}
-            className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             <Icon name={open ? 'expandMore' : 'chevronRight'} size={16} />
           </button>

@@ -29,7 +29,7 @@ export function Toast({ toast }: { toast: ToastMessage | null }) {
         <p
           key={toast.id}
           className={cn(
-            'glass-elevated flex animate-pop-in items-center gap-2 rounded-panel px-4 py-2.5 text-body',
+            'glass-elevated flex items-center gap-2 rounded-panel px-4 py-2.5 text-body',
             toast.action && 'py-1.5 pr-1.5',
             toast.tone === 'danger' ? 'text-danger' : 'text-fg',
           )}

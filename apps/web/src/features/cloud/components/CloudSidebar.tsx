@@ -409,7 +409,7 @@ function AreaRow({
               : `Unterbereiche von ${area.name} ausklappen`
           }
           onClick={onToggle}
-          className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+          className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Icon name={open ? 'expandMore' : 'chevronRight'} size={16} />
         </button>
@@ -866,12 +866,7 @@ export function CloudSidebar({
   const footStorage =
     home &&
     (overviewTo ? (
-      <NavLink
-        to={overviewTo}
-        end
-        title="Übersicht öffnen"
-        className={cn(footStorageRow, 'transition-colors hover:bg-hover')}
-      >
+      <NavLink to={overviewTo} end title="Übersicht öffnen" className={cn(footStorageRow, '')}>
         {footStorageBody}
       </NavLink>
     ) : (
@@ -885,7 +880,7 @@ export function CloudSidebar({
           to={overviewTo}
           end
           aria-label="Übersicht öffnen"
-          className="flex h-9 w-[38px] items-center justify-center rounded-control transition-colors hover:bg-hover"
+          className="flex h-9 w-[38px] items-center justify-center rounded-control"
         >
           <StorageRing storage={home.storage} />
         </NavLink>

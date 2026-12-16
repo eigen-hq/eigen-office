@@ -80,7 +80,7 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
               ))}
             </ul>
             <div className="flex min-h-6 items-center gap-2">
-              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-fg-subtle" />
+              <span className="size-1.5 shrink-0 rounded-full bg-fg-subtle" />
               <span className="min-w-0 truncate">{wait.text}</span>
               {wait.start && each.seen.length > 0 && (
                 <Button

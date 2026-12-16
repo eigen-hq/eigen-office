@@ -48,7 +48,7 @@ export function InstallationRows({
               size={bar ? 'bar' : 'md'}
               icon="public"
               title={`Zu ${host} wechseln`}
-              className="pr-10 group-hover:bg-hover"
+              className="pr-10"
               onClick={() => {
                 close();
                 goTo(origin);

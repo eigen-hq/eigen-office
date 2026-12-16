@@ -76,7 +76,7 @@ export function ProfileButton({
       aria-pressed={shown?.kind === kind && shown.id === id}
       onClick={() => toggle(kind, id)}
       className={cn(
-        'flex shrink-0 rounded-full transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+        'flex shrink-0 rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
         className,
       )}
     >

@@ -252,7 +252,7 @@ export function CallDock({
       className={cn(
         box
           ? 'glass flex shrink-0 flex-col gap-3 rounded-panel p-4'
-          : 'glass-elevated pointer-events-auto flex animate-pop-in flex-col gap-2 rounded-panel p-2',
+          : 'glass-elevated pointer-events-auto flex flex-col gap-2 rounded-panel p-2',
         expanded && 'min-h-0 flex-1 gap-3 p-3',
       )}
     >
@@ -287,7 +287,7 @@ export function CallDock({
         </div>
       ) : (
         <header className="flex items-center gap-2 px-1">
-          <span className="size-2 shrink-0 animate-pulse rounded-full bg-success" aria-hidden />
+          <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
           <TextLink
             onClick={() => open(call)}
             weight="medium"
@@ -356,7 +356,7 @@ export function CallDock({
               <Avatar key={person.id} author={person} size={expanded ? 64 : 32} />
             ))}
           </div>
-          <p className="animate-pulse text-xs text-fg-muted">Klingelt …</p>
+          <p className="text-xs text-fg-muted">Klingelt …</p>
         </div>
       ) : many ? (
         <div className="relative">

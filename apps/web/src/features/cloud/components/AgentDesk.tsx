@@ -235,7 +235,7 @@ function DeskItem({
         file.status === 'discarded' && 'opacity-60',
       )}
     >
-      <div className="relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline transition-colors group-hover:bg-surface-2 group-has-[a:focus-visible,button:focus-visible]:ring-2 group-has-[a:focus-visible,button:focus-visible]:ring-focus">
+      <div className="relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline group-has-[a:focus-visible,button:focus-visible]:ring-2 group-has-[a:focus-visible,button:focus-visible]:ring-focus">
         <DeskPicture file={file} />
         {state && <span className="absolute bottom-1.5 left-1.5 flex">{state}</span>}
       </div>
@@ -282,7 +282,7 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
     <li className="group relative flex min-w-0 flex-col gap-2.5">
       <div
         className={cn(
-          'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline transition-colors group-hover:bg-surface-2',
+          'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline',
           'group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus',
         )}
       >

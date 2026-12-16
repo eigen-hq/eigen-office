@@ -53,7 +53,7 @@ export function AsidePart({
           name="autoAwesome"
           size={14}
           aria-label="Die KI arbeitet"
-          className="shrink-0 text-sage motion-safe:animate-pulse"
+          className="shrink-0 text-sage"
         />
       )}
     </h3>

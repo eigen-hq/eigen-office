@@ -74,8 +74,8 @@ export function WorkspaceMenu({
             }))}
       triggerClassName={
         row
-          ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
-          : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+          ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
+          : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg aria-expanded:bg-hover'
       }
       trigger={() => (
         <>

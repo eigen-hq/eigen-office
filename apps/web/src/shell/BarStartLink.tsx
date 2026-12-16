@@ -53,7 +53,7 @@ export function BarStartLink({
         <span
           aria-label={`${count} ungelesen`}
           className={cn(
-            'pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-on-primary/70 tabular-nums transition-opacity',
+            'pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-on-primary/70 tabular-nums',
             // Under the pointer or on its focus the action stands there; on touch it always does.
             action &&
               'group-hover/start:opacity-0 group-has-[button:focus-visible]/start:opacity-0 pointer-coarse:right-9',
@@ -79,7 +79,7 @@ export function BarStartAction(props: Omit<IconButtonProps, 'size' | 'variant' |
       variant="ghost"
       {...props}
       // On the start's ink, not the bar's: its text and a veil of it.
-      className="text-on-primary! opacity-0 transition-opacity group-hover/start:opacity-100 hover:bg-on-primary/10! focus-visible:opacity-100 aria-expanded:bg-on-primary/10! aria-expanded:opacity-100 pointer-coarse:opacity-100"
+      className="text-on-primary! opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:bg-on-primary/10! aria-expanded:opacity-100 pointer-coarse:opacity-100"
     />
   );
 }

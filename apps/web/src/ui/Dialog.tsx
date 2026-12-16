@@ -92,18 +92,17 @@ export function Dialog({
               // `bg-transparent`: the glass lies on a `::before`, behind the element's own
               // background – the browser gives a <dialog> an opaque one (`Canvas`), which hid it.
               'glass-floating m-0 max-w-none overflow-hidden bg-transparent outline-none',
-              'transition-transform duration-300 ease-emphasized',
               // The page stays as it is and visible: a faint scrim, no blur.
               'backdrop:bg-scrim/30',
               // Phone: bottom sheet.
-              'inset-x-0 top-auto bottom-0 h-auto max-h-[85dvh] w-full rounded-t-panel starting:translate-y-full',
+              'inset-x-0 top-auto bottom-0 h-auto max-h-[85dvh] w-full rounded-t-panel',
               // Tablet and up: the side panel's card at the right edge.
-              'md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-panel md:starting:translate-x-[calc(100%+12px)] md:starting:translate-y-0',
+              'md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-panel',
             )
           : cn(
               'glass-elevated m-auto w-[min(480px,calc(100vw-32px))] rounded-panel',
               'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain',
-              'backdrop:bg-scrim backdrop:backdrop-blur-sm open:animate-pop-in',
+              'backdrop:bg-scrim backdrop:backdrop-blur-sm',
             ),
         className,
       )}

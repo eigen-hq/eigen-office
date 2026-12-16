@@ -69,9 +69,9 @@ export function Tooltip({
             maxWidthClasses[maxWidth],
             animated
               ? [
-                  'flex opacity-0 transition-[opacity,translate] duration-150',
+                  'flex opacity-0',
                   side === 'top' ? 'translate-y-1' : '-translate-y-1',
-                  'group-hover/tooltip:translate-y-0 group-hover/tooltip:opacity-100',
+                  'group-hover/tooltip:opacity-100',
                   showOnFocus &&
                     'group-has-focus-visible/tooltip:translate-y-0 group-has-focus-visible/tooltip:opacity-100',
                 ]

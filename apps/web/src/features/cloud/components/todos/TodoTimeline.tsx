@@ -570,7 +570,7 @@ export function TodoTimeline({
                 <g
                   key={tone}
                   mask={`url(#${linkId})`}
-                  className="transition-opacity duration-200"
+
                   style={{
                     stroke: LINK_TONES[tone],
                     opacity: tone === 'plain' ? (focus ? 0.12 : 0.28) : 1,
@@ -829,9 +829,7 @@ export function TodoTimeline({
                             'gap-2 border-r border-hairline pr-3 pl-8 text-left text-sm',
                             // Tinted over its canvas, not instead: what scrolls under it never
                             // shows through.
-                            !open &&
-                              'hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]',
-                            lift?.id === todo.id && 'cursor-grabbing',
+                            !open && lift?.id === todo.id && 'cursor-grabbing',
                           )}
                           style={{ width: names }}
                         >
@@ -1049,7 +1047,7 @@ function MilestoneLine({
           size="xs"
           iconSize={14}
           onClick={onFold}
-          className={cn('transition-transform', !folded && 'rotate-90')}
+          className={cn('', !folded && 'rotate-90')}
         />
         {lead}
         <Icon

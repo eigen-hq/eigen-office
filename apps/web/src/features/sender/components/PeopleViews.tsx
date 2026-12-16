@@ -59,7 +59,7 @@ export function PersonTile({
   // A business card, all of one size (2 : 1, whatever is known of them): the picture first, over
   // the card's height, beside it name, role and since when – the rest is in the list.
   return (
-    <li className="group glass relative flex aspect-[2/1] gap-4 overflow-hidden rounded-panel p-4 transition-colors hover:bg-glass-hover">
+    <li className="group glass relative flex aspect-[2/1] gap-4 overflow-hidden rounded-panel p-4">
       <div className="aspect-square h-full shrink-0">
         <Portrait person={authorOf(person)} className="h-full rounded-control" />
       </div>
@@ -136,10 +136,7 @@ export function PeopleList({
           <div
             key={person.userId}
             role="row"
-            className={cn(
-              LIST_COLUMNS,
-              'relative rounded-control px-2 py-2 text-caption transition-colors hover:bg-surface-1',
-            )}
+            className={cn(LIST_COLUMNS, 'relative rounded-control px-2 py-2 text-caption')}
           >
             <span role="cell" className="flex min-w-0 items-center gap-3">
               <PersonFace person={authorOf(person)} size={32} workspaceId={workspaceId} />

@@ -34,7 +34,7 @@ export function ChatAgents({
           {channel.agents.map((agent) => (
             <li
               key={agent.id}
-              className="group relative flex items-center gap-3 rounded-control px-1 py-1.5 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
+              className="group relative flex items-center gap-3 rounded-control px-1 py-1.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
             >
               <AgentAvatar id={agent.id} size={28} className="shrink-0" />
               <Link

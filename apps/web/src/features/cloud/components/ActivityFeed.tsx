@@ -116,7 +116,7 @@ export function ActivityFeed({
                   {opens ? (
                     <button
                       type="button"
-                      className="font-medium text-fg hover:underline"
+                      className="font-medium text-fg"
                       onClick={() =>
                         event.nodeId &&
                         (event.nodeKind === 'folder'

@@ -20,7 +20,7 @@ export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }
 }
 
 const LINK =
-  'rounded-chip font-medium text-fg underline decoration-fg-subtle underline-offset-2 hover:decoration-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-chip font-medium text-fg underline decoration-fg-subtle underline-offset-2 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's

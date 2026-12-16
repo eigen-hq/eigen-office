@@ -39,7 +39,7 @@ export function LinkCard({
       title={url}
       draggable={false}
       className={cn(
-        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-control bg-surface-1 whitespace-normal no-underline ring-hairline transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-control bg-surface-1 whitespace-normal no-underline ring-hairline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
         className,
       )}
     >
@@ -68,9 +68,7 @@ export function LinkCard({
             )}
             <span className="truncate">{card.site}</span>
           </span>
-          <span className="line-clamp-2 text-body font-medium text-fg group-hover/card:underline">
-            {card.title}
-          </span>
+          <span className="line-clamp-2 text-body font-medium text-fg">{card.title}</span>
           {card.description && (
             <span className="line-clamp-2 text-xs text-fg-muted">{card.description}</span>
           )}

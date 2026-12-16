@@ -24,7 +24,7 @@ export function Fetching({
       role="status"
       aria-label={done ? 'Geöffnet' : 'Wird geholt'}
       className={cn(
-        'pointer-events-none relative flex shrink-0 animate-pop-in items-center justify-center rounded-full bg-scrim-strong text-white backdrop-blur-sm',
+        'pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-scrim-strong text-white backdrop-blur-sm',
         className,
       )}
       style={{ width: size, height: size }}
@@ -40,14 +40,11 @@ export function Fetching({
           strokeLinecap="round"
           strokeDasharray={RING}
           strokeDashoffset={done ? 0 : RING * 0.72}
-          className={cn(
-            'origin-center transition-[stroke-dashoffset] duration-300 ease-out',
-            !done && 'animate-spin motion-reduce:animate-none',
-          )}
+          className={cn('origin-center')}
         />
       </svg>
       {done ? (
-        <Icon name="check" size={size * 0.5} className="animate-fetch-tick" />
+        <Icon name="check" size={size * 0.5} />
       ) : (
         <span className="flex overflow-hidden" style={{ height: size * 0.5 }}>
           <svg
@@ -59,7 +56,6 @@ export function Fetching({
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="animate-fetch-drop motion-reduce:animate-none"
           >
             <path d="M12 4v15M6 13l6 6 6-6" />
           </svg>

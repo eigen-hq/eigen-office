@@ -476,7 +476,7 @@ function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
           <li key={area.id}>
             <Link
               to={routes.cloudArea(area.workspaceId, area.id)}
-              className="glass flex h-11 max-w-72 items-center gap-2.5 rounded-panel pr-4 pl-3 text-body text-fg outline-none transition-colors hover:bg-glass-hover focus-visible:ring-2 focus-visible:ring-focus"
+              className="glass flex h-11 max-w-72 items-center gap-2.5 rounded-panel pr-4 pl-3 text-body text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <AreaMark area={area} />
               <span className="min-w-0 truncate font-medium">{area.name}</span>

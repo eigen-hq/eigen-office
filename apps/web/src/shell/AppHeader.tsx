@@ -129,7 +129,7 @@ export function AppLogo({
           <Link
             to={routes.cloud(workspace.id)}
             aria-label="Cloud | Dateien"
-            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+            className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
             <CloudLogo className={word} />
           </Link>
@@ -137,7 +137,7 @@ export function AppLogo({
           <Link
             to={routes.pdfs(workspace.id)}
             aria-label="Reader | PDFs"
-            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+            className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
             <ReaderLogo className={word} />
           </Link>
@@ -145,7 +145,7 @@ export function AppLogo({
           <Link
             to={routes.documents(workspace.id)}
             aria-label="Writer | Dokumente"
-            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+            className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
             <WriterLogo className={word} />
           </Link>
@@ -154,7 +154,7 @@ export function AppLogo({
             to={logoLink.to}
             aria-label={logoLink.label}
             onClick={onLogoClick}
-            className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-80"
+            className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
             <Logo
               key={logoAnimation.run}

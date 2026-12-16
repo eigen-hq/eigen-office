@@ -4,7 +4,6 @@
  * mark, the title, what else it says muted after it or in columns on the right. Add `flex` or
  * `grid` and its gap.
  */
-export const pageRowClass =
-  'group relative h-9 items-center rounded-control px-3 transition-colors hover:bg-hover';
+export const pageRowClass = 'group relative h-9 items-center rounded-control px-3';
 /** The list around such rows. */
 export const pageRowsClass = 'flex flex-col gap-0.5';

@@ -61,7 +61,7 @@ export function CloudToast({
         <p
           key={toast.id}
           className={cn(
-            'glass-elevated pointer-events-auto flex animate-pop-in items-center gap-2 rounded-panel py-1.5 pr-1.5 pl-4 text-body',
+            'glass-elevated pointer-events-auto flex items-center gap-2 rounded-panel py-1.5 pr-1.5 pl-4 text-body',
             toast.tone === 'danger' ? 'text-danger' : 'text-fg',
             !toast.action && 'py-2.5 pr-4',
           )}

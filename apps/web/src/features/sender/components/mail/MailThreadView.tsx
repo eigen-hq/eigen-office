@@ -120,7 +120,7 @@ function Attachments({
             target="_blank"
             rel="noopener noreferrer"
             title={attachment.name}
-            className="flex h-8 max-w-64 items-center gap-1.5 rounded-control bg-surface-1 pr-2.5 pl-2 text-xs text-fg ring-hairline transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            className="flex h-8 max-w-64 items-center gap-1.5 rounded-control bg-surface-1 pr-2.5 pl-2 text-xs text-fg ring-hairline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             <Icon name="attachFile" size={16} className="shrink-0 text-fg-muted" />
             <span className="min-w-0 truncate font-medium">{attachment.name}</span>
@@ -150,7 +150,7 @@ function MailText({ text }: { text: string }) {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="rounded-chip px-1 text-xs text-fg-muted hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            className="rounded-chip px-1 text-xs text-fg-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
           </button>

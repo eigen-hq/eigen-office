@@ -50,7 +50,7 @@ export function WordCollection({ words, view, onRemove, onNotify }: WordCollecti
           setMenu({ x: event.clientX, y: event.clientY, word: entry });
         }}
         className={cn(
-          'w-full rounded-control-sm text-left transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none',
+          'w-full rounded-control-sm text-left focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none',
           view === 'list'
             ? 'flex items-center gap-4 px-3 py-2 text-body text-fg'
             : 'flex flex-col px-3 py-2',

@@ -34,6 +34,7 @@ export const sideBarFoldedRow = 'bar:w-[38px] bar:justify-center bar:px-0';
 export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-0.5',
+    // Folding and opening glides – kept (the user, 2026-12-16).
     'bar:transition-[width] bar:duration-300 bar:ease-emphasized motion-reduce:transition-none',
     folded && 'side-bar-folded bar:w-[38px]',
   );
@@ -46,12 +47,12 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   cn(
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-sm focus-visible:-outline-offset-2',
     isActive
       ? 'bg-selected font-medium text-fg'
       : unread
-        ? 'font-semibold text-fg hover:bg-hover'
-        : 'text-fg-muted hover:bg-hover hover:text-fg',
+        ? 'font-semibold text-fg'
+        : 'text-fg-muted',
   );
 
 /**
@@ -88,7 +89,7 @@ export function SideBarFoldButton({
       variant="subtle"
       aria-expanded={!folded}
       onClick={() => onFold(!folded)}
-      className="h-9! w-[38px]! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
+      className="h-9! w-[38px]! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
     />
   );
 }

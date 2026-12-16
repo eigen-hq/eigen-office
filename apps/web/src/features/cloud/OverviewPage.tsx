@@ -230,7 +230,7 @@ export function Component() {
                           <button
                             type="button"
                             onClick={() => ui.openFile(node.id)}
-                            className="flex h-9 w-full items-center gap-3 rounded-control-sm px-2 text-left transition-colors hover:bg-hover"
+                            className="flex h-9 w-full items-center gap-3 rounded-control-sm px-2 text-left"
                           >
                             <FileIcon kind="file" type={node.fileType} size={20} />
                             <FileName node={node} className="flex-1 text-body text-fg" />

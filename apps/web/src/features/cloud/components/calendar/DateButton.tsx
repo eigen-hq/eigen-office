@@ -81,7 +81,7 @@ export function DateButton({
           type="button"
           onClick={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
-          className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums transition-colors hover:bg-hover hover:text-fg"
+          className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums"
         >
           <Icon name="event" size={18} />
           {/* With the bar's width: the weekday written out, the date at the right end. */}

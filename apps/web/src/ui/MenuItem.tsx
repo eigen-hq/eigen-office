@@ -104,12 +104,11 @@ export function MenuItem<T extends ElementType = 'button'>({
         'border-y border-transparent bg-clip-padding',
         sizeClasses[size],
         size === 'bar' ? 'rounded-chip' : inset === 4 ? 'rounded-control' : 'rounded-control-sm',
-        interactive && 'transition-colors',
         interactive &&
           (disabled
             ? 'cursor-default'
             : // The tint alone is ~1.3:1 on glass: keyboard focus adds the inset mention ring.
-              'hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset'),
+              'focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset'),
         disabled && dimDisabled && 'opacity-40',
         selected && 'bg-surface-2',
         danger ? 'text-danger' : 'text-fg',

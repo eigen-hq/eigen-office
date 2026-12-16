@@ -62,11 +62,7 @@ export const GRID =
   'grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]';
 
 /** Where each sheet lies on the card, and where it goes on hover – as a folder's files do. */
-const SHEETS = [
-  'group-hover:-translate-y-1.5 group-hover:-rotate-3',
-  '-ml-5 translate-y-1 group-hover:-translate-y-1 group-hover:rotate-2',
-  '-ml-5 translate-y-2 group-hover:-translate-y-0.5 group-hover:-rotate-1',
-] as const;
+const SHEETS = ['-ml-5 translate-y-1', '-ml-5 translate-y-2'] as const;
 
 /** It works by itself – at a time, or when something it watches changes: what, at a glance. */
 function Repeats({ agent }: { agent: CloudAgentSummary }) {
@@ -170,7 +166,7 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       </span>
       <span className="flex w-36 shrink-0 items-center justify-end gap-2 text-body text-fg-muted">
         <Repeats agent={agent} />
-        {agent.running && <span className="size-1.5 animate-pulse rounded-full bg-fg-subtle" />}
+        {agent.running && <span className="size-1.5 rounded-full bg-fg-subtle" />}
         <span className="truncate">{agentState(agent)}</span>
       </span>
       {/* As wide as its menu, also where there is none: the columns stay in line. */}
@@ -193,7 +189,7 @@ function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       {...pickProps(agent, selection)}
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-150 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'group glass relative flex flex-col gap-3 rounded-panel p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         CARD_HEIGHT,
         // Picked with others: as a file's card.
         selected && 'scale-[0.97] ring-2 ring-(--selection)!',
@@ -243,10 +239,7 @@ function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
                 <DeskSheet
                   key={file.id}
                   file={file}
-                  className={cn(
-                    'h-[46px] w-[76px] shrink-0 transition-transform duration-150 ease-out motion-reduce:transition-none',
-                    SHEETS[at],
-                  )}
+                  className={cn('h-[46px] w-[76px] shrink-0', SHEETS[at])}
                 />
               ))}
               {agent.openFiles > agent.desk.length && (
@@ -272,7 +265,7 @@ function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
           {showArea && agent.areaId && <AreaMark agent={agent} bar />}
         </span>
         <Repeats agent={agent} />
-        {agent.running && <span className="size-1.5 animate-pulse rounded-full bg-fg-subtle" />}
+        {agent.running && <span className="size-1.5 rounded-full bg-fg-subtle" />}
         <span className="shrink-0">{agentState(agent)}</span>
       </div>
     </li>

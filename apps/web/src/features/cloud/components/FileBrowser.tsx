@@ -136,8 +136,8 @@ const PILE = [
  * What a dragged item is while it is away (`data-lifted` on its `li`, `useItem`): a file's
  * picture or a folder leaves an empty frame behind; a row stays, faint.
  */
-const LIFTED_AWAY = 'transition-opacity group-data-lifted:opacity-0';
-const LIFTED_FAINT = 'transition-opacity group-data-lifted:opacity-35';
+const LIFTED_AWAY = 'group-data-lifted:opacity-0';
+const LIFTED_FAINT = 'group-data-lifted:opacity-35';
 
 /** One item's picture, as wide as `width`, for the dragged picture. */
 function copyOf(paper: HTMLElement, width: number): HTMLElement {
@@ -544,8 +544,8 @@ const MINI_BACK = 'color-mix(in srgb, var(--color-canvas), var(--color-fg) 26%)'
 
 /** Where the two sheets of a small folder lie, back to front, and where they go on hover. */
 const MINI_SHEETS = [
-  'left-[12%] right-[22%] top-[6%] group-hover:-translate-y-[14%] group-hover:-rotate-6',
-  'left-[22%] right-[10%] top-[18%] group-hover:-translate-y-[10%] group-hover:rotate-3',
+  'left-[12%] right-[22%] top-[6%]',
+  'left-[22%] right-[10%] top-[18%]',
 ] as const;
 
 /** The folder's colour as drawn (`folderColor`): its own, else its area's; `null` plain. */
@@ -592,7 +592,7 @@ function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
         ))}
         <span
           className={cn(
-            'absolute inset-x-0 bottom-0 h-[70%] origin-bottom inset-ring inset-ring-white/20 backdrop-blur-[1.5px] backdrop-saturate-150 transition-transform duration-150 ease-out group-hover:[transform:rotateX(-24deg)] motion-reduce:transition-none',
+            'absolute inset-x-0 bottom-0 h-[70%] origin-bottom inset-ring inset-ring-white/20 backdrop-blur-[1.5px] backdrop-saturate-150',
           )}
           style={{
             background: `color-mix(in srgb, ${FLAP_GROUND(!!tint)} 78%, transparent)`,
@@ -619,7 +619,7 @@ function MiniSheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[80%] overflow-hidden rounded-[2px] bg-surface-1 ring-1 ring-black/10 transition-transform duration-150 ease-out motion-reduce:transition-none',
+        'absolute h-[80%] overflow-hidden rounded-[2px] bg-surface-1 ring-1 ring-black/10',
         !pictured && look.tile,
         className,
       )}
@@ -966,9 +966,9 @@ function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSortin
 
 /** Where each of the sheets peeking out of a folder lies, back to front, and where it goes on hover. */
 const SHEETS = [
-  'left-[9%] right-[13%] top-3 group-hover:-translate-y-3 group-hover:-rotate-3',
-  'left-[12%] right-[9%] top-5 group-hover:-translate-y-2.5 group-hover:rotate-2',
-  'left-[7%] right-[11%] top-7 group-hover:-translate-y-2 group-hover:-rotate-1',
+  'left-[9%] right-[13%] top-3',
+  'left-[12%] right-[9%] top-5',
+  'left-[7%] right-[11%] top-7',
 ] as const;
 
 /** One file peeking out of its folder: its small picture, else its kind's colour and symbol. */
@@ -987,7 +987,7 @@ function Sheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[72%] overflow-hidden rounded-control-sm bg-surface-1 shadow-float ring-1 ring-black/10 transition-transform duration-150 ease-out motion-reduce:transition-none',
+        'absolute h-[72%] overflow-hidden rounded-control-sm bg-surface-1 shadow-float ring-1 ring-black/10',
         className,
       )}
     >
@@ -1054,7 +1054,7 @@ function FolderBack({
       {/* The flap: frosted glass, hinged at the bottom, cut as a file's front. */}
       <span
         className={cn(
-          'absolute inset-x-0 bottom-0 h-[70%] origin-bottom transition-transform duration-150 ease-out group-hover:[transform:rotateX(-22deg)] motion-reduce:transition-none',
+          'absolute inset-x-0 bottom-0 h-[70%] origin-bottom',
           over && '[transform:rotateX(-32deg)]',
         )}
       >
@@ -1168,12 +1168,12 @@ function FileTile({
       </div>
       <ItemControls
         node={node}
-        className="relative -mr-1.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
+        className="relative -mr-1.5 shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
       />
     </div>
   );
   const frame = cn(
-    'rounded-panel transition-[scale,background-color,opacity] duration-200 group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus',
+    'rounded-panel group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus',
     selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
     over && 'bg-selected ring-2 ring-focus!',
   );
@@ -1189,7 +1189,7 @@ function FileTile({
         {/* Where the folder lay while it is dragged away – as a file's frame, empty. */}
         <span
           aria-hidden
-          className="absolute inset-0 rounded-panel bg-surface-1 opacity-0 inset-ring inset-ring-hairline transition-opacity group-data-lifted:opacity-100"
+          className="absolute inset-0 rounded-panel bg-surface-1 opacity-0 inset-ring inset-ring-hairline group-data-lifted:opacity-100"
         />
         {/* The name's link reaches over the whole folder: its box is the nearest placed one. */}
         <div
@@ -1221,7 +1221,7 @@ function FileTile({
         data-flown
         style={flyStyle(node.id)}
         className={cn(
-          'relative aspect-[5/3] overflow-hidden bg-surface-1 group-hover:bg-surface-2',
+          'relative aspect-[5/3] overflow-hidden bg-surface-1',
           // Its edge is a shadow too: it would take the place of the picked ring.
           !(selected && !alone) && 'ring-hairline',
           frame,
@@ -1230,10 +1230,7 @@ function FileTile({
         {selected && !alone && <SelectedMark />}
         <FilePicture
           node={node}
-          className={cn(
-            'transition-[scale,filter] duration-300 ease-emphasized',
-            fetching === 'loading' && 'scale-95 brightness-50',
-          )}
+          className={cn(fetching === 'loading' && 'scale-95 brightness-50')}
         />
         {fetching && (
           <span className="absolute inset-0 flex items-center justify-center">

@@ -52,8 +52,8 @@ export function PeoplePicker({
                 type="button"
                 onClick={() => onPick(person)}
                 className={cn(
-                  'flex h-10 w-full items-center gap-3 rounded-chip px-2.5 text-left text-sm transition-colors',
-                  on ? 'bg-selected text-fg' : 'text-fg-muted hover:bg-hover hover:text-fg',
+                  'flex h-10 w-full items-center gap-3 rounded-chip px-2.5 text-left text-sm',
+                  on ? 'bg-selected text-fg' : 'text-fg-muted',
                 )}
               >
                 <Avatar author={person} size={24} nativeTitle={false} />

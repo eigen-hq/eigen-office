@@ -94,9 +94,9 @@ export function AgentAvatarsSection({
               tabIndex={checked ? 0 : -1}
               onClick={() => pick(style)}
               className={cn(
-                'flex flex-col gap-3 rounded-control border p-3 text-left transition-colors',
+                'flex flex-col gap-3 rounded-control border p-3 text-left',
                 checked ? 'border-border-focus bg-selected' : 'border-hairline',
-                editable ? (checked ? '' : 'hover:bg-hover') : 'cursor-default',
+                editable ? (checked ? '' : '') : 'cursor-default',
                 !editable && !checked && 'opacity-60',
               )}
             >

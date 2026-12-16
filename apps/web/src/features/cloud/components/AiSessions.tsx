@@ -134,7 +134,7 @@ function SessionRow({
     <Link
       to={to}
       onClick={onPicked}
-      className="flex items-start gap-2.5 rounded-control px-2 py-1.5 transition-colors hover:bg-hover focus-visible:-outline-offset-2"
+      className="flex items-start gap-2.5 rounded-control px-2 py-1.5 focus-visible:-outline-offset-2"
     >
       {leading}
       <span className="flex min-w-0 flex-1 flex-col">

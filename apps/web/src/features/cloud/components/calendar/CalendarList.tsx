@@ -255,7 +255,7 @@ function AccountGroup({
             <Link
               to={routes.cloudCalendarAccounts(ui.workspace.id)}
               aria-label={why}
-              className="flex rounded-badge text-fg-faint transition-colors hover:text-fg"
+              className="flex rounded-badge text-fg-faint"
             >
               <Icon name="key" size={12} />
             </Link>
@@ -353,7 +353,7 @@ function Check({
 }) {
   return (
     <li
-      className="group flex h-8 min-w-0 items-center rounded-control pl-2 hover:bg-hover"
+      className="group flex h-8 min-w-0 items-center rounded-control pl-2"
       onContextMenu={onContextMenu}
     >
       <button

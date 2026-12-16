@@ -145,8 +145,8 @@ export function AccountMenu({
         {...triggerProps}
         className={
           row
-            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
-            : 'flex rounded-full transition-opacity hover:opacity-85'
+            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
+            : 'flex rounded-full hover:opacity-85'
         }
       >
         <Avatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
@@ -227,7 +227,7 @@ export function AccountMenu({
                         title={`Zu ${other.user.name} wechseln`}
                         disabled={accounts.busy}
                         dimDisabled={false}
-                        className="pr-10 group-hover:bg-hover"
+                        className="pr-10"
                         onClick={() => accounts.switchTo(other.user.id)}
                       >
                         <span className="flex min-w-0 flex-col">
@@ -462,7 +462,7 @@ function AccountHint({
         className="group/hint flex min-w-0 flex-1 flex-col text-left"
         onClick={onPick}
       >
-        <span className="text-body font-medium text-fg group-hover/hint:underline">{title}</span>
+        <span className="text-body font-medium text-fg">{title}</span>
         <span className="text-xs text-fg-subtle">{detail}</span>
       </button>
       <IconButton

@@ -942,7 +942,7 @@ export function Component() {
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg transition-opacity duration-200',
+          'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg',
           dragOver ? 'opacity-100' : 'opacity-0',
         )}
       >

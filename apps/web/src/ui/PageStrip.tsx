@@ -139,7 +139,7 @@ function Step({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'glass-dark absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-fg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-scrim-strong disabled:invisible pointer-coarse:hidden',
+        'glass-dark absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden',
         className,
       )}
     >
@@ -187,7 +187,7 @@ function Page({
           draggable={false}
           onLoad={() => setShown(true)}
           className={cn(
-            'absolute inset-0 size-full object-contain transition-opacity duration-200',
+            'absolute inset-0 size-full object-contain',
             shown ? 'opacity-100' : 'opacity-0',
           )}
         />

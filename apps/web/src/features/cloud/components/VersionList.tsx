@@ -104,8 +104,8 @@ export function VersionList({
             <li
               key={version.id}
               className={cn(
-                'flex flex-col gap-2 rounded-control p-3 transition-colors',
-                active ? 'bg-surface-2 ring-hairline-strong' : 'hover:bg-surface-1',
+                'flex flex-col gap-2 rounded-control p-3',
+                active ? 'bg-surface-2 ring-hairline-strong' : '',
               )}
             >
               <div className="flex items-start gap-3">

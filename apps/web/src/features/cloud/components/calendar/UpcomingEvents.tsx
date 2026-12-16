@@ -111,11 +111,7 @@ function EventRow({
         type="button"
         onClick={onToggle}
         aria-pressed={open}
-        className={cn(
-          pageRowClass,
-          'flex w-full gap-2 text-left text-sm',
-          open && 'bg-selected hover:bg-selected',
-        )}
+        className={cn(pageRowClass, 'flex w-full gap-2 text-left text-sm', open && 'bg-selected')}
       >
         <span
           aria-hidden
