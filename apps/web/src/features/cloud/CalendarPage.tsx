@@ -30,8 +30,8 @@ import {
   useMediaQuery,
 } from '@/ui';
 import { CloudPage } from './components/CloudPage';
+import { InHead } from '@/lib/head-row';
 import { CalendarAside } from './components/calendar/CalendarAside';
-import { GIVE_WAY_TO_PANEL } from './lib/panel';
 import { useCalendarOAuthOutcome } from './components/calendar/CalendarAccounts';
 import { useHiddenCalendars } from './components/calendar/CalendarList';
 import {
@@ -305,77 +305,80 @@ export function Component() {
         </ButtonLink>
       }
       nodes={[]}
+      headRow
       fill
     >
       {() => (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {/* Level with the side bar's search, as every page's first row (`CloudPage`). */}
-          <div className={`flex flex-wrap items-center gap-x-2 gap-y-3 ${GIVE_WAY_TO_PANEL}`}>
-            {/* The views on the left; on the right the title, stepping through and the calendars' switch. A new event or meeting: „Neu“ in the side bar or a click in the grid (the user: no buttons for them here). */}
-            {/* On a phone the views take a line of their own (scrolling sideways where even that
+          {/* In the head, on its picture – as Aufgaben's and Dateien's first row (`headRow`). */}
+          <InHead>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+              {/* The views on the left; on the right the title, stepping through and the calendars' switch. A new event or meeting: „Neu“ in the side bar or a click in the grid (the user: no buttons for them here). */}
+              {/* On a phone the views take a line of their own (scrolling sideways where even that
                 is too narrow), the title and the paging the next. */}
-            <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
-              <SegmentedControl
-                label="Ansicht"
-                value={view}
-                onChange={(next) => navigate(next, anchor)}
-                segments={CALENDAR_VIEWS.map((each) => ({
-                  value: each,
-                  label: VIEW_LABELS[each],
-                  title: `${VIEW_LABELS[each]} (${Object.keys(VIEW_KEYS)
-                    .find((key) => VIEW_KEYS[key] === each)!
-                    .toUpperCase()})`,
-                }))}
-                className="shrink-0"
-              />
-            </div>
-            {/* Word by word: zoomed, a word both titles have moves to its place, the others fade
+              <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
+                <SegmentedControl
+                  label="Ansicht"
+                  value={view}
+                  onChange={(next) => navigate(next, anchor)}
+                  segments={CALENDAR_VIEWS.map((each) => ({
+                    value: each,
+                    label: VIEW_LABELS[each],
+                    title: `${VIEW_LABELS[each]} (${Object.keys(VIEW_KEYS)
+                      .find((key) => VIEW_KEYS[key] === each)!
+                      .toUpperCase()})`,
+                  }))}
+                  className="shrink-0"
+                />
+              </div>
+              {/* Word by word: zoomed, a word both titles have moves to its place, the others fade
                 (`zoom.ts`). */}
-            <h2
-              ref={titleRef}
-              className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-fg max-sm:min-w-0 max-sm:text-left"
-              aria-live="polite"
-            >
-              {viewTitle(view, anchor)
-                .split(' ')
-                .map((word, index) => (
-                  <Fragment key={index}>
-                    {index > 0 && ' '}
-                    <span data-word className="inline-block">
-                      {word}
-                    </span>
-                  </Fragment>
-                ))}
-            </h2>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              <GlassPanel className="flex shrink-0 items-center gap-1 p-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={isToday}
-                  onClick={() => navigate(view, todayNoon())}
-                  title="Heute (T)"
-                >
-                  Heute
-                </Button>
-                <div role="group" aria-label="Blättern" className="flex items-center gap-1">
-                  <IconButton
-                    icon="chevronLeft"
-                    label="Zurück (←)"
+              <h2
+                ref={titleRef}
+                className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-fg max-sm:min-w-0 max-sm:text-left"
+                aria-live="polite"
+              >
+                {viewTitle(view, anchor)
+                  .split(' ')
+                  .map((word, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && ' '}
+                      <span data-word className="inline-block">
+                        {word}
+                      </span>
+                    </Fragment>
+                  ))}
+              </h2>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <GlassPanel className="flex shrink-0 items-center gap-1 p-1">
+                  <Button
+                    variant="ghost"
                     size="sm"
-                    onClick={() => step(-1)}
-                  />
-                  <IconButton
-                    icon="chevronRight"
-                    label="Weiter (→)"
-                    size="sm"
-                    onClick={() => step(1)}
-                  />
-                </div>
-              </GlassPanel>
-              <AsideButton shown={shown} onToggle={toggleAside} />
+                    disabled={isToday}
+                    onClick={() => navigate(view, todayNoon())}
+                    title="Heute (T)"
+                  >
+                    Heute
+                  </Button>
+                  <div role="group" aria-label="Blättern" className="flex items-center gap-1">
+                    <IconButton
+                      icon="chevronLeft"
+                      label="Zurück (←)"
+                      size="sm"
+                      onClick={() => step(-1)}
+                    />
+                    <IconButton
+                      icon="chevronRight"
+                      label="Weiter (→)"
+                      size="sm"
+                      onClick={() => step(1)}
+                    />
+                  </div>
+                </GlassPanel>
+                <AsideButton shown={shown} onToggle={toggleAside} />
+              </div>
             </div>
-          </div>
+          </InHead>
           {/* Under the head, as „KI zur Mail“ under the folders: the days, the AI's column beside. */}
           <div className="relative flex min-h-0 flex-1 gap-6">
             {/* A panel over the column (400 + 12 from the edge) reaches 44px past it (24 page edge
