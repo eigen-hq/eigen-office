@@ -15,6 +15,7 @@ import { useMailThreads, useOwnColor } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
+import { useOpenSearchPage } from '@/shell/SearchOpener';
 import { SideBarFoot, SideBarHead, SideBarSearchRow, useSearchUnfold } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
@@ -357,7 +358,8 @@ export function SenderSidebar({
   search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useSender();
-  const { typing, unfold } = useSearchUnfold(folded, onFold);
+  const openSearch = useOpenSearchPage(ui.workspace.id);
+  const { typing, unfold } = useSearchUnfold(folded, onFold, openSearch);
   const home = ui.home;
   const navigate = useNavigate();
   const newPath = useNewPath();

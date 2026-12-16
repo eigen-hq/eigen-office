@@ -5,8 +5,8 @@ import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
 import { HeaderCenter } from '@/shell/HeaderCenter';
+import { SearchOpener, useOpenSearchPage, useSearchKey } from '@/shell/SearchOpener';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
-import { ConversationHits, HeaderSearch } from './components/ConversationSearch';
 import { SenderMenuContext } from './components/MenuButton';
 import { NewConversation } from './components/NewConversation';
 import { SenderSidebar } from './components/SenderSidebar';
@@ -57,6 +57,8 @@ function useDesktopMenu() {
  */
 export function Component() {
   const workspace = useWorkspace();
+  // ⇧⌘F: the search's page (Cloud's), as everywhere.
+  useSearchKey(useOpenSearchPage(workspace.id));
   return (
     <SenderProvider workspace={workspace}>
       <Layout />
@@ -126,7 +128,7 @@ function Layout() {
             <SenderSidebar
               className="h-full"
               folded={folded}
-              search={(typing) => <Search inBar autoFocus={typing} />}
+              search={() => <Search inBar />}
               onFold={(fold) => setSidebar(fold ? 'icons' : 'open')}
             />
           </div>
@@ -158,19 +160,10 @@ function Layout() {
   );
 }
 
-/** Sender's search, in the side bar (narrow: the header): found while one types, in a panel under the field. */
-function Search({ inBar, autoFocus }: { inBar?: boolean; autoFocus?: boolean }) {
-  const [query, setQuery] = useState('');
-  return (
-    <HeaderSearch
-      inBar={inBar}
-      autoFocus={autoFocus}
-      query={query}
-      onQuery={setQuery}
-      label="Chats, Personen und Mails suchen"
-      hits={(onPicked) => <ConversationHits query={query} onPicked={onPicked} />}
-    />
-  );
+/** Sender's search: the same page as Cloud's (`SearchOpener`) – chats, people and mails too. */
+function Search({ inBar }: { inBar?: boolean }) {
+  const workspace = useWorkspace();
+  return <SearchOpener inBar={inBar} onOpen={useOpenSearchPage(workspace.id)} />;
 }
 
 const unreadOf = (home: Parameters<typeof allChannels>[0]) =>

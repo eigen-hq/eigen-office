@@ -1,11 +1,17 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { AccountAuthor, SenderAgent, SenderChannel } from '@slider/shared';
-import { useCloudSearch, useMembers, useOpenSenderDirect } from '@/lib/api';
+import {
+  DELETED_ACCOUNT_NAME,
+  type AccountAuthor,
+  type SenderAgent,
+  type SenderChannel,
+} from '@slider/shared';
+import { useCloudSearch, useMembers, useOpenSenderDirect, useSenderMessageSearch } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import {
   HIT,
+  markupPlain,
   PAGE_HIT,
   PAGE_HITS,
   searchConversations,
@@ -163,7 +169,21 @@ export function SearchResults() {
     max: Infinity,
     inText: true,
   });
-  const settling = settled !== query || search.isFetching || mails.settling;
+  // Messages with the words, in every conversation one sees (the server reads them).
+  const found = useSenderMessageSearch(ui.workspace.id, narrowed ? '' : settled.trim());
+  const conversations = [
+    ...(sender?.home?.areas.flatMap((area) => area.channels) ?? []),
+    ...(sender?.home?.groups ?? []),
+    ...(sender?.home?.direct ?? []),
+  ];
+  const messages =
+    settled.trim().length >= 2 && !narrowed
+      ? (found.data ?? []).flatMap((hit) => {
+          const channel = conversations.find((each) => each.id === hit.channelId);
+          return channel ? [{ hit, channel }] : [];
+        })
+      : [];
+  const settling = settled !== query || search.isFetching || mails.settling || found.isFetching;
   const go = (to: string) => {
     setQuery('');
     void navigate(to);
@@ -203,6 +223,7 @@ export function SearchResults() {
     nodes.length === 0 &&
     areas.length === 0 &&
     chats.length === 0 &&
+    messages.length === 0 &&
     mails.threads.length === 0;
   return (
     <CloudPage
@@ -335,6 +356,33 @@ export function SearchResults() {
                     </button>
                   );
                 })}
+              </div>
+            </Section>
+          )}
+          {messages.length > 0 && sender && (
+            <Section title="Nachrichten" count={messages.length}>
+              <div className="flex flex-col">
+                {messages.map(({ hit, channel }) => (
+                  <button
+                    key={hit.messageId}
+                    {...{ [HIT]: '' }}
+                    type="button"
+                    // The conversation opens with the words searched there.
+                    onClick={() => {
+                      setQuery('');
+                      void navigate(sender.pathOf(channel), { state: { find: settled.trim() } });
+                    }}
+                    className={rowClass}
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                      {markOf(channel)}
+                    </span>
+                    <Lines
+                      title={markupPlain(hit.text)}
+                      note={`${channel.name} | ${hit.name ?? DELETED_ACCOUNT_NAME}`}
+                    />
+                  </button>
+                ))}
               </div>
             </Section>
           )}

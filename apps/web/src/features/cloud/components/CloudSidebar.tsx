@@ -79,6 +79,7 @@ import {
 } from '@/ui';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areasShown, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
+import { useBarSearch } from '../hooks/useBarSearch';
 import { useClosedAreas } from '../hooks/useClosedAreas';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
@@ -787,7 +788,8 @@ export function CloudSidebar({
   search?: ((typing: boolean) => ReactNode) | undefined;
 }) {
   const ui = useCloud();
-  const { typing, unfold } = useSearchUnfold(folded, onFold);
+  const { openSearch } = useBarSearch();
+  const { typing, unfold } = useSearchUnfold(folded, onFold, openSearch);
   const sender = useSenderOrNull();
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);

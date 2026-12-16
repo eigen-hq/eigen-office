@@ -85,12 +85,19 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await page.keyboard.press('Enter');
   await expect(page.getByText('Messe im März', { exact: true })).toBeVisible();
 
-  // The header's search finds the words in messages, and the hit opens the conversation.
+  // Sender's search is the same page as Cloud's: it finds the words in messages, and the hit
+  // opens the conversation.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
-  await page.getByRole('searchbox', { name: 'Chats, Personen und Mails suchen' }).fill('Kabel');
-  const hit = page.getByRole('listitem').filter({ hasText: 'Ich bringe die Kabel' });
-  await hit.click();
-  await expect(page).toHaveURL(new RegExp(`/kanal/${chat.id}$`));
+  await page
+    .getByRole('button', { name: 'Dateien, Bereiche, Chats, Personen und Mails suchen' })
+    .click();
+  await page
+    .getByRole('searchbox', { name: 'Dateien, Bereiche, Chats, Personen und Mails suchen' })
+    .fill('Kabel');
+  await page.getByRole('button', { name: /Ich bringe die Kabel/ }).click();
+  // The area's own channel is its „Chat“ (no id of its own in the address).
+  await expect(page).toHaveURL(new RegExp(`/bereich/[^/]+/chat(/${chat.id})?$`));
+  await expect(page.getByText('Ich bringe die Kabel').first()).toBeVisible();
 
   // „Aktuell“ opens without the AI (none here); „Direkt“ is filtered by who it is with.
   await page.goto(`/w/${workspace!.id}/nachrichten`);

@@ -17,13 +17,7 @@ export { SenderToast } from './components/SenderToast';
 export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/SenderSidebar';
 export { chatsOf } from './lib/direct';
-export {
-  HeaderSearch,
-  HIT,
-  PAGE_HIT,
-  PAGE_HITS,
-  toSearchField,
-} from './components/ConversationSearch';
+export { HIT, PAGE_HIT, PAGE_HITS, toSearchField } from './components/ConversationSearch';
 export { useMailHits } from './components/mail/MailHits';
 export { searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull, type ChannelPlace } from './hooks/useSender';
@@ -47,3 +41,4 @@ export { MutedMark, PinnedMark } from './components/PinnedMark';
 // The phone beside the computer (`features/companion`): a chat's agents, „KI zur Mail“.
 export { ChatAgents } from './components/ChatAside';
 export { MailAside } from './components/mail/MailAside';
+export { markupPlain } from './lib/markup';
