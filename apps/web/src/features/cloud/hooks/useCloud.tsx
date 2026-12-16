@@ -195,8 +195,6 @@ export interface CloudUi {
   tidy: ((target: CloudTarget) => void) | null;
   upload: (files: readonly PickedFile[], target: CloudTarget) => void;
   pickAndUpload: (target: CloudTarget, folder?: boolean) => void;
-  /** A file picked from the disk becomes the next version of `node`. */
-  uploadVersion: (node: CloudNode) => void;
   /**
    * A new area – under `parent`, when given: a row in the side bar where it will stand, its name
    * typed there (`NewAreaRow`), not a dialog.
@@ -814,13 +812,6 @@ export function CloudProvider({
       void pickFromDisk(folder).then((files) => upload(files, target)),
     [upload],
   );
-  const uploadVersion = useCallback(
-    (node: CloudNode) =>
-      void pickFromDisk(false).then(([picked]) => {
-        if (picked) uploads.add([picked], { nodeId: node.id });
-      }),
-    [uploads],
-  );
 
   const toComputer = useCallback(
     (nodes: readonly CloudNode[]): (MenuAction & { icon: IconName }) | null => {
@@ -989,14 +980,6 @@ export function CloudProvider({
         });
       }
       if (editable) {
-        // On this computer the file is changed where it lies: what is saved there goes up.
-        if (!many && first.kind === 'file' && !here) {
-          actions.push({
-            label: 'Neue Fassung hochladen …',
-            icon: 'upload',
-            onSelect: () => uploadVersion(first),
-          });
-        }
         actions.push({
           label: 'Löschen',
           icon: 'delete',
@@ -1025,7 +1008,6 @@ export function CloudProvider({
       rename,
       restore,
       trash,
-      uploadVersion,
       workspace.id,
     ],
   );
@@ -1073,7 +1055,6 @@ export function CloudProvider({
       tidy: canCreateDecks(workspace.role) ? tidy : null,
       upload,
       pickAndUpload,
-      uploadVersion,
       newArea,
       areaDraft,
       endAreaDraft,
@@ -1115,7 +1096,6 @@ export function CloudProvider({
       newFolder,
       upload,
       pickAndUpload,
-      uploadVersion,
       newArea,
       areaDraft,
       endAreaDraft,

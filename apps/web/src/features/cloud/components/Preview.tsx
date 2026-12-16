@@ -5,7 +5,16 @@ import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import { Avatar, Button, Icon, IconButton, Menu, SegmentedControl, SidePanel } from '@/ui';
+import {
+  Avatar,
+  Button,
+  Icon,
+  IconButton,
+  Menu,
+  SegmentedControl,
+  SidePanel,
+  type IconName,
+} from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';
@@ -115,30 +124,18 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
 function Versions({ detail }: { detail: CloudNodeDetail }) {
   const ui = useCloud();
   const { node, versions } = detail;
-  const editable = cloudAccessAtLeast(node.access, 'edit');
-  // On this computer the file is changed where it lies: what is saved there goes up.
-  const here = useOnThisComputer(node.workspaceId).has(node.id);
   return (
     <VersionList
       node={node}
       versions={versions}
       notify={ui.notify}
       onDownload={(version) => ui.download([{ ...node, versionId: version.id }])}
-    >
-      {editable && !here && (
-        <Button
-          variant="soft"
-          size="sm"
-          icon="upload"
-          className="mb-2 self-start"
-          onClick={() => ui.uploadVersion(node)}
-        >
-          Neue Fassung hochladen
-        </Button>
-      )}
-    </VersionList>
+    />
   );
 }
+
+/** What stands as an icon in the head beside the „…“ (the user, 2026-12-16); the rest behind it. */
+const AT_HAND = ['Umbenennen', 'Verschieben …', 'Löschen'];
 
 // ── The whole view ──────────────────────────────────────────────────────────
 
@@ -188,14 +185,33 @@ export function Preview() {
   const why = node ? ui.cannotOpen(node) : null;
   const way = node && !node.deleted ? ui.toComputer([node]) : null;
   const shownTab = tab === 'versions' && node?.kind !== 'file' ? 'details' : tab;
+  const actions = node
+    ? ui
+        .actionsFor([node])
+        .filter((action) => action.label !== 'Details')
+        .map((action) =>
+          action.label === 'Löschen'
+            ? {
+                ...action,
+                onSelect: () => {
+                  action.onSelect();
+                  close();
+                },
+              }
+            : action,
+        )
+    : [];
 
   return (
     // Slider's side panel: the header's right end steps aside for it (`data-cloud-panel`,
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
-      <header className="flex shrink-0 flex-col gap-3 border-b border-hairline p-3">
-        <div className="flex items-center gap-3">
-          {node ? <FileIcon kind={node.kind} type={node.fileType} /> : <span className="size-10" />}
+      {/* Its rows level with the page's beside it (the user, 2026-12-16), 4px in from its edges as
+          the page's field around its head: the name on the title's row (12–48), „Öffnen“ and the
+          way to the computer on the path's (52–88), the tabs on the toolbar's (90–126). */}
+      <header className="flex shrink-0 flex-col border-b border-hairline p-1">
+        <div className="flex h-9 items-center gap-2">
+          {node ? <FileIcon kind={node.kind} type={node.fileType} /> : <span className="size-8" />}
           <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="flex min-w-0 text-body font-semibold text-fg">
               {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
@@ -212,23 +228,22 @@ export function Preview() {
               </p>
             )}
           </div>
+          {node &&
+            actions
+              .filter((action) => AT_HAND.includes(action.label))
+              .map((action) => (
+                <IconButton
+                  key={action.label}
+                  icon={action.icon as IconName}
+                  label={action.label.replace(' …', '')}
+                  size="sm"
+                  onClick={action.onSelect}
+                />
+              ))}
           {node && (
             <Menu
               label={`Aktionen für „${node.name}“`}
-              actions={ui
-                .actionsFor([node])
-                .filter((action) => action.label !== 'Details')
-                .map((action) =>
-                  action.label === 'Löschen'
-                    ? {
-                        ...action,
-                        onSelect: () => {
-                          action.onSelect();
-                          close();
-                        },
-                      }
-                    : action,
-                )}
+              actions={actions.filter((action) => !AT_HAND.includes(action.label))}
             />
           )}
           <IconButton
@@ -239,12 +254,13 @@ export function Preview() {
           />
         </div>
         {node && (
-          <div className="flex items-center gap-2">
+          <div className="mt-1 flex h-9 items-center gap-1">
             {/* „Öffnen“ always first; beside it the way to the computer – the download in the
                 browser, the Finder in Cloud's app. Where nothing here opens it, that one leads. */}
             <Button
               variant={why ? 'secondary' : 'primary'}
               size="sm"
+              className="flex-1"
               icon={node.kind === 'folder' ? 'folderOpen' : 'openInNew'}
               loading={ui.fetching.get(node.id) === 'loading'}
               disabled={!!why}
@@ -257,6 +273,7 @@ export function Preview() {
               <Button
                 variant={why ? 'primary' : 'secondary'}
                 size="sm"
+                className="flex-1"
                 icon={way.icon}
                 onClick={way.onSelect}
               >
@@ -264,20 +281,29 @@ export function Preview() {
               </Button>
             )}
             {editable && ui.home?.sharing && (
-              <Button variant="secondary" size="sm" icon="personAdd" onClick={() => ui.share(node)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="flex-1"
+                icon="personAdd"
+                onClick={() => ui.share(node)}
+              >
                 Teilen
               </Button>
             )}
           </div>
         )}
         {node && (
-          <SegmentedControl
-            label="Zur Datei"
-            mode="tabs"
-            segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
-            value={shownTab}
-            onChange={setTab}
-          />
+          <div className="mt-0.5">
+            <SegmentedControl
+              label="Zur Datei"
+              mode="tabs"
+              fill
+              segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
+              value={shownTab}
+              onChange={setTab}
+            />
+          </div>
         )}
       </header>
       <div className="flex-1 overflow-y-auto p-4">

@@ -203,13 +203,11 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(open).toBeDisabled();
   await expect(open).toHaveAttribute('title', 'Eigen Office kann .key-Dateien nicht öffnen');
   await expect(key).toBeFocused();
-  // The picked file is the selection: its actions stand in the toolbar's place, Esc ends both.
+  // The picked file is the selection, Esc ends it and the details together. Its details stand
+  // beside with its actions: no „1 ausgewählt“ over the list, its „Löschen“ an icon in their head.
   await expect(page.locator('li[data-selected]')).toHaveCount(1);
-  await expect(page.locator('[data-selection-bar]')).toContainText('1 ausgewählt');
-  // Its details stand beside already: the bar offers no „Details“.
-  await expect(
-    page.locator('[data-selection-bar]').getByRole('button', { name: 'Details', exact: true }),
-  ).toHaveCount(0);
+  await expect(page.locator('[data-selection-bar]')).toHaveCount(0);
+  await expect(details.getByRole('button', { name: 'Löschen', exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
   await page.keyboard.press('Enter');
   expect((await download).suggestedFilename()).toBe('Vision.key');

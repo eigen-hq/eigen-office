@@ -322,11 +322,14 @@ function usePickedBar({
   count,
   actions,
   clear,
+  beside = false,
 }: {
   label: string;
   count: number;
   actions: readonly MenuAction[];
   clear: () => void;
+  /** The one picked stands in the details beside, with its actions there: no bar. */
+  beside?: boolean;
 }) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const done = actions.map((action) => ({
@@ -338,7 +341,7 @@ function usePickedBar({
   }));
   return {
     bar:
-      count > 0 ? (
+      count > 0 && !beside ? (
         <SelectionBar label={label} count={count} actions={done} onClear={clear} />
       ) : null,
     menu:
@@ -648,6 +651,9 @@ export function CloudPage({
         ? along.actions(alongPicked, selected)
         : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
     clear: selection.clear,
+    // One file picked, its details open: no „1 ausgewählt“ over the list – what can be done with
+    // it stands in the details (the user, 2026-12-16).
+    beside: !picks && detailsShown,
   });
   const selectionBar = picked.bar;
   const items: CloudSelection = {

@@ -31,7 +31,7 @@ export function VersionList({
   /** A click on a version: Cloud downloads it its way; else as „Herunterladen“. */
   onDownload?: (version: CloudVersion) => void;
   onRestored?: (version: CloudVersion) => void;
-  /** Above the list (Cloud: „Neue Fassung hochladen“). */
+  /** Above the list. */
   children?: ReactNode;
   /** What makes a version, under the list – Cloud's: every upload. */
   note?: string;
