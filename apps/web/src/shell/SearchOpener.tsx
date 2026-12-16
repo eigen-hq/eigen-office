@@ -40,15 +40,15 @@ export function SearchOpener({
       aria-label={SEARCH_LABEL}
       aria-pressed={active}
       onClick={onOpen}
+      // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
       className={cn(
-        'flex h-9 min-w-0 flex-1 items-center gap-3 rounded-control px-3 text-sm text-fg-subtle outline-none',
+        'ml-auto flex h-9 shrink-0 items-center gap-2 rounded-control px-2 text-fg-subtle outline-none',
         'transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus',
         active && 'text-fg',
       )}
     >
-      <Icon name="search" size={20} className="shrink-0" />
-      <span className="truncate">Suchen</span>
       <Kbd>{searchKeyLabel('main')}</Kbd>
+      <Icon name="search" size={20} className="shrink-0" />
     </button>
   );
 }
