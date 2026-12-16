@@ -80,8 +80,8 @@ function usePageFind(root: HTMLElement | null, changes: number) {
 
 /**
  * `root`: the page's text – `null` while there is none. `tools`: the place for the page's drawing
- * tools, first on the left (the editor puts them there) – none for who may only read, kept
- * while that is not known yet.
+ * tools, on the right after the search (the editor puts them there) – none for who may only read,
+ * kept while that is not known yet.
  */
 export function PageRow({
   root,
@@ -94,10 +94,7 @@ export function PageRow({
   const find = usePageFind(root, changes);
   return (
     <div className="flex min-w-0 items-center gap-x-4 gap-y-2 max-sm:flex-wrap">
-      {/* The pill's height, and on a phone its own line, from before it is there: nothing moves as the page is read. */}
-      {tools && (
-        <div ref={tools} className="flex min-h-9 max-w-full min-w-0 shrink-0 max-sm:basis-full" />
-      )}
+      {/* On the right, the search left of the tools (the user, 2026-12-16). */}
       <ViewSearch
         label="Seite durchsuchen"
         value={find.query}
@@ -106,6 +103,14 @@ export function PageRow({
         onStep={find.step}
         className="ml-auto shrink-0"
       />
+      {/* The pill's height, and on a phone its own line over the search, from before it is there:
+          nothing moves as the page is read. */}
+      {tools && (
+        <div
+          ref={tools}
+          className="flex min-h-9 max-w-full min-w-0 shrink-0 max-sm:order-first max-sm:basis-full"
+        />
+      )}
     </div>
   );
 }
