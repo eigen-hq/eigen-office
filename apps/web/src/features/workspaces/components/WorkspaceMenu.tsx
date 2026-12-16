@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { cn, Icon, IconButton, MenuHeading, MenuItem } from '@/ui';
@@ -37,6 +37,7 @@ export function WorkspaceMenu({
 } = {}) {
   const { data: me } = useMe();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { others, goTo } = useInstallations();
   // The folded column's: pictures only, till „Workspace beitreten“ needs its field.
   const [joining, setJoining] = useState(false);
@@ -111,6 +112,16 @@ export function WorkspaceMenu({
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
             </button>
+            <IconButton
+              icon="settings"
+              label="Workspace-Einstellungen"
+              variant="ghost"
+              size="lg"
+              onClick={() => {
+                close();
+                void navigate(routes.workspaceSettings(current.id));
+              }}
+            />
             {others.map((origin) => (
               <IconButton
                 key={origin}
@@ -136,17 +147,35 @@ export function WorkspaceMenu({
           <>
             {/* In a side bar its trigger says what this is: no heading over the list. */}
             {!row && <MenuHeading>Workspaces</MenuHeading>}
-            <MenuItem
-              size="md"
-              selected
-              icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
-              onClick={close}
-            >
-              <span className="truncate">{current.name}</span>
-              {showHost && (
-                <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+            {/* In a side bar the workspace's settings at its row's end, as an installation's
+                „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
+            <div className="group relative">
+              <MenuItem
+                size="md"
+                selected
+                icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
+                className={cn(row && 'pr-10')}
+                onClick={close}
+              >
+                <span className="truncate">{current.name}</span>
+                {showHost && (
+                  <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+                )}
+              </MenuItem>
+              {row && (
+                <IconButton
+                  icon="settings"
+                  label="Workspace-Einstellungen"
+                  variant="subtle"
+                  size="compact"
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                  onClick={() => {
+                    close();
+                    void navigate(routes.workspaceSettings(current.id));
+                  }}
+                />
               )}
-            </MenuItem>
+            </div>
             <InstallationRows close={close} joining={joining} />
           </>
         )

@@ -87,9 +87,18 @@ export function SideBarSearchRow({
  * Unfolds the bar for the search – its magnifier at the folded foot or ⇧⌘F, which folded has no
  * field to go to: the field then takes the typing (once; a later unfold leaves the focus be).
  */
-export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => void) | undefined) {
+export function useSearchUnfold(
+  folded: boolean,
+  onFold: ((folded: boolean) => void) | undefined,
+  /**
+   * The search is a page of its own (`SearchOpener`): the magnifier opens it, the bar stays
+   * folded; ⇧⌘F is the layout's (`useSearchKey`).
+   */
+  opens?: () => void,
+) {
   const [typing, setTyping] = useState(false);
   const unfold = () => {
+    if (opens) return opens();
     setTyping(true);
     onFold?.(false);
   };
@@ -104,11 +113,11 @@ export function useSearchUnfold(folded: boolean, onFold: ((folded: boolean) => v
     unfold();
   });
   useEffect(() => {
-    if (!folded || !onFold) return;
+    if (!folded || !onFold || opens) return;
     const listen = (event: KeyboardEvent) => onKey(event);
     window.addEventListener('keydown', listen);
     return () => window.removeEventListener('keydown', listen);
-  }, [folded, onFold]);
+  }, [folded, onFold, opens]);
   return { typing, unfold };
 }
 
@@ -145,23 +154,6 @@ export function SideBarFoot({
       <Icon name={open ? 'expandMore' : 'expandLess'} size={20} />
     </button>
   );
-  // The workspace's settings beside its picture – no longer in the account's panel (the user,
-  // 2026-12-16).
-  const settings = (
-    <Tooltip label="Workspace-Einstellungen" align="start">
-      <button
-        type="button"
-        aria-label="Workspace-Einstellungen"
-        className={FOOT_ICON}
-        onClick={() => {
-          close();
-          void navigate(routes.workspaceSettings(workspace.id));
-        }}
-      >
-        <Icon name="settings" size={18} />
-      </button>
-    </Tooltip>
-  );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
       {!folded && <MeetingNotice workspaceId={workspace.id} />}
@@ -175,7 +167,6 @@ export function SideBarFoot({
           </span>
         )}
         {more}
-        {!folded && settings}
         {!folded && (
           <span className="flex w-[38px] shrink-0 justify-center">
             <WorkspaceMenu row="foot" />
@@ -220,7 +211,6 @@ export function SideBarFoot({
               <CompanionButton />
               {children}
               <AccountMenu row="folded" />
-              {settings}
               <WorkspaceMenu row="foot" footAlign="left" />
             </div>
           ) : (
