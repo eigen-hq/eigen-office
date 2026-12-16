@@ -24,7 +24,7 @@ import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { VersionList } from './VersionList';
 import { NodeNameInput } from './NodeNameInput';
-import { hasPagePreview, PagePreview } from './PagePreview';
+import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -151,6 +151,17 @@ export function Preview() {
   const gone = asked !== null && ui.gone.has(asked);
   const nodeId = gone ? null : asked;
   const detail = useCloudNode(ui.workspace.id, nodeId);
+  // As a to-do's panel: it slides in once all it shows is there – its facts and its picture's
+  // shape – never a skeleton that jumps while it moves. Another file picked while it is open: the
+  // one shown stays till the next is ready.
+  const fresh = detail.data?.node.id === nodeId ? detail.data : undefined;
+  const shape = usePreviewShape(fresh?.node ?? null);
+  const [held, setHeld] = useState<{ detail: CloudNodeDetail; shape: number | null } | null>(null);
+  if (!nodeId) {
+    if (held) setHeld(null);
+  } else if (fresh && shape !== undefined && held?.detail !== fresh) {
+    setHeld({ detail: fresh, shape });
+  }
   const [tab, setTab] = useState<Tab>('details');
 
   const close = (replace?: boolean) =>
@@ -177,8 +188,8 @@ export function Preview() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (!nodeId) return null;
-  const data = detail.data;
+  if (!nodeId || (!held && !detail.isError)) return null;
+  const data = detail.isError ? undefined : held?.detail;
   const node = data?.node;
   const editable = node ? cloudAccessAtLeast(node.access, 'edit') : false;
   const why = node ? ui.cannotOpen(node) : null;
@@ -287,7 +298,11 @@ export function Preview() {
           it (the user, 2026-12-16). */}
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pt-11 pb-3">
         {node && hasPagePreview(node) && (
-          <PagePreview key={`${node.id}-${node.versionId}`} node={node} />
+          <PagePreview
+            key={`${node.id}-${node.versionId}`}
+            node={node}
+            shape={held?.shape ?? null}
+          />
         )}
         {node && (
           <SegmentedControl
@@ -299,9 +314,7 @@ export function Preview() {
             onChange={setTab}
           />
         )}
-        {detail.isPending ? (
-          <div className="skeleton h-40 rounded-card" />
-        ) : detail.isError || !data || !node ? (
+        {!data || !node ? (
           <p className="text-body text-fg-subtle">
             {detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}
           </p>
