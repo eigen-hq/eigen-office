@@ -1,25 +1,60 @@
-import { useLocation, useParams } from 'react-router';
-import { isSenderPath } from '@/lib/routes';
-import { Conversation, useSenderOrNull } from '@/features/sender';
+import { useParams } from 'react-router';
+import { chatHead } from '@slider/shared/page';
+import { routes } from '@/lib/routes';
+import {
+  ChatFiles,
+  ChatMark,
+  ChatViews,
+  Conversation,
+  useChatView,
+  useSenderOrNull,
+} from '@/features/sender';
 import { useShownCall } from './components/CallPanel';
+import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { tabTitle } from './lib/tab-title';
 
 /**
- * A group or direct conversation, in Cloud – from the side bar's list under the areas. As high
- * as the window leaves under the app's header, its messages scroll inside it. The tab is named
- * like Cloud's other pages: `<conversation> | <workspace> | Cloud` (in Sender `| Sender`).
+ * A group or direct conversation – from the side bar's list under the areas. Built as an area's
+ * chat and an agent's (the user, 2026-12-16): its name and „Dateien“ as the title, the path
+ * („Kontakte“, the chat) under it, search and calls in the row below, its messages filling the
+ * rest. Its „Hintergrundbild“: one's own, kept by the chat (`chatHead`).
  */
 export function Component() {
   const { channelId = '' } = useParams();
   const ui = useCloud();
   const shownCall = useShownCall();
-  const name = useSenderOrNull()?.channel(channelId)?.name || 'Chat';
-  const app = isSenderPath(useLocation().pathname) ? 'Sender' : 'Cloud';
+  const channel = useSenderOrNull()?.channel(channelId);
+  const { view, href } = useChatView();
+  const name = channel?.name || 'Chat';
   return (
-    <div className="flex h-[calc(100dvh-var(--app-header)-12px)] flex-col pb-6">
-      <title>{tabTitle(name, ui.workspace.name, app)}</title>
-      <Conversation channelId={channelId} callHref={shownCall.href} />
-    </div>
+    <CloudPage
+      docTitle={view === 'files' ? `${name} | Dateien` : name}
+      title={channel ? <ChatViews name={name} view={view} href={href} /> : ' '}
+      lead={channel ? <ChatMark channel={channel} /> : null}
+      crumbs={[{ label: 'Kontakte', to: routes.cloudContacts(ui.workspace.id) }, { label: name }]}
+      head={chatHead(channelId)}
+      nodes={[]}
+      headRow
+      fill
+    >
+      {() =>
+        view === 'files' ? (
+          <ChatFiles
+            channelId={channelId}
+            workspaceId={ui.workspace.id}
+            search=""
+            notify={ui.notify}
+          />
+        ) : (
+          // Its own clicks and drags: text is picked here, no selection box is drawn.
+          <div
+            className="flex min-h-0 flex-1 flex-col"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <Conversation channelId={channelId} compact callHref={shownCall.href} />
+          </div>
+        )
+      }
+    </CloudPage>
   );
 }

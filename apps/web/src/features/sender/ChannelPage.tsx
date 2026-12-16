@@ -109,7 +109,8 @@ function InlineField({
   );
 }
 
-function Mark({ channel }: { channel: SenderChannel }) {
+/** A chat's mark before its title: the person, the area, a group. */
+export function ChatMark({ channel }: { channel: SenderChannel }) {
   const ui = useSender();
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
   // A direct chat's person (oneself in one's own): a click opens their profile beside the page.
@@ -155,7 +156,7 @@ function Intro({ channel }: { channel: SenderChannel }) {
       : ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.';
   return (
     <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
-      <Mark channel={channel} />
+      <ChatMark channel={channel} />
       <p className="text-base font-semibold text-fg">{channel.name}</p>
       <p className="max-w-[520px] text-body text-fg-muted">
         {text}
@@ -490,7 +491,7 @@ export function Conversation({
             style={chatCover.cover?.style}
           >
             <MenuButton />
-            {!compact && <Mark channel={channel} />}
+            {!compact && <ChatMark channel={channel} />}
             <div className="flex min-w-0 flex-1 flex-col">
               {compact && renaming !== 'name' ? null : renaming === 'name' ? (
                 <InlineField
