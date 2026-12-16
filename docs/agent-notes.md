@@ -1819,6 +1819,24 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
   area's views keep their Startseite's (`usePlaceCover`). The ⋯ (`Aktionen für diese Seite`)
   comes with `head`; a page's first row goes on the picture with `headRow` + `InHead`.
 
+## Sender is Cloud (2026-12-16, the user's call)
+
+„Cloud und Sender sind … eine und dieselbe App“: what changes in one changes in the other. Sender
+has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mounts Cloud's
+`CloudLayout` with the same child routes (`cloudPages` in `app/router.tsx`).
+- `routes.cloud*` build the address under whichever app the page is in (`place()` in
+  `lib/routes.ts`, `isSenderPath`): a link made in Sender stays in Sender. To leave on purpose:
+  `routes.cloudApp`, `routes.messages`.
+- What differs is a default: Sender's side bar (`SideBarPlaces app="sender"`) starts without
+  Aufgaben and Notizen and with Kontakte; „Anpassen“ keeps each app's own choice.
+- An area in Sender opens on its chat (`routes.cloudArea` → `…/chat`), its „Dateien“ are only
+  those sent in that chat (`routes.cloudAreaFiles` → `?ansicht=dateien`, `ChatFiles`,
+  `GET /sender/channels/:id/files`). Its title shows only those two views (`AreaViews`).
+- Sender's old addresses (`/nachrichten/kanal/:id`, `/agent/:id`, each `/anruf/:callId` – push
+  notifications, the desktop app) lead on through `features/sender/OldAddress.tsx`.
+- On top of Cloud only: the unread count before the tab's title and the desktop app's menu
+  (`SenderChrome`).
+
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 
 - `users.phone` / `users.birthday` (migration 0203, `YYYY-MM-DD`): the person's own, set in Konto ›
