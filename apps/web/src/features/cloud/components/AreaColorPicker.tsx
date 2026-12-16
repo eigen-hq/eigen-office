@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ACCENT_COLORS, type CloudAreaColor } from '@slider/shared';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import { cn, ColorMixer, Icon } from '@/ui';
+import { cn, ColorMixer, Icon, IconButton } from '@/ui';
 import { areaColor } from './AreaDot';
 
 /** The colours on offer: the six accents, then more to tell many areas apart. */
@@ -51,6 +51,7 @@ export function AreaColorPicker({
   labelledBy,
   none = false,
   noneColor = null,
+  onDone,
 }: {
   value: CloudAreaColor | null;
   onChange: (color: CloudAreaColor | null) => void;
@@ -59,6 +60,11 @@ export function AreaColorPicker({
   none?: boolean;
   /** What that one takes instead – a folder its area's – drawn in it; else the plain one. */
   noneColor?: CloudAreaColor | null;
+  /**
+   * Where a pick closes its panel: called on a colour on offer, and by the check beside the hex
+   * once one's own is mixed – not by the own swatch, which only opens the mixer.
+   */
+  onDone?: () => void;
 }) {
   const group = useRef<HTMLDivElement>(null);
   const [mixing, setMixing] = useState(false);
@@ -101,6 +107,7 @@ export function AreaColorPicker({
             onClick={() => {
               setMixing(false);
               onChange(null);
+              onDone?.();
             }}
             className={cn(
               SWATCH,
@@ -131,6 +138,7 @@ export function AreaColorPicker({
               onClick={() => {
                 setMixing(false);
                 onChange(color);
+                onDone?.();
               }}
               className={cn(SWATCH, picked && PICKED)}
               style={{ backgroundColor: areaColor(color) }}
@@ -172,6 +180,17 @@ export function AreaColorPicker({
           <ColorMixer
             value={own ? value : START}
             onChange={(color) => onChange(color.toLowerCase() as `#${string}`)}
+            trailing={
+              onDone && (
+                <IconButton
+                  icon="check"
+                  label="Farbe übernehmen"
+                  size="compact"
+                  variant="primary"
+                  onClick={onDone}
+                />
+              )
+            }
           />
         </div>
       )}

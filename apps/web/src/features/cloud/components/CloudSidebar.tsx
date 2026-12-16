@@ -543,9 +543,9 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
           </span>
           <AreaColorPicker
             value={color}
-            onChange={(next) => {
-              if (!next) return;
-              setColor(next);
+            onChange={(next) => next && setColor(next)}
+            // Closed on a colour on offer; one's own is mixed first, then taken by its check.
+            onDone={() => {
               close();
               inputRef.current?.focus();
             }}

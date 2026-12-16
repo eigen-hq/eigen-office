@@ -2,6 +2,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import { hexToHsv, hsvToHex, withOpacity, type Hsv } from '@/lib/hsv';
 import { cn } from './cn';
@@ -269,11 +270,14 @@ export function ColorMixer({
   onChange,
   opacity,
   onOpacity,
+  trailing,
 }: {
   value: string | null;
   onChange: (color: string) => void;
   opacity?: number;
   onOpacity?: (opacity: number) => void;
+  /** At the end of the hex's row – a check that takes the colour, where a pick closes a panel. */
+  trailing?: ReactNode;
 }) {
   const [hsv, setHsv] = useHsv(value);
   const shown = value ?? hsvToHex(hsv);
@@ -325,6 +329,7 @@ export function ColorMixer({
       <div className="flex items-center gap-1.5">
         <HexField value={shown} onChange={onChange} />
         {withAlpha && <PercentField label="Deckkraft (%)" value={opacity} onChange={onOpacity} />}
+        {trailing}
       </div>
     </div>
   );

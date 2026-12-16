@@ -296,11 +296,9 @@ function NewAreaField() {
               </span>
               <AreaColorPicker
                 value={color}
-                onChange={(next) => {
-                  if (!next) return;
-                  setColor(next);
-                  close();
-                }}
+                onChange={(next) => next && setColor(next)}
+                // Closed on a colour on offer; one's own is mixed first, then taken by its check.
+                onDone={close}
                 labelledBy={colorLabel}
               />
             </FloatingPanel>
