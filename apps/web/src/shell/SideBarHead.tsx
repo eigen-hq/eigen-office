@@ -10,7 +10,7 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Icon, PopoverPanel, Tooltip, useMediaQuery, usePopover } from '@/ui';
+import { cn, Icon, Tooltip, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -205,22 +205,23 @@ export function SideBarFoot({
               <WorkspaceMenu row="foot" footAlign="left" />
             </div>
           ) : (
-            <PopoverPanel
+            // Open: the same rows of the bar over the arrow, as wide as the bar – the day first
+            // (its month opens beside), the storage under it; no ground, no border, only the
+            // blur (the user, 2026-12-16).
+            <div
               id={panelId}
-              ref={panelRef}
-              side="top"
-              padding="md"
-              className="w-full gap-1"
+              ref={panelRef as Ref<HTMLDivElement>}
+              className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom animate-pop-in flex-col gap-0.5 rounded-chip backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
             >
-              {children && <div className="flex flex-col">{children}</div>}
-              <div className="flex min-w-0 items-center gap-1">
-                <DateButton workspaceId={workspace.id} />
-                <span className="ml-auto flex items-center gap-1">
-                  <OnlineMembers />
-                  <CompanionButton />
-                </span>
+              <div className="flex items-center justify-end gap-1 empty:hidden">
+                <OnlineMembers />
+                <CompanionButton />
               </div>
-            </PopoverPanel>
+              <div className="flex">
+                <DateButton workspaceId={workspace.id} row />
+              </div>
+              {children && <div className="flex flex-col">{children}</div>}
+            </div>
           ))}
       </div>
     </div>

@@ -876,11 +876,11 @@ export function CloudSidebar({
     <NavLink
       to={overviewTo ?? routes.cloud(ui.workspace.id)}
       title="Übersicht öffnen"
-      className="flex flex-col gap-1 rounded-chip px-[7px] py-1.5 transition-colors hover:bg-hover"
+      className="flex flex-col gap-1.5 rounded-chip px-2.5 py-2 transition-colors hover:bg-hover"
     >
-      <span className="flex items-baseline justify-between gap-2 text-xs whitespace-nowrap">
+      <span className="flex items-baseline justify-between gap-2 text-sm whitespace-nowrap">
         <span className="text-fg-muted">Speicher</span>
-        <span className="text-fg-subtle tabular-nums">{usedText(home.storage)}</span>
+        <span className="text-xs text-fg-subtle tabular-nums">{usedText(home.storage)}</span>
       </span>
       <StorageBar storage={home.storage} className="h-1" />
     </NavLink>

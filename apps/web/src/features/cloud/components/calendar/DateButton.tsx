@@ -44,10 +44,16 @@ const PEEK_UNTIL_MS = 150;
 export function DateButton({
   workspaceId,
   short = false,
+  row = false,
 }: {
   workspaceId: string;
   /** Without the weekday: at the side bar's foot, beside one's name. */
   short?: boolean;
+  /**
+   * A side bar's row: as wide as the bar, icon, weekday and date where the rows' stand; its month
+   * opens beside the bar, one level further out.
+   */
+  row?: boolean;
 }) {
   const today = useToday();
   const navigate = useNavigate();
@@ -66,27 +72,49 @@ export function DateButton({
   };
   return (
     <div
-      className="relative flex shrink-0"
+      className={cn('relative flex', row ? 'min-w-0 flex-1' : 'shrink-0')}
       // A mouse only: a touch is a click and opens the calendar.
       onPointerEnter={(event) => event.pointerType === 'mouse' && later(true)}
       onPointerLeave={(event) => event.pointerType === 'mouse' && later(false)}
     >
-      <Button
-        variant="ghost"
-        weight="normal"
-        onClick={() => go()}
-        aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
-        // On a phone the header has no room for the weekday, on the narrowest none for the date.
-        className={cn('tabular-nums max-sm:px-2', short && 'px-2')}
-      >
-        <Icon name="event" size={20} className="min-[360px]:hidden" />
-        <span className={cn('whitespace-pre max-sm:hidden', short && 'hidden')}>
-          {labelParts(today)[0]}
-        </span>
-        <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
-      </Button>
+      {row ? (
+        <button
+          type="button"
+          onClick={() => go()}
+          aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
+          className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums transition-colors hover:bg-hover hover:text-fg"
+        >
+          <Icon name="event" size={18} />
+          <span className="truncate whitespace-pre">{labelParts(today).join('')}</span>
+        </button>
+      ) : (
+        <Button
+          variant="ghost"
+          weight="normal"
+          onClick={() => go()}
+          aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
+          // On a phone the header has no room for the weekday, on the narrowest none for the date.
+          className={cn('tabular-nums max-sm:px-2', short && 'px-2')}
+        >
+          <Icon name="event" size={20} className="min-[360px]:hidden" />
+          <span className={cn('whitespace-pre max-sm:hidden', short && 'hidden')}>
+            {labelParts(today)[0]}
+          </span>
+          <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
+        </Button>
+      )}
       {peek && (
-        <PopoverPanel role="dialog" aria-label="Kalender" align="end" padding="md" className="w-72">
+        <PopoverPanel
+          role="dialog"
+          aria-label="Kalender"
+          align="end"
+          padding="md"
+          {...(row && { position: 'none' as const })}
+          className={cn(
+            'w-72',
+            row && 'absolute bottom-0 left-full z-(--z-popover) ml-2 origin-bottom-left',
+          )}
+        >
           <MonthGrid key={iso(today)} value={null} onPick={go} marked={marked} />
         </PopoverPanel>
       )}
