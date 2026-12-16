@@ -235,11 +235,11 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
       className={cn(
         // 60px: 12px above and below its 36px controls (`h-9`), as 16px at its sides.
         // Over what stands close under it (Cloud's path) only while one of its menus or the
-        // search's hits are open. The search over the whole row (a phone): the sides step back.
-        // The sides are as wide as the wider one (`--header-side`): the search stays in the middle. A side panel
+        // search's hits are open. The sides are as wide as the wider one (`--header-side`): the
+        // middle stays in the middle. A side panel
         // in Cloud takes the whole height: the header steps aside for it – 400 px and its 12 from
         // the edge, so 16 stay as at the window's edge.
-        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true],[data-header-search]]:z-(--z-chrome) has-[[data-header-search=over]]:[&>:not(:nth-child(2))]:invisible shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 transition-[padding] duration-300 ease-out sm:gap-6 md:[body:has([data-cloud-panel])_&]:pr-[428px]',
+        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true]]:z-(--z-chrome) shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 transition-[padding] duration-300 ease-out sm:gap-6 md:[body:has([data-cloud-panel])_&]:pr-[428px]',
       )}
     >
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">

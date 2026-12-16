@@ -12,9 +12,9 @@ const labelFormat = new Intl.DateTimeFormat('de-DE', {
   month: 'short',
 });
 
-/** „Do., 26. Nov.“ as its weekday („Do., “) and the rest. */
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 
+/** „Do., 26. Nov.“ as its weekday („Do., “) and the rest. */
 function labelParts(day: Date): [string, string] {
   const label = labelFormat.format(day);
   const at = label.indexOf(' ') + 1;
@@ -45,15 +45,12 @@ const PEEK_UNTIL_MS = 150;
  */
 export function DateButton({
   workspaceId,
-  short = false,
   row = false,
 }: {
   workspaceId: string;
-  /** Without the weekday: at the side bar's foot, beside one's name. */
-  short?: boolean;
   /**
    * A side bar's row: as wide as the bar, icon, weekday and date where the rows' stand; its month
-   * opens beside the bar, one level further out.
+   * opens over it, as wide.
    */
   row?: boolean;
 }) {
@@ -98,12 +95,10 @@ export function DateButton({
           onClick={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           // On a phone the header has no room for the weekday, on the narrowest none for the date.
-          className={cn('tabular-nums max-sm:px-2', short && 'px-2')}
+          className="tabular-nums max-sm:px-2"
         >
           <Icon name="event" size={20} className="min-[360px]:hidden" />
-          <span className={cn('whitespace-pre max-sm:hidden', short && 'hidden')}>
-            {labelParts(today)[0]}
-          </span>
+          <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
           <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
         </Button>
       )}
