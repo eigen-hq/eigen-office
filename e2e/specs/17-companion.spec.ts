@@ -76,7 +76,8 @@ test('the phone beside the computer follows it, holds still while touched, opens
   await expect(waiting).toBeHidden();
   await expect(phone.page.getByText('Kalender', { exact: true }).first()).toBeVisible();
 
-  // A tablet is offered the companion in its header, never turned into it, never the desk.
+  // A tablet is offered the companion – at 1024 wide the side bar's, in its foot behind the
+  // arrow – never turned into it, never the desk.
   const tablet = await device(browser, desk, {
     viewport: { width: 1024, height: 1366 },
     isMobile: true,
@@ -84,6 +85,7 @@ test('the phone beside the computer follows it, holds still while touched, opens
   });
   await tablet.context.clock.install();
   await tablet.page.goto(`/w/${ws}/dateien`);
+  await tablet.page.getByRole('button', { name: 'Mehr zeigen' }).click({ timeout: 20_000 });
   await expect(tablet.page.getByRole('button', { name: /^Begleiter öffnen/ })).toBeVisible({
     timeout: 20_000,
   });
