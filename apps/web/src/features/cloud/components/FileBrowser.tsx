@@ -829,11 +829,12 @@ function FileRow({
         <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
       </div>
       {more && (
-        // Under the name, where it starts (after its icon's 20 and the 10 after it), in the middle
-        // of the second row – level with the side bar's next; two lines of it fit there.
+        // Right under the name, where it starts (after its icon's 20 and the 10 after it): 4px up
+        // into the second row, its two lines then end 8px over the row's foot – one line or two,
+        // always there.
         <span
           className={cn(
-            'col-span-full row-start-2 flex min-w-0 items-center gap-2 self-center',
+            'col-span-full row-start-2 -mt-1 flex min-w-0 items-start gap-2 self-start',
             !plain && 'pl-[30px]',
           )}
         >
