@@ -405,7 +405,7 @@ function OpenNote({
       <aside
         aria-label="Notizen"
         data-note-morph=""
-        className="-ml-2 flex h-[calc(100dvh-var(--app-header)-12px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-20 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 flex h-[calc(100dvh-var(--app-header)-16px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-5 overflow-y-auto px-2 pt-20 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <NoteField folderId={folder?.id ?? null} goTo={goTo} beside />
         <FileBrowser nodes={notes} mode="folder" view={view} selection={picked} notes={excerpts} />
