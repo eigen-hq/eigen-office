@@ -30,6 +30,7 @@ import {
   ContextMenu,
   GlassPanel,
   Icon,
+  IconButton,
   MenuItem,
   SegmentedControl,
   useMediaQuery,
@@ -299,6 +300,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         // On a phone on a line of its own, under the folders – as a chat's search.
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
+      <FetchMailButton view={view} />
       {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>
   );
@@ -348,6 +350,30 @@ function useFetchMailboxes(view: MailViewState) {
       );
     },
   };
+}
+
+/**
+ * „Aktualisieren“ beside the search: as the list pulled down – one's mailboxes here read from
+ * their servers now; its arrows turn meanwhile (the user, 2026-12-16).
+ */
+function FetchMailButton({ view }: { view: MailViewState }) {
+  const fetching = useFetchMailboxes(view);
+  if (!fetching.can) return null;
+  return (
+    <IconButton
+      icon="sync"
+      label="Aktualisieren"
+      title="Aktualisieren – Postfächer jetzt abrufen"
+      variant="ghost"
+      size="sm"
+      aria-busy={fetching.busy}
+      className={cn(
+        'shrink-0',
+        fetching.busy && '[&_svg]:animate-spin motion-reduce:[&_svg]:animate-none',
+      )}
+      onClick={fetching.fetch}
+    />
+  );
 }
 
 /** Above the list: the sign of it pulled down – turning with the pull, then while it fetches. */
