@@ -1239,23 +1239,6 @@
 }
 
 @layer base {
-  /*
-   * On a phone the UI's text is one step larger (the user, 2026-11-26: „alles ist bissl zu
-   * klein“) – the sizes themselves, so every `text-*` follows; display and headings stay. By the
-   * window's width, not the pointer: an iPad has the room of a desktop.
-   */
-  @media (max-width: 767px) {
-    :root {
-      --text-sm: 15px;
-      --text-body: 14px;
-      --text-xs: 13px;
-      --text-caption: 12px;
-      --text-tiny: 11px;
-    }
-  }
-}
-
-@layer base {
   :root {
     color-scheme: dark;
 

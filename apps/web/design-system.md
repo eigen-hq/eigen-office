@@ -164,9 +164,8 @@ The custom sizes carry no line height of their own (same as `text-[13px]`); pair
 `leading-*` where needed. Use `leading-4.5` (18px) and `leading-3.5` (14px) instead of
 arbitrary leading. Slide text (`TextBox`, sketch canvas) mirrors slide geometry and is exempt.
 
-On a phone (window under 768px) the UI sizes are one step larger – `text-sm` 15, `text-body` 14,
-`text-xs` 13, `text-caption` 12, `text-tiny` 11 (`index.css`, the tokens themselves); display,
-headings and `text-micro` stay. Lay out for both: what fits at 13px must fit at 14px.
+The UI sizes are the same at every width – no larger step on a phone (the user, 2026-12-16:
+„erstmal, dass alles gleich ist“).
 
 On a touch screen (`pointer: coarse`) every field – `input`, `textarea`, `select`, a message's
 `RichField` (`.touch-field`) – is typed in at 16px at least (`index.css`): iOS zooms the page in
