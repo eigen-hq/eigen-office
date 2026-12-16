@@ -136,7 +136,6 @@ export const routes = {
   cloudContacts: (workspaceId: string) => `/w/${workspaceId}/dateien/kontakte`,
   /** Every area with its people. */
   cloudAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
-  /** The admins' overview: storage, people, links. */
   /** Sender – where the installed app starts: on to the messages of the workspace last open. */
   senderStart: () => '/sender',
   /** „Nachrichten“: the workspace's conversations. */
