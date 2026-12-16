@@ -5,7 +5,7 @@ import { buttonClasses, cn, Icon, IconButton, type IconButtonProps } from '@/ui'
 /**
  * A side bar's start as its first button – „Aktuell“ in Cloud and Sender: the ink of the
  * bar, the same from every page. Open, as wide as the bar, its icon and name where the rows' stand
- * (`px-2.5`, `gap-2.5`). `away`: on a page that stands over it (`?neu=`) it is not where one is.
+ * (`pl-[9px]`, `gap-2.5`). `away`: on a page that stands over it (`?neu=`) it is not where one is.
  * Folded (`bar:`), only its icon. `action` stands at its right end (`BarStartAction`). `count`: what
  * is unread, at its right end as the rows' counts („Post“, „Entwürfe“) – under the pointer the
  * action takes its place (the user, 2026-12-15: „dass Home eben auch eine Zahl da haben kann“).
@@ -42,7 +42,7 @@ export function BarStartLink({
             ? // Folded as a folded row: the bar's 36px square.
               'bar:w-9 bar:flex-none bar:gap-0 bar:px-0'
             : // `cn` does not merge: the row's inset over the button's.
-              'justify-start! gap-2.5! px-2.5!',
+              'justify-start! gap-2.5! pr-2.5! pl-[9px]!',
           !folded && (action || count > 0) && 'pr-9!',
         )}
       >

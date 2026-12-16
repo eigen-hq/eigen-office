@@ -6,14 +6,13 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import { useSideBarFolded } from './SideBar';
 
 /** A row's height in the side bar with its gap – what an arrow key moves the handle by. */
 const ROW = 38;
 
 /**
- * A line between two parts of a page as a handle (as Figma's panels). Across (`axis` y, the side
- * bar's lines): dragged, the part above takes the height it is pulled to (never more than it
+ * A line between two parts of a page as a handle (as Figma's panels). Across (`axis` y, in the
+ * side bar): no line, a row left free (36px, open and folded alike – the user, 2026-12-16); dragged, the part above takes the height it is pulled to (never more than it
  * holds). Upright (`axis` x, between a chat and its cards): the part after it takes the width,
  * between `min` and `max` – with `before`, the part before it (a list left of what it opens); a
  * short grip a little above its middle, as Slider's.
@@ -54,8 +53,6 @@ export function BarHandle({
   className?: string;
 }) {
   const across = axis === 'y';
-  // A folded bar's lines: a row left free instead (the user, 2026-12-16), still a handle.
-  const folded = useSideBarFolded();
   const drag = useRef<{ at: number; size: number } | null>(null);
   const sizeOf = (element: HTMLElement) => {
     const box = element.getBoundingClientRect();
@@ -137,7 +134,7 @@ export function BarHandle({
       onKeyDown={onKeyDown}
       className={
         across
-          ? `group mx-2 flex h-4 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${folded ? 'bar:h-9' : ''}`
+          ? `group mx-2 flex h-9 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`
           : line
             ? // 8px to take, over the columns' edges: the line stays where the hairline was.
               `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none select-none ${className ?? ''}`
@@ -146,9 +143,7 @@ export function BarHandle({
               `group relative w-8 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? '' : 'ml-3'} ${className ?? ''}`
       }
     >
-      {across ? (
-        <div className={`h-px w-full bg-hairline-strong ${folded ? 'bar:hidden' : ''}`} />
-      ) : line ? (
+      {across ? null : line ? (
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
       ) : (
         // Upright, a grip as Slider's (`SplitHandle`): a short pill a little above the middle (the

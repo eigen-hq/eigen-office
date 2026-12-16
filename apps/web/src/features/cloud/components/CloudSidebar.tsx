@@ -367,7 +367,7 @@ function AreaRow({
         }
         {...drop.handlers}
         // An area under another stands in from it, a step per level (not as a dot alone).
-        style={depth > 0 && !folded ? { paddingLeft: 10 + depth * 16 } : undefined}
+        style={depth > 0 && !folded ? { paddingLeft: 9 + depth * 16 } : undefined}
         onContextMenu={(event) => {
           if (actions.length === 0) return;
           event.preventDefault();
@@ -475,7 +475,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
     <div
       ref={rowRef}
       className={cn(rowClass({ isActive: true }), 'relative pr-8')}
-      style={depth > 0 ? { paddingLeft: 10 + depth * 16 } : undefined}
+      style={depth > 0 ? { paddingLeft: 9 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
         const to = event.relatedTarget as Node | null;
@@ -1041,7 +1041,7 @@ export function CloudSidebar({
         {sender && chats.length > 0 && (
           <>
             {areasSqueezed ? (
-              <div className="h-4 shrink-0" />
+              <div className="h-9 shrink-0" />
             ) : (
               <BarHandle
                 label="Bereiche und Chats"

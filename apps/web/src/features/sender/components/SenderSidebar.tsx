@@ -134,7 +134,7 @@ function Row({
           )
         }
         // A step of 16px per level, as Cloud's areas under another.
-        style={indent > 0 && !folded ? { paddingLeft: 10 + indent * 16 } : undefined}
+        style={indent > 0 && !folded ? { paddingLeft: 9 + indent * 16 } : undefined}
       >
         <SideBarMark>{mark}</SideBarMark>
         <span className={cn('min-w-0 flex-1 truncate', folded && sideBarHide)}>{name}</span>
@@ -473,7 +473,7 @@ export function SenderSidebar({
         </div>
         {home &&
           (squeezed ? (
-            <div className="h-4 shrink-0" />
+            <div className="h-9 shrink-0" />
           ) : (
             <BarHandle
               label="Bereiche und Chats"

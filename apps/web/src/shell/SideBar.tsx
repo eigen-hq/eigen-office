@@ -47,7 +47,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   cn(
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-sm focus-visible:-outline-offset-2',
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2',
     isActive
       ? 'bg-selected font-medium text-fg'
       : unread

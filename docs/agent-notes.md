@@ -2523,6 +2523,10 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   its morphs run with the column (`--morph-duration` 300 ms there): fitting the width of the
   moment, a frame late and folding over 500 ms, the row wrapped for 120 ms and the tiles jumped
   44 px – worst in Safari. Checked in WebKit (Playwright) too.
+- Side bar open and folded are the same bar (the user, 2026-12-16: „exakt gleich“): every row and
+  button 36 px high, folded 36 × 36; each icon on the same pixel in both (rows `pl-[9px]`, as a
+  36 px square centres an 18 px icon); no lines between its parts, a free row (`BarHandle`, still
+  a handle). Opening only adds the words to the right – change both or neither.
 - The side bar folding (228 ⇄ 36 px, `sideBarNav`) moves the page, it does not resize it: the
   column takes its new width at once and its margin eases with the bar (`--bar-at`/`--bar-to`,
   `side-bar-folded`, index.css), so it reaches past the screen (`#root` clips) or short of it for
