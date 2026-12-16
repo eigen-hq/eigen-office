@@ -1,17 +1,9 @@
-import {
-  createContext,
-  use,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import { cn, IconButton } from '@/ui';
 
 /*
- * What Cloud's and Sender's side bars are made of, so both look and fold alike: the rows, the
- * marks in them, the button that folds the bar to its icons, the line between its parts and
- * where its handles stand.
+ * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows, the marks in
+ * them, the button that folds the bar to its icons.
  */
 
 /**
@@ -35,7 +27,7 @@ export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-0.5',
     // Folding and opening glides – kept (the user, 2026-12-16).
-    'bar:transition-[width] bar:duration-300 bar:ease-emphasized motion-reduce:transition-none',
+    'bar:motion-fold',
     folded && 'side-bar-folded bar:w-9',
   );
 
@@ -92,99 +84,4 @@ export function SideBarFoldButton({
       className="h-9! w-9! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
     />
   );
-}
-
-/** The same line as the handles' (`BarHandle`), only not dragged. */
-export function SideBarLine() {
-  return (
-    <div role="separator" className="mx-2 flex h-4 shrink-0 items-center">
-      <div className="h-px w-full bg-hairline-strong" />
-    </div>
-  );
-}
-
-/** How many areas show by default; the chats below take the rest. */
-export const SIDEBAR_AREAS_SHOWN = 8;
-/** A row's height in the bar (`h-9`): the areas never drag smaller than one. */
-export const SIDEBAR_ROW_HEIGHT = 36;
-
-export interface SideBarSizes {
-  /** The places' height; `null`: whole. */
-  places: number | null;
-  /** The areas' height; `null`: the first eight, `all`: every one. */
-  areas: number | 'all' | null;
-}
-
-/** Where the side bar's handles stand – kept in this browser under `key`. */
-export function useSideBarSizes(key: string) {
-  const [sizes, setSizes] = useState<SideBarSizes>(() => {
-    try {
-      const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<SideBarSizes>;
-      return {
-        places: typeof kept.places === 'number' ? kept.places : null,
-        areas:
-          typeof kept.areas === 'number'
-            ? Math.max(SIDEBAR_ROW_HEIGHT, kept.areas)
-            : kept.areas === 'all'
-              ? 'all'
-              : null,
-      };
-    } catch {
-      return { places: null, areas: null };
-    }
-  });
-  const change = (part: Partial<SideBarSizes>) =>
-    setSizes((before) => {
-      const next = { ...before, ...part };
-      try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // Not kept, then: it still holds for now.
-      }
-      return next;
-    });
-  return [sizes, change] as const;
-}
-
-/**
- * The areas' room in the bar: `eight`, the height of their first eight rows (the default, the
- * chats below open downwards); `squeezed`, a short window has pressed them under a row – then the
- * line under them would stand right on the one above: one line, not two (its room stays, so the
- * areas don't grow back and forth).
- */
-export function useAreasRoom(
-  areasRef: RefObject<HTMLElement | null>,
-  rows: number,
-  folded: boolean,
-) {
-  const [eight, setEight] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const children = areasRef.current?.children;
-    const first = children?.[0] as HTMLElement | undefined;
-    const last = children?.[Math.min(children.length, SIDEBAR_AREAS_SHOWN) - 1] as
-      HTMLElement | undefined;
-    setEight(first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : null);
-  }, [areasRef, rows, folded]);
-  const [squeezed, setSqueezed] = useState(false);
-  useLayoutEffect(() => {
-    const element = areasRef.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() =>
-      setSqueezed(element.getBoundingClientRect().height < SIDEBAR_ROW_HEIGHT),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [areasRef]);
-  return { eight, squeezed };
-}
-
-/** The areas' list's height: as dragged, the first eight, or – nothing under them – all. */
-export function areasHeight(
-  sizes: SideBarSizes,
-  eight: number | null,
-  chatsBelow: boolean,
-): { height: number } | undefined {
-  if (!chatsBelow || sizes.areas === 'all') return undefined;
-  if (typeof sizes.areas === 'number') return { height: sizes.areas };
-  return eight !== null ? { height: eight } : undefined;
 }

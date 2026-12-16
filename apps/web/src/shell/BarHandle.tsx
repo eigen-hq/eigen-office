@@ -11,9 +11,9 @@ import {
 const ROW = 38;
 
 /**
- * A line between two parts of a page as a handle (as Figma's panels). Across (`axis` y, in the
- * side bar): no line, a row left free (36px, open and folded alike – the user, 2026-12-16); dragged, the part above takes the height it is pulled to (never more than it
- * holds). Upright (`axis` x, between a chat and its cards): the part after it takes the width,
+ * A line between two parts of a page as a handle (as Figma's panels). Across (`axis` y, no line
+ * drawn – the side bar had them till it became one list, 2026-12-16): dragged, the part above takes
+ * the height it is pulled to (never more than it holds). Upright (`axis` x, between a chat and its cards): the part after it takes the width,
  * between `min` and `max` – with `before`, the part before it (a list left of what it opens); a
  * short grip a little above its middle, as Slider's.
  * Double-clicked, `onReset` decides – back to the default, at the default the part whole. Arrow
