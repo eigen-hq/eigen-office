@@ -11,5 +11,5 @@ export function Component() {
   const view =
     threadId === NEW_MAIL ? <MailCompose /> : <MailThreadView key={threadId} threadId={threadId} />;
   if (split) return view;
-  return <div className="flex h-[calc(100dvh-var(--app-header)-16px)] flex-col pb-6">{view}</div>;
+  return <div className="flex h-[calc(100dvh-var(--app-header)-12px)] flex-col pb-6">{view}</div>;
 }

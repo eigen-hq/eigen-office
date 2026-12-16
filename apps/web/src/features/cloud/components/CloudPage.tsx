@@ -362,8 +362,8 @@ function usePickedBar({
  */
 /**
  * Where a page's picture lies: a rounded field around path, title and toolbar, a little out on
- * every side – 8px short of the window's top and right edge (the column's `pt-4` and `px-4`; with
- * the side panel open, of the panel), as the side bar's logo keeps from the top.
+ * every side – 4px short of the window's top and right edge (the column's 12px, as round the side
+ * bar; with the side panel open, of the panel): its rows stay level with the side bar's.
  */
 // 8px round its head on every side: a mark (8px corners) and the buttons in its corners stand
 // concentric with its 16px ones (the user, 2026-12-16).
@@ -866,8 +866,8 @@ export function CloudPage({
   return (
     <CoverPhotoHeadContext.Provider value={photoHead}>
       <div
-        // As high as the window leaves under the app's header (none, wide) and the column's 16px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-16px)] flex-col gap-5"
+        // As high as the window leaves under the app's header (none, wide) and the column's 12px.
+        className="relative flex h-[calc(100dvh-var(--app-header)-12px)] flex-col gap-5"
         // An empty list's picture stands at the same height on every page (`Empty`).
         data-empty-frame=""
         style={selectionStyle(user.color)}

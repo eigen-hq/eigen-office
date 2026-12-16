@@ -15,7 +15,7 @@ export function Component() {
   const shownCall = useShownCall();
   const name = useSenderOrNull()?.channel(channelId)?.name || 'Chat';
   return (
-    <div className="flex h-[calc(100dvh-var(--app-header)-16px)] flex-col pb-6">
+    <div className="flex h-[calc(100dvh-var(--app-header)-12px)] flex-col pb-6">
       <title>{tabTitle(name, ui.workspace.name, 'Cloud')}</title>
       <Conversation channelId={channelId} callHref={shownCall.href} />
     </div>
