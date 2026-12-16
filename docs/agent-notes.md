@@ -2523,6 +2523,12 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   its morphs run with the column (`--morph-duration` 300 ms there): fitting the width of the
   moment, a frame late and folding over 500 ms, the row wrapped for 120 ms and the tiles jumped
   44 px – worst in Safari. Checked in WebKit (Playwright) too.
+- The side bar folding (228 ⇄ 38 px, `sideBarNav`) moves the page, it does not resize it: the
+  column takes its new width at once and its margin eases with the bar (`--bar-at`/`--bar-to`,
+  `side-bar-folded`, index.css), so it reaches past the screen (`#root` clips) or short of it for
+  300 ms. `useSideBarMoves` fits the toolbar in that frame with `--morph-duration: 0s`
+  (`data-bar-moves`): labels morphing at the new width wrapped the row. Before, the bar's width
+  transition resized the page every frame – tiles grew and shrank on the way (2026-12-16).
 - „Agenten“ are Cloud's alone. Slider had them as a third view (`/w/:id/agenten`, beside
   „Präsentationen“ and „Bibliothek“) for a day; taken out on the user's call (2026-11-19): the
   list is the workspace's agents, whatever they work on, so file orders stood among the

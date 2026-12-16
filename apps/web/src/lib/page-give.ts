@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 /**
@@ -30,4 +31,26 @@ export function onSidePanelMoved(fit: () => void): () => void {
   const refit = () => flushSync(fit);
   window.addEventListener(SIDE_PANEL_MOVED, refit);
   return () => window.removeEventListener(SIDE_PANEL_MOVED, refit);
+}
+
+/**
+ * The side bar folding or opening (`sideBarNav`): the page's column takes its new width at once
+ * and slides with the bar's edge (`--bar-at`, index.css). A toolbar on it fits that width in this
+ * frame, its labels and search going there at once too (`data-bar-moves`: no `--morph-duration`)
+ * – the whole page slides as it will stand, nothing on it narrows or wraps on the way.
+ */
+export function useSideBarMoves(folded: boolean) {
+  const before = useRef(folded);
+  useLayoutEffect(() => {
+    if (before.current === folded) return;
+    before.current = folded;
+    const root = document.documentElement;
+    root.dataset.barMoves = '';
+    queueMicrotask(() => window.dispatchEvent(new Event(SIDE_PANEL_MOVED)));
+    const done = window.setTimeout(() => delete root.dataset.barMoves, 300);
+    return () => {
+      window.clearTimeout(done);
+      delete root.dataset.barMoves;
+    };
+  }, [folded]);
 }

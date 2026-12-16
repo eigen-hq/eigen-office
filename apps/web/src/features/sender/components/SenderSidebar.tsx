@@ -12,6 +12,7 @@ import { canCreateDecks } from '@/features/workspaces';
 import { cn, ContextMenu, Icon, SegmentedControl, type IconName } from '@/ui';
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useMailThreads, useOwnColor } from '@/lib/api';
+import { useSideBarMoves } from '@/lib/page-give';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
@@ -380,6 +381,7 @@ export function SenderSidebar({
   // Its rows: each area's own and its other channels – a channel added or gone measures anew.
   const areaRows = shownAreas.reduce((sum, { area }) => sum + area.channels.length, 0);
   const { eight, squeezed } = useAreasRoom(areasRef, areaRows, folded);
+  useSideBarMoves(folded);
   return (
     <SideBarFolded value={folded}>
       <nav aria-label="Sender" className={cn(sideBarNav(folded), !search && 'pb-4', className)}>

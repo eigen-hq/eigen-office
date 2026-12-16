@@ -3240,8 +3240,29 @@
   --page-give: var(--page-room, 0px);
   transition: --page-give var(--duration-fast) var(--ease-emphasized);
 }
+/* The side bar folding to its icons or opening (`sideBarNav`, 228 ⇄ 38 px): the page's column
+   takes its new width at once and slides along with the bar's edge – the page moves, nothing on it
+   grows or shrinks on the way (the user, 2026-12-16). `--bar-to` is what the bar's width will
+   differ from its open one, `--bar-at` eases there as the bar does; their gap is how far the
+   column still reaches past the screen (folding) or short of it (opening). */
+@property --bar-at {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .page-gives-way {
-  margin-right: var(--page-give);
+  --bar-at: var(--bar-to, 0px);
+  transition-property: --page-give, --bar-at;
+  margin-right: calc(var(--page-give) + var(--bar-to, 0px) - var(--bar-at));
+  /* As the bar: at once. */
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: --page-give;
+  }
+}
+@variant bar {
+  body:has(.side-bar-folded) .page-gives-way {
+    --bar-to: -190px;
+  }
 }
 .page-keeps-width {
   margin-right: calc(var(--page-room, 0px) - var(--page-give));
@@ -3256,4 +3277,9 @@
    (`onSidePanelMoved`), each part's width goes as the column's, the row fits all the way. */
 .page-gives-way {
   --morph-duration: var(--duration-fast);
+}
+/* The side bar moving (`useSideBarMoves`): the column is at its new width already – what morphs
+   on it goes there at once, the page slides as it will stand. */
+:root[data-bar-moves] .page-gives-way {
+  --morph-duration: 0s;
 }

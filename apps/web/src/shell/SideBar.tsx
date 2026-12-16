@@ -27,12 +27,15 @@ export const SIDEBAR_MARK = 24;
 export const sideBarHide = 'bar:hidden';
 /** A row of a folded bar: its icon alone, in the middle. */
 export const sideBarFoldedRow = 'bar:w-[38px] bar:justify-center bar:px-0';
-/** The bar itself: its width, open and folded – folding and unfolding glides, the page follows. */
+/**
+ * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
+ * at its new width (`side-bar-folded`, index.css).
+ */
 export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-0.5',
     'bar:transition-[width] bar:duration-300 bar:ease-emphasized motion-reduce:transition-none',
-    folded && 'bar:w-[38px]',
+    folded && 'side-bar-folded bar:w-[38px]',
   );
 
 /**

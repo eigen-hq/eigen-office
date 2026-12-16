@@ -23,6 +23,7 @@ import {
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useSideBarMoves } from '@/lib/page-give';
 import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
@@ -798,6 +799,7 @@ export function CloudSidebar({
   const myTodos = todos.filter((todo) => isMine(todo, ui.userId)).length;
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
+  useSideBarMoves(folded);
   const [closedAreas, toggleArea] = useClosedAreas();
   const shownAreas = areasShown(home?.areas ?? [], closedAreas);
   // A new area being typed stands where it will be: last under its parent (open for it), or last.
