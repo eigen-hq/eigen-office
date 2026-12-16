@@ -433,7 +433,7 @@ export function CloudPage({
 }: CloudPageProps) {
   const ui = useCloud();
   // „Hintergrundbild suchen“ takes the head (the user, 2026-12-16): its field where the toolbar
-  // stands, „Fotos von …“ at the path's end, only the photos under it – the page waits hidden.
+  // stands, „Fotos von …“ beside it in the path, only the photos under it – the page waits hidden.
   const [photoField, setPhotoField] = useState<HTMLElement | null>(null);
   const [photoCredit, setPhotoCredit] = useState<HTMLElement | null>(null);
   const [photoSearch, setPhotoSearch] = useState<{ close: () => void } | null>(null);
@@ -822,7 +822,7 @@ export function CloudPage({
             ) : null}
             <span className="truncate text-fg">Hintergrundbild suchen</span>
           </span>
-          <span ref={setPhotoCredit} className="ml-auto shrink-0" />
+          <span ref={setPhotoCredit} className="ml-2 shrink-0" />
         </>
       )}
     </PathRow>

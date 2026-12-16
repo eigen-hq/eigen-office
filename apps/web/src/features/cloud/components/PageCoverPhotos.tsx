@@ -10,7 +10,7 @@ import { useCoverPhotoHead } from '../hooks/useCoverPhotoHead';
  * picture (`PhotoGrid`) – in the page under its head, its field typed into at once; Esc or ✕
  * closes it, a photo taken does too. Loaded only when wanted: it brings the viewer's grid along.
  * On a Cloud page (`useCoverPhotoHead`) its field stands in the head's toolbar, its credit at the
- * path's end, only the photos in the page.
+ * path beside „Hintergrundbild suchen“, only the photos in the page.
  */
 export function PageCoverPhotos({
   at,
