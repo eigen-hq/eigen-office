@@ -191,7 +191,7 @@ export function AppSwitcher({
   row = false,
 }: {
   workspaceId: string | null;
-  /** The mark alone, which opens the menu – a folded side bar's 38px (`SideBarHead`). */
+  /** The mark alone, which opens the menu – a folded side bar's 36px (`SideBarHead`). */
   compact?: boolean;
   /** A side bar's first row, its whole width: the logo, the chevron at its end (`SideBarHead`). */
   row?: boolean;
@@ -230,7 +230,7 @@ export function AppSwitcher({
         row
           ? 'flex h-9 w-full items-center gap-0.5 rounded-chip px-[7px] text-fg aria-expanded:bg-hover'
           : compact
-            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
+            ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
             : logo
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'
@@ -242,7 +242,7 @@ export function AppSwitcher({
       {...(row
         ? { panelTone: 'bare' as const, panelClassName: 'w-full' }
         : compact
-          ? { panelTone: 'bare' as const, panelClassName: 'w-[38px] items-center' }
+          ? { panelTone: 'bare' as const, panelClassName: 'w-9 items-center' }
           : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
       trigger={() =>
         row ? (
@@ -276,7 +276,7 @@ export function AppSwitcher({
               aria-current={each.id === app ? 'page' : undefined}
               title={each.stage ? `${each.name} | ${each.stage}` : each.name}
               className={cn(
-                'flex h-9 w-[38px] items-center justify-center rounded-chip',
+                'flex h-9 w-9 items-center justify-center rounded-chip',
                 each.id === app && 'bg-hover',
               )}
               onClick={() => {

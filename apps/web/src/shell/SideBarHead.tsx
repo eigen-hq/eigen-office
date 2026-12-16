@@ -23,7 +23,7 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
  */
 
 /** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
-const FOOT_ICON = 'flex h-9 w-[38px] items-center justify-center rounded-control text-fg-muted';
+const FOOT_ICON = 'flex h-9 w-9 items-center justify-center rounded-control text-fg-muted';
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -48,9 +48,7 @@ export function useHeadInBar() {
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div
-      className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-[38px] bar:justify-center')}
-    >
+    <div className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-9 bar:justify-center')}>
       <AppLogo folded={folded} row />
     </div>
   );
@@ -108,7 +106,7 @@ export function SideBarFoot({
       {...triggerProps}
       className={cn(
         'flex h-9 items-center justify-center rounded-control text-fg-muted aria-expanded:bg-hover aria-expanded:text-fg',
-        folded ? 'w-9 bar:w-[38px]' : 'min-w-0 flex-1',
+        folded ? 'w-9' : 'min-w-0 flex-1',
       )}
     >
       <Icon name={open ? 'expandMore' : 'expandLess'} size={20} />
@@ -121,13 +119,13 @@ export function SideBarFoot({
           user, 2026-12-16). Folded only the arrow; its menu holds all. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
         {!folded && (
-          <span className="flex w-[38px] shrink-0 justify-center">
+          <span className="flex w-9 shrink-0 justify-center">
             <AccountMenu row="folded" />
           </span>
         )}
         {more}
         {!folded && (
-          <span className="flex w-[38px] shrink-0 justify-center">
+          <span className="flex w-9 shrink-0 justify-center">
             <WorkspaceMenu row="foot" />
           </span>
         )}
@@ -139,7 +137,7 @@ export function SideBarFoot({
             <div
               id={panelId}
               ref={panelRef as Ref<HTMLDivElement>}
-              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-[38px] origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
             >
               <Tooltip label="Suchen" align="start">
                 <button

@@ -26,7 +26,7 @@ export const SIDEBAR_MARK = 24;
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'bar:hidden';
 /** A row of a folded bar: its icon alone, in the middle. */
-export const sideBarFoldedRow = 'bar:w-[38px] bar:justify-center bar:px-0';
+export const sideBarFoldedRow = 'bar:w-9 bar:justify-center bar:px-0';
 /**
  * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
  * at its new width (`side-bar-folded`, index.css).
@@ -36,7 +36,7 @@ export const sideBarNav = (folded: boolean) =>
     'relative flex w-57 shrink-0 flex-col gap-0.5',
     // Folding and opening glides – kept (the user, 2026-12-16).
     'bar:transition-[width] bar:duration-300 bar:ease-emphasized motion-reduce:transition-none',
-    folded && 'side-bar-folded bar:w-[38px]',
+    folded && 'side-bar-folded bar:w-9',
   );
 
 /**
@@ -70,8 +70,8 @@ export function SideBarMark({ children }: { children: ReactNode }) {
 
 /**
  * Folds the bar to its icons and back – in the row over its start button, beside the search
- * (`SideBarSearchRow`), on the rows' icons' axis open or folded (3px in: its 32px over the 38px of
- * a folded row). The icon tells the state: its left part filled while the bar is open; no
+ * (`SideBarSearchRow`), on the rows' icons' axis open or folded (36px square, as a folded row).
+ * The icon tells the state: its left part filled while the bar is open; no
  * background.
  */
 export function SideBarFoldButton({
@@ -89,7 +89,7 @@ export function SideBarFoldButton({
       variant="subtle"
       aria-expanded={!folded}
       onClick={() => onFold(!folded)}
-      className="h-9! w-[38px]! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
+      className="h-9! w-9! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
     />
   );
 }

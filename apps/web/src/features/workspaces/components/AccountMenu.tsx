@@ -145,7 +145,7 @@ export function AccountMenu({
         {...triggerProps}
         className={
           row
-            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
+            ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
             : 'flex rounded-full hover:opacity-85'
         }
       >

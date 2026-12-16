@@ -2749,7 +2749,7 @@
   --page-give: var(--page-room, 0px);
   transition: --page-give var(--duration-fast) var(--ease-emphasized);
 }
-/* The side bar folding to its icons or opening (`sideBarNav`, 228 ⇄ 38 px): the page's column
+/* The side bar folding to its icons or opening (`sideBarNav`, 228 ⇄ 36 px): the page's column
    takes its new width at once and slides along with the bar's edge – the page moves, nothing on it
    grows or shrinks on the way (the user, 2026-12-16). `--bar-to` is what the bar's width will
    differ from its open one, `--bar-at` eases there as the bar does; their gap is how far the
@@ -2770,7 +2770,7 @@
 }
 @variant bar {
   body:has(.side-bar-folded) .page-gives-way {
-    --bar-to: -190px;
+    --bar-to: -192px;
   }
 }
 .page-keeps-width {

@@ -62,7 +62,7 @@ export function WorkspaceMenu({
               // The pictures as the bar's rows (no ground); the field to join on glass.
               ...(column && { panelTone: 'bare' as const }),
               panelClassName: column
-                ? 'absolute bottom-0 left-full ml-2 w-[38px] origin-bottom-left items-center'
+                ? 'absolute bottom-0 left-full ml-2 w-9 origin-bottom-left items-center'
                 : 'absolute -bottom-1 left-full ml-2 w-[260px] origin-bottom-left',
             }
           : {
@@ -74,7 +74,7 @@ export function WorkspaceMenu({
             }))}
       triggerClassName={
         row
-          ? 'flex h-9 w-[38px] items-center justify-center rounded-chip aria-expanded:bg-hover'
+          ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
           : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg aria-expanded:bg-hover'
       }
       trigger={() => (
@@ -92,7 +92,7 @@ export function WorkspaceMenu({
               aria-label={current.name}
               aria-current="true"
               title={current.name}
-              className="flex h-9 w-[38px] items-center justify-center rounded-chip bg-hover"
+              className="flex h-9 w-9 items-center justify-center rounded-chip bg-hover"
               onClick={close}
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />

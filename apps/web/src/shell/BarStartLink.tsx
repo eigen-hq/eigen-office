@@ -39,8 +39,8 @@ export function BarStartLink({
           // 2026-12-16: „nicht so ein crazy Sonder-Treatment“) – 12, as every 36px button.
           'min-w-0 flex-1 rounded-control!',
           folded
-            ? // Folded as a folded row: the bar's 38px wide, 36px high.
-              'bar:w-[38px] bar:flex-none bar:gap-0 bar:px-0'
+            ? // Folded as a folded row: the bar's 36px square.
+              'bar:w-9 bar:flex-none bar:gap-0 bar:px-0'
             : // `cn` does not merge: the row's inset over the button's.
               'justify-start! gap-2.5! px-2.5!',
           !folded && (action || count > 0) && 'pr-9!',

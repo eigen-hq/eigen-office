@@ -831,28 +831,15 @@ export function CloudSidebar({
   const placesRef = useRef<HTMLDivElement>(null);
   const areasRef = useRef<HTMLDivElement>(null);
   const { eight, squeezed: areasSqueezed } = useAreasRoom(areasRef, shownAreas.length, folded);
-  // „Übersicht“ is the admins' page: for them the meter is the way to it.
-  const overviewTo = workspace.role === 'admin' ? routes.cloudOverview(workspace.id) : null;
   // On narrow screens (the panel, never folded): the meter at the bar's foot.
   const storage = home && (
     <div>
-      {overviewTo ? (
-        <NavLink
-          to={overviewTo}
-          title="Übersicht öffnen"
-          className={cn('block rounded-control', FOOT_BOX)}
-        >
-          <StorageMeter storage={home.storage} />
-        </NavLink>
-      ) : (
-        <div className={FOOT_BOX}>
-          <StorageMeter storage={home.storage} />
-        </div>
-      )}
+      <div className={FOOT_BOX}>
+        <StorageMeter storage={home.storage} />
+      </div>
     </div>
   );
   // In the foot's menu (`SideBarFoot`): one slim row – the words over a thin bar, its width.
-  // A link to „Übersicht“ for admins only, as the meter's (`storage`).
   const footStorageBody = home && (
     <>
       <span className="flex items-baseline justify-between gap-2 text-sm whitespace-nowrap">
@@ -863,32 +850,13 @@ export function CloudSidebar({
     </>
   );
   const footStorageRow = 'flex flex-col gap-1.5 rounded-control px-2.5 py-2';
-  const footStorage =
-    home &&
-    (overviewTo ? (
-      <NavLink to={overviewTo} end title="Übersicht öffnen" className={cn(footStorageRow, '')}>
-        {footStorageBody}
-      </NavLink>
-    ) : (
-      <div className={footStorageRow}>{footStorageBody}</div>
-    ));
+  const footStorage = home && <div className={footStorageRow}>{footStorageBody}</div>;
   // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
   const footRing = home && (
     <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
-      {overviewTo ? (
-        <NavLink
-          to={overviewTo}
-          end
-          aria-label="Übersicht öffnen"
-          className="flex h-9 w-[38px] items-center justify-center rounded-control"
-        >
-          <StorageRing storage={home.storage} />
-        </NavLink>
-      ) : (
-        <span className="flex h-9 w-[38px] items-center justify-center">
-          <StorageRing storage={home.storage} />
-        </span>
-      )}
+      <span className="flex h-9 w-9 items-center justify-center">
+        <StorageRing storage={home.storage} />
+      </span>
     </Tooltip>
   );
   return (
