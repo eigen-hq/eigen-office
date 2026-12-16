@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   API_PREFIX,
   cloudAccessAtLeast,
@@ -22,7 +22,6 @@ export function VersionList({
   notify,
   onDownload,
   onRestored,
-  children,
   note,
 }: {
   node: Pick<CloudNode, 'id' | 'workspaceId' | 'access'>;
@@ -31,8 +30,6 @@ export function VersionList({
   /** A click on a version: Cloud downloads it its way; else as „Herunterladen“. */
   onDownload?: (version: CloudVersion) => void;
   onRestored?: (version: CloudVersion) => void;
-  /** Above the list. */
-  children?: ReactNode;
   /** What makes a version, under the list – Cloud's: every upload. */
   note?: string;
 }) {
@@ -52,7 +49,6 @@ export function VersionList({
 
   return (
     <div className="flex flex-col gap-1">
-      {children}
       <ol className="flex flex-col gap-1">
         {versions.map((version) => {
           const active = version.current;
