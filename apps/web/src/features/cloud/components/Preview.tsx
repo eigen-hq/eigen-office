@@ -227,11 +227,6 @@ export function Preview() {
                 </span>
               )}
             </h2>
-            {node && (
-              <p className="truncate text-xs text-fg-subtle">
-                {node.kind === 'folder' ? 'Ordner' : formatFileSize(node.sizeBytes)}
-              </p>
-            )}
           </div>
           {node && (
             <Menu
