@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   API_PREFIX,
@@ -18,6 +19,7 @@ import {
 } from '@slider/shared';
 import { SELECT_ID, selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
+import { prefetchCloudNode } from '@/lib/api/cloud';
 import { routes } from '@/lib/routes';
 import {
   Avatar,
@@ -387,8 +389,13 @@ export function NameLink({
   onPick?: (node: CloudNode) => void;
 }) {
   const ui = useCloud();
+  const queryClient = useQueryClient();
   const link = useRef<HTMLAnchorElement>(null);
   const renaming = ui.renaming?.where === 'list' && ui.renaming.id === node.id;
+  // A file's details fetched ahead: clicked, they slide in at once.
+  const ahead = () => {
+    if (node.kind === 'file') prefetchCloudNode(queryClient, ui.workspace.id, node.id);
+  };
   const extensions = useShowExtensions();
   // Ended with Enter or Escape, the focus goes back to the name – the field it was on is gone.
   const refocus = useRef(false);
@@ -428,6 +435,8 @@ export function NameLink({
       draggable={false}
       // ↑/↓ put the focus here (`CloudPage`).
       data-name
+      onMouseEnter={ahead}
+      onFocus={ahead}
       // A folder opens at a click (in columns beside); a file shows its details (`fileClicks`).
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;

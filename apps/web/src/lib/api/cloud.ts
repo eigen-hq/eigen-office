@@ -114,12 +114,20 @@ export const cloudListQuery = (workspaceId: string, place: CloudPlace) => ({
 export const useCloudList = (workspaceId: string, place: CloudPlace, enabled = true) =>
   useQuery({ ...cloudListQuery(workspaceId, place), enabled });
 
+const nodeQuery = (workspaceId: string, nodeId: string) => ({
+  queryKey: cloudKeys.node(workspaceId, nodeId),
+  queryFn: () => api.get<CloudNodeDetail>(`/cloud/nodes/${encodeURIComponent(nodeId)}`),
+});
+
 export const useCloudNode = (workspaceId: string, nodeId: string | null) =>
-  useQuery({
-    queryKey: cloudKeys.node(workspaceId, nodeId ?? ''),
-    queryFn: () => api.get<CloudNodeDetail>(`/cloud/nodes/${encodeURIComponent(nodeId ?? '')}`),
-    enabled: Boolean(nodeId),
-  });
+  useQuery({ ...nodeQuery(workspaceId, nodeId ?? ''), enabled: Boolean(nodeId) });
+
+/**
+ * Fetched ahead (a file under the pointer, as Post's rows): clicked, its details slide in at once,
+ * not a beat after the click.
+ */
+export const prefetchCloudNode = (queryClient: QueryClient, workspaceId: string, nodeId: string) =>
+  void queryClient.prefetchQuery({ ...nodeQuery(workspaceId, nodeId), staleTime: 30_000 });
 
 /** The search by name, or (`within: 'text'`) in what the files say. */
 /** Where the search looks, and what narrows it: the page's „Ort“ and „Von“. */
