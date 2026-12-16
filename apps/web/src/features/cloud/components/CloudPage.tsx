@@ -361,13 +361,13 @@ function usePickedBar({
  * a right click on empty space, and files dragged in from the desktop.
  */
 /**
- * Where a page's picture lies: a rounded field around path, title and toolbar – 8px out above
- * (4 short of the window's top), 4px out at its sides and under its toolbar: its field and row of
- * choices as wide as the list under it, 8px short of the window's right edge (the column's 12px;
- * with the side panel open, of the panel). Its rows stay level with the side bar's.
+ * Where a page's picture lies: a rounded field around path, title and toolbar, 4px out on every
+ * side – 8px short of the window's top and right edge (the column's 12px; with the side panel
+ * open, of the panel): its field and row of choices as wide as the list under it. Its rows stay
+ * level with the side bar's.
  */
 // Its toolbar's 16px corners concentric with its 20px ones below (the user, 2026-12-16).
-const COVER_BOX = 'absolute -top-2 -right-1 -bottom-1 left-[calc(-0.25rem-var(--head-shift,0px))]';
+const COVER_BOX = 'absolute -inset-y-1 -right-1 left-[calc(-0.25rem-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
@@ -758,6 +758,8 @@ export function CloudPage({
         // A page beside a column (an open note's notes, `--head-shift`): its path and title
         // start where the content does, over the column – where the column's own page had them.
         'ml-[calc(0px-var(--head-shift,0px))]',
+        // Its words 10px in, as what stands in the field under them and the lists' marks.
+        'pl-2.5',
       )}
       style={cover?.style}
     >
@@ -766,8 +768,8 @@ export function CloudPage({
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
-          {/* On a picture at the row's top, 8px from its edges as from the left. */}
-          {lead && cover ? <span className="flex shrink-0 self-start">{lead}</span> : lead}
+          {/* On a picture at the row's top, 4px from its edges as the field under it. */}
+          {lead && cover ? <span className="-ml-2.5 flex shrink-0 self-start">{lead}</span> : lead}
           {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
                 it only where the window is too narrow. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -799,7 +801,7 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        'mt-2 flex h-8 min-w-0 shrink-0 items-center gap-1 text-body',
+        'mt-2 flex h-8 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-body',
         'ml-[calc(0px-var(--head-shift,0px))]',
         // On a picture its credit right of it.
         cover?.credit && 'mr-72',

@@ -182,8 +182,8 @@ export function PageCoverMedia({
   const style: CSSProperties = { objectPosition: `50% ${y ?? cover.y ?? 50}%` };
   return (
     // Concentric with what stands in it (`COVER_BOX`), which keeps its look with or without a
-    // picture (the user, 2026-12-16): on top the area's mark (8 + 8), below the field, the row of
-    // pills and toolbar buttons 4px in (16 + 4).
+    // picture (the user, 2026-12-16): below the field, the row of pills and toolbar buttons 4px
+    // in (16 + 4).
     <div
       aria-hidden
       className={cn('absolute inset-0 -z-10 overflow-hidden bg-fg-faint', COVER_ROUND)}
