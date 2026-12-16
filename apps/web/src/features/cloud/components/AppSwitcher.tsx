@@ -255,7 +255,11 @@ export function AppSwitcher({
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg'
       }
-      panelClassName="w-[min(280px,calc(100vw-32px))]"
+      // In a side bar's first row rows of the bar under it, as wide as the bar – as its foot's
+      // workspace menu (the user, 2026-12-16); elsewhere a panel.
+      {...(row
+        ? { panelTone: 'bare' as const, panelClassName: 'w-full' }
+        : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
       trigger={() =>
         row ? (
           <>
@@ -280,11 +284,13 @@ export function AppSwitcher({
     >
       {(close) => (
         <>
-          <MenuHeading>Apps</MenuHeading>
+          {/* In a side bar its trigger says what this is: no heading, no note. */}
+          {!row && <MenuHeading>Apps</MenuHeading>}
           <div className="flex flex-col gap-0.5">
             {apps.map((each) => (
               <MenuItem
                 key={each.id}
+                size={row ? 'bar' : 'sm'}
                 // Alpha: greyed, still a click away – one sees it is early before going there.
                 icon={
                   each.stage === 'Alpha' ? (
@@ -303,14 +309,16 @@ export function AppSwitcher({
                 <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
                   {each.name}
                 </span>
-                <span
-                  className={cn(
-                    'shrink-0 text-xs',
-                    each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
-                  )}
-                >
-                  {each.note}
-                </span>
+                {!row && (
+                  <span
+                    className={cn(
+                      'shrink-0 text-xs',
+                      each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
+                    )}
+                  >
+                    {each.note}
+                  </span>
+                )}
               </MenuItem>
             ))}
           </div>
