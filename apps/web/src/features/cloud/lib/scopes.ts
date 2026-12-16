@@ -81,18 +81,20 @@ export function useMilestoneParam() {
 }
 
 /**
- * The overview's tabs: „Alle“, „Meine“, „Workspace“, then every area one sees – as „Post“ shows
- * every mailbox; the workspace's own is „Workspace“. An area gone falls back to „Alle“.
+ * The overview's tabs: „Alle“, „Meine“, the workspace's (by its name), then every area one sees –
+ * as „Post“ shows every mailbox. An area gone falls back to „Alle“.
  */
 export function scopeTabs(
   areas: readonly CloudArea[],
   scope: string,
   hints: { own: string; workspace: string },
+  /** The workspace's name: its tab's label. */
+  workspaceName: string,
 ) {
   const tabs: ScopeTab[] = [
     { key: ALL_SCOPE, label: 'Alle' },
     { key: OWN_SCOPE, label: 'Meine', hint: hints.own },
-    { key: WORKSPACE_SCOPE, label: 'Workspace', hint: hints.workspace },
+    { key: WORKSPACE_SCOPE, label: workspaceName, hint: hints.workspace },
     ...areas.filter((area) => !area.root).map((area) => ({ key: area.id, label: area.name })),
   ];
   const current = tabs.some((tab) => tab.key === scope) ? scope : DEFAULT_SCOPE;

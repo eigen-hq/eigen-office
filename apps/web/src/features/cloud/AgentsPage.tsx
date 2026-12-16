@@ -33,10 +33,15 @@ export function Component() {
   const agents = useCloudAgents(ui.workspace.id);
   const list = agents.data ?? [];
   const areas = ui.home?.areas ?? [];
-  const { tabs, current } = scopeTabs(areas, useScope(), {
-    own: 'Nur du siehst sie',
-    workspace: 'Alle im Workspace lesen mit',
-  });
+  const { tabs, current } = scopeTabs(
+    areas,
+    useScope(),
+    {
+      own: 'Nur du siehst sie',
+      workspace: 'Alle im Workspace lesen mit',
+    },
+    ui.workspace.name,
+  );
   // An order goes where the tab stands: under „Alle“ and „Meine“ one's own, under „Workspace“
   // the workspace's, under an area's that area's – as in the area itself.
   const place = current === ALL_SCOPE || current === OWN_SCOPE ? null : current;

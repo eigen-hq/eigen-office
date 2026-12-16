@@ -55,10 +55,15 @@ export function Component() {
 function Overview() {
   const ui = useCloud();
   const areas = ui.home?.areas ?? [];
-  const { tabs, current } = scopeTabs(areas, useScope(), {
-    own: 'Nur du siehst sie',
-    workspace: 'Alle im Workspace sehen sie',
-  });
+  const { tabs, current } = scopeTabs(
+    areas,
+    useScope(),
+    {
+      own: 'Nur du siehst sie',
+      workspace: 'Alle im Workspace sehen sie',
+    },
+    ui.workspace.name,
+  );
   const root = areas.find((area) => isWorkspaceOwn(area));
   // The workspace's own not known (yet): all of it, never one's own under its name.
   const scope = current === WORKSPACE_SCOPE && !root ? ALL_SCOPE : current;

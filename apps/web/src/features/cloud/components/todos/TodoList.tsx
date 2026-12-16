@@ -767,10 +767,15 @@ function useTodoPlace(area: CloudArea | null) {
 /** The overview's tabs (`ScopeTabs`) and the open one – as „Agenten“'s. */
 export function useTodoScope() {
   const ui = useCloud();
-  return scopeTabs(ui.home?.areas ?? [], useScope(), {
-    own: 'Nur du siehst sie',
-    workspace: 'Alle im Workspace sehen sie',
-  });
+  return scopeTabs(
+    ui.home?.areas ?? [],
+    useScope(),
+    {
+      own: 'Nur du siehst sie',
+      workspace: 'Alle im Workspace sehen sie',
+    },
+    ui.workspace.name,
+  );
 }
 
 /** Linear's order of the groups: what is under way first, the finished last. */
