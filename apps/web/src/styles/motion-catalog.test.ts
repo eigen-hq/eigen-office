@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Cloud and Sender move and react to the pointer only in the catalog's named ways (the user,
+ * 2026-12-16: „dass wir nicht mehr da landen“ – dozens of loose effects nobody had an overview
+ * of). The catalog: design-system.md §7, the Office page „Animationen und Hover“, the
+ * `motion-*` utilities in `index.css`. A new effect goes there first, then into code.
+ */
+
+/** Every source of Cloud and Sender and what they stand on (shell, ui, lib). */
+const SOURCES = import.meta.glob<string>(
+  [
+    '../features/{cloud,sender,calls,attachments,commands,pages}/**/*.{ts,tsx}',
+    '../{shell,ui,lib}/**/*.{ts,tsx}',
+    '!**/*.test.ts',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+/** Moving outside the named utilities: Tailwind's own, an animation, motion written in script. */
+const LOOSE_MOTION = [
+  /(?<![\w-])(?:[\w-]+:)*transition(?:-(?!none\b)[\w[\]-]+)?(?![\w-])/,
+  /(?<![\w-])(?:[\w-]+:)*duration-[\w[(]/,
+  /(?<![\w-])(?:[\w-]+:)*ease-[\w[(]/,
+  /(?<![\w-])(?:[\w-]+:)*delay-[\w[(]/,
+  /(?<![\w-])(?:[\w-]+:)*animate-[\w[(]/,
+  /\.animate\(/,
+  /\btransition:\s*[`'"{]/,
+  /\.style\.transition\b/,
+];
+
+/** Where motion stands outside the utilities, and why. Nothing else may. */
+const OWN_MOTION: Record<string, string> = {
+  // „Panel kommt“: the panel that went slides out as a still copy (`slideOut`).
+  'ui/SidePanel.tsx': 'Panel kommt',
+  // „Seite weicht“: a toolbar part's width eased in script as long as its column moves.
+  'lib/useWidthMorph.ts': 'Seite weicht',
+  // The motion tokens' script side (`motionMs`).
+  'lib/motion.ts': 'tokens',
+  // Follows the pointer (outside the rule, design-system.md §7).
+  'ui/hooks/useDragSort.ts': 'pointer',
+  // The calendar's flight between views – switched off (`motionOk`), its code still there.
+  'features/cloud/components/calendar/zoom.ts': 'off',
+  // The settings' section highlight – the settings, not a page of Cloud or Sender.
+  'shell/layouts/SectionNav.tsx': 'settings',
+};
+
+/** Hover: the catalog's forms only. */
+const HOVER = /(?<![\w-])((?:[\w-]+:)*(?:group-)?hover(?:\/[\w-]+)?:[^\s'"`]+)/g;
+const HOVER_CATALOG: RegExp[] = [
+  // „Aktionen zeigen“ (and the tooltip, the message's bar): what waits in a row shows on hover.
+  /^(?:[\w-]+:)*group-hover(?:\/[\w-]+)?:(?:opacity-100|opacity-0|visible|flex|inline-flex|hidden)$/,
+  // „Abdunkeln“: a link or picture that is itself the button.
+  /^hover:opacity-80$/,
+  // „Bildnachweis“.
+  /^hover:text-fg$/,
+];
+
+/** The code without its comments – a comment may name what it does not do. */
+const code = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+describe('motion catalog', () => {
+  it('Cloud and Sender move and react to hover only in the named ways', () => {
+    const loose: string[] = [];
+    const hovers: string[] = [];
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(300);
+    for (const [path, text] of Object.entries(SOURCES)) {
+      const name = path.replace('../', '');
+      code(text)
+        .split('\n')
+        .forEach((line, index) => {
+          if (!OWN_MOTION[name])
+            for (const pattern of LOOSE_MOTION) {
+              const hit = line.match(pattern);
+              if (hit) loose.push(`${name}:${index + 1} ${hit[0]}`);
+            }
+          for (const [, token] of line.matchAll(HOVER))
+            if (!HOVER_CATALOG.some((form) => form.test(token!)))
+              hovers.push(`${name}:${index + 1} ${token}`);
+        });
+    }
+    expect(loose, 'motion outside motion-panel/-give/-morph/-fold').toEqual([]);
+    expect(hovers, 'hover outside the catalog').toEqual([]);
+  });
+});

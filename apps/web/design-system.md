@@ -233,6 +233,28 @@ logo's and reactions' little shows. Easings are tokens:
 
 JS-coupled timings live in `lib/motion.ts`; `motionMs(ms)` returns 0 under reduced motion.
 
+### Catalog: Cloud and Sender
+
+Cloud and Sender move in these named ways and no others – each one class in `index.css`, still
+under „Bewegung reduzieren“. A new effect goes into this table and the Office page „Animationen
+und Hover“ first, then into code; `styles/motion-catalog.test.ts` fails on any `transition-*`,
+`duration-*`, `ease-*`, `animate-*`, `.animate(` or hover outside it (scripted exceptions are
+listed there, each with its reason).
+
+| Effect              | Class                           | What moves                                                    |
+| ------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Panel kommt         | `motion-panel`                  | a side panel slides in and out (`SidePanel`)                  |
+| Seite weicht        | `page-gives-way`, `motion-give` | the page's column and what stands on it make room for a panel |
+| (Seite weicht)      | `motion-morph`                  | a toolbar's segments and search narrow with the column        |
+| Seitenleiste falten | `motion-fold`                   | the side bar folds to its icons                               |
+
+`motion-give` eases only while a panel is there or goes (`data-panel-moves`, `lib/page-give.ts`):
+any other change of a margin – a picture's credit arriving late – is there at once, no jolt on load.
+
+Hover, no motion: **Aktionen zeigen** (`opacity-0 group-hover:opacity-100`, shown on touch),
+**Abdunkeln** (`hover:opacity-80`, a link or picture that is itself the button), **Bildnachweis**
+(`hover:text-fg`).
+
 ## 8. Icons
 
 `<Icon size>` takes a step of the scale `xs 12 · sm 14 · md 16 · lg 18 · xl 20 · 2xl 24`
