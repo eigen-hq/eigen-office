@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StockPhotoRecord } from '../src/db/schema';
 import type { AppDeps } from '../src/deps';
-import { randomPhotos, searchPhotos, type StockPhotoSource } from '../src/services/stock-photos';
+import {
+  randomPhotos,
+  searchPhotos,
+  stockPageOf,
+  type StockPhotoSource,
+} from '../src/services/stock-photos';
 import { createTestContext, signedInUser, TestClock, testConfig } from './helpers';
 
 const record = (id: string): StockPhotoRecord => ({
@@ -56,10 +61,12 @@ describe('stock photos', () => {
     }
     {
       const asked: string[] = [];
+      const pages: (number | undefined)[] = [];
       let failing = true;
       const source: StockPhotoSource = {
-        search: async (query) => {
+        search: async (query, options) => {
           asked.push(query);
+          pages.push(options.page);
           await new Promise((resolve) => setTimeout(resolve, 5));
           if (query === 'kaputt' && failing) throw new Error('Unsplash ist weg');
           return [record(`${query}-${asked.length}`)];
@@ -86,6 +93,17 @@ describe('stock photos', () => {
       failing = false;
       expect(await searchPhotos(deps, 'w', 'kaputt')).toHaveLength(1);
       expect(asked).toEqual(['Leuchtturm', 'kaputt', 'kaputt']);
+
+      // The grid scrolled to its end: the next page, its own call and its own cache – the first
+      // not asked again. `?page=` past the last or not a number: the bounds.
+      const second = await searchPhotos(deps, 'w', 'Leuchtturm', { page: 2 });
+      expect(second).not.toBe(first);
+      expect(await searchPhotos(deps, 'w', 'leuchtturm', { page: 2 })).toBe(second);
+      expect(asked).toEqual(['Leuchtturm', 'kaputt', 'kaputt', 'Leuchtturm']);
+      expect(pages.at(-1)).toBe(2);
+      expect([stockPageOf('3'), stockPageOf('0'), stockPageOf('x'), stockPageOf('99')]).toEqual([
+        3, 1, 1, 20,
+      ]);
     }
     {
       // One's background picture (Einstellungen › Darstellung): searched without a word to

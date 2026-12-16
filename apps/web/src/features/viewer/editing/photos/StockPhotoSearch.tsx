@@ -6,12 +6,10 @@ import {
   type EditableElement,
   type PhotoProvider,
   type StockPhoto,
-  type StockSearch,
 } from '@slider/shared';
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { usePickStockPhoto, useStockSearch } from '@/lib/api';
+import { usePickStockPhoto, useStockSearch, type PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn, Spinner, TextField } from '@/ui';
 import { useViewerData } from '../../state/viewer-data';
@@ -156,8 +154,8 @@ export function PhotoGrid({
   slots?: { field: HTMLElement | null; credit: HTMLElement | null };
   /** {@link usePhotoTerm}. */
   asked: ReturnType<typeof usePhotoTerm>;
-  /** The photos for its term (empty: at random). */
-  search: UseQueryResult<StockSearch>;
+  /** The photos for its term, page by page (empty: at random). */
+  search: PhotoPages;
   columns: number;
   take: (photo: StockPhoto) => Promise<void>;
   source: PhotoProvider;
@@ -165,7 +163,23 @@ export function PhotoGrid({
 }) {
   const [picking, setPicking] = useState<string | null>(null);
 
-  const photos = search.data?.photos ?? [];
+  const photos = allPhotos(search);
+  // Near the grid's end the next page comes (`usePhotoPages`): what follows is there before one
+  // reaches it, no button, no spinner – the photos just go on.
+  const endRef = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = search;
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void fetchNextPage();
+      },
+      { root: slots ? null : gridRef.current, rootMargin: '600px 0px' },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, slots, photos.length]);
   // The service the photos came from – what was asked, until there are some.
   const shownSource = photos[0]?.credit.source ?? source;
   // The photo the arrows are on – the photos' one stop for Tab; back to the first for a new search.
@@ -246,7 +260,7 @@ export function PhotoGrid({
         event.preventDefault();
         focusPhoto(current);
       }}
-      trailing={search.isFetching ? <Spinner size="sm" /> : undefined}
+      trailing={search.isFetching && !isFetchingNextPage ? <Spinner size="sm" /> : undefined}
     />
   );
   const credit = (
@@ -337,9 +351,18 @@ export function PhotoGrid({
               )}
             </div>
           ))}
+          {hasNextPage && <div ref={endRef} aria-hidden className="col-span-full h-px" />}
         </div>
       )}
       {slots ? slots.credit && createPortal(credit, slots.credit) : credit}
     </div>
   );
+}
+
+/** Every page's photos in order, each once – a service may show one again on a later page. */
+function allPhotos(search: PhotoPages): StockPhoto[] {
+  const seen = new Set<string>();
+  return (search.data?.pages ?? [])
+    .flatMap((page) => page.photos)
+    .filter((photo) => !seen.has(photo.id) && seen.add(photo.id));
 }

@@ -47,6 +47,7 @@ import {
 } from '../services/document-ai';
 import { setPageCover } from '../services/page-cover';
 import { PageLive } from '../services/page-live';
+import { stockPageOf } from '../services/stock-photos';
 import { dispositionName } from './cloud';
 import {
   addDocumentPicture,
@@ -266,6 +267,7 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
           c.req.param('documentId'),
           (c.req.query('q') ?? '').slice(0, 200),
           orientation.data,
+          stockPageOf(c.req.query('page')),
         );
         return c.json({ photos });
       })

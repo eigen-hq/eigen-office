@@ -15,14 +15,7 @@ import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
 import { coverFile, dropOldCover, nextCover } from './page-cover';
 import { seenChannel } from './sender';
-import {
-  findPhoto,
-  photoSource,
-  randomPhotos,
-  searchPhotos,
-  toStockPhoto,
-  trackPhoto,
-} from './stock-photos';
+import { findPhoto, photosForGrid, photoSource, trackPhoto } from './stock-photos';
 import { atLeast, requireRole } from './workspaces/roles';
 
 /*
@@ -143,11 +136,9 @@ export async function searchHeadPhotos(
   workspaceId: string,
   query: string,
   orientation: StockOrientation | undefined,
+  page = 1,
 ): Promise<StockPhoto[]> {
   await requireRole(deps.db, workspaceId, userId, 'viewer');
   if (!query.trim() && !(await photoSource(deps, workspaceId))) return [];
-  const photos = query.trim()
-    ? await searchPhotos(deps, workspaceId, query, { orientation })
-    : await randomPhotos(deps, workspaceId, { orientation });
-  return photos.map(toStockPhoto);
+  return photosForGrid(deps, workspaceId, query, orientation, page);
 }

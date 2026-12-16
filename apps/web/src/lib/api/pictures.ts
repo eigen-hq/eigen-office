@@ -7,6 +7,7 @@ import {
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountHeader, apiErrorFromText, apiRequest, unreachableError } from '../api-client';
+import { photoParams, usePhotoPages } from './photo-pages';
 
 /** One's own picture (Konto › Profil) and the pictures of the people one sees. */
 export const pictureKeys = {
@@ -102,13 +103,12 @@ export const useBackdropSource = () =>
 
 /** Photos for the background picture; empty: at random, one letter is no search yet. */
 export const useBackdropPhotos = (query: string, enabled: boolean) =>
-  useQuery({
-    queryKey: ['account', 'backdrop', 'photos', query.trim().toLowerCase()] as const,
-    queryFn: () =>
-      apiRequest<StockSearch>(`/me/backdrop/photos?${new URLSearchParams({ q: query.trim() })}`),
-    enabled: enabled && query.trim().length !== 1,
-    staleTime: 10 * 60_000,
-  });
+  usePhotoPages(
+    ['account', 'backdrop', 'photos', query.trim().toLowerCase()],
+    query,
+    (page) => apiRequest<StockSearch>(`/me/backdrop/photos?${photoParams(query, page)}`),
+    enabled,
+  );
 
 /** A photo taken as the background picture: its picture, for the browser to keep. */
 export async function pickBackdropPhoto(photoId: string): Promise<Blob> {

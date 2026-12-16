@@ -25,6 +25,7 @@ export * from './session';
 export * from './slides';
 export * from './spelling';
 export * from './pictures';
+export * from './photo-pages';
 export * from './status';
 export * from './storage';
 export * from './workspaces';

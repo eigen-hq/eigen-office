@@ -2493,7 +2493,15 @@ export function stockPhotoUrl(
 export const stockOrientationSchema = z.enum(['landscape', 'portrait', 'squarish']);
 export type StockOrientation = z.infer<typeof stockOrientationSchema>;
 
-/** `GET /decks/:id/stock/photos?q=…&orientation=…` */
+/**
+ * Photos a search answers at once: one page, the next asked for (`?page=2` …) as the grid scrolls
+ * to its end. 24 fill rows of 2, 3, 4 and 6; Unsplash gives at most 30 a call.
+ */
+export const STOCK_PAGE_SIZE = 24;
+/** How far a search goes: Unsplash counts every page against the workspace's hourly allowance. */
+export const STOCK_PAGES = 20;
+
+/** `GET /decks/:id/stock/photos?q=…&orientation=…&page=…` */
 export const stockSearchSchema = z.object({ photos: z.array(stockPhotoSchema) });
 export type StockSearch = z.infer<typeof stockSearchSchema>;
 

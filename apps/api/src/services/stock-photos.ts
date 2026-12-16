@@ -8,6 +8,8 @@ import {
   type StockPhoto,
   type UploadedEditImage,
   type Viewer,
+  STOCK_PAGE_SIZE,
+  STOCK_PAGES,
 } from '@slider/shared';
 import {
   aiProposals,
@@ -42,9 +44,10 @@ import { effectiveKey, markKeyRefused } from './integration-keys';
 
 /** A photo service for the server; tests inject a fake (`deps.stockPhotos`). */
 export interface StockPhotoSource {
+  /** `page`: from 1, `perPage` each. */
   search(
     query: string,
-    options: { orientation?: StockOrientation; perPage: number },
+    options: { orientation?: StockOrientation; perPage: number; page?: number },
   ): Promise<StockPhotoRecord[]>;
   /** Photos at random, for a search not typed yet. */
   random(options: { orientation?: StockOrientation; count: number }): Promise<StockPhotoRecord[]>;
@@ -152,10 +155,14 @@ export class UnsplashSource implements StockPhotoSource {
     return (await response.json()) as T;
   }
 
-  async search(query: string, options: { orientation?: StockOrientation; perPage: number }) {
+  async search(
+    query: string,
+    options: { orientation?: StockOrientation; perPage: number; page?: number },
+  ) {
     const url = new URL(`${API}/search/photos`);
     url.searchParams.set('query', query);
     url.searchParams.set('per_page', String(options.perPage));
+    if (options.page && options.page > 1) url.searchParams.set('page', String(options.page));
     url.searchParams.set('content_filter', 'high');
     if (options.orientation) url.searchParams.set('orientation', options.orientation);
     const body = await this.call<{ results: UnsplashPhoto[] }>(url.toString());
@@ -247,10 +254,14 @@ export class PexelsSource implements StockPhotoSource {
     return (await response.json()) as T;
   }
 
-  async search(query: string, options: { orientation?: StockOrientation; perPage: number }) {
+  async search(
+    query: string,
+    options: { orientation?: StockOrientation; perPage: number; page?: number },
+  ) {
     const url = new URL(`${PEXELS_API}/search`);
     url.searchParams.set('query', query);
     url.searchParams.set('per_page', String(options.perPage));
+    if (options.page && options.page > 1) url.searchParams.set('page', String(options.page));
     if (options.orientation) {
       url.searchParams.set(
         'orientation',
@@ -407,21 +418,49 @@ function cachedPhotos(
   return photos;
 }
 
-/** Photos for a search, best first. */
+/** Photos for a search, best first – page `page` of them. */
 export async function searchPhotos(
   deps: AppDeps,
   workspaceId: string,
   query: string,
-  { orientation, perPage = 24 }: { orientation?: StockOrientation; perPage?: number } = {},
+  {
+    orientation,
+    perPage = STOCK_PAGE_SIZE,
+    page = 1,
+  }: { orientation?: StockOrientation; perPage?: number; page?: number } = {},
 ): Promise<StockPhotoRecord[]> {
   const source = await requireSource(deps, workspaceId);
   const asked = query.trim();
   return cachedPhotos(
     deps,
     source,
-    `search|${orientation ?? ''}|${perPage}|${asked.toLowerCase()}`,
-    () => source.source.search(asked, { orientation, perPage }),
+    `search|${orientation ?? ''}|${perPage}|${page}|${asked.toLowerCase()}`,
+    () => source.source.search(asked, { orientation, perPage, page }),
   );
+}
+
+/** `?page=` of a photo search: 1 to {@link STOCK_PAGES}, anything else the first. */
+export const stockPageOf = (value: string | undefined) =>
+  Math.min(STOCK_PAGES, Math.max(1, Number.parseInt(value ?? '', 10) || 1));
+
+/**
+ * What a photo grid shows for its field (a slide's, a page's head, a document's, the background
+ * picture's): page `page` of the photos for `query`; nothing typed, photos at random – one page,
+ * there is no next.
+ */
+export async function photosForGrid(
+  deps: AppDeps,
+  workspaceId: string,
+  query: string,
+  orientation: StockOrientation | undefined,
+  page: number,
+): Promise<StockPhoto[]> {
+  const photos = query.trim()
+    ? await searchPhotos(deps, workspaceId, query, { orientation, page })
+    : page > 1
+      ? []
+      : await randomPhotos(deps, workspaceId, { orientation });
+  return photos.map(toStockPhoto);
 }
 
 /**
@@ -511,15 +550,13 @@ export async function searchForDeck(
   deckId: string,
   query: string,
   orientation: StockOrientation | undefined,
+  page = 1,
 ): Promise<StockPhoto[]> {
   const { deck } = await editTarget(deps, viewer, deckId);
   // Nothing typed in a workspace without a photo source: nothing to show – no error, as before
   // photos at random came (the editor asks before anything is typed).
   if (!query.trim() && !(await photoSource(deps, deck.workspaceId))) return [];
-  const photos = query.trim()
-    ? await searchPhotos(deps, deck.workspaceId, query, { orientation })
-    : await randomPhotos(deps, deck.workspaceId, { orientation });
-  return photos.map(toStockPhoto);
+  return photosForGrid(deps, deck.workspaceId, query, orientation, page);
 }
 
 /** `POST /decks/:id/stock/photos/:photoId`: a person picked it – it is used, Unsplash hears. */
@@ -577,12 +614,10 @@ export async function searchBackdropPhotos(
   deps: AppDeps,
   userId: string,
   query: string,
+  page = 1,
 ): Promise<StockPhoto[]> {
   const { workspaceId } = await requireBackdropSource(deps, userId);
-  const photos = query.trim()
-    ? await searchPhotos(deps, workspaceId, query, { orientation: 'landscape' })
-    : await randomPhotos(deps, workspaceId, { orientation: 'landscape' });
-  return photos.map(toStockPhoto);
+  return photosForGrid(deps, workspaceId, query, 'landscape', page);
 }
 
 /**

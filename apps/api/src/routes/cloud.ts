@@ -50,6 +50,7 @@ import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
 import { assertWithinLimit, fixedWindow, rateLimit } from '../http/rate-limit';
 import { listHeadCovers, searchHeadPhotos, setHeadCover } from '../services/head-covers';
+import { stockPageOf } from '../services/stock-photos';
 import { readJson } from '../http/validate';
 import {
   archiveOf,
@@ -345,6 +346,7 @@ export function cloudRoutes(deps: AppDeps) {
           c.req.param('id'),
           (c.req.query('q') ?? '').slice(0, 200),
           orientation.data,
+          stockPageOf(c.req.query('page')),
         );
         return c.json({ photos });
       })

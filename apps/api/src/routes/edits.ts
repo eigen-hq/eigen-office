@@ -38,7 +38,12 @@ import { writeSpeakerNotes } from '../services/speaker-notes';
 import { setProposalReaction, withProposalReactions } from '../services/proposal-reactions';
 import { cutOutElement } from '../services/cut-outs';
 import { generateEditImage } from '../services/image-generation';
-import { pickPhoto, reportChosenPhotosLater, searchForDeck } from '../services/stock-photos';
+import {
+  pickPhoto,
+  reportChosenPhotosLater,
+  searchForDeck,
+  stockPageOf,
+} from '../services/stock-photos';
 import { editedElementAlone, slideLayers, storedSlideLayers } from '../services/edit-backgrounds';
 import { getDeckLayouts } from '../services/workspace-masters';
 import { SVG_CSP } from './files';
@@ -315,6 +320,7 @@ export function editsRoutes(deps: AppDeps) {
           c.req.param('deckId'),
           (c.req.query('q') ?? '').slice(0, 200),
           orientation.data,
+          stockPageOf(c.req.query('page')),
         );
         return c.json({ photos });
       })

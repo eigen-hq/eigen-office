@@ -9,6 +9,7 @@ import {
   backdropPhotoSource,
   pickBackdropPhoto,
   searchBackdropPhotos,
+  stockPageOf,
 } from '../services/stock-photos';
 
 /**
@@ -42,6 +43,7 @@ export function backdropPhotoRoutes(deps: AppDeps) {
           deps,
           c.var.viewer.author.id,
           (c.req.query('q') ?? '').slice(0, 200),
+          stockPageOf(c.req.query('page')),
         ),
       }),
     )

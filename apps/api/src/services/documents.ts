@@ -82,15 +82,7 @@ import { generatePicture, withReferences } from './image-generation';
 import { takesImageReferences } from './ai-providers';
 import { workspaceImageConnection } from './integration-keys';
 import { imageSize } from '../import/any-file';
-import {
-  findPhoto,
-  photoBytes,
-  photoSource,
-  randomPhotos,
-  searchPhotos,
-  toStockPhoto,
-  trackPhoto,
-} from './stock-photos';
+import { findPhoto, photoBytes, photosForGrid, photoSource, trackPhoto } from './stock-photos';
 import { atLeast } from './workspaces/roles';
 
 /*
@@ -908,14 +900,12 @@ export async function searchDocumentPhotos(
   documentId: string,
   query: string,
   orientation: StockOrientation | undefined,
+  page = 1,
 ): Promise<StockPhoto[]> {
   const { node } = await loadDocument(deps, userId, documentId, 'edit');
   // Nothing typed in a workspace without a photo source: nothing to show, no error.
   if (!query.trim() && !(await photoSource(deps, node.workspaceId))) return [];
-  const photos = query.trim()
-    ? await searchPhotos(deps, node.workspaceId, query, { orientation })
-    : await randomPhotos(deps, node.workspaceId, { orientation });
-  return photos.map(toStockPhoto);
+  return photosForGrid(deps, node.workspaceId, query, orientation, page);
 }
 
 /**

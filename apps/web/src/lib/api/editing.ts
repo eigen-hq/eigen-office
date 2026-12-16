@@ -33,6 +33,7 @@ import type {
   UploadedEditImage,
 } from '@slider/shared';
 import { API_PREFIX } from '@slider/shared';
+import { photoParams, usePhotoPages } from './photo-pages';
 import { api, apiDownload, isStoredAnswer, unreachableError } from '../api-client';
 import { queryKeys } from './keys';
 import { invalidateSlideImages } from './revisions';
@@ -304,17 +305,14 @@ export function useRemoveBackground(deckId: string) {
 
 /** Stock photos (Unsplash) for a search; asks once the query has two letters. */
 export const useStockSearch = (deckId: string, query: string, orientation?: StockOrientation) =>
-  useQuery({
-    queryKey: queryKeys.stockSearch(deckId, query.trim().toLowerCase(), orientation ?? ''),
-    queryFn: () => {
-      const params = new URLSearchParams({ q: query.trim() });
-      if (orientation) params.set('orientation', orientation);
-      return api.get<StockSearch>(`/decks/${deckId}/stock/photos?${params}`);
-    },
-    // Empty: photos at random; one letter is no search yet.
-    enabled: query.trim().length !== 1,
-    staleTime: 10 * 60_000,
-  });
+  usePhotoPages(
+    queryKeys.stockSearch(deckId, query.trim().toLowerCase(), orientation ?? ''),
+    query,
+    (page) =>
+      api.get<StockSearch>(
+        `/decks/${deckId}/stock/photos?${photoParams(query, page, orientation ? { orientation } : undefined)}`,
+      ),
+  );
 
 /** A stock photo picked for a frame: fetched into the deck, ready for `replaceImage`. */
 export function usePickStockPhoto(deckId: string) {

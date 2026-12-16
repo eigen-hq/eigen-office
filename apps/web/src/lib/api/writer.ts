@@ -21,6 +21,7 @@ import {
 } from '@slider/shared';
 import type { HeadCovers, HeadKey, PageCover, SetPageCoverInput } from '@slider/shared/page';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { photoParams, usePhotoPages } from './photo-pages';
 import { useEffect } from 'react';
 import { accountHeader, api, apiErrorFromText, unreachableError } from '../api-client';
 import { cloudKeys } from './cloud';
@@ -191,25 +192,21 @@ export const uploadDocumentPicture = (documentId: string, file: Blob) =>
 export type CoverPhotosAt = { pageId: string } | { workspaceId: string };
 
 /** Photos of the workspace's photo service for a search, as for a slide; empty: at random. */
-export const useCoverPhotos = (at: CoverPhotosAt, query: string) => {
-  const q = new URLSearchParams({ q: query.trim() });
-  return useQuery({
-    queryKey: [
+export const useCoverPhotos = (at: CoverPhotosAt, query: string) =>
+  usePhotoPages(
+    [
       ...('pageId' in at ? ['documents', at.pageId] : ['workspaces', at.workspaceId, 'heads']),
       'stock',
       query.trim().toLowerCase(),
     ],
-    queryFn: () =>
+    query,
+    (page) =>
       api.get<StockSearch>(
         'pageId' in at
-          ? `${documentPath(at.pageId)}/stock/photos?${q}`
-          : `/workspaces/${encodeURIComponent(at.workspaceId)}/heads/photos?${q}`,
+          ? `${documentPath(at.pageId)}/stock/photos?${photoParams(query, page)}`
+          : `/workspaces/${encodeURIComponent(at.workspaceId)}/heads/photos?${photoParams(query, page)}`,
       ),
-    // One letter is no search yet.
-    enabled: query.trim().length !== 1,
-    staleTime: 10 * 60_000,
-  });
-};
+  );
 
 /** A file's photo search (the picture panel, a page's „Hintergrundbild“). */
 export const useDocumentPhotos = (documentId: string, query: string) =>
