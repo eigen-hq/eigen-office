@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { motionMs, prefersReducedMotion } from '@/lib/motion';
 
 /** Travel (px) before a press becomes a drag – below it, it stays a click. */
 const DRAG_PX = 4;
-/** How long the others take to make room, and the dropped one to settle into its slot. */
-const SLIDE_MS = 200;
 
 type Axis = 'x' | 'y';
 
@@ -152,7 +149,7 @@ export function useDragSort({
         if (same(order, ids)) return put(null);
         put({ ...settling, done: true });
         onSort(order);
-      }, motionMs(SLIDE_MS));
+      }, 0);
     };
 
     const move = (moveEvent: globalThis.PointerEvent) => {
@@ -237,10 +234,11 @@ export function useDragSort({
         ? active.delta
         : draggedAt(active, ids) - (geometry.start.get(id) ?? 0)
       : (slots(active.order, geometry).get(id) ?? 0) - (geometry.start.get(id) ?? 0);
-    const still = active.done || (dragged && !active.settling) || prefersReducedMotion();
     return {
       transform: axis === 'x' ? `translateX(${offset}px)` : `translateY(${offset}px)`,
-      transition: still ? 'none' : `transform ${SLIDE_MS}ms var(--ease-settle)`,
+      // The others jump to their places, the dropped one lands at once – nothing glides (the
+      // user, 2026-12-16).
+      transition: 'none',
       position: 'relative',
       zIndex: dragged ? 1 : undefined,
     };

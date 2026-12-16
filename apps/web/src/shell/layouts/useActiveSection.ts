@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { smoothScroll } from '@/lib/motion';
 
 /** A group counts as read once its top passed this share of the window's height. */
 const READ_LINE = 0.3;
@@ -73,7 +72,7 @@ export function useActiveSection(ids: readonly string[]) {
   const go = useCallback((id: string) => {
     clicked.current = true;
     setState({ active: id, progress: 0 });
-    document.getElementById(id)?.scrollIntoView({ behavior: smoothScroll(), block: 'start' });
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, []);
 
   return { ...state, go };
