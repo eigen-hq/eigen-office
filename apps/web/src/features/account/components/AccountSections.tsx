@@ -188,7 +188,7 @@ export function CloudLoginSection() {
               <li>
                 <form
                   onSubmit={submit}
-                  className="flex animate-pop-in flex-col gap-3 rounded-panel p-3 glass-control"
+                  className="motion-pop flex flex-col gap-3 rounded-panel p-3 glass-control"
                 >
                   <TextField
                     label={`Adresse des ${PRODUCT_COMPOUND}-Servers`}

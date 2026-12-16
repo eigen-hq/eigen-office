@@ -4,8 +4,7 @@ import { useActiveSection } from './useActiveSection';
 
 /** Height of one entry – the highlight moves by it. */
 const ITEM_PX = 32;
-/** The highlight's edges: the leading one goes first, the trailing one follows this much later. */
-const STRETCH_MS = 300;
+/** The highlight's trailing edge follows the leading one this much later („Abschnitt folgt“). */
 const TRAIL_MS = 90;
 
 /**
@@ -36,12 +35,11 @@ export function SectionNav({
     setDown(index > last);
     setLast(index);
   }
-  const edge = (side: 'top' | 'bottom', leads: boolean) =>
-    `${side} ${STRETCH_MS}ms var(--ease-emphasized) ${leads ? 0 : TRAIL_MS}ms`;
+  // `motion-follow` eases `top` and `bottom`: the edge going ahead starts at once, the other later.
   const highlight: CSSProperties = {
     top: index * ITEM_PX,
     bottom: (shown.length - 1 - index) * ITEM_PX,
-    transition: `${edge('top', !down)}, ${edge('bottom', down)}`,
+    transitionDelay: down ? `${TRAIL_MS}ms, 0ms` : `0ms, ${TRAIL_MS}ms`,
   };
 
   return (
@@ -49,7 +47,7 @@ export function SectionNav({
       <div className="relative">
         <span
           aria-hidden
-          className="absolute inset-x-0 overflow-hidden rounded-control bg-selected"
+          className="motion-follow absolute inset-x-0 overflow-hidden rounded-control bg-selected"
           style={highlight}
         >
           <span

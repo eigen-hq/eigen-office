@@ -2852,3 +2852,38 @@
     transition-duration: 0s;
   }
 }
+
+/* „Abschnitt folgt“: the settings' highlight runs to the section being read, its leading edge
+   first, the trailing one after (`SectionNav` sets which edge waits, `transition-delay`). */
+@utility motion-follow {
+  transition-property: top, bottom;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-emphasized);
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}
+
+/* „Formular springt auf“: a form that opens in its place rises in (the settings' server form). */
+@utility motion-pop {
+  animation: var(--animate-pop-in);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* „Muster wächst“ (hover): a swatch to pick grows a little under the pointer (`group` around it;
+   the settings' look). */
+@utility hover-grow {
+  transition-property: scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-emphasized);
+  @media (hover: hover) {
+    :where(.group):hover & {
+      scale: 1.03;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}

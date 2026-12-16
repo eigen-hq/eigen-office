@@ -1837,11 +1837,12 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 - On top of Cloud only: the unread count before the tab's title and the desktop app's menu
   (`SenderChrome`).
 - Motion and hover in both: only the catalog's named classes (`motion-panel`, `motion-give`,
-  `motion-morph`, `motion-fold`, design-system.md §7 „Catalog“). `styles/motion-catalog.test.ts`
-  fails on any other `transition-*`/`duration-*`/`ease-*`/`animate-*`/`.animate(` or hover form
-  in `features/{cloud,sender,calls,attachments,commands,pages,workspaces,account,icons}`
-  (not Slider's `material/`), `shell`, `ui`, `lib`; the settings' own motion is listed there as open. A new
-  effect: catalog first (and the Office page „Animationen und Hover“), then code.
+  `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, `hover-grow`, design-system.md §7
+  „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
+  `ease-*`/`animate-*`/`.animate(` or hover form in
+  `features/{cloud,sender,calls,attachments,commands,pages,workspaces,account,icons}` (not
+  Slider's `material/`), `shell`, `ui`, `lib`. A new effect: catalog first (and the Office page
+  „Animationen und Hover“), then code.
 
 ## A person's „Profil“ and the side bars' places (2026-11-30, the user's call)
 

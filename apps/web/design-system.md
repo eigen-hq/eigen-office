@@ -243,19 +243,21 @@ listed there, each with its reason). It reads class names and script in `.ts`/`.
 transition or keyframes inside a class of `index.css`, `view-transition-name` and smooth
 scrolling it does not see – those stay in this table by hand.
 
-| Effect              | Class                           | What moves                                                    |
-| ------------------- | ------------------------------- | ------------------------------------------------------------- |
-| Panel kommt         | `motion-panel`                  | a side panel slides in and out (`SidePanel`)                  |
-| Seite weicht        | `page-gives-way`, `motion-give` | the page's column and what stands on it make room for a panel |
-| (Seite weicht)      | `motion-morph`                  | a toolbar's segments and search narrow with the column        |
-| Seitenleiste falten | `motion-fold`                   | the side bar folds to its icons                               |
+| Effect               | Class                           | What moves                                                    |
+| -------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Panel kommt          | `motion-panel`                  | a side panel slides in and out (`SidePanel`)                  |
+| Seite weicht         | `page-gives-way`, `motion-give` | the page's column and what stands on it make room for a panel |
+| (Seite weicht)       | `motion-morph`                  | a toolbar's segments and search narrow with the column        |
+| Seitenleiste falten  | `motion-fold`                   | the side bar folds to its icons                               |
+| Abschnitt folgt      | `motion-follow`                 | the settings' highlight runs to the section being read        |
+| Formular springt auf | `motion-pop`                    | a form opening in its place rises in (settings' server form)  |
 
 `motion-give` eases only while a panel is there or goes (`data-panel-moves`, `lib/page-give.ts`):
 any other change of a margin – a picture's credit arriving late – is there at once, no jolt on load.
 
 Hover, no motion: **Aktionen zeigen** (`opacity-0 group-hover:opacity-100`, shown on touch),
 **Abdunkeln** (`hover:opacity-80`, a link or picture that is itself the button), **Bildnachweis**
-(`hover:text-fg`).
+(`hover:text-fg`). With motion (150ms): **Muster wächst** (`hover-grow`, a swatch to pick in a `group`).
 
 ## 8. Icons
 

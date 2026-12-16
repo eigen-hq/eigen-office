@@ -82,7 +82,7 @@ function ThemeTiles<P extends string>({
             <span
               aria-hidden
               className={cn(
-                'relative block h-14 w-full overflow-hidden rounded-control transition-transform duration-150 group-hover:scale-[1.03]',
+                'hover-grow relative block h-14 w-full overflow-hidden rounded-control',
                 selected ? 'outline-2 outline-offset-2 outline-fg' : 'ring-hairline-strong',
               )}
               style={{ backgroundColor: theme.canvas }}
