@@ -772,10 +772,12 @@ export function CloudPage({
     </header>
   );
   // The path, in the row under the title – level with the side bar's fold button and search, so
-  // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves.
+  // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves –
+  // then a bare row, no empty „Pfad“ for screen readers.
+  const PathRow = crumbs?.length ? 'nav' : 'div';
   const path = (
-    <nav
-      aria-label="Pfad"
+    <PathRow
+      aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
         'mt-2 flex h-8 min-w-0 shrink-0 items-center gap-1 text-body',
         'ml-[calc(0px-var(--head-shift,0px))]',
@@ -795,7 +797,7 @@ export function CloudPage({
           )}
         </span>
       ))}
-    </nav>
+    </PathRow>
   );
   const tools = (
     <>
