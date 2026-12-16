@@ -130,7 +130,7 @@ import { DueCalendar } from './DueCalendar';
 import { TodoActions, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
-import { TILES_HEAD_ROOM } from '../FileBrowser';
+import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM } from '../FileBrowser';
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 
@@ -950,11 +950,11 @@ function Group({
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm',
+            '-ml-2.5 relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
-          {/* Its mark and title at the far left, as the status in the field above. */}
+          {/* Its mark at the page's edge, as its rows' first sign (`pageRowClass`). */}
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
@@ -1318,7 +1318,8 @@ function TodoCard({
       {...(selection ? selectableItemProps(todo.id, selection) : {})}
       onContextMenu={todo.canEdit ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4',
+        'group glass relative flex flex-col gap-2 rounded-panel p-4',
+        TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-(--z-raised) has-[button[data-card]:focus-visible]:ring-2 has-[button[data-card]:focus-visible]:ring-focus',
         open && 'bg-selected',
@@ -2210,7 +2211,8 @@ function ProjectTabs({
       {!renaming && (
         // The segments and „+“ in one pill, as Post's folders and „Weitere“.
         <GlassPanel
-          className="flex w-fit max-w-full min-w-0 items-center gap-1 p-1"
+          // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
+          className="flex w-fit max-w-full min-w-0 items-center gap-1 rounded-control! p-1"
           onContextMenu={onProject(menu.props.onContextMenu)}
           onKeyDown={(event) => {
             // Shift+F10 or the menu key: under the focused segment, as a right click there.

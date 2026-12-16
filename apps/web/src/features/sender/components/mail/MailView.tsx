@@ -214,7 +214,11 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
   return (
     // As Cloud's filter (`ViewToolbar`): the segments in a glass pill, „Weitere“ one of them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
-    <GlassPanel data-mail-folders className="flex w-fit max-w-full shrink-0 items-center gap-1 p-1">
+    <GlassPanel
+      data-mail-folders
+      // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
+      className="flex w-fit max-w-full shrink-0 items-center gap-1 rounded-control! p-1"
+    >
       <SegmentedControl
         label="Ordner"
         bare="pill"
