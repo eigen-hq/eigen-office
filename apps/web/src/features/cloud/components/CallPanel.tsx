@@ -6,6 +6,7 @@ import {
   CLOUD_CALL_PARAM,
   CLOUD_EVENT_PARAM,
   CLOUD_FILE_PARAM,
+  CLOUD_PROFILE_PARAM,
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
@@ -20,6 +21,7 @@ function withCall(search: string, callId: string | null): string {
   else after.delete(CLOUD_CALL_PARAM);
   after.delete(CLOUD_FILE_PARAM);
   after.delete(CLOUD_TODO_PARAM);
+  after.delete(CLOUD_PROFILE_PARAM);
   after.delete(CLOUD_EVENT_PARAM);
   return after.size ? `?${after}` : '';
 }

@@ -1,30 +1,21 @@
 import { AgentAvatar } from './components/AgentAvatar';
-import { AgentAuto } from './components/AgentAuto';
-import { AgentWays } from './components/AgentWays';
 import { DeleteAgentDialog } from './components/AgentActions';
 import { AgentShare } from './components/AgentShare';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { CloudAgentDetail } from '@slider/shared';
 import { useCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { ViewSearch } from '@/features/workspaces';
-import { agentFiles, ChatFiles, ChatViews, useChatView } from '@/features/sender';
-import { AgentCallButton, CallBoxes, useAgentCall } from '@/features/calls';
-import { Avatar, cn, Icon, IconButton, Tooltip, useMediaQuery } from '@/ui';
+import { agentFiles, ChatFiles, ChatViews, ProfileButton, useChatView } from '@/features/sender';
+import { AgentCallButton } from '@/features/calls';
+import { Avatar, Icon, IconButton, Tooltip, useMediaQuery } from '@/ui';
 import { AgentChat } from './components/AgentChat';
 import { agentArea, agentHome } from './lib/areas';
 import { CloudPage } from './components/CloudPage';
 import { LoadFailed } from './components/Empty';
-import { AgentDesk } from './components/AgentDesk';
 import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
-import {
-  AsideToggle,
-  useAgentAside,
-  useAgentCardsShown,
-  useAsideRoom,
-} from './components/AgentAside';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -64,22 +55,19 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
   );
 }
 
-/** One agent: its chat, and beside it the desk with what it wrote. */
+/**
+ * One agent: its chat as wide as the page. Its picture in the head opens its profile beside the
+ * page (`ProfilePanel`) – how it works, its desk; no column of cards beside the chat any more (the
+ * user, 2026-12-16). A call with it goes on in the dock, as everywhere.
+ */
 export function Component() {
   const { agentId = '' } = useParams();
   const ui = useCloud();
   const navigate = useNavigate();
   const found = useCloudAgent(ui.workspace.id, agentId);
   const [deleting, setDeleting] = useState(false);
-  // Below the wide layout the cards stand under the chat and the page scrolls as one.
+  // Below the wide layout the page scrolls as one.
   const stacked = useMediaQuery('(max-width: 1023px)');
-  // Side by side the cards can be put away (the switch at the tool bar's end); stacked they stay.
-  const [cardsKept, setCardsKept] = useAgentCardsShown();
-  // Side by side without room (the AI's panel open): the cards stand back, the panel shows the call.
-  const [rowRef, room] = useAsideRoom();
-  const cards = stacked || (cardsKept && room);
-  const asideRef = useRef<HTMLDivElement>(null);
-  const aside = useAgentAside(!stacked && cards, 380, asideRef);
   // The chat's search; another agent starts without one.
   const [searched, setSearched] = useState({ agentId, query: '' });
   const query = searched.agentId === agentId ? searched.query : '';
@@ -87,8 +75,6 @@ export function Component() {
   const agent = found.data;
   // Its chat or its „Dateien“, beside its name – as every chat's.
   const { view, href: viewHref } = useChatView();
-  // In a call with it: the call and its orders are the first cards beside the chat.
-  const call = useAgentCall(agent?.id);
   // An area's agent stands in its area: the path leads through it, its row is lit.
   const area = agentArea(ui.home?.areas ?? [], agent);
   // From „Agenten“ the path stays there; from its area (or a link) it goes through the area.
@@ -110,8 +96,10 @@ export function Component() {
       }
       lead={
         agent ? (
-          // At work: the green dot on its picture, as a person's who is there.
-          <AgentAvatar id={agent.id} size={40} working={agent.running} />
+          // At work: the green dot on its picture, as a person's who is there. A click: its profile.
+          <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-control">
+            <AgentAvatar id={agent.id} size={40} working={agent.running} />
+          </ProfileButton>
         ) : (
           <Icon name="autoAwesome" size={28} className="shrink-0 text-fg-muted" />
         )
@@ -127,15 +115,6 @@ export function Component() {
               onChange={(next) => setSearched({ agentId, query: next })}
               className="ml-auto"
             />
-            {/* Without room (the AI's panel open) the cards cannot show: no toggle that does nothing. */}
-            {!stacked && room && (
-              <AsideToggle
-                shown={cards}
-                onToggle={() => setCardsKept(!cards)}
-                label="Karten des Agenten"
-                title="Karten des Agenten – Schreibtisch, Arbeitet von selbst, Anruf"
-              />
-            )}
           </div>
         ) : null
       }
@@ -170,7 +149,7 @@ export function Component() {
             onRetry={() => void found.refetch()}
           />
         ) : (
-          <div ref={rowRef} className="flex min-h-0 flex-1 flex-col gap-5 lg:flex-row lg:gap-0">
+          <div className="flex min-h-0 flex-1 flex-col">
             {view === 'files' ? (
               <div className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:h-[calc(100svh-20rem)] max-lg:flex-none">
                 <ChatFiles
@@ -182,31 +161,6 @@ export function Component() {
               </div>
             ) : (
               <Chats agent={agent} search={search} />
-            )}
-            {/* Between chat and cards a handle: pulled, the cards take that width; double-click
-                back to the default. Only side by side – stacked there is nothing to share. */}
-            {aside.handle}
-            {/* The cards: with a call over them they scroll as one, the desk as long as it is
-                (still down to the bottom when short); on a phone the call's cards go over the chat.
-                Side by side they can be put away, the chat then takes the page. */}
-            {cards && (
-              <div
-                ref={asideRef}
-                style={aside.style}
-                className={cn(
-                  'flex min-h-0 flex-col gap-5 lg:shrink-0',
-                  call && 'max-lg:contents lg:overflow-y-auto lg:overscroll-contain',
-                )}
-              >
-                {call && (
-                  <CallBoxes call={call} className="flex flex-col gap-5 max-lg:order-first" />
-                )}
-                <AgentAuto agent={agent} />
-                <AgentWays agent={agent} />
-                <div className={cn('flex flex-1 flex-col', !call && 'min-h-0')}>
-                  <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
-                </div>
-              </div>
             )}
             {deleting && (
               <DeleteAgentDialog

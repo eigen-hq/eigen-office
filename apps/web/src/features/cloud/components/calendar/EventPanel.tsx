@@ -28,6 +28,7 @@ import {
 import { isTextTarget } from '@/lib/dom';
 import {
   CLOUD_CALL_PARAM,
+  CLOUD_PROFILE_PARAM,
   CLOUD_EVENT_PARAM,
   CLOUD_FILE_PARAM,
   CLOUD_TODO_PARAM,
@@ -104,6 +105,7 @@ export function useShownEvent() {
         after.delete(CLOUD_TODO_PARAM);
         after.delete(CLOUD_FILE_PARAM);
         after.delete(CLOUD_CALL_PARAM);
+        after.delete(CLOUD_PROFILE_PARAM);
         return after;
       },
       { replace: true },

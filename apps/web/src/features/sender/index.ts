@@ -40,5 +40,6 @@ export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
 export { MutedMark, PinnedMark } from './components/PinnedMark';
 // The phone beside the computer (`features/companion`): a chat's agents, „KI zur Mail“.
 export { ChatAgents } from './components/ChatAside';
+export { ProfileButton, ProfilePanel, useShownProfile } from './components/ProfilePanel';
 export { MailAside } from './components/mail/MailAside';
 export { markupPlain } from './lib/markup';

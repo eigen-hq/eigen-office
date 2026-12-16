@@ -45,13 +45,9 @@ export { CallEntry, CallMeta, CallRecordView } from './components/CallRecord';
 export { AgentComposer } from './components/AgentComposer';
 export { AsideAgent, AsideBullets, AsidePart } from './components/AsidePart';
 export { AgentDesk } from './components/AgentDesk';
-export {
-  AsideToggle,
-  useAgentAside,
-  useAsideRoom,
-  useAgentCardsShown,
-  useKeptWidth,
-} from './components/AgentAside';
+export { AgentAuto } from './components/AgentAuto';
+export { AgentWays } from './components/AgentWays';
+export { useAgentAside, useKeptWidth } from './components/AgentAside';
 export { GIVE_WAY_TO_PANEL, PAGE_GIVES_WAY } from './lib/panel';
 export { AgentList, AgentListSkeleton, GRID as AGENT_GRID } from './components/AgentList';
 export { CloudProvider } from './hooks/useCloud';

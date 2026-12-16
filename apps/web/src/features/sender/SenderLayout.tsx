@@ -9,6 +9,7 @@ import { SearchOpener, useOpenSearchPage, useSearchKey } from '@/shell/SearchOpe
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { SenderMenuContext } from './components/MenuButton';
 import { NewConversation } from './components/NewConversation';
+import { ProfilePanel } from './components/ProfilePanel';
 import { SenderSidebar } from './components/SenderSidebar';
 import { allChannels, SenderProvider, useSenderOrNull } from './hooks/useSender';
 import { isNewKind } from './lib/new';
@@ -157,6 +158,8 @@ function Layout() {
           <Search />
         </HeaderCenter>
       )}
+      {/* A person's or an agent's profile beside the page (`?profil=`), as in Cloud. */}
+      {ui && <ProfilePanel />}
       {ui && <Toast toast={ui.toast} />}
     </div>
   );

@@ -9,6 +9,7 @@ import {
   SenderToast,
   useSenderOrNull,
   type ChannelPlace,
+  ProfilePanel,
 } from '@/features/sender';
 import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
@@ -188,6 +189,7 @@ export function Component() {
         <TodoPanel />
         <EventPanel />
         <CallPanel />
+        <ProfilePanel />
         {/* One field for everything (`useBarSearch`): in the side bar, narrow in the header. */}
         {narrow && (
           <HeaderCenter>

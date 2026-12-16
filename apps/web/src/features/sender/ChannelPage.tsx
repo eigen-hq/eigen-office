@@ -41,16 +41,8 @@ import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
 import { routes } from '@/lib/routes';
 import { hereQuote, useCallHere } from '@/lib/call-here';
-import { CallBoxes, CallButtons, useChannelCall } from '@/features/calls';
-import {
-  AgentAvatar,
-  AreaDot,
-  AsideToggle,
-  CoverHead,
-  useAgentAside,
-  useAsideRoom,
-  useHeadCover,
-} from '@/features/cloud';
+import { CallButtons } from '@/features/calls';
+import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { useAgentAvatars, ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import {
@@ -62,7 +54,6 @@ import {
   IconButton,
   Menu,
   type MenuAction,
-  useMediaQuery,
 } from '@/ui';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
@@ -73,9 +64,8 @@ import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
 import { quoteOf } from './lib/quote';
 import { ChatFiles } from './components/ChatFiles';
-import { PersonProfile } from './components/PersonProfile';
+import { ProfileButton } from './components/ProfilePanel';
 import { ChatTitle, useChatView } from './components/ChatTitle';
-import { useChatAside } from './components/ChatAside';
 import { TypingLine } from './components/TypingLine';
 import { MenuButton } from './components/MenuButton';
 import { useMuteAction } from './hooks/useMuteAction';
@@ -124,8 +114,13 @@ function InlineField({
 function Mark({ channel }: { channel: SenderChannel }) {
   const ui = useSender();
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
+  // A direct chat's person (oneself in one's own): a click opens their profile beside the page.
   if (channel.kind === 'direct' && channel.person)
-    return <PersonFace person={channel.person} size={32} workspaceId={ui.workspace.id} />;
+    return (
+      <ProfileButton kind="person" id={channel.person.id} name={channel.person.name}>
+        <PersonFace person={channel.person} size={32} workspaceId={ui.workspace.id} />
+      </ProfileButton>
+    );
   if (channel.kind === 'area' && area) {
     return area.root ? (
       <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={32} />
@@ -235,24 +230,14 @@ export function Conversation({
   const unreadAction = useUnreadAction(workspaceId, ui.notify);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [search, setSearch] = useState('');
-  // In its call: the call beside the messages, as on an agent's page (the corner's dock stands
-  // back); where there is no room for both, the dock as always.
-  const inCall = useChannelCall(channelId);
-  const asideRef = useRef<HTMLDivElement>(null);
-  const wide = useMediaQuery('(min-width: 1024px)');
-  // „Profil“: a direct chat's person beside the messages – where there is room. The agents stand
-  // in the head; the workspace's AI is asked in the chat itself (⌘↵).
-  const [aiOpen, setAiOpen] = useChatAside();
-  const direct = ui.channel(channelId)?.kind === 'direct';
-  const ai = wide && aiOpen && direct;
-  const [pageRef, room] = useAsideRoom();
+  // No column beside the messages (the user, 2026-12-16): a direct chat's person opens beside the
+  // page from their picture in the head (`ProfilePanel`); a call goes on in the dock, as everywhere.
   // Its „Hintergrundbild“: one's own, as a messenger's chat wallpaper – under a title of its own
   // (an area's chat) that page's.
   const chatCover = useHeadCover(compact ? null : chatHead(channelId), {
     workspaceId,
     notify: ui.notify,
   });
-  const aside = useAgentAside(wide && room && (!!inCall || ai), 360, asideRef);
 
   const messages = useMemo(() => messagesOf(query.data), [query.data]);
   const replying =
@@ -529,7 +514,7 @@ export function Conversation({
   const typing = ui.typingIn(channelId);
 
   return (
-    <section ref={pageRef} aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
+    <section aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Under a title of its own (an area's chat): in that page's head, on its picture. */}
       {chatCover.extra}
       <InHead>
@@ -597,15 +582,6 @@ export function Conversation({
             {actions.length > 0 && (
               <Menu label={`Aktionen für ${shownName}`} actions={actions} triggerVariant="subtle" />
             )}
-            {wide && direct && channel.person && (
-              <AsideToggle
-                bare
-                shown={ai}
-                onToggle={() => setAiOpen(!ai)}
-                label="Profil"
-                title={`Profil von ${shownName}`}
-              />
-            )}
           </header>
         </CoverHead>
       </InHead>
@@ -613,7 +589,7 @@ export function Conversation({
       {adding && channel.kind === 'group' && (
         <AddPeople channel={channel} onDone={() => setAdding(false)} />
       )}
-      <div className={cn('flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
+      <div className="flex min-h-0 flex-1">
         <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
           {drop.over && <FileDropHint />}
           {tab === 'files' ? (
@@ -727,18 +703,6 @@ export function Conversation({
             </>
           )}
         </div>
-        {aside.handle}
-        {aside.handle && (
-          <div
-            ref={asideRef}
-            style={aside.style}
-            className="flex min-h-0 shrink-0 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1"
-          >
-            {inCall && <CallBoxes call={inCall} className="flex flex-col gap-5" />}
-            {/* A direct chat: the other person first – picture, areas, how to reach them. */}
-            {ai && channel.person && <PersonProfile person={channel.person} />}
-          </div>
-        )}
       </div>
       {asking?.kind === 'message' && (
         <ConfirmDialog

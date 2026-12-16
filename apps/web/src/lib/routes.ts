@@ -215,6 +215,11 @@ export const CLOUD_VIEW_PARAM = 'ansicht';
 export const CLOUD_EVENT_PARAM = 'termin';
 /** `?anruf=<id>` on any page of Cloud: a call over in the side panel beside it (`CallPanel`). */
 export const CLOUD_CALL_PARAM = 'anruf';
+/**
+ * `?profil=person:<userId>` or `?profil=agent:<agentId>`: a person's or an agent's profile in the
+ * side panel beside the page (`ProfilePanel`) – their picture large, the details under it.
+ */
+export const CLOUD_PROFILE_PARAM = 'profil';
 
 /** The current location as a `returnTo` value. */
 export const currentPath = () =>

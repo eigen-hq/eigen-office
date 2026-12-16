@@ -1,23 +1,9 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { SenderChannel, SenderChannelAgent } from '@slider/shared';
-import { createStoredStore } from '@/lib/storage';
 import { AgentAvatar, AsidePart } from '@/features/cloud';
 import { IconButton } from '@/ui';
 import { useSender } from '../hooks/useSender';
-
-/** The column beside a direct chat („Profil“), opened or closed: remembered in this browser. */
-const asideStore = createStoredStore<boolean>({
-  key: 'slider.sender.chatAside',
-  parse: (value) => value === true,
-  fallback: false,
-});
-
-/** Whether the column stands beside the conversation, and its switch (at the head's end). */
-export function useChatAside() {
-  const open = useSyncExternalStore(asideStore.subscribe, asideStore.getSnapshot);
-  return [open, asideStore.set] as const;
-}
 
 /**
  * „Agenten“ of a conversation on the phone beside the computer (`features/companion`): the agents in

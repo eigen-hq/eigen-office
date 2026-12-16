@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type WorkspacePerson } from '@slider/shared';
 import { useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
-import { routes } from '@/lib/routes';
+import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { Empty } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
@@ -10,7 +10,6 @@ import { SegmentedControl, Select, type Segment } from '@/ui';
 import { useSenderOrNull } from '../hooks/useSender';
 import { BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay } from '../lib/person';
-import { useChatAside } from './ChatAside';
 import { PeopleList, PersonTile } from './PeopleViews';
 
 type Filter = 'all' | 'new' | 'birthday';
@@ -48,14 +47,13 @@ const digits = (text: string) => text.replace(/\D/g, '');
  * mail, phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
  * birthdays or one area; by name, by who came last or by the next birthday. What one sees of
  * each is the server's (`workspacePeople`: guests no phone, birthday, whole address). A click
- * opens the chat with them, its column beside it open (their profile) – oneself: the account.
+ * opens the chat with them, their profile beside it (`ProfilePanel`) – oneself: the account.
  * Returns the toolbar and the people, for the page to place.
  */
 export function usePeopleDirectory(workspaceId: string, myId: string) {
   const sender = useSenderOrNull();
   const navigate = useNavigate();
   const openDirect = useOpenSenderDirect(workspaceId);
-  const [, setAside] = useChatAside();
   const query = useWorkspacePeople(workspaceId);
   const everyone = query.data ?? [];
   const [filter, setFilter] = useState<Filter>('all');
@@ -116,10 +114,9 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const open = (person: WorkspacePerson) => {
     if (person.userId === myId) return void navigate(routes.account());
     if (!sender) return;
-    const go = (path: string) => {
-      setAside(true);
-      void navigate(path);
-    };
+    // Their chat, their profile beside it (`ProfilePanel`).
+    const go = (path: string) =>
+      void navigate(`${path}?${CLOUD_PROFILE_PARAM}=person:${person.userId}`);
     const known = sender.home?.direct.find((each) => each.person?.id === person.userId);
     if (known) return go(sender.pathOf(known));
     if (openDirect.isPending) return;
