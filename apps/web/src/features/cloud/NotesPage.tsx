@@ -423,6 +423,7 @@ function OpenNote({
           selection={picked}
           notes={excerpts}
           plain
+          headRoom={false}
         />
       </aside>
       {/* The path and the title over the column, where the notes had theirs. */}

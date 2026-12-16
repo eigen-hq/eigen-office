@@ -83,6 +83,11 @@ interface BrowserProps {
   lead?: ((view: 'list' | 'tiles', selection: CloudItems) => ReactNode) | undefined;
   /** As rows, a header over the columns: a click sorts by one, a second turns it round. */
   sorting?: ListSorting | undefined;
+  /**
+   * As tiles, the first row left free – where rows have their header, the first tile stands
+   * where the first row does. Off in a column of its own (beside an open note).
+   */
+  headRoom?: boolean;
 }
 
 export interface ListSorting {
@@ -1322,6 +1327,8 @@ export function AreaFolder({
 // ── The collection ──────────────────────────────────────────────────────────
 
 export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
+/** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
+export const TILES_HEAD_ROOM = 'pt-9';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way: a click
@@ -1339,13 +1346,14 @@ export function FileBrowser({
   plain,
   lead,
   sorting,
+  headRoom = true,
 }: BrowserProps) {
   const first = lead?.(view === 'tiles' ? 'tiles' : 'list', selection);
   return (
     <div className="flex flex-col gap-5">
       {(nodes.length > 0 || first) &&
         (view === 'tiles' ? (
-          <ul aria-label="Dateien" className={TILE_GRID}>
+          <ul aria-label="Dateien" className={cn(TILE_GRID, headRoom && TILES_HEAD_ROOM)}>
             {first}
             {nodes.map((node) => (
               <FileTile key={node.id} node={node} nodes={nodes} mode={mode} selection={selection} />
@@ -1380,7 +1388,7 @@ export function FileBrowser({
 export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?: number }) {
   if (view === 'tiles') {
     return (
-      <div aria-hidden className={TILE_GRID}>
+      <div aria-hidden className={cn(TILE_GRID, TILES_HEAD_ROOM)}>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex flex-col gap-2.5">
             <div className="skeleton aspect-[5/3] rounded-panel" />

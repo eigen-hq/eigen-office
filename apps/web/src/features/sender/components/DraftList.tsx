@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { AgentAvatar, AGENT_GRID, Empty, usePagePicks } from '@/features/cloud';
+import { AgentAvatar, AGENT_GRID, Empty, TILES_HEAD_ROOM, usePagePicks } from '@/features/cloud';
 import { selectableItemProps } from '@/lib/collection-selection';
 import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
@@ -113,7 +113,7 @@ export function DraftList({
     <>
       {view === 'tiles' ? (
         // As the agents' cards: as many side by side as fit, each as high as the next.
-        <ul aria-label="Entwürfe" className={AGENT_GRID}>
+        <ul aria-label="Entwürfe" className={cn(AGENT_GRID, TILES_HEAD_ROOM)}>
           {entries.map(({ key, place, name: title, draft }) => (
             <li
               key={key}
