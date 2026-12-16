@@ -60,8 +60,13 @@ export async function openBlobStores(folders: {
     settle: async ({ db, log }) => {
       const before = new Date(Date.now() - UPLOAD_KEPT_MS);
       for (const store of stores) {
-        const swept = await store.bucket.sweepUploads(before);
-        if (swept > 0) log.info(`Cancelled ${swept} uploads into the bucket left unfinished.`);
+        // A provider that lists no uploads (403, 501) must not keep the files from moving in.
+        try {
+          const swept = await store.bucket.sweepUploads(before);
+          if (swept > 0) log.info(`Cancelled ${swept} uploads into the bucket left unfinished.`);
+        } catch (error) {
+          log.warn(`Unfinished uploads in the bucket not swept: ${(error as Error).message}`);
+        }
       }
       const [moved] = await db
         .select({ value: instanceSettings.value })

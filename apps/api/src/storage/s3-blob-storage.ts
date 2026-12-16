@@ -124,7 +124,11 @@ export class S3BlobStorage implements BlobStorage {
   async get(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
     const request: S3Request = { method: 'GET', key: this.objectKey(key) };
     const response = await this.s3.send(request);
-    if (response.status === 404) return null;
+    if (response.status === 404) {
+      // Its body read or let go: the connection goes back to the pool.
+      await response.body?.cancel();
+      return null;
+    }
     if (!response.ok) return this.s3.fail(request, response);
     return new Uint8Array(await response.arrayBuffer());
   }
@@ -152,7 +156,10 @@ export class S3BlobStorage implements BlobStorage {
       ...(range && { headers: { range: `bytes=${range.start}-${range.end}` } }),
     };
     const response = await this.s3.send(request);
-    if (response.status === 404) return null;
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return null;
+    }
     // A range past the end (also any range of an empty object): no bytes, as a file read there.
     if (response.status === 416) {
       await response.body?.cancel();
@@ -224,8 +231,9 @@ export class S3BlobStorage implements BlobStorage {
       for (const upload of xmlValues(text, 'Upload')) {
         const key = xmlValue(upload, 'Key');
         const uploadId = xmlValue(upload, 'UploadId');
-        const initiated = new Date(xmlValue(upload, 'Initiated') ?? 0);
-        if (!key || !uploadId || initiated >= olderThan) continue;
+        const started = xmlValue(upload, 'Initiated');
+        // Without its start it may be going on: left be.
+        if (!key || !uploadId || !started || new Date(started) >= olderThan) continue;
         await this.done({ method: 'DELETE', key, query: { uploadId } }).catch(() => {});
         swept++;
       }

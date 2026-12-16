@@ -38,6 +38,8 @@ export class S3Error extends Error {
 
 const EMPTY_HASH = sha256Hex(new Uint8Array());
 const ATTEMPTS = 3;
+/** How long a request but an object's read may take (a 16 MiB part at ~60 KB/s). */
+const REQUEST_TIMEOUT_MS = 300_000;
 
 export class S3Client {
   private readonly base: URL;
@@ -56,9 +58,16 @@ export class S3Client {
    * what a 404 or 416 means; `fail` turns one into an `S3Error`.
    */
   async send(request: S3Request): Promise<Response> {
+    // A bucket that stops answering must not hang the start or a key's lock: every request but an
+    // object's read (its body may take as long as it is big) gives up after a while – and is retried.
+    const timed = request.method !== 'GET' || request.key === '';
     for (let attempt = 1; ; attempt++) {
       try {
-        const response = await this.fetcher(...this.sign(request));
+        const [url, init] = this.sign(request);
+        const response = await this.fetcher(
+          url,
+          timed ? { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) } : init,
+        );
         if (response.status < 500 || attempt === ATTEMPTS) return response;
         await response.body?.cancel();
       } catch (error) {
