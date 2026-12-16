@@ -83,10 +83,8 @@ export function ColumnBrowser({
   // Picking goes over every column at once.
   const all = columns.flatMap((column) => column.nodes ?? []);
   return (
-    <div
-      ref={scroller}
-      className="flex h-[max(360px,calc(100dvh-320px))] overflow-x-auto rounded-panel bg-surface-1/40 inset-ring inset-ring-hairline"
-    >
+    // On the page itself, no panel of its own (the user, 2026-12-16): only lines between columns.
+    <div ref={scroller} className="flex h-[max(360px,calc(100dvh-320px))] overflow-x-auto">
       {columns.map((column, depth) => (
         <ul
           key={column.id}
