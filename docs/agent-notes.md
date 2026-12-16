@@ -2513,6 +2513,12 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
 - Side panels in Cloud (details, AI) take the whole height and carry `data-cloud-panel`; the
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
+- The page gives way to such a panel in two speeds (`lib/panel.ts`, `index.css`, 2026-12-16):
+  the column eases its margin (`page-gives-way`, head and toolbar move with the panel), what lies
+  on the page takes its new width at once (`page-keeps-width` on `CloudPage`'s content). Easing
+  the content too made a tile grid reflow every frame (4, 3, 2 columns while the panel slid). A
+  panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped
+  in while it moves.
 - „Agenten“ are Cloud's alone. Slider had them as a third view (`/w/:id/agenten`, beside
   „Präsentationen“ and „Bibliothek“) for a day; taken out on the user's call (2026-11-19): the
   list is the workspace's agents, whatever they work on, so file orders stood among the
