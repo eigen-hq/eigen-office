@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   DELETED_ACCOUNT_NAME,
@@ -20,7 +20,8 @@ import {
   useSenderOrNull,
 } from '@/features/sender';
 import { SELECT_ID } from '@/lib/collection-selection';
-import { isModKey, isSearchKey } from '@/lib/keyboard';
+import { isModKey } from '@/lib/keyboard';
+import { useSearchKey } from '@/shell/SearchOpener';
 import { Avatar, cn, Icon, Select, useDebounced } from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
@@ -64,12 +65,6 @@ function Lines({ title, note }: { title: string; note?: string }) {
 }
 
 /**
- * What the side bar's search finds, in detail, in the page's place while one searches: the
- * files as a list (picked, opened, moved as anywhere) – what is called so, then what says so –,
- * the areas, the mails, the chats and people. „Ort“ and „Von“ narrow the files; the bar shows names only,
- * short. What was searched for stands where the path stands; a hit opens over it, the search a step back.
- */
-/**
  * What is searched for, typed where the path stands – the page opens with it in hand (⇧⌘F, the
  * side bar's „Suchen“), ⇧⌘F goes back to it. Esc empties it, empty it closes the search.
  */
@@ -84,16 +79,10 @@ function SearchField({
 }) {
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
-    event.preventDefault();
+  useSearchKey(() => {
     field.current?.focus();
     field.current?.select();
   });
-  useEffect(() => {
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
   return (
     // `data-bar-search`: where ↑ on the first hit comes back to (`toSearchField`).
     <span data-bar-search="" className="flex min-w-0 flex-1">
@@ -123,6 +112,12 @@ function SearchField({
   );
 }
 
+/**
+ * What the side bar's search finds, in detail, in the page's place while one searches: the
+ * files as a list (picked, opened, moved as anywhere) – what is called so, then what says so –,
+ * the areas, the mails, the chats and people. „Ort“ and „Von“ narrow the files; the bar shows names only,
+ * short. What was searched for stands where the path stands; a hit opens over it, the search a step back.
+ */
 export function SearchResults() {
   const ui = useCloud();
   const sender = useSenderOrNull();
