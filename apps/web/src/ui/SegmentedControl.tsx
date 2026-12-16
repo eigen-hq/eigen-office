@@ -253,10 +253,11 @@ const inPillClasses: Record<SegmentSize, string> = {
 const SQUARE_PADDING = { sm: 'px-1.5', short: 'px-[5px]', tall: 'px-[7px]' };
 
 /** Colours as quick as before, padding, margin and the label's fold as the pick's slide. */
+// `--morph-duration`: as long as the column a toolbar stands in moves beside a panel (`index.css`).
 const CHIP_TRANSITION =
-  '[transition:color_150ms,background-color_150ms,padding_500ms_var(--ease-emphasized)]';
+  '[transition:color_150ms,background-color_150ms,padding_var(--morph-duration,500ms)_var(--ease-emphasized)]';
 const FOLD_TRANSITION =
-  'transition-[grid-template-columns,margin] duration-500 ease-(--ease-emphasized)';
+  'transition-[grid-template-columns,margin] duration-[var(--morph-duration,500ms)] ease-(--ease-emphasized)';
 
 const ICON_PX: Record<SegmentSize, number> = { sm: 16, md: 18 };
 

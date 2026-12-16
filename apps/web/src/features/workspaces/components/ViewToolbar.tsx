@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { onSidePanelMoved, stillToGive } from '@/lib/page-give';
 import { SegmentedControl } from '@/ui';
 import { useWidthMorph } from '@/lib/useWidthMorph';
 
@@ -88,7 +89,8 @@ export function ViewToolbar({
     const width = (part: string) =>
       measure.querySelector(`[data-measure='${part}']`)?.getBoundingClientRect().width ?? 0;
     const choose = (): Fit => {
-      const available = root.getBoundingClientRect().width;
+      // Beside a side panel coming or going: the width the row is heading for.
+      const available = root.getBoundingClientRect().width + stillToGive(root);
       const left = (level: Labels) =>
         width(level >= 1 ? 'filter-icons' : 'filter') +
         (hasAction ? GAP + width(level >= 2 ? 'action-icon' : 'action') : 0);
@@ -128,7 +130,11 @@ export function ViewToolbar({
     observer.observe(root);
     observer.observe(right);
     for (const part of measure.children) observer.observe(part);
-    return () => observer.disconnect();
+    const off = onSidePanelMoved(fit);
+    return () => {
+      observer.disconnect();
+      off();
+    };
   }, [hasAction, variants]);
 
   return (

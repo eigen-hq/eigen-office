@@ -8,6 +8,7 @@ import {
   type CloudView,
   type TypeFilter,
 } from '../lib/kinds';
+import { onSidePanelMoved, stillToGive } from '@/lib/page-give';
 
 /** The row's gap (`gap-x-4`). */
 const GAP = 16;
@@ -80,7 +81,8 @@ export function ListToolbar({
     const measure = measureRef.current;
     if (!root || !right || !measure) return;
     const fit = () => {
-      const available = root.getBoundingClientRect().width;
+      // Beside a side panel coming or going: the width the row is heading for.
+      const available = root.getBoundingClientRect().width + stillToGive(root);
       const leadWidth = leadRef.current?.getBoundingClientRect().width ?? 0;
       // The right side with the search at its own width open or folded, however narrow it is now.
       const searchNow = searchRef.current?.getBoundingClientRect().width;
@@ -111,7 +113,11 @@ export function ListToolbar({
     const observer = new ResizeObserver(fit);
     for (const part of [root, right, measure, iconsRef.current, leadRef.current])
       if (part) observer.observe(part);
-    return () => observer.disconnect();
+    const off = onSidePanelMoved(fit);
+    return () => {
+      observer.disconnect();
+      off();
+    };
   }, [hasFilter]);
 
   return (

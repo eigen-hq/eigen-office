@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
+import { SIDE_PANEL_MOVED } from '@/lib/page-give';
 import { cn } from './cn';
 
 /**
@@ -74,10 +75,17 @@ export function SidePanel({
   );
   // Gone: it slides out (`slideOut`) – after the commit, so a remount (React's strict mode) or
   // another panel in its place is seen.
+  // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`) –
+  // after the commit, the copy that slides out (without its hooks) already in its place.
   useLayoutEffect(() => {
     const node = own.current;
+    const moved = () => window.dispatchEvent(new Event(SIDE_PANEL_MOVED));
+    queueMicrotask(moved);
     return () => {
-      if (node) queueMicrotask(() => slideOut(node));
+      queueMicrotask(() => {
+        if (node) slideOut(node);
+        moved();
+      });
     };
   }, []);
   return (
