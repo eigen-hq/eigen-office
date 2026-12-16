@@ -207,6 +207,7 @@ export function PageScreen({
         barRow={barRow}
         actions={actions}
         cover={cover.cover}
+        coverPanel={cover.panel}
         toolbar={
           opened.error ? undefined : (
             <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
@@ -217,7 +218,6 @@ export function PageScreen({
         {() =>
           opened.data || pageId === null ? (
             <PageHostProvider value={host}>
-              {cover.panel && <div className="pb-5">{cover.panel}</div>}
               {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
                 room right of the sheet, outside the page's text (not searched with it). */}
               <div className="relative -mt-5 w-full">

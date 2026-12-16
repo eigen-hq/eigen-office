@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -28,7 +29,8 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
-import { cn, ContextMenu, Icon, Menu, SelectionBar, type MenuAction } from '@/ui';
+import { cn, ContextMenu, Icon, IconButton, Menu, SelectionBar, type MenuAction } from '@/ui';
+import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { useCloudMakeActions } from '../hooks/useNewActions';
@@ -163,6 +165,8 @@ interface CloudPageProps {
    * ⋯ beside its actions – where it brings no `cover` of its own.
    */
   head?: HeadKey | null;
+  /** Its own cover's „Hintergrundbild suchen“ (`usePageCover`): over the page, which it hides. */
+  coverPanel?: ReactNode;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -423,10 +427,23 @@ export function CloudPage({
   target = null,
   fill = false,
   cover: given = null,
+  coverPanel,
   head = null,
   children,
 }: CloudPageProps) {
   const ui = useCloud();
+  // „Hintergrundbild suchen“ takes the head (the user, 2026-12-16): its field where the toolbar
+  // stands, „Fotos von …“ at the path's end, only the photos under it – the page waits hidden.
+  const [photoField, setPhotoField] = useState<HTMLElement | null>(null);
+  const [photoCredit, setPhotoCredit] = useState<HTMLElement | null>(null);
+  const [photoSearch, setPhotoSearch] = useState<{ close: () => void } | null>(null);
+  const searchingPhotos = photoSearch !== null;
+  const openPhotos = useCallback((close: () => void) => setPhotoSearch({ close }), []);
+  const donePhotos = useCallback(() => setPhotoSearch(null), []);
+  const photoHead = useMemo(
+    () => ({ field: photoField, credit: photoCredit, open: openPhotos, done: donePhotos }),
+    [photoField, photoCredit, openPhotos, donePhotos],
+  );
   const headCover = useHeadCover(given ? null : head, {
     workspaceId: ui.workspace.id,
     rootAreaId: ui.home?.areas.find((area) => area.root)?.id,
@@ -797,6 +814,17 @@ export function CloudPage({
           )}
         </span>
       ))}
+      {searchingPhotos && (
+        <>
+          <span className="flex min-w-0 items-center gap-1">
+            {crumbs?.length ? (
+              <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
+            ) : null}
+            <span className="truncate text-fg">Hintergrundbild suchen</span>
+          </span>
+          <span ref={setPhotoCredit} className="ml-auto shrink-0" />
+        </>
+      )}
     </PathRow>
   );
   const tools = (
@@ -804,99 +832,120 @@ export function CloudPage({
       {/* Its filters level with the side bar's „Aktuell“: the title's row stands on the app's, the
           path on the fold button's. Without a toolbar the page's own first row (a field, a
           choice, a list) stands there (the scroll's room above, below). */}
-      {(toolbar || headRow) && (
+      {(toolbar || headRow || searchingPhotos) && (
         <div
           className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
           style={cover?.style}
         >
-          {headRow ? toolbar : (selectionBar ?? toolbar)}
+          {searchingPhotos ? (
+            <div className="flex min-w-0 items-center gap-2">
+              <div ref={setPhotoField} className="min-w-0 flex-1" />
+              <IconButton icon="close" label="Schließen" onClick={() => photoSearch?.close()} />
+            </div>
+          ) : headRow ? (
+            toolbar
+          ) : (
+            (selectionBar ?? toolbar)
+          )}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}
-          {headRow && <div ref={setHeadSlot} className="flex min-h-9 min-w-0 flex-col gap-3" />}
+          {headRow && (
+            <div
+              ref={setHeadSlot}
+              className={cn('flex min-h-9 min-w-0 flex-col gap-3', searchingPhotos && 'hidden')}
+            />
+          )}
         </div>
       )}
     </>
   );
 
   return (
-    <div
-      // As high as the window leaves under the app's header (none, wide) and the column's 12px.
-      className="relative flex h-[calc(100dvh-var(--app-header)-12px)] flex-col gap-5"
-      // An empty list's picture stands at the same height on every page (`Empty`).
-      data-empty-frame=""
-      style={selectionStyle(user.color)}
-      onMouseDown={selection.onMouseDown}
-      onContextMenu={(event: MouseEvent) => {
-        if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0) return;
-        event.preventDefault();
-        setPageMenuAt({ x: event.clientX, y: event.clientY });
-      }}
-      {...drop}
-    >
-      <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
-      {/* Its picker and question – outside the head, whose words stand light on a picture. */}
-      {headCover.extra}
-      {/* The head where it stands on every page; a picture only lies behind it – from under the
-          app's header down under the toolbar, over a column beside too (`--head-shift`). */}
-      <CoverHead cover={cover} className="flex shrink-0 flex-col">
-        {header}
-        {path}
-        {tools}
-      </CoverHead>
+    <CoverPhotoHeadContext.Provider value={photoHead}>
       <div
-        ref={scrollRef}
-        // Room around, so a focus ring, a card that grows or a floating field's shadow (the
-        // agents' order field) is not cut: up to the title above, towards the side bar, and as
-        // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“.
-        className={cn(
-          '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-          toolbar || headRow ? 'pt-5' : 'pt-1',
-        )}
+        // As high as the window leaves under the app's header (none, wide) and the column's 12px.
+        className="relative flex h-[calc(100dvh-var(--app-header)-12px)] flex-col gap-5"
+        // An empty list's picture stands at the same height on every page (`Empty`).
+        data-empty-frame=""
+        style={selectionStyle(user.color)}
+        onMouseDown={selection.onMouseDown}
+        onContextMenu={(event: MouseEvent) => {
+          if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
+            return;
+          event.preventDefault();
+          setPageMenuAt({ x: event.clientX, y: event.clientY });
+        }}
+        {...drop}
       >
+        <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+        {/* Its picker and question – outside the head, whose words stand light on a picture. */}
+        {headCover.extra}
+        {/* The head where it stands on every page; a picture only lies behind it – from under the
+            app's header down under the toolbar, over a column beside too (`--head-shift`). */}
+        <CoverHead cover={cover} className="flex shrink-0 flex-col">
+          {header}
+          {path}
+          {tools}
+        </CoverHead>
         <div
-          ref={contentRef}
+          ref={scrollRef}
+          // Room around, so a focus ring, a card that grows or a floating field's shadow (the
+          // agents' order field) is not cut: up to the title above, towards the side bar, and as
+          // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
+          // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“.
           className={cn(
-            'relative flex flex-col gap-5',
-            fill ? 'h-full min-h-[560px]' : 'min-h-full',
+            '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
+            toolbar || headRow ? 'pt-5' : 'pt-1',
           )}
         >
-          {headCover.panel}
-          {/* The head has the menu's button: a conversation shown in the page (an area's chat,
-              a mail beside the list) brings none of its own. */}
-          <SenderMenuContext.Provider value={null}>
-            <PagePicks value={{ register: setListPicks, selection: items }}>
-              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                {children(items)}
-              </HeadRowProvider>
-            </PagePicks>
-          </SenderMenuContext.Provider>
-          {selection.box}
+          <div
+            ref={contentRef}
+            className={cn(
+              'relative flex flex-col gap-5',
+              fill ? 'h-full min-h-[560px]' : 'min-h-full',
+            )}
+          >
+            {headCover.panel}
+            {coverPanel}
+            {/* Hidden, not gone, while photos are searched: closed, the page is as it was. */}
+            <div className={searchingPhotos ? 'hidden' : 'contents'}>
+              {/* The head has the menu's button: a conversation shown in the page (an area's chat,
+                  a mail beside the list) brings none of its own. */}
+              <SenderMenuContext.Provider value={null}>
+                <PagePicks value={{ register: setListPicks, selection: items }}>
+                  <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                    {children(items)}
+                  </HeadRowProvider>
+                </PagePicks>
+              </SenderMenuContext.Provider>
+              {selection.box}
+            </div>
+          </div>
+        </div>
+
+        {picked.menu}
+        {pageMenuAt && (
+          <ContextMenu
+            label="Aktionen für diesen Ort"
+            actions={pageActions}
+            at={pageMenuAt}
+            onClose={() => setPageMenuAt(null)}
+          />
+        )}
+        {/* Over the page while files are dragged in from the desktop. */}
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg transition-opacity duration-200',
+            dragOver ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <span className="drop-glow absolute inset-0 rounded-panel" />
+          <span className="glass relative rounded-chip px-4 py-2 text-body font-medium text-fg">
+            Loslassen zum Hochladen nach „{target?.name}“
+          </span>
         </div>
       </div>
-
-      {picked.menu}
-      {pageMenuAt && (
-        <ContextMenu
-          label="Aktionen für diesen Ort"
-          actions={pageActions}
-          at={pageMenuAt}
-          onClose={() => setPageMenuAt(null)}
-        />
-      )}
-      {/* Over the page while files are dragged in from the desktop. */}
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg transition-opacity duration-200',
-          dragOver ? 'opacity-100' : 'opacity-0',
-        )}
-      >
-        <span className="drop-glow absolute inset-0 rounded-panel" />
-        <span className="glass relative rounded-chip px-4 py-2 text-body font-medium text-fg">
-          Loslassen zum Hochladen nach „{target?.name}“
-        </span>
-      </div>
-    </div>
+    </CoverPhotoHeadContext.Provider>
   );
 }

@@ -3,11 +3,14 @@ import { useEffect, useRef } from 'react';
 import { PhotoGrid, usePhotoTerm } from '@/features/viewer';
 import { useCoverPhotos, type CoverPhotosAt } from '@/lib/api';
 import { IconButton } from '@/ui';
+import { useCoverPhotoHead } from '../hooks/useCoverPhotoHead';
 
 /**
  * „Foto suchen“ for a page's „Hintergrundbild“: the workspace's photo service, as for a slide's
  * picture (`PhotoGrid`) – in the page under its head, its field typed into at once; Esc or ✕
  * closes it, a photo taken does too. Loaded only when wanted: it brings the viewer's grid along.
+ * On a Cloud page (`useCoverPhotoHead`) its field stands in the head's toolbar, its credit at the
+ * path's end, only the photos in the page.
  */
 export function PageCoverPhotos({
   at,
@@ -26,11 +29,24 @@ export function PageCoverPhotos({
   const asked = usePhotoTerm();
   const search = useCoverPhotos(at, asked.term);
   const panel = useRef<HTMLDivElement>(null);
+  const head = useCoverPhotoHead();
+  const slots = head ? { field: head.field, credit: head.credit } : undefined;
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  const open = head?.open;
+  const done = head?.done;
+  useEffect(() => {
+    if (!open || !done) return;
+    open(() => close.current());
+    return done;
+  }, [open, done]);
   useEffect(() => {
     // Opened from the head: where it opens shown, its field typed into.
     panel.current?.scrollIntoView({ block: 'nearest' });
-    panel.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, []);
+    (slots?.field ?? panel.current)?.querySelector('input')?.focus({ preventScroll: true });
+  }, [slots?.field]);
   return (
     <section
       ref={panel}
@@ -42,10 +58,12 @@ export function PageCoverPhotos({
         onClose();
       }}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-body font-medium text-fg">Hintergrundbild suchen</h2>
-        <IconButton icon="close" label="Schließen" size="compact" onClick={onClose} />
-      </div>
+      {!slots && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-body font-medium text-fg">Hintergrundbild suchen</h2>
+          <IconButton icon="close" label="Schließen" size="compact" onClick={onClose} />
+        </div>
+      )}
       <PhotoGrid
         large={false}
         autoFocus={false}
@@ -55,6 +73,7 @@ export function PageCoverPhotos({
         take={take}
         source={source}
         onError={onError}
+        slots={slots}
       />
     </section>
   );

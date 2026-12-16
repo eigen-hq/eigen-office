@@ -10,6 +10,7 @@ import {
 } from '@slider/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { usePickStockPhoto, useStockSearch } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn, Spinner, TextField } from '@/ui';
@@ -144,9 +145,15 @@ export function PhotoGrid({
   take,
   source,
   onError,
+  slots,
 }: {
   large: boolean;
   autoFocus: boolean;
+  /**
+   * Where its field and its credit stand instead of over and under the photos – a page's head
+   * (`PageCoverPhotos`); the photos then as tall as the page, which scrolls them.
+   */
+  slots?: { field: HTMLElement | null; credit: HTMLElement | null };
   /** {@link usePhotoTerm}. */
   asked: ReturnType<typeof usePhotoTerm>;
   /** The photos for its term (empty: at random). */
@@ -225,27 +232,43 @@ export function PhotoGrid({
     }
   };
 
+  const field = (
+    <TextField
+      ref={fieldRef}
+      icon="search"
+      autoFocus={autoFocus}
+      aria-label="Fotos suchen"
+      placeholder="Fotos suchen, z. B. Teamarbeit"
+      value={query}
+      onChange={(event) => setQuery(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowDown' || photos.length === 0) return;
+        event.preventDefault();
+        focusPhoto(current);
+      }}
+      trailing={search.isFetching ? <Spinner size="sm" /> : undefined}
+    />
+  );
+  const credit = (
+    <p className="text-caption text-fg-subtle">
+      Fotos von{' '}
+      <a
+        href={stockLink(STOCK_HOMES[shownSource], shownSource)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline decoration-fg-subtle/50 underline-offset-2 hover:text-fg"
+      >
+        {PROVIDER_LABELS[shownSource]}
+      </a>
+    </p>
+  );
   return (
     <div
       className="flex flex-col gap-2"
       // `typing`: opened by hand, it takes Tab from the editor (`EditingProvider`).
       data-stock-search={autoFocus ? 'typing' : ''}
     >
-      <TextField
-        ref={fieldRef}
-        icon="search"
-        autoFocus={autoFocus}
-        aria-label="Fotos suchen"
-        placeholder="Fotos suchen, z. B. Teamarbeit"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown' || photos.length === 0) return;
-          event.preventDefault();
-          focusPhoto(current);
-        }}
-        trailing={search.isFetching ? <Spinner size="sm" /> : undefined}
-      />
+      {slots ? slots.field && createPortal(field, slots.field) : field}
       {search.isError && (
         <p className="text-caption text-danger">
           {search.error instanceof Error ? search.error.message : 'Die Suche ging nicht.'}
@@ -261,8 +284,9 @@ export function PhotoGrid({
           onKeyDown={onGridKeyDown}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           className={cn(
-            'grid content-start gap-2 overflow-y-auto pr-0.5',
-            large ? 'max-h-[min(560px,60vh)]' : 'max-h-80',
+            'grid content-start gap-2',
+            !slots && 'overflow-y-auto pr-0.5',
+            !slots && (large ? 'max-h-[min(560px,60vh)]' : 'max-h-80'),
           )}
         >
           {photos.map((photo, index) => (
@@ -315,17 +339,7 @@ export function PhotoGrid({
           ))}
         </div>
       )}
-      <p className="text-caption text-fg-subtle">
-        Fotos von{' '}
-        <a
-          href={stockLink(STOCK_HOMES[shownSource], shownSource)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline decoration-fg-subtle/50 underline-offset-2 hover:text-fg"
-        >
-          {PROVIDER_LABELS[shownSource]}
-        </a>
-      </p>
+      {slots ? slots.credit && createPortal(credit, slots.credit) : credit}
     </div>
   );
 }
