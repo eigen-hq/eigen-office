@@ -26,7 +26,7 @@ import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { AreaDot } from './AreaDot';
 import { DeskSheet } from './DeskPicture';
 import { Empty } from './Empty';
-import { TILES_HEAD_ROOM } from './FileBrowser';
+import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM } from './FileBrowser';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -55,11 +55,10 @@ export function AgentsNoHits({ query }: { query: string }) {
 }
 
 /** A card's height, the same for all – and for those not loaded yet. */
-const CARD_HEIGHT = 'h-[148px]';
+const CARD_HEIGHT = TILE_CARD_HEIGHT;
 
-/** Tiles side by side, as many as fit – agents' and to-dos' alike. */
-export const GRID =
-  'grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]';
+/** Tiles side by side, as many as fit – agents' and to-dos' alike, as wide as files' (`TILE_GRID`). */
+export const GRID = TILE_GRID;
 
 /** Where each sheet lies on the card, and where it goes on hover – as a folder's files do. */
 const SHEETS = ['-ml-5 translate-y-1', '-ml-5 translate-y-2'] as const;

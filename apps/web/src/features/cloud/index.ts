@@ -43,7 +43,7 @@ export { AgentWays } from './components/AgentWays';
 export { useAgentAside, useKeptWidth } from './components/AgentAside';
 export { GIVE_WAY_TO_PANEL, PAGE_GIVES_WAY } from './lib/panel';
 export { AgentList, AgentListSkeleton, GRID as AGENT_GRID } from './components/AgentList';
-export { TILES_HEAD_ROOM } from './components/FileBrowser';
+export { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM } from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';
 export { NamedIcon } from './components/Named';

@@ -1328,7 +1328,10 @@ export function AreaFolder({
 
 // ── The collection ──────────────────────────────────────────────────────────
 
+/** Tiles side by side on every page – files, notes, agents, to-dos, drafts, people: one size. */
 export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
+/** A card among them (agent, to-do, draft): as tall as a file's tile with its name, ~215px wide. */
+export const TILE_CARD_HEIGHT = 'h-[176px]';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
 export const TILES_HEAD_ROOM = 'pt-9';
 

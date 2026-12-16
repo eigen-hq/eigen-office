@@ -56,24 +56,21 @@ export function PersonTile({
   opens: boolean;
   onOpen: () => void;
 }) {
-  // A business card, all of one size (2 : 1, whatever is known of them): the picture first, over
-  // the card's height, beside it name, role and since when – the rest is in the list.
+  // As a file's tile on „Dateien“ (`TILE_GRID`), all of one size: the picture over the width
+  // (5 : 3), under it name, then role and since when – the rest is in the list.
   return (
-    <li className="group glass relative flex aspect-[2/1] gap-4 overflow-hidden rounded-panel p-4">
-      <div className="aspect-square h-full shrink-0">
-        <Portrait person={authorOf(person)} className="h-full rounded-control" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
+    <li className="group relative flex flex-col gap-2.5">
+      <Portrait person={authorOf(person)} className="aspect-[5/3]! ring-hairline" />
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <OpenName
           person={person}
           me={me}
           opens={opens}
           onOpen={onOpen}
-          className="text-base font-semibold text-fg"
+          className="text-body font-medium text-fg"
         />
-        <p className="truncate text-xs text-fg-muted">{ROLE_LABELS[person.role]}</p>
-        <p className="mt-auto truncate text-xs text-fg-muted">
-          Seit {longDay.format(new Date(person.joinedAt))}
+        <p className="truncate text-xs text-fg-muted">
+          {ROLE_LABELS[person.role]} | seit {longDay.format(new Date(person.joinedAt))}
         </p>
       </div>
     </li>

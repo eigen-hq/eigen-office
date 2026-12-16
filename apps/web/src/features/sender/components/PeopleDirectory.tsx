@@ -4,7 +4,7 @@ import { searchFold, type WorkspacePerson } from '@slider/shared';
 import { useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
 import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Empty, TILES_HEAD_ROOM } from '@/features/cloud';
+import { Empty, TILE_GRID, TILES_HEAD_ROOM } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
 import { SegmentedControl, Select, type Segment } from '@/ui';
 import { useSenderOrNull } from '../hooks/useSender';
@@ -203,7 +203,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     <ul
       aria-label="Kontakte"
       // Not a list: as tiles on „Dateien“, the first row left free.
-      className={`grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 pb-6 ${TILES_HEAD_ROOM}`}
+      className={`${TILE_GRID} pb-6 ${TILES_HEAD_ROOM}`}
     >
       {people.map((person) => (
         <PersonTile

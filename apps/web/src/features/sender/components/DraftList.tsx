@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { AgentAvatar, AGENT_GRID, Empty, TILES_HEAD_ROOM, usePagePicks } from '@/features/cloud';
+import {
+  AgentAvatar,
+  AGENT_GRID,
+  Empty,
+  TILE_CARD_HEIGHT,
+  TILES_HEAD_ROOM,
+  usePagePicks,
+} from '@/features/cloud';
 import { selectableItemProps } from '@/lib/collection-selection';
 import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
@@ -121,7 +128,8 @@ export function DraftList({
               key={key}
               {...pick(key)}
               className={cn(
-                'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+                'group glass relative flex flex-col gap-2 rounded-panel p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+                TILE_CARD_HEIGHT,
                 // Picked with others: as an agent's card.
                 isPicked(key) && 'scale-[0.97] ring-2 ring-(--selection)!',
               )}
@@ -150,8 +158,8 @@ export function DraftList({
         </ul>
       ) : (
         <div>
-          {/* Over the rows' name and time, where `ListRow` has them (its list 8px out). */}
-          <ListHeader className="-mx-2 flex gap-2" inset="px-2.5">
+          {/* Over the rows' name and time, where `ListRow` has them: at the page's edge, its list 8px out. */}
+          <ListHeader className="-mx-2 flex gap-2" inset="px-2">
             <ColumnLabel label="Name" className="flex-1" />
             <ColumnLabel label="Geändert" className="justify-end" />
             <span aria-hidden className="w-8 shrink-0" />
@@ -161,7 +169,6 @@ export function DraftList({
               <ListRow
                 key={key}
                 variant="hover"
-                padding="wide"
                 itemProps={pick(key)}
                 className={cn('relative', isPicked(key) && selectedRowClass)}
                 leading={
