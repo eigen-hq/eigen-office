@@ -3786,7 +3786,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   fixtures shows every page.
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, Einstellungen › Post „Zeilen“, the
   user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
-  `FileBrowser`), 2 unless chosen; „Abstand“ and „Vorschau“ are gone. The folder pill
+  `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
+  36px with 12px corners (an icon button's frame, `*:rounded-control!` over `markRadius`), name
+  (20px) and subject (16px) beside it filling its height; the rows below: the words, 16px lines,
+  as many as fit (2 or 4, a group's from under its name). One row: all in one line. The folder pill
   (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
   (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).
 - Mail folders (`mail/servers.ts` `foldersToRead`, migration 0141): every selectable folder is

@@ -9,7 +9,7 @@ import { cn } from './cn';
 import { markRadius } from './mark-radius';
 import { Icon } from './Icon';
 
-export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 64;
+export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
 
 interface AvatarProps {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */

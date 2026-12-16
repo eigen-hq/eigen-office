@@ -47,16 +47,21 @@ import type { MailViewState } from '../../hooks/useMailView';
 
 /**
  * „Zeilen“ (`/einstellungen` › Post): a mail's height in the page's rows – 36px each, 2px between
- * (as a note's two, `FileBrowser`), each line of it centred in its row. `!` because `cn` merges
- * nothing (design-system §1.4).
+ * (as a note's two, `FileBrowser`). The first is the picture's (36px, as an icon button's frame)
+ * with name and subject beside it, the rows under it the words, as many lines as fit. `!` because
+ * `cn` merges nothing (design-system §1.4).
  */
 const LINE_HEIGHTS: Record<MailLines, string> = {
   1: 'h-9! py-0!',
   2: 'h-[4.625rem]! py-0! items-start!',
   3: 'h-[7rem]! py-0! items-start!',
 };
-/** A line under the sender: its row's 36px after the 2px between rows, the text in the middle. */
-const LINE = 'mt-0.5 block h-9 truncate leading-9';
+/** The words under name and subject: as many lines as the rows below hold, 2px under the first. */
+const WORD_LINES: Record<MailLines, string> = {
+  1: '',
+  2: 'line-clamp-2',
+  3: 'line-clamp-4',
+};
 
 /** A mail row's link (the whole row): its menu also at the pointer – right click, long press. */
 function RowLink({
@@ -416,16 +421,17 @@ export function MailInbox({ view }: { view: MailViewState }) {
               titleWeight={unread ? 'medium' : 'normal'}
               titleTone={unread ? 'fg' : 'muted'}
               leading={
-                <span className="flex h-9 items-center">
+                // 36px as an icon button's frame, its corners too (12px) – one row high, level with it.
+                <span className="flex h-9 items-center *:rounded-control!">
                   {group ? (
-                    <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+                    <span className="flex size-9 items-center justify-center bg-surface-2 text-fg-muted">
                       <Icon name="groups" size={18} />
                     </span>
                   ) : (
                     <MailAvatar
                       person={{ ...thread.person, userId: on?.userId }}
                       vouched={!!on?.vouched}
-                      size={32}
+                      size={36}
                     />
                   )}
                 </span>
@@ -443,7 +449,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                     aria-current={open ? 'page' : undefined}
                     className={cn(
                       'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
-                      look.lines === 1 ? 'inline-block max-w-48 truncate align-top' : 'leading-9',
+                      look.lines === 1 ? 'inline-block max-w-48 truncate align-top' : 'leading-5',
                       unread && 'font-semibold',
                     )}
                   >
@@ -468,25 +474,29 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 ) : undefined
               }
               subtitle={
-                look.lines === 1 ? undefined : look.lines === 2 ? (
-                  <span className={LINE}>
-                    <span className={subjectClass}>{group ? '' : `${thread.subject} – `}</span>
-                    <span className={snippetClass}>{thread.snippet}</span>
-                  </span>
-                ) : group ? (
-                  // A group's subject is its title: its words take both lines.
-                  <span
-                    className={cn(
-                      'mt-0.5 line-clamp-2 h-[4.625rem] leading-9 whitespace-normal',
-                      snippetClass,
-                    )}
-                  >
-                    {thread.snippet}
-                  </span>
-                ) : (
+                look.lines === 1 ? undefined : (
                   <>
-                    <span className={cn(LINE, subjectClass)}>{thread.subject}</span>
-                    <span className={cn(LINE, snippetClass)}>{thread.snippet}</span>
+                    {/* Name (20px) and subject (16px): the picture's 36px. A group's subject is
+                        its name: its words start right under it. */}
+                    {!group && (
+                      <span className={cn('block truncate leading-4', subjectClass)}>
+                        {thread.subject}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        // `line-clamp-*` is its display: no `block` beside it.
+                        'leading-4 whitespace-normal',
+                        group
+                          ? look.lines === 2
+                            ? 'line-clamp-3'
+                            : 'line-clamp-5'
+                          : cn('mt-1', WORD_LINES[look.lines]),
+                        snippetClass,
+                      )}
+                    >
+                      {thread.snippet}
+                    </span>
                   </>
                 )
               }
