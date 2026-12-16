@@ -838,7 +838,7 @@ export function CloudSidebar({
         <NavLink
           to={overviewTo}
           title="Übersicht öffnen"
-          className={cn('block rounded-chip', FOOT_BOX)}
+          className={cn('block rounded-control', FOOT_BOX)}
         >
           <StorageMeter storage={home.storage} />
         </NavLink>
@@ -860,7 +860,7 @@ export function CloudSidebar({
       <StorageBar storage={home.storage} className="h-1" />
     </>
   );
-  const footStorageRow = 'flex flex-col gap-1.5 rounded-chip px-2.5 py-2';
+  const footStorageRow = 'flex flex-col gap-1.5 rounded-control px-2.5 py-2';
   const footStorage =
     home &&
     (overviewTo ? (
@@ -883,7 +883,7 @@ export function CloudSidebar({
           to={overviewTo}
           end
           aria-label="Übersicht öffnen"
-          className="flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover"
+          className="flex h-9 w-[38px] items-center justify-center rounded-control transition-colors hover:bg-hover"
         >
           <StorageRing storage={home.storage} />
         </NavLink>

@@ -24,7 +24,7 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
 /** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
 const FOOT_ICON =
-  'flex h-9 w-[38px] items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg';
+  'flex h-9 w-[38px] items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-hover hover:text-fg';
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -108,7 +108,7 @@ export function SideBarFoot({
       aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
       {...triggerProps}
       className={cn(
-        'flex h-9 items-center justify-center rounded-chip text-fg-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
+        'flex h-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg',
         folded ? 'w-9 bar:w-[38px]' : 'min-w-0 flex-1',
       )}
     >
@@ -140,7 +140,7 @@ export function SideBarFoot({
             <div
               id={panelId}
               ref={panelRef as Ref<HTMLDivElement>}
-              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-[38px] origin-bottom animate-pop-in flex-col items-center gap-0.5 rounded-chip backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-[38px] origin-bottom animate-pop-in flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
             >
               <Tooltip label="Suchen" align="start">
                 <button
@@ -180,7 +180,7 @@ export function SideBarFoot({
             <div
               id={panelId}
               ref={panelRef as Ref<HTMLDivElement>}
-              className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom animate-pop-in flex-col gap-0.5 rounded-chip backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+              className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom animate-pop-in flex-col gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
             >
               <div className="flex items-center justify-end gap-1 empty:hidden">
                 <OnlineMembers />

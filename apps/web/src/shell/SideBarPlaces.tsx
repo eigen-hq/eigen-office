@@ -148,7 +148,7 @@ export function SideBarPlaces({
               key={place.id}
               {...sort.item(place.id)}
               className={cn(
-                'flex h-9 shrink-0 items-center gap-1 rounded-chip pr-2 text-sm',
+                'flex h-9 shrink-0 items-center gap-1 rounded-control pr-2 text-sm',
                 sort.dragging === place.id ? 'bg-selected' : 'hover:bg-hover',
               )}
             >

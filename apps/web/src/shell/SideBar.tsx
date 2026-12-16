@@ -43,7 +43,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   cn(
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-sm transition-colors focus-visible:-outline-offset-2',
     isActive
       ? 'bg-selected font-medium text-fg'
       : unread
@@ -85,7 +85,7 @@ export function SideBarFoldButton({
       variant="subtle"
       aria-expanded={!folded}
       onClick={() => onFold(!folded)}
-      className="h-9! w-[38px]! shrink-0 rounded-chip! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
+      className="h-9! w-[38px]! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle aria-expanded:hover:bg-hover aria-expanded:hover:text-fg"
     />
   );
 }
