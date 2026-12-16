@@ -6,7 +6,7 @@ export { MessageList } from './components/MessageList';
 export { ReplyQuote } from './components/ReplyQuote';
 export { quoteOf } from './lib/quote';
 export { agentFiles, ChatFiles } from './components/ChatFiles';
-export { ChatViews, useChatView } from './components/ChatTitle';
+export { chatViewPath, ChatViews, useChatView } from './components/ChatTitle';
 export { DraftList } from './components/DraftList';
 export { DRAFT_KINDS, draftsOf, type DraftKind, type DraftView } from './lib/draft-kinds';
 export { MenuButton, SenderMenuContext } from './components/MenuButton';

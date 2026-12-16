@@ -29,8 +29,9 @@ export function Component() {
   }
   if (!ui.home) return null;
   const channel = channelId ? ui.channel(channelId) : undefined;
-  if (!channel) return <Navigate to={routes.cloud(workspaceId)} replace />;
-  const to = ui.pathOf(channel);
+  if (!channelId) return <Navigate to={routes.cloud(workspaceId)} replace />;
+  // Not in the side bar yet (a push for a group one was just added to): the chat by its id.
+  const to = channel ? ui.pathOf(channel) : routes.cloudChat(workspaceId, channelId);
   const call = callId ? `${to.includes('?') ? '&' : '?'}${CLOUD_CALL_PARAM}=${callId}` : '';
   return <Navigate to={to + call} replace />;
 }

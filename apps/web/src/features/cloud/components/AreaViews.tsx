@@ -1,6 +1,7 @@
 import { KEPT_AREA_VIEWS, type CloudArea } from '@slider/shared';
 import { useLocation } from 'react-router';
 import { isSenderPath, routes } from '@/lib/routes';
+import { useChatView } from '@/features/sender';
 import { ViewTitles, VIEW_NAMES } from '@/features/workspaces';
 
 /**
@@ -20,7 +21,8 @@ export function AreaViews({
   current: 'home' | 'files' | 'agents' | 'chat' | 'todos' | 'areas';
 }) {
   // Sender: the chat first, then the files sent in it – nothing else (the user, 2026-12-16:
-  // „ein vernünftiger Chat-Ersatz oder Slack-Ersatz“).
+  // „ein vernünftiger Chat-Ersatz oder Slack-Ersatz“). The channel open stays (an older second one).
+  const chat = useChatView();
   if (isSenderPath(useLocation().pathname)) {
     return (
       <ViewTitles
@@ -29,13 +31,13 @@ export function AreaViews({
           {
             key: 'chat',
             label: area.name,
-            to: routes.cloudAreaChat(area.workspaceId, area.id),
+            to: chat.href('chat'),
             name: VIEW_NAMES.first,
           },
           {
             key: 'files',
             label: 'Dateien',
-            to: routes.cloudAreaFiles(area.workspaceId, area.id),
+            to: chat.href('files'),
             name: VIEW_NAMES.files,
           },
         ]}

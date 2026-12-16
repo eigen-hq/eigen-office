@@ -1,6 +1,12 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { isSenderPath, routes } from '@/lib/routes';
-import { ChatFiles, Conversation, useChatView, useSenderOrNull } from '@/features/sender';
+import {
+  ChatFiles,
+  chatViewPath,
+  Conversation,
+  useChatView,
+  useSenderOrNull,
+} from '@/features/sender';
 import { SegmentedControl } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
@@ -60,7 +66,11 @@ export function Component() {
             value={open.id}
             onChange={(id) =>
               void navigate(
-                routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
+                // The view open stays: „Dateien“ of the channel picked.
+                chatViewPath(
+                  routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
+                  view,
+                ),
               )
             }
             segments={channels.map((channel, index) => ({

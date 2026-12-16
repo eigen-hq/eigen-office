@@ -18,7 +18,6 @@ import {
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
   { id: 'darstellung', title: 'Darstellung', icon: 'palette' },
-  { id: 'begleiter', title: 'Begleiter', icon: 'devices' },
   { id: 'anrufe', title: 'Anrufe', icon: 'call' },
   { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: 'notifications' },
   // Cloud's app only: where each app's pages open.
