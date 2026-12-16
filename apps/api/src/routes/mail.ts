@@ -55,6 +55,7 @@ import {
   uploadMailFile,
 } from '../services/mail';
 import { addMailEvent, askMailContext, fileMailAttachment } from '../services/mail-context';
+import { hasCellMailbox } from '../mail/cell-mailbox';
 import { addMailRule, deleteMailRule, listMailRules } from '../services/mail-rules';
 import { workspaceAiConnection } from '../services/integration-keys';
 import { draftMailReply } from '../services/mail-draft';
@@ -163,6 +164,11 @@ export function mailRoutes(deps: AppDeps) {
       })
       // One's accounts at mail providers in every workspace, what each is linked for (Konto).
       .get('/me/mail-accounts', viewer, async (c) => c.json(await linkedMailAccounts(deps, me(c))))
+      // Whether the cell keeps people's mailboxes and one has none there: Sender says an admin
+      // makes it (`missing`); nothing when it cannot tell.
+      .get('/mail/cell-mailbox', viewer, async (c) =>
+        c.json({ missing: (await hasCellMailbox(deps, me(c))) === false }),
+      )
       // How often one's mailboxes are read from their servers (Einstellungen › Mail).
       .get('/mail/sync', viewer, async (c) => c.json(await mailSyncOf(deps, me(c))))
       .put('/mail/sync', viewer, async (c) => {

@@ -35,6 +35,7 @@ import { useMailListLook, type MailSpacing } from '../../hooks/useMailListLook';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { pinnedFirst } from '../../lib/pins';
@@ -173,6 +174,9 @@ function ListEnd({
  */
 export function MailInbox({ view }: { view: MailViewState }) {
   const ui = useSender();
+  const noMailbox = useNoMailboxMessage(
+    'Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
+  );
   const [look] = useMailListLook();
   const queryClient = useQueryClient();
   const { account, folder } = view;
@@ -291,7 +295,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
         <Empty
           icon="mail"
           title="Noch kein Postfach"
-          message="Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier."
+          message={noMailbox}
           action={
             <ButtonLink to={ui.newMailboxPath} icon="add">
               Postfach hinzufügen

@@ -86,6 +86,14 @@ export const useMailAccounts = (workspaceId: string) =>
     enabled: workspaceId !== '',
   });
 
+/** The cell keeps people's mailboxes and one has none there yet (an admin makes it). */
+export const useCellMailboxMissing = () =>
+  useQuery({
+    queryKey: ['sender', 'mail', 'cell-mailbox'] as const,
+    queryFn: () => api.get<{ missing: boolean }>('/mail/cell-mailbox'),
+    select: (data) => data.missing,
+  });
+
 /** The mailbox an agent got ready for the form, while it waits (`null`: none). */
 export const useMailPrepared = (workspaceId: string) =>
   useQuery({

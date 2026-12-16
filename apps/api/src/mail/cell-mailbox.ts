@@ -51,6 +51,30 @@ export async function cellMailToken(
     throw error;
   }
   if (!token) return null;
+  const address = cellAddressOf(token, box.domain);
+  return address ? { address, token } : null;
+}
+
+/**
+ * Whether the person has a mailbox on the cell, as their current token tells – for Sender's hint
+ * that an admin makes one first. `null`: the cell keeps no mailboxes, or no token is at hand
+ * (no browser sign-in, the provider away), so nothing can be told.
+ */
+export async function hasCellMailbox(deps: AppDeps, userId: string): Promise<boolean | null> {
+  const box = deps.config.cellMailboxes;
+  if (!box) return null;
+  const token = await personAccessToken(deps, userId).catch(() => null);
+  if (!token) return null;
+  try {
+    decodeJwtPayload(token);
+  } catch {
+    return null;
+  }
+  return cellAddressOf(token, box.domain) !== null;
+}
+
+/** The mailbox's address a token opens on the cell's mail server: its scope, audience and name. */
+export function cellAddressOf(token: string, domain: string): string | null {
   let claims: Record<string, unknown>;
   try {
     claims = decodeJwtPayload(token);
@@ -69,5 +93,5 @@ export async function cellMailToken(
     username.includes('@')
   )
     return null;
-  return { address: `${username.toLowerCase()}@${box.domain}`, token };
+  return `${username.toLowerCase()}@${domain}`;
 }

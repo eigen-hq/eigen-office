@@ -61,6 +61,7 @@ import {
   Toggle,
   Tooltip,
 } from '@/ui';
+import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
 import { MailboxHelper } from './MailboxHelper';
@@ -993,6 +994,9 @@ export function NewMailbox() {
 export function MailAccounts() {
   const ui = useSender();
   const accounts = useMailAccounts(ui.workspace.id);
+  const noMailbox = useNoMailboxMessage(
+    'Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server.',
+  );
   const sync = useSyncMailAccount(ui.workspace.id);
   const remove = useDeleteMailAccount(ui.workspace.id);
   const addMailbox = useAddMailboxToCalendars(ui.workspace.id);
@@ -1117,7 +1121,7 @@ export function MailAccounts() {
       {list.length === 0 && mailboxless.length === 0 ? (
         <EmptyState
           title="Noch kein Postfach"
-          message="Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server."
+          message={noMailbox}
           action={
             <ButtonLink to={ui.newMailboxPath} icon="add">
               Postfach hinzufügen

@@ -38,7 +38,12 @@ import { silentLogger } from '../src/logger';
 import { retireFileConnections } from '../src/services/retired-connections';
 import { appToolsOf, callAppTool, forgetAppTools } from '../src/services/app-tools';
 import { deleteMailAccount, listMailAccounts, loginFor } from '../src/services/mail';
-import { CELL_MAIL_AWAY, CELL_MAIL_SCOPE } from '../src/mail/cell-mailbox';
+import {
+  CELL_MAIL_AWAY,
+  CELL_MAIL_SCOPE,
+  cellAddressOf,
+  hasCellMailbox,
+} from '../src/mail/cell-mailbox';
 import type { MailServers } from '../src/mail/servers';
 import { runConnectionTool } from '../src/services/cloud-connections';
 import { companyWorkspaceOf } from '../src/services/managed-accounts';
@@ -1504,9 +1509,19 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     } as unknown as MailServers;
     await redirectLogin('oidc', idp);
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
+    // Sender's hint that an admin makes it: only what a token tells – an opaque one tells nothing,
+    // one without the scope that there is none.
+    expect(await hasCellMailbox(ctx.deps, annaId)).toBeNull();
+    expect(
+      cellAddressOf(
+        fakeJwt({ scope: 'openid', aud: ['slider'], preferred_username: 'anna' }),
+        'cell.test',
+      ),
+    ).toBeNull();
     mailScope = true;
     ctx.clock.advance(10 * 60_000 + 1000);
     const [box] = await listMailAccounts(ctx.deps, annaId, company);
+    expect(await hasCellMailbox(ctx.deps, annaId)).toBe(true);
     expect(box).toMatchObject({ signIn: 'cell', address: 'anna@cell.test', name: 'Anna Becker' });
     ctx.clock.advance(10 * 60_000 + 1000);
     expect(await listMailAccounts(ctx.deps, annaId, company)).toHaveLength(1);
