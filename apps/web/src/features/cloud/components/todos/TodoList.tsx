@@ -969,26 +969,26 @@ function Group({
         tiles && nested && 'col-span-full',
       )}
     >
-      <div className="flex items-center gap-1">
+      <div className="relative flex items-center gap-1">
+        {/* The arrow in the middle of the whole line, its „+“ counted – a click anywhere folds it. */}
+        <span className="pointer-events-none absolute left-1/2 z-(--z-raised) flex -translate-x-1/2">
+          <Icon
+            name="chevronRight"
+            size="xs"
+            className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
+          />
+        </span>
         <button
           type="button"
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
+            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm hover:bg-hover',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
-          {/* The arrow in the middle of the rows' number column (the whole line folds), its mark
-              and title over theirs. */}
-          <span className="flex w-9 shrink-0 justify-center">
-            <Icon
-              name="chevronRight"
-              size="xs"
-              className={cn('text-fg-faint transition-transform', !shut && 'rotate-90')}
-            />
-          </span>
-          {lead && <span className="flex shrink-0 px-1">{lead}</span>}
+          {/* Its mark and title at the far left, as the status in the field above. */}
+          {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
         </button>
@@ -2834,7 +2834,8 @@ function TodoDetail({
           <p className="flex flex-wrap items-center gap-x-3 border-t border-hairline pt-3 text-xs text-fg-faint">
             <span>
               {/* Who wrote it stands in its fields („Autor“); an agent that did it for them here. */}
-              {todo.agent ? `Angelegt von ${todo.agent.title}` : 'Angelegt'} am {new Date(todo.createdAt).toLocaleDateString('de-DE')}
+              {todo.agent ? `Angelegt von ${todo.agent.title}` : 'Angelegt'} am{' '}
+              {new Date(todo.createdAt).toLocaleDateString('de-DE')}
             </span>
             {todo.source?.kind === 'mail' && (
               <Link
