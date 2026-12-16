@@ -55,7 +55,6 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   const top = area?.name ?? (own ? node.owner.name : 'Geteilt');
   return (
     <div className="flex flex-col gap-4">
-      {hasPagePreview(node) && <PagePreview key={`${node.id}-${node.versionId}`} node={node} />}
       <dl className="flex flex-col divide-y divide-hairline">
         <Fact label="Art">{folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}</Fact>
         {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
@@ -208,9 +207,8 @@ export function Preview() {
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
       {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
           (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
-          88), „Öffnen“ and the way to the computer on the toolbar's (90–126), the tabs under it.
-          The corner's mark rounded 4, concentric with the panel's 16. No line under it: the tabs
-          end it. */}
+          88), „Öffnen“ and the way to the computer on the toolbar's (90–126). The corner's mark
+          rounded 4, concentric with the panel's 16. No line under it. */}
       <header className="flex shrink-0 flex-col px-3 pt-3">
         <div className="flex h-17 items-start gap-3">
           {node ? (
@@ -283,23 +281,24 @@ export function Preview() {
             )}
           </div>
         )}
-        {node && (
-          <div className="mt-1">
-            <SegmentedControl
-              label="Zur Datei"
-              mode="tabs"
-              fill
-              segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
-              value={shownTab}
-              onChange={setTab}
-            />
-          </div>
-        )}
       </header>
-      {/* 12px from the panel's sides, as its head. On top only 4: the tabs (4 + 36 + 4) take the
-          row of air the page leaves under its toolbar (8 + the tiles' 36), so the preview starts
-          where the first tile does (the user, 2026-12-16). */}
-      <div className="flex-1 overflow-y-auto px-3 pt-1 pb-3">
+      {/* 12px from the panel's sides, as its head. Above, the row of air the page leaves under its
+          toolbar (8 + the tiles' 36): the preview starts where the first tile does, the tabs under
+          it (the user, 2026-12-16). */}
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pt-11 pb-3">
+        {node && hasPagePreview(node) && (
+          <PagePreview key={`${node.id}-${node.versionId}`} node={node} />
+        )}
+        {node && (
+          <SegmentedControl
+            label="Zur Datei"
+            mode="tabs"
+            fill
+            segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
+            value={shownTab}
+            onChange={setTab}
+          />
+        )}
         {detail.isPending ? (
           <div className="skeleton h-40 rounded-card" />
         ) : detail.isError || !data || !node ? (
