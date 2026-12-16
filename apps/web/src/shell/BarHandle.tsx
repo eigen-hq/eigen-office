@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import { useSideBarFolded } from './SideBar';
 
 /** A row's height in the side bar with its gap – what an arrow key moves the handle by. */
 const ROW = 38;
@@ -53,6 +54,8 @@ export function BarHandle({
   className?: string;
 }) {
   const across = axis === 'y';
+  // A folded bar's lines: a row left free instead (the user, 2026-12-16), still a handle.
+  const folded = useSideBarFolded();
   const drag = useRef<{ at: number; size: number } | null>(null);
   const sizeOf = (element: HTMLElement) => {
     const box = element.getBoundingClientRect();
@@ -134,7 +137,7 @@ export function BarHandle({
       onKeyDown={onKeyDown}
       className={
         across
-          ? 'group mx-2 flex h-4 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none'
+          ? `group mx-2 flex h-4 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none ${folded ? 'bar:h-9' : ''}`
           : line
             ? // 8px to take, over the columns' edges: the line stays where the hairline was.
               `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none select-none ${className ?? ''}`
@@ -144,7 +147,7 @@ export function BarHandle({
       }
     >
       {across ? (
-        <div className="h-px w-full bg-hairline-strong" />
+        <div className={`h-px w-full bg-hairline-strong ${folded ? 'bar:hidden' : ''}`} />
       ) : line ? (
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
       ) : (
