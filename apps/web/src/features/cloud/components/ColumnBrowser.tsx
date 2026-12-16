@@ -84,7 +84,7 @@ export function ColumnBrowser({
   // A column more: it is the one to see.
   useEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollTo({ left: element.scrollWidth, behavior: 'smooth' });
+    if (element) element.scrollTo({ left: element.scrollWidth });
   }, [columns.length]);
   // Picking goes over every column at once.
   const all = columns.flatMap((column) => column.nodes ?? []);

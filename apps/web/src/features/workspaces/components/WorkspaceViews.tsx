@@ -7,7 +7,7 @@ import { cn, ContextMenu, ROW_MENU_CLASS, useDragSort, useRowMenu } from '@/ui';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
 const VIEWS = [
-  // Written out in full so Tailwind finds the classes; the morph is `.view-title`'s (index.css).
+  // Written out in full so Tailwind finds the classes.
   {
     key: 'reviews',
     label: 'Präsentationen',

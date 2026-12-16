@@ -517,10 +517,9 @@ export function MailBody({
             }
             // As high as the page leaves in both apps: an empty state stands in the middle of it.
             // The rows bleed 8px out (`RowList`): as much padding, so nothing scrolls sideways.
-            // Rows leave at the top as a chat's messages do (`roll-away`), never cut off – up to
-            // the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat.
+            // Up to the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat.
             className={cn(
-              'roll-away-list -mx-2 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6 [--roll-scale:0.8] [&_li]:roll-away',
+              '-mx-2 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6',
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
           >

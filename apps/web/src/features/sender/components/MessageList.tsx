@@ -516,7 +516,7 @@ export function MessageList({
                     ? () =>
                         listRef.current
                           ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
-                          ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+                          ?.scrollIntoView({ block: 'center' })
                     : undefined
                 }
               />
@@ -626,7 +626,7 @@ export function MessageList({
           icon="keyboardArrowDown"
           onClick={() => {
             const list = listRef.current;
-            if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+            if (list) list.scrollTo({ top: list.scrollHeight });
           }}
           className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg"
         >

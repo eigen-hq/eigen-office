@@ -607,7 +607,6 @@ export function TodoTimeline({
                 onClick={() =>
                   scroller.current?.scrollTo({
                     left: Math.max(0, todayX - 3 * DAY),
-                    behavior: 'smooth',
                   })
                 }
               >

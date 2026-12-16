@@ -40,7 +40,7 @@ export function Component() {
       </header>
       {call && <CallMeta record={call} />}
       {record.isPending ? (
-        <div aria-hidden className="skeleton min-h-0 flex-1 rounded-panel" />
+        <div aria-hidden className="bg-surface-1 min-h-0 flex-1 rounded-panel" />
       ) : !call ? (
         <div className="m-auto">
           <EmptyState

@@ -116,7 +116,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
       </div>
       <div className="flex h-[440px] min-h-0 flex-col">
         {found.isPending ? (
-          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-panel" />
+          <div aria-hidden className="bg-surface-1 min-h-0 flex-1 rounded-panel" />
         ) : !agent ? (
           <LoadFailed
             message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

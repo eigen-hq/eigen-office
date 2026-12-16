@@ -117,7 +117,7 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
         ) : person.isError ? (
           <EmptyState title="Nicht gefunden" message={person.error.message} />
         ) : (
-          <div aria-hidden className="skeleton aspect-square w-full rounded-panel" />
+          <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-panel" />
         )}
       </div>
     </>
@@ -143,7 +143,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
         ) : found.isError ? (
           <EmptyState title="Agent nicht gefunden" message={found.error.message} />
         ) : (
-          <div aria-hidden className="skeleton aspect-square w-full rounded-panel" />
+          <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-panel" />
         )}
       </div>
     </>

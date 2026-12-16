@@ -93,8 +93,7 @@ function usePageOutline(root: HTMLElement | null, changes: number) {
     if (!head) return;
     setPicked(index);
     holdUntilStill(400);
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    head.element.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    head.element.scrollIntoView({ block: 'start' });
   };
   return { heads, picked: Math.min(picked, Math.max(heads.length - 1, 0)), go };
 }

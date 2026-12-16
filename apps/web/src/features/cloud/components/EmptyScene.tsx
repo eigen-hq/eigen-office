@@ -2,13 +2,11 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/ui';
 
 /**
- * The picture of an empty list, a little at work – the page's own thing doing what the page is
- * for: a page rises into the cloud, one drops into the folder, to-dos tick themselves off, the
- * agent's sparks twinkle, the glass looks around, the link snaps shut, the bin's lid peeks, the
- * pencil writes, a letter slips into the envelope, someone turns up in the shared folder, the
- * share reaches out, the areas hop. Drawn in `currentColor` on a 32-unit square (the symbol's 24
- * in the middle), filling the box it is given; moving only without reduced motion (styles in
- * index.css, `.empty-scene`); still, each is its plain symbol.
+ * The picture of an empty list: the page's own symbol (a cloud, a folder, to-dos, the agent's
+ * sparks, the glass, a link, the bin, a pencil, an envelope, a shared folder, a share, the
+ * areas). Drawn in `currentColor` on a 32-unit square (the symbol's 24 in the middle), filling the
+ * box it is given; still (index.css, `.empty-scene`) – Cloud and Sender move nothing (the user,
+ * 2026-12-16).
  */
 /** A small page with a folded corner, its top left at x, y (6 × 7.5). */
 const page = (x: number, y: number) =>

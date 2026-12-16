@@ -58,7 +58,7 @@ export function Component() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col pt-2 pb-2">
         {!cloud ? (
-          <div aria-hidden className="skeleton min-h-[320px] flex-1 rounded-panel" />
+          <div aria-hidden className="bg-surface-1 min-h-[320px] flex-1 rounded-panel" />
         ) : areas.length === 0 ? (
           <Empty
             icon="workspaces"

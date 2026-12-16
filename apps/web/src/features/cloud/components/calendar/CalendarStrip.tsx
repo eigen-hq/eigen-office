@@ -24,8 +24,6 @@ const TURN = 0.12;
 const TURN_PX = 80;
 /** The wheel quiet this long: the swipe (and a trackpad's running on after it) is over. */
 const QUIET_MS = 160;
-/** A whole page's glide; a shorter way takes less (the browser's own smooth scroll took ~480 ms). */
-const GLIDE_MS = 240;
 
 /**
  * The calendar's pages side by side, as Apple's: swiped sideways (a trackpad's two fingers, a
@@ -103,9 +101,7 @@ export function CalendarStrip({
       timer = window.setTimeout(settle, 140);
     };
     el.addEventListener(hasEnd ? 'scrollend' : 'scroll', hasEnd ? settle : onScroll);
-    // Its own glide, not the browser's smooth scroll: quicker, fast at first and easing out, and
-    // the page turns the frame it arrives (no waiting for `scrollend`). Snapping is off meanwhile
-    // (it would pull each step back); a finger takes over at once.
+    // A step goes there at once – no glide (the user, 2026-12-16: Cloud without motion).
     const stop = () => {
       window.cancelAnimationFrame(frame);
       frame = 0;
@@ -113,28 +109,8 @@ export function CalendarStrip({
     const glide = (left: number) => {
       phase = 'glide';
       stop();
-      const from = el.scrollLeft;
-      const way = left - from;
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (still || Math.abs(way) < 1) {
-        el.scrollLeft = left;
-        settle();
-        return;
-      }
-      el.style.scrollSnapType = 'none';
-      const duration = GLIDE_MS * (0.5 + 0.5 * Math.min(1, Math.abs(way) / el.clientWidth));
-      const begun = performance.now();
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - begun) / duration);
-        el.scrollLeft = from + way * (1 - (1 - t) ** 3);
-        if (t < 1) {
-          frame = window.requestAnimationFrame(tick);
-          return;
-        }
-        frame = 0;
-        settle();
-      };
-      frame = window.requestAnimationFrame(tick);
+      el.scrollLeft = left;
+      settle();
     };
     glider.current = glide;
     arrived.current = () => {

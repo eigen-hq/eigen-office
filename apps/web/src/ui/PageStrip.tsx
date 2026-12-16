@@ -44,7 +44,7 @@ export function PageStrip({
     const box = strip.current;
     if (!box) return;
     const to = Math.max(0, Math.min(count - 1, index));
-    box.scrollTo({ left: to * box.clientWidth, behavior: 'smooth' });
+    box.scrollTo({ left: to * box.clientWidth });
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
