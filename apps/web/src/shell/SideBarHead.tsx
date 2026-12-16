@@ -69,10 +69,9 @@ export function SideBarSearchRow({
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const folded = useSideBarFolded();
-  // 6px over it and 2 under, with the bar's 2px gaps: 56–88 from the window's top, as the page's
-  // path – „Aktuell“ then at 92, as its toolbar.
+  // 4px over it and 2 under, with the bar's 2px gaps – „Aktuell“ then at 90, as the page's toolbar.
   return (
-    <div className="mt-1 flex h-9 shrink-0 items-center gap-1">
+    <div className="mt-0.5 flex h-9 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
     </div>

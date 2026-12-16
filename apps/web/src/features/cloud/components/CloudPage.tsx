@@ -361,13 +361,13 @@ function usePickedBar({
  * a right click on empty space, and files dragged in from the desktop.
  */
 /**
- * Where a page's picture lies: a rounded field around path, title and toolbar, a little out on
- * every side – 4px short of the window's top and right edge (the column's 12px, as round the side
- * bar; with the side panel open, of the panel): its rows stay level with the side bar's.
+ * Where a page's picture lies: a rounded field around path, title and toolbar – 8px out above
+ * (4 short of the window's top), 4px out at its sides and under its toolbar: its field and row of
+ * choices as wide as the list under it, 8px short of the window's right edge (the column's 12px;
+ * with the side panel open, of the panel). Its rows stay level with the side bar's.
  */
-// 8px round its head on every side: a mark (8px corners) and the buttons in its corners stand
-// concentric with its 16px ones (the user, 2026-12-16).
-const COVER_BOX = 'absolute -top-2 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
+// Its toolbar's 16px corners concentric with its 20px ones below (the user, 2026-12-16).
+const COVER_BOX = 'absolute -top-2 -right-1 -bottom-1 left-[calc(-0.25rem-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
@@ -837,7 +837,7 @@ export function CloudPage({
           choice, a list) stands there (the scroll's room above, below). */}
       {(toolbar || headRow || searchingPhotos) && (
         <div
-          className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
+          className={cn('mt-0.5 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
           style={cover?.style}
         >
           {searchingPhotos ? (
@@ -895,11 +895,12 @@ export function CloudPage({
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-          // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“;
-          // under one 10px, its first row level with the bar's next (as „Agenten“ under „Aktuell“).
+          // Without a toolbar 2px above, so the first row is level with the side bar's „Aktuell“;
+          // under one 8px (its picture's 4 and 4), its first row level with the bar's next (as
+          // „Agenten“ under „Aktuell“).
           className={cn(
             '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-            toolbar || headRow ? 'pt-2.5' : 'pt-1',
+            toolbar || headRow ? 'pt-2' : 'pt-0.5',
           )}
         >
           <div

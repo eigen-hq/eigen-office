@@ -403,7 +403,7 @@ export function SenderSidebar({
         {/* The places, whole by default; the handle under them gives the areas more room. */}
         <div
           ref={placesRef}
-          className="scrollbar-none mt-2 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
+          className="scrollbar-none mt-1.5 flex shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto"
           style={sizes.places === null ? undefined : { height: sizes.places }}
         >
           {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}

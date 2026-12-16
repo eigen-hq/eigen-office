@@ -160,8 +160,8 @@ function CoverImage({
   return <div ref={box} className="contents" />;
 }
 
-/** A picture's corners: its top the panel's, its bottom 8px rounder (`PageCoverMedia`). */
-const COVER_ROUND = 'rounded-t-panel rounded-b-[calc(var(--radius-panel)+0.5rem)]';
+/** A picture's corners: its top the panel's, its bottom 4px rounder (`PageCoverMedia`). */
+const COVER_ROUND = 'rounded-t-panel rounded-b-[calc(var(--radius-panel)+0.25rem)]';
 
 /** The picture or video filling the head's rounded field, darkened enough for light words. */
 export function PageCoverMedia({
@@ -181,9 +181,9 @@ export function PageCoverMedia({
   const src = picked ?? ('url' in cover ? cover.url : pageCoverFileUrl(cover.fileId));
   const style: CSSProperties = { objectPosition: `50% ${y ?? cover.y ?? 50}%` };
   return (
-    // Concentric with what stands 8px in (`COVER_BOX`), which keeps its look with or without a
-    // picture (the user, 2026-12-16): on top the area's mark (8 + 8), below the row of pills and
-    // toolbar buttons (16 + 8).
+    // Concentric with what stands in it (`COVER_BOX`), which keeps its look with or without a
+    // picture (the user, 2026-12-16): on top the area's mark (8 + 8), below the field, the row of
+    // pills and toolbar buttons 4px in (16 + 4).
     <div
       aria-hidden
       className={cn('absolute inset-0 -z-10 overflow-hidden bg-fg-faint', COVER_ROUND)}

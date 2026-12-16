@@ -123,7 +123,7 @@ function Layout() {
           // and the search; `data-cloud-sidebar` keeps it out of a view's crossfade.
           <div
             data-cloud-sidebar
-            className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-3 pl-2"
+            className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-2 pl-2"
           >
             <SenderSidebar
               className="h-full"
