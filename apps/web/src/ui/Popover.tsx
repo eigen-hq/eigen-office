@@ -43,8 +43,15 @@ export interface PopoverPanelProps extends HTMLAttributes<HTMLElement> {
 
 const paddingClasses = { none: '', sm: 'p-1', md: 'p-1.5', lg: 'p-3' } as const;
 
-/** Room an absolutely placed panel keeps to the sides of the screen. */
+/** Room a panel keeps to the top and bottom of the screen. */
 const VIEWPORT_MARGIN_PX = 16;
+
+/**
+ * The room a panel keeps to the screen's left and right: the side bar's to the window's edge
+ * (8px), so a panel lined up with the bar's rows stays lined up with them instead of shifting
+ * inward (the user, 2026-12-16: „das alignment passt noch nicht“).
+ */
+const SIDE_MARGIN_PX = 8;
 
 /**
  * Moves an absolutely placed panel sideways back onto the screen – on a narrow phone a panel
@@ -56,11 +63,9 @@ function keepOnScreen(panel: HTMLElement) {
   if (!(parent instanceof HTMLElement) || getComputedStyle(panel).position !== 'absolute') return;
   const left = parent.getBoundingClientRect().left + panel.offsetLeft;
   const right = left + panel.offsetWidth;
-  const max = document.documentElement.clientWidth - VIEWPORT_MARGIN_PX;
+  const max = document.documentElement.clientWidth - SIDE_MARGIN_PX;
   const shift =
-    right > max
-      ? Math.max(max - right, VIEWPORT_MARGIN_PX - left)
-      : Math.max(0, VIEWPORT_MARGIN_PX - left);
+    right > max ? Math.max(max - right, SIDE_MARGIN_PX - left) : Math.max(0, SIDE_MARGIN_PX - left);
   panel.style.translate = shift === 0 ? '' : `${shift}px 0`;
 }
 
@@ -213,7 +218,7 @@ function placeFixed(
   const shown = Math.min(height, Math.max(room[opens], FLOATING_MIN_PX));
   const left = align === 'end' ? box.right - width : box.left;
   const top = opens === 'bottom' ? box.bottom + gap : box.top - gap - shown;
-  style.left = `${Math.max(VIEWPORT_MARGIN_PX, Math.min(left, screen.width - width - VIEWPORT_MARGIN_PX))}px`;
+  style.left = `${Math.max(SIDE_MARGIN_PX, Math.min(left, screen.width - width - SIDE_MARGIN_PX))}px`;
   style.top = `${Math.max(VIEWPORT_MARGIN_PX, Math.min(top, screen.height - shown - VIEWPORT_MARGIN_PX))}px`;
   style.transformOrigin = `${align === 'end' ? '100%' : '0'} ${opens === 'top' ? '100%' : '0'}`;
   if (height > shown) {
