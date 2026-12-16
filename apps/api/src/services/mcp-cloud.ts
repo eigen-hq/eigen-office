@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  ACCENT_COLORS,
+  freeBrandColor,
   applyDiagramChanges,
   DIAGRAM_DIRECTIONS,
   describeDiagram,
@@ -1415,12 +1415,11 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       for (const each of input.members ?? [])
         members.push(await personNamed(call, workspaceId, each));
       const ctx = await cloudContext(deps.db, workspaceId, userId);
-      const taken = new Set([...ctx.areas.values()].map((each) => each.row.color));
       let made = await createArea(deps, userId, workspaceId, {
         name: input.name,
         description: '',
-        // A colour no area has yet, as the dialog offers it.
-        color: ACCENT_COLORS.find((each) => !taken.has(each)) ?? ACCENT_COLORS[0],
+        // The brand colour fewest areas wear, as the field offers it.
+        color: freeBrandColor([...ctx.areas.values()].map((each) => each.row.color)),
         visibility: input.people_only ? 'members' : 'workspace',
         parentId: input.parent ? (await areaOf(call, input.parent)).id : null,
       });

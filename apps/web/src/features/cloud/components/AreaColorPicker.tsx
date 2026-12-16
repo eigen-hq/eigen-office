@@ -1,30 +1,17 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { ACCENT_COLORS, type CloudAreaColor } from '@slider/shared';
+import { BRAND_COLORS, freeBrandColor, type CloudAreaColor } from '@slider/shared';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { cn, ColorMixer, Icon, IconButton } from '@/ui';
 import { areaColor } from './AreaDot';
 
-/** The colours on offer: the six accents, then more to tell many areas apart. */
-const MORE: readonly { color: `#${string}`; name: string }[] = [
-  { color: '#f97316', name: 'Orange' },
-  { color: '#ec4899', name: 'Pink' },
-  { color: '#14b8a6', name: 'Türkis' },
-  { color: '#84cc16', name: 'Limette' },
-  { color: '#6366f1', name: 'Indigo' },
-  { color: '#a16207', name: 'Braun' },
-  { color: '#64748b', name: 'Grau' },
-  { color: '#111827', name: 'Schwarz' },
-];
-export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = [
-  ...ACCENT_COLORS.map((color) => ({ color, name: ACCENT_COLOR_NAMES[color] })),
-  ...MORE,
-];
+/** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */
+export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
+  (color) => ({ color, name: ACCENT_COLOR_NAMES[color] }),
+);
 
-/** A colour for a new area: the first one no area wears yet (the bright accents first). */
+/** A colour for a new area: the brand colour fewest areas wear. */
 export const freeAreaColor = (taken: readonly CloudAreaColor[]): CloudAreaColor =>
-  (['cyan', 'green', 'violet', 'yellow', 'red', 'blue'] as CloudAreaColor[])
-    .concat(AREA_COLORS.map((each) => each.color))
-    .find((color) => !taken.includes(color)) ?? 'cyan';
+  freeBrandColor(taken);
 
 /** Dark fills take a white check, bright ones a black one. */
 function onFill(color: CloudAreaColor): string {
@@ -163,8 +150,9 @@ export function AreaColorPicker({
           }}
           className={cn(SWATCH, own && PICKED)}
           style={{
+            // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
             background: own
-              ? (value ?? undefined)
+              ? areaColor(value)
               : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
           }}
         >
@@ -178,7 +166,7 @@ export function AreaColorPicker({
       {(mixing || own) && (
         <div className="w-64 max-w-full rounded-panel bg-surface-1 p-3">
           <ColorMixer
-            value={own ? value : START}
+            value={own && value.startsWith('#') ? value : START}
             onChange={(color) => onChange(color.toLowerCase() as `#${string}`)}
             trailing={
               onDone && (

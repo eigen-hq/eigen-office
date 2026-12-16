@@ -1,5 +1,5 @@
 import {
-  ACCENT_COLORS,
+  BRAND_COLORS,
   emailDomain,
   type MailRuleSender,
   orgDomain,
@@ -39,7 +39,7 @@ export function mailAuthor(
     id: `mail:${person.address}`,
     name: mailName(person),
     type: 'owner',
-    color: ACCENT_COLORS[hash % ACCENT_COLORS.length] ?? 'blue',
+    color: BRAND_COLORS[hash % BRAND_COLORS.length] ?? 'blue',
   };
 }
 

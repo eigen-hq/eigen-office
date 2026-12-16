@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { and, asc, eq } from 'drizzle-orm';
-import { ACCENT_COLORS } from '@slider/shared';
+import { BRAND_COLORS } from '@slider/shared';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -190,7 +190,7 @@ export function scimRoutes(deps: AppDeps) {
               id: crypto.randomUUID(),
               name,
               email,
-              color: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)] ?? 'red',
+              color: BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)] ?? 'red',
               createdAt: now,
             })
             .returning();

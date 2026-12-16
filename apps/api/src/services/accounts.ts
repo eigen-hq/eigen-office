@@ -1,5 +1,5 @@
 import { and, count, eq, sql } from 'drizzle-orm';
-import { ACCENT_COLORS, emailDomain, type LoginError } from '@slider/shared';
+import { BRAND_COLORS, emailDomain, type LoginError } from '@slider/shared';
 import { advisoryXactLock, type Executor } from '../db/client';
 import { passkeys, userIdentities, users, type IdentityProvider, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -134,7 +134,7 @@ export async function maySignUp(
   return { allowed: false, viaInvite: false };
 }
 
-const randomColor = () => ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)] ?? 'red';
+const randomColor = () => BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)] ?? 'red';
 
 /** Resolves (or creates) the account for a login; see the rules at the top of this file. */
 export async function signInWithIdentity(

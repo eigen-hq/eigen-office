@@ -1,5 +1,5 @@
 import type { AccentColor } from '@slider/shared';
-import { ACCENT_COLORS } from '@slider/shared';
+import { BRAND_COLORS } from '@slider/shared';
 import type { KeyboardEvent } from 'react';
 import { accentColor, ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { cn } from './cn';
@@ -47,7 +47,7 @@ interface ColorSwatchesProps {
 export function ColorSwatches({
   value,
   onChange,
-  colors = ACCENT_COLORS,
+  colors = BRAND_COLORS,
   labelledBy,
   label,
   swatchLabel = (color) => ACCENT_COLOR_NAMES[color],

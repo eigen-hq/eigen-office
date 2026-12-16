@@ -1,5 +1,5 @@
 import {
-  ACCENT_COLORS,
+  BRAND_COLORS,
   accentColorSchema,
   COMPANION_MODES,
   companionModeSchema,
@@ -61,7 +61,7 @@ export type SettingsToolName = keyof typeof SETTINGS_INPUTS;
 
 const READ_DESCRIPTION =
   "The person's own settings: their name and colour (others see them by it), the voice agents speak with in their calls (and those to pick from), how often their mailboxes are checked, whether Cloud's file names show their ending, how long before a meeting it shows beside the date in the header, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
-const CHANGE_DESCRIPTION = `Changes the person's own settings – only the fields given, only when they ask for it: name (others see it, on their comments too), color (${ACCENT_COLORS.join(', ')}), call_voice (a voice id from read_settings; null: the automatic one), mail_check_minutes (${MAIL_SYNC_MINUTES.join(', ')} – 0: only when they pull the mail list down), show_extensions (true: „Bericht.pdf“ in Cloud's lists, false: „Bericht“), meeting_notice_minutes (${MEETING_NOTICE_CHOICES.map(String).join(', ')} – minutes before a meeting it shows beside the date in the header with „Beitreten“; null: never), companion (auto: the phone beside the computer shows what goes with its page by itself, ask: a sign in the phone's header offers it, never). A mailbox's own settings: update_mailbox; an area's: update_area.`;
+const CHANGE_DESCRIPTION = `Changes the person's own settings – only the fields given, only when they ask for it: name (others see it, on their comments too), color (${BRAND_COLORS.join(', ')}), call_voice (a voice id from read_settings; null: the automatic one), mail_check_minutes (${MAIL_SYNC_MINUTES.join(', ')} – 0: only when they pull the mail list down), show_extensions (true: „Bericht.pdf“ in Cloud's lists, false: „Bericht“), meeting_notice_minutes (${MEETING_NOTICE_CHOICES.map(String).join(', ')} – minutes before a meeting it shows beside the date in the header with „Beitreten“; null: never), companion (auto: the phone beside the computer shows what goes with its page by itself, ask: a sign in the phone's header offers it, never). A mailbox's own settings: update_mailbox; an area's: update_area.`;
 
 export const SETTINGS_TOOLS = [
   {
@@ -76,7 +76,7 @@ export const SETTINGS_TOOLS = [
       type: 'object' as const,
       properties: {
         name: { type: 'string' },
-        color: { type: 'string', enum: [...ACCENT_COLORS] },
+        color: { type: 'string', enum: [...BRAND_COLORS] },
         call_voice: { type: ['string', 'null'] },
         mail_check_minutes: { type: 'integer', enum: [...MAIL_SYNC_MINUTES] },
         show_extensions: { type: 'boolean' },
@@ -104,7 +104,11 @@ const companionWord = (mode: CompanionMode) =>
       : 'never';
 
 const minutesWord = (minutes: number) =>
-  minutes === 0 ? 'only when they pull the mail list down' : minutes === 1 ? 'every minute' : `every ${minutes} minutes`;
+  minutes === 0
+    ? 'only when they pull the mail list down'
+    : minutes === 1
+      ? 'every minute'
+      : `every ${minutes} minutes`;
 
 /** Runs read_settings or change_settings for the person `viewer` is – nobody else's. */
 export async function runSettingsTool(
@@ -133,7 +137,7 @@ export async function runSettingsTool(
     const picked = voices.voices.find((each) => each.id === voices.picked);
     return [
       `name: ${viewer.author.name}`,
-      `color: ${viewer.author.color} (one of ${ACCENT_COLORS.join(', ')})`,
+      `color: ${viewer.author.color} (one of ${BRAND_COLORS.join(', ')})`,
       `call_voice: ${picked ? `${picked.name} (${picked.id})` : (voices.picked ?? 'automatic')}`,
       voices.voices.length
         ? `voices to pick: ${voices.voices

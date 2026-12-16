@@ -34,6 +34,25 @@ export const accentColorSchema = z.enum(ACCENT_COLORS);
 export type AccentColor = z.infer<typeof accentColorSchema>;
 
 /**
+ * The brand's colours – the website's four, a school exercise book's, in its order: the only ones
+ * offered and handed out (a person's colour, an area's beside one's own). Cyan and violet stay
+ * valid for what already wears them.
+ */
+export const BRAND_COLORS = [
+  'green',
+  'blue',
+  'yellow',
+  'red',
+] as const satisfies readonly AccentColor[];
+export type BrandColor = (typeof BRAND_COLORS)[number];
+
+/** The brand colour fewest of these wear – the first of the brand's order on a tie. */
+export const freeBrandColor = (taken: readonly string[]): BrandColor => {
+  const count = (color: BrandColor) => taken.filter((each) => each === color).length;
+  return BRAND_COLORS.reduce((best, color) => (count(color) < count(best) ? color : best));
+};
+
+/**
  * Colours an author can show in: an accent, PowerPoint orange for whoever commented in the
  * file without being matched to a Slider account, or grey for a deleted account. Nobody picks
  * orange or grey.

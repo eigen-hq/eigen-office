@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import { ZodError, z } from 'zod';
 import {
-  ACCENT_COLORS,
+  freeBrandColor,
   API_PREFIX,
   CLOUD_AGENT_TITLE_MAX,
   cloudAreaNameSchema,
@@ -2818,12 +2818,11 @@ async function runAgentTool(
   if (name === 'create_area') {
     const { name: called, parent } = AREA_INPUT.parse(input);
     const ctx = await cloudContext(deps.db, agent.workspaceId, userId);
-    const taken = new Set([...ctx.areas.values()].map((each) => each.row.color));
     const made = await createArea(deps, userId, agent.workspaceId, {
       name: called,
       description: '',
-      // A colour no area has yet, as the dialog offers it.
-      color: ACCENT_COLORS.find((each) => !taken.has(each)) ?? ACCENT_COLORS[0],
+      // The brand colour fewest areas wear, as the field offers it.
+      color: freeBrandColor([...ctx.areas.values()].map((each) => each.row.color)),
       visibility: 'workspace',
       // Checked there: an area the person may manage, not too deep.
       parentId: parent ?? null,
