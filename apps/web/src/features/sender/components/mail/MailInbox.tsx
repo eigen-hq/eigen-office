@@ -56,11 +56,14 @@ const LINE_HEIGHTS: Record<MailLines, string> = {
   2: 'h-[4.625rem]! py-0! items-start!',
   3: 'h-[7rem]! py-0! items-start!',
 };
-/** The words under name and subject: as many lines as the rows below hold, 2px under the first. */
+/**
+ * The words under name and subject, 4px under them: one line in two rows, three in three – each
+ * row's last third left free, so the rows stand apart (the user, 2026-12-17).
+ */
 const WORD_LINES: Record<MailLines, string> = {
   1: '',
-  2: 'line-clamp-2',
-  3: 'line-clamp-4',
+  2: 'line-clamp-1',
+  3: 'line-clamp-3',
 };
 
 /** A mail row's link (the whole row): its menu also at the pointer – right click, long press. */
@@ -490,8 +493,8 @@ export function MailInbox({ view }: { view: MailViewState }) {
                         'leading-4 whitespace-normal',
                         group
                           ? look.lines === 2
-                            ? 'line-clamp-3'
-                            : 'line-clamp-5'
+                            ? 'line-clamp-2'
+                            : 'line-clamp-4'
                           : cn('mt-1', WORD_LINES[look.lines]),
                         snippetClass,
                       )}
