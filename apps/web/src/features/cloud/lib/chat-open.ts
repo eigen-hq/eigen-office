@@ -1,26 +1,12 @@
-/* The chat's side panel opens and closes by events: ✨ stands in the header, the chat in the page. */
+/* The chat's side panel opens by an event: ✨ stands in the header, the chat in the page. */
 
 import type { Attachment } from '@slider/shared';
 
 export const OPEN_CHAT_EVENT = 'slider:cloud-chat';
-const CLOSE_CHAT_EVENT = 'slider:cloud-chat-close';
 
-/** What a menu asks the chat to do at once, and where. */
+/** What the chat is asked to do at once (the companion's field). */
 export interface ChatAsk {
   text: string;
-  /** Files put on it (the companion's field): sent along. */
+  /** Files put on it: sent along. */
   attachments?: Attachment[];
-  folderId?: string | null;
-  areaId?: string | null;
-}
-
-/** Closes the chat: another side panel takes its place. */
-export function closeCloudChat() {
-  window.dispatchEvent(new Event(CLOSE_CHAT_EVENT));
-}
-
-/** Told when the chat is closed from elsewhere. */
-export function onCloudChatClosed(close: () => void) {
-  window.addEventListener(CLOSE_CHAT_EVENT, close);
-  return () => window.removeEventListener(CLOSE_CHAT_EVENT, close);
 }

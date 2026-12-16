@@ -5,7 +5,7 @@ import { ChatPanel } from '@/features/viewer';
 import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
-import { OPEN_CHAT_EVENT, onCloudChatClosed, type ChatAsk as Ask } from '../lib/chat-open';
+import { OPEN_CHAT_EVENT, type ChatAsk as Ask } from '../lib/chat-open';
 import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
 
@@ -37,7 +37,7 @@ const COMPANION_STARTERS = [
 ];
 
 /**
- * ✨ in the app's header, in Cloud, Sender and Writer's and Reader's lists – and beside a document
+ * ✨ in the app's header, in Writer's and Reader's lists – and beside a document
  * or PDF that is open (`size` `sm`, as its pill's buttons) – lit while something of one's own works.
  * On Slider's start it opens that page's own chat (`onClick`, `HomeChatButton`).
  */
@@ -89,26 +89,14 @@ export function FileChat({
   return <WorkspaceChat workspace={workspace} {...props} />;
 }
 
-/**
- * Open while ✨ says so; an ask (from a menu) opens it and is sent. Another side panel taking its
- * place closes it (`closeCloudChat`); it opening tells that panel to close (`onOpen`).
- */
+/** Open while ✨ says so; it opening tells another side panel to close (`onOpen`). */
 function useChatOpen(onOpen?: () => void) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   useEffect(() => {
-    const toggle = (event: Event) => {
-      const asked = event instanceof CustomEvent ? (event.detail as Ask | null) : null;
-      if (!asked) return setOpen((now) => !now);
-      setAsk(asked);
-      setOpen(true);
-    };
+    const toggle = () => setOpen((now) => !now);
     window.addEventListener(OPEN_CHAT_EVENT, toggle);
-    const offClosed = onCloudChatClosed(() => setOpen(false));
-    return () => {
-      window.removeEventListener(OPEN_CHAT_EVENT, toggle);
-      offClosed();
-    };
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, toggle);
   }, []);
   const opened = useEffectEvent(() => onOpen?.());
   useEffect(() => {

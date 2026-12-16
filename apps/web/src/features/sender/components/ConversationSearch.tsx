@@ -4,13 +4,10 @@ import { WorkspaceMark } from '@/features/workspaces';
 import { Avatar, Icon } from '@/ui';
 import { useSender } from '../hooks/useSender';
 
-/** A hit of the header's search – ↑↓ step through them all, files and chats alike. */
+/** A hit of the search's page – ↑↓ step through them all, files and chats alike. */
 export const HIT = 'data-bar-hit';
 /** The search's field (Cloud's `SearchResults`), where ↑ on the first hit comes back to. */
 const FIELD = 'data-bar-search';
-
-export const hitClass =
-  'flex h-8 w-full shrink-0 items-center gap-2.5 rounded-chip px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:-outline-offset-2';
 
 /**
  * Where a page shows the header's hits itself (Cloud's „Suche“): ↓ in the field goes to its first.
