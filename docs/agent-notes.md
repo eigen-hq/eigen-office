@@ -3784,6 +3784,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
   fixtures shows every page.
+- Mail list rows (`MailInbox`, `useMailListLook` › `lines`, Einstellungen › Post „Zeilen“, the
+  user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
+  `FileBrowser`), 2 unless chosen; „Abstand“ and „Vorschau“ are gone. The folder pill
+  (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
+  (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).
 - Mail folders (`mail/servers.ts` `foldersToRead`, migration 0141): every selectable folder is
   read, Posteingang first, one round's budget (`PER_ROUND`, `BYTES_PER_ROUND`) shared by its
   folders – a cut-off one goes on from its own state next round. Skipped: `\Noselect`,

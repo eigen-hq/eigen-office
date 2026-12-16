@@ -1,16 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '@/lib/storage';
 
-/** „Abstand“ between the mails of a list: Gmail's three, Normal the list as it always was. */
-export const MAIL_SPACINGS = ['compact', 'normal', 'airy'] as const;
-export type MailSpacing = (typeof MAIL_SPACINGS)[number];
-
 /**
- * „Vorschau“: the lines under the sender – none (the subject alone), one (subject – words, as it
- * always was), two or three (the subject on its own line, the words below it).
+ * „Zeilen“: how tall a mail stands in the list, in the page's rows (36px each, as a note's two):
+ * one – sender, subject and words in one line; two – the sender, under it subject and words; three
+ * – sender, subject, words each a line. Two unless chosen (the user, 2026-12-17).
  */
-export const MAIL_PREVIEWS = [0, 1, 2, 3] as const;
-export type MailPreview = (typeof MAIL_PREVIEWS)[number];
+export const MAIL_LINES = [1, 2, 3] as const;
+export type MailLines = (typeof MAIL_LINES)[number];
 
 /**
  * „Bilder von außen“ in an open mail: asked for each mail (as it always was), or loaded at once –
@@ -27,21 +24,20 @@ export const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
 export type MailDelay = (typeof MAIL_DELAYS)[number];
 
 export interface MailListLook {
-  spacing: MailSpacing;
-  preview: MailPreview;
+  lines: MailLines;
   pictures: MailPictures;
   delay: MailDelay;
 }
 
-const FALLBACK: MailListLook = { spacing: 'normal', preview: 1, pictures: 'ask', delay: 10 };
+const FALLBACK: MailListLook = { lines: 2, pictures: 'ask', delay: 10 };
 
 const lookStore = createStoredStore<MailListLook>({
   key: 'slider.mail.list',
   parse: (value) => {
     const said = (value ?? {}) as Partial<Record<keyof MailListLook, unknown>>;
     return {
-      spacing: MAIL_SPACINGS.find((each) => each === said.spacing) ?? FALLBACK.spacing,
-      preview: MAIL_PREVIEWS.find((each) => each === said.preview) ?? FALLBACK.preview,
+      // „Abstand“ and „Vorschau“ before it are gone: one starts on two lines.
+      lines: MAIL_LINES.find((each) => each === said.lines) ?? FALLBACK.lines,
       pictures: MAIL_PICTURES.find((each) => each === said.pictures) ?? FALLBACK.pictures,
       delay: MAIL_DELAYS.find((each) => each === said.delay) ?? FALLBACK.delay,
     };

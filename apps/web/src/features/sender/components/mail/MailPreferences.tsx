@@ -5,23 +5,15 @@ import {
   useMailListLook,
   type MailDelay,
   type MailPictures,
-  type MailPreview,
-  type MailSpacing,
+  type MailLines,
 } from '../../hooks/useMailListLook';
 import { PRODUCT_NAME } from '@slider/shared';
 
-const SPACING_SEGMENTS = [
-  { value: 'compact', label: 'Kompakt' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'airy', label: 'Luftig' },
-] as const satisfies readonly { value: MailSpacing; label: string }[];
-
-const PREVIEW_SEGMENTS = [
-  { value: '0', label: 'Keine' },
+const LINE_SEGMENTS = [
   { value: '1', label: '1 Zeile' },
   { value: '2', label: '2 Zeilen' },
   { value: '3', label: '3 Zeilen' },
-] as const;
+] as const satisfies readonly { value: `${MailLines}`; label: string }[];
 
 const PICTURE_SEGMENTS = [
   { value: 'ask', label: 'Nachfragen' },
@@ -45,9 +37,8 @@ const SYNC_SEGMENTS = [
 ] as const satisfies readonly { value: `${MailSyncMinutes}`; label: string }[];
 
 /**
- * Sender's part of `/einstellungen`, marked as Sender's: how the list of mails looks – room
- * between them, how many lines under the sender – and whether an open mail's pictures from outside
- * load at once. Shows at once in every mail list (Sender, Cloud,
+ * „Post“ in `/einstellungen`: how tall a mail stands in the list (its lines) – and whether an
+ * open mail's pictures from outside load at once. Shows at once in every mail list (Sender, Cloud,
  * beside an open mail), kept in this browser.
  */
 export function MailPreferences() {
@@ -65,28 +56,16 @@ export function MailPreferences() {
       <div className="flex flex-col divide-y divide-hairline">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <span className="text-sm text-fg">
-            Abstand
-            <span className="block text-xs text-fg-subtle">Zwischen den Mails in der Liste</span>
-          </span>
-          <SegmentedControl
-            label="Abstand"
-            segments={SPACING_SEGMENTS}
-            value={look.spacing}
-            onChange={(spacing) => setLook({ spacing })}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <span className="text-sm text-fg">
-            Vorschau
+            Zeilen
             <span className="block text-xs text-fg-subtle">
-              Zeilen unter dem Absender – Betreff und Anfang der Mail
+              Wie hoch eine Mail in der Liste steht – Absender, Betreff und Anfang der Mail
             </span>
           </span>
           <SegmentedControl
-            label="Vorschau"
-            segments={PREVIEW_SEGMENTS}
-            value={String(look.preview) as `${MailPreview}`}
-            onChange={(preview) => setLook({ preview: Number(preview) as MailPreview })}
+            label="Zeilen"
+            segments={LINE_SEGMENTS}
+            value={String(look.lines) as `${MailLines}`}
+            onChange={(lines) => setLook({ lines: Number(lines) as MailLines })}
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">

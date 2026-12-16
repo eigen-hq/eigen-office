@@ -31,7 +31,7 @@ import {
   useDebounced,
   type MenuAction,
 } from '@/ui';
-import { useMailListLook, type MailSpacing } from '../../hooks/useMailListLook';
+import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -46,14 +46,17 @@ import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 
 /**
- * „Abstand“ (`/einstellungen` › Mail) – the row's padding top and bottom; Normal keeps the
- * `wide` row's 8px. `!` because `cn` merges nothing (design-system §1.4).
+ * „Zeilen“ (`/einstellungen` › Post): a mail's height in the page's rows – 36px each, 2px between
+ * (as a note's two, `FileBrowser`), each line of it centred in its row. `!` because `cn` merges
+ * nothing (design-system §1.4).
  */
-const SPACING_CLASSES: Record<MailSpacing, string> = {
-  compact: 'py-1!',
-  normal: '',
-  airy: 'py-3!',
+const LINE_HEIGHTS: Record<MailLines, string> = {
+  1: 'h-9! py-0!',
+  2: 'h-[4.625rem]! py-0! items-start!',
+  3: 'h-[7rem]! py-0! items-start!',
 };
+/** A line under the sender: its row's 36px after the 2px between rows, the text in the middle. */
+const LINE = 'mt-0.5 block h-9 truncate leading-9';
 
 /** A mail row's link (the whole row): its menu also at the pointer – right click, long press. */
 function RowLink({
@@ -167,10 +170,10 @@ function ListEnd({
  * in full ink, the count), the subject in ink too, read ones quiet (name muted, subject and words
  * subtle). A click opens it; its menu („…“, right click, long press) pins it, marks it spam (or
  * not) and deletes it. Beside an open mail it is the same list, only narrower (each line cut
- * short where it ends) – the open one picked. Without a mailbox: the way to add one. How roomy
- * the rows are and how many lines stand under the sender is the person's (`useMailListLook`):
- * none – the subject alone; one – subject and words on one line; two or three – the subject on
- * its own line, the words below.
+ * short where it ends) – the open one picked. Without a mailbox: the way to add one. How many of
+ * the page's rows a mail takes is the person's (`useMailListLook`, two unless chosen): one – the
+ * sender, then subject and words in the same line; two – subject and words under the sender;
+ * three – the subject and the words each in a line of its own.
  */
 export function MailInbox({ view }: { view: MailViewState }) {
   const ui = useSender();
@@ -358,8 +361,6 @@ export function MailInbox({ view }: { view: MailViewState }) {
           const on = thread.people.find((each) => each.address === thread.person.address);
           const subjectClass = cn(unread && 'font-medium text-fg');
           const snippetClass = cn(unread && 'text-fg-muted');
-          // A group's subject is its title: under it only the words.
-          const wordLines = group ? look.preview : look.preview - 1;
           // The same in its „…“ menu and at the pointer: pin it first, as a presentation's.
           const actions: MenuAction[] = [
             pinAction('mail', thread.id, thread.pinnedAt),
@@ -399,43 +400,56 @@ export function MailInbox({ view }: { view: MailViewState }) {
               // The open one: a list's picked row (`surface-2`).
               className={cn(
                 'relative',
-                SPACING_CLASSES[look.spacing],
-                // Several lines: avatar, time and menu stand at the top, by the name.
-                look.preview > 1 && 'items-start!',
+                // Several lines: avatar, time and menu stand in the first, by the name.
+                LINE_HEIGHTS[look.lines],
                 open && 'bg-surface-2',
                 selection?.selected.has(thread.id) && selectedRowClass,
               )}
               titleWeight={unread ? 'medium' : 'normal'}
               titleTone={unread ? 'fg' : 'muted'}
               leading={
-                group ? (
-                  <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-                    <Icon name="groups" size={18} />
-                  </span>
-                ) : (
-                  <MailAvatar
-                    person={{ ...thread.person, userId: on?.userId }}
-                    vouched={!!on?.vouched}
-                    size={32}
-                  />
-                )
+                <span className="flex h-9 items-center">
+                  {group ? (
+                    <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+                      <Icon name="groups" size={18} />
+                    </span>
+                  ) : (
+                    <MailAvatar
+                      person={{ ...thread.person, userId: on?.userId }}
+                      vouched={!!on?.vouched}
+                      size={32}
+                    />
+                  )}
+                </span>
               }
               title={
                 // The whole row opens it; the menu stands above that. Its name is the row's, as
-                // a file's: a box starts from the rest of it.
-                <RowLink
-                  {...linkProps(thread)}
-                  data-grip
-                  menuLabel={`Aktionen für „${name}“`}
-                  actions={actions}
-                  aria-current={open ? 'page' : undefined}
-                  className={cn(
-                    'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
-                    unread && 'font-semibold',
+                // a file's: a box starts from the rest of it. In one line subject and words follow
+                // it there, the name never wider than a column of its own.
+                <>
+                  <RowLink
+                    {...linkProps(thread)}
+                    data-grip
+                    menuLabel={`Aktionen für „${name}“`}
+                    actions={actions}
+                    aria-current={open ? 'page' : undefined}
+                    className={cn(
+                      'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
+                      look.lines === 1 ? 'inline-block max-w-48 truncate align-top' : 'leading-9',
+                      unread && 'font-semibold',
+                    )}
+                  >
+                    {name}
+                  </RowLink>
+                  {look.lines === 1 && (
+                    <span className="ml-3 text-body font-normal">
+                      <span className={cn('text-fg-muted', subjectClass)}>
+                        {group ? '' : `${thread.subject} – `}
+                      </span>
+                      <span className={cn('text-fg-subtle', snippetClass)}>{thread.snippet}</span>
+                    </span>
                   )}
-                >
-                  {name}
-                </RowLink>
+                </>
               }
               badge={
                 thread.pinnedAt || spamMarkOf(thread) ? (
@@ -446,38 +460,31 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 ) : undefined
               }
               subtitle={
-                look.preview === 0 ? (
-                  group ? undefined : (
-                    <span className={subjectClass}>{thread.subject}</span>
-                  )
-                ) : look.preview === 1 ? (
-                  <>
+                look.lines === 1 ? undefined : look.lines === 2 ? (
+                  <span className={LINE}>
                     <span className={subjectClass}>{group ? '' : `${thread.subject} – `}</span>
                     <span className={snippetClass}>{thread.snippet}</span>
-                  </>
+                  </span>
+                ) : group ? (
+                  // A group's subject is its title: its words take both lines.
+                  <span
+                    className={cn(
+                      'mt-0.5 line-clamp-2 h-[4.625rem] leading-9 whitespace-normal',
+                      snippetClass,
+                    )}
+                  >
+                    {thread.snippet}
+                  </span>
                 ) : (
                   <>
-                    {!group && (
-                      <span className={cn('block truncate', subjectClass)}>{thread.subject}</span>
-                    )}
-                    <span
-                      className={cn(
-                        wordLines === 1
-                          ? 'block truncate'
-                          : wordLines === 2
-                            ? 'whitespace-normal line-clamp-2'
-                            : 'whitespace-normal line-clamp-3',
-                        snippetClass,
-                      )}
-                    >
-                      {thread.snippet}
-                    </span>
+                    <span className={cn(LINE, subjectClass)}>{thread.subject}</span>
+                    <span className={cn(LINE, snippetClass)}>{thread.snippet}</span>
                   </>
                 )
               }
               subtitleTitle={`${thread.subject}\n${thread.snippet}`}
               trailing={
-                <span className="relative flex items-center gap-2">
+                <span className="relative flex h-9 items-center gap-2">
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap',
