@@ -19,11 +19,11 @@ function useUnreadTitle(count: number) {
       if (document.title !== next) document.title = next;
     };
     put();
-    const title = document.querySelector('title');
-    const watch = title ? new MutationObserver(put) : null;
-    if (title) watch?.observe(title, { childList: true, characterData: true, subtree: true });
+    // The head, not one <title>: pages put their own in (React's `<title>`), one in place of another.
+    const watch = new MutationObserver(put);
+    watch.observe(document.head, { childList: true, characterData: true, subtree: true });
     return () => {
-      watch?.disconnect();
+      watch.disconnect();
       document.title = document.title.replace(COUNT_PREFIX, '');
     };
   }, [count]);

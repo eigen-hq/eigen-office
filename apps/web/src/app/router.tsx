@@ -5,6 +5,14 @@ import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
 
+/** An area's pages beside its chat – in Sender none but the chat (`OldAddress` leads there). */
+const SENDER_AREA_PAGES = [
+  'bereich/:areaId',
+  'bereich/:areaId/dateien',
+  'bereich/:areaId/aufgaben',
+  'bereich/:areaId/agenten',
+];
+
 /** Cloud's pages – Sender's too, under `/nachrichten` (`SENDER_PLACE` in `lib/routes`). */
 const cloudPages: RouteObject[] = [
   { index: true, lazy: () => import('@/features/cloud/RecentPage') },
@@ -201,7 +209,12 @@ export const router = createBrowserRouter([
                 path: 'nachrichten',
                 lazy: () => import('@/features/cloud/CloudLayout'),
                 children: [
-                  ...cloudPages,
+                  // An area is its chat here: its Startseite, files, to-dos and agents lead to it.
+                  ...cloudPages.filter((page) => !SENDER_AREA_PAGES.includes(page.path ?? '')),
+                  ...SENDER_AREA_PAGES.map((path) => ({
+                    path,
+                    lazy: () => import('@/features/sender/OldAddress'),
+                  })),
                   {
                     path: 'kanal/:channelId/*',
                     lazy: () => import('@/features/sender/OldAddress'),

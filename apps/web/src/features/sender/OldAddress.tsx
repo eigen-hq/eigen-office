@@ -5,14 +5,16 @@ import { useSenderOrNull } from './hooks/useSender';
 /**
  * Sender's addresses from before it was Cloud's pages (`/nachrichten/kanal/:id`, `…/agent/:id`,
  * each with `/anruf/:callId`) – from a notification, the desktop app or a saved link: on to where
- * the chat is now, a channel's call beside it (`?anruf=`).
+ * the chat is now, a channel's call beside it (`?anruf=`). An area's other pages (Startseite,
+ * files, to-dos, agents): on to its chat, the only one in Sender.
  */
 export function Component() {
-  const { channelId, agentId, '*': rest = '' } = useParams();
+  const { channelId, agentId, areaId, '*': rest = '' } = useParams();
   const ui = useSenderOrNull();
   const callId = /^anruf\/([^/]+)/.exec(rest)?.[1];
   if (!ui) return null;
   const workspaceId = ui.workspace.id;
+  if (areaId) return <Navigate to={routes.cloudAreaChat(workspaceId, areaId)} replace />;
   if (agentId) {
     return (
       <Navigate

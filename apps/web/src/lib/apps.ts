@@ -272,12 +272,13 @@ export const appHome = (app: AppId | null, workspaceId: string | null | undefine
  */
 export function useLibrary() {
   const page = usePageApp();
-  const cloud = page === 'cloud';
+  // Sender is Cloud's pages (`/nachrichten`): its library is Cloud's, under its own name.
+  const cloud = page === 'cloud' || page === 'sender';
   if (cloud) {
     return {
       cloud,
       app: 'cloud',
-      appName: 'Cloud',
+      appName: page === 'sender' ? 'Sender' : 'Cloud',
       home: routes.cloudLibrary,
       create: routes.cloudLibraryNew,
       master: routes.cloudLibraryMaster,
