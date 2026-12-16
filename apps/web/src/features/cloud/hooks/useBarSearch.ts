@@ -41,6 +41,8 @@ export function useBarSearch() {
   const inAddress = params.get(QUERY) ?? '';
   const ahead = useSyncExternalStore(subscribe, () => typed);
   const query = ahead && ahead.path === pathname ? ahead.text : inAddress;
+  // Open with nothing typed yet (`?suche=`): ⇧⌘F or the side bar's „Suchen“ opened the page.
+  const open = params.has(QUERY) || query.trim() !== '';
   useEffect(() => {
     if (typed?.text === inAddress) setTyped(null);
   }, [inAddress]);
@@ -51,13 +53,9 @@ export function useBarSearch() {
     setParams(
       (now) => {
         const after = new URLSearchParams(now);
-        if (value) after.set(key, value);
+        // The search's own word stays while its page is open, empty too.
+        if (value || key === QUERY) after.set(key, value);
         else after.delete(key);
-        // The search gone, what narrowed it goes with it.
-        if (key === QUERY && !value) {
-          after.delete(PLACE);
-          after.delete(OWNER);
-        }
         return after;
       },
       { replace },
@@ -66,12 +64,32 @@ export function useBarSearch() {
     query,
     setQuery: (next: string) => {
       setTyped({ text: next, path: pathname });
-      set(QUERY, next, query !== '');
+      set(QUERY, next, open);
+    },
+    /** Opens the search's page, nothing typed: a step back closes it again. */
+    openSearch: () => {
+      if (open) return;
+      setTyped(null);
+      set(QUERY, '', false);
+    },
+    /** Closes it, and what narrowed it: the page under it again. */
+    closeSearch: () => {
+      setTyped(null);
+      setParams(
+        (now) => {
+          const after = new URLSearchParams(now);
+          after.delete(QUERY);
+          after.delete(PLACE);
+          after.delete(OWNER);
+          return after;
+        },
+        { replace: true },
+      );
     },
     place,
     setPlace: (next: SearchPlace) => set(PLACE, placeWord(next), true),
     owner,
     setOwner: (next: string) => set(OWNER, next, true),
-    searching: query.trim() !== '',
+    searching: open,
   };
 }

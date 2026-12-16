@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import {
-  HeaderSearch,
   isNewKind,
   NewConversation,
   SenderMenuContext,
@@ -14,7 +13,9 @@ import {
 import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
-import { IconButton, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
+import { isSearchKey } from '@/lib/keyboard';
+import { searchKeyLabel } from '@/lib/platform';
+import { cn, Icon, IconButton, Kbd, SidePanel, SidePanelHeader, useMediaQuery } from '@/ui';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
@@ -199,19 +200,46 @@ export function Component() {
 }
 
 /**
- * Cloud's search, in the side bar (narrow: the header): while one types, the page shows what it finds, files, folders,
- * areas, chats, people and mails (`SearchResults`) – no panel under the field.
+ * Cloud's search, in the side bar (narrow: the header): no field of its own – it opens the search's
+ * page, typed into in its head (`SearchResults`), as ⇧⌘F does (`Page`). The user, 2026-12-16: „In
+ * dem Moment, wo ich ⌘⇧F drücke oder auf dieses Suchen, soll sich direkt diese Suchseite öffnen.“
  */
 function Search({ inBar, autoFocus }: { inBar?: boolean; autoFocus?: boolean }) {
-  const { query, setQuery } = useBarSearch();
+  const { searching, openSearch } = useBarSearch();
+  const label = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
+  // The folded bar's magnifier unfolded it for this.
+  useEffect(() => {
+    if (autoFocus) openSearch();
+    // Once, as it unfolds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFocus]);
+  if (!inBar)
+    return (
+      <IconButton
+        icon="search"
+        label={label}
+        title={`Suchen (${searchKeyLabel('main')})`}
+        variant="glass"
+        size="lg"
+        onClick={openSearch}
+      />
+    );
   return (
-    <HeaderSearch
-      inBar={inBar}
-      autoFocus={autoFocus}
-      query={query}
-      onQuery={setQuery}
-      label="Dateien, Bereiche, Chats, Personen und Mails suchen"
-    />
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={searching}
+      onClick={openSearch}
+      className={cn(
+        'flex h-9 min-w-0 flex-1 items-center gap-3 rounded-control px-3 text-sm text-fg-subtle outline-none',
+        'transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus',
+        searching && 'text-fg',
+      )}
+    >
+      <Icon name="search" size={20} className="shrink-0" />
+      <span className="truncate">Suchen</span>
+      <Kbd>{searchKeyLabel('main')}</Kbd>
+    </button>
   );
 }
 
@@ -223,7 +251,17 @@ function Page() {
   const [params] = useSearchParams();
   const asked = params.get('neu');
   const sender = useSenderOrNull();
-  const { searching } = useBarSearch();
+  const { searching, openSearch } = useBarSearch();
+  // ⇧⌘F anywhere opens the search's page; there it goes to its field (`SearchResults`).
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    openSearch();
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   if (searching) return <SearchResults />;
   if (sender && isNewKind(asked)) {
     return (

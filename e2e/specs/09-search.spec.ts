@@ -67,14 +67,20 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(page).toHaveURL(new RegExp(`/d/${deck.id}\\?slide=`));
   await expect(page.getByRole('heading', { level: 1, name: 'slider-demo' })).toBeVisible();
 
-  // Cloud's header search – the whole app's, ⇧⌘F – keeps every letter typed fast – the address
-  // follows after (it lagged, and „Bericht“ became „t“); „Zurück“ ends the search.
+  // Cloud's search – the whole app's, ⇧⌘F – opens its page at once, typed into in its head; it
+  // keeps every letter typed fast – the address follows after (it lagged, and „Bericht“ became
+  // „t“); „Zurück“ ends the search.
   await page.goto('/');
   const bar = page.getByRole('searchbox', {
     name: 'Dateien, Bereiche, Chats, Personen und Mails suchen',
   });
-  await expect(bar).toBeVisible();
+  const opener = page.getByRole('button', {
+    name: 'Dateien, Bereiche, Chats, Personen und Mails suchen',
+  });
+  await expect(opener).toBeVisible();
+  await expect(bar).toBeHidden();
   await page.keyboard.press('ControlOrMeta+Shift+f');
+  await expect(page.getByRole('heading', { level: 1, name: 'Suche' })).toBeVisible();
   await expect(bar).toBeFocused();
   await page.keyboard.type('Bericht', { delay: 0 });
   await expect(bar).toHaveValue('Bericht');
@@ -84,7 +90,10 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(bar).toBeFocused();
   await expect(page).toHaveURL(/suche=Bericht/);
   await page.goBack();
-  await expect(bar).toHaveValue('');
+  await expect(bar).toBeHidden();
+  // The side bar's „Suchen“ opens it too.
+  await opener.click();
+  await expect(bar).toBeFocused();
 
   // ⌘K – the command panel, on every page: over a field typed into, Esc gives the field its caret
   // back and typing goes on there; the letters typed at once reach the panel's field, ↵ runs.

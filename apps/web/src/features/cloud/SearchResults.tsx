@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { AccountAuthor, SenderAgent, SenderChannel } from '@slider/shared';
 import { useCloudSearch, useMembers, useOpenSenderDirect } from '@/lib/api';
@@ -14,7 +14,7 @@ import {
   useSenderOrNull,
 } from '@/features/sender';
 import { SELECT_ID } from '@/lib/collection-selection';
-import { isModKey } from '@/lib/keyboard';
+import { isModKey, isSearchKey } from '@/lib/keyboard';
 import { Avatar, cn, Icon, Select, useDebounced } from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
@@ -63,11 +63,65 @@ function Lines({ title, note }: { title: string; note?: string }) {
  * the areas, the mails, the chats and people. „Ort“ and „Von“ narrow the files; the bar shows names only,
  * short. What was searched for stands where the path stands; going to a hit ends the search.
  */
+/**
+ * What is searched for, typed where the path stands – the page opens with it in hand (⇧⌘F, the
+ * side bar's „Suchen“), ⇧⌘F goes back to it. Esc empties it, empty it closes the search.
+ */
+function SearchField({
+  query,
+  onQuery,
+  onClose,
+}: {
+  query: string;
+  onQuery: (query: string) => void;
+  onClose: () => void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => field.current?.focus(), []);
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    field.current?.focus();
+    field.current?.select();
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    // `data-bar-search`: where ↑ on the first hit comes back to (`toSearchField`).
+    <span data-bar-search="" className="flex min-w-0 flex-1">
+      <input
+        ref={field}
+        type="search"
+        aria-label="Dateien, Bereiche, Chats, Personen und Mails suchen"
+        placeholder="Wonach suchst du?"
+        value={query}
+        onChange={(event) => onQuery(event.target.value)}
+        onKeyDown={(event) => {
+          // ↵ opens nothing; ↓ steps into the hits (then ↑↓, ↵ opens one).
+          if (event.key === 'Enter') event.preventDefault();
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            document.querySelector(`[${PAGE_HITS}]`)?.querySelector<HTMLElement>(PAGE_HIT)?.focus();
+          }
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (query !== '') onQuery('');
+          else onClose();
+        }}
+        className="min-w-0 flex-1 bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
+      />
+    </span>
+  );
+}
+
 export function SearchResults() {
   const ui = useCloud();
   const sender = useSenderOrNull();
   const navigate = useNavigate();
-  const { query, setQuery, place, setPlace, owner, setOwner } = useBarSearch();
+  const { query, setQuery, place, setPlace, owner, setOwner, closeSearch } = useBarSearch();
   const narrowed = place !== '' || owner !== '';
   const settled = useDebounced(query, 150);
   const search = useCloudSearch(ui.workspace.id, settled.trim(), {
@@ -94,9 +148,10 @@ export function SearchResults() {
   const words = query.trim().toLocaleLowerCase('de');
   const nodes = search.data?.nodes ?? [];
   // „Ort“ and „Von“ narrow the files: the areas, chats and people stand only while nothing does.
-  const areas = narrowed
-    ? []
-    : (ui.home?.areas ?? []).filter((area) => area.name.toLocaleLowerCase('de').includes(words));
+  const areas =
+    narrowed || words === ''
+      ? []
+      : (ui.home?.areas ?? []).filter((area) => area.name.toLocaleLowerCase('de').includes(words));
   // An area's own chat is the area's: found as the area, it stands there once.
   const shown = new Set(areas.map((area) => area.id));
   const chats = (
@@ -141,7 +196,9 @@ export function SearchResults() {
     const area = areaOf(chat.areaId);
     return area ? <AreaMark area={area} size="lg" /> : <Icon name="chatBubble" size={20} />;
   };
+  // Nothing typed yet (just opened): the page waits, empty.
   const nothing =
+    words !== '' &&
     !settling &&
     nodes.length === 0 &&
     areas.length === 0 &&
@@ -152,7 +209,12 @@ export function SearchResults() {
       docTitle="Suche"
       head="search"
       title="Suche"
-      crumbs={[{ label: `Suche nach: „${query.trim()}“` }]}
+      crumbs={[
+        {
+          label: `Suche nach: „${query.trim()}“`,
+          field: <SearchField query={query} onQuery={setQuery} onClose={closeSearch} />,
+        },
+      ]}
       nodes={nodes}
       target={null}
       toolbar={
@@ -209,7 +271,7 @@ export function SearchResults() {
           }}
         >
           {selection.bar}
-          {(nodes.length > 0 || (search.isPending && !nothing)) && (
+          {(nodes.length > 0 || (search.isPending && !nothing && settled.trim() !== '')) && (
             <Section title="Dateien" count={search.data ? nodes.length : undefined}>
               {search.isPending ? (
                 <FileBrowserSkeleton view="list" />
