@@ -125,8 +125,10 @@ function CoverImage({
   });
   useLayoutEffect(() => {
     let image = coverImages.get(src);
-    // One shown in another head at once (a column beside) stays there: this one gets its own.
-    if (image && !image.isConnected) {
+    // One shown in another head at once (a column beside) stays there: this one gets its own. One
+    // that failed to load (a passing error) is fetched again.
+    const failed = image?.complete && image.naturalWidth === 0;
+    if (image && !image.isConnected && !failed) {
       coverImages.delete(src);
     } else {
       image = document.createElement('img');
