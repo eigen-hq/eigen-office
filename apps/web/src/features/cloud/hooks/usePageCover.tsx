@@ -61,6 +61,8 @@ const ON_COVER: CSSProperties = {
   // The tools' pill a dark glass on it, in either theme.
   ['--color-glass' as string]: 'rgb(20 20 20 / 0.32)',
   ['--color-glass-hover' as string]: 'rgb(40 40 40 / 0.45)',
+  // The pills of choices (`SegmentedControl`) and buttons too: else light in the light theme.
+  ['--color-glass-control' as string]: 'rgb(20 20 20 / 0.32)',
   ['--color-hairline' as string]: 'rgb(255 255 255 / 0.14)',
   ['--color-hairline-strong' as string]: 'rgb(255 255 255 / 0.22)',
   textShadow: '0 1px 12px rgb(0 0 0 / 0.35)',
