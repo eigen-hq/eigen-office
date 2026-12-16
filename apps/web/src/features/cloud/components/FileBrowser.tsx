@@ -800,18 +800,22 @@ function FileRow({
 }) {
   const { selected, alone, over, props, menu } = useItem(node, selection, nodes);
   const when = node.deleted?.at ?? node.updatedAt;
+  const more = Boolean(note || aside);
   return (
     <li
       {...props}
       className={cn(
         pageRowClass,
-        'grid gap-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'grid gap-x-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         ROW_GRID[mode],
+        // With more to say (a note's start, a found line) two of the bar's rows and the 2px
+        // between: name and columns in the first, the rest under the name in the second.
+        more && 'h-[4.625rem]! grid-rows-[2.25rem_2.25rem] gap-y-0.5',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         over && 'bg-selected ring-1 ring-focus',
       )}
     >
-      {/* As wide as its name, never wider than its column: a found line under it truncates. */}
+      {/* As wide as its name, never wider than its column. */}
       <div
         data-grip
         data-paper="row"
@@ -821,21 +825,20 @@ function FileRow({
         )}
       >
         <RowIcon node={node} size={20} />
-        {/* One line: what more it says (a note's start, a found line) muted after its name. */}
-        {note || aside ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
-            {note && (
-              <span className="min-w-0 truncate text-xs text-fg-subtle" title={note}>
-                {note}
-              </span>
-            )}
-            {aside}
-          </span>
-        ) : (
-          <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
-        )}
+        <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
       </div>
+      {more && (
+        // Under the name, where it starts (its icon's 20 and the 10 after it), in the middle of
+        // the second row – level with the side bar's next.
+        <span className="col-span-full row-start-2 flex min-w-0 items-center gap-2 self-center pl-[30px]">
+          {note && (
+            <span className="min-w-0 truncate text-xs text-fg-subtle" title={note}>
+              {note}
+            </span>
+          )}
+          {aside}
+        </span>
+      )}
       <Marks node={node} />
       <span
         className="truncate text-body text-fg-muted @max-xl:hidden"
