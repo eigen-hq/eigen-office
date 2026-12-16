@@ -236,7 +236,7 @@ function NewAreaField() {
   const colorLabel = useId();
   // Its colours in `<body>` (as the side bar's new area): inside the field's glass and the head's
   // layer they turned the field's glass and took no click.
-  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, triggerRef, panelRef, panelId } = usePopover({
     hasPopup: 'dialog',
   });
   const colorName = AREA_COLORS.find((each) => each.color === color)?.name ?? 'Eigene';
@@ -269,7 +269,8 @@ function NewAreaField() {
           );
       }}
       leading={
-        <div className="relative flex shrink-0">
+        // Its wrapper counts as inside: a click on the open trigger closes it, not reopens.
+        <div ref={wrapperRef} className="relative flex shrink-0">
           <button
             type="button"
             {...triggerProps}
@@ -298,7 +299,10 @@ function NewAreaField() {
                 value={color}
                 onChange={(next) => next && setColor(next)}
                 // Closed on a colour on offer; one's own is mixed first, then taken by its check.
-                onDone={close}
+                onDone={() => {
+                  close();
+                  triggerRef.current?.focus();
+                }}
                 labelledBy={colorLabel}
               />
             </FloatingPanel>
