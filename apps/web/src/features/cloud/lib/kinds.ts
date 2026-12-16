@@ -86,7 +86,7 @@ export const TYPE_FILTERS = [
 }[];
 export type TypeFilter = (typeof TYPE_FILTERS)[number]['value'];
 
-export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person'] as const;
+export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person', 'place'] as const;
 export type CloudSort = (typeof CLOUD_SORTS)[number];
 export const SORT_LABELS: Record<CloudSort, string> = {
   changed: 'Zuletzt geändert',
@@ -94,6 +94,7 @@ export const SORT_LABELS: Record<CloudSort, string> = {
   size: 'Größe',
   type: 'Typ',
   person: 'Person',
+  place: 'Ort',
 };
 /** A list's header clicked twice: its column the other way round (`sortNodes`). */
 export const SORT_TURNS = ['as-is', 'reversed'] as const;
@@ -113,7 +114,8 @@ const kindRank = (node: CloudNode) => KIND_ORDER.indexOf(node.fileType ?? 'other
 
 /**
  * Folders first (they are places), then by the chosen order – or its reverse; „Typ“ also puts
- * each kind together, „Person“ goes by who changed it last (the list's column).
+ * each kind together, „Person“ goes by who changed it last, „Ort“ by where it lies – its area
+ * (or whose own files) and the folders down to it (the lists' columns).
  */
 export function sortNodes(
   nodes: readonly CloudNode[],
@@ -122,9 +124,17 @@ export function sortNodes(
 ): CloudNode[] {
   const byName = (a: CloudNode, b: CloudNode) => collator.compare(a.name, b.name);
   const who = (node: CloudNode) => (node.deleted ? node.deleted.by : node.updatedBy).name;
+  const where = (node: CloudNode) =>
+    node.location
+      ? [
+          node.location.areaName ?? node.owner.name,
+          ...node.location.folders.map((each) => each.name),
+        ].join('/')
+      : '';
   const ordered = (a: CloudNode, b: CloudNode) => {
     if (sort === 'name') return byName(a, b);
     if (sort === 'person') return collator.compare(who(a), who(b)) || byName(a, b);
+    if (sort === 'place') return collator.compare(where(a), where(b)) || byName(a, b);
     if (sort === 'size') return b.sizeBytes - a.sizeBytes || byName(a, b);
     if (sort === 'type') return kindRank(a) - kindRank(b) || byName(a, b);
     return b.updatedAt.localeCompare(a.updatedAt) || byName(a, b);

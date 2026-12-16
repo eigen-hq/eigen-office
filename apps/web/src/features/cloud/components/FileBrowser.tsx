@@ -930,13 +930,9 @@ function ListHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting
       {column('name', 'Name')}
       <span aria-hidden />
       {column('changed', 'Geändert', '@max-xl:hidden')}
-      {mode === 'across' ? (
-        <span role="columnheader" className="truncate text-xs text-fg-subtle @max-4xl:hidden">
-          Ort
-        </span>
-      ) : (
-        column('person', 'Person', '@max-4xl:hidden')
-      )}
+      {mode === 'across'
+        ? column('place', 'Ort', '@max-4xl:hidden')
+        : column('person', 'Person', '@max-4xl:hidden')}
       {column('size', 'Größe', 'justify-end @max-4xl:hidden')}
       <span aria-hidden />
     </div>
