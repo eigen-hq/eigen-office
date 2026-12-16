@@ -4,7 +4,6 @@ export { WorkspaceMenu } from './components/WorkspaceMenu';
 export { InstallationArrival } from './components/InstallationArrival';
 export { OnlineMembers } from './components/OnlineMembers';
 export { OtherAccounts } from './components/OtherAccounts';
-export { UsageOverview } from './components/UsageOverview';
 export { CloudUsage } from './components/CloudUsage';
 export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';

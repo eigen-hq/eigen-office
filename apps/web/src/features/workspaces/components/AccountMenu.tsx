@@ -43,14 +43,12 @@ const THEMES: readonly Segment<ThemePreference>[] = [
 ];
 
 /**
- * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Nutzung" (members,
- * presentations and storage of the workspaces), "Papierkorb" (Cloud's, of the workspace one is in – for who has
- * files of their own), "Einstellungen" (its own page, kept apart from the
- * account) – the other Eigen Offices are the header's workspace menu (`WorkspaceMenu`) –, then
- * under a line the workspace's: its settings and „Verbindungen“
- * of the workspace one is in, for the instance admin its „Dashboard“ (BER-167; eigen-platform
- * sets the instance up – the user, 2026-12-15), at the foot the theme and sign out – and once,
- * until dismissed, a nudge to add a passkey. Signing out waits a moment for edits still on their
+ * Header avatar with the account menu: who is signed in, the other accounts of this browser,
+ * "Konto & Anmeldung", "Papierkorb" (Cloud's, of the workspace one is in – for who has files of
+ * their own), "Einstellungen" (its own page, kept apart from the account) – the other Eigen Offices
+ * are the header's workspace menu (`WorkspaceMenu`) –, at the foot the theme and sign out – and
+ * once, until dismissed, a nudge to add a passkey. Nothing more for Cloud's first release: no
+ * „Nutzung“, „Verbindungen“, „Dashboard“ or workspace settings here (the user, 2026-12-16). Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
  * its foot.
@@ -298,16 +296,6 @@ export function AccountMenu({
               >
                 Konto & Anmeldung
               </MenuItem>
-              <MenuItem
-                size="md"
-                icon="cloud"
-                onClick={() => {
-                  close();
-                  void navigate(routes.usage());
-                }}
-              >
-                Nutzung
-              </MenuItem>
               {trash && (
                 <MenuItem
                   size="md"
@@ -330,51 +318,6 @@ export function AccountMenu({
               >
                 Einstellungen
               </MenuItem>
-              {(workspace || user.isInstanceAdmin) && (
-                <>
-                  <MenuDivider />
-                  {workspace && (
-                    <>
-                      {/* In a side bar the workspace menu's row has the gear – not in the desktop
-                          app, which has no workspace menu (`WorkspaceMenu`). */}
-                      {(!row || desktop) && (
-                        <MenuItem
-                          size="md"
-                          icon="manageAccounts"
-                          onClick={() => {
-                            close();
-                            void navigate(routes.workspaceSettings(workspace.id));
-                          }}
-                        >
-                          Workspace-Einstellungen
-                        </MenuItem>
-                      )}
-                      <MenuItem
-                        size="md"
-                        icon="link"
-                        onClick={() => {
-                          close();
-                          void navigate(routes.cloudConnections(workspace.id));
-                        }}
-                      >
-                        Verbindungen
-                      </MenuItem>
-                    </>
-                  )}
-                  {user.isInstanceAdmin && (
-                    <MenuItem
-                      size="md"
-                      icon="dashboard"
-                      onClick={() => {
-                        close();
-                        void navigate(routes.instance());
-                      }}
-                    >
-                      Dashboard
-                    </MenuItem>
-                  )}
-                </>
-              )}
               {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
               <div className="mt-auto pt-2">
                 <div className="px-2 pt-2 pb-1">

@@ -495,7 +495,6 @@ function CommandBody({
           page('calendar', 'Kalender', 'event', routes.cloudCalendar(workspace.id), 'termine'),
           page('mail', 'Post', 'mail', routes.cloudMail(workspace.id), 'mails e-mail'),
           page('drafts', 'Entwürfe', 'edit', routes.cloudDrafts(workspace.id)),
-          page('connections', 'Verbindungen', 'link', routes.cloudConnections(workspace.id)),
           page('trash', 'Papierkorb', 'delete', routes.cloudTrash(workspace.id), 'gelöscht'),
           {
             key: 'workspace-settings',
@@ -522,14 +521,6 @@ function CommandBody({
       leading: <PaletteMark icon="settings" />,
       title: 'Einstellungen',
       run: go(routes.preferences()),
-    },
-    {
-      key: 'usage',
-      group: 'Gehe zu',
-      leading: <PaletteMark icon="storage" />,
-      title: 'Nutzung',
-      words: 'speicher',
-      run: go(routes.usage(workspace?.id)),
     },
     ...THEMES.map((each): Command => ({
       key: each.value,

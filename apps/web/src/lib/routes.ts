@@ -53,11 +53,6 @@ export const routes = {
   preferences: () => '/einstellungen',
   /** The phone beside the computer: what goes with the computer's page (`features/companion`). */
   companion: () => '/begleiter',
-  /** "Nutzung": members, presentations and storage of a workspace (BER-151). */
-  usage: (workspaceId?: string | null) =>
-    workspaceId ? `/nutzung?workspace=${encodeURIComponent(workspaceId)}` : '/nutzung',
-  /** The instance admin's dashboard: numbers, workspaces, accounts (BER-167). */
-  instance: () => '/instanz',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   dataRequestForm: () => '/datenanfrage',
   /** Same page as the login – the first login creates the account (BER-130). */
@@ -138,8 +133,6 @@ export const routes = {
   /** A call with the agent, over: what was said, and the notes after it. */
   cloudAgentCall: (workspaceId: string, agentId: string, callId: string) =>
     `/w/${workspaceId}/dateien/agenten/${agentId}/anruf/${callId}`,
-  /** „Verbindungen“: the services outside one's agents work in. */
-  cloudConnections: (workspaceId: string) => `/w/${workspaceId}/dateien/verbindungen`,
   cloudContacts: (workspaceId: string) => `/w/${workspaceId}/dateien/kontakte`,
   /** Every area with its people. */
   cloudAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,

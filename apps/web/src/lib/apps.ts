@@ -28,8 +28,6 @@ const NEUTRAL = [
   '/datenanfrage',
   '/daten/:token',
   '/w/:workspaceId/einstellungen/*',
-  '/nutzung',
-  '/instanz',
   '/konto',
   '/einstellungen',
   '/verbinden',
@@ -266,17 +264,6 @@ export const appHome = (app: AppId | null, workspaceId: string | null | undefine
                 to: workspaceId ? routes.workspace(workspaceId) : routes.reviews(),
                 label: 'Zurück zu den Präsentationen',
               };
-
-/** The tabs of the pages that speak for every app: all of it, or one app's part. */
-/** Writer has no part of its own: its documents are files, counted with Cloud's. */
-export type AppScope = 'all' | 'slider' | 'cloud';
-export const APP_SCOPES = [
-  { value: 'all', label: 'Gesamt' },
-  { value: 'cloud', label: 'Cloud' },
-  { value: 'slider', label: 'Slider' },
-] as const satisfies readonly { value: AppScope; label: string }[];
-export const appScopeOf = (value: string | null): AppScope =>
-  value === 'cloud' || value === 'slider' ? value : 'all';
 
 /**
  * The „Bibliothek“ is one set of pages in all three apps (fonts, colours, icons, words serve every

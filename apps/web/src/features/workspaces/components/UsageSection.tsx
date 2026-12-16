@@ -1,7 +1,6 @@
 import type { Workspace } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { routes } from '@/lib/routes';
-import { Section, TextLink } from '@/ui';
+import { Section } from '@/ui';
 
 /** One tile: big number, label and, where it helps, a line below. */
 export function UsageTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -18,23 +17,12 @@ export function UsageTile({ label, value, hint }: { label: string; value: string
 export function UsageSection({ workspace }: { workspace: Workspace }) {
   const { usage } = workspace;
   return (
-    <Section
-      title="Nutzung"
-      description="Wer dabei ist und was der Workspace belegt."
-    >
+    <Section title="Nutzung" description="Wer dabei ist und was der Workspace belegt.">
       <div className="flex flex-col gap-3 sm:flex-row">
         <UsageTile label="Mitglieder" value={String(usage.members)} />
         <UsageTile label="Präsentationen" value={String(usage.decks)} />
         <UsageTile label="Speicher" value={formatFileSize(usage.storageBytes)} />
       </div>
-      <TextLink
-        to={routes.usage(workspace.id)}
-        variant="underline"
-        size="body"
-        className="self-start"
-      >
-        Speicher nach Art unter „Nutzung“
-      </TextLink>
     </Section>
   );
 }
