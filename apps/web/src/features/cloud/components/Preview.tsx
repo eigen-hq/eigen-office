@@ -207,11 +207,16 @@ export function Preview() {
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
       {/* Its rows level with the page's beside it (the user, 2026-12-16), 4px in from its edges as
-          the page's field around its head: the name on the title's row (12–48), „Öffnen“ and the
-          way to the computer on the path's (52–88), the tabs on the toolbar's (90–126). */}
-      <header className="flex shrink-0 flex-col border-b border-hairline p-1">
+          the page's field around its head – what stands at its edge rounded 12, concentric with
+          its 16: the name on the title's row (12–48), „Öffnen“ and the way to the computer on the
+          path's (52–88), the tabs on the toolbar's (90–126). No line under it: the tabs end it. */}
+      <header className="flex shrink-0 flex-col p-1">
         <div className="flex h-9 items-center gap-2">
-          {node ? <FileIcon kind={node.kind} type={node.fileType} /> : <span className="size-8" />}
+          {node ? (
+            <FileIcon kind={node.kind} type={node.fileType} className="size-9! rounded-control!" />
+          ) : (
+            <span className="size-9" />
+          )}
           <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="flex min-w-0 text-body font-semibold text-fg">
               {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
@@ -306,7 +311,8 @@ export function Preview() {
           </div>
         )}
       </header>
-      <div className="flex-1 overflow-y-auto p-4">
+      {/* 8px from the panel's edges all round, as the side bar's rows. */}
+      <div className="flex-1 overflow-y-auto p-2">
         {detail.isPending ? (
           <div className="skeleton h-40 rounded-card" />
         ) : detail.isError || !data || !node ? (
