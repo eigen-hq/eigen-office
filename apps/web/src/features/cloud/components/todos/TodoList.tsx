@@ -106,6 +106,8 @@ import {
   selectedRowClass,
   useMediaQuery,
   usePopover,
+  pageRowClass,
+  pageRowsClass,
 } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import {
@@ -869,7 +871,7 @@ function AppTaskRow({
   const overdue = dueOn !== null && isOpenTodo(status) && dueOn < today();
   return (
     <li>
-      <div className="group relative flex h-9 items-center gap-2 rounded-control px-3 hover:bg-hover">
+      <div className={cn(pageRowClass, 'flex gap-2')}>
         {/* Where one's own carry their number: the marks stand in one line. */}
         <span className="w-9 shrink-0" />
         <Picker
@@ -1003,7 +1005,7 @@ function Group({
         )}
       </div>
       {!shut && (
-        <ul className={tiles ? GRID : 'flex flex-col gap-0.5'}>
+        <ul className={tiles ? GRID : pageRowsClass}>
           {typing && add && (
             <NewTodoRow
               placeholder={`Neue Aufgabe in „${title}“ …`}
@@ -1231,7 +1233,8 @@ function TodoRow({
       <TodoActions todo={todo} {...contextMenu} />
       <div
         className={cn(
-          'group relative flex h-9 items-center gap-2 rounded-control px-3 hover:bg-hover',
+          pageRowClass,
+          'flex gap-2',
           // Its title opens it from anywhere on the row; its pickers and marks stand over that.
           '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
           open && 'bg-selected hover:bg-selected',

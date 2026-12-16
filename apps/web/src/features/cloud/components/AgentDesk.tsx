@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, Button, cn, Dialog, Icon, IconButton, SegmentedControl } from '@/ui';
+import { Badge, Button, cn, Dialog, Icon, IconButton, SegmentedControl, pageRowClass } from '@/ui';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
@@ -213,12 +213,14 @@ function DeskItem({
     return (
       <li
         className={cn(
-          'group relative flex h-13 shrink-0 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-focus',
+          pageRowClass,
+          'flex shrink-0 gap-2.5 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-focus',
           file.status === 'discarded' && 'opacity-60',
         )}
       >
-        <DeskIcon file={file} size={32} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <DeskIcon file={file} size={20} />
+        {/* One line, as a file's: what it is muted after its name. */}
+        <span className="flex min-w-0 flex-1 items-center gap-2">
           {name}
           {meta}
         </span>
@@ -266,16 +268,11 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
   const ring = 'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus';
   if (view === 'list')
     return (
-      <li
-        className={cn(
-          'group relative flex h-13 shrink-0 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1',
-          ring,
-        )}
-      >
-        <span className="flex size-8 shrink-0 items-center justify-center">
+      <li className={cn(pageRowClass, 'flex shrink-0 gap-2.5', ring)}>
+        <span className="flex size-5 shrink-0 items-center justify-center">
           <NamedIcon named={named} />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 flex-1 items-center gap-2">
           {name}
           {meta}
         </span>

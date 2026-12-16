@@ -4,7 +4,7 @@ import { API_PREFIX, cloudPaths, cloudPreviewKind, type CloudPublic } from '@sli
 import { useCloudPublic } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Button, cn, Icon, TextLink } from '@/ui';
+import { Button, cn, Icon, TextLink, pageRowClass } from '@/ui';
 import { CloudLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
 
@@ -68,22 +68,27 @@ function Row({
 }) {
   const [failed, setFailed] = useState(false);
   return (
-    <li className="group relative flex h-13 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-focus">
+    <li
+      className={cn(
+        pageRowClass,
+        'flex gap-2.5 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-focus',
+      )}
+    >
       {node.thumbnail && node.fileType === 'image' && !failed ? (
         <img
           src={`${API_PREFIX}${cloudPaths.publicThumbnail(token, node.id)}`}
           alt=""
           loading="lazy"
           onError={() => setFailed(true)}
-          className="size-8 shrink-0 rounded-chip object-cover"
+          className="size-5 shrink-0 rounded-mark object-cover"
         />
       ) : (
-        <FileIcon kind={node.kind} type={node.fileType} />
+        <FileIcon kind={node.kind} type={node.fileType} size={20} />
       )}
       <button
         type="button"
         onClick={() => onOpen(node)}
-        className="min-w-0 flex-1 truncate text-left text-sm font-medium text-fg outline-none after:absolute after:inset-0"
+        className="min-w-0 flex-1 truncate text-left text-sm text-fg outline-none after:absolute after:inset-0"
       >
         {node.name}
       </button>

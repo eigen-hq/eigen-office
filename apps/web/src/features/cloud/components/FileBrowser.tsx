@@ -26,6 +26,8 @@ import {
   SelectedMark,
   selectedRowClass,
   Tooltip,
+  pageRowClass,
+  pageRowsClass,
 } from '@/ui';
 import { useCloud, type CloudUi } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
@@ -802,7 +804,8 @@ function FileRow({
     <li
       {...props}
       className={cn(
-        'group relative grid h-13 items-center gap-3 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        pageRowClass,
+        'grid gap-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         ROW_GRID[mode],
         selected && (alone ? highlightedRowClass : selectedRowClass),
         over && 'bg-selected ring-1 ring-focus',
@@ -813,27 +816,24 @@ function FileRow({
         data-grip
         data-paper="row"
         className={cn(
-          'flex max-w-full min-w-0 items-center gap-3.5 justify-self-start',
+          'flex max-w-full min-w-0 items-center gap-2.5 justify-self-start',
           LIFTED_FAINT,
         )}
       >
-        <RowIcon node={node} />
+        <RowIcon node={node} size={20} />
+        {/* One line: what more it says (a note's start, a found line) muted after its name. */}
         {note || aside ? (
-          <span className="flex min-w-0 flex-col">
-            <NameLink
-              node={node}
-              pick={selection.pickOne}
-              className="text-sm font-medium text-fg"
-            />
+          <span className="flex min-w-0 items-center gap-2">
+            <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
             {note && (
-              <span className="truncate text-xs text-fg-subtle" title={note}>
+              <span className="min-w-0 truncate text-xs text-fg-subtle" title={note}>
                 {note}
               </span>
             )}
             {aside}
           </span>
         ) : (
-          <NameLink node={node} pick={selection.pickOne} className="text-sm font-medium text-fg" />
+          <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
         )}
       </div>
       <Marks node={node} />
@@ -1159,7 +1159,7 @@ export function FileBrowser({ nodes, mode, view, selection, notes, aside, lead }
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
-            <ul aria-label="Dateien" className="flex flex-col">
+            <ul aria-label="Dateien" className={pageRowsClass}>
               {first}
               {nodes.map((node) => (
                 <FileRow
@@ -1194,10 +1194,10 @@ export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?
     );
   }
   return (
-    <div aria-hidden className="flex flex-col pt-8">
+    <div aria-hidden className={cn(pageRowsClass, 'pt-8')}>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex h-13 items-center gap-3.5 px-3">
-          <div className="skeleton size-8 rounded-chip" />
+        <div key={index} className="flex h-9 items-center gap-2.5 px-3">
+          <div className="skeleton size-5 rounded-mark" />
           <div
             className="skeleton h-4 rounded-mark"
             style={{ width: `${28 + ((index * 17) % 30)}%` }}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { CalendarEvent } from '@slider/shared';
 import { useCalendarEvents, useCalendars } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { TextLink, cn } from '@/ui';
+import { TextLink, cn, pageRowClass, pageRowsClass } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { useHiddenCalendars } from './CalendarList';
 import { at, clock, iso, midnight, plus, todayNoon } from './days';
@@ -76,7 +76,7 @@ export function UpcomingEvents({
   return (
     <>
       {head(link)}
-      <ul className="flex flex-col">
+      <ul className={pageRowsClass}>
         {upcoming.slice(0, shown).map((entry) => (
           <EventRow
             key={entry.key}
@@ -112,7 +112,8 @@ function EventRow({
         onClick={onToggle}
         aria-pressed={open}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-control px-3 text-left text-sm hover:bg-hover',
+          pageRowClass,
+          'flex w-full gap-2 text-left text-sm',
           open && 'bg-selected hover:bg-selected',
         )}
       >

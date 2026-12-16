@@ -14,6 +14,8 @@ import {
   SelectedMark,
   selectedRowClass,
   Tooltip,
+  pageRowClass,
+  pageRowsClass,
 } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
@@ -102,7 +104,8 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       {...pickProps(agent, selection)}
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
       className={cn(
-        'group relative flex h-13 items-center gap-3.5 rounded-control px-3 transition-colors hover:bg-surface-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        pageRowClass,
+        'flex gap-3.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         selected && selectedRowClass,
       )}
     >
@@ -110,11 +113,11 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       <div className="flex min-w-0 flex-1">
         <div
           data-grip
-          className={cn('flex max-w-full min-w-0 items-center gap-3.5', renaming && 'flex-1')}
+          className={cn('flex max-w-full min-w-0 items-center gap-2.5', renaming && 'flex-1')}
         >
           <AgentFace
             agent={agent}
-            size={32}
+            size={24}
             showArea={showArea}
             areas={ui.home?.areas}
             workspace={ui.workspace}
@@ -125,13 +128,13 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
               <AgentTitleInput
                 agent={agent}
                 onDone={() => setRenaming(false)}
-                className="text-sm font-medium"
+                className="text-sm"
               />
             </span>
           ) : (
             <Link
               to={hrefOf?.(agent.id) ?? routes.cloudAgent(ui.workspace.id, agent.id)}
-              className="min-w-0 truncate text-sm font-medium text-fg outline-none after:absolute after:inset-0"
+              className="min-w-0 truncate text-sm text-fg outline-none after:absolute after:inset-0"
             >
               {agent.title}
             </Link>
@@ -344,7 +347,7 @@ export function AgentList({
 }) {
   const Item = view === 'tiles' ? AgentCard : AgentRow;
   return (
-    <ul aria-label={label} className={view === 'tiles' ? GRID : 'flex flex-col'}>
+    <ul aria-label={label} className={view === 'tiles' ? GRID : pageRowsClass}>
       {agents.map((agent) => (
         <Item
           key={agent.id}
