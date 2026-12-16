@@ -923,7 +923,7 @@ export function CloudSidebar({
             app="cloud"
             places={[
               {
-                // What works shows at ✨ in the header (`AiSessions`), not here.
+                // What works shows on the agents' page, not as a count here.
                 id: 'agents',
                 label: 'Agenten',
                 icon: 'autoAwesome',
