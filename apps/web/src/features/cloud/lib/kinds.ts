@@ -86,14 +86,18 @@ export const TYPE_FILTERS = [
 }[];
 export type TypeFilter = (typeof TYPE_FILTERS)[number]['value'];
 
-export const CLOUD_SORTS = ['changed', 'name', 'size', 'type'] as const;
+export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person'] as const;
 export type CloudSort = (typeof CLOUD_SORTS)[number];
 export const SORT_LABELS: Record<CloudSort, string> = {
   changed: 'Zuletzt geändert',
   name: 'Name',
   size: 'Größe',
   type: 'Typ',
+  person: 'Person',
 };
+/** A list's header clicked twice: its column the other way round (`sortNodes`). */
+export const SORT_TURNS = ['as-is', 'reversed'] as const;
+export type SortTurn = (typeof SORT_TURNS)[number];
 
 /** `columns` only where there are folders to step into (a place); elsewhere it shows as the list. */
 export const CLOUD_VIEWS = ['list', 'tiles', 'columns'] as const;
@@ -107,15 +111,26 @@ const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
 const KIND_ORDER = Object.keys(FILE_KINDS);
 const kindRank = (node: CloudNode) => KIND_ORDER.indexOf(node.fileType ?? 'other');
 
-/** Folders first (they are places), then by the chosen order; „Typ“ also puts each kind together. */
-export function sortNodes(nodes: readonly CloudNode[], sort: CloudSort): CloudNode[] {
+/**
+ * Folders first (they are places), then by the chosen order – or its reverse; „Typ“ also puts
+ * each kind together, „Person“ goes by who changed it last (the list's column).
+ */
+export function sortNodes(
+  nodes: readonly CloudNode[],
+  sort: CloudSort,
+  turn: SortTurn = 'as-is',
+): CloudNode[] {
   const byName = (a: CloudNode, b: CloudNode) => collator.compare(a.name, b.name);
-  const order = (a: CloudNode, b: CloudNode) => {
+  const who = (node: CloudNode) => (node.deleted ? node.deleted.by : node.updatedBy).name;
+  const ordered = (a: CloudNode, b: CloudNode) => {
     if (sort === 'name') return byName(a, b);
+    if (sort === 'person') return collator.compare(who(a), who(b)) || byName(a, b);
     if (sort === 'size') return b.sizeBytes - a.sizeBytes || byName(a, b);
     if (sort === 'type') return kindRank(a) - kindRank(b) || byName(a, b);
     return b.updatedAt.localeCompare(a.updatedAt) || byName(a, b);
   };
+  const order = (a: CloudNode, b: CloudNode) =>
+    turn === 'reversed' ? ordered(b, a) : ordered(a, b);
   return [...nodes].sort((a, b) =>
     a.kind === b.kind ? order(a, b) : a.kind === 'folder' ? -1 : 1,
   );

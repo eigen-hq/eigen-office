@@ -38,7 +38,7 @@ import { flyStyle } from '../lib/fly';
 import { carriesNodes, carryNodes, NODES_DRAG } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { folderSummary, type CloudView } from '../lib/kinds';
+import { folderSummary, type CloudSort, type CloudView, type SortTurn } from '../lib/kinds';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
@@ -75,6 +75,14 @@ interface BrowserProps {
    * them (`CloudPage`'s `along`).
    */
   lead?: ((view: 'list' | 'tiles', selection: CloudItems) => ReactNode) | undefined;
+  /** As rows, a header over the columns: a click sorts by one, a second turns it round. */
+  sorting?: ListSorting | undefined;
+}
+
+export interface ListSorting {
+  sort: CloudSort;
+  turn: SortTurn;
+  onSort: (sort: CloudSort) => void;
 }
 
 // ── One item, however it is drawn ───────────────────────────────────────────
@@ -888,6 +896,53 @@ function FileRow({
   );
 }
 
+/**
+ * Over the rows: what each column is – a plain header, no icons; a click sorts by it, a second
+ * the other way round. In the rows' grid and hidden where their columns are.
+ */
+function ListHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting }) {
+  const column = (sort: CloudSort, label: string, className?: string) => {
+    const on = sorting.sort === sort;
+    return (
+      <span
+        role="columnheader"
+        aria-sort={on ? (sorting.turn === 'reversed' ? 'descending' : 'ascending') : 'none'}
+        className={cn('flex min-w-0', className)}
+      >
+        <button
+          type="button"
+          onClick={() => sorting.onSort(sort)}
+          className={cn(
+            '-mx-1.5 truncate rounded-chip px-1.5 py-0.5 text-xs transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+            on ? 'font-medium text-fg' : 'text-fg-subtle',
+          )}
+        >
+          {label}
+        </button>
+      </span>
+    );
+  };
+  return (
+    <div
+      role="row"
+      className={cn('grid h-9 items-center gap-x-3 px-3 select-none', ROW_GRID[mode])}
+    >
+      {column('name', 'Name')}
+      <span aria-hidden />
+      {column('changed', 'Geändert', '@max-xl:hidden')}
+      {mode === 'across' ? (
+        <span role="columnheader" className="truncate text-xs text-fg-subtle @max-4xl:hidden">
+          Ort
+        </span>
+      ) : (
+        column('person', 'Person', '@max-4xl:hidden')
+      )}
+      {column('size', 'Größe', 'justify-end @max-4xl:hidden')}
+      <span aria-hidden />
+    </div>
+  );
+}
+
 // ── Cards and tiles ─────────────────────────────────────────────────────────
 
 /** Where each of the sheets peeking out of a folder lies, back to front, and where it goes on hover. */
@@ -1182,6 +1237,7 @@ export function FileBrowser({
   aside,
   plain,
   lead,
+  sorting,
 }: BrowserProps) {
   const first = lead?.(view === 'tiles' ? 'tiles' : 'list', selection);
   return (
@@ -1197,6 +1253,7 @@ export function FileBrowser({
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
+            {sorting && <ListHeader mode={mode} sorting={sorting} />}
             <ul aria-label="Dateien" className={pageRowsClass}>
               {first}
               {nodes.map((node) => (

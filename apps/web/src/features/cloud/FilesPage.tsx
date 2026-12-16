@@ -25,6 +25,8 @@ import { usePlaceCover } from './hooks/usePageCover';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import {
   CLOUD_SORTS,
+  SORT_TURNS,
+  type CloudSort,
   CLOUD_VIEW_KEY,
   CLOUD_VIEWS,
   filterNodes,
@@ -108,6 +110,17 @@ function Place({
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
   const [sort, setSort] = useStoredChoice('slider.cloud.sort', CLOUD_SORTS, 'name');
+  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn', SORT_TURNS, 'as-is');
+  // The list's header: a column clicked sorts by it, clicked again the other way round.
+  const sortBy = (next: CloudSort) => {
+    setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
+    setSort(next);
+  };
+  // The row of choices' order: as it reads, from the start.
+  const pickSort = (next: CloudSort) => {
+    setTurn('as-is');
+    setSort(next);
+  };
   // Each place its own; one never switched opens as the last one did.
   const [view, setView] = useViewChoice(
     `slider.cloud.view:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
@@ -215,7 +228,7 @@ function Place({
 
   const all = data?.nodes ?? [];
   const named = needle ? all.filter((node) => searchFold(node.name).includes(needle)) : all;
-  const shown = sortNodes(filterNodes(named, filter), sort);
+  const shown = sortNodes(filterNodes(named, filter), sort, turn);
   // Filtered by kind, folders step aside: the chips ask for files.
   const visible = filter === 'all' ? shown : shown.filter((node) => node.kind === 'file');
 
@@ -228,6 +241,7 @@ function Place({
         ? nodes
         : [...nodes.filter((node) => node.kind === 'folder'), ...filterNodes(nodes, filter)],
       sort,
+      turn,
     );
   const asColumns = view === 'columns';
   const opened = useQueries({
@@ -353,8 +367,8 @@ function Place({
           filter={filter}
           onFilterChange={setFilter}
           count={all.length > 0 ? fileCount : undefined}
-          sort={sort}
-          onSortChange={setSort}
+          // As rows, the header over them sorts instead (`FileBrowser`'s `sorting`).
+          {...(view === 'list' ? {} : { sort, onSortChange: pickSort })}
           view={view}
           onViewChange={setView}
           columns
@@ -425,6 +439,7 @@ function Place({
               view={view}
               selection={selection}
               aside={filing}
+              sorting={{ sort, turn, onSort: sortBy }}
             />
           )}
         </>
