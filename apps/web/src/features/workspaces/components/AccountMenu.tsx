@@ -146,7 +146,7 @@ export function AccountMenu({
         className={
           row
             ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
-            : 'flex rounded-full hover:opacity-85'
+            : 'flex rounded-[8px] hover:opacity-85'
         }
       >
         <Avatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />

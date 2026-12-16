@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { API_PREFIX, emailDomain, FREEMAIL_DOMAINS, type MailPerson } from '@slider/shared';
 import { generatedInitials } from '@/lib/generated-avatar';
-import { Avatar, type AvatarSize } from '@/ui';
+import { Avatar, markRadius, type AvatarSize } from '@/ui';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
 
@@ -48,7 +48,7 @@ export function MailAvatar({
     return (
       <span
         className="relative inline-flex shrink-0"
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, borderRadius: markRadius(size) }}
         title={nativeTitle === false ? undefined : author.name}
       >
         <img
@@ -56,7 +56,7 @@ export function MailAvatar({
           alt=""
           decoding="async"
           draggable={false}
-          className="size-full rounded-full bg-white object-cover"
+          className="size-full rounded-[inherit] bg-white object-cover"
         />
       </span>
     );

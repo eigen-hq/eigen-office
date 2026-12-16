@@ -6,6 +6,7 @@ import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 import { cn } from './cn';
+import { markRadius } from './mark-radius';
 import { Icon } from './Icon';
 
 export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 64;
@@ -50,15 +51,16 @@ export function Avatar({
   return (
     <span
       className={cn('relative inline-flex shrink-0', className)}
-      style={{ width: size, height: size }}
+      // A rounded square, as an area's and an agent's mark (the user, 2026-12-16).
+      style={{ width: size, height: size, borderRadius: markRadius(size) }}
       title={nativeTitle ? author.name : undefined}
     >
       {author.type === 'ai' ? (
-        <span className="flex size-full items-center justify-center rounded-full bg-logo-grey">
+        <span className="flex size-full items-center justify-center rounded-[inherit] bg-logo-grey">
           <Icon name={AI_ICON} size={Math.round(size * 0.6)} className="text-white" />
         </span>
       ) : author.type === 'deleted' ? (
-        <span className="flex size-full items-center justify-center rounded-full bg-placeholder">
+        <span className="flex size-full items-center justify-center rounded-[inherit] bg-placeholder">
           <Icon name="person" size={Math.round(size * 0.66)} className="text-fg-subtle" />
         </span>
       ) : (
@@ -66,10 +68,10 @@ export function Avatar({
           src={picture ?? own ?? generatedAvatar(author.name)}
           alt=""
           className={cn(
-            'size-full rounded-full bg-placeholder object-cover',
+            'size-full rounded-[inherit] bg-placeholder object-cover',
             ring && 'border-solid',
           )}
-          // The ring is the picture's own border, so ring and picture share one circle.
+          // The ring is the picture's own border, so ring and picture share one shape.
           style={
             ring
               ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
@@ -133,7 +135,7 @@ export function AvatarStack({
             author={author}
             size={size}
             nativeTitle={!interactive}
-            className={cn(index > 0 && 'rounded-full ring-2 ring-canvas')}
+            className={cn(index > 0 && 'ring-2 ring-canvas')}
           />
         </StackItem>
       ))}
