@@ -34,8 +34,10 @@ export function SidePanel({
             : cn(
                 // Phone: bottom sheet.
                 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-panel starting:translate-y-full',
-                // Tablet and up: a floating glass card at the right edge.
-                'md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-panel md:starting:translate-x-[calc(100%+12px)] md:starting:translate-y-0',
+                // Tablet and up: a floating glass card at the right edge – as far from the window
+                // as the side bar on the left (8px, top 12 level with it and the cover); its left
+                // edge where the page gives way (`mr-[412px]`).
+                'md:top-3 md:right-2 md:bottom-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-panel md:starting:translate-x-[calc(100%+8px)] md:starting:translate-y-0',
               ),
         className,
       )}
