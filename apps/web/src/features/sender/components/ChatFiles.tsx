@@ -111,7 +111,7 @@ export function ChatFiles({
                 {
                   label: 'In Cloud öffnen',
                   icon: 'openInNew',
-                  onSelect: () => window.open(open),
+                  onSelect: () => window.open(routes.inCloud(open)),
                 },
               ]
             : [
@@ -120,7 +120,8 @@ export function ChatFiles({
                       {
                         label: 'In Cloud öffnen',
                         icon: 'openInNew',
-                        onSelect: () => window.open(routes.cloudFile(workspaceId, one.node!.id)),
+                        onSelect: () =>
+                          window.open(routes.inCloud(routes.cloudFile(workspaceId, one.node!.id))),
                       } satisfies MenuAction,
                     ]
                   : []),

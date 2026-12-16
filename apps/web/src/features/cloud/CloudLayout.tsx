@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
-import { isSenderPath, routes } from '@/lib/routes';
+import { isSenderPath } from '@/lib/routes';
 import {
   isNewKind,
   NewConversation,
@@ -9,7 +9,6 @@ import {
   SenderProvider,
   SenderToast,
   useSenderOrNull,
-  type ChannelPlace,
   ProfilePanel,
 } from '@/features/sender';
 import { useWorkspace } from '@/features/workspaces';
@@ -32,7 +31,6 @@ import { PAGE_GIVES_WAY } from './lib/panel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
-import { cloudChatPath } from './lib/chat-path';
 
 /**
  * Cloud – the workspace's files, below the app's header: the side bar with the places, the
@@ -79,22 +77,8 @@ export function Component() {
     },
     [touch, narrow, across],
   );
-  // Sender lives in Cloud.
-  const chatPath = (channel: ChannelPlace) => cloudChatPath(workspace.id, channel);
   return (
-    <SenderProvider
-      workspace={workspace}
-      pathOf={chatPath}
-      agentPath={(agentId) => routes.cloudAgent(workspace.id, agentId)}
-      homePath={routes.cloud(workspace.id)}
-      draftsPath={routes.cloudDrafts(workspace.id)}
-      areasPath={routes.cloudAreas(workspace.id)}
-      mailPath={routes.cloudMail(workspace.id)}
-      mailThreadPath={(threadId) => routes.cloudMailThread(workspace.id, threadId)}
-      mailAccountsPath={routes.cloudMailAccounts(workspace.id)}
-      newMailboxPath={routes.cloudNewMailbox(workspace.id)}
-      newBase={routes.cloud(workspace.id)}
-    >
+    <SenderProvider workspace={workspace}>
       {/* Sender is these pages under `/nachrichten`: its tab title and desktop menu on top. */}
       {isSenderPath(location.pathname) && <SenderChrome />}
       <CloudProvider

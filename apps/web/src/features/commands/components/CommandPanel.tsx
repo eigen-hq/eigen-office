@@ -11,7 +11,6 @@ import {
   AgentAvatar,
   appFor,
   AreaAvatar,
-  cloudChatPath,
   FileIcon,
   pageTitle,
   suiteApps,
@@ -380,7 +379,7 @@ function CommandBody({
   };
   // A conversation opens where one is: in Sender while one is in Sender, anywhere else Cloud.
   const chatPath = (workspaceId: string, chat: SenderChannel | SenderAgent) =>
-    'title' in chat ? routes.cloudAgent(workspaceId, chat.id) : cloudChatPath(workspaceId, chat);
+    'title' in chat ? routes.cloudAgent(workspaceId, chat.id) : routes.cloudChatOf(workspaceId, chat);
   // Someone not talked to yet: the chat is begun, then opened – the row turns meanwhile.
   const startWith = (person: AccountAuthor) => {
     if (!workspace || openDirect.isPending) return;

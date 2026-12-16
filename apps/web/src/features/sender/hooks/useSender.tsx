@@ -81,34 +81,24 @@ export function useSender(): SenderUi {
 export const allChannels = (home: SenderHome | undefined): SenderChannel[] =>
   home ? [...home.areas.flatMap((area) => area.channels), ...home.groups, ...home.direct] : [];
 
+/** Sender's state under Cloud's pages – their addresses Cloud's (Sender's under `/nachrichten`). */
 export function SenderProvider({
   workspace,
-  pathOf = (channel) => routes.cloudChat(workspace.id, channel.id),
-  agentPath = (agentId) => routes.cloudAgent(workspace.id, agentId),
-  homePath = routes.cloud(workspace.id),
-  draftsPath = routes.cloudDrafts(workspace.id),
-  areasPath = routes.cloudAreas(workspace.id),
-  mailPath = routes.cloudMail(workspace.id),
-  mailThreadPath = (threadId) => routes.cloudMailThread(workspace.id, threadId),
-  mailAccountsPath = routes.cloudMailAccounts(workspace.id),
-  newMailboxPath = routes.cloudNewMailbox(workspace.id),
-  newBase = routes.cloud(workspace.id),
   children,
 }: {
   workspace: Workspace;
-  pathOf?: (channel: ChannelPlace) => string;
-  agentPath?: (agentId: string) => string;
-  homePath?: string;
-  draftsPath?: string;
-  areasPath?: string;
-  mailPath?: string;
-  mailThreadPath?: (threadId: string) => string;
-  mailAccountsPath?: string;
-  newMailboxPath?: string;
-  /** The page „Neu“'s form opens over (`?neu=`). */
-  newBase?: string;
   children: ReactNode;
 }) {
+  const pathOf = (channel: ChannelPlace) => routes.cloudChatOf(workspace.id, channel);
+  const agentPath = (agentId: string) => routes.cloudAgent(workspace.id, agentId);
+  const homePath = routes.cloud(workspace.id);
+  const draftsPath = routes.cloudDrafts(workspace.id);
+  const areasPath = routes.cloudAreas(workspace.id);
+  const mailPath = routes.cloudMail(workspace.id);
+  const mailThreadPath = (threadId: string) => routes.cloudMailThread(workspace.id, threadId);
+  const mailAccountsPath = routes.cloudMailAccounts(workspace.id);
+  const newMailboxPath = routes.cloudNewMailbox(workspace.id);
+  const newBase = routes.cloud(workspace.id);
   const me = useMe().data?.viewer.author ?? null;
   const home = useSenderHome(workspace.id);
   const [toast, notify] = useToast();

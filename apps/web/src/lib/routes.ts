@@ -87,6 +87,8 @@ export const routes = {
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
   cloudApp: (workspaceId: string) => `/w/${workspaceId}/dateien`,
+  /** A page's address in Cloud, made where one is – Sender's turned into Cloud's („In Cloud öffnen“). */
+  inCloud: (path: string) => path.replace(/^\/w\/([^/]+)\/nachrichten(?=\/|\?|$)/, '/w/$1/dateien'),
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
    * workspace's, each area's (`?von=`).
@@ -119,6 +121,18 @@ export const routes = {
     `${place(workspaceId)}/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
   /** A group or direct conversation, in Cloud. */
   cloudChat: (workspaceId: string, channelId: string) => `${place(workspaceId)}/chat/${channelId}`,
+  /** Where a conversation opens: an area's channels are its „Chat“, people and groups their own. */
+  cloudChatOf: (
+    workspaceId: string,
+    channel: { id: string; kind: string; areaId?: string | null },
+  ) =>
+    channel.areaId
+      ? routes.cloudAreaChat(
+          workspaceId,
+          channel.areaId,
+          channel.kind === 'area' ? undefined : channel.id,
+        )
+      : routes.cloudChat(workspaceId, channel.id),
   /** A folder, wherever it lies. */
   cloudFolder: (workspaceId: string, folderId: string) =>
     `${place(workspaceId)}/ordner/${folderId}`,
