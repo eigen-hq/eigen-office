@@ -5,7 +5,6 @@ import {
   AgentComposer,
   AgentList,
   AgentListSkeleton,
-  CloudProvider,
   Empty,
   LoadFailed,
 } from '@/features/cloud';
@@ -14,21 +13,10 @@ import { useSender } from '../hooks/useSender';
 /**
  * „Neu“ › Agent: Cloud's „Agenten“ – the order's field on top, one's own agents below as the same
  * cards. Only one's own (one's chats are one's own), so neither whose nor tiles or rows to pick.
- * A new one, as its card, opens as a chat (`agentPath`: Sender's, or Cloud's agent page).
+ * A new one, as its card, opens as a chat (`agentPath`). Inside Cloud's layout (its `CloudProvider`
+ * gives the cards' menu and marks) – Sender's pages are Cloud's.
  */
-export function NewAgent({ inCloud }: { inCloud: boolean }) {
-  const ui = useSender();
-  // The cards' menu (share, delete) and their marks are Cloud's – there it is around already.
-  return inCloud ? (
-    <Agents />
-  ) : (
-    <CloudProvider workspace={ui.workspace}>
-      <Agents />
-    </CloudProvider>
-  );
-}
-
-function Agents() {
+export function NewAgent() {
   const ui = useSender();
   const navigate = useNavigate();
   const order = useOrderCloudAgent(ui.workspace.id);

@@ -194,7 +194,7 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
   const workspace = useActiveWorkspace();
   // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
   const inSender = app === 'sender' && !!workspace;
-  // ✨ where the files are (`CloudLayout` holds the chat) – and in Sender (`SenderLayout`).
+  // ✨ where the files are (`CloudLayout` holds the chat) – Sender's pages are Cloud's.
   const inCloud =
     app === 'cloud' && !!workspace && location.pathname.startsWith(routes.cloud(workspace.id));
   // ✨ beside Writer's documents and Reader's PDFs, and their „Gelöscht“ (`DocumentsPage`,

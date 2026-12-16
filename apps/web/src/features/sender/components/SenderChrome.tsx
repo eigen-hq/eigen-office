@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useMailThreads } from '@/lib/api';
 import { allChannels, useSenderOrNull } from '../hooks/useSender';
 import { isNewKind } from '../lib/new';
@@ -36,10 +36,9 @@ const DESKTOP_EVENT = 'sender:desktop';
 function useDesktopMenu() {
   const ui = useSenderOrNull();
   const navigate = useNavigate();
-  const location = useLocation();
-  const latest = useRef({ ui, location, navigate });
+  const latest = useRef({ ui, navigate });
   useEffect(() => {
-    latest.current = { ui, location, navigate };
+    latest.current = { ui, navigate };
   });
   useEffect(() => {
     const onAction = (event: Event) => {
@@ -64,10 +63,10 @@ const unreadOf = (home: Parameters<typeof allChannels>[0]) =>
 export function SenderChrome() {
   const ui = useSenderOrNull();
   useDesktopMenu();
-  return ui ? <Unread workspaceId={ui.workspace.id} chats={unreadOf(ui.home)} /> : null;
+  return ui ? <UnreadTitle workspaceId={ui.workspace.id} chats={unreadOf(ui.home)} /> : null;
 }
 
-function Unread({ workspaceId, chats }: { workspaceId: string; chats: number }) {
+function UnreadTitle({ workspaceId, chats }: { workspaceId: string; chats: number }) {
   const threads = useMailThreads(workspaceId).data ?? [];
   useUnreadTitle(chats + threads.reduce((sum, each) => sum + (each.spam ? 0 : each.unread), 0));
   return null;

@@ -227,7 +227,7 @@ function Page() {
   if (sender && isNewKind(asked)) {
     return (
       <div className="flex h-[calc(100dvh-var(--app-header)-12px)] flex-col">
-        <NewConversation kind={asked} inCloud />
+        <NewConversation kind={asked} />
       </div>
     );
   }

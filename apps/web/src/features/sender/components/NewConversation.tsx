@@ -114,7 +114,7 @@ const KIND_WORDS: Record<PickedKind, { label: string; icon: IconName }> = {
  * What „Neu“ opens, in the page in the conversation's place: what is new is picked here – an
  * agent or a group – and its form stands under the choice. Esc goes back.
  */
-export function NewConversation({ kind, inCloud = false }: { kind: NewKind; inCloud?: boolean }) {
+export function NewConversation({ kind }: { kind: NewKind }) {
   const ui = useSender();
   const navigate = useNavigate();
   const kinds = newKinds(canCreateDecks(ui.workspace.role));
@@ -151,7 +151,7 @@ export function NewConversation({ kind, inCloud = false }: { kind: NewKind; inCl
         />
       </header>
       {picked === 'agent' ? (
-        <NewAgent inCloud={inCloud} />
+        <NewAgent />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-6">
           <NewDirect />

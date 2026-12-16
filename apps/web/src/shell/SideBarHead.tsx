@@ -38,7 +38,7 @@ export function useHeadInBar() {
   const narrow = useMediaQuery(NARROW_QUERY);
   if (narrow || !workspace) return false;
   return (
-    location.pathname.startsWith(routes.cloud(workspace.id)) ||
+    location.pathname.startsWith(routes.cloudApp(workspace.id)) ||
     location.pathname.startsWith(routes.messages(workspace.id))
   );
 }

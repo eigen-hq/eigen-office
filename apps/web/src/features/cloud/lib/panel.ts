@@ -8,7 +8,7 @@ export const GIVE_WAY_TO_PANEL =
   'transition-[margin] duration-300 ease-emphasized md:[body:has([data-cloud-panel]):has([data-page-aside])_&]:mr-[412px]';
 
 /**
- * The page's column itself (`CloudLayout`, `SenderLayout`): gives way to a panel as it slides in
+ * The page's column itself (`CloudLayout`, Sender's too): gives way to a panel as it slides in
  * – eased as the panel (300ms), so what stands on the page moves with it (the user, 2026-12-16).
  * What lies in it takes its new width at once (`PAGE_KEEPS_WIDTH`); both in `index.css`.
  */

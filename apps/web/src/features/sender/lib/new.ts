@@ -7,7 +7,7 @@
 export type NewKind = 'agent' | 'kanal' | 'gruppe' | 'direkt';
 export const NEW_KINDS: readonly NewKind[] = ['agent', 'kanal', 'gruppe', 'direkt'];
 
-/** `base`: the page the form opens over – Sender's (`routes.messages`) or Cloud's. */
+/** `base`: the page the form opens over – Cloud's or Sender's (`routes.cloud`, by the page one is on). */
 export const newPath = (base: string, kind: NewKind, areaId?: string) =>
   `${base}?neu=${kind}${areaId ? `&bereich=${areaId}` : ''}`;
 

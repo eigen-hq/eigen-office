@@ -146,7 +146,6 @@ export const router = createBrowserRouter([
           // An AI app asks to be let in (OAuth, „KI-Apps“).
           { path: 'verbinden', lazy: () => import('@/features/account/ConnectAppPage') },
           { path: 'einstellungen', lazy: () => import('@/features/account/PreferencesPage') },
-          // The phone beside the computer: what goes with the computer's page, and the AI.
           // Slider's presentations; Slider's desktop app starts here.
           { path: 'slider', lazy: () => import('@/features/reviews/SliderStart') },
           // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).

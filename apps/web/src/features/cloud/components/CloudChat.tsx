@@ -5,7 +5,7 @@ import { ChatPanel } from '@/features/viewer';
 import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
-import { OPEN_CHAT_EVENT, type ChatAsk as Ask } from '../lib/chat-open';
+import { OPEN_CHAT_EVENT } from '../lib/chat-open';
 import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
 
@@ -85,7 +85,6 @@ export function FileChat({
 /** Open while ✨ says so; it opening tells another side panel to close (`onOpen`). */
 function useChatOpen(onOpen?: () => void) {
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState<Ask | null>(null);
   useEffect(() => {
     const toggle = () => setOpen((now) => !now);
     window.addEventListener(OPEN_CHAT_EVENT, toggle);
@@ -95,7 +94,7 @@ function useChatOpen(onOpen?: () => void) {
   useEffect(() => {
     if (open) opened();
   }, [open]);
-  return { open, ask, asked: () => setAsk(null), close: () => setOpen(false) };
+  return { open, close: () => setOpen(false) };
 }
 
 type Notify = ComponentProps<typeof ChatPanel>['toast'];
@@ -118,7 +117,7 @@ export function WorkspaceChat({
   /** It opened: another side panel beside it closes. */
   onOpen?: () => void;
 }) {
-  const { open, ask, asked, close } = useChatOpen(onOpen);
+  const { open, close } = useChatOpen(onOpen);
   usePanelForCalls();
   if (!open) return null;
   return (
@@ -127,8 +126,6 @@ export function WorkspaceChat({
       place={{ folderId: null, areaId: null, fileId }}
       starters={starters}
       notify={notify}
-      ask={ask}
-      onAsked={asked}
       onClose={close}
     />
   );
@@ -139,29 +136,15 @@ function Panel({
   place,
   starters = STARTERS,
   notify,
-  ask,
-  onAsked,
   onClose,
 }: {
   workspace: { id: string; aiName?: string | undefined };
   place: ChatPlace;
   starters?: readonly string[];
   notify: Notify;
-  ask: Ask | null;
-  onAsked: () => void;
   onClose: () => void;
 }) {
   const chat = useCloudChat(workspace.id, place, (message) => notify(message, 'danger'));
-  const { send, busy } = chat;
-  useEffect(() => {
-    if (!ask) return;
-    if (busy) {
-      notify('Die KI arbeitet noch. Warte, bis sie fertig ist.', 'danger');
-      onAsked();
-    } else void send(ask.text, ask.attachments).finally(onAsked);
-    // Once per ask.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask]);
   return (
     <ChatPanel
       title={aiNameOf(workspace.aiName)}

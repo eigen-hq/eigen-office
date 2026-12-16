@@ -114,7 +114,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             Alle
           </Link>
         ))}
-      {accounts.map((account, at) => {
+      {accounts.map((account) => {
         const label = view.labels.get(account.id) ?? account.address;
         if (renaming === account.id)
           return (
