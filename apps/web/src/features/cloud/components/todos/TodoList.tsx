@@ -146,7 +146,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
   const workspaceId = ui.workspace.id;
   const todos = useTodos(workspaceId, area?.id ?? null);
   const {
-    projects,
     setProject,
     tabs,
     areas,
@@ -260,6 +259,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           todo={todo}
           open={shown.id === todo.id}
           onToggle={() => shown.toggle(todo.id)}
+          showPlace={!area && !scope}
           selection={selection}
         />
       ),
@@ -407,9 +407,9 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                 }
           }
         />
-      ) : area || scope ? (
-        // One place – an area or a tab of the overview: by status, as a project's plan. The open
-        // ones' „+“ types a new one into it.
+      ) : (
+        // By status everywhere – an area, a tab of the overview, „Alle“: who has it stands on the
+        // right of each row (on „Alle“ where it stands too). The open ones' „+“ types a new one in.
         BY_STATUS.map((status) => {
           const here = list.filter((todo) => todo.status === status);
           if (here.length === 0) return null;
@@ -431,32 +431,6 @@ export function TodoList({ area }: { area: CloudArea | null }) {
             </Group>
           );
         })
-      ) : (
-        <Overview
-          list={list}
-          projects={projects.data ?? []}
-          rows={rows}
-          tiles={tiles}
-          // Each place's „+“: one may add there – filtered by a milestone, only into its place.
-          addTo={
-            addable
-              ? (areaId, projectIdOf) => {
-                  const place = areas.find((each) => each.id === areaId);
-                  if (areaId && place?.access !== 'edit' && place?.access !== 'manage')
-                    return undefined;
-                  const by = filter.milestone;
-                  if (by && (by.areaId !== areaId || by.projectId !== projectIdOf))
-                    return undefined;
-                  return (title) =>
-                    addTodo(title, {
-                      areaId,
-                      projectId: projectIdOf,
-                      milestoneId: by?.id ?? null,
-                    });
-                }
-              : undefined
-          }
-        />
       )}
       {/* The other apps of the cell, each its own group under one's own (they know no milestone
           and no one assigned here). */}
@@ -798,104 +772,6 @@ export function useTodoScope() {
 
 /** Linear's order of the groups: what is under way first, the finished last. */
 const BY_STATUS = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as const;
-
-/** One's own first, then each area – the open ones, the finished folded under them. */
-function Overview({
-  list,
-  projects,
-  rows,
-  tiles,
-  addTo,
-}: {
-  list: readonly Todo[];
-  projects: readonly TodoProject[];
-  rows: (each: readonly Todo[]) => ReactNode;
-  tiles: boolean;
-  /** A place's „+“ – where one may add there. */
-  addTo?: (
-    areaId: string | null,
-    projectId: string | null,
-  ) => ((title: string) => void) | undefined;
-}) {
-  const ui = useCloud();
-  const areas = ui.home?.areas ?? [];
-  const places: {
-    key: string;
-    title: string;
-    lead: ReactNode;
-    todos: Todo[];
-    areaId: string | null;
-    projectId: string | null;
-  }[] = [];
-  // Each place's „Standard“ under its name, then each of its projects as „Bereich | Projekt“ –
-  // one's own first.
-  const order = (id: string) => {
-    const at = projects.findIndex((each) => each.id === id);
-    return at < 0 ? projects.length : at;
-  };
-  const place = (
-    key: string,
-    areaId: string | null,
-    title: string,
-    lead: ReactNode,
-    here: Todo[],
-  ) => {
-    const general = here.filter((todo) => !todo.project);
-    if (general.length) places.push({ key, title, lead, todos: general, areaId, projectId: null });
-    const inProjects = [
-      ...new Map(here.flatMap((todo) => (todo.project ? [[todo.project.id, todo.project]] : []))),
-    ]
-      .map(([, each]) => each)
-      .sort((a, b) => order(a.id) - order(b.id));
-    for (const each of inProjects) {
-      places.push({
-        key: each.id,
-        title: `${title} | ${each.name}`,
-        lead,
-        todos: here.filter((todo) => todo.project?.id === each.id),
-        areaId,
-        projectId: each.id,
-      });
-    }
-  };
-  place(
-    'own',
-    null,
-    MINE,
-    <MeAvatar />,
-    list.filter((todo) => todo.areaId === null),
-  );
-  for (const area of areas) {
-    place(
-      area.id,
-      area.id,
-      area.name,
-      <AreaDot color={area.color} />,
-      list.filter((todo) => todo.areaId === area.id),
-    );
-  }
-  return places.map((place) => {
-    const open = place.todos.filter((todo) => isOpenTodo(todo.status));
-    const finished = place.todos.filter((todo) => !isOpenTodo(todo.status));
-    return (
-      <Group
-        key={place.key}
-        lead={place.lead}
-        title={place.title}
-        count={open.length}
-        tiles={tiles}
-        add={addTo?.(place.areaId, place.projectId)}
-      >
-        {rows(open)}
-        {finished.length > 0 && (
-          <Group nested title="Erledigt" count={finished.length} folded tiles={tiles}>
-            {rows(finished)}
-          </Group>
-        )}
-      </Group>
-    );
-  });
-}
 
 /** The statuses one picks for another app's task (one per contract progress). */
 const APP_TASK_STATUSES = ['todo', 'in_progress', 'done', 'canceled'] as const;
