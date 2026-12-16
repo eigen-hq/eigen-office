@@ -13,6 +13,8 @@ const labelFormat = new Intl.DateTimeFormat('de-DE', {
 });
 
 /** „Do., 26. Nov.“ as its weekday („Do., “) and the rest. */
+const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
+
 function labelParts(day: Date): [string, string] {
   const label = labelFormat.format(day);
   const at = label.indexOf(' ') + 1;
@@ -85,7 +87,9 @@ export function DateButton({
           className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums transition-colors hover:bg-hover hover:text-fg"
         >
           <Icon name="event" size={18} />
-          <span className="truncate whitespace-pre">{labelParts(today).join('')}</span>
+          {/* With the bar's width: the weekday written out, the date at the right end. */}
+          <span className="truncate">{weekdayFormat.format(today)}</span>
+          <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
         </button>
       ) : (
         <Button
@@ -109,10 +113,16 @@ export function DateButton({
           aria-label="Kalender"
           align="end"
           padding="md"
-          {...(row && { position: 'none' as const })}
+          // In the bar: over its row, as wide as the bar – the rows' blur, no ground.
+          {...(row && {
+            position: 'none' as const,
+            tone: 'bare' as const,
+            padding: 'none' as const,
+          })}
           className={cn(
-            'w-72',
-            row && 'absolute bottom-0 left-full z-(--z-popover) ml-2 origin-bottom-left',
+            row
+              ? 'absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 origin-bottom'
+              : 'w-72',
           )}
         >
           <MonthGrid key={iso(today)} value={null} onPick={go} marked={marked} />
