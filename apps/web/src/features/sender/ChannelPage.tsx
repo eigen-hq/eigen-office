@@ -539,25 +539,25 @@ export function Conversation({
                   areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
                 />
               )}
-              {!compact &&
-                (renaming === 'topic' ? (
-                  <InlineField
-                    label="Thema"
-                    value={channel.topic}
-                    max={MAX_SENDER_TOPIC}
-                    className="h-5 text-xs text-fg-muted"
-                    onDone={(value) => {
-                      setRenaming(null);
-                      if (value !== null) update.mutate({ topic: value }, { onError: fail });
-                    }}
-                  />
-                ) : (
-                  channel.topic && (
-                    <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
-                      {channel.topic}
-                    </p>
-                  )
-                ))}
+              {/* The topic, typed where it stands – under an area's title too (`compact`). */}
+              {renaming === 'topic' ? (
+                <InlineField
+                  label="Thema"
+                  value={channel.topic}
+                  max={MAX_SENDER_TOPIC}
+                  className="h-5 text-xs text-fg-muted"
+                  onDone={(value) => {
+                    setRenaming(null);
+                    if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                  }}
+                />
+              ) : (
+                channel.topic && (
+                  <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
+                    {channel.topic}
+                  </p>
+                )
+              )}
             </div>
             <ViewSearch
               label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}

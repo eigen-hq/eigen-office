@@ -1,6 +1,6 @@
 import { expect, test } from '../support';
 
-test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, „Aktuell“ opens without the AI, „Direkt“ filters by who and files dropped on a chat row in Cloud open it with them', async ({
+test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, „Aktuell“ opens without the AI, Sender’s side bar has its own places and an area opens on its chat, and files dropped on a chat row in Cloud open it with them', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
@@ -99,14 +99,21 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(page).toHaveURL(new RegExp(`/bereich/[^/]+/chat(/${chat.id})?$`));
   await expect(page.getByText('Ich bringe die Kabel').first()).toBeVisible();
 
-  // „Aktuell“ opens without the AI (none here); „Direkt“ is filtered by who it is with.
+  // „Aktuell“ opens without the AI (none here). Sender is Cloud's side bar with its own places on
+  // (Kontakte, no Aufgaben or Notizen); an area's row opens its chat, „Dateien“ beside it the
+  // files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
   await expect(page.getByRole('heading', { name: 'Aktuell' })).toBeVisible();
-  const who = page.getByRole('radiogroup', { name: 'Direkt zeigen' });
-  await who.getByRole('radio', { name: 'Agenten' }).click();
-  await expect(page.getByText('Noch kein Agent.')).toBeVisible();
-  await who.getByRole('radio', { name: 'Personen' }).click();
-  await expect(page.getByText('Schreib jemandem aus dem Workspace.')).toBeVisible();
+  const bar = page.getByRole('navigation', { name: 'Sender' });
+  await expect(bar.getByRole('link', { name: 'Kontakte' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
+  await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
+  await bar.locator('a[href*="/nachrichten/bereich/"]').first().click();
+  await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
+  await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
+  await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
+  // The workspace's chat: the files dropped on it above, none of the area's others.
+  await expect(page.getByText('Aufbauplan.txt').first()).toBeVisible();
 
   // Dropped on a chat's row in Cloud's side bar: the chat opens with them on the message.
   const made = await page.request.post(`/api/workspaces/${workspace!.id}/cloud/agents/own`);
