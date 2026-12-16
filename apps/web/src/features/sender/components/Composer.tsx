@@ -986,7 +986,8 @@ export function Composer({
                 }}
               />
             )}
-            <Menu label="Mehr" actions={tools} triggerSize="compact" />
+            {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
+            <Menu label="Mehr" actions={tools} triggerSize="compact" className="flex" />
           </>
         )}
         {attach && !voice && !crowded && <AttachButton files={attach} />}
