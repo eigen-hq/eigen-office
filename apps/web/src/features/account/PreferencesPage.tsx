@@ -4,7 +4,7 @@ import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { Button, Icon, Section, useToast, type IconName } from '@/ui';
-import { BackdropChoice, ThemeChoice } from './components/AppearanceChoices';
+import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
 import {
   AppsSection,
@@ -15,6 +15,13 @@ import {
   WorkSection,
 } from './components/PreferenceSections';
 
+/**
+ * Slider's settings („Präsentationen“): hidden while Cloud and Sender are released on their own
+ * (the user, 2026-12-17: „ausblenden, die brauchen wir wahrscheinlich wieder“) – `true` brings
+ * them back, section and nav entry.
+ */
+const SLIDER_SETTINGS = false;
+
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
   { id: 'darstellung', title: 'Darstellung', icon: 'palette' },
@@ -23,7 +30,9 @@ const NAV = [
   // Cloud's app only: where each app's pages open.
   ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: 'apps' }] as const) : []),
   { id: 'dateien', title: 'Dateien', icon: 'folder' },
-  { id: 'arbeiten', title: 'Präsentationen', icon: 'slideshow' },
+  ...(SLIDER_SETTINGS
+    ? ([{ id: 'arbeiten', title: 'Präsentationen', icon: 'slideshow' }] as const)
+    : []),
   { id: 'mail', title: 'Post', icon: 'mail' },
   { id: 'version', title: 'Version', icon: 'info' },
 ] as const satisfies readonly { id: string; title: string; icon: IconName }[];
@@ -57,7 +66,6 @@ export function Component() {
             <ColorPicker color={user.color} onNotify={showToast} />
           </div>
           <ThemeChoice />
-          <BackdropChoice onNotify={showToast} />
           <ViewDefaultChoice />
           <PageAlignChoice />
           <KeyHintsChoice />
@@ -67,7 +75,7 @@ export function Component() {
       <NotifyPreferences />
       <AppsSection />
       <FilesPreferences onNotify={showToast} />
-      <WorkSection />
+      {SLIDER_SETTINGS && <WorkSection />}
       <MailPreferences />
       <Section id="version" title="Version">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
