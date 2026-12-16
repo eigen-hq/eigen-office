@@ -58,6 +58,8 @@ export function PagePreview({ node, shape }: { node: CloudNode; shape?: number |
     queryFn: () => api.get<{ pages: number }>(pagePath(node.id, null, node.versionId)),
     staleTime: Infinity,
     retry: false,
+    // A picture or a film is its small picture alone: no pages to ask for (the server has none).
+    enabled: node.fileType !== 'image' && node.fileType !== 'video',
   });
   // Until the small picture says otherwise: a slide's shape, else an upright page's.
   const [ratio, setRatio] = useState(
