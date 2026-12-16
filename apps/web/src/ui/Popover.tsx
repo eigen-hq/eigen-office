@@ -28,8 +28,9 @@ export interface PopoverPanelProps extends HTMLAttributes<HTMLElement> {
   /** Distance to the trigger: `sm` 4px (menus), `md` 8px (popovers, default). */
   offset?: 'sm' | 'md';
   /**
-   * `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`; `bare`: no
-   * ground or border, only a blur – rows of a side bar opened over it (its foot).
+   * `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`; `bare`: the
+   * page's own ground, opaque, no border or blur – rows of a side bar opened over it (its head, its
+   * foot), as if they stood in the bar with nothing behind (the user, 2026-12-16).
    */
   tone?: 'elevated' | 'default' | 'bare';
   /**
@@ -143,11 +144,7 @@ export function PopoverPanel({
       // A glass it opens in leaves its blur meanwhile (index.css), so this one blurs the page.
       data-popover-panel=""
       className={cn(
-        tone === 'elevated'
-          ? 'glass-elevated'
-          : tone === 'bare'
-            ? 'backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none'
-            : 'glass-control',
+        tone === 'elevated' ? 'glass-elevated' : tone === 'bare' ? 'bg-canvas' : 'glass-control',
         'z-(--z-popover) flex animate-pop-in flex-col',
         tone === 'bare' ? 'gap-0.5 rounded-chip' : 'rounded-panel',
         paddingClasses[padding],

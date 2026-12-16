@@ -108,7 +108,7 @@ export function DateButton({
           aria-label="Kalender"
           align="end"
           padding="md"
-          // In the bar: over its row, as wide as the bar – the rows' blur, no ground.
+          // In the bar: over its row, as wide as the bar, on the bar's own ground.
           {...(row && {
             position: 'none' as const,
             tone: 'bare' as const,
