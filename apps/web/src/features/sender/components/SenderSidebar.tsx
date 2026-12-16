@@ -16,7 +16,7 @@ import { routes } from '@/lib/routes';
 import { BarHandle } from '@/shell/BarHandle';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
 import { useOpenSearchPage } from '@/shell/SearchOpener';
-import { SideBarFoot, SideBarHead, SideBarSearchRow, useSearchUnfold } from '@/shell/SideBarHead';
+import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   areasHeight,
@@ -355,11 +355,10 @@ export function SenderSidebar({
   /** None: no fold button (the panel on narrow screens). */
   onFold?: (folded: boolean) => void;
   /** Beside the page (wide, no header): the search for the bar's second row – as in Cloud. */
-  search?: ((typing: boolean) => ReactNode) | undefined;
+  search?: ReactNode;
 }) {
   const ui = useSender();
   const openSearch = useOpenSearchPage(ui.workspace.id);
-  const { typing, unfold } = useSearchUnfold(folded, onFold, openSearch);
   const home = ui.home;
   const navigate = useNavigate();
   const newPath = useNewPath();
@@ -388,11 +387,10 @@ export function SenderSidebar({
         {search && (
           <>
             <SideBarHead />
-            <SideBarSearchRow search={search} onFold={onFold} typing={typing} />
+            <SideBarSearchRow search={search} onFold={onFold} />
           </>
         )}
-        {/* The start with „Neu“ as a plus at its end, as in Cloud – and on its right click.
-          Its search is the header's (`SenderLayout`). */}
+        {/* The start with „Neu“ as a plus at its end, as in Cloud – and on its right click. */}
         <div
           className="flex shrink-0"
           onContextMenu={(event) => {
@@ -543,7 +541,7 @@ export function SenderSidebar({
             </p>
           )}
         </div>
-        {search && <SideBarFoot onSearch={unfold} />}
+        {search && <SideBarFoot onSearch={openSearch} />}
       </nav>
     </SideBarFolded>
   );

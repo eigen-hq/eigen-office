@@ -1,6 +1,5 @@
-import { useEffect, useEffectEvent, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, type ReactNode, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { isSearchKey } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
 import { DateButton, MeetingNotice } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
@@ -32,7 +31,7 @@ const FOOT_ICON =
  * tablet below lg – never a computer, however narrow its window. As `no-bar:` (index.css).
  */
 export const NARROW_QUERY =
-  '(max-width: 1023.98px) and (not (hover: hover)), (max-width: 1023.98px) and (not (pointer: fine))';
+  '(max-width: 63.98rem) and (not (hover: hover)), (max-width: 63.98rem) and (not (pointer: fine))';
 
 /** Whether the header's things stand in the side bar: Cloud or Sender, wide. */
 export function useHeadInBar() {
@@ -60,17 +59,14 @@ export function SideBarHead() {
 
 /**
  * The row under it, level with the page's path: the fold button and the search. Folded the search
- * is the magnifier at the foot (`SideBarFoot`), which unfolds the bar into it.
+ * is the magnifier at the foot (`SideBarFoot`): it opens the search page as the field does.
  */
 export function SideBarSearchRow({
   search,
   onFold,
-  typing,
 }: {
-  search: (typing: boolean) => ReactNode;
+  search: ReactNode;
   onFold?: ((folded: boolean) => void) | undefined;
-  /** Unfolded by the magnifier: the field takes the typing. */
-  typing: boolean;
 }) {
   const folded = useSideBarFolded();
   // 6px over it and 2 under, with the bar's 2px gaps: 56–88 from the window's top, as the page's
@@ -78,55 +74,18 @@ export function SideBarSearchRow({
   return (
     <div className="mt-1 flex h-9 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
-      {!folded && <div className="flex min-w-0 flex-1">{search(typing)}</div>}
+      {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
     </div>
   );
 }
 
 /**
- * Unfolds the bar for the search – its magnifier at the folded foot or ⇧⌘F, which folded has no
- * field to go to: the field then takes the typing (once; a later unfold leaves the focus be).
- */
-export function useSearchUnfold(
-  folded: boolean,
-  onFold: ((folded: boolean) => void) | undefined,
-  /**
-   * The search is a page of its own (`SearchOpener`): the magnifier opens it, the bar stays
-   * folded; ⇧⌘F is the layout's (`useSearchKey`).
-   */
-  opens?: () => void,
-) {
-  const [typing, setTyping] = useState(false);
-  const unfold = () => {
-    if (opens) return opens();
-    setTyping(true);
-    onFold?.(false);
-  };
-  useEffect(() => {
-    if (!typing) return;
-    const frame = requestAnimationFrame(() => setTyping(false));
-    return () => cancelAnimationFrame(frame);
-  }, [typing]);
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
-    event.preventDefault();
-    unfold();
-  });
-  useEffect(() => {
-    if (!folded || !onFold || opens) return;
-    const listen = (event: KeyboardEvent) => onKey(event);
-    window.addEventListener('keydown', listen);
-    return () => window.removeEventListener('keydown', listen);
-  }, [folded, onFold, opens]);
-  return { typing, unfold };
-}
-
-/**
- * The bar's foot: one button its width (folded the icons' column), its arrow up – the rest in a
- * menu over the bar and the page, glass as every popover (the user, 2026-12-16: „per Default da
- * unten alles eingeklappt … als Menü, das drüber liegt, mit Transparency und Blur“): the storage
- * (Cloud's, `children`), one's profile with today's date (the calendar) and the workspace; folded
- * the search first. A meeting coming up shows over the button while the bar is open.
+ * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, one's
+ * picture (the profile), the arrow and the workspace's picture (its menu); folded the arrow alone.
+ * The arrow opens the rest over it as rows of the bar – no ground, only a blur: today (its month
+ * over it), Cloud's storage (`children`); folded the search, the calendar, the companion, the
+ * storage's ring, the profile and the workspace. Going to another page closes it. A meeting coming
+ * up shows over it while the bar is open.
  */
 export function SideBarFoot({
   onSearch,
@@ -140,6 +99,9 @@ export function SideBarFoot({
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
   const { open, close, wrapperRef, panelRef, panelId, triggerProps } = usePopover();
+  // A row picked in it (the day, the storage) goes to its page: the rows close behind it.
+  const { pathname } = useLocation();
+  useEffect(close, [pathname, close]);
   if (!workspace) return null;
   const more = (
     <button

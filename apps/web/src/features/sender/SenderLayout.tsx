@@ -128,7 +128,7 @@ function Layout() {
             <SenderSidebar
               className="h-full"
               folded={folded}
-              search={() => <Search inBar />}
+              search={<Search inBar />}
               onFold={(fold) => setSidebar(fold ? 'icons' : 'open')}
             />
           </div>

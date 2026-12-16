@@ -144,7 +144,7 @@ export function Component() {
                 <CloudSidebar
                   className="h-full"
                   folded={folded}
-                  search={() => <Search inBar />}
+                  search={<Search inBar />}
                   onFold={(fold) => {
                     // Unfolded by hand: open from now on, till folded by hand again.
                     foldedByPage.allowed = fold;
