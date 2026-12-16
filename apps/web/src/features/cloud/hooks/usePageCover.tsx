@@ -63,6 +63,10 @@ const ON_COVER: CSSProperties = {
   ['--color-glass-hover' as string]: 'rgb(40 40 40 / 0.45)',
   // The pills of choices (`SegmentedControl`) and buttons too: else light in the light theme.
   ['--color-glass-control' as string]: 'rgb(20 20 20 / 0.32)',
+  // 8px from the picture's 16px corners (`COVER_BOX`): its pills, fields and buttons 8px round,
+  // concentric with them, as the area's mark (the user, 2026-12-16).
+  ['--radius-panel' as string]: '8px',
+  ['--radius-control' as string]: '8px',
   ['--color-hairline' as string]: 'rgb(255 255 255 / 0.14)',
   ['--color-hairline-strong' as string]: 'rgb(255 255 255 / 0.22)',
   textShadow: '0 1px 12px rgb(0 0 0 / 0.35)',

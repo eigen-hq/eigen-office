@@ -365,7 +365,9 @@ function usePickedBar({
  * every side – 8px short of the window's top and right edge (the column's `pt-3` and `px-4`; with
  * the side panel open, of the panel), as the side bar's logo keeps from the top.
  */
-const COVER_BOX = 'absolute -top-1 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
+// 8px round its head on every side: a mark (8px corners) and the buttons in its corners stand
+// concentric with its 16px ones (the user, 2026-12-16).
+const COVER_BOX = 'absolute -top-2 -right-2 -bottom-2 left-[calc(-0.5rem-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
@@ -764,7 +766,8 @@ export function CloudPage({
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
-          {lead}
+          {/* On a picture at the row's top, 8px from its edges as from the left. */}
+          {lead && cover ? <span className="flex shrink-0 self-start">{lead}</span> : lead}
           {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
                 it only where the window is too narrow. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
