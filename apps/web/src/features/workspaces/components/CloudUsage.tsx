@@ -37,12 +37,12 @@ export function CloudUsage({
           <Tile label="Speicher in der Cloud" value={formatFileSize(fileBytes)} />
         </div>
       )}
-      <Links workspaceId={workspaceId} admin={false} />
+      <Links workspaceId={workspaceId} />
     </Section>
   );
 }
 
-function Links({ workspaceId, admin }: { workspaceId: string; admin: boolean }) {
+function Links({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
       <ButtonLink to={routes.cloud(workspaceId)} variant="secondary" size="sm" icon="folder">
@@ -51,11 +51,6 @@ function Links({ workspaceId, admin }: { workspaceId: string; admin: boolean }) 
       <ButtonLink to={routes.cloudAreas(workspaceId)} variant="secondary" size="sm">
         Bereiche
       </ButtonLink>
-      {admin && (
-        <ButtonLink to={routes.cloudOverview(workspaceId)} variant="secondary" size="sm">
-          Übersicht
-        </ButtonLink>
-      )}
     </div>
   );
 }
@@ -86,7 +81,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
             hint={pluralize(totals.trashCount, 'Eintrag', 'Einträge')}
           />
         </div>
-        <Links workspaceId={workspaceId} admin />
+        <Links workspaceId={workspaceId} />
       </Section>
       <Section
         title="Bereiche"

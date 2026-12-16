@@ -178,7 +178,6 @@ export const router = createBrowserRouter([
                     lazy: () => import('@/features/cloud/NewMailboxPage'),
                   },
                   { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
-                  { path: 'uebersicht', lazy: () => import('@/features/cloud/OverviewPage') },
                   { path: 'agenten', lazy: () => import('@/features/cloud/AgentsPage') },
                   { path: 'agenten/:agentId', lazy: () => import('@/features/cloud/AgentPage') },
                   {
