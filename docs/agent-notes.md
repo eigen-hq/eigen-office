@@ -3619,7 +3619,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Web: `Composer` `agents` prop (`TagAgent`: those here first, then people, then the other
   callable ones), `ChannelPage` header: faces of the agents here (links), the ✨ `AddAgent` menu
   („Neuer Agent“, then callable ones not here; toast „X hinzugefügt“), „X entfernen“ in „…“.
-- UI: route `/w/:id/nachrichten` (`SenderLayout` = side bar + outlet). The side bar knows two
+- (Before 2026-12-16 – Sender is Cloud now, see „Sender is Cloud“.) UI: route `/w/:id/nachrichten` (`SenderLayout` = side bar + outlet). The side bar knows two
   sorts (the user's call 2026-11-19): channels under their area – from Cloud's side like a folder
   in it – and „Direkt“, one list of people, groups and agents, the latest first. „Neu“ has one
   form for it (`NewDirect`: one person opens the direct conversation, more make a group;
@@ -4923,6 +4923,10 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   check `page.route` the agent's GET (add a message with `call`) and `/api/calls/*/record`.
 
 ## Companion – „Begleiter“ (`features/companion/`, `services/companion.ts`, `lib/companion.ts`)
+
+> Web side removed (2026-12-16, the user's call: „die Companion App raus“) – page, button, setting,
+> watch, the show stepped from the phone. The API (`services/companion.ts`, `/calls/companion`,
+> `users.companion`) is still there, unused by the web app. What follows describes the old state.
 
 - The phone beside the computer shows what goes with the computer's page at `/begleiter`: mail →
   „KI zur Mail“ (`MailAside`), chat → its agents, calendar → the event / the day's column, file →
