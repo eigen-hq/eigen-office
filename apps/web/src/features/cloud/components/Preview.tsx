@@ -296,8 +296,10 @@ export function Preview() {
           </div>
         )}
       </header>
-      {/* 12px from the panel's edges all round, as its head. */}
-      <div className="flex-1 overflow-y-auto p-3">
+      {/* 12px from the panel's sides, as its head. On top only 4: the tabs (4 + 36 + 4) take the
+          row of air the page leaves under its toolbar (8 + the tiles' 36), so the preview starts
+          where the first tile does (the user, 2026-12-16). */}
+      <div className="flex-1 overflow-y-auto px-3 pt-1 pb-3">
         {detail.isPending ? (
           <div className="skeleton h-40 rounded-card" />
         ) : detail.isError || !data || !node ? (
