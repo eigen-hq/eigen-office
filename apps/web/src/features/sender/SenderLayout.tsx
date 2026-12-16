@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
+import { PAGE_GIVES_WAY, SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { useMailThreads } from '@/lib/api';
 import { useWorkspace } from '@/features/workspaces';
 import { IconButton, SidePanel, SidePanelHeader, Toast, useMediaQuery } from '@/ui';
@@ -135,7 +135,9 @@ function Layout() {
         ))}
       {/* The AI's panel stands beside the page, not over it – as in Cloud (`CloudLayout`); a page's
           own column (`data-page-aside`, the mail's) is lain over instead. */}
-      <div className="dot-grid flex h-[calc(100dvh-var(--app-header))] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-3 pb-4 md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-[412px] bar:pr-3 bar:pl-4">
+      <div
+        className={`dot-grid flex h-[calc(100dvh-var(--app-header))] min-w-0 flex-1 flex-col px-4 [--dot-fade-l:120px] pt-3 pb-4 bar:pr-3 bar:pl-4 ${PAGE_GIVES_WAY}`}
+      >
         <SenderMenuContext.Provider
           value={
             narrow

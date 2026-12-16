@@ -37,7 +37,7 @@ import { useCloudMakeActions } from '../hooks/useNewActions';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { GIVE_WAY_TO_PANEL } from '../lib/panel';
+import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 
@@ -387,7 +387,7 @@ export function CoverHead({
       {cover && (
         <div
           data-page-cover=""
-          className={cn('pointer-events-none -z-10', COVER_BOX, GIVE_WAY_TO_PANEL)}
+          className={cn('pointer-events-none -z-10', COVER_BOX, COVER_UNDER_PANEL)}
         >
           {cover.media}
         </div>
@@ -405,7 +405,7 @@ export function CoverHead({
       )}
       {children}
       {cover?.over && (
-        <div className={cn('z-(--z-overlay)', COVER_BOX, GIVE_WAY_TO_PANEL)} style={cover.style}>
+        <div className={cn('z-(--z-overlay)', COVER_BOX, COVER_UNDER_PANEL)} style={cover.style}>
           {cover.over}
         </div>
       )}

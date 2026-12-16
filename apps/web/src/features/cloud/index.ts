@@ -52,7 +52,7 @@ export {
   useAgentCardsShown,
   useKeptWidth,
 } from './components/AgentAside';
-export { GIVE_WAY_TO_PANEL } from './lib/panel';
+export { GIVE_WAY_TO_PANEL, PAGE_GIVES_WAY } from './lib/panel';
 export { AgentList, AgentListSkeleton, GRID as AGENT_GRID } from './components/AgentList';
 export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';
