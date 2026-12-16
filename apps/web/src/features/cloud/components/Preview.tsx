@@ -311,8 +311,8 @@ export function Preview() {
           </div>
         )}
       </header>
-      {/* 8px from the panel's edges all round, as the side bar's rows. */}
-      <div className="flex-1 overflow-y-auto p-2">
+      {/* 12px from the panel's edges all round (the user, 2026-12-16: 8 a step too tight). */}
+      <div className="flex-1 overflow-y-auto p-3">
         {detail.isPending ? (
           <div className="skeleton h-40 rounded-card" />
         ) : detail.isError || !data || !node ? (
