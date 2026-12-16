@@ -206,16 +206,17 @@ export function Preview() {
     // Slider's side panel: the header's right end steps aside for it (`data-cloud-panel`,
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
-      {/* 12px from the panel's sides, as its content; at the top 4, so its rows stand level with
-          the page's beside it (the user, 2026-12-16): the name on the title's row (12–48),
-          „Öffnen“ and the way to the computer on the path's (52–88), the tabs on the toolbar's
-          (90–126). No line under it: the tabs end it. */}
-      <header className="flex shrink-0 flex-col px-3 pt-1">
-        <div className="flex h-9 items-center gap-2">
+      {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
+          (the user, 2026-12-16): the name's row, one line, 28 high under the 12 (ending at 48, as
+          the title's), „Öffnen“ and the way to the computer on the path's (52–88), the tabs on the
+          toolbar's (90–126). Its corner's mark rounded 4, concentric with the panel's 16. No line
+          under it: the tabs end it. */}
+      <header className="flex shrink-0 flex-col px-3 pt-3">
+        <div className="flex h-7 items-center gap-2">
           {node ? (
-            <FileIcon kind={node.kind} type={node.fileType} className="size-9! rounded-control!" />
+            <FileIcon kind={node.kind} type={node.fileType} className="size-7! rounded-thumb!" />
           ) : (
-            <span className="size-9" />
+            <span className="size-7" />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="flex min-w-0 text-body font-semibold text-fg">
@@ -231,13 +232,14 @@ export function Preview() {
           {node && (
             <Menu
               label={`Aktionen für „${node.name}“`}
+              triggerSize="compact"
               actions={actions.filter((action) => !AT_HAND.includes(action.label))}
             />
           )}
           <IconButton
             icon="close"
             label="Details schließen (Esc)"
-            size="sm"
+            size="compact"
             onClick={() => close()}
           />
         </div>
