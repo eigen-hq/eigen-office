@@ -135,7 +135,7 @@ export function Component() {
             </div>
           )}
           {agents.isPending ? (
-            <AgentListSkeleton />
+            <AgentListSkeleton headed />
           ) : agents.isLoadingError ? (
             <LoadFailed message={agents.error.message} onRetry={() => void agents.refetch()} />
           ) : list.length === 0 ? (
@@ -166,6 +166,7 @@ export function Component() {
                   // Any may stand in an area: which, is said on each.
                   showArea={current === ALL_SCOPE || current === OWN_SCOPE}
                   selection={selection}
+                  headed
                 />
               )}
             </section>

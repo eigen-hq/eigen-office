@@ -9,7 +9,9 @@ import { useDeckContextMenu } from '@/features/reviews';
 import {
   Avatar,
   cn,
+  ColumnLabel,
   Icon,
+  ListHeader,
   SegmentedControl,
   SelectedMark,
   selectedRowClass,
@@ -24,6 +26,7 @@ import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { AreaDot } from './AreaDot';
 import { DeskSheet } from './DeskPicture';
 import { Empty } from './Empty';
+import { TILES_HEAD_ROOM } from './FileBrowser';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -140,21 +143,22 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
             </Link>
           )}
         </div>
+        {/* What lies on its desk, at the end of the name's part: the columns after stay in line. */}
+        {agent.desk.length > 0 && (
+          <span
+            role="img"
+            aria-label={`Auf dem Schreibtisch: ${agent.desk.map((file) => file.name).join(', ')}`}
+            className="pointer-events-none ml-auto flex shrink-0 items-center pl-3 max-sm:hidden"
+          >
+            {agent.desk.map((file) => (
+              <DeskSheet key={file.id} file={file} className="-ml-2 h-7 w-[46px] first:ml-0" />
+            ))}
+          </span>
+        )}
       </div>
-      {showArea && agent.areaId && (
+      {showArea && (
         <span className="flex w-32 shrink-0 text-body text-fg-muted max-md:hidden">
-          <AreaMark agent={agent} />
-        </span>
-      )}
-      {agent.desk.length > 0 && (
-        <span
-          role="img"
-          aria-label={`Auf dem Schreibtisch: ${agent.desk.map((file) => file.name).join(', ')}`}
-          className="pointer-events-none flex shrink-0 items-center max-sm:hidden"
-        >
-          {agent.desk.map((file) => (
-            <DeskSheet key={file.id} file={file} className="-ml-2 h-7 w-[46px] first:ml-0" />
-          ))}
+          {agent.areaId && <AreaMark agent={agent} />}
         </span>
       )}
       <span className="flex w-36 shrink-0 items-center gap-2 text-body text-fg-muted max-lg:hidden">
@@ -316,9 +320,9 @@ export function AgentViewToggle({
   );
 }
 
-export function AgentListSkeleton() {
+export function AgentListSkeleton({ headed = false }: { headed?: boolean }) {
   return (
-    <div aria-hidden className={GRID}>
+    <div aria-hidden className={cn(GRID, headed && TILES_HEAD_ROOM)}>
       {[0, 1, 2].map((row) => (
         <div key={row} className={cn('skeleton rounded-panel', CARD_HEIGHT)} />
       ))}
@@ -333,6 +337,7 @@ export function AgentList({
   showArea = false,
   hrefOf,
   selection,
+  headed = false,
 }: {
   /** What the list is called („Meine Agenten“). */
   label: string;
@@ -344,10 +349,15 @@ export function AgentList({
   hrefOf?: (agentId: string) => string;
   /** Picked as files are, where the page picks them (`CloudPage`'s `picks`). */
   selection?: SelectableItems;
+  /** Right under the page's head: rows under a header, tiles under a free row (as files). */
+  headed?: boolean;
 }) {
   const Item = view === 'tiles' ? AgentCard : AgentRow;
-  return (
-    <ul aria-label={label} className={view === 'tiles' ? GRID : pageRowsClass}>
+  const list = (
+    <ul
+      aria-label={label}
+      className={view === 'tiles' ? cn(GRID, headed && TILES_HEAD_ROOM) : pageRowsClass}
+    >
       {agents.map((agent) => (
         <Item
           key={agent.id}
@@ -358,5 +368,20 @@ export function AgentList({
         />
       ))}
     </ul>
+  );
+  if (view === 'tiles' || !headed) return list;
+  return (
+    <div>
+      {/* Over the columns of `AgentRow`, as wide and hidden where they are. */}
+      <ListHeader className="flex gap-3.5">
+        <ColumnLabel label="Name" className="flex-1" />
+        {showArea && <ColumnLabel label="Bereich" className="w-32 shrink-0 max-md:hidden" />}
+        <ColumnLabel label="Person" className="w-36 shrink-0 max-lg:hidden" />
+        <ColumnLabel label="Geändert" className="w-24 shrink-0 max-md:hidden" />
+        <ColumnLabel label="Status" className="w-36 shrink-0 justify-end" />
+        <span aria-hidden className="w-8 shrink-0" />
+      </ListHeader>
+      {list}
+    </div>
   );
 }

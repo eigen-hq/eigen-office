@@ -120,7 +120,7 @@ export function AreaAgents({
         </div>
       </InHead>
       {agents.isPending ? (
-        <AgentListSkeleton />
+        <AgentListSkeleton headed />
       ) : agents.isLoadingError ? (
         <LoadFailed message={agents.error.message} onRetry={() => void agents.refetch()} />
       ) : (
@@ -141,7 +141,7 @@ export function AreaAgents({
           ) : found.length === 0 ? (
             <AgentsNoHits query={query} />
           ) : (
-            <AgentList label="Agenten" agents={found} view={view} selection={selection} />
+            <AgentList label="Agenten" agents={found} view={view} selection={selection} headed />
           )}
         </section>
       )}
