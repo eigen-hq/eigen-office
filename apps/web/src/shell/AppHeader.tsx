@@ -19,7 +19,6 @@ import {
   SuiteLogo,
   WriterLogo,
 } from '@/features/cloud';
-import { CompanionButton } from '@/features/companion';
 import { HomeChatButton } from '@/features/reviews';
 import {
   AccountMenu,
@@ -264,7 +263,6 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
         {actions}
         {/* Today, and from it the calendar – where one's to-dos are (Cloud, Sender). */}
         {/* The phone beside the computer: offered here, on a phone, every app. */}
-        <CompanionButton />
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
         {/* Not in Cloud and Sender: no AI panel beside their pages (the user, 2026-12-15). */}
         {atWriterOrReaderList && workspace && (

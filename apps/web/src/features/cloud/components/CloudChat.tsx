@@ -29,13 +29,6 @@ const WORKSPACE_STARTERS = [
   'Erstell eine Präsentation aus meinen Dateien',
 ];
 
-/** On the phone beside the computer: about what the computer shows. */
-const COMPANION_STARTERS = [
-  'Fass zusammen, was ich am Computer offen habe',
-  'Was sollte ich hier als Nächstes tun?',
-  'Finde passende Dateien dazu',
-];
-
 /**
  * ✨ in the app's header, in Writer's and Reader's lists – and beside a document
  * or PDF that is open (`size` `sm`, as its pill's buttons) – lit while something of one's own works.
@@ -137,40 +130,6 @@ export function WorkspaceChat({
       ask={ask}
       onAsked={asked}
       onClose={close}
-    />
-  );
-}
-
-/**
- * The same chat on the phone beside the computer (`features/companion`): about what the
- * computer shows (`here`), opened by the companion's own field – which sends `ask` at once.
- */
-export function CompanionChat({
-  workspace,
-  here,
-  ask,
-  onAsked,
-  notify,
-  onClose,
-}: {
-  workspace: { id: string; aiName?: string | undefined };
-  here: string;
-  /** One object per question: the panel sends each `ask` it is given once. */
-  ask: Ask | null;
-  onAsked: () => void;
-  notify: Notify;
-  onClose: () => void;
-}) {
-  usePanelForCalls();
-  return (
-    <Panel
-      workspace={workspace}
-      place={{ folderId: null, areaId: null, here }}
-      starters={COMPANION_STARTERS}
-      notify={notify}
-      ask={ask}
-      onAsked={onAsked}
-      onClose={onClose}
     />
   );
 }

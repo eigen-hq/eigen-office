@@ -51,8 +51,6 @@ export const routes = {
   account: () => '/konto',
   /** "Einstellungen": your colour and how decks open – kept apart from the account. */
   preferences: () => '/einstellungen',
-  /** The phone beside the computer: what goes with the computer's page (`features/companion`). */
-  companion: () => '/begleiter',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   dataRequestForm: () => '/datenanfrage',
   /** Same page as the login – the first login creates the account (BER-130). */

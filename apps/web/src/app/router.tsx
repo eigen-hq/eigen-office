@@ -1,6 +1,5 @@
 import { createBrowserRouter, Outlet } from 'react-router';
 import { CommandKey } from '@/features/commands';
-import { CompanionWatch } from '@/features/companion';
 import { InstallationArrival } from '@/features/workspaces';
 import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
@@ -16,8 +15,7 @@ import { RouteError } from './RouteError';
  */
 export const router = createBrowserRouter([
   {
-    // Every page: the command panel (⌘K), people's pictures for whoever is signed in, and the
-    // phone beside the computer (what the computer shows, the phone turning into its companion);
+    // Every page: the command panel (⌘K), people's pictures for whoever is signed in;
     // web addresses' cards asked in the workspace the page works in (`LinkScope`).
     element: (
       <>
@@ -27,7 +25,6 @@ export const router = createBrowserRouter([
         <CommandKey />
         <PeoplePicturesSync />
         <InstallationArrival />
-        <CompanionWatch />
       </>
     ),
     errorElement: <RouteError />,
@@ -64,7 +61,6 @@ export const router = createBrowserRouter([
           { path: 'verbinden', lazy: () => import('@/features/account/ConnectAppPage') },
           { path: 'einstellungen', lazy: () => import('@/features/account/PreferencesPage') },
           // The phone beside the computer: what goes with the computer's page, and the AI.
-          { path: 'begleiter', lazy: () => import('@/features/companion/CompanionPage') },
           // Slider's presentations; Slider's desktop app starts here.
           { path: 'slider', lazy: () => import('@/features/reviews/SliderStart') },
           // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).

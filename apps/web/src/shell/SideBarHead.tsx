@@ -2,7 +2,6 @@ import { useEffect, type ReactNode, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton } from '@/features/cloud';
-import { CompanionButton } from '@/features/companion';
 import {
   AccountMenu,
   OnlineMembers,
@@ -79,7 +78,7 @@ export function SideBarSearchRow({
  * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, one's
  * picture (the profile), the arrow and the workspace's picture (its menu); folded the arrow alone.
  * The arrow opens the rest over it as rows of the bar – no ground, only a blur: today (its month
- * over it), Cloud's storage (`children`); folded the search, the calendar, the companion, the
+ * over it), Cloud's storage (`children`); folded the search, the calendar, the
  * storage's ring, the profile and the workspace. Going to another page closes it. A meeting coming
  * up shows over it while the bar is open.
  */
@@ -165,7 +164,6 @@ export function SideBarFoot({
                   <Icon name="event" size={18} />
                 </button>
               </Tooltip>
-              <CompanionButton />
               {children}
               <AccountMenu row="folded" />
               <WorkspaceMenu row="foot" footAlign="left" />
@@ -181,7 +179,6 @@ export function SideBarFoot({
             >
               <div className="flex items-center justify-end gap-1 empty:hidden">
                 <OnlineMembers />
-                <CompanionButton />
               </div>
               <div className="flex">
                 <DateButton workspaceId={workspace.id} row />

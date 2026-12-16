@@ -11,13 +11,7 @@ export {
   useOpenApp,
   type AppEntry,
 } from './components/AppSwitcher';
-export {
-  CloudChatButton,
-  CompanionChat,
-  FileChat,
-  FileChatButton,
-  WorkspaceChat,
-} from './components/CloudChat';
+export { CloudChatButton, FileChat, FileChatButton, WorkspaceChat } from './components/CloudChat';
 export { AiSessions } from './components/AiSessions';
 export { DateButton } from './components/calendar/DateButton';
 export { lastCalendarKey, plainEventCalendar } from './lib/event-calendar';
@@ -64,17 +58,15 @@ export { useClosedAreas } from './hooks/useClosedAreas';
 export { PeopleGraph } from './components/PeopleGraph';
 export { peopleFound } from './lib/people-graph';
 export { VersionList } from './components/VersionList';
-// The phone beside the computer (`features/companion`) shows Cloud's parts as Cloud does.
 export { ActivityFeed } from './components/ActivityFeed';
 export { hasPagePreview, PagePreview } from './components/PagePreview';
 export { CalendarAside } from './components/calendar/CalendarAside';
 export { useHiddenCalendars } from './components/calendar/CalendarList';
-export { UpcomingEvents } from './components/calendar/UpcomingEvents';
 export { at, clock, dayFormat, todayNoon } from './components/calendar/days';
 export { useCalendarSource } from './components/calendar/sources';
 export { useBusyDays } from './components/calendar/useBusyDays';
 export { EventPanel } from './components/calendar/EventPanel';
-export { MyTodos, TodoPanel } from './components/todos/TodoList';
+export { TodoPanel } from './components/todos/TodoList';
 export { CoverHead, usePagePicks, usePicksPage, type CloudPicks } from './components/CloudPage';
 export { useHeadCover } from './hooks/usePageCover';
 export { useStoredChoice } from './hooks/useStoredChoice';

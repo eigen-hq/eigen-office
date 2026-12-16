@@ -1,7 +1,6 @@
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
-import { CompanionPreferences } from '@/features/companion';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { Button, Icon, Section, useToast, type IconName } from '@/ui';
@@ -65,7 +64,6 @@ export function Component() {
           <KeyHintsChoice />
         </div>
       </Section>
-      <CompanionPreferences onNotify={showToast} />
       <CallVoiceSection onNotify={showToast} />
       <NotifyPreferences />
       <AppsSection />

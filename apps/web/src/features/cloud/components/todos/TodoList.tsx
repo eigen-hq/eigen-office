@@ -102,7 +102,6 @@ import {
   SegmentedControl,
   SidePanel,
   Spinner,
-  TextLink,
   cn,
   selectedRowClass,
   useMediaQuery,
@@ -133,7 +132,6 @@ import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { TILES_HEAD_ROOM } from '../FileBrowser';
 import { heldUpBy } from './timeline';
-import { byUrgency, isMine } from './order';
 import { WebTextarea } from '@/lib/links';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
@@ -463,55 +461,6 @@ function todosSaying(todos: readonly Todo[], query: string) {
     );
     return words.every((word) => hay.includes(word));
   });
-}
-
-/**
- * „Deine Aufgaben“ on the phone (`companion`): the few most pressing of one's own and those given to
- * one, each changed where it stands as in the list.
- */
-export function MyTodos({
-  shown = 5,
-  head,
-  empty = null,
-}: {
-  shown?: number;
-  /** The heading with this link at its end. */
-  head: (link: ReactNode) => ReactNode;
-  /** Shown while there is none. */
-  empty?: ReactNode;
-}) {
-  const ui = useCloud();
-  const todos = useTodos(ui.workspace.id);
-  const panel = useShownTodo();
-  const mine = (todos.data ?? []).filter((todo) => isMine(todo, ui.userId)).sort(byUrgency);
-  const link = (
-    <TextLink to={routes.cloudTodos(ui.workspace.id)} size="body">
-      {mine.length > shown ? `Alle ${mine.length}` : 'Alle Aufgaben'}
-    </TextLink>
-  );
-  if (mine.length === 0)
-    return (
-      <>
-        {head(link)}
-        {empty}
-      </>
-    );
-  return (
-    <>
-      {head(link)}
-      <ul className="flex flex-col">
-        {mine.slice(0, shown).map((todo) => (
-          <TodoRow
-            key={todo.id}
-            todo={todo}
-            open={panel.id === todo.id}
-            onToggle={() => panel.toggle(todo.id)}
-            showPlace
-          />
-        ))}
-      </ul>
-    </>
-  );
 }
 
 /** The to-do open in the side panel (`?aufgabe=`); clicked again, it closes. */
