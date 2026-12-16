@@ -239,7 +239,9 @@ Cloud and Sender move in these named ways and no others – each one class in `i
 under „Bewegung reduzieren“. A new effect goes into this table and the Office page „Animationen
 und Hover“ first, then into code; `styles/motion-catalog.test.ts` fails on any `transition-*`,
 `duration-*`, `ease-*`, `animate-*`, `.animate(` or hover outside it (scripted exceptions are
-listed there, each with its reason).
+listed there, each with its reason). It reads class names and script in `.ts`/`.tsx` only: a
+transition or keyframes inside a class of `index.css`, `view-transition-name` and smooth
+scrolling it does not see – those stay in this table by hand.
 
 | Effect              | Class                           | What moves                                                    |
 | ------------------- | ------------------------------- | ------------------------------------------------------------- |

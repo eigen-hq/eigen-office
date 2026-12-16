@@ -10,9 +10,11 @@ import { describe, expect, it } from 'vitest';
 /** Every source of Cloud and Sender and what they stand on (shell, ui, lib). */
 const SOURCES = import.meta.glob<string>(
   [
-    '../features/{cloud,sender,calls,attachments,commands,pages}/**/*.{ts,tsx}',
+    '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account,icons}/**/*.{ts,tsx}',
     '../{shell,ui,lib}/**/*.{ts,tsx}',
     '!**/*.test.ts',
+    // Slider's library pages.
+    '!../features/workspaces/components/material/**',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
@@ -29,7 +31,7 @@ const LOOSE_MOTION = [
   /\.style\.transition\b/,
 ];
 
-/** Where motion stands outside the utilities, and why. Nothing else may. */
+/** Where motion or hover stands outside the catalog, and why. Nothing else may. */
 const OWN_MOTION: Record<string, string> = {
   // „Panel kommt“: the panel that went slides out as a still copy (`slideOut`).
   'ui/SidePanel.tsx': 'Panel kommt',
@@ -41,8 +43,15 @@ const OWN_MOTION: Record<string, string> = {
   'ui/hooks/useDragSort.ts': 'pointer',
   // The calendar's flight between views – switched off (`motionOk`), its code still there.
   'features/cloud/components/calendar/zoom.ts': 'off',
-  // The settings' section highlight – the settings, not a page of Cloud or Sender.
+  // The settings – not a page of Cloud or Sender, not yet in the catalog (Office page „Offen“):
+  // the section highlight, the look's swatches growing on hover, the server form popping in.
   'shell/layouts/SectionNav.tsx': 'settings',
+  'features/account/components/AppearanceChoices.tsx': 'settings',
+  'features/account/components/AccountSections.tsx': 'settings',
+  // Slider's: its view transition ended on a click (a `transition` object, no motion of its
+  // own), its icon library's grid.
+  'features/workspaces/components/viewSwitch.ts': 'Slider',
+  'features/icons/IconGrid.tsx': 'Slider',
 };
 
 /** Hover: the catalog's forms only. */
@@ -58,7 +67,9 @@ const HOVER_CATALOG: RegExp[] = [
 
 /** The code without its comments – a comment may name what it does not do. */
 const code = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  text
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ''))
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('motion catalog', () => {
   it('Cloud and Sender move and react to hover only in the named ways', () => {
@@ -70,11 +81,11 @@ describe('motion catalog', () => {
       code(text)
         .split('\n')
         .forEach((line, index) => {
-          if (!OWN_MOTION[name])
-            for (const pattern of LOOSE_MOTION) {
-              const hit = line.match(pattern);
-              if (hit) loose.push(`${name}:${index + 1} ${hit[0]}`);
-            }
+          if (OWN_MOTION[name]) return;
+          for (const pattern of LOOSE_MOTION) {
+            const hit = line.match(pattern);
+            if (hit) loose.push(`${name}:${index + 1} ${hit[0]}`);
+          }
           for (const [, token] of line.matchAll(HOVER))
             if (!HOVER_CATALOG.some((form) => form.test(token!)))
               hovers.push(`${name}:${index + 1} ${token}`);
