@@ -14,7 +14,7 @@ import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
-import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
+import { AreaFolder, FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { ScopeTabs } from './components/ScopeTabs';
@@ -244,6 +244,12 @@ function Place({
       turn,
     );
   const asColumns = view === 'columns';
+  // The areas under it stand first among its files as folders – the way on, as in the side bar;
+  // filtered by kind they step aside as folders do, a search finds them by name.
+  const areasShown =
+    filter === 'all'
+      ? under.filter((each) => !needle || searchFold(each.name).includes(needle))
+      : [];
   const opened = useQueries({
     queries: (asColumns ? trail : []).map((id) =>
       cloudListQuery(workspace.id, { scope: 'folder', folder: id, area: areaId }),
@@ -377,12 +383,12 @@ function Place({
     >
       {(selection) => (
         <>
-          {under.length > 0 && <AreasUnder areas={under} />}
+          {asColumns && under.length > 0 && <AreasUnder areas={under} />}
           {listing.isPending ? (
             <FileBrowserSkeleton view={view} />
           ) : listing.isLoadingError ? (
             <LoadFailed message={listing.error.message} onRetry={() => void listing.refetch()} />
-          ) : all.length === 0 ? (
+          ) : all.length === 0 && (asColumns || under.length === 0) ? (
             <Empty
               icon={folder ? 'folderOpen' : 'cloud'}
               title="Noch nichts hier"
@@ -408,7 +414,7 @@ function Place({
                 )
               }
             />
-          ) : needle && named.length === 0 ? (
+          ) : needle && named.length === 0 && areasShown.length === 0 ? (
             <Empty
               icon="search"
               title={`Keine Treffer für „${query.trim()}“`}
@@ -426,7 +432,7 @@ function Place({
                 ])
               }
             />
-          ) : visible.length === 0 ? (
+          ) : visible.length === 0 && areasShown.length === 0 ? (
             <p className="flex items-center gap-2 py-10 text-body text-fg-subtle">
               <Icon name="filterList" size={18} />
               Hier liegt nichts von dieser Art.
@@ -440,6 +446,14 @@ function Place({
               selection={selection}
               aside={filing}
               sorting={{ sort, turn, onSort: sortBy }}
+              lead={
+                areasShown.length > 0
+                  ? (shownAs) =>
+                      areasShown.map((each) => (
+                        <AreaFolder key={each.id} area={each} view={shownAs} mode="folder" />
+                      ))
+                  : undefined
+              }
             />
           )}
         </>
@@ -448,7 +462,7 @@ function Place({
   );
 }
 
-/** The areas under the open one, above what lies in it: the way on, as in the side bar. */
+/** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`AreaFolder`). */
 function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
   return (
     <nav aria-label="Unterbereiche">

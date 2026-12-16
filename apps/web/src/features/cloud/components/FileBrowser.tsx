@@ -9,7 +9,13 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import { API_PREFIX, cloudAccessAtLeast, cloudPaths, type CloudNode } from '@slider/shared';
+import {
+  API_PREFIX,
+  cloudAccessAtLeast,
+  cloudPaths,
+  type CloudArea,
+  type CloudNode,
+} from '@slider/shared';
 import { SELECT_ID, selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -460,7 +466,11 @@ export function RowIcon({ node, size = 32 }: { node: CloudNode; size?: 20 | 32 }
 }
 
 function FolderGlyph({ node }: { node: CloudNode }) {
-  const tint = useFolderTint(node);
+  return <TintedFolderGlyph tint={useFolderTint(node)} />;
+}
+
+/** The folder icon of a row, in a colour where there is one (a folder's, an area's). */
+function TintedFolderGlyph({ tint }: { tint: string | null }) {
   return (
     <span
       aria-hidden
@@ -994,8 +1004,19 @@ function Sheet({
  * dragged over tips it further.
  */
 function FolderPicture({ node, over }: { node: CloudNode; over: boolean }) {
-  const peek = node.peek ?? [];
-  const tint = useFolderTint(node);
+  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} over={over} />;
+}
+
+/** `FolderPicture` by what it shows: the files peeking out, its colour, a file dragged over. */
+function FolderBack({
+  peek,
+  tint,
+  over,
+}: {
+  peek: NonNullable<CloudNode['peek']>;
+  tint: string | null;
+  over: boolean;
+}) {
   return (
     <span
       aria-hidden
@@ -1210,6 +1231,90 @@ function FileTile({
       </div>
       {caption('px-0.5')}
       {menu}
+    </li>
+  );
+}
+
+// ── Areas among the files ───────────────────────────────────────────────────
+
+/**
+ * An area under the open one, among its files as a folder – the area's colour, its files
+ * counted, a click opens it (`lead`). Not picked, dragged or with a menu: it is no folder of Cloud,
+ * its own menu stands on its page.
+ */
+export function AreaFolder({
+  area,
+  view,
+  mode,
+}: {
+  area: CloudArea;
+  view: 'list' | 'tiles';
+  mode: BrowserMode;
+}) {
+  const tint = areaColor(area.color);
+  const files = pluralize(area.fileCount, 'Datei', 'Dateien');
+  const lock = area.visibility === 'members' && (
+    <Icon name="lock" size={14} className="text-fg-subtle" label="Nur für seine Personen" />
+  );
+  const name = (className: string) => (
+    <Link
+      to={routes.cloudArea(area.workspaceId, area.id)}
+      title={area.name}
+      draggable={false}
+      data-name
+      className={cn('flex min-w-0 outline-none after:absolute after:inset-0', className)}
+    >
+      <span className="truncate">{area.name}</span>
+    </Link>
+  );
+  if (view === 'list') {
+    return (
+      <li
+        className={cn(
+          pageRowClass,
+          'grid gap-x-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+          ROW_GRID[mode],
+        )}
+      >
+        <div className="flex max-w-full min-w-0 items-center gap-2.5 justify-self-start">
+          <TintedFolderGlyph tint={tint} />
+          {name('text-sm text-fg')}
+        </div>
+        <span className="flex shrink-0 items-center gap-1.5">{lock}</span>
+        <span
+          className="truncate text-body text-fg-muted @max-xl:hidden"
+          title={area.activeAt ? formatDateTime(area.activeAt) : undefined}
+        >
+          {area.activeAt ? formatRelativeTime(area.activeAt) : ''}
+        </span>
+        <span className="min-w-0 @max-4xl:hidden" />
+        <span className="text-right text-body text-fg-subtle tabular-nums @max-4xl:hidden">
+          {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
+        </span>
+        <span aria-hidden />
+      </li>
+    );
+  }
+  // As a folder's tile (`FileTile`): as tall as a file's with its name, the name in the folder.
+  return (
+    <li className="group relative flex flex-col gap-2.5">
+      <span aria-hidden className="invisible aspect-[5/3]" />
+      <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
+        <span className="text-body font-medium">&nbsp;</span>
+        <span className="text-xs">&nbsp;</span>
+      </span>
+      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-panel group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus">
+        <FolderBack peek={[]} tint={tint} over={false} />
+        <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            {name('text-body font-medium text-fg')}
+            {lock}
+          </span>
+          <span className="truncate text-xs text-fg-muted">
+            {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
+          </span>
+        </div>
+      </div>
     </li>
   );
 }
