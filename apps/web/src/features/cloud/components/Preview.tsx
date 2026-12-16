@@ -206,14 +206,13 @@ export function Preview() {
     // Slider's side panel: the header's right end steps aside for it (`data-cloud-panel`,
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
-      {/* Its rows level with the page's beside it (the user, 2026-12-16), 4px in from its edges as
-          the page's field around its head – what stands at its edge rounded 12, concentric with
-          its 16: the name on the title's row (12–48), „Öffnen“ and the way to the computer on the
-          path's (52–88), the tabs on the toolbar's (90–126). No line under it: the tabs end it. */}
-      <header className="flex shrink-0 flex-col p-1">
+      {/* 12px from the panel's edges all round, as its content (the user, 2026-12-16): the name's
+          row, „Öffnen“ and the way to the computer, the tabs. What stands in its corner is
+          rounded 4 – concentric with its 16. No line under it: the tabs end it. */}
+      <header className="flex shrink-0 flex-col p-3 pb-0">
         <div className="flex h-9 items-center gap-2">
           {node ? (
-            <FileIcon kind={node.kind} type={node.fileType} className="size-9! rounded-control!" />
+            <FileIcon kind={node.kind} type={node.fileType} className="size-9! rounded-thumb!" />
           ) : (
             <span className="size-9" />
           )}
@@ -311,7 +310,7 @@ export function Preview() {
           </div>
         )}
       </header>
-      {/* 12px from the panel's edges all round (the user, 2026-12-16: 8 a step too tight). */}
+      {/* 12px from the panel's edges all round, as its head. */}
       <div className="flex-1 overflow-y-auto p-3">
         {detail.isPending ? (
           <div className="skeleton h-40 rounded-card" />
