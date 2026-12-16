@@ -18,7 +18,6 @@ import {
   monthDays,
   monthFormat,
   sameMonth,
-  startOfWeek,
   todayNoon,
   WEEKDAYS,
   weekNumber,
@@ -79,16 +78,7 @@ function useOpenEntry() {
   };
 }
 
-function EntryChip({
-  entry,
-  day,
-  showTime = true,
-}: {
-  entry: Entry;
-  /** The day it stands in (one on each of its days): what it flies to and from (`zoom.ts`). */
-  day: string;
-  showTime?: boolean;
-}) {
+function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolean }) {
   const { isOpen, open } = useOpenEntry();
   const done = entry.todo && !isOpenTodo(entry.todo.status);
   const picked = isOpen(entry);
@@ -101,7 +91,6 @@ function EntryChip({
         open(entry);
       }}
       title={entry.allDay ? entry.title : `${clock(entry.start)} ${entry.title}`}
-      data-morph={`e:${entry.key}@${day}`}
       style={{ '--entry': entry.color } as CSSProperties}
       className={cn(
         'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-control-sm px-1.5 text-left text-xs',
@@ -147,7 +136,6 @@ function DayNumber({
         onOpen('tag', iso(day));
       }}
       aria-label={dayFormat.format(day)}
-      data-morph={`n:${iso(day)}`}
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
         // Over a cell that shows its own hover: one step stronger, today a ring round the red.
@@ -162,9 +150,8 @@ function DayNumber({
 /** The KW column's head and cells: narrow, faint, as Outlook's. */
 const KW = 'flex w-9 shrink-0 justify-center text-[11px] text-fg-faint tabular-nums';
 const ENTRY_ROW = 24;
-/** How many entries a month's day held last: a page swiped or zoomed in starts with it. */
 /** How many entries fit a day, by the month's number of weeks – known at once the next time
- * (a zoom takes the month as first drawn): a month of five weeks fits more than one of six. */
+ * (a page swiped in starts with it): a month of five weeks fits more than one of six. */
 const lastFit = new Map<number, number>();
 
 /** The month: its weeks fill the page; a day shows as many entries as fit, the rest „+3“. */
@@ -196,7 +183,6 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       ref={gridRef}
       role="grid"
       aria-label={monthFormat.format(anchor)}
-      data-frame
       className="glass grid min-h-0 flex-1 overflow-hidden rounded-panel"
       style={{
         gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))',
@@ -221,8 +207,6 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             <span
               key={`kw${key}`}
               aria-hidden
-              data-seg
-              data-week={key}
               className={cn(KW, 'border-t border-hairline pt-2.5')}
             >
               {weekNumber(date)}
@@ -232,9 +216,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             key={key}
             role="gridcell"
             aria-label={`${dayFormat.format(date)}${here.length ? `, ${here.length} Einträge` : ''}`}
-            data-seg
             data-day={key}
-            data-week={iso(startOfWeek(date))}
             {...clicks(() => ({ day: key }))}
             className={cn(
               '@container flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-t border-l border-hairline p-1',
@@ -244,7 +226,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
           >
             <DayNumber day={date} faint={outside} onOpen={onOpen} />
             {shown.map((entry) => (
-              <EntryChip key={entry.key} entry={entry} day={key} />
+              <EntryChip key={entry.key} entry={entry} />
             ))}
             {shown.length < here.length && (
               <button
@@ -339,7 +321,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   };
   const week = days.length > 1;
   return (
-    <div data-frame className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel">
+    <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel">
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
@@ -358,7 +340,6 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
           return (
             <div
               key={key}
-              data-seg
               data-day={key}
               className="flex min-w-0 flex-col gap-0.5 border-l border-hairline p-1"
             >
@@ -367,7 +348,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                 <DayNumber day={day} onOpen={onOpen} />
               </div>
               {allDay.map((entry) => (
-                <EntryChip key={entry.key} entry={entry} day={key} />
+                <EntryChip key={entry.key} entry={entry} />
               ))}
             </div>
           );
@@ -375,7 +356,6 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
       </div>
       <div
         ref={scrollRef}
-        data-scroller
         data-hours
         onScroll={onScroll}
         className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]"
@@ -401,7 +381,6 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                 key={key}
                 role="gridcell"
                 aria-label={dayFormat.format(day)}
-                data-seg
                 data-day={key}
                 {...clicks((event) => {
                   const box = event.currentTarget.getBoundingClientRect();
@@ -424,7 +403,6 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                   <TimedEntry
                     key={entry.key}
                     entry={entry}
-                    day={key}
                     style={{
                       top: (top / 60) * HOUR,
                       height: Math.max(20, ((bottom - top) / 60) * HOUR - 2),
@@ -449,7 +427,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   );
 }
 
-function TimedEntry({ entry, day, style }: { entry: Entry; day: string; style: CSSProperties }) {
+function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
   const { isOpen, open } = useOpenEntry();
   const picked = isOpen(entry);
   const short = Number(style.height) < 40;
@@ -462,7 +440,6 @@ function TimedEntry({ entry, day, style }: { entry: Entry; day: string; style: C
         open(entry);
       }}
       title={`${clock(entry.start)}–${clock(entry.end)} ${entry.title}`}
-      data-morph={`e:${entry.key}@${day}`}
       className={cn(
         'absolute flex min-w-0 flex-col overflow-hidden rounded-control-sm border-l-[3px] px-1.5 py-0.5 text-left text-xs text-fg',
         short && 'flex-row items-center gap-1.5',
@@ -501,19 +478,13 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   return (
     <div
       ref={scrollRef}
-      data-scroller
       className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto"
     >
       {Array.from({ length: 12 }, (_, index) => {
         const month = new Date(anchor.getFullYear(), index, 1, 12);
         const days = monthDays(month);
         return (
-          <section
-            key={index}
-            data-seg
-            data-month={iso(month).slice(0, 7)}
-            className="flex flex-col gap-1"
-          >
+          <section key={index} data-month={iso(month).slice(0, 7)} className="flex flex-col gap-1">
             <button
               type="button"
               onClick={() => onOpen('monat', iso(month))}
@@ -556,8 +527,6 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                       onClick={() => onOpen('tag', key)}
                       aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
                       data-day={key}
-                      data-week={iso(startOfWeek(date))}
-                      data-morph={`n:${key}`}
                       className={cn(
                         'relative mx-auto flex size-7 items-center justify-center rounded-full tabular-nums',
                         key === today ? 'bg-danger font-semibold text-white' : 'text-fg',
@@ -601,7 +570,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
     return <p className="px-3 text-sm text-fg-muted">In diesen vier Wochen steht nichts an.</p>;
   }
   return (
-    <div data-scroller className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       {filled.map((day) => {
         const key = iso(day);
         return (

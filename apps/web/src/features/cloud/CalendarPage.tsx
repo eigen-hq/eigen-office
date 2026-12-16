@@ -1,13 +1,5 @@
 import type { Calendar, Todo } from '@slider/shared';
-import {
-  Fragment,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCalendarPage, useCalendars, useTodos } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
@@ -56,16 +48,7 @@ import {
   type CalendarView,
 } from './components/calendar/entries';
 import { useShownEvent, type NewEvent } from './components/calendar/EventPanel';
-import {
-  finishZoom,
-  startZoom,
-  stopZoom,
-  useZoomGestures,
-  ZOOM_CHAIN,
-  zoomLevel,
-  type ZoomDrive,
-  type ZoomStart,
-} from './components/calendar/zoom';
+import { useZoomGestures, ZOOM_CHAIN, zoomLevel } from './components/calendar/zoom';
 import { useBusyDays } from './components/calendar/useBusyDays';
 import { CalendarSourceTabs } from './components/calendar/CalendarSourceTabs';
 import { hiddenIn, useCalendarSource } from './components/calendar/sources';
@@ -107,7 +90,6 @@ export function Component() {
   const view = asked && CALENDAR_VIEWS.includes(asked) ? asked : lastView;
   const day = params.get(CLOUD_DAY_PARAM);
   const anchor = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? at(day) : todayNoon();
-  const anchorDay = iso(anchor);
   const calendars = useCalendars(workspaceId);
   const todos = useTodos(workspaceId);
   const { hidden, toggle } = useHiddenCalendars(workspaceId);
@@ -165,10 +147,7 @@ export function Component() {
     );
   };
   const frameRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<StripHandle>(null);
-  const zooming = useRef<ZoomStart | null>(null);
   /**
    * The day one chose (a day's number, a pinch on a day, the side's small month): framed where a
    * view shows it. Paging, a year's month, another view choose none (the day they land on, a
@@ -179,13 +158,12 @@ export function Component() {
   const sliding = useRef<{ by: 1 | -1; day: string | null } | null>(null);
   /**
    * Another view or day, as everything asks for it (the views' switch, their keys, a day's number,
-   * a pinch, the column's month): another view zooms (`zoom.ts`), the page beside slides in,
-   * anything further is there at once.
+   * a pinch, the column's month): the page beside slides in, anything else is there at once.
    */
   const navigate = (
     nextView: CalendarView,
     nextDay: Date,
-    { drive, chosen: choosing = false }: { drive?: ZoomDrive; chosen?: boolean } = {},
+    { chosen: choosing = false }: { chosen?: boolean } = {},
   ) => {
     // A slide cut short by this (a zoom, a day further away) is for nothing any more.
     sliding.current = null;
@@ -202,46 +180,9 @@ export function Component() {
       }
       return go({ day });
     }
-    const frame = frameRef.current;
-    const pane = frame?.querySelector<HTMLElement>('[data-pane="0"]');
-    if (frame && overlayRef.current && pane) {
-      zooming.current = startZoom({
-        frame,
-        overlay: overlayRef.current,
-        pane,
-        from: view,
-        to: nextView,
-        day: nextDay,
-        drive,
-        title: titleRef.current,
-      });
-    }
-    // A pinch let go short of the way: the view and day as they were, the old page's copy cleared
-    // once they are there again.
-    if (drive) {
-      const before = { view, day: params.get(CLOUD_DAY_PARAM) };
-      const chosenBefore = chosen;
-      drive.back = (done) => {
-        leaving.current = done;
-        setChosen(chosenBefore);
-        go(before);
-      };
-    }
     go({ view: nextView, day });
   };
-  const leaving = useRef<(() => void) | null>(null);
-  useEffect(() => stopZoom, []);
-  useLayoutEffect(() => {
-    leaving.current?.();
-    leaving.current = null;
-    const start = zooming.current;
-    if (!start) return;
-    zooming.current = null;
-    const pane = frameRef.current?.querySelector<HTMLElement>('[data-pane="0"]');
-    if (pane) finishZoom(start, pane);
-    else start.overlay.replaceChildren();
-  }, [view, anchorDay]);
-  useZoomGestures(frameRef, (direction, x, y, drive) => {
+  useZoomGestures(frameRef, (direction, x, y) => {
     const level = zoomLevel(view);
     const nextView = level === undefined ? undefined : ZOOM_CHAIN[level - direction];
     if (!nextView) return false;
@@ -256,7 +197,7 @@ export function Component() {
       : hit?.dataset.month && hit.dataset.month !== iso(anchor).slice(0, 7)
         ? at(`${hit.dataset.month}-01`)
         : anchor;
-    navigate(nextView, day, { drive, chosen: Boolean(hit?.dataset.day) });
+    navigate(nextView, day, { chosen: Boolean(hit?.dataset.day) });
     return true;
   });
   const step = (by: 1 | -1) => {
@@ -333,23 +274,11 @@ export function Component() {
                   className="shrink-0"
                 />
               </div>
-              {/* Word by word: zoomed, a word both titles have moves to its place, the others fade
-                (`zoom.ts`). */}
               <h2
-                ref={titleRef}
                 className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-fg max-sm:min-w-0 max-sm:text-left"
                 aria-live="polite"
               >
-                {viewTitle(view, anchor)
-                  .split(' ')
-                  .map((word, index) => (
-                    <Fragment key={index}>
-                      {index > 0 && ' '}
-                      <span data-word className="inline-block">
-                        {word}
-                      </span>
-                    </Fragment>
-                  ))}
+                {viewTitle(view, anchor)}
               </h2>
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 <GlassPanel className="flex shrink-0 items-center gap-1 p-1">
@@ -392,8 +321,7 @@ export function Component() {
             {/* A panel over the column (400 + 12 from the edge) reaches 44px past it (24 page edge
                 + 320 column + 24 gap): the days give way that far and 16px more – the room every
                 page keeps beside a panel, as from the window's edge – as it slides in. */}
-            {/* The pages side by side (swiped through), pinched for another view; what flies
-                between two views flies over them (`overlayRef`, `zoom.ts`). */}
+            {/* The pages side by side (swiped through), pinched for another view (`zoom.ts`). */}
             <div
               ref={frameRef}
               className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col motion-give ${
@@ -434,11 +362,6 @@ export function Component() {
                   }
                 />
               )}
-              <div
-                ref={overlayRef}
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
-              />
             </div>
             {shown && (
               <aside

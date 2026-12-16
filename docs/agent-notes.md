@@ -4349,8 +4349,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `calendars` rows with plain text through PGlite (`apps/api/node_modules/@electric-sql/pglite`
   – unsealed text opens as it is); the failing compare leaves them.
 - Calendar paging and zoom (user's call 2026-11-25, as Apple's): the page is a strip of three
-  panes (`CalendarStrip.tsx`, `data-strip`, middle `data-pane="0"`; `relative`, as `zoom.ts`
-  `laidOut()` reads the pane's `offsetLeft` as the strip's), each loading its own range
+  panes (`CalendarStrip.tsx`, `data-strip`, middle `data-pane="0"`), each loading its own range
   (`useCalendarPage`: what other ranges hold shows while it loads). A finger swipes natively
   (snap); a wheel/trackpad does not – snapping takes its steps one by one and springs back – so
   the strip's `wheel` handler follows it, turns once past 12 % of the width and ignores the
@@ -4364,60 +4363,18 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   new middle; the strip is not scrolled back then), and a new middle stops any glide still running
   (`arrived`). `navigate()` in `CalendarPage` slides to the page beside
   (carrying the asked day in `sliding`, else the month's 1st would win), jumps further away, and
-  zooms between views. Zoom (`zoom.ts`, `ZOOM_CHAIN` tag→woche→monat→jahr, agenda not in it):
-  Ctrl+wheel (Chrome/Firefox/Electron trackpad pinch), Safari's `gesture*`, two fingers (all
-  held, below; a mouse's Ctrl+notch plays a step); one step per gesture. It is a clone overlay + WAAPI, no View Transitions: before the switch the pane is
-  cloned (scroll of `[data-scroller]` copied) and `[data-morph]` boxes measured
-  (`n:<iso>` day numbers, `e:<entry key>@<iso>` entries); after the new view's layout effect,
-  `[data-seg]` parts (with `data-day`/`data-week`/`data-month`) move apart or together around the
-  spot pointed at and matched morphs fly. Never a crossfade of two whole pages: in, a hole
-  (`clip-path: polygon(evenodd …)`) grows in the clone from the spot while the new pane grows out
-  of it scaled – from a page without a frame (the year) fading in under a copy of the spot that
-  grows with it and fades out by 35 % (the glass appearing at once over a small month was a jump);
-  from a month's row or a week's day the glass stays and only what is in the new frame fades in
-  (10–60 % of the way; a week's lines were there in the row at once – user: „Linien … instant
-  da“), the old parts fading out 30–90 % (no blur: 49 month cells as filter layers; the strip's
-  `scroll-snap` is off meanwhile – `pinStrip` – it snaps to the scaled pane's box, a month growing
-  from the year's right column scrolled it ~330 px, the months beside in sight); out, the new
-  frame's content fades in by 50 % while the clone shrinks into the spot (evenly, as far as it still covers it) and is
-  cut to it (`inset(… round)`), fading late. The title (`h2`, a `data-word` span per word) goes the
-  same way: a word in both titles moves to its new place („2026“ into „Oktober 2026“, „Nov.“ week →
-  day), new ones fade in 15–60 %, old ones fade out by 40 % as copies over the page (fixed layer),
-  both blurred 4 px (two or three spans, not 49 cells); let go short, it is set back to its start.
-  Flyers: the new over the old (in 10–40 %, old out
-  25–40 %), text styles copied (a clone in the overlay loses inherited font size), scaled where
-  the box keeps its shape, else width/height. Motion is a spring (`linear()` curve, `EASE`
-  fallback). `finishZoom` runs in `CalendarPage`'s layout effect, after child layout effects but
-  before their `setState` re-render: a view must be right on its first draw (MonthView's `lastFit`
-  by number of weeks). `flushSync` of the view ahead of the URL was tried: it stalls the first
-  frame (51 ms at 1×) – reverted. 60 fps at 1×; 4× CPU throttle: one or two 80–130 ms hitches
-  (React's render, the strip's `settle`). A week's/
-  day's hours keep their scroll across panes and zooms (`hours` in `CalendarViews.tsx`, synced
-  by `data-hours`). Untested on a real trackpad and Safari's gesture events (scripted: wheel
-  steps, `synthesizeScrollGesture`, CDP touch); slowed screenshots via
-  `Animation.setPlaybackRate`. Frames (`data-frame`, the month's and week's `glass`): the clone's
-  `clip-path` makes it a backdrop root, so its glass loses its blur and (dark: 30 % opaque) the new
-  page showed through it, frame and head flying (user: „Rahmen springt … flackerhaft“) – the
-  clone's frames get canvas + the glass tint, no `backdrop-filter` (pixel-equal at rest). The
-  frame's own moves (pane grow, clone shrink/cut, hole) use `SETTLE` (critically damped), parts and
-  flyers keep the spring; the pane grows by its frame, not its padded box. Following a pinch with
-  nowhere further scales the frame's children, never the frame. Held (2026-11-25, „präzise
-  steuern“, touch, trackpad and Safari alike – one `hold` in `useZoomGestures`): past 3 % the zoom
-  starts paused (`ZoomDrive`), every animation `linear` so one `currentTime` is one place on the
-  way (seeking spring time left the frame at 95 % and the fades at 60 % with the fingers at 100 %,
-  the rest played unheld – „sprunghaft“). The way is geometric: the spot opens by R (row→week ~6,
-  small month→month ~2), the fingers' log stretch for all of it is ln R clamped 0.45–0.9 (`whole`,
-  1:1 where a hand can) and `way = (R^q−1)/(R−1)`, so the size ratio follows the fingers' ratio.
-  Let go (≥ 40 % or a flick) a critically damped rAF spring takes `way` on from the fingers' speed
-  to 1 (`finish`) or 0 (`back`, `drive.back` restores the URL's view and day under the whole
-  clone; closed form from elapsed time – Euler at 28.75/s diverged on frames over ~29 ms); paused
-  animations never resolve `finished`, so a held zoom ends only there. The wheel has no end: a
-  trackpad still 200 ms has let go; 100 wheel units = stretch 1, so the old 40-unit step still
-  commits; |delta| ≥ 50 or line mode is a mouse notch (played step).
-  Zoomed, the touched page leaves the DOM and its `touchmove`/`touchend` no longer
-  bubble to the frame: listeners go on each touch's target. A two-finger move that is not
-  cancelable (one finger already scrolled the strip) is a swipe, never a pinch; iOS's `gesture*`
-  are ignored while fingers are down. Reduced motion: the view flips at 25 %, as the wheel's step.
+  changes the view between views. Pinch (`zoom.ts`, `ZOOM_CHAIN` tag→woche→monat→jahr, agenda not
+  in it): Ctrl+wheel (Chrome/Firefox/Electron trackpad pinch; 100 wheel units = stretch 1, a
+  trackpad still 200 ms has let go; |delta| ≥ 50 or line mode is a mouse notch, 40 units a step),
+  Safari's `gesture*`, two fingers; past a log stretch of 0.25 the view changes once per gesture,
+  in onto what is under the fingers (`data-day`, `data-month`). Nothing flies between views (the
+  user, 2026-12-16: Cloud and Sender without motion; the clone-overlay flight with springs and held
+  zooms was deleted 2026-12-17 – it is in git history before then). A week's/day's hours keep
+  their scroll across panes and views (`hours` in `CalendarViews.tsx`, synced by `data-hours`).
+  Changed, the touched page leaves the DOM and its `touchmove`/`touchend` no longer bubble to the
+  frame: listeners go on each touch's target. A two-finger move that is not cancelable (one finger
+  already scrolled the strip) is a swipe, never a pinch; iOS's `gesture*` are ignored while
+  fingers are down.
 - An account's uses come and go apart (Anmeldung, Post, Kalender): one `mail_accounts` row per
   address per workspace, `calendar_only` = no mailbox, `with_calendars` (migration 0164) = its
   calendars stand in the calendar; the login is `user_identities`, matched only by provider +

@@ -41,8 +41,6 @@ const OWN_MOTION: Record<string, string> = {
   'lib/motion.ts': 'tokens',
   // Follows the pointer (outside the rule, design-system.md §7).
   'ui/hooks/useDragSort.ts': 'pointer',
-  // The calendar's flight between views – switched off (`motionOk`), its code still there.
-  'features/cloud/components/calendar/zoom.ts': 'off',
   // Slider's: its view transition ended on a click (a `transition` object, no motion of its
   // own), its icon library's grid.
   'features/workspaces/components/viewSwitch.ts': 'Slider',
