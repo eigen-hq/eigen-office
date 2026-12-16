@@ -31,10 +31,23 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
     const page = frame?.contentDocument;
     if (!frame || !page?.body) return;
     page.body.style.zoom = '';
+    // Its height read unzoomed – the end of the last thing in it, past a negative margin or a
+    // float – and the zoom counted in by hand: Safari read a zoomed body too short (the user,
+    // 2026-12-16 – a mail's foot cut off, nothing to scroll to).
+    const view = page.defaultView;
+    const body = page.body;
+    let last = 0;
+    for (const child of Array.from(body.children)) {
+      const margin = parseFloat(view?.getComputedStyle(child).marginBottom ?? '') || 0;
+      last = Math.max(last, child.getBoundingClientRect().bottom + Math.max(margin, 0));
+    }
+    const padding = parseFloat(view?.getComputedStyle(body).paddingBottom ?? '') || 0;
+    const bottom = Math.max(body.getBoundingClientRect().bottom, last + padding);
     const room = frame.clientWidth;
     const wide = page.documentElement.scrollWidth;
-    if (room > 0 && wide > room + 1) page.body.style.zoom = String(room / wide);
-    setHeight(Math.ceil(page.body.getBoundingClientRect().bottom));
+    const zoom = room > 0 && wide > room + 1 ? room / wide : 1;
+    if (zoom < 1) body.style.zoom = String(zoom);
+    setHeight(Math.ceil(bottom * zoom));
   }, []);
 
   // The frame's load comes once its pictures are in: measured then, and again when it gets wider.
@@ -73,8 +86,11 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
     if (!frame) return;
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
+    // Laid out anew after its load (Safari, pictures without a size): measured again.
+    const body = frame.contentDocument?.body;
+    if (body) observer.observe(body);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [fit, height]);
 
   return (
     <div className="flex grow flex-col gap-2">
