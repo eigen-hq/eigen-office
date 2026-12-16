@@ -795,8 +795,9 @@ export function CloudProvider({
   const tidy = useCallback(
     (target: CloudTarget) => {
       orderTidy({
+        // By its id too: two folders of one name in an area are not mistaken for each other.
         text: target.parentId
-          ? `Räum den Ordner „${target.name}“ auf`
+          ? `Räum den Ordner „${target.name}“ auf (Ordner-ID ${target.parentId})`
           : `Räum „${target.name}“ auf`,
         areaId: target.areaId ?? null,
       }).then(
