@@ -237,6 +237,14 @@ const sizeClasses: Record<SegmentSize, string> = {
   sm: 'rounded-chip text-body',
   md: 'rounded-control text-body',
 };
+/**
+ * In its pill: the pill's radius less its 4px padding, by formula – 12 and 8 as above, and still
+ * concentric where the pill is rounder or less round (8px on a page's picture, `usePageCover`).
+ */
+const inPillClasses: Record<SegmentSize, string> = {
+  sm: 'rounded-[calc(var(--radius-control)-4px)] text-body',
+  md: 'rounded-[calc(var(--radius-panel)-4px)] text-body',
+};
 
 /**
  * Icon only, no count: as wide as high – the icon in the middle by its padding (not a fixed
@@ -300,7 +308,7 @@ export function FilterChip({
       className={cn(
         'relative isolate inline-flex shrink-0 items-center whitespace-nowrap',
         animate ? CHIP_TRANSITION : 'transition-colors',
-        sizeClasses[size],
+        (inPill ? inPillClasses : sizeClasses)[size],
         short ? 'h-7' : 'h-8',
         square
           ? cn(
