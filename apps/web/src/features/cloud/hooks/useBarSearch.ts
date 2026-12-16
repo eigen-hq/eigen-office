@@ -1,7 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { SEARCH_OPENED } from '@/shell/SearchOpener';
 
 const QUERY = 'suche';
+const openedHere = (state: unknown) =>
+  typeof state === 'object' && state !== null && 'searchOpened' in state;
 const PLACE = 'ort';
 const OWNER = 'von';
 
@@ -37,7 +40,8 @@ if (typeof window !== 'undefined') window.addEventListener('popstate', () => set
  */
 export function useBarSearch() {
   const [params, setParams] = useSearchParams();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const navigate = useNavigate();
   const inAddress = params.get(QUERY) ?? '';
   const ahead = useSyncExternalStore(subscribe, () => typed);
   const query = ahead && ahead.path === pathname ? ahead.text : inAddress;
@@ -49,7 +53,7 @@ export function useBarSearch() {
   const placeParam = params.get(PLACE) ?? '';
   const place: SearchPlace = PLACE_WORDS[placeParam] ?? placeParam;
   const owner = params.get(OWNER) ?? '';
-  const set = (key: string, value: string, replace: boolean) =>
+  const set = (key: string, value: string, replace: boolean, opened = false) =>
     setParams(
       (now) => {
         const after = new URLSearchParams(now);
@@ -58,7 +62,8 @@ export function useBarSearch() {
         else after.delete(key);
         return after;
       },
-      { replace },
+      // Typed or narrowed in place: the entry keeps whether the page was opened into it.
+      { replace, state: opened ? SEARCH_OPENED : replace ? state : undefined },
     );
   return {
     query,
@@ -70,11 +75,12 @@ export function useBarSearch() {
     openSearch: () => {
       if (open) return;
       setTyped(null);
-      set(QUERY, '', false);
+      set(QUERY, '', false, true);
     },
     /** Closes it, and what narrowed it: the page under it again. */
     closeSearch: () => {
       setTyped(null);
+      if (openedHere(state)) return void navigate(-1);
       setParams(
         (now) => {
           const after = new URLSearchParams(now);

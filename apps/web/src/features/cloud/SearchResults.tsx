@@ -67,7 +67,7 @@ function Lines({ title, note }: { title: string; note?: string }) {
  * What the side bar's search finds, in detail, in the page's place while one searches: the
  * files as a list (picked, opened, moved as anywhere) – what is called so, then what says so –,
  * the areas, the mails, the chats and people. „Ort“ and „Von“ narrow the files; the bar shows names only,
- * short. What was searched for stands where the path stands; going to a hit ends the search.
+ * short. What was searched for stands where the path stands; a hit opens over it, the search a step back.
  */
 /**
  * What is searched for, typed where the path stands – the page opens with it in hand (⇧⌘F, the
@@ -152,7 +152,8 @@ export function SearchResults() {
   const open = useOpenSenderDirect(ui.workspace.id);
   const [starting, setStarting] = useState<string | null>(null);
   const words = query.trim().toLocaleLowerCase('de');
-  const nodes = search.data?.nodes ?? [];
+  // Emptied, no files: the query keeps its last hits as placeholder data, disabled too.
+  const nodes = words === '' ? [] : (search.data?.nodes ?? []);
   // „Ort“ and „Von“ narrow the files: the areas, chats and people stand only while nothing does.
   const areas =
     narrowed || words === ''
@@ -184,10 +185,8 @@ export function SearchResults() {
         })
       : [];
   const settling = settled !== query || search.isFetching || mails.settling || found.isFetching;
-  const go = (to: string) => {
-    setQuery('');
-    void navigate(to);
-  };
+  // The search stays a step back: „Zurück“ shows these hits again.
+  const go = (to: string) => void navigate(to);
   const start = (person: AccountAuthor) => {
     if (!sender || starting) return;
     setStarting(person.id);
@@ -321,7 +320,6 @@ export function SearchResults() {
                     key={area.id}
                     {...{ [HIT]: '' }}
                     to={routes.cloudArea(ui.workspace.id, area.id)}
-                    onClick={() => setQuery('')}
                     className={rowClass}
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center">
@@ -368,10 +366,9 @@ export function SearchResults() {
                     {...{ [HIT]: '' }}
                     type="button"
                     // The conversation opens with the words searched there.
-                    onClick={() => {
-                      setQuery('');
-                      void navigate(sender.pathOf(channel), { state: { find: settled.trim() } });
-                    }}
+                    onClick={() =>
+                      void navigate(sender.pathOf(channel), { state: { find: settled.trim() } })
+                    }
                     className={rowClass}
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">

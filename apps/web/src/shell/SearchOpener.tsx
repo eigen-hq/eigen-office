@@ -53,10 +53,16 @@ export function SearchOpener({
   );
 }
 
+/**
+ * In the history entry the search's page was opened into (from Sender, or in Cloud): closing it
+ * steps back there, not to Cloud's start (`useBarSearch`).
+ */
+export const SEARCH_OPENED = { searchOpened: true } as const;
+
 /** From outside Cloud (Sender): its search's page, the same one – nothing typed yet. */
 export function useOpenSearchPage(workspaceId: string) {
   const navigate = useNavigate();
-  return () => void navigate(`${routes.cloud(workspaceId)}?suche=`);
+  return () => void navigate(`${routes.cloud(workspaceId)}?suche=`, { state: SEARCH_OPENED });
 }
 
 /** ⇧⌘F anywhere in the app opens the search's page – folded bar or not. */
