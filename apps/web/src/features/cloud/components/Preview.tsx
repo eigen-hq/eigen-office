@@ -207,19 +207,19 @@ export function Preview() {
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
       {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
-          (the user, 2026-12-16): the name's row, one line, 28 high under the 12 (ending at 48, as
-          the title's), „Öffnen“ and the way to the computer on the path's (52–88), the tabs on the
-          toolbar's (90–126). Its corner's mark rounded 4, concentric with the panel's 16. No line
-          under it: the tabs end it. */}
+          (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
+          88), „Öffnen“ and the way to the computer on the toolbar's (90–126), the tabs under it.
+          The corner's mark rounded 4, concentric with the panel's 16. No line under it: the tabs
+          end it. */}
       <header className="flex shrink-0 flex-col px-3 pt-3">
-        <div className="flex h-7 items-center gap-2">
+        <div className="flex h-17 items-start gap-3">
           {node ? (
-            <FileIcon kind={node.kind} type={node.fileType} className="size-7! rounded-thumb!" />
+            <FileIcon kind={node.kind} type={node.fileType} size={56} className="rounded-thumb!" />
           ) : (
-            <span className="size-7" />
+            <span className="size-14" />
           )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h2 className="flex min-w-0 text-body font-semibold text-fg">
+          <div className="flex h-14 min-w-0 flex-1 items-center">
+            <h2 className="flex min-w-0 text-lg font-semibold text-fg">
               {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
                 <NodeNameInput node={node} />
               ) : (
@@ -244,7 +244,7 @@ export function Preview() {
           />
         </div>
         {node && (
-          <div className="mt-1 flex h-9 items-center gap-1">
+          <div className="mt-0.5 flex h-9 items-center gap-1">
             {/* „Öffnen“ always first; beside it the way to the computer – the download in the
                 browser, the Finder in Cloud's app. Where nothing here opens it, that one leads. */}
             <Button
@@ -284,7 +284,7 @@ export function Preview() {
           </div>
         )}
         {node && (
-          <div className="mt-0.5">
+          <div className="mt-1">
             <SegmentedControl
               label="Zur Datei"
               mode="tabs"
