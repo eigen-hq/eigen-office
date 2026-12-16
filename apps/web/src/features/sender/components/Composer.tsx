@@ -741,10 +741,12 @@ export function Composer({
         }}
         {...drop.props}
         className={cn(
-          'relative flex shrink-0 items-end gap-0.5 rounded-control pr-1 pl-3',
+          'relative flex shrink-0 items-end gap-0.5 pr-1 pl-3',
+          // A page's field stands in its head row beside its row of choices and toolbar buttons:
+          // as high (36) and as round (`rounded-panel`) as they are.
           variant === 'top'
-            ? 'glass focus-field min-h-9 py-1 transition-shadow'
-            : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'py-1'),
+            ? 'glass focus-field min-h-9 rounded-panel py-1 transition-shadow'
+            : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'rounded-control py-1'),
           // More than a line: the words take the whole width, the buttons a row of their own below.
           tall && 'flex-wrap justify-end',
           variant === 'flat' && 'shadow-[inset_0_0_0_1px_var(--color-hairline-strong)]!',
