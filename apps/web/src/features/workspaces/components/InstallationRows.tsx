@@ -11,10 +11,13 @@ import { installationHost, useInstallations } from '../hooks/useInstallations';
 export function InstallationRows({
   close,
   joining = false,
+  bar = false,
 }: {
   close: () => void;
   /** Opened for „Workspace beitreten“ (a folded side bar's „+“): its field at once. */
   joining?: boolean;
+  /** At a side bar's foot: rows as the bar's (`MenuItem` `bar`). */
+  bar?: boolean;
 }) {
   const { others, join, remove, goTo } = useInstallations();
   const [typing, setTyping] = useState(joining);
@@ -42,7 +45,7 @@ export function InstallationRows({
           // As an account's row: its own button over the right edge – here „Entfernen“.
           <div key={origin} className="group relative">
             <MenuItem
-              size="md"
+              size={bar ? 'bar' : 'md'}
               icon="public"
               title={`Zu ${host} wechseln`}
               className="pr-10 group-hover:bg-hover"
@@ -92,7 +95,7 @@ export function InstallationRows({
           </Button>
         </form>
       ) : (
-        <MenuItem size="md" icon="add" onClick={() => setTyping(true)}>
+        <MenuItem size={bar ? 'bar' : 'md'} icon="add" onClick={() => setTyping(true)}>
           Workspace beitreten …
         </MenuItem>
       )}

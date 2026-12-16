@@ -136,7 +136,7 @@ export function WorkspaceMenu({
                 „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
             <div className="group relative">
               <MenuItem
-                size="md"
+                size={row ? 'bar' : 'md'}
                 selected
                 icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
                 className={cn(row && 'pr-10')}
@@ -161,7 +161,7 @@ export function WorkspaceMenu({
                 />
               )}
             </div>
-            <InstallationRows close={close} joining={joining} />
+            <InstallationRows close={close} joining={joining} bar={row === 'foot'} />
           </>
         )
       }

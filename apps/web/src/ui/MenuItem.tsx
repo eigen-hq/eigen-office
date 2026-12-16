@@ -22,8 +22,11 @@ interface MenuItemOwnProps<T extends ElementType> {
   /** The current choice in a list (`bg-surface-2`, `aria-current` on buttons). */
   selected?: boolean;
   tone?: 'default' | 'danger';
-  /** `sm` (default): 13px menu row; `md`: 14px option row in a dialog list. */
-  size?: 'sm' | 'md';
+  /**
+   * `sm` (default): 13px menu row; `md`: 14px option row in a dialog list; `bar`: a side bar's row
+   * (`sideBarRow`) – its icon, a mark's box and its name where the bar's rows have them.
+   */
+  size?: 'sm' | 'md' | 'bar';
   /**
    * Padding of the surrounding panel, for concentric corners: `4` → `rounded-control`
    * (menus, `p-1`), `6` (default) → `rounded-control-sm` (header popovers, `p-1.5`).
@@ -49,6 +52,7 @@ export type MenuItemProps<T extends ElementType = 'button'> = MenuItemOwnProps<T
 const sizeClasses = {
   sm: 'min-h-9 gap-2.5 px-2.5 py-[5px] text-body',
   md: 'min-h-9 gap-3 px-3 py-[7px] text-sm',
+  bar: 'min-h-9 gap-2.5 px-2.5 py-0 text-sm',
 } as const;
 
 /**
@@ -99,7 +103,7 @@ export function MenuItem<T extends ElementType = 'button'>({
         // keeps its height.
         'border-y border-transparent bg-clip-padding',
         sizeClasses[size],
-        inset === 4 ? 'rounded-control' : 'rounded-control-sm',
+        size === 'bar' ? 'rounded-chip' : inset === 4 ? 'rounded-control' : 'rounded-control-sm',
         interactive && 'transition-colors',
         interactive &&
           (disabled
@@ -115,6 +119,9 @@ export function MenuItem<T extends ElementType = 'button'>({
     >
       {typeof icon === 'string' ? (
         <Icon name={icon as IconName} size={18} className={danger ? undefined : 'text-fg-subtle'} />
+      ) : size === 'bar' && icon ? (
+        // A mark (a workspace's, an app's) as large as an avatar, its middle on the icons' line.
+        <span className="-mx-[3px] flex size-6 shrink-0 items-center justify-center">{icon}</span>
       ) : (
         icon
       )}
