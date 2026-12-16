@@ -189,7 +189,7 @@ function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       {...pickProps(agent, selection)}
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-200 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'group glass relative flex flex-col gap-3 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-150 hover:bg-glass-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         CARD_HEIGHT,
         // Picked with others: as a file's card.
         selected && 'scale-[0.97] ring-2 ring-(--selection)!',
@@ -240,7 +240,7 @@ function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
                   key={file.id}
                   file={file}
                   className={cn(
-                    'h-[46px] w-[76px] shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none',
+                    'h-[46px] w-[76px] shrink-0 transition-transform duration-150 ease-out motion-reduce:transition-none',
                     SHEETS[at],
                   )}
                 />

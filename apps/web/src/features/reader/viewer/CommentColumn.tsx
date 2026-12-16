@@ -570,7 +570,7 @@ export function CommentColumn({
           >
             <div
               className={cn(
-                'glass relative flex flex-col gap-3 rounded-panel px-3.5 py-3 transition-[background-color,box-shadow] duration-200',
+                'glass relative flex flex-col gap-3 rounded-panel px-3.5 py-3 transition-[background-color,box-shadow] duration-150',
                 isActive
                   ? 'shadow-[inset_0_0_0_1px_var(--card-accent),0_0_20px_color-mix(in_srgb,var(--card-accent)_50%,transparent)]!'
                   : 'cursor-pointer hover:bg-glass-hover',

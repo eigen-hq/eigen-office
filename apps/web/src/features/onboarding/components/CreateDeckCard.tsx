@@ -61,14 +61,14 @@ export function CreateDeckCard({
         onPointerMove={followPointer}
         className={cn(
           'group hero-glow relative overflow-hidden rounded-panel shadow-card-rest',
-          'transition-shadow duration-500 ease-emphasized',
+          'transition-shadow duration-150 ease-emphasized',
           'hover:shadow-card-glow has-focus-visible:shadow-card-glow',
         )}
       >
         {/* First, so the positioned content after it paints on top. */}
         <Sky />
-        <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+        <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
         {/* The slides, top right beside the kinds: the picked template's first three; on narrow
             screens there is no room. */}
         <SlideStack pictures={pictures} className="top-10 right-14 w-60 max-lg:hidden" />

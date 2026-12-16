@@ -73,7 +73,7 @@ export const CompactCard = memo(function CompactCard({
           undefined
         }
         className={cn(
-          'glass flex w-full flex-col gap-1 rounded-panel p-2 text-left transition-[background-color,box-shadow] duration-200 hover:bg-glass-hover',
+          'glass flex w-full flex-col gap-1 rounded-panel p-2 text-left transition-[background-color,box-shadow] duration-150 hover:bg-glass-hover',
           highlighted &&
             'shadow-[inset_0_0_0_1px_var(--card-accent),0_0_16px_color-mix(in_srgb,var(--card-accent)_50%,transparent)]!',
           selected && selectedOutlineClass,

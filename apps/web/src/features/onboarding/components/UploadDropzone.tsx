@@ -42,7 +42,7 @@ export function UploadDropzone({ onFile, onFiles, hint, onBrowse, error }: Uploa
         <span
           aria-hidden
           className={cn(
-            'drop-glow pointer-events-none absolute inset-0 transition-opacity duration-300',
+            'drop-glow pointer-events-none absolute inset-0 transition-opacity duration-150',
             dragOver ? 'opacity-100' : 'opacity-70 group-hover:opacity-100',
           )}
         />

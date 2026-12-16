@@ -1360,7 +1360,7 @@ function TodoCard({
       {...(selection ? selectableItemProps(todo.id, selection) : {})}
       onContextMenu={todo.canEdit ? onContextMenu : undefined}
       className={cn(
-        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-200 hover:bg-glass-hover',
+        'group glass relative flex h-[148px] flex-col gap-2 rounded-panel p-4 transition-[background-color,scale,box-shadow] duration-150 hover:bg-glass-hover',
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-(--z-raised) has-[button[data-card]:focus-visible]:ring-2 has-[button[data-card]:focus-visible]:ring-focus',
         open && 'bg-selected hover:bg-selected',

@@ -97,7 +97,7 @@ export function SliderTemplateCollection({
                               loading="lazy"
                               draggable={false}
                               className={cn(
-                                'absolute inset-0 aspect-video w-full rounded-panel bg-white object-contain opacity-70 shadow-mark transition-transform duration-300',
+                                'absolute inset-0 aspect-video w-full rounded-panel bg-white object-contain opacity-70 shadow-mark transition-transform duration-150',
                                 index === 1
                                   ? 'translate-x-2.5 -translate-y-2.5 rotate-[1.5deg] group-hover:translate-x-4 group-hover:-translate-y-3.5'
                                   : 'translate-x-5 -translate-y-5 rotate-3 group-hover:translate-x-7 group-hover:-translate-y-6',
@@ -109,7 +109,7 @@ export function SliderTemplateCollection({
                           type="button"
                           onClick={() => setOpenId(template.id)}
                           aria-label={`„${template.name}“ öffnen`}
-                          className="relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-300 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none"
+                          className="relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none"
                         >
                           <img
                             src={picture(template, 0)}

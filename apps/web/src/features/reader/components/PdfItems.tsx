@@ -275,7 +275,7 @@ export interface PdfItemProps {
 }
 
 const TITLE_LINK =
-  "outline-none transition-colors duration-200 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover";
+  "outline-none transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover";
 
 /** Grid card: the sheet, then title, place and who changed it last – built like a deck's card. */
 export function PdfCard({ pdf, selected = false, onNotify }: PdfItemProps) {

@@ -212,7 +212,7 @@ export function DeckCard({ deck, selected = false, onNotify, searchHit }: DeckIt
               ref={titleRef}
               to={deckLink(deck, searchHit)}
               data-deck-hover
-              className="outline-none transition-colors duration-200 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover"
+              className="outline-none transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover"
             >
               {deck.title}
             </Link>
@@ -284,7 +284,7 @@ export function DeckRow({ deck, selected = false, onNotify, searchHit }: DeckIte
                   ref={titleRef}
                   to={deckLink(deck, searchHit)}
                   data-deck-hover
-                  className="outline-none transition-colors duration-200 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover"
+                  className="outline-none transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-primary-hover"
                 >
                   {deck.title}
                 </Link>

@@ -174,7 +174,7 @@ function FontCard({ family, actions, selected }: FontItemProps) {
           aria-hidden
           className={cn(
             'pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 blur-2xl',
-            'transition-[opacity,scale] duration-300 will-change-[opacity,scale] group-hover:scale-105',
+            'transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105',
             // A paper poster would glare: its halo stays softer.
             posterLook(family).paper
               ? 'opacity-12 group-hover:opacity-25'
@@ -186,7 +186,7 @@ function FontCard({ family, actions, selected }: FontItemProps) {
         <div
           className={cn(
             'relative aspect-video overflow-hidden rounded-panel ring-2 ring-transparent',
-            'transition-[box-shadow,scale] duration-300 group-hover:scale-[0.97] group-hover:ring-fg',
+            'transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg',
             selected && selectedCardClass,
           )}
         >

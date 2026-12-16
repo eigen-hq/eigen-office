@@ -504,7 +504,7 @@ function Tile({
           photo grid). */}
       <span
         className={cn(
-          'relative block h-0 overflow-hidden rounded-thumb transition-[scale] duration-200 ease-emphasized group-hover:scale-[1.02] group-disabled:scale-100',
+          'relative block h-0 overflow-hidden rounded-thumb transition-[scale] duration-150 ease-emphasized group-hover:scale-[1.02] group-disabled:scale-100',
           dashed ? 'border border-dashed border-fg-subtle' : 'bg-placeholder ring-hairline',
         )}
         style={{ paddingBottom: `${100 / aspectRatio}%` }}

@@ -228,26 +228,29 @@
      (spinners, the AI's), what follows the pointer, or the logo's and reactions' little shows. */
   --duration-fast: 300ms;
   --duration-medium: 500ms;
-  --animate-fade-in: fade-in var(--duration-fast) ease-out;
-  --animate-pop-in: pop-in var(--duration-fast) var(--ease-overshoot);
+  /* One curve for all of it: quick off the mark, slowing towards the end – the panel, the page
+     giving way and everything else alike. Every transition without its own takes it. */
+  --default-transition-timing-function: var(--ease-emphasized);
+  --animate-fade-in: fade-in var(--duration-fast) var(--ease-emphasized);
+  --animate-pop-in: pop-in var(--duration-fast) var(--ease-emphasized);
   /* A file being fetched (Cloud's `Fetching`): the arrow falls through, the tick lands. */
   --animate-fetch-drop: fetch-drop 900ms var(--ease-symmetric) infinite;
-  --animate-fetch-tick: fetch-tick var(--duration-fast) var(--ease-overshoot) backwards;
+  --animate-fetch-tick: fetch-tick var(--duration-fast) var(--ease-emphasized) backwards;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-slide-in-x: slide-in-x var(--duration-fast) var(--ease-settle);
+  --animate-slide-in-x: slide-in-x var(--duration-fast) var(--ease-emphasized);
   /* A pane opening beside a list (a mail beside the inbox): in from the right, settling. */
-  --animate-pane-in: pane-in var(--duration-fast) var(--ease-settle);
+  --animate-pane-in: pane-in var(--duration-fast) var(--ease-emphasized);
   /* Content coming back after something gave it room (e.g. a picker closing). */
-  --animate-rise-in: rise-in var(--duration-fast) var(--ease-settle) backwards;
+  --animate-rise-in: rise-in var(--duration-fast) var(--ease-emphasized) backwards;
   /* Friendly little jump, e.g. the logo when clicked while already home. */
   --animate-hop: hop var(--duration-medium) var(--ease-hop);
   /* A one-row grid sliding open to its content's height, e.g. the panel under a list row. */
   --animate-expand-rows: expand-rows var(--duration-fast) var(--ease-emphasized);
   /* …and sliding shut again; stays shut until it is removed. */
-  --animate-collapse-rows: collapse-rows var(--duration-fast) var(--ease-exit) forwards;
+  --animate-collapse-rows: collapse-rows var(--duration-fast) var(--ease-emphasized) forwards;
   /* A panel over a card's thumbnail unrolling upwards from its bottom edge, and back down. */
   --animate-unroll-up: unroll-up var(--duration-fast) var(--ease-emphasized);
-  --animate-roll-down: roll-down var(--duration-fast) var(--ease-exit) forwards;
+  --animate-roll-down: roll-down var(--duration-fast) var(--ease-emphasized) forwards;
   /* A star slowly brightening and fading (welcome page); delays vary per star. */
   --animate-twinkle: twinkle 5s ease-in-out infinite;
   /* An export card at work (the PDF being made): a light sweeping across it, its pages breathing. */
@@ -269,9 +272,10 @@
      into it; the line itself fades into the bar on the way. */
   /* Separate keyframes each way: the same name, merely reversed, would not run again. */
   --animate-morph-out-of-handle: morph-out-of-handle var(--duration-fast) var(--ease-emphasized);
-  --animate-morph-into-handle: morph-into-handle var(--duration-fast) var(--ease-exit) forwards;
-  --animate-handle-fade-out: handle-fade-out var(--duration-fast) ease-out forwards;
-  --animate-handle-fade-in: handle-fade-in var(--duration-fast) ease-in forwards;
+  --animate-morph-into-handle: morph-into-handle var(--duration-fast) var(--ease-emphasized)
+    forwards;
+  --animate-handle-fade-out: handle-fade-out var(--duration-fast) var(--ease-emphasized) forwards;
+  --animate-handle-fade-in: handle-fade-in var(--duration-fast) var(--ease-emphasized) forwards;
 
   @keyframes fade-in {
     from {
@@ -1386,7 +1390,7 @@
   animation-timing-function: var(--ease-emphasized);
 }
 ::view-transition-old(.cloud-leave):only-child {
-  animation: cloud-leave var(--duration-fast) var(--ease-exit) both;
+  animation: cloud-leave var(--duration-fast) var(--ease-emphasized) both;
 }
 @keyframes cloud-leave {
   to {

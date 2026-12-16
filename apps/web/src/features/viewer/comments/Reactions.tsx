@@ -79,7 +79,7 @@ export function ReactionChipsOf({
             onClick={(event) => pick(event, kind)}
             style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
             className={cn(
-              'group/reaction relative z-(--z-raised) inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-200 enabled:active:scale-95',
+              'group/reaction relative z-(--z-raised) inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-150 enabled:active:scale-95',
               picked
                 ? 'bg-[color-mix(in_srgb,var(--reaction)_16%,transparent)] text-fg ring-hairline-strong'
                 : authors.length > 0
@@ -195,7 +195,7 @@ export function ReactionPickerOf({
           floats
             ? 'fixed inset-auto m-0 mb-1 overflow-visible border-0 text-inherit focus-within:visible focus-within:translate-y-0 focus-within:opacity-100 hover:visible hover:translate-y-0 hover:opacity-100'
             : 'absolute',
-          'invisible translate-y-1 opacity-0 transition-[opacity,translate,visibility] duration-200',
+          'invisible translate-y-1 opacity-0 transition-[opacity,translate,visibility] duration-150',
           'group-focus-within/message:visible group-focus-within/message:translate-y-0 group-focus-within/message:opacity-100',
           'group-hover/message:visible group-hover/message:translate-y-0 group-hover/message:opacity-100',
           !floats && className,
@@ -217,7 +217,7 @@ export function ReactionPickerOf({
               onClick={(event) => pick(event, kind)}
               style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
               className={cn(
-                'group/reaction grid size-7 place-items-center rounded-full transition-[background-color,color,transform] duration-200 active:scale-95',
+                'group/reaction grid size-7 place-items-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-95',
                 picked
                   ? 'bg-[color-mix(in_srgb,var(--reaction)_16%,transparent)] text-fg'
                   : 'text-fg-muted hover:bg-hover hover:text-fg',

@@ -385,7 +385,7 @@ export function Component() {
                 between two views flies over them (`overlayRef`, `zoom.ts`). */}
             <div
               ref={frameRef}
-              className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col transition-[margin] duration-300 ease-out ${
+              className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col transition-[margin] duration-300 ease-emphasized ${
                 wide && shown ? '[body:has([data-cloud-panel])_&]:mr-15' : ''
               }`}
             >

@@ -69,15 +69,15 @@ export function BlankDeckCard({
         onPointerMove={followPointer}
         className={cn(
           'group hero-glow relative flex w-full sm:h-56 cursor-pointer overflow-hidden rounded-panel text-left shadow-card-rest',
-          'transition-[scale,box-shadow] duration-500 ease-emphasized',
+          'transition-[scale,box-shadow] duration-150 ease-emphasized',
           'hover:shadow-card-glow focus-visible:shadow-card-glow motion-safe:hover:scale-[1.004] motion-safe:active:scale-[0.995]',
           'disabled:cursor-progress',
         )}
       >
         {/* First, so the positioned content after it paints on top. */}
         <Sky />
-        <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        <span className="pointer-light pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+        <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
 
         <span className="relative flex flex-1 flex-col justify-between gap-8 p-6 sm:p-8">
           <span className="flex flex-col gap-1.5">
@@ -147,7 +147,7 @@ export function SlideStack({
       <span
         className={cn(
           'absolute inset-0 flex flex-col gap-2 overflow-hidden rounded-thumb bg-primary-hover p-5 shadow-float',
-          'rotate-2 transition-transform duration-500 ease-emphasized group-hover:-translate-y-2 group-hover:rotate-0',
+          'rotate-2 transition-transform duration-150 ease-emphasized group-hover:-translate-y-2 group-hover:rotate-0',
         )}
       >
         {front ? (
@@ -160,7 +160,7 @@ export function SlideStack({
             <span className="mt-1 h-1.5 w-3/4 rounded-mark bg-canvas opacity-8" />
             <span className="h-1.5 w-3/5 rounded-mark bg-canvas opacity-8" />
             <span className="absolute inset-x-0 bottom-5 flex justify-center">
-              <span className="flex size-10 items-center justify-center rounded-full border border-dashed border-current text-on-primary opacity-40 transition-[scale,opacity] duration-300 ease-overshoot group-hover:scale-110 group-hover:opacity-70">
+              <span className="flex size-10 items-center justify-center rounded-full border border-dashed border-current text-on-primary opacity-40 transition-[scale,opacity] duration-150 ease-overshoot group-hover:scale-110 group-hover:opacity-70">
                 <Icon name="add" size={24} />
               </span>
             </span>
@@ -310,7 +310,7 @@ function MasterTile({
       />
       <span
         className={cn(
-          'relative block aspect-video w-full overflow-hidden shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-300',
+          'relative block aspect-video w-full overflow-hidden shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-150',
           compact ? 'rounded-chip' : 'rounded-panel',
           'group-hover:scale-[0.97] group-hover:ring-fg peer-focus-visible:ring-fg',
           selected && selectedCardClass,

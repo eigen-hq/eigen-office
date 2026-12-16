@@ -212,10 +212,12 @@ Stacking uses named layers (`z-(--z-…)`):
 Whatever moves or opens takes one of two speeds: **fast** 300ms (`--duration-fast`,
 `duration-300`) – a side panel sliding in, the page giving way, a menu or popover, a row
 unrolling, the side bar folding – and **medium** 500ms (`--duration-medium`, `duration-500`) – a
-bigger move: a folder's flight, a segment's pick sliding over. No long ones. Outside the rule:
-hover and focus feedback (`duration-150`/`200`, colour, a card's lift), loops (spinners, the AI's),
-what follows the pointer (cursors, drag, progress bars) and the logo's and reactions' little
-shows. Easings are tokens:
+bigger move: a folder's flight, a segment's pick sliding over. No long ones. Every hover and
+focus effect (colour, a card's lift, a folder's flap) takes 150ms – Tailwind's default, or
+`duration-150`. All of it on one curve, `ease-emphasized` – quick off the mark, slowing towards the
+end; it is the default of every transition (`--default-transition-timing-function`). Outside the
+rule: loops (spinners, the AI's), what follows the pointer (cursors, drag, progress bars) and the
+logo's and reactions' little shows. Easings are tokens:
 
 | Class             | Curve                            | Use                  |
 | ----------------- | -------------------------------- | -------------------- |

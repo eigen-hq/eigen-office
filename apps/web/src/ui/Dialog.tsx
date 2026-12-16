@@ -92,7 +92,7 @@ export function Dialog({
               // `bg-transparent`: the glass lies on a `::before`, behind the element's own
               // background – the browser gives a <dialog> an opaque one (`Canvas`), which hid it.
               'glass-floating m-0 max-w-none overflow-hidden bg-transparent outline-none',
-              'transition-transform duration-300 ease-out',
+              'transition-transform duration-300 ease-emphasized',
               // The page stays as it is and visible: a faint scrim, no blur.
               'backdrop:bg-scrim/30',
               // Phone: bottom sheet.

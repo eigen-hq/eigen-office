@@ -78,7 +78,7 @@ export function SectionNav({
                     name={section.icon}
                     size={16}
                     className={cn(
-                      'shrink-0 transition-[color,transform] duration-300 ease-(--ease-overshoot)',
+                      'shrink-0 transition-[color,transform] duration-300 ease-emphasized',
                       current ? 'scale-110 text-fg' : 'group-hover:text-fg',
                     )}
                   />

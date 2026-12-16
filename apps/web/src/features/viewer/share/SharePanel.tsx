@@ -383,7 +383,7 @@ function FormatBadge({ children }: { children: ReactNode }) {
 
 /** The card's buttons, „Herunterladen“, „In Cloud ablegen …“ and „Senden“: one pill, one height. */
 const pill =
-  'flex h-8 items-center gap-1.5 rounded-control px-3 text-sm font-medium outline-none transition-[background-color,color,box-shadow] duration-200';
+  'flex h-8 items-center gap-1.5 rounded-control px-3 text-sm font-medium outline-none transition-[background-color,color,box-shadow] duration-150';
 /** A pill at rest – primary only while pointed at or focused itself, never with the card. */
 const pillIdle = cn(
   'cursor-pointer bg-surface-2 text-fg ring-1 ring-hairline',
@@ -450,7 +450,7 @@ function ExportCard({
       aria-busy={busy || undefined}
       className={cn(
         'group hero-glow relative flex w-full shrink-0 flex-col overflow-hidden rounded-panel text-left shadow-card-rest [--hero-alpha:78%]',
-        'transition-[scale,box-shadow] duration-500 ease-emphasized',
+        'transition-[scale,box-shadow] duration-150 ease-emphasized',
         'hover:shadow-card-glow has-focus-visible:shadow-card-glow',
         !send?.open && 'cursor-pointer motion-safe:hover:scale-[1.008]',
         busy && 'shadow-card-glow cursor-progress',
@@ -460,13 +460,13 @@ function ExportCard({
       <Sky sky={sky} />
       <span
         className={cn(
-          'pointer-light pointer-events-none absolute inset-0 transition-opacity duration-500',
+          'pointer-light pointer-events-none absolute inset-0 transition-opacity duration-150',
           busy
             ? 'opacity-100'
             : 'opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100',
         )}
       />
-      <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-has-focus-visible:opacity-100" />
+      <span className="pointer-rim pointer-events-none absolute inset-0 rounded-panel opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-focus-visible:opacity-100" />
       {/* While the file is made or sent: a light sweeping across the card. */}
       {busy && (
         <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-panel motion-reduce:hidden">
@@ -500,7 +500,7 @@ function ExportCard({
                 <Icon
                   name="download"
                   size={18}
-                  className="transition-transform duration-300 ease-overshoot group-hover/download:translate-y-0.5"
+                  className="transition-transform duration-150 ease-overshoot group-hover/download:translate-y-0.5"
                 />
               )}
               {busy ? busyLabel : 'Herunterladen'}

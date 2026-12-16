@@ -169,7 +169,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
       <div className="relative isolate">
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-300 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
+          className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
         >
           <LayoutPicture master={master} index={0} className="size-full rounded-panel" />
         </div>
@@ -180,7 +180,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
               master={master}
               index={index}
               className={cn(
-                'absolute inset-0 aspect-video w-full rounded-panel opacity-70 shadow-mark transition-transform duration-300',
+                'absolute inset-0 aspect-video w-full rounded-panel opacity-70 shadow-mark transition-transform duration-150',
                 // Fanned up and right, never further than the grid's top padding.
                 index === 1
                   ? 'translate-x-2.5 -translate-y-2.5 rotate-[1.5deg] group-hover:translate-x-4 group-hover:-translate-y-3.5'
@@ -193,7 +193,7 @@ function MasterCard({ master, selected, create, actions, to, name }: MasterItemP
           to={to}
           aria-label={`„${master.name}“ öffnen`}
           className={cn(
-            'relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-300 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none',
+            'relative block aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none',
             selected && selectedCardClass,
           )}
         >
@@ -300,7 +300,7 @@ export function MasterLayouts({ master }: { master: WorkspaceMaster }) {
                 <div className="relative isolate">
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-300 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
+                    className="pointer-events-none absolute -inset-16 -z-(--z-raised) p-16 opacity-15 blur-2xl transition-[opacity,scale] duration-150 will-change-[opacity,scale] group-hover:scale-105 group-hover:opacity-30"
                   >
                     <LayoutPicture
                       master={master}
@@ -308,7 +308,7 @@ export function MasterLayouts({ master }: { master: WorkspaceMaster }) {
                       className="size-full rounded-panel"
                     />
                   </div>
-                  <div className="relative aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-300 group-hover:scale-[0.97] group-hover:ring-fg">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-panel ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg">
                     <LayoutPicture master={master} index={index} full className="size-full" />
                   </div>
                 </div>

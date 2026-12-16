@@ -133,7 +133,7 @@ export const TransitLines = memo(function TransitLines({ className }: { classNam
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="fade-x absolute inset-0 size-full opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+        className="fade-x absolute inset-0 size-full opacity-70 transition-opacity duration-150 group-hover:opacity-100"
       >
         {LINES.map((line) => (
           <path key={line.d} d={line.d} stroke={line.color} strokeOpacity={0.28} strokeWidth={4} />

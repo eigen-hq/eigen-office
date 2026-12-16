@@ -68,7 +68,7 @@ export function TrashedDeckItem({
       <li {...pick} className="group relative flex flex-col gap-2.5" onContextMenu={onContextMenu}>
         <div
           className={cn(
-            'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 transition-[scale,background-color] duration-200 group-hover:bg-surface-2',
+            'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 transition-[scale,background-color] duration-150 group-hover:bg-surface-2',
             // Its edge is a shadow too: it would take the place of the picked ring (as a file's).
             selected && !alone ? 'scale-[0.97] ring-2 ring-(--selection)!' : 'ring-hairline',
             alone && highlightedCardClass,

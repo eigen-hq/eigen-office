@@ -26,7 +26,9 @@ export function SidePanel({
       {...props}
       className={cn(
         'glass-floating fixed z-(--z-panel) flex flex-col overflow-hidden outline-none',
-        'transition-transform duration-300 ease-out',
+        // `right` beside `translate`: at the right edge it slides by `right`, a layout property as
+        // the page's margin giving way – both move in the same frames, never one ahead.
+        'transition-[translate,right] duration-300 ease-emphasized',
         side === 'left'
           ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-panel starting:-translate-x-[calc(100%+12px)]'
           : side === 'bottom'
@@ -37,7 +39,7 @@ export function SidePanel({
                 // Tablet and up: a floating glass card at the right edge – 8px from the window all
                 // round, as the side bar on the left; its top level with the cover's (which hangs
                 // 4px over the page's head); its left edge where the page gives way (`mr-[412px]`).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-panel md:starting:translate-x-[calc(100%+8px)] md:starting:translate-y-0',
+                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-panel md:starting:-right-[404px] md:starting:translate-y-0',
               ),
         className,
       )}

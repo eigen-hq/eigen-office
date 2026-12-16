@@ -581,7 +581,7 @@ function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
         ))}
         <span
           className={cn(
-            'absolute inset-x-0 bottom-0 h-[70%] origin-bottom inset-ring inset-ring-white/20 backdrop-blur-[1.5px] backdrop-saturate-150 transition-transform duration-300 ease-out group-hover:[transform:rotateX(-24deg)] motion-reduce:transition-none',
+            'absolute inset-x-0 bottom-0 h-[70%] origin-bottom inset-ring inset-ring-white/20 backdrop-blur-[1.5px] backdrop-saturate-150 transition-transform duration-150 ease-out group-hover:[transform:rotateX(-24deg)] motion-reduce:transition-none',
           )}
           style={{
             background: `color-mix(in srgb, ${FLAP_GROUND(!!tint)} 78%, transparent)`,
@@ -608,7 +608,7 @@ function MiniSheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[80%] overflow-hidden rounded-[2px] bg-surface-1 ring-1 ring-black/10 transition-transform duration-300 ease-out motion-reduce:transition-none',
+        'absolute h-[80%] overflow-hidden rounded-[2px] bg-surface-1 ring-1 ring-black/10 transition-transform duration-150 ease-out motion-reduce:transition-none',
         !pictured && look.tile,
         className,
       )}
@@ -979,7 +979,7 @@ function Sheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[72%] overflow-hidden rounded-control-sm bg-surface-1 shadow-float ring-1 ring-black/10 transition-transform duration-300 ease-out motion-reduce:transition-none',
+        'absolute h-[72%] overflow-hidden rounded-control-sm bg-surface-1 shadow-float ring-1 ring-black/10 transition-transform duration-150 ease-out motion-reduce:transition-none',
         className,
       )}
     >
@@ -1046,7 +1046,7 @@ function FolderBack({
       {/* The flap: frosted glass, hinged at the bottom, cut as a file's front. */}
       <span
         className={cn(
-          'absolute inset-x-0 bottom-0 h-[70%] origin-bottom transition-transform duration-300 ease-out group-hover:[transform:rotateX(-22deg)] motion-reduce:transition-none',
+          'absolute inset-x-0 bottom-0 h-[70%] origin-bottom transition-transform duration-150 ease-out group-hover:[transform:rotateX(-22deg)] motion-reduce:transition-none',
           over && '[transform:rotateX(-32deg)]',
         )}
       >
@@ -1223,7 +1223,7 @@ function FileTile({
         <FilePicture
           node={node}
           className={cn(
-            'transition-[scale,filter] duration-300 ease-out',
+            'transition-[scale,filter] duration-300 ease-emphasized',
             fetching === 'loading' && 'scale-95 brightness-50',
           )}
         />

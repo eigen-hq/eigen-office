@@ -57,7 +57,7 @@ export const VIEW_TITLE_CLASS = 'view-label [view-transition-class:view-title]';
 
 /** The other views' labels: as big as the open one, not bold and lighter, ink on hover. */
 export const VIEW_LINK_CLASS =
-  'font-normal text-fg-subtle transition-colors duration-200 hover:text-fg';
+  'font-normal text-fg-subtle transition-colors duration-150 hover:text-fg';
 
 /**
  * A click on another view's label (a `Link` with `viewTransition`): the labels morph and the

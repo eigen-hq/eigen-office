@@ -109,7 +109,7 @@ export function DocumentTemplates({
               aria-label={`Neues Dokument aus „${label}“`}
               title={canCreate ? 'Neues Dokument' : undefined}
               onClick={() => start(template)}
-              className="block w-full overflow-hidden rounded-panel shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-300 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none disabled:cursor-default"
+              className="block w-full overflow-hidden rounded-panel shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-150 group-hover:scale-[0.97] group-hover:ring-fg focus-visible:ring-fg focus-visible:outline-none disabled:cursor-default"
             >
               <Sheet lines={lines} />
             </button>
