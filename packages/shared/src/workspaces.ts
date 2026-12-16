@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { meetingNoticeSchema } from './calendar';
 import { cloudAreaColorSchema } from './cloud';
 import { companionModeSchema } from './companion';
 import { accentColorSchema, templateColorsSchema, workspaceRoleSchema } from './model';
@@ -219,8 +218,6 @@ export const meUserSchema = z.object({
   isInstanceAdmin: z.boolean(),
   /** Cloud's file names with their ending (Einstellungen › Dateien › „Dateiendungen zeigen“). */
   showExtensions: z.boolean(),
-  /** Minutes before a meeting it shows beside the date in the header; `null`: never. */
-  meetingNoticeMinutes: meetingNoticeSchema,
   /** The phone beside the computer (Einstellungen › „Begleiter“). */
   companion: companionModeSchema,
   /** Konto › Profil: a phone number as typed; `null`: none. */

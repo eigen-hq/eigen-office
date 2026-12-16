@@ -78,31 +78,6 @@ export function useSetShowExtensions() {
   });
 }
 
-/**
- * Einstellungen › Kalender: minutes before a meeting it shows beside the date in the header
- * (`null`: never), kept with the account – the header follows at once, a refusal puts it back.
- */
-export function useSetMeetingNotice() {
-  const queryClient = useQueryClient();
-  const put = (minutes: number | null) =>
-    queryClient.setQueryData<MeResponse>(queryKeys.me, (me) =>
-      me?.user ? { ...me, user: { ...me.user, meetingNoticeMinutes: minutes } } : me,
-    );
-  return useMutation({
-    scope: { id: 'me' },
-    mutationFn: (minutes: number | null) =>
-      api.patch<MeResponse>('/me', { meetingNoticeMinutes: minutes }),
-    onMutate: (minutes) => {
-      const before = queryClient.getQueryData<MeResponse>(queryKeys.me)?.user?.meetingNoticeMinutes;
-      put(minutes);
-      return { before };
-    },
-    onError: (_error, _minutes, context) => {
-      if (context?.before !== undefined) put(context.before);
-    },
-  });
-}
-
 /** Einstellungen › „Begleiter“: by itself, offered, or never. */
 export function useSetCompanion() {
   const queryClient = useQueryClient();

@@ -209,11 +209,6 @@ export const users = pgTable('users', {
    */
   showExtensions: boolean('show_extensions').notNull().default(false),
   /**
-   * How many minutes before a meeting it shows beside the date in the header (Einstellungen ›
-   * Kalender, migration 0190); `null`: never.
-   */
-  meetingNoticeMinutes: integer('meeting_notice_minutes').default(5),
-  /**
    * The phone beside the computer (Einstellungen › „Begleiter“, migration
    * 0198): `auto` turns into it by itself, `ask` offers it beside the date, `never`.
    */

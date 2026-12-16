@@ -19,8 +19,6 @@ export {
 } from './components/CloudChat';
 export { AiSessions } from './components/AiSessions';
 export { DateButton } from './components/calendar/DateButton';
-export { MeetingNotice } from './components/calendar/MeetingNotice';
-export { CalendarPreferences } from './components/calendar/CalendarPreferences';
 export { lastCalendarKey, plainEventCalendar } from './lib/event-calendar';
 export { AppMark, AppTag, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';

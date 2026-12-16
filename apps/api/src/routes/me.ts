@@ -25,7 +25,6 @@ import { exportAccount } from '../services/account-export';
 import { keep, readKept } from '../services/kept';
 import {
   setShowExtensions,
-  setMeetingNotice,
   setCompanion,
   setContact,
   updateViewerColor,
@@ -63,7 +62,6 @@ async function meResponse(deps: AppDeps, c: Context, viewer: Viewer): Promise<Me
       color: user.color,
       isInstanceAdmin: user.isInstanceAdmin,
       showExtensions: user.showExtensions,
-      meetingNoticeMinutes: user.meetingNoticeMinutes,
       companion: user.companion,
       phone: user.phone,
       birthday: user.birthday,
@@ -102,16 +100,16 @@ export function meRoutes(deps: AppDeps) {
         c.json<MeResponse>(await meResponse(deps, c, c.var.viewer)),
       )
       .patch('/me', viewerMiddleware(deps), async (c) => {
-        const { color, name, showExtensions, meetingNoticeMinutes, companion, phone, birthday } =
-          await readJson(c, updateMeInputSchema);
+        const { color, name, showExtensions, companion, phone, birthday } = await readJson(
+          c,
+          updateMeInputSchema,
+        );
         let viewer = c.var.viewer;
         // Before anything is written: a refused name leaves the rest as it was too.
         if (name && name !== viewer.author.name) assertOwnName(deps);
         if (color) viewer = await updateViewerColor(deps.db, viewer, color);
         if (showExtensions !== undefined)
           await setShowExtensions(deps.db, viewer.author.id, showExtensions);
-        if (meetingNoticeMinutes !== undefined)
-          await setMeetingNotice(deps.db, viewer.author.id, meetingNoticeMinutes);
         if (companion !== undefined) await setCompanion(deps.db, viewer.author.id, companion);
         await setContact(deps.db, viewer.author.id, { phone, birthday });
         if (name && name !== viewer.author.name) {

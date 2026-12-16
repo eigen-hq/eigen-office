@@ -13,7 +13,6 @@ import {
   AppSwitcher,
   CloudChatButton,
   DateButton,
-  MeetingNotice,
   CloudLogo,
   SenderLogo,
   ReaderLogo,
@@ -261,10 +260,8 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
       <div ref={endRef} className="flex items-center justify-end gap-3 justify-self-end">
         {actions}
         {/* Today, and from it the calendar – where one's to-dos are (Cloud, Sender). */}
-        {/* A meeting coming up, left of the date: joined from here. */}
         {/* The phone beside the computer: offered here, on a phone, every app. */}
         <CompanionButton />
-        {(inCloud || inSender) && workspace && <MeetingNotice workspaceId={workspace.id} />}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
         {/* Not in Cloud and Sender: no AI panel beside their pages (the user, 2026-12-15). */}
         {atWriterOrReaderList && workspace && (

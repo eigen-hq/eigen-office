@@ -100,11 +100,6 @@ export const eventMeetingSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('link'), url: meetingUrlSchema }),
 ]);
 
-/** Minutes before a meeting that it shows beside the date in the header; `null`: never. */
-export const MEETING_NOTICE_CHOICES = [null, 1, 5, 10, 15, 30] as const;
-export const DEFAULT_MEETING_NOTICE = 5;
-export const meetingNoticeSchema = z.number().int().min(0).max(120).nullable();
-
 /** Hosts whose links are meetings: found in a mail calendar's where/notes. */
 const MEETING_HOSTS =
   /^https:\/\/(?:[\w-]+\.)*(?:zoom\.us|zoom\.com|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|meet\.jit\.si|gotomeeting\.com|bluejeans\.com|chime\.aws)\//i;

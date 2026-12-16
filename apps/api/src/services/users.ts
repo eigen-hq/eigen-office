@@ -112,11 +112,6 @@ export async function setContact(
   if (Object.keys(set).length > 0) await db.update(users).set(set).where(eq(users.id, userId));
 }
 
-/** Minutes before a meeting it shows in the header (Einstellungen › Kalender); `null`: never. */
-export async function setMeetingNotice(db: Database, userId: string, minutes: number | null) {
-  await db.update(users).set({ meetingNoticeMinutes: minutes }).where(eq(users.id, userId));
-}
-
 /** The account's address. */
 export async function userEmail(db: Executor, userId: string): Promise<string | null> {
   const [row] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));

@@ -4426,11 +4426,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   list) and becomes the meeting, shown by its host, its link changed in place; not over a call;
   a mailbox's calendar shows no meeting line until it has a link), „Neues Meeting“ beside „Neuer Termin“ and in „Neu“ (`neu-meeting`): an
   area's calendar (the last one if an area's, else the workspace's), its area's call preset and
-  following the calendar while untouched. Header: `MeetingNotice` left of `DateButton` (Cloud,
-  Sender), the first timed event with a meeting from `users.meeting_notice_minutes` (default 5,
-  null off; `/einstellungen#kalender`, `PATCH /me`, agent `change_settings`) before its start
-  until its end; „Beitreten“ lies over its time on hover/focus (always on touch) – a call joins
-  with video through `CallProvider`, a link opens outside (`window.open`, desktop: system browser).
+  following the calendar while untouched. No notice of a meeting coming up anywhere (removed
+  2026-12-16, the user: „die anstehenden meeting hinweise können ganz weg“); „Beitreten“ is on
+  the event – a call joins with video through `CallProvider`, a link opens outside
+  (`window.open`, desktop: system browser).
   A new link on a mail calendar's event replaces the old one where it stands (place, else notes);
   one over 500 characters goes to the notes (also when replacing in the place: the old link leaves
   it with its separator, not twice into notes that hold it; such notes are written, cut at 20 000

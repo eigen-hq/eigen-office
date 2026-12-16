@@ -1,0 +1,1 @@
+ALTER TABLE "users" DROP COLUMN "meeting_notice_minutes";

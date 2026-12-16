@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { meetingNoticeSchema } from './calendar';
 import { companionModeSchema } from './companion';
 import {
   accentColorSchema,
@@ -236,8 +235,6 @@ export const updateMeInputSchema = z
     color: accentColorSchema.optional(),
     name: z.string().trim().min(1, 'Der Name darf nicht leer sein.').max(USER_NAME_MAX).optional(),
     showExtensions: z.boolean().optional(),
-    /** Einstellungen › Kalender: minutes before a meeting it shows in the header; `null`: never. */
-    meetingNoticeMinutes: meetingNoticeSchema.optional(),
     /** Einstellungen › „Begleiter“: the phone beside the computer – by itself, offered, never. */
     companion: companionModeSchema.optional(),
     /** Konto › Profil: how the others reach one; `null` or empty clears it. */
@@ -249,7 +246,6 @@ export const updateMeInputSchema = z
       input.color !== undefined ||
       input.name !== undefined ||
       input.showExtensions !== undefined ||
-      input.meetingNoticeMinutes !== undefined ||
       input.companion !== undefined ||
       input.phone !== undefined ||
       input.birthday !== undefined,

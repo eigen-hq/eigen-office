@@ -120,7 +120,6 @@ describe('CallProvider', () => {
         email: 'r@example.test',
         isInstanceAdmin: false,
         showExtensions: false,
-        meetingNoticeMinutes: 5,
         companion: 'auto',
         phone: null,
         birthday: null,

@@ -1464,6 +1464,13 @@
       "when": 1802779200000,
       "tag": "0208_head_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1797412713479,
+      "tag": "0209_meeting_notice_out",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DateButton, MeetingNotice } from '@/features/cloud';
+import { DateButton } from '@/features/cloud';
 import { CompanionButton } from '@/features/companion';
 import {
   AccountMenu,
@@ -118,7 +118,6 @@ export function SideBarFoot({
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
-      {!folded && <MeetingNotice workspaceId={workspace.id} />}
       {/* Open there is room: one's own picture at the start (the profile, at once), the
           workspace's at the end (its menu, at once), the arrow between them for the rest (the
           user, 2026-12-16). Folded only the arrow; its menu holds all. */}

@@ -296,7 +296,6 @@ async function buildExport(
         callVoice: user.callVoice,
         mailSyncMinutes: user.mailSyncMinutes,
         showExtensions: user.showExtensions,
-        meetingNoticeMinutes: user.meetingNoticeMinutes,
         companion: user.companion,
         instanceAdmin: user.isInstanceAdmin,
         createdAt: user.createdAt.toISOString(),
