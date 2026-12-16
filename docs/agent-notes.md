@@ -1790,10 +1790,6 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 - Non-automated: AI only on a human request, ≤ 3 searches per run, a person confirms.
 - Writer: a picked photo's credit rides on `WriterPicture.credit` into the .odt's frame
   (`svg:desc`, odp's `writeCredit` / `readCredit`) and shows in the picked picture's panel.
-- Background picture (Einstellungen › Darstellung, `routes/backdrop-photos.ts`): searched with
-  the first of the person's workspaces (admin/member) that has a photo service; a pick is fetched
-  at 1280 px, tracked once, kept by the browser as a 640 px data URL like an upload. Its credit
-  (`slider.backdrop.credit`) shows in the settings row only – the blurred picture carries none.
 - Page cover („Hintergrundbild“, `PUT /documents/:id/cover`, `services/page-cover.ts`): a line
   `cover: {json}` in the page's front matter (`@slider/shared/page` › `cover.ts`). A photo is
   hotlinked at 2400 px (only `images.unsplash.com` / `images.pexels.com` are read back), tracked
@@ -1837,7 +1833,7 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 - On top of Cloud only: the unread count before the tab's title and the desktop app's menu
   (`SenderChrome`).
 - Motion and hover in both: only the catalog's named classes (`motion-panel`, `motion-give`,
-  `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, `hover-grow`, design-system.md §7
+  `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, design-system.md §7
   „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
   `ease-*`/`animate-*`/`.animate(` or hover form in
   `features/{cloud,sender,calls,attachments,commands,pages,workspaces,account,icons}` (not

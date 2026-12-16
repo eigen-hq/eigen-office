@@ -1185,9 +1185,6 @@ describe('the instance’s integrations', () => {
       };
       // Without a key of its own – and none on the instance: no photos.
       expect(await photoSource(context.deps, context.workspaceId)).toBeNull();
-      // Nor for one's background picture (Einstellungen › Darstellung): no button, a search refused.
-      expect(await (await context.request('/api/me/backdrop')).json()).toEqual({ source: null });
-      expect((await context.request('/api/me/backdrop/photos?q=Meer')).status).toBe(404);
 
       await call('/keys', {
         method: 'POST',
@@ -1201,15 +1198,6 @@ describe('the instance’s integrations', () => {
         { id: '42', description: 'Ein Leuchtturm', credit: { name: 'Jo', source: 'pexels' } },
       ]);
       expect(asked.at(-1)).toContain('https://api.pexels.com/v1/search?query=Leuchtturm');
-      // The background picture searches with the first of one's workspaces that has a service –
-      // wide photos only, as a screen is.
-      expect(await (await context.request('/api/me/backdrop')).json()).toEqual({
-        source: 'pexels',
-      });
-      const backdrop = await context.request('/api/me/backdrop/photos?q=Meer');
-      expect(await backdrop.json()).toMatchObject({ photos: [{ id: '42' }] });
-      expect(asked.at(-1)).toContain('query=Meer');
-      expect(asked.at(-1)).toContain('orientation=landscape');
 
       const refused = await call('/keys', {
         method: 'POST',
