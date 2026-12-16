@@ -265,7 +265,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ),
     );
   return (
-    <div className="flex w-full flex-col gap-6 pb-16">
+    // A free row of the side bar's (38px and its 2) between groups: each head stays level with a row.
+    <div className="flex w-full flex-col gap-10 pb-16">
       {/* In the page's head, on its picture, where it has a place there (`CloudPage` › `headRow`). */}
       <InHead>
         {/* What is picked and what to do with it, in the row's place – as on „Agenten“. */}
@@ -960,7 +961,14 @@ function Group({
     setTyping(true);
   };
   return (
-    <section className={cn('flex flex-col', tiles && 'gap-2', tiles && nested && 'col-span-full')}>
+    // Its rows 2px apart, as the side bar's – each level with one of the bar's.
+    <section
+      className={cn(
+        'flex flex-col',
+        tiles ? 'gap-2' : 'gap-0.5',
+        tiles && nested && 'col-span-full',
+      )}
+    >
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -991,7 +999,7 @@ function Group({
         )}
       </div>
       {!shut && (
-        <ul className={tiles ? GRID : 'flex flex-col'}>
+        <ul className={tiles ? GRID : 'flex flex-col gap-0.5'}>
           {typing && add && (
             <NewTodoRow
               placeholder={`Neue Aufgabe in „${title}“ …`}

@@ -895,10 +895,11 @@ export function CloudPage({
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-          // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“.
+          // Without a toolbar 4px above, so the first row is level with the side bar's „Aktuell“;
+          // under one 10px, its first row level with the bar's next (as „Agenten“ under „Aktuell“).
           className={cn(
             '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-            toolbar || headRow ? 'pt-5' : 'pt-1',
+            toolbar || headRow ? 'pt-2.5' : 'pt-1',
           )}
         >
           <div
