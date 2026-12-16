@@ -2518,7 +2518,11 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   on the page takes its new width at once (`page-keeps-width` on `CloudPage`'s content). Easing
   the content too made a tile grid reflow every frame (4, 3, 2 columns while the panel slid). A
   panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped
-  in while it moves.
+  in while it moves. A toolbar in that column fits the width it is heading for, from the frame the
+  panel comes or goes (`SidePanel` → `onSidePanelMoved`, `stillToGive` in `lib/page-give.ts`), and
+  its morphs run with the column (`--morph-duration` 300 ms there): fitting the width of the
+  moment, a frame late and folding over 500 ms, the row wrapped for 120 ms and the tiles jumped
+  44 px – worst in Safari. Checked in WebKit (Playwright) too.
 - „Agenten“ are Cloud's alone. Slider had them as a third view (`/w/:id/agenten`, beside
   „Präsentationen“ and „Bibliothek“) for a day; taken out on the user's call (2026-11-19): the
   list is the workspace's agents, whatever they work on, so file orders stood among the
