@@ -180,7 +180,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       label="Werkzeuge (Tab wechselt)"
       // 36px high (its 28px buttons) as every page's row of choices beside it: level with
       // „Aktuell“ in the side bar, 4px in from its picture's edges.
-      className="page-palette max-w-full min-w-0 overflow-x-auto"
+      className="page-palette max-w-full min-w-0 overflow-x-auto rounded-control!"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >

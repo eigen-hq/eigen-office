@@ -317,7 +317,7 @@ App chrome lives in `shell/` (not `ui/`): `SettingsLayout` (`docTitle`, `title`,
 ### Inputs, misc, hooks
 
 Two kinds of field, nothing else. **At a page's top**, beside its buttons and button groups: as high
-(36 px) and as round (`rounded-panel`) as they are (`SegmentedControl` md, `Button` toolbar), `glass`
+(36 px) and as round (`rounded-control`, 12 like every 36 px button) as they are (`SegmentedControl` md, `Button` toolbar), `glass`
 with the `focus-field` ring – `Composer top`: the to-dos', notes' and areas' fields, and
 `AgentComposer top` where one writes to an agent (`Agenten`, „Zuletzt“, an area's agents, Sender's
 „Neu“). The page's search (`ViewSearch`, a `TextField`) shows no field there, only its magnifier. **Under a conversation**

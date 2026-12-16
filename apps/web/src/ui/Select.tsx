@@ -223,7 +223,7 @@ export function Select<T extends string>({
                 size === 'sm'
                   ? 'h-7 rounded-chip pl-2.5 text-xs'
                   : size === 'toolbar'
-                    ? 'h-9 rounded-panel pl-3.5 text-body'
+                    ? 'h-9 rounded-control pl-3.5 text-body'
                     : 'h-9 rounded-control pl-3.5 text-body',
               ],
           triggerClassName,

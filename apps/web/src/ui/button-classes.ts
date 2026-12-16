@@ -56,7 +56,7 @@ const sizeClasses: Record<ButtonSize, string> = {
   field: 'h-9 px-4 text-sm gap-2 rounded-control',
   lg: 'h-11 px-5 text-sm gap-2 rounded-control',
   /** Matches a page's row of choices (`SegmentedControl` md: `p-1` round `h-7` segments, 36px). */
-  toolbar: 'h-9 px-3.5 text-body gap-1.5 rounded-panel',
+  toolbar: 'h-9 px-3.5 text-body gap-1.5 rounded-control',
 };
 
 export const BUTTON_ICON_PX: Record<ButtonSize, number> = {

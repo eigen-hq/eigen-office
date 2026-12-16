@@ -72,7 +72,7 @@ interface SegmentedControlProps<T extends string> {
 const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
 const pillClasses: Record<SegmentSize, string> = {
   sm: cn(PILL, 'rounded-control'),
-  md: cn(PILL, 'rounded-panel'),
+  md: cn(PILL, 'rounded-control'),
 };
 
 /** How long a pick slides and a label folds (`--ease-emphasized`, as the views' morph). */
@@ -243,7 +243,7 @@ const sizeClasses: Record<SegmentSize, string> = {
  */
 const inPillClasses: Record<SegmentSize, string> = {
   sm: 'rounded-[calc(var(--radius-control)-4px)] text-body',
-  md: 'rounded-[calc(var(--radius-panel)-4px)] text-body',
+  md: 'rounded-[calc(var(--radius-control)-4px)] text-body',
 };
 
 /**
