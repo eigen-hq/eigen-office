@@ -81,8 +81,11 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     let clear = '';
     const clearDots = (sheetLeft: number, drawn: number, groundLeft: number) => {
       if (!ground) return;
-      const l = Math.round(sheetLeft - groundLeft);
-      const r = Math.round(sheetLeft + drawn - groundLeft);
+      // Clear from 16px out of its text, not from the sheet's margin: as the dots end 16px before
+      // a page beside the side bar – between a note and the notes' column, not under the column.
+      const inset = Math.max(0, PAGE_MARGIN * (drawn / PAGE_WIDTH) - 16);
+      const l = Math.round(sheetLeft + inset - groundLeft);
+      const r = Math.round(sheetLeft + drawn - inset - groundLeft);
       if (`${l} ${r}` === clear) return;
       clear = `${l} ${r}`;
       ground.style.setProperty('--dot-clear-l', `${l}px`);

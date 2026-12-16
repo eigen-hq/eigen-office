@@ -753,21 +753,22 @@
   background-color: var(--color-ground);
   background-image:
     /* A page's sheet (`usePageScale`): no dots under it, fading in round it over
-       `--dot-clear-fade` – none while no sheet sets `--dot-clear-l/-r` (all its stops far left). */
+       `--dot-clear-fade` as they do from the side bar (`--dot-fade-l`: the same stops) – none
+       while no sheet sets `--dot-clear-l/-r` (all its stops far left). */
     linear-gradient(
       90deg,
-      transparent calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px)),
+      transparent calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px)),
       color-mix(in srgb, var(--color-canvas) 25%, transparent)
-        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px) * 0.65),
+        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px) * 0.35),
       color-mix(in srgb, var(--color-canvas) 45%, transparent)
-        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 160px) * 0.35),
+        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px) * 0.08),
       var(--color-canvas) var(--dot-clear-l, -9999px),
       var(--color-canvas) var(--dot-clear-r, -9999px),
       color-mix(in srgb, var(--color-canvas) 45%, transparent)
-        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px) * 0.35),
+        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px) * 0.08),
       color-mix(in srgb, var(--color-canvas) 25%, transparent)
-        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px) * 0.65),
-      transparent calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 160px))
+        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px) * 0.35),
+      transparent calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px))
     ),
     linear-gradient(
       var(--color-canvas) var(--dot-gap-t, 0px),
