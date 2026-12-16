@@ -16,7 +16,6 @@ import {
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import {
   Avatar,
-  cn,
   ErrorText,
   Icon,
   IconButton,
@@ -59,11 +58,8 @@ const THEMES: readonly Segment<ThemePreference>[] = [
 export function AccountMenu({
   row = null,
 }: {
-  /**
-   * At a side bar's foot (Cloud, Sender – no header): as one of its rows, `open` with one's name
-   * beside the avatar, `folded` the avatar alone in the icons' column.
-   */
-  row?: 'open' | 'folded' | null;
+  /** At a side bar's foot (Cloud, Sender – no header): the avatar alone, a row's size. */
+  row?: 'folded' | null;
 } = {}) {
   const { data: me } = useMe();
   const managed = useAuthProviders().data?.managed ?? false;
@@ -144,21 +140,18 @@ export function AccountMenu({
     (others.length > 0 || addable || Boolean(accountError) || Boolean(offlineAccount));
 
   return (
-    <div ref={wrapperRef} className={cn('flex', row === 'open' && 'min-w-0 flex-1')}>
+    <div ref={wrapperRef} className="flex">
       <button
         type="button"
         aria-label={`Konto: ${user.name}`}
         {...triggerProps}
         className={
-          row === 'open'
-            ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
-            : row === 'folded'
-              ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
-              : 'flex rounded-full transition-opacity hover:opacity-85'
+          row
+            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
+            : 'flex rounded-full transition-opacity hover:opacity-85'
         }
       >
         <Avatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
-        {row === 'open' && <span className="min-w-0 truncate">{user.name}</span>}
       </button>
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&
@@ -342,8 +335,9 @@ export function AccountMenu({
                   <MenuDivider />
                   {workspace && (
                     <>
-                      {/* In a side bar its foot has the gear beside the workspace's picture. */}
-                      {!row && (
+                      {/* In a side bar the workspace menu's row has the gear – not in the desktop
+                          app, which has no workspace menu (`WorkspaceMenu`). */}
+                      {(!row || desktop) && (
                         <MenuItem
                           size="md"
                           icon="manageAccounts"

@@ -17,6 +17,7 @@ export function HeaderPopover({
   panelPosition = 'anchored',
   panelClassName,
   panelTone,
+  onOpenChange,
   children,
 }: {
   /** Accessible name of the trigger. */
@@ -35,9 +36,10 @@ export function HeaderPopover({
   panelClassName?: string;
   /** `bare`: rows of a side bar's foot – no ground, no padding, close over the trigger. */
   panelTone?: 'bare';
+  onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, panelId, triggerProps } = usePopover();
+  const { open, close, wrapperRef, panelId, triggerProps } = usePopover({ onOpenChange });
   const triggerId = useId();
   // Focus back on the trigger before the panel (and the focused item) unmounts: a dialog the
   // item opens remembers the trigger, not <body>, and hands the focus back there when it closes.

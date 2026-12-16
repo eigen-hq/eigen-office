@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
@@ -19,16 +19,10 @@ import { WorkspaceMark } from './WorkspaceMark';
  */
 export function WorkspaceMenu({
   row = null,
-  after,
   footAlign = 'right',
 }: {
-  /**
-   * At a side bar's foot (Cloud, Sender – no header): `open` a row of its whole width with the
-   * name, `folded` the mark alone in the icons' column.
-   */
-  row?: 'open' | 'folded' | 'foot' | null;
-  /** In the open row, before the chevron: who of it is online. */
-  after?: ReactNode;
+  /** At a side bar's foot (Cloud, Sender – no header): the mark alone, a row's size. */
+  row?: 'foot' | null;
   /**
    * `foot`: which edge the menu keeps – the open bar's right; `left`: the folded column's, where
    * it is a column of pictures beside the mark, no wider than it.
@@ -57,7 +51,8 @@ export function WorkspaceMenu({
   return (
     <HeaderPopover
       label={`Workspace: ${current.name}`}
-      className={row === 'open' ? 'w-full' : undefined}
+      // Shut, the folded column is pictures again.
+      onOpenChange={(open) => !open && setJoining(false)}
       // At the foot's end (`SideBarFoot`): over it, the side bar's width, flush with its edges.
       {...(row === 'foot' &&
         (footAlign === 'left'
@@ -78,24 +73,14 @@ export function WorkspaceMenu({
               panelClassName: 'w-[228px]',
             }))}
       triggerClassName={
-        row === 'open'
-          ? 'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-chip px-[7px] text-sm text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
-          : row === 'folded' || row === 'foot'
-            ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
-            : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
+        row
+          ? 'flex h-9 w-[38px] items-center justify-center rounded-chip transition-colors hover:bg-hover aria-expanded:bg-hover'
+          : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg transition-colors hover:bg-hover aria-expanded:bg-hover'
       }
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
-          {row === 'open' && <span className="min-w-0 truncate">{current.name}</span>}
-          {row === 'open' && after}
-          {(row === 'open' || !row) && (
-            <Icon
-              name="expandMore"
-              size={18}
-              className={cn('shrink-0 text-fg-subtle', row === 'open' && 'ml-auto')}
-            />
-          )}
+          {!row && <Icon name="expandMore" size={18} className="shrink-0 text-fg-subtle" />}
         </>
       )}
     >
