@@ -88,7 +88,9 @@ export function ColumnBrowser({
   return (
     // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
     // only the lines between the columns – each one the handle that widens the column before it.
-    <div ref={scroller} className="flex min-h-[360px] flex-1 overflow-x-auto">
+    // `-mb-6`: down through the page's bottom room (`CloudPage`'s pb-6), so the lines reach its
+    // foot, as the side bar does.
+    <div ref={scroller} className="-mb-6 flex min-h-[360px] flex-1 overflow-x-auto">
       {columns.map((column, depth) => (
         <Column
           key={column.id}
