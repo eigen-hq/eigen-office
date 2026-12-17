@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react';
 import { isTypingTarget } from '@/lib/dom';
 import { typesCharacter } from '@/lib/keyboard';
+import { inOverlay } from '@/lib/overlays';
 
 /** The search fields typing anywhere goes into now (`useTypeIntoField`). */
 const fields = new Set<RefObject<HTMLInputElement | null>>();
@@ -15,7 +16,7 @@ const writesField = (event: KeyboardEvent): boolean =>
   !isTypingTarget(event.target) &&
   typesCharacter(event) &&
   event.key !== ' ' &&
-  !(event.target instanceof Element && event.target.closest('dialog'));
+  !inOverlay(event.target);
 
 /**
  * Whether `event` goes into a search field open now (`useTypeIntoField`): not the editor's then –

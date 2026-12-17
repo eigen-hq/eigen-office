@@ -84,6 +84,7 @@ import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { SpamMark } from './SpamMark';
+import { overlayOpen } from '@/lib/overlays';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -218,7 +219,7 @@ function MailCards({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.shiftKey || isTextTarget(event.target)) return;
-      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      if (overlayOpen()) return;
       const run = keys[event.key.toLowerCase() as 'r' | 'a' | 'f'];
       if (!run) return;
       event.preventDefault();
@@ -660,7 +661,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (isTextTarget(event.target)) return;
-      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      if (overlayOpen()) return;
       event.preventDefault();
       if (covers) setAsideOpen(false);
       else void navigate(closeHref);

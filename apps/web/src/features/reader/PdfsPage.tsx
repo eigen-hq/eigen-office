@@ -47,6 +47,7 @@ import {
   selectPdfs,
   type PdfTab,
 } from './lib/pdfs';
+import { overlayOpen } from '@/lib/overlays';
 
 /** ✨'s ways in here (Cloud's chat, `WorkspaceChat`) – each sent as it reads. */
 const CHAT_STARTERS = [
@@ -147,7 +148,7 @@ export function Component() {
   const onDeleteKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.defaultPrevented || isTextTarget(event.target) || deletable.length === 0) return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    if (overlayOpen()) return;
     event.preventDefault();
     setDeleting(deletable);
   });

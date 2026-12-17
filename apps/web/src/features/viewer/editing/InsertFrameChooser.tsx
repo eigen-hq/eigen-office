@@ -18,6 +18,7 @@ import { isTextTarget } from '@/lib/dom';
 import { typesCharacter } from '@/lib/keyboard';
 import { Button, cn, GlassPanel, iconButtonClasses } from '@/ui';
 import { focusShapes, frameShapes } from './frame-shapes';
+import { inOverlay } from '@/lib/overlays';
 
 /** `symbol`: a picture frame whose picture is an icon or pictogram, its search open at once. */
 export type InsertKind = 'text' | 'shape' | 'image' | 'symbol' | 'table';
@@ -285,7 +286,7 @@ export function KindChooser({
     const inside = !!target && !!panel.current?.contains(target);
     // On „Form“'s shapes in the panel: a button's keys are its own (↵, Space press it).
     const shapes = !!target && !!frameShapes()?.contains(target);
-    if (!inside && (isTextTarget(target) || target?.closest('dialog'))) return;
+    if (!inside && (isTextTarget(target) || inOverlay(target))) return;
     if (event.isComposing) return;
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
     const take = () => {

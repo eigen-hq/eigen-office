@@ -8,6 +8,7 @@ import { useViewerState } from '../../state/viewer-state';
 import { useViewerToast } from '../../state/viewer-toast';
 import { useCommentProposals } from './useCommentProposals';
 import { asksInWords } from '../lib/comment-selectors';
+import { inOverlay } from '@/lib/overlays';
 
 /**
  * ⌘↵ with a thread selected (its card or panel) and no text field focused: its last message goes
@@ -24,7 +25,7 @@ export function useAskAiShortcut() {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.key !== 'Enter' || !isModKey(event)) return;
     if (draft || isTypingTarget(event.target)) return;
-    if (event.target instanceof Element && event.target.closest('dialog')) return;
+    if (inOverlay(event.target)) return;
     const thread = focusedThreadId ? threadById.get(focusedThreadId) : undefined;
     if (!thread) return;
     event.preventDefault();

@@ -93,6 +93,7 @@ import { DiagramUiContext, type DiagramUi } from './context';
 import { FormatBar } from './FormatBar';
 import { TOOL_KEYS, type Tool } from '../lib/labels';
 import { AskBar, Tools, ZoomControls } from './Tools';
+import { inOverlay } from '@/lib/overlays';
 
 const NODE_TYPES: NodeTypes = { box: BoxView, frame: BoxView };
 const EDGE_TYPES: EdgeTypes = { arrow: ArrowView };
@@ -160,7 +161,9 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
   const [connecting, setConnecting] = useState<Connecting | null>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
   const [asking, setAsking] = useState(false);
-  const [menu, setMenu] = useState<{ at: { x: number; y: number }; actions: MenuAction[] } | null>(null);
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; actions: MenuAction[] } | null>(
+    null,
+  );
   const [named, setNamed] = useState<string | null>(null);
   const busy = history.held !== null || connecting !== null || draft !== null;
 
@@ -203,8 +206,14 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
   // ── The canvas's nodes and edges, drawn from the diagram ─────────────────
   const [nodeCache] = useState(() => new WeakMap());
   const [edgeCache] = useState(() => new WeakMap());
-  const nodes = useMemo(() => nodesOf(diagram, selected, nodeCache), [diagram, selected, nodeCache]);
-  const edges = useMemo(() => edgesOf(diagram, selected, edgeCache), [diagram, selected, edgeCache]);
+  const nodes = useMemo(
+    () => nodesOf(diagram, selected, nodeCache),
+    [diagram, selected, nodeCache],
+  );
+  const edges = useMemo(
+    () => edgesOf(diagram, selected, edgeCache),
+    [diagram, selected, edgeCache],
+  );
 
   const onNodesChange = useCallback<OnNodesChange<BoxNode>>(
     (changeset) => {
@@ -230,8 +239,9 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
             width: box.width,
             height: box.height,
           };
-          const skip = new Set(moves.map((move) => move.type === 'position' ? move.id : ''));
-          for (const each of [...skip]) for (const inner of descendants(next, each)) skip.add(inner);
+          const skip = new Set(moves.map((move) => (move.type === 'position' ? move.id : '')));
+          for (const each of [...skip])
+            for (const inner of descendants(next, each)) skip.add(inner);
           const others = next.nodes
             .filter((each) => !skip.has(each.id))
             .map((each) => rectIn(next, each));
@@ -266,7 +276,11 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
             ended = true;
             dropped.push(change.id);
           }
-        } else if (change.type === 'dimensions' && change.resizing !== undefined && change.dimensions) {
+        } else if (
+          change.type === 'dimensions' &&
+          change.resizing !== undefined &&
+          change.dimensions
+        ) {
           const { width, height } = change.dimensions;
           next = updateBoxes(next, new Set([change.id]), (box) => ({
             ...box,
@@ -357,7 +371,12 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
       const added = addBox(
         now,
         shape,
-        { x: state.at.x - size.width / 2, y: state.at.y - size.height / 2, width: size.width, height: size.height },
+        {
+          x: state.at.x - size.width / 2,
+          y: state.at.y - size.height / 2,
+          width: size.width,
+          height: size.height,
+        },
         { ...(from.color && { color: from.color }) },
       );
       const joined = connect(added.diagram, state.from, added.id);
@@ -439,7 +458,10 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
         rect = defaultRect(shape, flow.screenToFlowPosition(begin));
       } else {
         const a = flow.screenToFlowPosition({ x: drawn.x, y: drawn.y });
-        const b = flow.screenToFlowPosition({ x: drawn.x + drawn.width, y: drawn.y + drawn.height });
+        const b = flow.screenToFlowPosition({
+          x: drawn.x + drawn.width,
+          y: drawn.y + drawn.height,
+        });
         rect = { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
       }
       const added = addBox(now, shape, rect);
@@ -507,11 +529,20 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
   // ── Keys ──────────────────────────────────────────────────────────────────
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || isTextTarget(event.target)) return;
-    if (event.target instanceof Element && event.target.closest('dialog, [data-popover-panel]')) return;
+    if (
+      inOverlay(event.target) ||
+      (event.target instanceof Element && event.target.closest('[data-popover-panel]'))
+    )
+      return;
     const mod = isModKey(event);
     const key = event.key.toLowerCase();
     // A focused button or link takes its own Enter and space.
-    if ((key === 'enter' || key === ' ') && event.target instanceof Element && event.target.closest('button, a, select')) return;
+    if (
+      (key === 'enter' || key === ' ') &&
+      event.target instanceof Element &&
+      event.target.closest('button, a, select')
+    )
+      return;
     const sel = picked.current;
     // Looking: always.
     if (event.shiftKey && !mod && event.code === 'Digit1') {
@@ -536,7 +567,10 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
     }
     if (mod && key === 'a') {
       event.preventDefault();
-      select([...latest.current.nodes.map((box) => box.id), ...latest.current.edges.map((arrow) => arrow.id)]);
+      select([
+        ...latest.current.nodes.map((box) => box.id),
+        ...latest.current.edges.map((arrow) => arrow.id),
+      ]);
       return;
     }
     if (key === 'escape') {
@@ -577,15 +611,25 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
       setEditing([...sel][0]!);
       return;
     }
-    const nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+    const nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[
+      key
+    ];
     if (nudge && sel.size > 0) {
       event.preventDefault();
       const step = event.shiftKey ? 10 : 1;
       const now = latest.current;
       const moving = new Set(
-        now.nodes.filter((box) => sel.has(box.id) && !(box.parent && sel.has(box.parent))).map((box) => box.id),
+        now.nodes
+          .filter((box) => sel.has(box.id) && !(box.parent && sel.has(box.parent)))
+          .map((box) => box.id),
       );
-      apply(updateBoxes(now, moving, (box) => ({ ...box, x: box.x + nudge[0]! * step, y: box.y + nudge[1]! * step })));
+      apply(
+        updateBoxes(now, moving, (box) => ({
+          ...box,
+          x: box.x + nudge[0]! * step,
+          y: box.y + nudge[1]! * step,
+        })),
+      );
       return;
     }
     if (!mod && !event.altKey && TOOL_KEYS[key]) {
@@ -620,9 +664,17 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
       }
       // Words from elsewhere: a box with them, in the middle of the view.
       const words = text.trim().slice(0, 4_000);
-      const middle = flow.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+      const middle = flow.screenToFlowPosition({
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2,
+      });
       const size = sizeFor('rounded', words);
-      const added = addBox(now, 'rounded', { x: middle.x - size.width / 2, y: middle.y - size.height / 2, ...size }, { text: words });
+      const added = addBox(
+        now,
+        'rounded',
+        { x: middle.x - size.width / 2, y: middle.y - size.height / 2, ...size },
+        { text: words },
+      );
       apply(added.diagram);
       select([added.id]);
       return;
@@ -657,7 +709,13 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
     const actions: MenuAction[] = any
       ? [
           ...(target && boxById(latest.current, target)
-            ? [{ label: 'Text bearbeiten', icon: 'edit' as const, onSelect: () => setEditing(target) }]
+            ? [
+                {
+                  label: 'Text bearbeiten',
+                  icon: 'edit' as const,
+                  onSelect: () => setEditing(target),
+                },
+              ]
             : []),
           { label: 'Duplizieren', icon: 'contentCopy', onSelect: duplicate },
           { label: 'In Rahmen setzen', icon: 'group', onSelect: frameSelection },
@@ -688,8 +746,9 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
     );
   };
   const download = () =>
-    void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch((error: unknown) =>
-      notify(error instanceof Error ? error.message : 'Download fehlgeschlagen', 'danger'),
+    void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
+      (error: unknown) =>
+        notify(error instanceof Error ? error.message : 'Download fehlgeschlagen', 'danger'),
     );
   const close = () => {
     syncer.current?.flush();
@@ -782,9 +841,21 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
               <svg className="dg-guides" width={1} height={1}>
                 {guides.map((guide, index) =>
                   guide.axis === 'x' ? (
-                    <line key={index} x1={guide.at} x2={guide.at} y1={guide.from - 8} y2={guide.to + 8} />
+                    <line
+                      key={index}
+                      x1={guide.at}
+                      x2={guide.at}
+                      y1={guide.from - 8}
+                      y2={guide.to + 8}
+                    />
                   ) : (
-                    <line key={index} y1={guide.at} y2={guide.at} x1={guide.from - 8} x2={guide.to + 8} />
+                    <line
+                      key={index}
+                      y1={guide.at}
+                      y2={guide.at}
+                      x1={guide.from - 8}
+                      x2={guide.to + 8}
+                    />
                   ),
                 )}
                 {preview && (
@@ -896,8 +967,16 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
 
         {canEdit && (
           <div className="fixed bottom-4 left-1/2 z-(--z-chrome) flex -translate-x-1/2 flex-col items-center gap-2">
-            {asking && <AskBar picked={selected.size} onAsk={ask} onClose={() => setAsking(false)} />}
-            <Tools tool={tool} onTool={setTool} asking={asking} onAsk={() => setAsking((on) => !on)} onTidy={tidy} />
+            {asking && (
+              <AskBar picked={selected.size} onAsk={ask} onClose={() => setAsking(false)} />
+            )}
+            <Tools
+              tool={tool}
+              onTool={setTool}
+              asking={asking}
+              onAsk={() => setAsking((on) => !on)}
+              onTidy={tidy}
+            />
           </div>
         )}
         <div className="fixed right-3 bottom-4 z-(--z-chrome) max-sm:hidden">
@@ -905,7 +984,12 @@ function Editor({ opened }: { opened: DiagramOpened; me: Author }) {
         </div>
 
         {menu && (
-          <ContextMenu label="Diagramm" actions={menu.actions} at={menu.at} onClose={() => setMenu(null)} />
+          <ContextMenu
+            label="Diagramm"
+            actions={menu.actions}
+            at={menu.at}
+            onClose={() => setMenu(null)}
+          />
         )}
         <Toast toast={toast} />
       </div>

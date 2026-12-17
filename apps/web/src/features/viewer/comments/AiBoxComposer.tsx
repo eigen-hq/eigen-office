@@ -27,6 +27,7 @@ import { runningIn, type SendAiBox } from './hooks/useSendAiBox';
 import { useComposerPosition } from './hooks/useComposerPosition';
 import { useFloatingFollow } from './hooks/useFloatingFollow';
 import { locationLabel } from './lib/labels';
+import { inOverlay } from '@/lib/overlays';
 
 /**
  * The field beside a box drawn while speaking to the AI: what is said meanwhile shows in it word
@@ -122,7 +123,7 @@ export function AiBoxComposer({ draft, onSend }: { draft: Draft; onSend: SendAiB
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const onWindowKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing) return;
-    if (event.target instanceof Element && event.target.closest('dialog')) return;
+    if (inOverlay(event.target)) return;
     if (event.key === 'Escape') {
       // Esc anywhere drops it (`useViewerShortcuts`) – not sent as it closes. Taken back when
       // something else kept the Esc and the field stays.

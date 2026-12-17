@@ -5,6 +5,7 @@ import { useStartComment } from './useStartComment';
 import { useViewerData } from '../state/viewer-data';
 import { cycleTool, useViewerDispatch, useViewerState } from '../state/viewer-state';
 import { isModKey } from '@/lib/keyboard';
+import { inOverlay } from '@/lib/overlays';
 
 /**
  * Global keyboard shortcuts of the viewer:
@@ -42,11 +43,7 @@ export function useViewerShortcuts({
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // Modal dialogs (share, delete confirmation) handle their own keys.
-    if (
-      event.defaultPrevented ||
-      (event.target instanceof Element && event.target.closest('dialog'))
-    )
-      return;
+    if (event.defaultPrevented || inOverlay(event.target)) return;
 
     if (event.key === 'Escape') {
       // Typing in the composer: Esc still cancels the draft, that's what people expect.

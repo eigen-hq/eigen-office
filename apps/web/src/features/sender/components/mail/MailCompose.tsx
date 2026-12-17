@@ -42,6 +42,7 @@ import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { MenuButton } from '../MenuButton';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
+import { overlayOpen } from '@/lib/overlays';
 
 interface Addresses {
   to: string[];
@@ -268,7 +269,7 @@ export function MailCompose() {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (isTextTarget(event.target)) return;
-      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      if (overlayOpen()) return;
       event.preventDefault();
       void navigate(closeHref);
     };

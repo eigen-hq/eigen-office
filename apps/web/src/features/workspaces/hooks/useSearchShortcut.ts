@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { isSearchKey } from '@/lib/keyboard';
+import { overlayOpen } from '@/lib/overlays';
 
 /** A search's key, everywhere in the apps: ⌘F the page's own field, ⇧⌘F the side bar's. */
 export function useSearchShortcut(
@@ -10,7 +11,7 @@ export function useSearchShortcut(
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!isSearchKey(event, search)) return;
     // Over an open dialog nothing behind it is searched: its question comes first.
-    if (document.querySelector('dialog[open]')) return;
+    if (overlayOpen({ kinds: ['dialog'] })) return;
     event.preventDefault();
     onTrigger();
   });

@@ -13,6 +13,7 @@ import { TextMark } from './TextBox';
 import { isModKey, typesCharacter } from '@/lib/keyboard';
 import { cn } from '@/ui';
 import { DRAFT_PIN_RING } from './lib/mark-chrome';
+import { inOverlay } from '@/lib/overlays';
 
 interface DraftMarkProps {
   draft: Draft;
@@ -77,7 +78,10 @@ export function DraftMark({
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!box || event.defaultPrevented || isTypingTarget(event.target)) return;
     // The composer (its recorder takes Space and ↵) and dialogs keep their keys.
-    if (event.target instanceof Element && event.target.closest('dialog, form[data-composer]'))
+    if (
+      inOverlay(event.target) ||
+      (event.target instanceof Element && event.target.closest('form[data-composer]'))
+    )
       return;
     if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
       if (isModKey(event) || event.altKey) return;

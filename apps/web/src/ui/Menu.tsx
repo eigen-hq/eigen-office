@@ -12,6 +12,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useOpenOverlay } from '@/lib/overlays';
 import { Button, type ButtonSize } from './Button';
 import { cn } from './cn';
 import type { IconName } from './Icon';
@@ -328,6 +329,8 @@ function MenuList({
 }: MenuListProps) {
   const menuRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Mounted only while open: the page's keys step back (`overlayOpen`).
+  useOpenOverlay(true, 'menu');
   const enabled = actions.flatMap((action, index) => (action.disabled ? [] : [index]));
 
   useEffect(() => {

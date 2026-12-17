@@ -36,6 +36,7 @@ import { PageEditingContext } from './useBlockPick';
 import { usePageScale } from './usePageScale';
 import { WebLinkBar } from './WebLinkBar';
 import './page.css';
+import { overlayOpen } from '@/lib/overlays';
 
 /*
  * A page: a Markdown file in Cloud, shown as Notion shows a page – typed in by everyone on it at
@@ -350,7 +351,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTextTarget(event.target)) return;
       // A dialog open answers its own keys, a panel beside the page (focus in it) its own.
-      if (document.querySelector('dialog[open]')) return;
+      if (overlayOpen({ kinds: ['dialog'] })) return;
       if (event.target instanceof Element && event.target.closest('aside, [role="dialog"]')) return;
       const root = editor.view.dom;
       const editable = editor.isEditable;

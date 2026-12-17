@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { isModEnter } from '@/lib/keyboard';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { cn } from './cn';
 import { Icon, type IconName } from './Icon';
@@ -147,6 +148,8 @@ export function PaletteDialog({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Named: ⌘K over itself is no dialog in the way (`CommandKey`).
+  useOpenOverlay(open, 'dialog', label);
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -159,6 +162,7 @@ export function PaletteDialog({
   return (
     <dialog
       ref={dialog}
+      {...{ [OVERLAY_ATTR]: '' }}
       aria-label={label}
       onClose={(event) => {
         // The event comes a task later: opened again meanwhile (⌘K twice at once), it is old.

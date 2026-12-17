@@ -13,6 +13,7 @@ import {
 import { EmptyState, Icon, IconButton, SidePanel } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
+import { overlayOpen } from '@/lib/overlays';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -56,7 +57,7 @@ export function CallPanel() {
   const record = useCallRecord(shown.id ?? '', shown.id !== null);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!shown.id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     shown.close();
   });

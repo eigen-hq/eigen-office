@@ -65,6 +65,7 @@ import { MeetingField, meetingLinkIn, useCallPlaces } from './MeetingField';
 import { MonthGrid } from './MonthGrid';
 import { RepeatField, ScopeDialog } from './RepeatField';
 import { WebTextarea } from '@/lib/links';
+import { overlayOpen } from '@/lib/overlays';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -210,7 +211,7 @@ export function EventPanel() {
   const calendars = useCalendars(ui.workspace.id, shown.id !== null);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!shown.id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     shown.close();
   });

@@ -5,6 +5,7 @@ import { useViewerData } from '../state/viewer-data';
 import { useViewerDispatch, useViewerState } from '../state/viewer-state';
 import { TemplateColors } from './TemplateColors';
 import { useTemplate } from './useTemplate';
+import { inOverlay } from '@/lib/overlays';
 
 /**
  * A field that keeps what is typed and sends it once it loses the focus (or on ↵). Keyed by its
@@ -54,8 +55,7 @@ function NameField({
       onBlur={(event) => {
         // Into a dialog over the page (⌘K's panel): it gives the focus back, the name is not done
         // yet – sent, it would start the field over (keyed by it) and the caret be gone.
-        if (event.relatedTarget instanceof Element && event.relatedTarget.closest('dialog[open]'))
-          return;
+        if (inOverlay(event.relatedTarget)) return;
         commit();
       }}
       onKeyDown={(event) => {

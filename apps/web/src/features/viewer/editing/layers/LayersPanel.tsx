@@ -11,6 +11,7 @@ import { elementLabel, lockButton, lockOperations } from '../lib/element-label';
 import { moveOperations, restacked, type Restacking } from './layer-order';
 import { FRONT, isFront, MAX_SPREAD, TILTED, useLayers } from './layers-context';
 import { useLayerPictures, type LayerPicture } from './useLayerPictures';
+import { inOverlay } from '@/lib/overlays';
 
 /**
  * „Ebenen“ (L) in the side panel, where the thread or the deleted slides would be: the active
@@ -99,7 +100,10 @@ function LayersPanelView({ slideId }: { slideId: string }) {
       event.target instanceof HTMLTextAreaElement
     )
       return;
-    if (event.target instanceof Element && event.target.closest('dialog, [contenteditable]'))
+    if (
+      inOverlay(event.target) ||
+      (event.target instanceof Element && event.target.closest('[contenteditable]'))
+    )
       return;
     const mod = event.metaKey || event.ctrlKey;
     let handled = true;

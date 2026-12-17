@@ -54,6 +54,7 @@ import { CalendarSourceTabs } from './components/calendar/CalendarSourceTabs';
 import { hiddenIn, useCalendarSource } from './components/calendar/sources';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
+import { overlayOpen } from '@/lib/overlays';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -211,7 +212,7 @@ export function Component() {
   };
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     const key = event.key.toLowerCase();
     if (key === 'arrowleft' || key === 'arrowright') {
       if (

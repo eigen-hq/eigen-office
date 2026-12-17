@@ -4,6 +4,7 @@ import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { cn, Icon, IconButton, Kbd } from '@/ui';
+import { overlayOpen } from '@/lib/overlays';
 
 export const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
@@ -68,7 +69,7 @@ export function useOpenSearchPage(workspaceId: string) {
 /** ⇧⌘F anywhere in the app opens the search's page – folded bar or not. */
 export function useSearchKey(onOpen: () => void) {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!isSearchKey(event, 'main') || document.querySelector('dialog[open]')) return;
+    if (!isSearchKey(event, 'main') || overlayOpen({ kinds: ['dialog'] })) return;
     event.preventDefault();
     onOpen();
   });

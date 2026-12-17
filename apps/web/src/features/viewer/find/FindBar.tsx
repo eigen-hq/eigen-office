@@ -15,6 +15,7 @@ import { useViewerData } from '../state/viewer-data';
 import { isSidePanelOpen, useViewerState } from '../state/viewer-state';
 import { useFindJump } from './hooks/useFindJump';
 import { findCounter, findHits, type FindHit } from './lib/find-hits';
+import { inOverlay } from '@/lib/overlays';
 
 const INPUT_LABEL = 'In dieser Präsentation suchen';
 
@@ -58,7 +59,7 @@ export function FindBar({ slot = null }: { slot?: HTMLElement | null }) {
     if (event.key.toLowerCase() !== 'f' || !isModKey(event) || event.altKey || event.shiftKey)
       return;
     // Modal dialogs (share, delete confirmation) keep the browser's own find.
-    if (event.target instanceof Element && event.target.closest('dialog')) return;
+    if (inOverlay(event.target)) return;
     event.preventDefault();
     if (phase === 'open') {
       focusInput();

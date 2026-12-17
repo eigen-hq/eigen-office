@@ -23,6 +23,7 @@ import {
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useOpenOverlay } from '@/lib/overlays';
 import { useSideBarMoves } from '@/lib/page-give';
 import { isSenderPath, routes } from '@/lib/routes';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
@@ -716,6 +717,8 @@ function HomeWithNew() {
   const { open, setOpen, close, wrapperRef, panelId, triggerProps } = usePopover({
     hasPopup: 'menu',
   });
+  // A menu of its own (`role="menu"`): the page's keys step back while it is open.
+  useOpenOverlay(open, 'menu');
   const folded = use(Folded);
   // Where the first group lands, under it – before the line to what is made.
   const placeEnds = actions.findIndex((action) => action.divider);

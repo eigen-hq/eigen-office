@@ -44,6 +44,7 @@ import { MailAsideButton } from './MailAside';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
+import { overlayOpen } from '@/lib/overlays';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -456,7 +457,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTextTarget(event.target)) return;
-      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      if (overlayOpen()) return;
       const now = latest.current;
       // „Neue Mail“ open: the keys open no mail over the form (`isMailThreadOpen`, as its switch).
       if (now.threadId && !isMailThreadOpen(now.threadId)) return;

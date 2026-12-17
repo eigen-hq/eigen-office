@@ -14,6 +14,7 @@ import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn, EmptyState, IconButton, SidePanel } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
+import { overlayOpen } from '@/lib/overlays';
 
 export type ProfileKind = 'person' | 'agent';
 
@@ -159,7 +160,7 @@ export function ProfilePanel() {
   const { shown, close } = useShownProfile();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!shown || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     close();
   });

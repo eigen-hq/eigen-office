@@ -25,6 +25,7 @@ import { FileName } from './FileName';
 import { VersionList } from './VersionList';
 import { NodeNameInput } from './NodeNameInput';
 import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
+import { overlayOpen } from '@/lib/overlays';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -179,7 +180,7 @@ export function Preview() {
   }, [gone]);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!nodeId || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     close();
   });

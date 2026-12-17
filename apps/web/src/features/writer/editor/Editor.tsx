@@ -111,6 +111,7 @@ import { WriterVoiceProvider } from '../voice/WriterVoiceProvider';
 import { useRemoteCursors, useSendPresence } from './presence';
 import { RemoteCursors } from './RemoteCursors';
 import './writer.css';
+import { inOverlay } from '@/lib/overlays';
 
 /** ✨'s ways in beside the document (Cloud's chat, told it is open) – each sent as it reads. */
 const CHAT_STARTERS = [
@@ -796,11 +797,7 @@ export function Editor({
     void navigate(routes.documents(workspaceId));
   };
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      (event.target instanceof Element && event.target.closest('dialog'))
-    )
-      return;
+    if (event.defaultPrevented || inOverlay(event.target)) return;
     const key = event.key.toLowerCase();
     if (isModKey(event) && event.shiftKey && !event.altKey && key === 'e') {
       // „Exportieren“ – the app's menu bar has the same key.

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { cn } from './cn';
 import { useFocusLoop } from './hooks/useFocusLoop';
 import { IconButton } from './IconButton';
@@ -43,6 +44,7 @@ export function Dialog({
   const pressedBackdrop = useRef(false);
   // Round in the dialog – the browser's own trap would Tab out into its address bar.
   useFocusLoop(ref, open);
+  useOpenOverlay(open, 'dialog');
 
   useEffect(() => {
     const dialog = ref.current;
@@ -65,6 +67,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      {...{ [OVERLAY_ATTR]: '' }}
       aria-labelledby={titleId}
       // Read out with the title: what happens, and what to type to confirm (focus lands in a field).
       aria-describedby={description ? descriptionId : undefined}

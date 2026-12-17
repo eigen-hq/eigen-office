@@ -40,6 +40,7 @@ import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
+import { overlayOpen } from '@/lib/overlays';
 
 export interface Crumb {
   label: string;
@@ -290,9 +291,7 @@ export function usePicksPage() {
 
 /** A key for the page's picks: not while typing, nor over a dialog or a menu, nor taken already. */
 const isPageKey = (event: KeyboardEvent) =>
-  !event.defaultPrevented &&
-  !isTypingTarget(event.target) &&
-  !document.querySelector('dialog[open], [role="menu"]');
+  !event.defaultPrevented && !isTypingTarget(event.target) && !overlayOpen();
 
 /**
  * ⌫ (Entf) on what a list picks asks to delete it, as files' – when all of it is one's to delete.
@@ -603,7 +602,7 @@ export function CloudPage({
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     if (event.defaultPrevented || event.altKey || isModKey(event)) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     const content = contentRef.current;
     const from = event.target;
     // The page's own keys: not while the focus is in the side bar or the details.

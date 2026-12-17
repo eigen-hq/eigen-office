@@ -39,6 +39,7 @@ import { countByTab, DECK_SORTS, deckOrder, selectDecks, type ReviewTab } from '
 import { useLastVisits } from './hooks/useLastVisits';
 import { usePinnedDecks } from './hooks/usePinnedDecks';
 import { pinnableDeckIds, prunePinnedDecks } from './lib/pinned-decks';
+import { overlayOpen } from '@/lib/overlays';
 
 const DECK_VIEWS = ['grid', 'list'] as const satisfies readonly DeckView[];
 const NO_DECKS: readonly Deck[] = [];
@@ -129,7 +130,7 @@ export function Component() {
   const onDeleteKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.defaultPrevented || isTextTarget(event.target) || !removePicked) return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    if (overlayOpen()) return;
     event.preventDefault();
     removePicked();
   });

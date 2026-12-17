@@ -3,6 +3,7 @@ import { useMe } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { commandKeyClaim } from '../lib/registry';
 import type { CommandPanel } from './CommandPanel';
+import { overlayOpen } from '@/lib/overlays';
 
 type Panel = typeof CommandPanel;
 
@@ -58,8 +59,7 @@ export function CommandKey() {
         return;
       }
       // Its own dialog does not count: closed by ⌘K, it is still open until the effect has run.
-      if (!shown.current && document.querySelector('dialog[open]:not([aria-label="Befehle"])'))
-        return;
+      if (!shown.current && overlayOpen({ kinds: ['dialog'], except: 'Befehle' })) return;
       event.preventDefault();
       if (!Panel) void loadPanel().then((panel) => setPanel(() => panel));
       show(!shown.current);

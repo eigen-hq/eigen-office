@@ -88,6 +88,7 @@ import { typedIntoField } from './hooks/useTypeIntoField';
 import { newEditId } from './new-id';
 import { typedAhead } from './typed-ahead';
 import { createPreviewStore, PreviewStoreContext } from './preview-store';
+import { inOverlay, overlayOpen } from '@/lib/overlays';
 
 /** What `Editing` does rather than shows: one identity for the provider's lifetime. */
 type Actions = Pick<
@@ -989,7 +990,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       if (key !== 'e' && key !== 'r' && key !== 'l') return;
       if (event.defaultPrevented || isModKey(event) || event.altKey) return;
       if (isTypingTarget(event.target)) return;
-      if (event.target instanceof Element && event.target.closest('dialog')) return;
+      if (inOverlay(event.target)) return;
       if (draft || lastDrawing) return;
       event.preventDefault();
       // L switches the mode, ⇧L its list (the mode on with it).
@@ -1236,7 +1237,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
     const pending = pastePendingRef.current;
     pastePendingRef.current = false;
     // A dialog over the editor takes what is pasted there itself (as it does E, R and L).
-    if (event.target instanceof Element && event.target.closest('dialog')) return;
+    if (inOverlay(event.target)) return;
     const data = event.clipboardData;
     if (!data) return;
     const copied = copiedOf(data);
@@ -1301,7 +1302,8 @@ export function EditingProvider({ children }: { children: ReactNode }) {
       // that, the element stays picked.
       if (
         event.key === 'Escape' &&
-        document.querySelector('[role="menu"], [aria-haspopup="dialog"][aria-expanded="true"]')
+        (overlayOpen({ kinds: ['menu'] }) ||
+          document.querySelector('[aria-haspopup="dialog"][aria-expanded="true"]'))
       )
         return;
       const mod = event.metaKey || event.ctrlKey;

@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { isTypingTarget } from './dom';
 import { typesCharacter } from './keyboard';
+import { overlayOpen } from '@/lib/overlays';
 
 /**
  * While `active`, a character typed with the focus on no field (a chat just picked in the side
@@ -18,7 +19,7 @@ export function useTypeInto(
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || isTypingTarget(event.target)) return;
       if (!typesCharacter(event) || event.key === ' ') return;
-      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      if (overlayOpen()) return;
       const field = fieldRef.current;
       // Hidden (under a bar of picks): nothing to type into.
       if (!field || field.getClientRects().length === 0) return;

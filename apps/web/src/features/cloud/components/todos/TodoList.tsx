@@ -133,6 +133,7 @@ import { TodoTimeline } from './TodoTimeline';
 import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM } from '../FileBrowser';
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
+import { overlayOpen } from '@/lib/overlays';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {
@@ -503,7 +504,7 @@ export function TodoPanel() {
   }, [missing]);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!shown.id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     shown.close(null);
   });

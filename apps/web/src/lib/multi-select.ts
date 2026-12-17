@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { isTextTarget } from '@/lib/dom';
 import { isModKey } from '@/lib/keyboard';
+import { overlayOpen } from '@/lib/overlays';
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -111,7 +112,7 @@ export function useMultiSelect(
       isTextTarget(target) ||
       (target instanceof HTMLElement && target.getAttribute('role') === 'listbox');
     if (event.defaultPrevented || ownKeys) return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    if (overlayOpen()) return;
     if (event.key === 'Escape' && selectedIds.length > 0) {
       // Esc only clears the selection – the page's own Esc waits for the next press.
       event.preventDefault();

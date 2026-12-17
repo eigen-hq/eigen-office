@@ -17,6 +17,7 @@ import { SketchSheet, type SheetTool } from './SketchSheet';
 import { useSheetEditor } from './hooks/useSheetEditor';
 import type { Recording } from './hooks/useRecorder';
 import { isModKey } from '@/lib/keyboard';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 
 export interface Sketch {
   strokes: Stroke[];
@@ -74,6 +75,8 @@ export function SketchPanel({
   withMemo = true,
   actions,
 }: SketchPanelProps) {
+  // Mounted only while open.
+  useOpenOverlay(true, 'dialog');
   const editor = useSheetEditor();
   const { strokes, selected } = editor;
   // The pointer first, as on the slide.
@@ -333,6 +336,7 @@ function SketchFullscreen({
   return (
     <dialog
       ref={ref}
+      {...{ [OVERLAY_ATTR]: '' }}
       tabIndex={-1}
       aria-label="Skizze zeichnen"
       onClose={(event) => {

@@ -56,6 +56,7 @@ import { MentionMenu } from './MentionMenu';
 import { MentionTextarea } from './MentionTextarea';
 import { useAskAi } from '../editing/hooks/useAskAi';
 import { isModEnter, isModKey, typesCharacter } from '@/lib/keyboard';
+import { inOverlay } from '@/lib/overlays';
 
 /** Popover for a new comment, anchored next to the draft mark (B2). Rendered only while drafting. */
 export function Composer() {
@@ -236,7 +237,7 @@ function ComposerPopover({ draft }: { draft: Draft }) {
     } else if (recordingTab && target?.closest('[data-recorder]')) {
       event.preventDefault();
       switchTab(recorderKind === 'audio' ? 'video' : 'image');
-    } else if (imageTab && target?.closest('[data-sketch]') && !target.closest('dialog')) {
+    } else if (imageTab && target?.closest('[data-sketch]') && !inOverlay(target)) {
       event.preventDefault();
       switchTab('text');
       focusFieldNext.current = true;
@@ -278,7 +279,7 @@ function ComposerPopover({ draft }: { draft: Draft }) {
     if (freshBox) return;
     const target = event.target instanceof Element ? event.target : null;
     // Dialogs, and the Bild sheet while a box is selected (typing writes into the box).
-    if (target?.closest('dialog, [data-sketch-keys]')) return;
+    if (inOverlay(target) || target?.closest('[data-sketch-keys]')) return;
     if (event.key === 'Tab') {
       if (isModKey(event) || event.altKey) return;
       const popover = popoverRef.current;

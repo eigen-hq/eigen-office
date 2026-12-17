@@ -80,6 +80,7 @@ import {
 } from './lib/font-families';
 import { downloadMaster } from './lib/masters';
 import { atLeast } from './lib/roles';
+import { overlayOpen } from '@/lib/overlays';
 
 const SORTERS: Record<MaterialSort, (a: FontFamily, b: FontFamily) => number> = {
   name: (a, b) => a.family.localeCompare(b.family, 'de'),
@@ -436,7 +437,7 @@ export function Component() {
   const onDeleteKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.defaultPrevented || isTextTarget(event.target) || !removePicked) return;
-    if (document.querySelector('dialog[open], [role="menu"]')) return;
+    if (overlayOpen()) return;
     event.preventDefault();
     removePicked();
   });
