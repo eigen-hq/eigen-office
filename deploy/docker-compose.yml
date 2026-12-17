@@ -52,19 +52,6 @@ services:
       retries: 5
       start_period: 20s
 
-  # Optional: the AI cuts pictures out of their background. Starts with
-  # `docker compose --profile rembg up -d` and REMBG_URL=http://rembg:7000 in .env.
-  rembg:
-    profiles: [rembg]
-    build: ./rembg
-    image: slider-rembg:local
-    restart: unless-stopped
-    # Not published: only Slider reaches it. Capped so slides and imports keep their share.
-    expose:
-      - '7000'
-    cpus: 2
-    mem_limit: 2g
-
   # Optional: a spam filter of this server's own (Rspamd) for the mailboxes Slider reads – it
   # learns, for the whole server, only from what people decide („Als Spam markieren“, „Kein Spam“,
   # their rules). Starts with `docker compose --profile spam up -d` and in .env

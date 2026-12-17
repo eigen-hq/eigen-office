@@ -6,9 +6,7 @@
 #
 # Starts the image the way docs/self-hosting.md does (production, nothing but OFFICE_URL) and
 # checks what only shows up at runtime: the API answers /api/health, the built web app is served,
-# tini is PID 1, @napi-rs/canvas loads, the sample deck goes through the server Chrome (slides and
-# a document drawn, on Bun, as user `bun`; scripts/smoke-render.ts), and `docker stop` shuts down
-# cleanly (exit code 0).
+# tini is PID 1, @napi-rs/canvas loads, and `docker stop` shuts down cleanly (exit code 0).
 #
 # SMOKE_PLATFORM=linux/arm64 runs an image of another platform (CI: under QEMU); SMOKE_WAIT
 # raises the 90 s start budget for that.
@@ -66,16 +64,6 @@ docker exec -w /app/apps/api "$name" bun -e \
   "import('@napi-rs/canvas').then((c) => { c.createCanvas(1, 1); }, (e) => { console.error(e); process.exit(1); })" ||
   fail "@napi-rs/canvas does not load"
 echo "ok   @napi-rs/canvas"
-
-# The sample deck is not part of the image (.dockerignore), so it is copied in with the script.
-docker cp "${root}/e2e/fixtures/slider-demo.odp" "${name}:/tmp/smoke-deck.odp"
-
-# The server Chrome (what draws slides and documents): the deck drawn by the render bundle, a text
-# document printed as Writer prints it (scripts/smoke-render.ts).
-docker cp "${root}/scripts/smoke-render.ts" "${name}:/tmp/smoke-render.ts"
-rendered=$(docker exec -w /app/apps/api "$name" bun /tmp/smoke-render.ts /tmp/smoke-deck.odp) ||
-  fail "the server Chrome did not draw the sample deck and a document"
-echo "ok   server Chrome: ${rendered##*$'\n'}"
 
 docker stop -t 20 "$name" >/dev/null
 code=$(docker inspect -f '{{.State.ExitCode}}' "$name")

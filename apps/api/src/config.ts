@@ -117,37 +117,10 @@ export interface Config {
   /** Self-hosting: Postgres server, built SPA, reverse proxy. Absent in tests. */
   hosting?: HostingConfig;
   /**
-   * `OFFICE_TEMPLATES_DIR`: the templates Slider brings along, as `packages/templates` builds
-   * them (`index.json`, `<slug>.otp`, `<slug>/<n>.jpg`). Unset → that package's `library`.
-   */
-  sliderTemplatesDir?: string;
-  /**
-   * `RENDER_WORKERS`: server Chromes kept running for slide images and PDFs (`render/`), each
-   * drawing one slide at a time – started on the first job, ~225 MB for the first and ~100 MB
-   * for each further one (Linux, PSS). `0`: no server Chrome.
-   */
-  renderWorkers?: number;
-  /**
-   * `RENDER_CHROME_PATH`: the Chrome for Testing headless shell (the image sets it). Unset →
-   * `scripts/render-chrome.sh`'s install, else Playwright's own headless shell.
-   */
-  renderChromePath?: string | null;
-  /**
-   * The desktop app's own Electron as the server Chrome (`render/electron.ts`), in place of
-   * `renderChromePath`: `RENDER_ELECTRON_PATH` its binary, `RENDER_ELECTRON_APP` the app folder
-   * it runs (from the repo; packaged, the binary is the app). The desktop app sets both.
-   */
-  renderElectron?: { executable: string; app: string | null } | null;
-  /**
    * `PDF_TIMEOUT_MS`: how long reading one PDF (and drawing its slide images) may take before it
    * is cut off, plus a second per page. A PDF that takes longer fails its import.
    */
   pdfTimeoutMs?: number;
-  /**
-   * `IMPORT_WORKERS`: how many decks are imported side by side. Imports of one deck always run one
-   * after another.
-   */
-  importWorkers?: number;
   /**
    * Stock photos from Unsplash; `null` (or absent) until UNSPLASH_ACCESS_KEY is set. Taken over
    * as one of the instance's photo keys (`integration-keys`).
@@ -193,8 +166,6 @@ export interface Config {
    * signed in with their own access token (XOAUTH2); `null` (or absent): none. Needs `OIDC_MANAGED`.
    */
   cellMailboxes?: CellMailboxes | null;
-  /** The AI cuts pictures out (rembg); `null` (or absent) until REMBG_URL is set. */
-  rembg?: RembgConfig | null;
   /**
    * `RSPAMD_URL`: an Rspamd (its normal worker, e.g. `http://rspamd:11333`) that checks the mails
    * the mailboxes bring as well; `null` (or absent) – the provider's spam folder and the AI.
@@ -242,13 +213,6 @@ export interface AiGatewayConfig {
 export interface UnsplashConfig {
   /** The application's Access Key – only ever used by the server, which searches for everyone. */
   accessKey: string;
-}
-
-export interface RembgConfig {
-  /** `REMBG_URL`: where rembg's server (`rembg s`) answers, e.g. `http://rembg:7000`. */
-  url: string;
-  /** `REMBG_MODEL`: the model it cuts out with – an open one, IS-Net by default. */
-  model: string;
 }
 
 export interface SpeechServerConfig {
@@ -473,13 +437,7 @@ const envSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
-  OFFICE_TEMPLATES_DIR: z.string().min(1).optional(),
-  RENDER_WORKERS: z.coerce.number().int().min(0).max(32).default(2),
-  RENDER_CHROME_PATH: z.string().min(1).optional(),
-  RENDER_ELECTRON_PATH: z.string().min(1).optional(),
-  RENDER_ELECTRON_APP: z.string().min(1).optional(),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
-  IMPORT_WORKERS: z.coerce.number().int().min(1).max(16).default(1),
   UNSPLASH_ACCESS_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
@@ -501,8 +459,6 @@ const envSchema = z.object({
   AI_GATEWAY_CREATE_MODEL: z.string().min(1).optional(),
   AI_GATEWAY_QUICK_MODEL: z.string().min(1).optional(),
   AI_GATEWAY_SPEECH_MODEL: z.string().min(1).optional(),
-  REMBG_URL: z.url().optional(),
-  REMBG_MODEL: z.string().min(1).default('isnet-general-use'),
   RSPAMD_URL: z.url().optional(),
   RSPAMD_PASSWORD: z.string().min(12).optional(),
   RSPAMD_CONTROLLER_URL: z.url().optional(),
@@ -744,18 +700,7 @@ export function loadConfig(
     },
     bucket: bucketFrom(parsed),
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
-    ...(parsed.OFFICE_TEMPLATES_DIR && {
-      sliderTemplatesDir: path.resolve(REPO_ROOT, expandHome(parsed.OFFICE_TEMPLATES_DIR)),
-    }),
-    renderWorkers: parsed.RENDER_WORKERS,
-    renderChromePath: parsed.RENDER_CHROME_PATH
-      ? path.resolve(REPO_ROOT, expandHome(parsed.RENDER_CHROME_PATH))
-      : null,
-    renderElectron: parsed.RENDER_ELECTRON_PATH
-      ? { executable: parsed.RENDER_ELECTRON_PATH, app: parsed.RENDER_ELECTRON_APP ?? null }
-      : null,
     pdfTimeoutMs: parsed.PDF_TIMEOUT_MS,
-    importWorkers: parsed.IMPORT_WORKERS,
     unsplash: parsed.UNSPLASH_ACCESS_KEY ? { accessKey: parsed.UNSPLASH_ACCESS_KEY } : null,
     anthropicApiKey: parsed.ANTHROPIC_API_KEY ?? null,
     mistralApiKey: parsed.MISTRAL_API_KEY ?? null,
@@ -777,7 +722,6 @@ export function loadConfig(
             domain: parsed.CELL_MAIL_DOMAIN.toLowerCase(),
           }
         : null,
-    rembg: parsed.REMBG_URL ? { url: parsed.REMBG_URL, model: parsed.REMBG_MODEL } : null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,
     rspamdControllerUrl: parsed.RSPAMD_CONTROLLER_URL ?? null,
