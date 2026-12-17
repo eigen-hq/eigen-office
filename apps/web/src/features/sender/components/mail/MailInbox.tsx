@@ -91,6 +91,13 @@ const ONE_LINE = {
  * stays over its column as the list narrows.
  */
 const SENDER_HEAD = 'w-57 min-w-0 shrink-[0.8421]';
+/**
+ * Narrower than sender, subject and 48px of words (520px, the rows' line; 556px with the picture
+ * over the names): no words column at all, the subject takes its room – else its empty column kept
+ * its gap and the date stood two gaps off (the user, 2026-12-17).
+ */
+const NO_WORDS = { line: '@max-[520px]:hidden', head: '@max-[556px]:hidden' } as const;
+const SUBJECT_GROWS = { line: '@max-[520px]:grow', head: '@max-[556px]:grow' } as const;
 
 /** The words under the subject: one line in two rows; in one, beside it in their column. */
 const WORD_LINES: Record<MailLines, string> = {
@@ -410,9 +417,11 @@ export function MailInbox({
   const columnNames = look.lines === 1 && shown.length > 0 && (
     // Over the rows' columns, as wide as they are: the sender's with its picture, then theirs.
     <ListHeader className="flex gap-3">
-      <ColumnLabel label="Absender" className={SENDER_HEAD} />
-      <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
-      <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
+      <span className="@container flex min-w-0 flex-1 gap-3">
+        <ColumnLabel label="Absender" className={SENDER_HEAD} />
+        <ColumnLabel label="Betreff" className={cn(ONE_LINE.subject, SUBJECT_GROWS.head)} />
+        <ColumnLabel label="Inhalt" className={cn(ONE_LINE.words, NO_WORDS.head)} />
+      </span>
       <span className="flex shrink-0 gap-2">
         <ColumnLabel label="Datum" sort={byDate} className={cn(ONE_LINE.time, 'justify-end')} />
         <span aria-hidden className="w-7" />
@@ -520,7 +529,7 @@ export function MailInbox({
                 // The whole row opens it; the menu stands above that. Its name is the row's, as
                 // a file's: a box starts from the rest of it. In one line sender, subject and words
                 // each in their column (`ONE_LINE`).
-                <span className={cn(look.lines === 1 && 'flex min-w-0 gap-3')}>
+                <span className={cn(look.lines === 1 && '@container flex min-w-0 gap-3')}>
                   <span
                     className={cn(
                       look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
@@ -550,6 +559,7 @@ export function MailInbox({
                         className={cn(
                           'truncate text-body',
                           ONE_LINE.subject,
+                          SUBJECT_GROWS.line,
                           subjectClass,
                           !unread && 'text-fg-subtle',
                         )}
@@ -560,6 +570,7 @@ export function MailInbox({
                         className={cn(
                           'truncate text-body font-normal',
                           ONE_LINE.words,
+                          NO_WORDS.line,
                           unread ? snippetClass : 'text-fg-subtle',
                         )}
                       >
