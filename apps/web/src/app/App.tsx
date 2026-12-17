@@ -2,7 +2,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from 'react-aria-components';
 import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
-import { installEditOutbox } from '@/features/viewer';
 import { followAccountSwitches } from '@/lib/api';
 import { Toaster } from '@/ui';
 import { appOfPath, showAppIcon } from '@/lib/apps';
@@ -10,13 +9,11 @@ import { createQueryClient } from './query-client';
 import { router } from './router';
 
 const queryClient = createQueryClient();
-// The editor's unsent edits go out whichever page is open – also those a closed tab left.
-installEditOutbox(queryClient);
 // Another tab switched accounts or signed out: this one follows.
 followAccountSwitches();
 
-// The tab wears the icon of the page's app – also where no app header stands (a presentation, a
-// document, a PDF open; `index.html` names Cloud's). The pages between the apps say theirs.
+// The tab wears the icon of the page's app (`index.html` names Cloud's). The pages between the
+// apps say theirs.
 const showPageApp = (pathname: string) => {
   const app = appOfPath(pathname);
   if (app) showAppIcon(app);

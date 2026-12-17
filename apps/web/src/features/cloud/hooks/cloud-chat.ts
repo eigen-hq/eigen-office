@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { chatCloud, cloudKeys } from '@/lib/api';
-import { useAgentChat, type Chat } from '@/features/viewer';
+import type { Chat } from '../components/chat/ChatPanel';
+import { useAgentChat } from '../components/chat/agent-chat';
 
 /*
  * The AI in Cloud (✨ in the header, `CloudChat`): one person's chat with the workspace's AI

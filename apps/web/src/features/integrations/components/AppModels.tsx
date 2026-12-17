@@ -2,18 +2,11 @@ import type { ReactNode } from 'react';
 import { AppMark, type AppName } from '@/features/cloud';
 
 /**
- * The AI's models are an app's: each app asks other things of it. Slider picks its three on the
- * key; the other apps run on two of them – their agents and chats on the review model
- * (`runTurn`), the mail's AI and quick summaries on the quick one (`runToolCall`).
+ * The AI's models: Cloud's agents and chats run on the main one (`runTurn`), Sender's mail AI and
+ * quick summaries on the quick one (`runToolCall`).
  */
 const APPS: readonly { app: AppName; name: string; models: string }[] = [
-  { app: 'slider', name: 'Slider', models: 'Review, Erstellen, schnelle Aufträge' },
   { app: 'cloud', name: 'Cloud', models: 'Agenten und Chats – auf dem Modell für Review' },
-  {
-    app: 'writer',
-    name: 'Writer',
-    models: 'Kommentar, Anpassung, Sprachmodus – auf dem Modell für Review',
-  },
   {
     app: 'sender',
     name: 'Sender',
@@ -39,19 +32,15 @@ export function AppModelsOverview() {
   );
 }
 
-/** One app's models on a key: its mark and name, then a line per thing it asks of the AI. */
-export function AppModels({ app, children }: { app: 'slider'; children: ReactNode }) {
-  const { name } = APPS.find((each) => each.app === app)!;
+/** The models on a key: a line per thing the apps ask of the AI. */
+export function AppModels({ children }: { children: ReactNode }) {
   return (
     <div
       role="group"
-      aria-label={`Modelle für ${name}`}
+      aria-label="Modelle"
       className="flex flex-col gap-3 rounded-panel bg-surface-1 p-3"
     >
-      <span className="flex items-center gap-2 text-sm font-medium text-fg">
-        <AppMark app={app} width={18} />
-        {name}
-      </span>
+      <span className="text-sm font-medium text-fg">Modelle</span>
       {children}
     </div>
   );

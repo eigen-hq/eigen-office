@@ -20,11 +20,14 @@ import {
 import {
   AttachButton,
   AttachmentChips,
+  canRecord,
+  RecorderPanel,
   useFileDrop,
+  VoiceMemoBar,
   type Attachments,
+  type Recording,
 } from '@/features/attachments';
 import { AgentAvatar } from '@/features/cloud';
-import { canRecord, RecorderPanel, VoiceMemoBar, type Recording } from '@/features/viewer';
 import { suggestVideoCuts } from '@/lib/api';
 import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTallField } from '@/lib/useTallField';

@@ -5,7 +5,7 @@ import { selectableItemProps, type SelectableItems } from '@/lib/collection-sele
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { useDeckContextMenu } from '@/features/reviews';
+import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import {
   Avatar,
   cn,
@@ -94,7 +94,7 @@ const pickProps = (agent: CloudAgentSummary, selection: SelectableItems | undefi
 function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
   const ui = useCloud();
   // A right click opens its menu at the pointer, as on a presentation – where it has one.
-  const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
   const [renaming, setRenaming] = useState(false);
   const selected = selection?.selected.has(agent.id) ?? false;
   return (
@@ -184,7 +184,7 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
 function AgentCard({ agent, showArea, hrefOf, selection }: AgentItemProps) {
   const ui = useCloud();
   // A right click opens its menu at the pointer, as on a presentation – where it has one.
-  const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
   const [renaming, setRenaming] = useState(false);
   const selected = selection?.selected.has(agent.id) ?? false;
   return (

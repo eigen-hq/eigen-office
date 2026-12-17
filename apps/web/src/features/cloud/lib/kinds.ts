@@ -45,27 +45,12 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
 };
 
 /**
- * The presentations Slider opens as its own (the API's `toDeckBytes`): ODP only – not a Keynote,
- * not a PowerPoint file (gone 2026-12-01: it stays a file, to download).
- */
-const SLIDER_DECKS = new Set(['odp']);
-
-/**
- * Which of the apps opens the file: a presentation Slider (`decks`: the caller may make
- * presentations), a PDF Reader, a text document Writer, a Markdown file Cloud itself as a page,
- * a diagram Cloud's drawing board.
+ * Which app opens the file: a Markdown file Cloud itself as a page.
  * `null`: none – it belongs to an app on the computer.
  */
-export function appFor(
-  node: Pick<CloudNode, 'name' | 'fileType'>,
-  decks: boolean,
-): 'slider' | 'reader' | 'writer' | 'page' | 'diagram' | null {
+export function appFor(node: Pick<CloudNode, 'name' | 'fileType'>): 'page' | null {
   const extension = cloudExtension(node.name);
-  if (node.fileType === 'presentation' && decks && SLIDER_DECKS.has(extension)) return 'slider';
-  if (extension === 'pdf') return 'reader';
-  if (extension === 'odt') return 'writer';
   if (extension === 'md' || extension === 'markdown') return 'page';
-  if (extension === 'diagram') return 'diagram';
   return null;
 }
 

@@ -10,11 +10,9 @@ import { describe, expect, it } from 'vitest';
 /** Every source of Cloud and Sender and what they stand on (shell, ui, lib). */
 const SOURCES = import.meta.glob<string>(
   [
-    '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account,icons}/**/*.{ts,tsx}',
+    '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
     '../{shell,ui,lib}/**/*.{ts,tsx}',
     '!**/*.test.ts',
-    // Slider's library pages.
-    '!../features/workspaces/components/material/**',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
@@ -41,10 +39,16 @@ const OWN_MOTION: Record<string, string> = {
   'lib/motion.ts': 'tokens',
   // Follows the pointer (outside the rule, design-system.md §7).
   'ui/hooks/useDragSort.ts': 'pointer',
-  // Slider's: its view transition ended on a click (a `transition` object, no motion of its
-  // own), its icon library's grid.
-  'features/workspaces/components/viewSwitch.ts': 'Slider',
-  'features/icons/IconGrid.tsx': 'Slider',
+  // Its view transition ended on a click (a `transition` object, no motion of its own).
+  'features/workspaces/components/viewSwitch.ts': 'view transition',
+  // Came over from Slider's viewer with the chat, the recorder, the photos and the reactions
+  // Cloud and Sender use (2026-12-17): their own motion, not yet brought into the catalog.
+  'features/attachments/media/VoiceMemoBar.tsx': 'from Slider',
+  'features/attachments/media/Waveform.tsx': 'from Slider',
+  'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',
+  'features/cloud/components/photos/PhotoGrid.tsx': 'from Slider',
+  'features/sender/components/reactions/ReactionGlyph.tsx': 'from Slider',
+  'features/sender/components/reactions/Reactions.tsx': 'from Slider',
   // shadcn's look as it ships (its transitions and hovers) until we settle our own (the user,
   // 2026-12-17) – its parts and the kit's parts dressed in them.
   'ui/button-classes.ts': 'shadcn',

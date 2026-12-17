@@ -126,15 +126,14 @@ export function JoinButton({
 }) {
   const join = useJoinWorkspace(token);
   const navigate = useNavigate();
-  // Into the workspace in the app last open, else in Cloud; an invitation to a deck opens it.
+  // Into the workspace in the app last open, else in Cloud.
   const app = useCurrentApp();
   const user = useMe().data?.user;
   const others = useOtherAccounts(Boolean(user));
   const accounts = useAccountSwitch();
   const joinNow = () =>
     join.mutate(undefined, {
-      onSuccess: ({ workspace, deckId }) =>
-        void navigate(deckId ? routes.deck(deckId) : appHome(app, workspace.id).to),
+      onSuccess: ({ workspace }) => void navigate(appHome(app, workspace.id).to),
     });
   // Several accounts on this browser, and the invitation is not for the one in use: which one
   // joins is asked, never guessed.
@@ -178,7 +177,6 @@ export function JoinButton({
           Mit anderem Konto anmelden
         </Button>
       )}
-      {accounts.dialog}
     </div>
   );
 }

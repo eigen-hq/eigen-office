@@ -8,3 +8,9 @@ export {
   type Attachments,
   type FieldAttachment,
 } from './useAttachments';
+// Recording a voice memo or a video to send, and playing one (a message in Sender).
+export { AudioPlayer } from './media/MediaPlayer';
+export { RecorderPanel } from './media/RecorderPanel';
+export { VoiceMemoBar } from './media/VoiceMemoBar';
+export { canRecord } from './media/lib/recording';
+export type { Recording } from './media/useRecorder';

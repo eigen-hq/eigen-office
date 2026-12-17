@@ -1,7 +1,7 @@
 import type { WriterBlock, WriterContent, WriterParagraphBlock, WriterStep } from '@slider/shared';
 import { alignBlocks, splitUnits, type Line, type Unit } from '@slider/shared/page';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { applySteps } from '@/features/writer';
+import { applySteps } from './writer-model';
 
 /*
  * The page's file as the server has it – its lines and their ids, the names the AI and comments

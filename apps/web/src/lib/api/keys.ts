@@ -1,64 +1,6 @@
 /** Central query keys, so invalidation stays consistent across features. */
 export const queryKeys = {
   me: ['me'] as const,
-  decks: ['decks'] as const,
-  /** Every workspace's deck list – invalidate this after a deck was created or changed. */
-  deckLists: ['decks', 'list'] as const,
-  deckList: (workspaceId: string) => ['decks', 'list', workspaceId] as const,
-  deckTrash: (workspaceId: string) => ['decks', 'trash', workspaceId] as const,
-  deck: (deckId: string) => ['decks', deckId] as const,
-  /** Text search through a workspace's slides and comments (BER-175); under `decks`, so changes refresh it. */
-  deckSearch: (workspaceId: string, query: string) =>
-    ['decks', 'search', workspaceId, query] as const,
-  /** The folders of one workspace – outside `decks`, so deck invalidation leaves them alone. */
-  slides: (deckId: string) => ['decks', deckId, 'slides'] as const,
-  comments: (deckId: string) => ['decks', deckId, 'comments'] as const,
-  /** A deck built by the AI from the prompt on Folie 1: the prompt, the outline, the progress. */
-  creation: (deckId: string) => ['decks', deckId, 'creation'] as const,
-  people: (deckId: string) => ['decks', deckId, 'people'] as const,
-  status: (deckId: string) => ['decks', deckId, 'status'] as const,
-  /**
-   * One revision's diff – it never changes. Fetched by id (never via `latest`), so an entry can
-   * never hold another revision's diff.
-   */
-  revisionDiff: (deckId: string, revisionId: string | null) =>
-    ['decks', deckId, 'revision-diff', revisionId] as const,
-  deletedSlides: (deckId: string, revisionId: string | null) =>
-    ['decks', deckId, 'deleted-slides', revisionId] as const,
-  /** Stored files of a review and what older versions take up (managers only). */
-  storage: (deckId: string) => ['decks', deckId, 'storage'] as const,
-  /** Who may open a review (managers only, "Zugriff einschränken …"). */
-  access: (deckId: string) => ['decks', deckId, 'access'] as const,
-  /** Whether and how a deck can be edited, with its elements (BER-180, managers only). */
-  edit: (deckId: string) => ['decks', deckId, 'edit'] as const,
-  /** The layouts of a deck's own design, with their pictures (managers only). */
-  deckLayouts: (deckId: string) => ['decks', deckId, 'layouts'] as const,
-  deckNotes: (deckId: string) => ['decks', deckId, 'notes'] as const,
-  /** The model for everyone who may open the deck (Prüfen, the slide show draw it). */
-  deckView: (deckId: string) => ['decks', deckId, 'view'] as const,
-  /** A slide's layers as far as drawn, for readers – by step, like `slideLayers`. */
-  viewLayers: (deckId: string, slideId: string, seq: number | undefined, compose: boolean) =>
-    ['viewLayers', deckId, slideId, seq, compose] as const,
-  /**
-   * A slide taken apart at an edit step – never changes, so outside the deck's keys: what
-   * refreshes the deck (`useLive`) does not ask for it again.
-   */
-  slideLayers: (deckId: string, slideId: string | null, seq: number | undefined) =>
-    ['slideLayers', deckId, slideId, seq] as const,
-  /** An element alone at an edit step (the tilt draws from it) – never changes either. */
-  elementAlone: (deckId: string, slideId: string, elementId: string, seq: number | undefined) =>
-    ['elementAlone', deckId, slideId, elementId, seq] as const,
-  composedLayers: (deckId: string, slideId: string, seq: number | undefined) =>
-    ['composedLayers', deckId, slideId, seq] as const,
-  /** What lies over a slide's background, by what lies there (`look`) – outside the deck's keys. */
-  /**
-   * Stock photos for a search – outside the deck's keys too: every refresh of the deck would
-   * search again, and each search counts against the person's limit on the server.
-   */
-  stockSearch: (deckId: string, query: string, orientation: string) =>
-    ['stockSearch', deckId, query, orientation] as const,
-  /** The AI's proposals for the deck's slides (BER-183). */
-  proposals: (deckId: string) => ['decks', deckId, 'proposals'] as const,
 };
 
 /**
@@ -88,11 +30,6 @@ export const workspaceKeys = {
    */
   integrations: (workspaceId: string | null) =>
     ['integrations', workspaceId ?? 'instance'] as const,
-  fonts: (workspaceId: string) => ['workspaces', workspaceId, 'fonts'] as const,
-  /** The workspace's slide masters (uploaded company designs). */
-  masters: (workspaceId: string) => ['workspaces', workspaceId, 'masters'] as const,
-  /** The templates Slider brings along: the same for every workspace. */
-  sliderTemplates: ['slider-templates'] as const,
   join: (token: string) => ['join', token] as const,
   passkeys: ['account', 'passkeys'] as const,
   /** „KI-Apps“: AI apps let into the account over MCP. */

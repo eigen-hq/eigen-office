@@ -11,13 +11,10 @@ import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
 
 /**
  * The title over the login: the slogan of the app it leads to (the website's line for it);
- * Slider's and Sender's are their own, in English.
+ * Sender's is its own, in English.
  */
 const SLOGANS: Record<AppId, string> = {
-  slider: 'Get your ideas across.',
   cloud: 'Dateien, die jeder wiederfindet.',
-  writer: 'Dokumente, die ihr zusammen schreibt.',
-  reader: 'Formulare, die ihr zusammen ausfüllt.',
   sender: 'Conversations that matter.',
 };
 

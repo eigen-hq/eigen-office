@@ -41,7 +41,6 @@ export function useUpdateMe() {
     mutationFn: (input: UpdateMeInput) => api.patch<MeResponse>('/me', input),
     onSuccess: (me, input) => {
       queryClient.setQueryData(queryKeys.me, me);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
       // One's private calendar is in one's colour (`calendarKeys`, every workspace's).
       if (input.color !== undefined) void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       // One's own „Profil“ in a chat shows the new name, phone, birthday.

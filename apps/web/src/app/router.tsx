@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { CommandKey } from '@/features/commands';
 import { InstallationArrival } from '@/features/workspaces';
 import { LinkScope } from './LinkScope';
@@ -79,25 +79,15 @@ const cloudPages: RouteObject[] = [
     path: 'agenten/:agentId/anruf/:callId',
     lazy: () => import('@/features/cloud/AgentCallPage'),
   },
-  // „Bibliothek“: Slider's pages, here beside the files (`useLibrary`).
-  { path: 'bibliothek', lazy: () => import('@/features/workspaces/MaterialPage') },
-  {
-    path: 'bibliothek/neu',
-    lazy: () => import('@/features/onboarding/NewMaterialPage'),
-  },
-  {
-    path: 'bibliothek/vorlagen/:masterId',
-    lazy: () => import('@/features/workspaces/MasterPage'),
-  },
 ];
 
 /**
- * Feature pages are lazy-loaded so the viewer doesn't ship the whole app.
+ * Feature pages are lazy-loaded so a page doesn't ship the whole app.
  * Each page module exports `Component` (React Router lazy-route convention).
  *
- * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`); the
- * deck viewer (sends signed-out visitors to the login itself), login and the invitation page
- * stay outside it. There are no guests: sharing invites into the workspace.
+ * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`); login,
+ * the invitation page and what a link shows to someone outside stay outside it. There are no
+ * guests: sharing invites into the workspace.
  */
 export const router = createBrowserRouter([
   {
@@ -123,20 +113,12 @@ export const router = createBrowserRouter([
       { path: 'join/:token', lazy: () => import('@/features/workspaces/JoinPage') },
       { path: 'datenanfrage', lazy: () => import('@/features/account/DataRequestFormPage') },
       { path: 'daten/:token', lazy: () => import('@/features/account/DataRequestPage') },
-      { path: 'd/:deckId', lazy: () => import('@/features/viewer/DeckPage') },
-      // Writer: one document, open – like the deck viewer it sends signed-out visitors on itself.
-      { path: 't/:documentId', lazy: () => import('@/features/writer/DocumentPage') },
-      // A diagram: drawn on in a page of its own, as a document is written in Writer.
-      { path: 'diagramm/:diagramId', lazy: () => import('@/features/diagrams/DiagramPage') },
-      // Reader: one PDF, open – it sends signed-out visitors on itself too.
-      { path: 'r/:pdfId', lazy: () => import('@/features/reader/PdfPage') },
       // Cloud: what a link shows to someone outside – no account needed.
       { path: 's/:token', lazy: () => import('@/features/cloud/PublicPage') },
       {
         lazy: () => import('@/features/auth/AccountGate'),
         children: [
           { index: true, lazy: () => import('@/features/workspaces/HomePage') },
-          { path: 'neu', lazy: () => import('@/features/onboarding/NewReviewPage') },
           { path: 'konto', lazy: () => import('@/features/account/AccountPage') },
           // The desktop app signs in here, in the browser (BER-201).
           {
@@ -146,56 +128,18 @@ export const router = createBrowserRouter([
           // An AI app asks to be let in (OAuth, „KI-Apps“).
           { path: 'verbinden', lazy: () => import('@/features/account/ConnectAppPage') },
           { path: 'einstellungen', lazy: () => import('@/features/account/PreferencesPage') },
-          // Slider's presentations; Slider's desktop app starts here.
-          { path: 'slider', lazy: () => import('@/features/reviews/SliderStart') },
           // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
           { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
           // Its address before it was called Cloud: installed apps and old links still start there.
           { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
-          // Writer's desktop app starts here.
-          { path: 'writer', lazy: () => import('@/features/writer/WriterStart') },
-          // Reader's desktop app starts here.
-          { path: 'reader', lazy: () => import('@/features/reader/ReaderStart') },
           // Sender's desktop app starts here.
           { path: 'sender', lazy: () => import('@/features/sender/SenderStart') },
           {
             path: 'w/:workspaceId',
             lazy: () => import('@/features/workspaces/WorkspaceLayout'),
             children: [
-              { index: true, lazy: () => import('@/features/reviews/ReviewsPage') },
-              // Writer – the workspace's text documents; „Papierkorb“ is a tab of the same page.
-              { path: 'dokumente', lazy: () => import('@/features/writer/DocumentsPage') },
-              // „Bibliothek“: Slider's pages, here beside the documents (`useLibrary`).
-              {
-                path: 'dokumente/bibliothek',
-                lazy: () => import('@/features/workspaces/MaterialPage'),
-              },
-              {
-                path: 'dokumente/bibliothek/neu',
-                lazy: () => import('@/features/onboarding/NewMaterialPage'),
-              },
-              {
-                path: 'dokumente/bibliothek/vorlagen/:masterId',
-                lazy: () => import('@/features/workspaces/MasterPage'),
-              },
-              {
-                path: 'dokumente/geloescht',
-                lazy: () => import('@/features/writer/DocumentsPage'),
-              },
-              // Reader – the workspace's PDFs; „Papierkorb“ is a tab of the same page.
-              { path: 'pdfs', lazy: () => import('@/features/reader/PdfsPage') },
-              { path: 'pdfs/geloescht', lazy: () => import('@/features/reader/PdfsPage') },
-              { path: 'material', lazy: () => import('@/features/workspaces/MaterialPage') },
-              { path: 'material/neu', lazy: () => import('@/features/onboarding/NewMaterialPage') },
-              {
-                path: 'material/vorlagen/:masterId',
-                lazy: () => import('@/features/workspaces/MasterPage'),
-              },
-              {
-                // Links from before designs were called „Vorlagen“.
-                path: 'material/folienmaster/:masterId',
-                lazy: () => import('@/features/workspaces/MasterPage'),
-              },
+              // The workspace itself: on to its files.
+              { index: true, element: <Navigate to="dateien" replace /> },
               {
                 // Cloud – the workspace's files, with a side bar of its own.
                 path: 'dateien',

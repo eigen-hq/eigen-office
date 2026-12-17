@@ -18,9 +18,6 @@ import {
   type CloudShareInput,
   type CloudShareUpdate,
   type CloudVersion,
-  type Comment,
-  type Deck,
-  type Slide,
 } from '@slider/shared';
 import {
   keepPreviousData,
@@ -30,8 +27,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api } from '../api-client';
-import { queryKeys } from './keys';
-import { SIGNED_URL_STALE_MS } from './revisions';
 
 /**
  * Cloud – the workspace's files. Everything of one workspace lives under `['cloud', id]`, so a
@@ -197,11 +192,7 @@ function useListPatch(workspaceId: string) {
           list ? { ...list, nodes: list.nodes.flatMap((node) => change(node) ?? []) } : list,
       ),
     refresh: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
-    /** After the trash: a presentation goes and comes with its file, in Slider's lists too. */
-    refreshTrash: () => {
-      void queryClient.invalidateQueries({ queryKey: ['decks'] });
-      return queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-    },
+    refreshTrash: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
   };
 }
 
@@ -479,78 +470,4 @@ export function useDeleteCloudVersion(workspaceId: string) {
     mutationFn: (versionId: string) => api.delete(`/cloud/versions/${versionId}`),
     onSuccess: refresh,
   });
-}
-
-/** A file opened in Slider: a presentation made of it (or the one that was made of it before). */
-export function usePresentCloudNode() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (nodeId: string) => {
-      const deck = await api.post<Deck>(`/cloud/nodes/${nodeId}/present`, {});
-      await warmDeck(queryClient, deck);
-      return deck;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['decks', 'list'] }),
-  });
-}
-
-/** How long „Öffnen“ (already showing that it loads) waits at most for what the viewer needs. */
-const WARM_MS = 1500;
-/** Slides whose pictures are loaded before: what the viewer shows first. */
-const WARM_PICTURES = 3;
-
-/**
- * A ready presentation's deck, slides and comments put in the cache – as `useDeck`, `useSlides`,
- * `useComments` ask for them – and its first slides' pictures loaded, before it opens: the viewer
- * then stands at once with its slides, not after a spinner and empty frames. Waits at most
- * {@link WARM_MS}; whatever is not there by then comes as before.
- */
-async function warmDeck(queryClient: QueryClient, deck: Deck): Promise<void> {
-  if (deck.import.status !== 'ready') return;
-  const id = deck.id;
-  const work = Promise.all([
-    queryClient.prefetchQuery({
-      queryKey: queryKeys.deck(id),
-      queryFn: () => api.get<Deck>(`/decks/${id}`),
-    }),
-    queryClient.prefetchQuery({
-      queryKey: queryKeys.comments(id),
-      queryFn: () => api.get<Comment[]>(`/decks/${id}/comments`),
-    }),
-    queryClient
-      .fetchQuery({
-        queryKey: queryKeys.slides(id),
-        queryFn: () => api.get<Slide[]>(`/decks/${id}/slides`),
-        staleTime: SIGNED_URL_STALE_MS,
-      })
-      .then((slides) => {
-        // The strip's small pictures on their way too, not waited for.
-        for (const slide of slides) new Image().src = slide.thumbnailUrl;
-        return Promise.allSettled(
-          slides
-            .filter((slide) => !slide.hidden)
-            .slice(0, WARM_PICTURES)
-            .flatMap((slide) => [
-              // What the stage shows first (`SwapImage`'s `initialSrc`), then what it takes from
-              // the two sizes (`slideSrcSet`) at about its width.
-              decoded(slide.thumbnailUrl),
-              slide.thumbnailUrl === slide.imageUrl
-                ? null
-                : decoded(slide.imageUrl, `${slide.thumbnailUrl} 1280w, ${slide.imageUrl} 3840w`),
-            ]),
-        );
-      }),
-  ]).catch(() => {});
-  await Promise.race([work, new Promise((resolve) => setTimeout(resolve, WARM_MS))]);
-}
-
-/** A picture loaded and decoded – of `srcSet` the one the browser takes at half the window. */
-function decoded(src: string, srcSet?: string): Promise<void> {
-  const picture = new Image();
-  if (srcSet) {
-    picture.sizes = '50vw';
-    picture.srcset = srcSet;
-  }
-  picture.src = src;
-  return picture.decode();
 }

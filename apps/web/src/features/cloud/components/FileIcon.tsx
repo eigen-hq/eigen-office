@@ -1,7 +1,6 @@
 import type { CloudFileType, CloudNodeKind } from '@slider/shared';
-import { cn, Icon, LogoMark } from '@/ui';
+import { cn, Icon } from '@/ui';
 import solverMark from '../assets/solver-mark.svg';
-import writerMark from '../assets/writer-mark.svg';
 import { FILE_KINDS } from '../lib/kinds';
 
 const SIZES = {
@@ -12,9 +11,8 @@ const SIZES = {
 } as const;
 
 /**
- * What a file is, at a glance: presentations wear Slider's mark, documents Writer's and tables
- * Solver's – the apps they belong to, also before those open them – every other kind a tinted
- * tile with its symbol. A folder is a plain tile.
+ * What a file is, at a glance: tables wear Solver's mark – the app they belong to, also before it
+ * opens them – every other kind a tinted tile with its symbol. A folder is a plain tile.
  */
 export function FileIcon({
   kind,
@@ -33,20 +31,6 @@ export function FileIcon({
     return (
       <span className={cn(frame, 'bg-surface-2 text-fg-muted')}>
         <Icon name="folder" size={icon} />
-      </span>
-    );
-  }
-  if (type === 'presentation') {
-    return (
-      <span className={frame}>
-        <LogoMark width={mark} />
-      </span>
-    );
-  }
-  if (type === 'document') {
-    return (
-      <span className={frame}>
-        <img src={writerMark} alt="" width={mark} height={(mark * 24.05) / 26} draggable={false} />
       </span>
     );
   }

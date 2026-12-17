@@ -1,13 +1,7 @@
 import { isOpenTodo, type CloudNode } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import {
-  useCalendarEvents,
-  useCloudList,
-  useCreateDiagram,
-  useTodos,
-  type CloudPlace,
-} from '@/lib/api';
+import { useCalendarEvents, useCloudList, useTodos, type CloudPlace } from '@/lib/api';
 import { formatDay } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
@@ -224,7 +218,6 @@ export function useCloudPageHost(place: PagePlace): PageHost {
   const { notify } = ui;
   const { workspaceId, areaId, parentId, selfId } = place;
   const createPage = useCreatePage(workspaceId);
-  const { mutateAsync: createDiagram } = useCreateDiagram(workspaceId);
   // The pages beside it (the list its „Seiten“ block reads): a linked page's name as it is now.
   const beside = useCloudList(workspaceId, { ...listPlace(place), app: 'pages' }).data?.nodes;
   return useMemo<PageHost>(
@@ -248,23 +241,8 @@ export function useCloudPageHost(place: PagePlace): PageHost {
           return null;
         }
       },
-      createDiagram: async (title, diagram) => {
-        try {
-          // Drawn on the page, it is the page's – no file among the files.
-          const file = await createDiagram({
-            title,
-            app: 'pages',
-            ...(diagram && { diagram }),
-            ...(parentId ? { parentId } : areaId ? { areaId } : {}),
-          });
-          return { id: file.id, name: file.fileName };
-        } catch (error) {
-          notify(error instanceof Error ? error.message : 'Diagramm nicht angelegt', 'danger');
-          return null;
-        }
-      },
       nameOf: (id) => beside?.find((node) => node.id === id)?.name ?? null,
     }),
-    [workspaceId, areaId, parentId, selfId, notify, createPage, createDiagram, beside],
+    [workspaceId, areaId, parentId, selfId, notify, createPage, beside],
   );
 }

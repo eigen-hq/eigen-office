@@ -1,9 +1,6 @@
 import type {
   AgentAvatarStyle,
   MeResponse,
-  SliderTemplate,
-  Deck,
-  UpdateDeckTemplateInput,
   Author,
   CreatedWorkspaceInvite,
   CreateWorkspaceInviteInput,
@@ -16,9 +13,6 @@ import type {
   WorkspaceMember,
   WorkspacePerson,
   WorkspaceRole,
-  WorkspaceFont,
-  WorkspaceFontUpload,
-  WorkspaceMaster,
   WorkspaceSso,
 } from '@slider/shared';
 import { WORKSPACE_PRESENCE_POLL_MS } from '@slider/shared';
@@ -33,14 +27,10 @@ function useReloadMe() {
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.me });
 }
 
-/** Joining or leaving a workspace changes the workspaces and the decks one can see ("Geteilt"). */
+/** Joining or leaving a workspace changes the workspaces one can see. */
 function useReloadMembership() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.me }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.deckLists }),
-    ]);
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.me });
 }
 
 export function useCreateWorkspace() {
@@ -116,145 +106,6 @@ export function useWorkspaceLogo(workspaceId: string) {
       return apiRequest<Workspace>(`/workspaces/${workspaceId}/logo`, { method: 'PUT', body });
     },
     onSuccess: () => reloadMe(),
-  });
-}
-
-// ── Fonts ──────────────────────────────────────────────────────────────────
-
-/** Any deck's editor state (`queryKeys.edit`): it carries the workspace's fonts. */
-const isEditState = ({ queryKey }: { queryKey: readonly unknown[] }) =>
-  queryKey[0] === 'decks' && queryKey[2] === 'edit';
-
-/** The workspace's own fonts: its decks are drawn in them. */
-export const useWorkspaceFonts = (workspaceId: string) =>
-  useQuery({
-    queryKey: workspaceKeys.fonts(workspaceId),
-    queryFn: () => api.get<WorkspaceFont[]>(`/workspaces/${workspaceId}/fonts`),
-  });
-
-/** Members and admins: TTF or OTF files, or zips of them; a face uploaded again is replaced. */
-export function useUploadWorkspaceFonts(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (files: readonly File[]) => {
-      const body = new FormData();
-      for (const file of files) body.append('files', file);
-      return apiRequest<WorkspaceFontUpload>(`/workspaces/${workspaceId}/fonts`, {
-        method: 'POST',
-        body,
-      });
-    },
-    onSuccess: (upload) => {
-      queryClient.setQueryData(workspaceKeys.fonts(workspaceId), upload.fonts);
-      // The editor offers them and draws in them.
-      void queryClient.invalidateQueries({ predicate: isEditState });
-    },
-  });
-}
-
-/** Members and admins: every face of a family. */
-export function useRemoveWorkspaceFontFamily(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (family: string) =>
-      apiRequest<WorkspaceFont[]>(
-        `/workspaces/${workspaceId}/fonts?family=${encodeURIComponent(family)}`,
-        { method: 'DELETE' },
-      ),
-    onSuccess: (fonts) => {
-      queryClient.setQueryData(workspaceKeys.fonts(workspaceId), fonts);
-      void queryClient.invalidateQueries({ predicate: isEditState });
-    },
-  });
-}
-
-// ── Slide masters ──────────────────────────────────────────────────────────
-
-/** The workspace's slide masters: company designs with a picture of each layout. */
-export const useWorkspaceMasters = (workspaceId: string, enabled = true) =>
-  useQuery({
-    queryKey: workspaceKeys.masters(workspaceId),
-    queryFn: () => api.get<WorkspaceMaster[]>(`/workspaces/${workspaceId}/masters`),
-    enabled,
-  });
-
-/** The templates Slider brings along, for „Folie einfügen“; they change with a release only. */
-export const useSliderTemplates = () =>
-  useQuery({
-    queryKey: workspaceKeys.sliderTemplates,
-    queryFn: () => api.get<SliderTemplate[]>('/slider-templates'),
-    staleTime: Infinity,
-  });
-
-/** Members and admins: one design, an ODP template (`.otp`); its layouts are drawn. */
-export function useUploadWorkspaceMaster(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (file: File) => {
-      const body = new FormData();
-      body.append('file', file);
-      return apiRequest<WorkspaceMaster[]>(`/workspaces/${workspaceId}/masters`, {
-        method: 'POST',
-        body,
-      });
-    },
-    onSuccess: (masters) => queryClient.setQueryData(workspaceKeys.masters(workspaceId), masters),
-  });
-}
-
-/** Members and admins: a design's name in Slider. */
-export function useRenameWorkspaceMaster(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ masterId, name }: { masterId: string; name: string }) =>
-      api.patch<WorkspaceMaster[]>(`/workspaces/${workspaceId}/masters/${masterId}`, { name }),
-    onSuccess: (masters) => queryClient.setQueryData(workspaceKeys.masters(workspaceId), masters),
-  });
-}
-
-/** Members and admins: a template to design in the editor – a deck marked as one. */
-export function useCreateTemplateDraft(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<Deck>(`/workspaces/${workspaceId}/masters/draft`, {}),
-    onSuccess: (deck) => {
-      queryClient.setQueryData(queryKeys.deck(deck.id), deck);
-      // In the library as it is made (the server saves it by itself from then on).
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.masters(workspaceId) });
-    },
-  });
-}
-
-/** Changes to a template being designed go one after another. */
-export const templateScope = (deckId: string) => `deck-template:${deckId}`;
-
-/** A template being designed: its layouts' names, placeholders and guides. */
-export function useUpdateDeckTemplate(deckId: string) {
-  const queryClient = useQueryClient();
-  const mutationKey = ['deck-template', deckId];
-  return useMutation({
-    mutationKey,
-    // One change after another, in the order made: typing „12“ never ends as 1.
-    scope: { id: templateScope(deckId) },
-    mutationFn: (input: UpdateDeckTemplateInput) =>
-      api.patch<Deck>(`/decks/${deckId}/template`, input),
-    onSuccess: (deck) => {
-      // A change still to come is shown already – the server's answer would take it back.
-      if (queryClient.isMutating({ mutationKey }) > 1) return;
-      queryClient.setQueryData(queryKeys.deck(deckId), deck);
-    },
-  });
-}
-
-/** Admins only: a design with its file and pictures. */
-export function useRemoveWorkspaceMaster(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (masterId: string) =>
-      apiRequest<WorkspaceMaster[]>(`/workspaces/${workspaceId}/masters/${masterId}`, {
-        method: 'DELETE',
-      }),
-    onSuccess: (masters) => queryClient.setQueryData(workspaceKeys.masters(workspaceId), masters),
   });
 }
 

@@ -79,9 +79,9 @@ import {
   routes,
 } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { useDeckContextMenu } from '@/features/reviews';
+import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { Composer, ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/features/sender';
-import { RichText } from '@/features/viewer';
+import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
   AutosizeTextarea,
@@ -1190,7 +1190,7 @@ function TodoRow({
   const area = showPlace ? ui.home?.areas.find((each) => each.id === todo.areaId) : undefined;
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
   // A right click opens its menu at the pointer, as on an agent – where it has one.
-  const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
   const selected = selection?.selected.has(todo.id) ?? false;
   return (
     <li
@@ -1314,7 +1314,7 @@ function TodoCard({
 }) {
   const change = useChange(todo);
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
-  const { onContextMenu, ...contextMenu } = useDeckContextMenu();
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
   const selected = selection?.selected.has(todo.id) ?? false;
   return (
     <li

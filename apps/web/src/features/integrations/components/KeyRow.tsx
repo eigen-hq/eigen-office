@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -19,10 +19,6 @@ import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
 import { ProviderLogo } from './ProviderLogo';
 import { RoleModelSelect } from './RoleModelSelect';
-
-const SliderModels = ({ children }: { children: ReactNode }) => (
-  <AppModels app="slider">{children}</AppModels>
-);
 
 /**
  * One stored key: its service, model and state – set active (or no longer use it), another
@@ -54,7 +50,7 @@ export function KeyRow({
   // The AI's second model, to create decks on: none of its own runs on the first.
   const isAi = key.kind === 'ai';
   // The AI's models are Slider's own, in its box; the key's state stays with the key above.
-  const ModelsBox = isAi ? SliderModels : Fragment;
+  const ModelsBox = isAi ? AppModels : Fragment;
   // Quick requests without a model of their own: Haiku on Anthropic, else the key's model.
   const quickStandard = defaultQuickModel(key.provider, key.model);
   const pending = (field: 'active' | 'recheck') =>

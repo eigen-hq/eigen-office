@@ -1,4 +1,3 @@
-import type { Diagram } from '@slider/shared';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { LiveKind, PageLinkKind } from '@slider/shared/page';
 
@@ -17,11 +16,6 @@ export interface PageHost {
   createPage?: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
   /** A file's name as it is now, when it lies beside the page – a page renamed since it was linked. */
   nameOf?: (id: string) => string | null;
-  /** A diagram made beside the page (empty, or with what it starts with); null when it failed (said). */
-  createDiagram?: (
-    title: string,
-    diagram?: Diagram,
-  ) => Promise<{ id: string; name: string } | null>;
   notify: (text: string, tone?: 'neutral' | 'danger') => void;
 }
 

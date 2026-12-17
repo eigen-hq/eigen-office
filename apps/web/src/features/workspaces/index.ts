@@ -23,12 +23,5 @@ export { pickWorkspace, readLastWorkspaceId, rememberWorkspace } from './lib/las
 export { storageParts } from './lib/usage';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';
 export { Stars } from './components/Stars';
-export { LayoutPicture } from './components/material/MasterCollection';
 export { stars } from './lib/stars';
 export { atLeast } from './lib/roles';
-export {
-  MASTER_ACCEPT,
-  FONT_ACCEPT,
-  useMaterialUpload,
-  type UploadedKind,
-} from './hooks/useMaterialUpload';

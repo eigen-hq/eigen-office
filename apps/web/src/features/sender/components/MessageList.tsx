@@ -22,12 +22,8 @@ import { MessageText, type NamedAgent } from './MessageText';
 import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
-import {
-  ReactionChipsOf,
-  reactionMenuActions,
-  reactionState,
-  type ReactionState,
-} from '@/features/viewer';
+import { ReactionChipsOf } from './reactions/Reactions';
+import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;

@@ -6,66 +6,25 @@ import { routes } from '@/lib/routes';
 import { cn, ContextMenu, ROW_MENU_CLASS, useDragSort, useRowMenu } from '@/ui';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
-const VIEWS = [
-  // Written out in full so Tailwind finds the classes.
-  {
-    key: 'reviews',
-    label: 'Präsentationen',
-    to: routes.workspace,
-    name: '[view-transition-name:workspace-view-reviews]',
-  },
-  {
-    key: 'material',
-    label: 'Bibliothek',
-    to: routes.workspaceMaterial,
-    name: '[view-transition-name:workspace-view-material]',
-  },
-] as const;
+// Written out in full so Tailwind finds the classes.
+const FIRST_NAME = '[view-transition-name:workspace-view-reviews]';
+const SECOND_NAME = '[view-transition-name:workspace-view-material]';
 
 /** An area's second view in Cloud, its agents (`AreaViews`) – written out in full for Tailwind. */
 const AGENTS_NAME = '[view-transition-name:workspace-view-agents]';
 const TODOS_NAME = '[view-transition-name:workspace-view-todos]';
 const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
 
-/** Cloud's two: its start and the same library, beside the files – its agents are in its side bar. */
-const CLOUD_VIEWS = [
-  { ...VIEWS[0], label: 'Aktuell', to: routes.cloud },
-  { ...VIEWS[1], to: (workspaceId: string) => routes.cloudLibrary(workspaceId) },
-] as const;
-
-/** Writer's two: its documents and the same library, beside them. */
-const WRITER_VIEWS = [
-  { ...VIEWS[0], label: 'Dokumente', to: routes.documents },
-  { ...VIEWS[1], to: (workspaceId: string) => routes.writerLibrary(workspaceId) },
-] as const;
-
-export type WorkspaceView = (typeof VIEWS)[number]['key'];
-
 /**
- * The page title of a workspace's views, „Präsentationen  Bibliothek“: the open one in
- * full size and colour, the others smaller and lighter, links to them. Switching morphs the two labels into
- * each other (view transition) while the page below crossfades. Meant as `PageHeader`'s title
- * with `titleRow`.
+ * The page title of Cloud's start, „Aktuell“ – as a view (`ViewTitles`), so it morphs into the
+ * title of the page one switches to (view transition) while the page below crossfades. Meant as
+ * `PageHeader`'s title with `titleRow`.
  */
-export function WorkspaceViews({
-  workspaceId,
-  current,
-  app = 'slider',
-}: {
-  workspaceId: string;
-  current: WorkspaceView;
-  /** Whose pages these are – Cloud's start is „Aktuell“, Writer's „Dokumente“. */
-  app?: 'slider' | 'cloud' | 'writer';
-}) {
+export function WorkspaceViews({ workspaceId }: { workspaceId: string }) {
   return (
     <ViewTitles
-      views={(app === 'cloud' ? CLOUD_VIEWS : app === 'writer' ? WRITER_VIEWS : VIEWS).map(
-        (view) => ({
-          ...view,
-          to: view.to(workspaceId),
-        }),
-      )}
-      current={current}
+      views={[{ key: 'recent', label: 'Aktuell', to: routes.cloud(workspaceId), name: FIRST_NAME }]}
+      current="recent"
     />
   );
 }
@@ -79,12 +38,12 @@ export interface ViewTitle {
 }
 /**
  * The names the labels morph under (`styles/index.css`): the first view's, the second's (an
- * area's „Chat“ takes the library's), an area's files and to-dos, the agents', and the workspace's
+ * area's „Chat“), an area's files and to-dos, the agents', and the workspace's
  * areas.
  */
 export const VIEW_NAMES = {
-  first: VIEWS[0].name,
-  second: VIEWS[1].name,
+  first: FIRST_NAME,
+  second: SECOND_NAME,
   agents: AGENTS_NAME,
   files: '[view-transition-name:workspace-view-files]',
   todos: TODOS_NAME,

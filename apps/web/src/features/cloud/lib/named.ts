@@ -33,21 +33,18 @@ export function namedBy(agent: CloudAgentDetail): Named[] {
 }
 
 /**
- * Where a file opens from a link, as Cloud opens it: a PDF in Reader, a document in Writer –
- * where it is read and written –, a diagram where it is drawn, anything else as its details in Cloud.
+ * Where a file opens from a link, as Cloud opens it: a page where it is read and written, any
+ * other file as its details in Cloud.
  */
 export const fileHref = (workspaceId: string, file: { id: string; name: string }) =>
-  /\.pdf$/i.test(file.name)
-    ? routes.pdf(file.id)
-    : /\.odt$/i.test(file.name)
-      ? routes.document(file.id)
-      : /\.(md|markdown)$/i.test(file.name)
-        ? routes.cloudPage(workspaceId, file.id)
-        : /\.diagram$/i.test(file.name)
-          ? routes.diagram(file.id)
-          : routes.cloudFile(workspaceId, file.id);
+  /\.(md|markdown)$/i.test(file.name)
+    ? routes.cloudPage(workspaceId, file.id)
+    : routes.cloudFile(workspaceId, file.id);
 
-/** Where what an answer named opens: a file in its app (`fileHref`), the rest as its page. */
+/**
+ * Where what an answer named opens: a file as Cloud opens it (`fileHref`), the rest as its page; a
+ * presentation (named before they left) as a file's details.
+ */
 export const namedHref = (workspaceId: string, named: Named) =>
   named.kind === 'file'
     ? fileHref(workspaceId, named)
@@ -55,4 +52,4 @@ export const namedHref = (workspaceId: string, named: Named) =>
       ? routes.cloudFolder(workspaceId, named.id)
       : named.kind === 'area'
         ? routes.cloudArea(workspaceId, named.id)
-        : routes.deck(named.id);
+        : routes.cloudFile(workspaceId, named.id);

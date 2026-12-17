@@ -23,7 +23,7 @@ import { draftKeys } from '@/lib/drafts';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachments';
-import { AnswerBody } from '@/features/viewer';
+import { AnswerBody } from './chat/ChatPanel';
 import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
 import { cn, ConfirmDialog, Icon, IconButton } from '@/ui';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
@@ -45,7 +45,8 @@ function useOpenNamed(cloud: CloudUi | null) {
     else if (named.kind === 'folder')
       void navigate(routes.cloudFolder(cloud.workspace.id, named.id));
     else if (named.kind === 'area') void navigate(routes.cloudArea(cloud.workspace.id, named.id));
-    else void navigate(routes.deck(named.id));
+    // A presentation (named before they left): as a file.
+    else cloud.openFile(named.id);
   };
 }
 

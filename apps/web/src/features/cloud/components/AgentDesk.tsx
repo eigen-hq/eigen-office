@@ -146,10 +146,6 @@ function DeskItem({
       <button type="button" onClick={onShow} className={cn(cover, 'text-body')}>
         {file.name}
       </button>
-    ) : file.deckId && !gone ? (
-      <Link to={routes.deck(file.deckId)} {...BESIDE} className={cn(cover, 'text-body')}>
-        {file.name}
-      </Link>
     ) : nodeId && !gone && !waits ? (
       <Link
         to={

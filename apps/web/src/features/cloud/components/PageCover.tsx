@@ -1,16 +1,9 @@
 import type { PageCover } from '@slider/shared/page';
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
 import { Button, cn, GlassPanel } from '@/ui';
+import { PhotoCredit } from './photos/PhotoCredit';
 
 /*
  * A page's „Hintergrundbild“ behind its path, title and tools (`CloudPage` › `cover`): a photo of
@@ -19,14 +12,9 @@ import { Button, cn, GlassPanel } from '@/ui';
  * stands at its first picture.
  */
 
-// The photo search brings the viewer's grid along: loaded only when wanted.
+// The photo search: loaded only when wanted.
 export const PageCoverPhotos = lazy(() =>
   import('./PageCoverPhotos').then((module) => ({ default: module.PageCoverPhotos })),
-);
-
-// The credit comes with the viewer's photo parts: loaded only where a photo is shown.
-const PhotoCredit = lazy(() =>
-  import('@/features/viewer').then((module) => ({ default: module.PhotoCredit })),
 );
 
 /**
@@ -203,10 +191,8 @@ export function PageCoverMedia({
 export function PageCoverCredit({ cover }: { cover: PageCover }) {
   if (!('credit' in cover)) return null;
   return (
-    <Suspense fallback={null}>
-      {/* As big as the path level with it. */}
-      <PhotoCredit credit={cover.credit} size="text-xs" className="text-right" />
-    </Suspense>
+    // As big as the path level with it.
+    <PhotoCredit credit={cover.credit} size="text-xs" className="text-right" />
   );
 }
 

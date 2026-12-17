@@ -1,5 +1,6 @@
 import type { VoiceLive } from '@slider/shared';
-import { encodeWav, LiveTranscript, type LiveSignal } from '@/features/viewer';
+import { LiveTranscript, type LiveSignal } from './live-transcript';
+import { encodeWav } from './wav';
 import { audioContext } from './sounds';
 
 /** The live writing hears 16 kHz, in frames of 32 ms. */

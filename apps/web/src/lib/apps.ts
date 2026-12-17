@@ -1,16 +1,13 @@
-import { matchPath, useLocation, useNavigate } from 'react-router';
+import { matchPath, useLocation } from 'react-router';
 import { handOverName } from './call-handover';
 import { routes } from './routes';
 
 /** The apps of one account that are there to open. */
-export type AppId = 'slider' | 'cloud' | 'writer' | 'reader' | 'sender';
+export type AppId = 'cloud' | 'sender';
 
 /** Each app's name – the end of its pages' tab titles („Anmelden | Cloud“). */
 export const APP_NAMES: Record<AppId, string> = {
-  slider: 'Slider',
   cloud: 'Cloud',
-  writer: 'Writer',
-  reader: 'Reader',
   sender: 'Sender',
 };
 
@@ -33,8 +30,6 @@ const NEUTRAL = [
   '/verbinden',
   '/desktop-anmelden',
   '/join/:token',
-  // „Neue Präsentation“: from Cloud's „Neu“ as from Slider – it stays in the app it came from.
-  '/neu',
 ];
 
 /**
@@ -45,50 +40,27 @@ export const CLOUD_START = '/cloud';
 /** Its address before it was called Cloud – still leads there (`router.tsx`). */
 const OLD_START = '/office';
 
-/** Where Writer starts (its desktop app, a link): on to the documents of the workspace last open. */
-export const WRITER_START = '/writer';
-
-/** Where Reader starts (its desktop app, a link): on to the PDFs of the workspace last open. */
-export const READER_START = '/reader';
-
 /** Where Sender starts (its desktop app, a link): on to the messages of the workspace last open. */
 export const SENDER_START = '/sender';
 
-const isApp = (value: string | null): value is AppId =>
-  value === 'cloud' ||
-  value === 'writer' ||
-  value === 'reader' ||
-  value === 'sender' ||
-  value === 'slider';
+// What an older version kept (`slider`, `writer`, `reader`) is none: Cloud then (`lastApp`).
+const isApp = (value: string | null): value is AppId => value === 'cloud' || value === 'sender';
 
 /** The app a page is part of; `null` on the pages between the apps. */
 export function appOfPath(pathname: string): AppId | null {
-  if (
-    matchPath(WRITER_START, pathname) ||
-    matchPath('/w/:workspaceId/dokumente/*', pathname) ||
-    matchPath('/t/:documentId', pathname)
-  )
-    return 'writer';
   if (matchPath(SENDER_START, pathname) || matchPath('/w/:workspaceId/nachrichten/*', pathname))
     return 'sender';
-  if (
-    matchPath(READER_START, pathname) ||
-    matchPath('/w/:workspaceId/pdfs/*', pathname) ||
-    matchPath('/r/:pdfId', pathname)
-  )
-    return 'reader';
   if (
     // `matchPath`: with a slash at the end too (`/cloud/`, as the router takes it).
     matchPath(CLOUD_START, pathname) ||
     matchPath(OLD_START, pathname) ||
     matchPath('/w/:workspaceId/dateien/*', pathname) ||
-    // A diagram: drawn on in Cloud.
-    matchPath('/diagramm/:diagramId', pathname) ||
     // What a link of Cloud's shows to someone outside.
     matchPath('/s/:token', pathname)
   )
     return 'cloud';
-  return NEUTRAL.some((pattern) => matchPath(pattern, pathname)) ? null : 'slider';
+  // Everything else of a workspace is Cloud's (Slider's places went with it).
+  return NEUTRAL.some((pattern) => matchPath(pattern, pathname)) ? null : 'cloud';
 }
 
 /** The app an address leads to (a `returnTo`, query and hash left off); `null` between the apps. */
@@ -123,8 +95,8 @@ const lastApp = (): AppId => keptApp() ?? 'cloud';
 const DESKTOP_KEY = 'slider.installed';
 
 /**
- * The office is one service; its apps come one by one only as desktop apps (Slider, Writer,
- * Reader, Sender – desktop/). In such a window this is the one app it was started as, kept for
+ * The office is one service; its apps come one by one only as desktop apps (Sender –
+ * desktop/). In such a window this is the one app it was started as, kept for
  * the window's life: no way across to the other apps there (no app switcher), a page of another
  * app reached anyway opens outside – a window of its own (`windowForApp`), from the desktop app
  * in the browser (`inBrowser` in desktop/).
@@ -172,10 +144,7 @@ export function windowForApp(app: AppId): { go: (to: string) => void; close: () 
  * Each app's tab icon in `public/` (the mark on nothing). After a new picture bump `?v=` here.
  */
 const APP_TAB_ICONS: Record<AppId, string> = {
-  slider: '/favicon.svg?v=8',
   cloud: '/cloud-favicon.svg',
-  writer: '/writer-favicon.svg',
-  reader: '/reader-favicon.svg',
   sender: '/sender-favicon.svg',
 };
 
@@ -225,98 +194,21 @@ export const useBackApp = (): AppId | null => usePageApp() ?? desktopApp ?? kept
 export const appStart = (app: AppId | null): { to: string; label: string } =>
   app === 'cloud'
     ? { to: CLOUD_START, label: 'Zu den Dateien' }
-    : app === 'reader'
-      ? { to: READER_START, label: 'Zu den PDFs' }
-      : app === 'writer'
-        ? { to: WRITER_START, label: 'Zu den Dokumenten' }
-        : app === 'sender'
-          ? { to: SENDER_START, label: 'Zu den Nachrichten' }
-          : app === 'slider'
-            ? { to: routes.reviews(), label: 'Zu den Präsentationen' }
-            : { to: routes.home(), label: 'Zur Startseite' };
+    : app === 'sender'
+      ? { to: SENDER_START, label: 'Zu den Nachrichten' }
+      : { to: routes.home(), label: 'Zur Startseite' };
 
 /** An app's start in a workspace, and what the way back to it is called; `null`: the start page. */
 export const appHome = (app: AppId | null, workspaceId: string | null | undefined) =>
-  app === null
-    ? { to: routes.home(), label: 'Zurück zur Startseite' }
-    : app === 'cloud'
-      ? // Without a workspace Cloud's start page, never Slider's.
-        {
-          to: workspaceId ? routes.cloudApp(workspaceId) : routes.home(),
-          label: 'Zurück zu den Dateien',
+  app === 'cloud'
+    ? // Without a workspace Cloud's start page.
+      {
+        to: workspaceId ? routes.cloudApp(workspaceId) : routes.home(),
+        label: 'Zurück zu den Dateien',
+      }
+    : app === 'sender'
+      ? {
+          to: workspaceId ? routes.messages(workspaceId) : routes.senderStart(),
+          label: 'Zurück zu den Nachrichten',
         }
-      : app === 'reader'
-        ? {
-            to: workspaceId ? routes.pdfs(workspaceId) : routes.readerStart(),
-            label: 'Zurück zu den PDFs',
-          }
-        : app === 'writer'
-          ? {
-              to: workspaceId ? routes.documents(workspaceId) : routes.writerStart(),
-              label: 'Zurück zu den Dokumenten',
-            }
-          : app === 'sender'
-            ? {
-                to: workspaceId ? routes.messages(workspaceId) : routes.senderStart(),
-                label: 'Zurück zu den Nachrichten',
-              }
-            : {
-                to: workspaceId ? routes.workspace(workspaceId) : routes.reviews(),
-                label: 'Zurück zu den Präsentationen',
-              };
-
-/**
- * The „Bibliothek“ is one set of pages in all three apps (fonts, colours, icons, words serve every
- * app; templates are Slider's, seen in both): its addresses in the app one is in, and the name
- * that app's pages carry in the tab title.
- */
-export function useLibrary() {
-  const page = usePageApp();
-  // Sender is Cloud's pages (`/nachrichten`): its library is Cloud's, under its own name.
-  const cloud = page === 'cloud' || page === 'sender';
-  if (cloud) {
-    return {
-      cloud,
-      app: 'cloud',
-      appName: page === 'sender' ? 'Sender' : 'Cloud',
-      home: routes.cloudLibrary,
-      create: routes.cloudLibraryNew,
-      master: routes.cloudLibraryMaster,
-    } as const;
-  }
-  if (page === 'writer') {
-    return {
-      cloud,
-      app: 'writer',
-      appName: 'Writer',
-      home: routes.writerLibrary,
-      create: routes.writerLibraryNew,
-      master: routes.writerLibraryMaster,
-    } as const;
-  }
-  return {
-    cloud,
-    app: 'slider',
-    appName: 'Slider',
-    home: routes.workspaceMaterial,
-    create: routes.newMaterial,
-    master: routes.workspaceMaster,
-  } as const;
-}
-
-/**
- * The way to a page of Slider's from wherever one is (a template opened in the editor from
- * Cloud's library): call it inside the click – in a desktop app Slider gets
- * a window of its own, which a popup blocker allows only then – and `go` once the address is
- * known, `close` when it never will be.
- */
-export function useSliderDoor() {
-  const navigate = useNavigate();
-  return () => {
-    const opened = windowForApp('slider');
-    return {
-      go: (to: string) => (opened ? opened.go(to) : void navigate(to)),
-      close: () => opened?.close(),
-    };
-  };
-}
+      : { to: routes.home(), label: 'Zurück zur Startseite' };

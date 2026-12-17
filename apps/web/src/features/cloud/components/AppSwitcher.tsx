@@ -4,14 +4,12 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, cn, Icon, Logo, MenuHeading, MenuItem } from '@/ui';
+import { Badge, cn, Icon, MenuHeading, MenuItem } from '@/ui';
 import cloudMark from '../assets/cloud-mark.svg';
 import senderMark from '../assets/sender-mark.svg';
-import readerMark from '../assets/reader-mark.svg';
-import writerMark from '../assets/writer-mark.svg';
 
 /**
- * Cloud's mark, `width` px wide – the app's sign beside Slider's. It is the cloud (the brand's
+ * Cloud's mark, `width` px wide. It is the cloud (the brand's
  * „Cloud Mark“); the two boxes are the family's mark and stand on the website only.
  */
 export function CloudMark({ width = 24 }: { width?: number }) {
@@ -20,42 +18,12 @@ export function CloudMark({ width = 24 }: { width?: number }) {
   );
 }
 
-/** Cloud's word mark, built like Slider's: the mark beside the word. */
+/** Cloud's word mark: the mark beside the word. */
 export function CloudLogo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
       <CloudMark />
       <span className="text-lg font-semibold tracking-tight">Cloud</span>
-    </span>
-  );
-}
-
-/** Writer's mark and word mark, built like Cloud's. */
-export function WriterMark({ width = 24 }: { width?: number }) {
-  return <img src={writerMark} alt="" width={width} height={(width * 20) / 22} draggable={false} />;
-}
-
-export function WriterLogo({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
-      <WriterMark />
-      <span className="text-lg font-semibold tracking-tight">Writer</span>
-    </span>
-  );
-}
-
-/** Reader's mark (a document – a page folded top left, a picture and lines – under the comment box) and word mark, built like Cloud's. */
-export function ReaderMark({ width = 24 }: { width?: number }) {
-  return (
-    <img src={readerMark} alt="" width={width} height={(width * 191) / 208} draggable={false} />
-  );
-}
-
-export function ReaderLogo({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
-      <ReaderMark />
-      <span className="text-lg font-semibold tracking-tight">Reader</span>
     </span>
   );
 }
@@ -113,10 +81,7 @@ export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolea
 /** An app's word mark – top left on its pages and on the pages between the apps that lead to it. */
 export function AppLogo({ app, className }: { app: AppId; className?: string }) {
   if (app === 'cloud') return <CloudLogo className={className} />;
-  if (app === 'reader') return <ReaderLogo className={className} />;
-  if (app === 'writer') return <WriterLogo className={className} />;
-  if (app === 'sender') return <SenderLogo className={className} />;
-  return <Logo tone="brand" className={className} />;
+  return <SenderLogo className={className} />;
 }
 
 export interface AppEntry {
@@ -134,11 +99,7 @@ const mark = (child: ReactNode) => (
   <span className="flex size-6 shrink-0 items-center justify-center">{child}</span>
 );
 
-/**
- * The family's apps in a workspace, as the switcher lists them (the command panel too). Cloud and
- * Sender only for now: Slider, Writer and Reader wait until Cloud is out (the user, 2026-12-16) –
- * their pages still open from Cloud's files.
- */
+/** The family's apps in a workspace, as the switcher lists them (the command panel too). */
 export function suiteApps(workspaceId: string): AppEntry[] {
   return [
     {
@@ -161,7 +122,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
 }
 
 /**
- * Opens a page of an app – its start, a document, a PDF: in a desktop app of one app another one
+ * Opens a page of an app – its start: in a desktop app of one app another one
  * opens beside it, as itself; everywhere else in the same window.
  */
 export function useOpenApp() {
@@ -175,11 +136,11 @@ export function useOpenApp() {
 }
 
 /**
- * The chevron beside the logo: the apps of one account – Cloud, Slider, Writer, Reader and
- * Sender – one click apart, in the same workspace. A menu built like the workspace
+ * The chevron beside the logo: the apps of one account – Cloud and Sender – one click apart, in
+ * the same workspace. A menu built like the workspace
  * switcher beside it: one row per app, the open one picked. At the app's start the logo is part
  * of the button (`logo`).
- * In a desktop app of one app (Slider, Writer, Reader, Sender) the logo stands alone, no menu.
+ * In a desktop app of one app (Sender) the logo stands alone, no menu.
  * Everywhere else – the browser, the web app installed (Cloud, the one there is), Cloud's desktop
  * app – the menu switches between the apps in the same window.
  */

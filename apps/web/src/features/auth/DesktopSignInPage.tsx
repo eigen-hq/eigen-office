@@ -27,15 +27,11 @@ export function Component() {
   const state = params.get('state') ?? '';
   // „Weiteres Konto hinzufügen“ in the app: the account goes to its pages, beside the others.
   const add = params.get('add') === '1';
-  // `app=cloud` / `app=writer` / `app=reader` / `app=sender`: that app asked (`desktop/cloud`,
-  // `desktop/writer`, `desktop/reader`, `desktop/sender`), the code goes to its scheme;
-  // `app=tablet`: the iPad or Android app (`mobile/`), all of the office.
+  // `app=sender`: Sender's app asked (`desktop/sender`), else Cloud's (`desktop/cloud`) – the code
+  // goes to its scheme; `app=tablet`: the iPad or Android app (`mobile/`), all of the office.
   const asked = params.get('app');
   const tablet = asked === 'tablet';
-  const app =
-    asked === 'cloud' || asked === 'writer' || asked === 'reader' || asked === 'sender'
-      ? asked
-      : 'slider';
+  const app = asked === 'sender' ? 'sender' : 'cloud';
   const scheme = tablet ? 'tablet' : app;
   // Only in compounds („Eigen-Office-App“), hyphenated like everywhere.
   const name = tablet ? PRODUCT_COMPOUND : APP_NAMES[app];

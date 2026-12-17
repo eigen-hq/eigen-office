@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router';
 import type { DomainWorkspace, PendingInvite } from '@slider/shared';
 import { useAcceptInvite, useJoinByDomain } from '@/lib/api';
 import { appHome, useCurrentApp } from '@/lib/apps';
-import { routes } from '@/lib/routes';
 import type { ShowToast } from '@/ui';
 
 interface JoinOptions {
@@ -35,7 +34,7 @@ export function useJoinDomainWorkspace(
   };
 }
 
-/** "Beitreten" for an e-mail invitation: into the workspace, or straight to its review. */
+/** "Beitreten" for an e-mail invitation: into the workspace. */
 export function useAcceptPendingInvite(invite: PendingInvite, { onError, onJoined }: JoinOptions) {
   const navigate = useNavigate();
   const app = useCurrentApp();
@@ -44,9 +43,9 @@ export function useAcceptPendingInvite(invite: PendingInvite, { onError, onJoine
     pending: accept.isPending,
     join: () =>
       accept.mutate(invite.id, {
-        onSuccess: ({ workspace, deckId }) => {
+        onSuccess: ({ workspace }) => {
           onJoined?.();
-          void navigate(deckId ? routes.deck(deckId) : appHome(app, workspace.id).to);
+          void navigate(appHome(app, workspace.id).to);
         },
         onError: (error) => onError(error.message, 'danger'),
       }),

@@ -4,24 +4,18 @@ import { useUpdateMe } from '@/lib/api';
 import {
   AppMark,
   cloudBridge,
+  type AppName,
   type AppWhere,
   type CloudApps,
   type PlacedApp,
 } from '@/features/cloud';
-import { loadStoredBoxMode, storeBoxMode } from '@/lib/preferences/box-mode';
 import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
-import {
-  loadWorkPreferences,
-  storeWorkPreferences,
-  type StatusFilter,
-  type WorkPreferences,
-} from '@/lib/preferences/work-preferences';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { ColorSwatches, Icon, Section, SegmentedControl, Toggle, type ShowToast } from '@/ui';
+import { ColorSwatches, Section, SegmentedControl, Toggle, type ShowToast } from '@/ui';
 
-/** Sections of `/einstellungen`: your colour and how presentations open (Slider's part). */
+/** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 
@@ -146,14 +140,9 @@ export function KeyHintsChoice() {
   );
 }
 
-// ── Präsentationen ────────────────────────────────────────────────────────────────
-
 // ── Apps ────────────────────────────────────────────────────────────────────
 
-const APP_ROWS: { app: PlacedApp; name: string; what: string }[] = [
-  { app: 'slider', name: 'Slider', what: 'Präsentationen' },
-  { app: 'writer', name: 'Writer', what: 'Dokumente' },
-  { app: 'reader', name: 'Reader', what: 'PDFs' },
+const APP_ROWS: { app: PlacedApp & AppName; name: string; what: string }[] = [
   { app: 'sender', name: 'Sender', what: 'Nachrichten' },
 ];
 
@@ -192,7 +181,7 @@ export function AppsSection() {
       id="apps"
       title="Apps"
       icon="apps"
-      description="Wo sich Präsentationen, Dokumente, PDFs und Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was die App kann. Gilt für diesen Computer."
+      description="Wo sich Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was die App kann. Gilt für diesen Computer."
     >
       <div className="flex flex-col divide-y divide-hairline">
         {APP_ROWS.flatMap(({ app, name, what }) => {
@@ -231,112 +220,6 @@ export function AppsSection() {
             </div>,
           ];
         })}
-      </div>
-    </Section>
-  );
-}
-
-/**
- * How every deck opens. Per browser (like the split): the switches in the viewer change only the
- * open deck.
- */
-export function WorkSection() {
-  const [preferences, setPreferences] = useState(loadWorkPreferences);
-  const [boxMode, setBoxMode] = useState(loadStoredBoxMode);
-
-  const update = (patch: Partial<WorkPreferences>) => {
-    const next = { ...preferences, ...patch };
-    setPreferences(next);
-    storeWorkPreferences(next);
-  };
-
-  return (
-    <Section
-      id="arbeiten"
-      title="Präsentationen"
-      icon="slideshow"
-      description="So öffnet sich jede Präsentation. Gilt für diesen Browser – in der Präsentation selbst kannst du alles weiterhin umschalten."
-    >
-      <div className="flex flex-col divide-y divide-hairline">
-        <Toggle
-          className="pb-3"
-          label="Hilfslinien zeigen"
-          icon="guides"
-          description="Hilfslinien der Präsentation und Boxen, die darüber ragen (G)"
-          checked={preferences.showGuides}
-          onChange={(showGuides) => update({ showGuides })}
-        />
-        <Toggle
-          className="py-3"
-          label="Ausgeblendete Folien zeigen"
-          icon="visibilityOff"
-          description="Folien, die in der Präsentation ausgeblendet sind, samt ihren Kommentaren"
-          checked={preferences.showHiddenSlides}
-          onChange={(showHiddenSlides) => update({ showHiddenSlides })}
-        />
-        <Toggle
-          className="py-3"
-          label="Box-Modus"
-          icon="gridViewFill"
-          description="Ein Klick kommentiert die Box unter dem Zeiger (B)"
-          checked={boxMode}
-          onChange={(on) => {
-            setBoxMode(on);
-            storeBoxMode(on);
-          }}
-        />
-        <Toggle
-          className="py-3"
-          label="Änderungshinweise"
-          icon="difference"
-          description="„Neu“, „Geändert“ und „Verschoben“ an den Folien der neuesten Version"
-          checked={preferences.showChanges}
-          onChange={(showChanges) => update({ showChanges })}
-        />
-        <Toggle
-          className="py-3"
-          label="Folienübersicht ausblenden"
-          icon="minimap"
-          description="Die Miniaturen unter den Folien – der Knopf neben der Seitenzahl blendet sie wieder ein"
-          checked={preferences.hideMinimap}
-          onChange={(hideMinimap) => update({ hideMinimap })}
-        />
-        <Toggle
-          className="py-3"
-          label="Kleine Elemente heranzoomen"
-          icon="openInFull"
-          description="Beim Bearbeiten zoomt die Folie an zu kleine Elemente heran und danach wieder heraus"
-          checked={preferences.autoZoom}
-          onChange={(autoZoom) => update({ autoZoom })}
-        />
-        <Toggle
-          className="py-3"
-          label="An Kommentare heranzoomen"
-          icon="openInFull"
-          description="Ein geöffneter Kommentar zu einer kleinen Markierung zoomt die Folie heran, beim Schließen wieder heraus"
-          checked={preferences.commentZoom}
-          onChange={(commentZoom) => update({ commentZoom })}
-        />
-        <div className="flex items-center justify-between gap-4 pt-3">
-          {/* Laid out like a `Toggle` row with its icon. */}
-          <span className="flex min-w-0 items-center gap-3">
-            <Icon name="chatBubble" size={20} className="shrink-0 text-fg-muted" />
-            <span className="flex min-w-0 flex-col">
-              <span className="text-sm text-fg">Kommentare</span>
-              <span className="text-xs text-fg-subtle">Welche beim Öffnen sichtbar sind</span>
-            </span>
-          </span>
-          <SegmentedControl<StatusFilter>
-            label="Kommentare beim Öffnen"
-            value={preferences.statusFilter}
-            onChange={(statusFilter) => update({ statusFilter })}
-            segments={[
-              { value: 'open', label: 'Offen' },
-              { value: 'all', label: 'Alle' },
-              { value: 'hidden', label: 'Keine' },
-            ]}
-          />
-        </div>
       </div>
     </Section>
   );

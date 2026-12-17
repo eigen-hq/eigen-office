@@ -33,7 +33,6 @@ import { cn, ContextMenu, Icon, IconButton, Menu, SelectionBar, type MenuAction 
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { useCloudMakeActions } from '../hooks/useNewActions';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
@@ -685,11 +684,6 @@ export function CloudPage({
     onSelectionMenu: picked.onSelectionMenu,
     bar: toolbar && !headRow ? null : selectionBar,
   };
-  // A new file right there, as the side bar's „Neu“ has it – a group of its own. It lies among the
-  // files; the page stays.
-  const makes = useCloudMakeActions(target, { stay: true }).map((action, index) =>
-    index === 0 ? { ...action, divider: true } : action,
-  );
   const pageActions: MenuAction[] = target
     ? [
         { label: 'Neuer Ordner', icon: 'folder', onSelect: () => ui.newFolder(target) },
@@ -699,7 +693,6 @@ export function CloudPage({
           icon: 'driveFolderUpload',
           onSelect: () => ui.pickAndUpload(target, true),
         },
-        ...makes,
         ...(ui.tidy
           ? [
               {

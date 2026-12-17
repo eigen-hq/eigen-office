@@ -14,7 +14,7 @@ import {
 } from '@slider/shared';
 import { attachmentUrl } from '@/lib/api';
 import { api } from '@/lib/api-client';
-import { AudioPlayer } from '@/features/viewer';
+import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
 import { cn, ErrorText, Icon, IconButton, PageStrip } from '@/ui';

@@ -25,11 +25,9 @@ import {
   useMe,
   useOpenSenderDirect,
   useOrderCloudAgent,
-  usePresentCloudNode,
   useSenderHome,
 } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { windowForApp } from '@/lib/apps';
 import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
@@ -224,49 +222,12 @@ function CommandBody({
     max: MAX_MAILS,
     inText,
   });
-  const decks = workspace ? canCreateDecks(workspace.role) : false;
-  // A presentation Slider opens becomes one (as Cloud's „Öffnen“ makes it) and opens there – the
-  // row turns while it is made, the panel stays open meanwhile.
-  const present = usePresentCloudNode();
-  const openDeck = (node: CloudNode) => {
-    if (present.isPending) return;
-    setRefused(null);
-    // In a desktop app of one app, Slider gets a window of its own – opened now, while the key still counts.
-    const slider = windowForApp('slider');
-    present.mutateAsync(node.id).then(
-      (deck) => {
-        const to = routes.deck(deck.id);
-        if (slider) {
-          slider.go(to);
-          if (mounted.current) close();
-        } else if (mounted.current) {
-          close();
-          void navigate(to);
-        } else
-          // Closed meanwhile: the page stays, as for the AI's agent.
-          notify(`„${deck.title}“ ist bereit.`, 'neutral', {
-            label: 'Öffnen',
-            run: () => void navigate(to),
-          });
-      },
-      (error: Error) => {
-        slider?.close();
-        if (mounted.current) setRefused(error.message);
-        else notify(error.message, 'danger');
-      },
-    );
-  };
-  // A folder opens in Cloud, a presentation in Slider, a document in Writer, a PDF in Reader;
-  // anything else shows its details in Cloud – as a double click in Cloud's lists opens them.
-  const hitApp = (node: CloudNode) => (node.kind === 'folder' ? null : appFor(node, decks));
+  // A folder opens in Cloud, a page where it is read and written; anything else shows its details
+  // in Cloud – as a double click in Cloud's lists opens them.
   const openHit = (node: CloudNode, workspaceId: string) => {
     if (node.kind === 'folder') return go(routes.cloudFolder(workspaceId, node.id))();
-    const app = hitApp(node);
-    if (app === 'slider') openDeck(node);
-    else if (app === 'writer') openApp({ id: 'writer', to: routes.document(node.id) });
-    else if (app === 'page') openApp({ id: 'cloud', to: routes.cloudPage(workspaceId, node.id) });
-    else if (app === 'diagram') openApp({ id: 'cloud', to: routes.diagram(node.id) });
-    else if (app === 'reader') openApp({ id: 'reader', to: routes.pdf(node.id) });
+    if (appFor(node) === 'page')
+      openApp({ id: 'cloud', to: routes.cloudPage(workspaceId, node.id) });
     else openApp({ id: 'cloud', to: routes.cloudFile(workspaceId, node.id) });
   };
   const hits: PaletteEntry[] =
@@ -276,14 +237,7 @@ function CommandBody({
           // Called so, or only saying so – the latter after the areas, mails and chats: „Vertrieb“
           // is the area „Vertrieb Nord“ before a presentation that speaks of sales.
           group: search.data?.snippets?.[node.id] === undefined ? 'Dateien' : 'Im Inhalt',
-          leading:
-            present.isPending && present.variables === node.id ? (
-              <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
-                <Spinner size={18} />
-              </span>
-            ) : (
-              <FileIcon kind={node.kind} type={node.fileType} />
-            ),
+          leading: <FileIcon kind={node.kind} type={node.fileType} />,
           // A page by its title, as Cloud's lists show it.
           title: <PaletteMarked text={pageTitle(node.name)} query={query} />,
           // Found by what it says: where it says so, as Cloud's search shows it.
@@ -293,7 +247,6 @@ function CommandBody({
               .filter(Boolean)
               .join(' | '),
           run: () => openHit(node, workspace.id),
-          stays: hitApp(node) === 'slider',
         }))
       : [];
   const typed = query.trim().toLocaleLowerCase('de');
@@ -379,7 +332,9 @@ function CommandBody({
   };
   // A conversation opens where one is: in Sender while one is in Sender, anywhere else Cloud.
   const chatPath = (workspaceId: string, chat: SenderChannel | SenderAgent) =>
-    'title' in chat ? routes.cloudAgent(workspaceId, chat.id) : routes.cloudChatOf(workspaceId, chat);
+    'title' in chat
+      ? routes.cloudAgent(workspaceId, chat.id)
+      : routes.cloudChatOf(workspaceId, chat);
   // Someone not talked to yet: the chat is begun, then opened – the row turns meanwhile.
   const startWith = (person: AccountAuthor) => {
     if (!workspace || openDirect.isPending) return;

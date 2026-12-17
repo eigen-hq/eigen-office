@@ -1,11 +1,9 @@
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn, Icon } from '@/ui';
-import { diagramFromMermaid } from '../lib/diagram/convert';
 import { layoutDiagram, type Placed } from '../lib/diagram/layout';
 import { isFlowchart, parseDiagram, type Diagram } from '../lib/diagram/parse';
 import { DiagramView, MIN_SCALE } from './DiagramView';
-import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 
 /*
@@ -45,13 +43,11 @@ function useFontsReady(): number {
 }
 
 export function DiagramBlock({ text }: { text: string }) {
-  const { editable, picked, pick, replace, editor } = useBlockPick();
-  const host = usePageHost();
+  const { picked, pick } = useBlockPick();
   const fonts = useFontsReady();
   const body = bodyOf(text);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `fonts` re-measures once the face is in.
   const drawn = useMemo(() => draw(body), [body, fonts]);
-  const [turning, setTurning] = useState(false);
 
   if ('error' in drawn) {
     return (
@@ -67,17 +63,6 @@ export function DiagramBlock({ text }: { text: string }) {
   }
 
   const title = drawn.diagram.title;
-  const turn = async () => {
-    if (!host.createDiagram || turning) return;
-    setTurning(true);
-    // A title as long as a file's name may be (the front matter's may be longer).
-    const name = title?.trim().slice(0, 200) || 'Diagramm';
-    const file = await host.createDiagram(name, diagramFromMermaid(drawn.diagram));
-    setTurning(false);
-    if (!file) return;
-    // It stays picked as what it now is.
-    replace(editor.schema.nodes.diagramEmbed!.create({ target: file.id, name: file.name }));
-  };
 
   return (
     <div className={cn('page-diagram', picked && 'page-picked')} onClick={pick}>
@@ -93,19 +78,6 @@ export function DiagramBlock({ text }: { text: string }) {
           <DiagramView placed={drawn.placed} label={title ?? 'Diagramm'} />
         </div>
       </div>
-      {editable && picked && host.createDiagram && (
-        <div className="page-diagram-bar" onClick={(event) => event.stopPropagation()}>
-          <button
-            type="button"
-            className="page-diagram-tool"
-            disabled={turning}
-            onClick={() => void turn()}
-          >
-            <Icon name="accountTree" size={16} />
-            In Diagramm umwandeln
-          </button>
-        </div>
-      )}
     </div>
   );
 }

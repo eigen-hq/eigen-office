@@ -64,7 +64,6 @@ function useSettle(workspaceId: string | null) {
         predicate: (query) => query.queryKey[1] !== 'instance',
       });
     }
-    void queryClient.invalidateQueries({ queryKey: queryKeys.decks });
   };
 }
 

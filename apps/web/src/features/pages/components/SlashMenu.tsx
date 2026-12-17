@@ -59,7 +59,7 @@ const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] =
   { kind: 'termine', label: 'Termine', icon: 'event', words: 'kalender calendar events' },
 ];
 
-function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
+function options(withPages: boolean): SlashOption[] {
   const run = (label: string, glyph: IconName, words: string, act: (ctx: Ctx) => void) => ({
     label,
     glyph,
@@ -109,29 +109,6 @@ function options(withPages: boolean, withDiagrams: boolean): SlashOption[] {
         block((nodes) => nodes.liveBlock!.create({ live: live.kind })),
       ),
     ),
-    ...(withDiagrams
-      ? [
-          run(
-            'Diagramm',
-            'accountTree',
-            'flussdiagramm flowchart ablauf schaubild abhängigkeiten zeichnung',
-            ({ editor, host, at, open }) => {
-              const place = keepPos(editor, at);
-              const { nodes } = editor.schema;
-              void host.createDiagram?.('Neues Diagramm').then((file) => {
-                if (!file) return;
-                placeLater(
-                  editor,
-                  place,
-                  nodes.diagramEmbed!.create({ target: file.id, name: file.name }),
-                );
-                // Drawn at once, as a new diagram from Cloud: the page keeps it (sent before it closes).
-                open(host.linkTo('file', file.id, file.name));
-              });
-            },
-          ),
-        ]
-      : []),
     ...(withPages
       ? [
           run('Seite', 'article', 'page unterseite neu', ({ editor, host, at, open }) => {
@@ -179,10 +156,7 @@ export function SlashMenu({ editor }: { editor: Editor }) {
   /** The query last seen: typed on, the first option is picked again. */
   const typed = useRef<string | null>(null);
   const dismissed = useRef<number | null>(null);
-  const all = useMemo(
-    () => options(host.createPage !== undefined, host.createDiagram !== undefined),
-    [host.createPage, host.createDiagram],
-  );
+  const all = useMemo(() => options(host.createPage !== undefined), [host.createPage]);
   const shown = useMemo(() => {
     const q = (found?.query ?? '').trim().toLowerCase();
     if (!q) return all;

@@ -6,20 +6,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Link, matchPath, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { rememberApp, showAppIcon, useCurrentApp, usePageApp } from '@/lib/apps';
-import {
-  AppSwitcher,
-  CloudChatButton,
-  DateButton,
-  CloudLogo,
-  SenderLogo,
-  ReaderLogo,
-  SuiteLogo,
-  WriterLogo,
-} from '@/features/cloud';
-import { HomeChatButton } from '@/features/reviews';
+import { AppSwitcher, DateButton, CloudLogo, SenderLogo, SuiteLogo } from '@/features/cloud';
 import {
   AccountMenu,
   OnlineMembers,
@@ -33,11 +23,11 @@ interface AppHeaderProps {
   /** Next to the workspace switcher, e.g. the page's primary action. */
   leading?: ReactNode;
   actions?: ReactNode;
-  /** Where the logo leads; the reviews by default. */
+  /** Where the logo leads without a workspace open; the start page by default. */
   logoLink?: { to: string; label: string };
 }
 
-const SLIDER_LINK = { to: routes.reviews(), label: 'Slider – Präsentationen' };
+const HOME_LINK = { to: routes.home(), label: 'Startseite' };
 
 /**
  * The app's logo with its menu of the apps (`AppSwitcher`) – in the header, and where Cloud and
@@ -45,7 +35,7 @@ const SLIDER_LINK = { to: routes.reviews(), label: 'Slider – Präsentationen' 
  * remembers the app one is in and shows its icon.
  */
 export function AppLogo({
-  logoLink = SLIDER_LINK,
+  logoLink = HOME_LINK,
   folded = false,
   row = false,
 }: {
@@ -72,40 +62,16 @@ export function AppLogo({
   });
   const lastLogoAnimation = useRef<LogoAnimation>(undefined);
 
-  // Already where the logo leads – home: `/` itself, the workspace overview it redirects to, or its other
-  // view, the Bibliothek (whatever its `?filter=`): don't reload the page (it flickers), let the logo do a
-  // little trick instead – a different one each time.
-  const toReviews = logoLink.to === routes.reviews();
-  const atLibrary =
-    toReviews && !!matchPath(routes.workspaceMaterial(':workspaceId'), location.pathname);
-  const atHome =
-    atLibrary ||
-    ((location.pathname === logoLink.to ||
-      (toReviews && !!matchPath(routes.workspace(':workspaceId'), location.pathname))) &&
-      !location.search);
+  // Already where the logo leads: don't reload the page (it flickers), let the logo do a little
+  // trick instead – a different one each time.
+  const atHome = location.pathname === logoLink.to && !location.search;
   const atCloudHome =
     app === 'cloud' && !!workspace && location.pathname === routes.cloud(workspace.id);
-  const atWriterHome =
-    app === 'writer' && !!workspace && location.pathname === routes.documents(workspace.id);
-  const atReaderHome =
-    app === 'reader' && !!workspace && location.pathname === routes.pdfs(workspace.id);
   // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
   const inSender = app === 'sender' && !!workspace;
   // At an app's start the logo has nowhere to lead: it opens the app menu instead, one button
   // with the chevron – like the workspace switcher beside it.
-  const logoSwitches =
-    folded ||
-    row ||
-    (!!workspace &&
-      (app === 'cloud'
-        ? atCloudHome
-        : app === 'writer'
-          ? atWriterHome
-          : app === 'reader'
-            ? atReaderHome
-            : app === 'sender'
-              ? inSender
-              : atHome));
+  const logoSwitches = folded || row || (!!workspace && (app === 'cloud' ? atCloudHome : inSender));
   // Folded only its mark; on a phone too.
   // In the side bar's row the name stays however narrow the window (it has the bar's width).
   const word = folded ? '[&>span]:hidden' : row ? '' : 'max-sm:[&>span]:hidden';
@@ -132,22 +98,6 @@ export function AppLogo({
           >
             <CloudLogo className={word} />
           </Link>
-        ) : app === 'reader' && workspace ? (
-          <Link
-            to={routes.pdfs(workspace.id)}
-            aria-label="Reader | PDFs"
-            className="flex h-9 shrink-0 items-center hover:opacity-80"
-          >
-            <ReaderLogo className={word} />
-          </Link>
-        ) : app === 'writer' && workspace ? (
-          <Link
-            to={routes.documents(workspace.id)}
-            aria-label="Writer | Dokumente"
-            className="flex h-9 shrink-0 items-center hover:opacity-80"
-          >
-            <WriterLogo className={word} />
-          </Link>
         ) : (
           <Link
             to={logoLink.to}
@@ -170,14 +120,8 @@ export function AppLogo({
           <SuiteLogo app={app} folded={folded} />
         ) : app === 'cloud' ? (
           <CloudLogo className={word} />
-        ) : app === 'reader' ? (
-          <ReaderLogo className={word} />
-        ) : app === 'writer' ? (
-          <WriterLogo className={word} />
-        ) : app === 'sender' ? (
-          <SenderLogo className={word} />
         ) : (
-          <Logo tone="brand" className={word} />
+          <SenderLogo className={word} />
         )
       }
     />
@@ -188,7 +132,7 @@ export function AppLogo({
  * Top bar of the member area (G1, A1, A3): logo, workspace switcher and who else of it is online
  * left, page actions right, account menu behind them.
  */
-export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeaderProps) {
+export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderProps) {
   const location = useLocation();
   const app = useCurrentApp();
   const workspace = useActiveWorkspace();
@@ -197,19 +141,6 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
   // ✨ where the files are (`CloudLayout` holds the chat) – Sender's pages are Cloud's.
   const inCloud =
     app === 'cloud' && !!workspace && location.pathname.startsWith(routes.cloud(workspace.id));
-  // ✨ beside Writer's documents and Reader's PDFs, and their „Gelöscht“ (`DocumentsPage`,
-  // `PdfsPage` hold the chat). An open one has no header: ✨ stands in its pill.
-  const atWriterOrReaderList =
-    !!workspace &&
-    ((app === 'writer' &&
-      (location.pathname === routes.documents(workspace.id) ||
-        location.pathname === routes.documentsTrash(workspace.id))) ||
-      (app === 'reader' &&
-        (location.pathname === routes.pdfs(workspace.id) ||
-          location.pathname === routes.pdfsTrash(workspace.id))));
-  // ✨ on Slider's start, beside the presentations (`ReviewsPage` holds the chat).
-  const atSliderStart =
-    app === 'slider' && !!workspace && location.pathname === routes.workspace(workspace.id);
   // The search stands in the window's middle: both sides as wide as the wider one's content.
   const headerRef = useRef<HTMLElement>(null);
   const startRef = useRef<HTMLDivElement>(null);
@@ -264,13 +195,6 @@ export function AppHeader({ leading, actions, logoLink = SLIDER_LINK }: AppHeade
         {/* Today, and from it the calendar – where one's to-dos are (Cloud, Sender). */}
         {/* The phone beside the computer: offered here, on a phone, every app. */}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
-        {/* Not in Cloud and Sender: no AI panel beside their pages (the user, 2026-12-15). */}
-        {atWriterOrReaderList && workspace && (
-          <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} />
-        )}
-        {atSliderStart && workspace && (
-          <HomeChatButton workspaceId={workspace.id} name={workspace.aiName} />
-        )}
         <AccountMenu />
       </div>
     </header>

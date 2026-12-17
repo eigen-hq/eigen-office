@@ -43,7 +43,6 @@ export function OtherAccounts({
           {accounts.error}
         </ErrorText>
       )}
-      {accounts.dialog}
     </div>
   );
 }

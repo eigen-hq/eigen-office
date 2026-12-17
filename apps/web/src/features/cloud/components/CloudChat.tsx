@@ -1,7 +1,7 @@
 import { aiInSentence, aiNameOf, CLOUD_TRASH_DAYS } from '@slider/shared';
 import { useEffect, useEffectEvent, useState, type ComponentProps } from 'react';
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
-import { ChatPanel } from '@/features/viewer';
+import { ChatPanel } from './chat/ChatPanel';
 import { useMe } from '@/lib/api';
 import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';

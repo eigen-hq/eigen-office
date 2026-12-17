@@ -79,14 +79,14 @@ export function AiSessions({
           </li>
         ))}
         {asks.map((ask) => {
-          const page = appFor({ name: ask.fileName, fileType: null }, false) === 'page';
+          const page = appFor({ name: ask.fileName, fileType: null }) === 'page';
           return (
             <li key={ask.id}>
               <SessionRow
                 to={
                   page
                     ? routes.cloudPage(workspaceId, ask.documentId)
-                    : routes.document(ask.documentId, ask.commentId)
+                    : routes.cloudFile(workspaceId, ask.documentId)
                 }
                 state={ASK_STATES[ask.status]}
                 leading={

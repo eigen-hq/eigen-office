@@ -59,7 +59,7 @@ export function SettingsLayout({
   truncate = true,
   header = 'app',
   nav,
-  logoLink = { to: routes.reviews(), label: 'Slider – Präsentationen' },
+  logoLink = { to: routes.home(), label: 'Startseite' },
   toast,
   children,
 }: SettingsLayoutProps) {

@@ -1,6 +1,7 @@
 import type { PhotoProvider, StockPhoto } from '@slider/shared';
 import { useEffect, useRef } from 'react';
-import { PhotoGrid, usePhotoTerm } from '@/features/viewer';
+import { PhotoGrid } from './photos/PhotoGrid';
+import { usePhotoTerm } from './photos/photo-term';
 import { useCoverPhotos, type CoverPhotosAt } from '@/lib/api';
 import { IconButton } from '@/ui';
 import { useCoverPhotoHead } from '../hooks/useCoverPhotoHead';

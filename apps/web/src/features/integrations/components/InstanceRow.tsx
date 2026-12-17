@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import {
   PLATFORM_NAME,
   PROVIDER_LABELS,
@@ -14,10 +14,6 @@ import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
 import { ProviderLogo } from './ProviderLogo';
 import { RoleModelSelect } from './RoleModelSelect';
-
-const SliderModels = ({ children }: { children: ReactNode }) => (
-  <AppModels app="slider">{children}</AppModels>
-);
 
 /**
  * The instance's default as a row beside the workspace's own keys, laid out like one of them and
@@ -77,7 +73,7 @@ export function InstanceRow({
     inherited.defaultQuickModel ?? defaultQuickModel(inherited.provider, inherited.model);
   const quickModel = inherited.quickModel ?? quickStandard;
 
-  const ModelsBox = isAi && inherited.model ? SliderModels : Fragment;
+  const ModelsBox = isAi && inherited.model ? AppModels : Fragment;
 
   return (
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">

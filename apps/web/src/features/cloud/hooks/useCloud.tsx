@@ -23,30 +23,24 @@ import {
   type CloudHome,
   type CloudListing,
   type CloudNode,
-  type Deck,
   type Workspace,
 } from '@slider/shared';
 import {
   useCloudHome,
-  cloudListQuery,
   useCopyCloudNodes,
   useCreateCloudFolder,
   useDeleteCloudArea,
   useColorCloudNode,
   useEmptyCloudTrash,
-  usePresentCloudNode,
   useMoveCloudNodes,
   usePurgeCloudNodes,
   useRestoreCloudNodes,
-  useDeleteDecks,
-  useRestoreDecks,
   useRenameCloudNode,
   usePinCloudNode,
   useTrashCloudNodes,
   useMailAccounts,
   useOrderCloudAgent,
 } from '@/lib/api';
-import { windowForApp } from '@/lib/apps';
 import {
   CLOUD_CALL_PARAM,
   CLOUD_EVENT_PARAM,
@@ -98,7 +92,7 @@ type DialogState =
   | { kind: 'share'; node: CloudNode }
   | { kind: 'color'; node: CloudNode }
   | { kind: 'trash'; nodes: CloudNode[]; onTrashed?: () => void }
-  | { kind: 'purge'; nodes: CloudNode[]; decks: readonly Deck[] }
+  | { kind: 'purge'; nodes: CloudNode[] }
   | { kind: 'emptyTrash' }
   | { kind: 'area'; area: CloudArea }
   | { kind: 'areaPeople'; area: CloudArea }
@@ -166,13 +160,13 @@ export interface CloudUi {
    */
   gone: { has: (id: string) => boolean };
   /**
-   * `decks`: deleted presentations without a file, picked with the files in „Papierkorb“. What the
-   * server refuses stays there with its reason beside its name (`refused`), without a toast.
+   * What the server refuses stays in „Papierkorb“ with its reason beside its name (`refused`),
+   * without a toast.
    */
-  restore: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
-  purge: (nodes: readonly CloudNode[], decks?: readonly Deck[]) => void;
+  restore: (nodes: readonly CloudNode[]) => void;
+  purge: (nodes: readonly CloudNode[]) => void;
   /**
-   * Why „Wiederherstellen“ or „Endgültig löschen“ left a file, folder or presentation in the
+   * Why „Wiederherstellen“ or „Endgültig löschen“ left a file or folder in the
    * „Papierkorb“ (by its id) – drawn beside its name until it is acted on again.
    */
   refused: ReadonlyMap<string, string>;
@@ -274,9 +268,6 @@ const GONE_SETTLE_MS = 2000;
 const without = <T,>(map: ReadonlyMap<string, T>, ids: readonly string[]) =>
   new Map([...map].filter(([id]) => !ids.includes(id)));
 
-/** A presentation as `named` says it: by its title. */
-const deckNamed = (deck: Deck) => ({ name: deck.title });
-
 /** What a request that failed as a whole says – about each it asked for. */
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -359,7 +350,6 @@ export function CloudProvider({
     setConfirmName('');
     // What a confirm dialog said went wrong is not the next one's.
     purgeNodes.reset();
-    purgeDecks.reset();
     emptyTrashNow.reset();
     deleteAreaNow.reset();
   };
@@ -372,10 +362,7 @@ export function CloudProvider({
   const trashNodes = useTrashCloudNodes(workspace.id);
   const restoreNodes = useRestoreCloudNodes(workspace.id);
   const purgeNodes = usePurgeCloudNodes(workspace.id);
-  const restoreDecks = useRestoreDecks();
-  const purgeDecks = useDeleteDecks(true);
   const emptyTrashNow = useEmptyCloudTrash(workspace.id);
-  const presentNode = usePresentCloudNode();
   const colorNode = useColorCloudNode(workspace.id);
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
 
@@ -453,42 +440,9 @@ export function CloudProvider({
         return;
       }
       if (fetching.has(node.id)) return;
-      const app = appFor(node, canCreateDecks(workspace.role));
-      if (app === 'slider') {
-        // Slider's own: a presentation made of the file's current version, opened there.
-        markFetch(node.id, 'loading');
-        // In a desktop app of one app: Slider gets a window of its own.
-        const slider = windowForApp('slider');
-        presentNode.mutate(node.id, {
-          onSuccess: (deck) => {
-            markFetch(node.id, 'done');
-            if (slider) slider.go(routes.deck(deck.id));
-            else void navigate(routes.deck(deck.id));
-          },
-          onError: (error) => {
-            markFetch(node.id, null);
-            slider?.close();
-            failed(error);
-          },
-        });
-      } else if (app === 'reader') {
-        // Reader's own: the PDF opens where it is read, filled in, signed and commented on.
-        const to = routes.pdf(node.id);
-        const reader = windowForApp('reader');
-        if (reader) reader.go(to);
-        else void navigate(to);
-      } else if (app === 'diagram') {
-        // A diagram: drawn on in Cloud, on a page of its own.
-        void navigate(routes.diagram(node.id));
-      } else if (app === 'page') {
+      if (appFor(node) === 'page') {
         // A page: read (and written) in Cloud itself.
         void navigate(routes.cloudPage(workspace.id, node.id));
-      } else if (app === 'writer') {
-        // Writer's own: the document is this file, it opens where it is written.
-        const to = routes.document(node.id);
-        const writer = windowForApp('writer');
-        if (writer) writer.go(to);
-        else void navigate(to);
       } else {
         // Everything else belongs to an app on the computer: the browser hands the file over.
         // From there on the download is the browser's (its own bar tells how far it is): the
@@ -511,86 +465,60 @@ export function CloudProvider({
           });
       }
     },
-    [
-      client,
-      computerChanged,
-      failed,
-      markFetch,
-      fetching,
-      navigate,
-      presentNode,
-      workspace.id,
-      workspace.role,
-    ],
+    [client, computerChanged, failed, markFetch, fetching, navigate, workspace.id],
   );
 
-  const cannotOpen = useCallback(
-    (node: CloudNode) => {
-      if (node.kind !== 'file' || cloudBridge()) return null;
-      const decks = canCreateDecks(workspace.role);
-      if (appFor(node, decks)) return null;
-      if (!decks && appFor(node, true))
-        return 'Diese Präsentation kannst du in Slider nicht öffnen';
-      const extension = cloudExtension(node.name);
-      return extension
-        ? `${PRODUCT_NAME} kann .${extension}-Dateien nicht öffnen`
-        : `${PRODUCT_NAME} kann diese Datei nicht öffnen`;
-    },
-    [workspace.role],
-  );
+  const cannotOpen = useCallback((node: CloudNode) => {
+    if (node.kind !== 'file' || cloudBridge()) return null;
+    if (appFor(node)) return null;
+    const extension = cloudExtension(node.name);
+    return extension
+      ? `${PRODUCT_NAME} kann .${extension}-Dateien nicht öffnen`
+      : `${PRODUCT_NAME} kann diese Datei nicht öffnen`;
+  }, []);
 
   /**
-   * „Wiederherstellen“ or „Endgültig löschen“ of files and presentations (either, or both): in the
-   * „Papierkorb“ what the server refused stays in the list with its reason beside its name – one
-   * that failed as a whole, each it asked for –, what went leaves it; a word only when all of it
-   * went. Elsewhere (a „Rückgängig“) a refusal is a toast, as before.
+   * „Wiederherstellen“ or „Endgültig löschen“ of files: in the „Papierkorb“ what the server refused
+   * stays in the list with its reason beside its name – one that failed as a whole, each it asked
+   * for –, what went leaves it; a word only when all of it went. Elsewhere (a „Rückgängig“) a
+   * refusal is a toast, as before.
    */
   const settle = useCallback(
     (
       nodes: readonly CloudNode[],
-      decks: readonly Deck[],
       files: (ids: string[]) => Promise<{ skipped: CloudBatchResult['skipped'] }>,
-      presentations: (ids: string[]) => Promise<{ failed: { deckId: string; message: string }[] }>,
       done: string,
     ) => {
       const ids = nodes.map((node) => node.id);
-      const deckIds = decks.map((deck) => deck.id);
       // Acted on again: what was said about it before goes.
-      setRefused((now) => without(now, [...ids, ...deckIds]));
-      void Promise.allSettled([
-        ids.length > 0 ? files(ids) : { skipped: [] },
-        deckIds.length > 0 ? presentations(deckIds) : { failed: [] },
-      ]).then(([filed, presented]) => {
-        const left: [string, string][] = [
-          ...(filed.status === 'fulfilled'
-            ? filed.value.skipped.map((each): [string, string] => [each.id, each.reason])
-            : ids.map((id): [string, string] => [id, reasonOf(filed.reason)])),
-          ...(presented.status === 'fulfilled'
-            ? presented.value.failed.map((each): [string, string] => [each.deckId, each.message])
-            : deckIds.map((id): [string, string] => [id, reasonOf(presented.reason)])),
-        ];
-        const all = [...nodes, ...decks.map((deck) => ({ id: deck.id, ...deckNamed(deck) }))];
-        const [first] = left;
-        // In the „Papierkorb“ no word at all (the user): what went left the list, what stayed
-        // says why beside its name.
-        if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
-        if (!first) return notify(named(all, done, done));
-        const went = all.filter((each) => !left.some(([id]) => id === each.id));
-        const reasons = left.map(([, reason]) => ({ reason }));
-        if (went.length === 0) return notify(first[1], 'danger');
-        notify(withSkipped(named(went, done, done), reasons), 'danger');
-      });
+      setRefused((now) => without(now, ids));
+      void files(ids)
+        .then(
+          (filed) => filed.skipped.map((each): [string, string] => [each.id, each.reason]),
+          (error: unknown) => ids.map((id): [string, string] => [id, reasonOf(error)]),
+        )
+        .then((left) => {
+          const [first] = left;
+          // In the „Papierkorb“ no word at all (the user): what went left the list, what stayed
+          // says why beside its name.
+          if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
+          if (!first) return notify(named(nodes, done, done));
+          const went = nodes.filter((each) => !left.some(([id]) => id === each.id));
+          const reasons = left.map(([, reason]) => ({ reason }));
+          if (went.length === 0) return notify(first[1], 'danger');
+          notify(withSkipped(named(went, done, done), reasons), 'danger');
+        });
     },
     [notify],
   );
 
   const restore = useCallback(
-    (nodes: readonly CloudNode[], decks: readonly Deck[] = []) => {
+    (nodes: readonly CloudNode[]) => {
       const ids = nodes.map((node) => node.id);
       setGone((now) => without(now, ids));
-      settle(nodes, decks, restoreNodes.mutateAsync, restoreDecks.mutateAsync, 'wiederhergestellt');
+      settle(nodes, restoreNodes.mutateAsync, 'wiederhergestellt');
     },
-    [settle, restoreNodes.mutateAsync, restoreDecks.mutateAsync],
+    [settle, restoreNodes.mutateAsync],
   );
 
   const trashNow = useCallback(
@@ -836,7 +764,7 @@ export function CloudProvider({
             label: 'Endgültig löschen',
             icon: 'deleteForever',
             tone: 'danger',
-            onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes], decks: [] }),
+            onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes] }),
           },
         ];
       }
@@ -1031,7 +959,7 @@ export function CloudProvider({
       trash,
       gone,
       restore,
-      purge: (nodes, decks = []) => setDialog({ kind: 'purge', nodes: [...nodes], decks }),
+      purge: (nodes) => setDialog({ kind: 'purge', nodes: [...nodes] }),
       refused,
       showRefused,
       emptyTrash: () => setDialog({ kind: 'emptyTrash' }),
@@ -1174,20 +1102,14 @@ export function CloudProvider({
       {dialog?.kind === 'purge' && (
         <ConfirmDialog
           onClose={close}
-          title={`${named([...dialog.nodes, ...dialog.decks.map(deckNamed)], 'endgültig', 'endgültig')} löschen?`}
+          title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
           onConfirm={() => {
             // Gone at once, as every delete here: what the server refuses comes back with its
             // reason beside its name (`settle`).
-            settle(
-              dialog.nodes,
-              dialog.decks,
-              purgeNodes.mutateAsync,
-              purgeDecks.mutateAsync,
-              'endgültig gelöscht',
-            );
+            settle(dialog.nodes, purgeNodes.mutateAsync, 'endgültig gelöscht');
             close();
           }}
         />
@@ -1196,7 +1118,7 @@ export function CloudProvider({
         <ConfirmDialog
           onClose={close}
           title="Alles endgültig löschen?"
-          description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen. Gelöschte Präsentationen bleiben."
+          description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen."
           confirmLabel="Endgültig löschen"
           confirmIcon="deleteForever"
           pending={emptyTrashNow.isPending}

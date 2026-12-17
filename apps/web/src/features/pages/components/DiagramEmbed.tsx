@@ -1,9 +1,7 @@
 import { cloudPaths } from '@slider/shared';
 import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { DiagramPreview } from '@/features/diagrams';
-import { useDiagram } from '@/lib/api';
-import { ApiError, apiDownload } from '@/lib/api-client';
+import { apiDownload } from '@/lib/api-client';
 import { cn, ContextMenu, Icon, Menu, type MenuAction } from '@/ui';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
@@ -11,41 +9,33 @@ import { useBlockPick } from './useBlockPick';
 const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
 /**
- * A diagram on the page, drawn as it is now – the page's own (drawn on it, it is no file among the
- * files), so its ⋯ and a right click offer „Öffnen“ and „Herunterladen“ where it stands. Read only, a
- * click opens it; on a page one may change a click picks it (⌫ takes it off the page, the file stays), a
- * double click or „Öffnen“ opens it in its editor. What cannot be shown (gone, not one's to see)
- * says so where it stands.
+ * A diagram file put on the page: its name, as a file of Cloud's – its ⋯ and a right click offer
+ * „Öffnen“ (the file in Cloud) and „Herunterladen“ where it stands. Read only, a click opens it; on
+ * a page one may change a click picks it (⌫ takes it off the page, the file stays), a double click
+ * or „Öffnen“ opens it.
  */
 export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const host = usePageHost();
   const navigate = useNavigate();
   const { editable, picked, pick } = useBlockPick();
-  const opened = useDiagram(id);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const href = host.linkTo('file', id, name);
-  const status = opened.error instanceof ApiError ? opened.error.status : opened.error ? 0 : null;
-  const title = opened.data?.file.title ?? titleOf(name);
-  const empty = opened.data && opened.data.diagram.nodes.length === 0;
+  const title = titleOf(name);
 
   const actions: MenuAction[] = [
     { label: 'Öffnen', icon: 'openInNew', onSelect: () => void navigate(href) },
-    ...(status === null
-      ? [
-          {
-            label: 'Herunterladen',
-            icon: 'download' as const,
-            onSelect: () =>
-              void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
-                (error: unknown) =>
-                  host.notify(
-                    error instanceof Error ? error.message : 'Download fehlgeschlagen',
-                    'danger',
-                  ),
-              ),
-          },
-        ]
-      : []),
+    {
+      label: 'Herunterladen',
+      icon: 'download',
+      onSelect: () =>
+        void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
+          (error: unknown) =>
+            host.notify(
+              error instanceof Error ? error.message : 'Download fehlgeschlagen',
+              'danger',
+            ),
+        ),
+    },
   ];
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault();
@@ -53,29 +43,19 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
     setMenuAt({ x: event.clientX, y: event.clientY });
   };
 
-  const body =
-    status !== null ? (
-      <p className="page-diagram-embed-note">
-        <Icon name="warning" size={16} />
-        {status === 404
-          ? 'Dieses Diagramm gibt es nicht mehr.'
-          : status === 403
-            ? 'Dieses Diagramm ist nicht für dich freigegeben.'
-            : 'Das Diagramm ließ sich nicht laden.'}
-      </p>
-    ) : !opened.data ? (
-      <div className="page-diagram-embed-wait" />
-    ) : empty ? (
-      <p className="page-diagram-embed-note">Noch leer – öffne es zum Zeichnen.</p>
-    ) : (
-      <DiagramPreview diagram={opened.data.diagram} maxHeight={520} />
-    );
-
-  const caption = (
-    <span className="page-diagram-embed-caption">
+  const captionInside = (
+    <>
       <Icon name="accountTree" size={16} />
       <span className="truncate">{title}</span>
-    </span>
+    </>
+  );
+  // Read only, the name is the way to the file.
+  const caption = editable ? (
+    <span className="page-diagram-embed-caption">{captionInside}</span>
+  ) : (
+    <Link to={href} className="page-diagram-embed-caption" aria-label={`${title} öffnen`}>
+      {captionInside}
+    </Link>
   );
   const more = (
     // Its own clicks: neither a pick of the block nor a way into the editor.
@@ -109,13 +89,6 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
       onDoubleClick={editable ? () => void navigate(href) : undefined}
       onContextMenu={onContextMenu}
     >
-      {editable ? (
-        body
-      ) : (
-        <Link to={href} className="page-diagram-embed-body" aria-label={`${title} öffnen`}>
-          {body}
-        </Link>
-      )}
       <span className="page-diagram-embed-foot">
         {caption}
         {more}

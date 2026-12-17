@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { dropPush } from './push';
-import { forgetWebFiles } from './web-files';
 
 /*
- * Offline (`public/sw.js`): the service worker keeps what was open once – the app, the decks'
- * slides and what the viewer and editor load – so it opens again without a connection. Only in
+ * Offline (`public/sw.js`): the service worker keeps what was open once – the app and the files it
+ * loaded – so it opens again without a connection. Only in
  * builds: under Vite's dev server (`import.meta.hot`) it would stand in the way of its reloads.
  * Not `import.meta.env.PROD`: a build made with `NODE_ENV=development` (the e2e bundle) has it off.
  */
@@ -38,22 +37,6 @@ export function installOffline(): void {
     });
   });
 }
-
-/** The editor's outbox (`features/viewer/editing/outbox.ts`): edits not yet sent. */
-export const OUTBOX_DB = 'slider-outbox';
-
-/** Deletes the editor's outbox; an editor of this tab holding it open lets go of it at once. */
-const forgetOutbox = () =>
-  new Promise<void>((resolve) => {
-    try {
-      const request = indexedDB.deleteDatabase(OUTBOX_DB);
-      // Blocked: another tab still has it open – deleted once it lets go, no need to wait.
-      request.onsuccess = request.onerror = request.onblocked = () => resolve();
-    } catch {
-      // No IndexedDB: edits were kept in memory only.
-      resolve();
-    }
-  });
 
 /**
  * Who signed out: their drafts go with what the browser kept. `null` – nobody did (a switch, a
@@ -92,13 +75,12 @@ export function forgetDrafts(signedOut: SignedOut): void {
 
 /**
  * Drops what the browser kept of the account (logout, a switch, account deleted): the service
- * worker's stored answers and files, and the edits not sent yet – they would go out as the next
- * account; the drafts of who {@link SignedOut} (`forgetDrafts`).
+ * worker's stored answers and files; the drafts of who {@link SignedOut} (`forgetDrafts`).
  */
 export async function forgetOffline(signedOut: SignedOut = null): Promise<void> {
   forgetDrafts(signedOut);
   // Pushes were the account's that left (Web Push, `push.ts`).
-  await Promise.all([forgetOutbox(), forgetWebFiles(), dropPush()]);
+  await dropPush();
   try {
     const names = await caches.keys();
     await Promise.all(
