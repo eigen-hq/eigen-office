@@ -16,6 +16,7 @@ import {
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import {
   Avatar,
+  Button,
   ErrorText,
   Icon,
   IconButton,
@@ -141,18 +142,15 @@ export function AccountMenu({
 
   return (
     <div ref={wrapperRef} className="flex">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         aria-label={`Konto: ${user.name}`}
         {...triggerProps}
-        className={
-          row
-            ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
-            : 'flex rounded-[8px] hover:opacity-80'
-        }
+        className={row ? 'size-9 rounded-chip px-0' : 'h-auto rounded-[8px] p-0'}
       >
         <Avatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
-      </button>
+      </Button>
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&
         createPortal(
@@ -461,14 +459,15 @@ function AccountHint({
       className="mb-1 flex items-start gap-2.5 rounded-control bg-surface-1 py-3 pr-2 pl-3"
     >
       {mark}
-      <button
-        type="button"
-        className="group/hint flex min-w-0 flex-1 flex-col text-left"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-0 text-left font-normal whitespace-normal"
         onClick={onPick}
       >
         <span className="text-body font-medium text-fg">{title}</span>
         <span className="text-xs text-fg-subtle">{detail}</span>
-      </button>
+      </Button>
       <IconButton
         icon="close"
         label="Hinweis ausblenden"

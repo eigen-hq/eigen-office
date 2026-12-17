@@ -28,6 +28,10 @@ const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
 const CHIP =
   'relative inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-chip bg-surface-2 pr-1 pl-2 text-body text-fg';
 const THUMB = 'block h-9 w-16 rounded-badge bg-glass-solid object-cover ring-hairline-strong';
+/** The ✕ beside a chip; over a picture's corner it waits for hover (always on a phone). */
+const OFF_CLASS = 'size-5 shrink-0';
+const OFF_ON_PICTURE_CLASS =
+  'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100';
 
 /**
  * The clip of a field: picks files (pictures only where only they mean something) – pasting
@@ -118,19 +122,18 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
         : null);
     const percent = going ? `${Math.round((one.progress ?? 0) * 100)} %` : null;
     const off = (
-      <button
-        type="button"
-        aria-label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
+      <IconButton
+        icon="close"
+        iconSize={14}
+        label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
+        title={false}
+        variant="subtle"
+        size="xs"
+        shape="round"
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => files.remove(one.key)}
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle',
-          src &&
-            'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100',
-        )}
-      >
-        <Icon name="close" size={14} />
-      </button>
+        className={cn(OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
+      />
     );
     if (src) {
       return (
@@ -209,19 +212,17 @@ export function SentAttachments({
   if (!attachments?.length) return null;
   const off = (one: Attachment, onPicture: boolean) =>
     onDelete && (
-      <button
-        type="button"
-        aria-label={`${one.name} löschen`}
+      <IconButton
+        icon="close"
+        iconSize={14}
+        label={`${one.name} löschen`}
         title="Löschen"
+        variant="subtle"
+        size="xs"
+        shape="round"
         onClick={() => onDelete(one)}
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full text-fg-subtle',
-          onPicture &&
-            'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100',
-        )}
-      >
-        <Icon name="close" size={14} />
-      </button>
+        className={cn(OFF_CLASS, onPicture && OFF_ON_PICTURE_CLASS)}
+      />
     );
   const pictures = attachments.filter(
     (one) => isPictureAttachment(one.type) && !isCloudReference(one),

@@ -232,18 +232,17 @@ export function CallDock({
   const shown = many ? [speakerOf(entries, me, spoke)] : pages[at]!;
   const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
   const count = (className: string) => (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="2xs"
+      icon="groups"
+      iconSize={12}
       onClick={() => setExpanded(true)}
       title="Alle zeigen"
-      className={cn(
-        'glass-dark flex items-center gap-1 rounded-badge px-1.5 py-0.5 text-caption text-fg',
-        className,
-      )}
+      className={cn('glass-dark gap-1 rounded-badge text-caption font-normal text-fg', className)}
     >
-      <Icon name="groups" size={12} />
       {entries.length} im Anruf
-    </button>
+    </Button>
   );
 
   return (

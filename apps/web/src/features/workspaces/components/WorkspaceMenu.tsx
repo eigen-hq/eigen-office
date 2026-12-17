@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { cn, Icon, IconButton, MenuHeading, MenuItem } from '@/ui';
+import { Button, cn, Icon, IconButton, MenuHeading, MenuItem } from '@/ui';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
@@ -87,16 +87,17 @@ export function WorkspaceMenu({
       {(close) =>
         column ? (
           <>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               aria-label={current.name}
               aria-current="true"
               title={current.name}
-              className="flex h-9 w-9 items-center justify-center rounded-chip bg-hover"
+              className="size-9 rounded-chip bg-muted px-0"
               onClick={close}
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
-            </button>
+            </Button>
             <IconButton
               icon="settings"
               label="Workspace-Einstellungen"

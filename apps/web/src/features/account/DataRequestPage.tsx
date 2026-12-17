@@ -115,9 +115,9 @@ export function Component() {
           {choices.isError && (
             <ErrorText>
               {choices.error.message}{' '}
-              <button type="button" className="underline" onClick={() => void choices.refetch()}>
+              <TextLink variant="inline" onClick={() => void choices.refetch()}>
                 Erneut versuchen
-              </button>
+              </TextLink>
             </ErrorText>
           )}
           <Button

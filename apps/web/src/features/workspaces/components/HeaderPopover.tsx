@@ -1,8 +1,12 @@
 import { useId, type ReactNode } from 'react';
-import { cn, PopoverPanel, usePopover } from '@/ui';
+import { Button, cn, PopoverPanel, usePopover } from '@/ui';
+
+/** Undoes the button's own size and centring: the trigger's content sets them. */
+const TRIGGER_RESET =
+  'h-auto min-w-0 justify-start gap-0 px-0 text-[length:inherit] font-normal whitespace-normal';
 
 /**
- * Header dropdown (workspace switcher, app switcher): a trigger button and shadcn's popover below
+ * Header dropdown (workspace switcher, app switcher): the kit's `Button` as trigger and shadcn's popover below
  * it (React Aria). Escape, a click outside or `close` closes it and hands focus back to the trigger. Fill it with
  * `MenuItem` / `MenuDivider` / `MenuHeading` rows (`inset={6}`, the default).
  */
@@ -55,15 +59,17 @@ export function HeaderPopover({
   return (
     <div ref={wrapperRef} className={cn('relative min-w-0', className)}>
       {before}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         id={triggerId}
         aria-label={label}
         {...triggerProps}
-        className={triggerClassName}
+        // The kit's ghost button; the caller draws the trigger's shape (`triggerClassName`).
+        className={cn(TRIGGER_RESET, triggerClassName)}
       >
         {trigger(open)}
-      </button>
+      </Button>
       {open && (
         <PopoverPanel
           {...popoverProps}

@@ -1,8 +1,7 @@
-import type { KeyboardEvent } from 'react';
 import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
-import { cn, Icon, Section, type ShowToast } from '@/ui';
+import { cn, RadioCard, RadioGroup, Section, type ShowToast } from '@/ui';
 
 /** Each style's name, and whose it is. */
 const STYLES: Record<AgentAvatarStyle, { label: string; source: string }> = {
@@ -15,8 +14,8 @@ const PREVIEW_SEEDS = ['vorschau-1', 'vorschau-2', 'vorschau-3', 'vorschau-4'];
 
 /**
  * „Agenten“: the pictures the workspace's agents get, everywhere they are drawn. One style is
- * always picked; admins pick another with a click or ←/→ (a radio group, roving focus), kept at
- * once – a refusal toasts and brings the old one back. The others see which one it is.
+ * always picked; admins pick another with a click or ←/→ (the kit's `RadioGroup`, React Aria), kept
+ * at once – a refusal toasts and brings the old one back. The others see which one it is.
  */
 export function AgentAvatarsSection({
   workspace,
@@ -37,35 +36,6 @@ export function AgentAvatarsSection({
     });
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!editable) return;
-    const index = AGENT_AVATAR_STYLES.indexOf(picked);
-    const last = AGENT_AVATAR_STYLES.length - 1;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        next = index >= last ? 0 : index + 1;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        next = index <= 0 ? last : index - 1;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = last;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    const style = AGENT_AVATAR_STYLES[next]!;
-    pick(style);
-    event.currentTarget.querySelector<HTMLElement>(`[data-style="${style}"]`)?.focus();
-  };
-
   return (
     <Section
       title="Agenten"
@@ -75,53 +45,37 @@ export function AgentAvatarsSection({
           : 'So sehen die Agenten des Workspace aus. Nur Admins können das ändern.'
       }
     >
-      <div
-        role="radiogroup"
+      <RadioGroup
         aria-label="Bilder der Agenten"
-        onKeyDown={onKeyDown}
+        value={picked}
+        onChange={pick}
+        readOnly={!editable}
         className="grid gap-2 sm:grid-cols-2"
       >
-        {AGENT_AVATAR_STYLES.map((style) => {
-          const checked = style === picked;
-          return (
-            <button
-              key={style}
-              type="button"
-              role="radio"
-              data-style={style}
-              aria-checked={checked}
-              aria-disabled={!editable || undefined}
-              tabIndex={checked ? 0 : -1}
-              onClick={() => pick(style)}
-              className={cn(
-                'flex flex-col gap-3 rounded-control border p-3 text-left',
-                checked ? 'border-border-focus bg-selected' : 'border-hairline',
-                editable ? (checked ? '' : '') : 'cursor-default',
-                !editable && !checked && 'opacity-60',
-              )}
-            >
-              <span className="flex gap-2" aria-hidden>
-                {PREVIEW_SEEDS.map((seed) => (
-                  <img
-                    key={seed}
-                    src={generatedAgentAvatar(seed, style)}
-                    alt=""
-                    draggable={false}
-                    className="size-10 shrink-0 rounded-control bg-placeholder object-cover"
-                  />
-                ))}
-              </span>
-              <span className="flex items-start justify-between gap-2">
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium text-fg">{STYLES[style].label}</span>
-                  <span className="text-xs text-fg-subtle">{STYLES[style].source}</span>
-                </span>
-                {checked && <Icon name="check" size={18} className="shrink-0 text-fg" />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+        {AGENT_AVATAR_STYLES.map((style) => (
+          <RadioCard
+            key={style}
+            value={style}
+            className={cn(!editable && style !== picked && 'opacity-60')}
+          >
+            <span className="flex gap-2" aria-hidden>
+              {PREVIEW_SEEDS.map((seed) => (
+                <img
+                  key={seed}
+                  src={generatedAgentAvatar(seed, style)}
+                  alt=""
+                  draggable={false}
+                  className="size-10 shrink-0 rounded-control bg-placeholder object-cover"
+                />
+              ))}
+            </span>
+            <span className="flex flex-col">
+              <span className="text-sm font-medium text-fg">{STYLES[style].label}</span>
+              <span className="text-xs text-fg-subtle">{STYLES[style].source}</span>
+            </span>
+          </RadioCard>
+        ))}
+      </RadioGroup>
     </Section>
   );
 }

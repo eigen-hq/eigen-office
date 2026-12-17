@@ -85,17 +85,18 @@ function Choice({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="soft"
+      size="lg"
       disabled={disabled}
       onClick={onClick}
-      className="flex items-start gap-3 rounded-control bg-surface-1 px-4 py-3 text-left disabled:opacity-50"
+      className="h-auto items-start justify-start gap-3 px-4 py-3 text-left font-normal whitespace-normal"
     >
       <Icon name={icon} size={20} className="mt-0.5 shrink-0 text-fg-muted" />
       <span className="flex flex-col gap-0.5">
         <span className="text-body font-medium text-fg">{title}</span>
         <span className="text-sm text-fg-subtle">{description}</span>
       </span>
-    </button>
+    </Button>
   );
 }

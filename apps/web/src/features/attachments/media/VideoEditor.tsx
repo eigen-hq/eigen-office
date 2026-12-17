@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
-import { Badge, Button, cn, ErrorText, Icon, ProgressBar, Spinner } from '@/ui';
+import { Badge, Button, cn, ErrorText, Icon, IconButton, ProgressBar, Spinner } from '@/ui';
 import {
   canCutVideo,
   cutVideo,
@@ -333,16 +333,18 @@ export function VideoEditor({
               style={{ left: percent(cut.start), width: percent(cut.end - cut.start) }}
             >
               {cuts.includes(cut as Cut) && cut.end - cut.start > duration * 0.03 && (
-                <button
-                  type="button"
-                  aria-label="Schnitt zurücknehmen"
+                <IconButton
+                  icon="close"
+                  iconSize={12}
+                  label="Schnitt zurücknehmen"
                   title={'why' in cut && cut.why ? `${cut.why} – zurücknehmen` : 'Zurücknehmen'}
+                  variant="subtle"
+                  size="xs"
+                  shape="round"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => restore(cut as Cut)}
-                  className="absolute top-1/2 left-1/2 flex size-5 -translate-1/2 items-center justify-center rounded-full glass-dark text-fg-muted hover:text-fg"
-                >
-                  <Icon name="close" size={12} />
-                </button>
+                  className="absolute top-1/2 left-1/2 size-5 -translate-1/2 glass-dark"
+                />
               )}
             </div>
           ))}
