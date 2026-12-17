@@ -256,7 +256,8 @@ export async function ensureCellMailbox(deps: AppDeps, userId: string, workspace
     if (mine.some((one) => one.address.toLowerCase() === cell.address)) return;
     await addCellMailbox(deps, userId, workspaceId, cell.address, cell.address);
   }
-  await ensureSharedMailboxes(deps, userId, workspaceId, cell.address);
+  // An IMAP round: in the background, the list of mailboxes never waits for the mail server.
+  later(deps, () => ensureSharedMailboxes(deps, userId, workspaceId, cell.address));
 }
 
 /**
@@ -279,6 +280,7 @@ async function ensureSharedMailboxes(
     .where(and(eq(mailAccounts.workspaceId, workspaceId), eq(mailAccounts.userId, userId)));
   const ownRow = rows.find((one) => one.auth === 'cell' && one.address.toLowerCase() === own);
   if (!ownRow) return;
+  // Unknown (the server away, no shared namespace): nothing added, nothing taken away.
   const addresses = await loginFor(deps, ownRow)
     .then((login) => servers.sharedOf!(login))
     .catch(() => null);

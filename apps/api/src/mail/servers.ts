@@ -172,8 +172,11 @@ export interface MailServers {
   ): Promise<FetchedHeader[]>;
   /** Mails older than all read of a folder – the newest of them, or those a search finds. */
   older?(login: MailLogin, wanted: OlderWanted): Promise<OlderRead>;
-  /** The shared mailboxes the login may read (`sharedAddresses`), by their addresses. */
-  sharedOf?(login: MailLogin): Promise<string[]>;
+  /**
+   * The shared mailboxes the login may read (`sharedAddresses`), by their addresses. `null`: the
+   * server names no shared namespace – nothing can be told, nothing goes.
+   */
+  sharedOf?(login: MailLogin): Promise<string[] | null>;
 }
 
 /** On a folder's first read: this many of its latest mails. */
@@ -650,14 +653,17 @@ export function sharedAddresses(
 }
 
 /**
- * The folders of a login's mailbox (`foldersToRead`): one's own without the shared namespaces, a
- * shared one (`login.shared`) under its root – gone from the list, the access was taken away.
+ * The folders of a login's mailbox (`foldersToRead`): on the cell's server one's own without the
+ * shared namespaces (each shared mailbox is a mailbox of its own there), a shared one
+ * (`login.shared`) under its root – gone from the list, the access was taken away. Any other
+ * server's shared folders stay one's own, as before.
  */
 export async function scopedFolders(
   client: Pick<ImapFlow, 'list'> & Partial<Pick<ImapFlow, 'namespaces'>>,
-  login: Pick<MailLogin, 'shared'>,
+  login: Pick<MailLogin, 'shared' | 'internal'>,
 ): Promise<MailFolderEntry[]> {
   const listed = await client.list();
+  if (!login.internal && !login.shared) return foldersToRead(listed);
   const prefixes = sharedPrefixes(client.namespaces);
   if (!login.shared) return foldersToRead(listed, { skip: prefixes });
   const root = sharedRoot(listed, prefixes, login.shared);
@@ -680,19 +686,22 @@ export function foldersToRead(
   listed: readonly ListedFolder[],
   scope: FolderScope = {},
 ): MailFolderEntry[] {
-  const subscribing = listed.some((one) => one.subscribed);
+  // A shared mailbox: its folders alone, named without its root; one's own without the shared.
+  const inScope = listed.flatMap((box) => {
+    if (scope.root) {
+      const start = scope.root + (box.delimiter ?? '/');
+      if (!box.path.toLowerCase().startsWith(start.toLowerCase())) return [];
+      return [{ box, path: box.path.slice(start.length) }];
+    }
+    if (scope.skip?.some((prefix) => below(box.path, prefix))) return [];
+    return [{ box, path: box.path }];
+  });
+  const subscribing = inScope.some(({ box }) => box.subscribed);
   const roles = new Set<MailFolderRole>();
   const special: MailFolderEntry[] = [];
   const own: MailFolderEntry[] = [];
-  for (const box of listed) {
+  for (const { box, path } of inScope) {
     if (box.flags.has('\\Noselect') || box.flags.has('\\NonExistent')) continue;
-    // A shared mailbox: its folders alone, named without its root.
-    let path = box.path;
-    if (scope.root) {
-      const start = scope.root + (box.delimiter ?? '/');
-      if (!box.path.toLowerCase().startsWith(start.toLowerCase())) continue;
-      path = box.path.slice(start.length);
-    } else if (scope.skip?.some((prefix) => below(box.path, prefix))) continue;
     const inbox = path.toUpperCase() === 'INBOX';
     let use = inbox ? '\\Inbox' : box.specialUse;
     if (!use && scope.root) {
@@ -1029,7 +1038,9 @@ export const realMailServers: MailServers = {
       throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
     }
     try {
-      return sharedAddresses(await client.list(), sharedPrefixes(client.namespaces));
+      const prefixes = sharedPrefixes(client.namespaces);
+      if (prefixes.length === 0) return null;
+      return sharedAddresses(await client.list(), prefixes);
     } finally {
       await client.logout().catch(() => client.close());
     }
@@ -1234,7 +1245,7 @@ export async function appendSent(
   raw: Uint8Array,
   date: Date,
   messageId: string,
-  login: Pick<MailLogin, 'shared'> = {},
+  login: Pick<MailLogin, 'shared' | 'internal'> = {},
 ): Promise<boolean> {
   const sent = (await scopedFolders(client, login)).find((one) => one.role === 'sent');
   if (!sent) return false;

@@ -100,6 +100,7 @@ import {
   sharedAddresses,
   sharedPrefixes,
   sharedRoot,
+  scopedFolders,
   MAX_RAW_BYTES,
   MailCheckError,
   mailErrorText,
@@ -2368,6 +2369,36 @@ describe('Sender – the workspace’s messages', () => {
       ],
     );
     expect(sharedRoot(withShared, prefixes, 'info@firma.de')).toBeUndefined();
+    // Another server's shared folders (Dovecot's „Public“) stay its own, as before.
+    const fromList = (listed: ReturnType<typeof box_>[]) =>
+      ({
+        list: async () => listed,
+        namespaces: {
+          personal: [{ prefix: '', delimiter: '/' }],
+          other: false as const,
+          shared: [{ prefix: 'Shared Folders/', delimiter: '/' }],
+        },
+      }) as unknown as Parameters<typeof scopedFolders>[0];
+    expect((await scopedFolders(fromList(withShared), {})).map((one) => one.path)).toContain(
+      'Shared Folders/contact@firma.de/Kunden',
+    );
+    expect(
+      (await scopedFolders(fromList(withShared), { internal: true })).map((one) => one.path),
+    ).toEqual(['INBOX', 'Sent Items']);
+    // Shared folders the login has not subscribed: read all the same.
+    expect(
+      (
+        await scopedFolders(
+          fromList(
+            withShared.map((one) => ({ ...one, subscribed: !one.path.startsWith('Shared') })),
+          ),
+          { internal: true, shared: 'contact@firma.de' },
+        )
+      ).map((one) => one.name),
+    ).toEqual(['Posteingang', 'Gesendet', 'Kunden']);
+    await expect(
+      scopedFolders(fromList(withShared), { internal: true, shared: 'info@firma.de' }),
+    ).rejects.toThrow(/Kein Zugriff/);
     // Sent from here: its copy goes into the server's „Gesendet“ (APPEND, read) – once, not when a
     // mail of its Message-ID lies there already (the server keeps one itself), not without one.
     const appended: unknown[][] = [];

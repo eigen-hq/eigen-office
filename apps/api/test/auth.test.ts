@@ -1504,10 +1504,11 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       smtpPort: 465,
       domain: 'cell.test',
     };
-    let sharedWithAnna: string[] = [];
+    let sharedWithAnna: string[] | null = [];
+    let sharedAsked = 0;
     ctx.deps.mailServers = {
       fetch: () => Promise.reject(new Error('offline')),
-      sharedOf: async () => sharedWithAnna,
+      sharedOf: async () => (sharedAsked++, sharedWithAnna),
     } as unknown as MailServers;
     await redirectLogin('oidc', idp);
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
@@ -1541,8 +1542,13 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     await expect(deleteMailAccount(ctx.deps, annaId, box!.id)).rejects.toThrow(/bleibt/);
     // A shared mailbox she reads (eigen-platform E-573): a mailbox of its own, read and sent from
     // with her login; gone once the access ends.
+    // Asked in the background: the list is there at once, the shared one a moment later.
+    const addresses = async () =>
+      (await listMailAccounts(ctx.deps, annaId, company)).map((one) => one.address);
     sharedWithAnna = ['contact@cell.test'];
     ctx.clock.advance(10 * 60_000 + 1000);
+    await addresses();
+    await expect.poll(addresses).toEqual(['anna@cell.test', 'contact@cell.test']);
     const withShared = await listMailAccounts(ctx.deps, annaId, company);
     const contact = withShared.find((one) => one.address === 'contact@cell.test');
     expect(contact).toMatchObject({ signIn: 'cell', name: 'contact@cell.test' });
@@ -1558,11 +1564,18 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     });
     expect((await loginFor(ctx.deps, boxRow!)).shared).toBeUndefined();
     await expect(deleteMailAccount(ctx.deps, annaId, contact!.id)).rejects.toThrow(/freigibt/);
+    // The server cannot tell (no shared namespace): it stays.
+    sharedWithAnna = null;
+    const asked = sharedAsked;
+    ctx.clock.advance(10 * 60_000 + 1000);
+    await addresses();
+    await expect.poll(() => sharedAsked).toBe(asked + 1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await addresses()).toHaveLength(2);
     sharedWithAnna = [];
     ctx.clock.advance(10 * 60_000 + 1000);
-    expect((await listMailAccounts(ctx.deps, annaId, company)).map((one) => one.address)).toEqual([
-      'anna@cell.test',
-    ]);
+    await addresses();
+    await expect.poll(addresses).toEqual(['anna@cell.test']);
     await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
     await expect(loginFor(ctx.deps, boxRow!)).rejects.toThrow(CELL_MAIL_AWAY);
     ctx.deps.config.cellMailboxes = null;
