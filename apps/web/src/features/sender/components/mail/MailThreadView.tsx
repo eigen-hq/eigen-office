@@ -101,7 +101,28 @@ const signedPerson = (thread: MailThread, message: MailMessage) => ({
 const attachmentHref = (threadId: string, attachment: MailAttachment, download = false) =>
   `${API_PREFIX}/mail/threads/${threadId}/attachments/${attachment.id}${download ? '?download=1' : ''}`;
 
-/** A mail's attachments: each opens in a tab of its own, as a file would. */
+/**
+ * A file's name cut in its middle where it is too long: its end stays – the last letters before
+ * the extension and the extension („Rahmenvertrag_En…_v3.pdf“), so one sees what it is.
+ */
+function MiddleName({ name }: { name: string }) {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const keep = stem.length > 8 ? 4 : 0;
+  const head = stem.slice(0, stem.length - keep);
+  const tail = name.slice(head.length);
+  return (
+    <span className="flex min-w-0 font-medium">
+      <span className="min-w-0 truncate">{head}</span>
+      <span className="shrink-0 whitespace-pre">{tail}</span>
+    </span>
+  );
+}
+
+/**
+ * A mail's attachments: each opens in a tab of its own, as a file would. In the rows (36px, 2px
+ * apart): the third, under who wrote and to whom – before the words (the user, 2026-12-17).
+ */
 function Attachments({
   threadId,
   attachments,
@@ -111,9 +132,13 @@ function Attachments({
 }) {
   if (attachments.length === 0) return null;
   return (
-    <ul aria-label="Anhänge" className="mt-2 flex flex-wrap gap-1.5">
+    // One row however many, scrolled sideways (the user, 2026-12-17) – its focus rings kept.
+    <ul
+      aria-label="Anhänge"
+      className="scrollbar-none mt-0.5 flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto px-0.5"
+    >
       {attachments.map((attachment) => (
-        <li key={attachment.id}>
+        <li key={attachment.id} className="shrink-0">
           <a
             href={attachmentHref(threadId, attachment)}
             target="_blank"
@@ -122,7 +147,7 @@ function Attachments({
             className="flex h-8 max-w-64 items-center gap-1.5 rounded-control bg-surface-1 pr-2.5 pl-2 text-xs text-fg ring-hairline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             <Icon name="attachFile" size={16} className="shrink-0 text-fg-muted" />
-            <span className="min-w-0 truncate font-medium">{attachment.name}</span>
+            <MiddleName name={attachment.name} />
             <span className="shrink-0 text-fg-subtle">{formatFileSize(attachment.size)}</span>
           </a>
         </li>
@@ -420,22 +445,20 @@ function MailCards({
                   {message.html ? (
                     // Its sheet the column's width – attachments above it.
                     <>
-                      {message.attachments.length > 0 && (
-                        <div className="mt-0.5 min-w-0 py-0.5 [&>ul]:mt-0">
-                          <Attachments threadId={thread.id} attachments={message.attachments} />
-                        </div>
-                      )}
+                      <Attachments threadId={thread.id} attachments={message.attachments} />
                       <div className="mt-0.5 flex min-w-0 grow flex-col">
                         <MailHtml threadId={thread.id} message={message} />
                       </div>
                     </>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    // Its first line in the middle of the third row.
-                    <div className="mt-0.5 min-w-0 pt-[8.5px]">
-                      <MailText text={message.text} />
+                    // Its first line in the middle of the row under the attachments' (the third).
+                    <>
                       <Attachments threadId={thread.id} attachments={message.attachments} />
-                    </div>
+                      <div className="mt-0.5 min-w-0 pt-[8.5px]">
+                        <MailText text={message.text} />
+                      </div>
+                    </>
                   )}
                 </li>
               );
