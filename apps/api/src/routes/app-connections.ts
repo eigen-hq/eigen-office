@@ -283,14 +283,14 @@ export function appConnectionsRoutes(deps: AppDeps, live = new DocumentLive()) {
             version: '1.0.0',
             websiteUrl: issuerOf(deps),
             icons: [
-              // Eigen Office has no mark of its own: Cloud's, the suite's app (its start page's too).
+              // Eigen's mark, as every page's tab and the installed app wear it.
               {
-                src: `${issuerOf(deps)}/cloud-favicon.svg`,
+                src: `${issuerOf(deps)}/favicon.svg`,
                 mimeType: 'image/svg+xml',
                 sizes: ['any'],
               },
               {
-                src: `${issuerOf(deps)}/cloud-icon-192.png`,
+                src: `${issuerOf(deps)}/icon-192.png`,
                 mimeType: 'image/png',
                 sizes: ['192x192'],
               },

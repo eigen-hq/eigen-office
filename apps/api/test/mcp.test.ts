@@ -197,8 +197,8 @@ describe('KI-Apps over MCP', () => {
       serverInfo: {
         title: 'Eigen Office',
         icons: [
-          { src: `${origin}/cloud-favicon.svg`, mimeType: 'image/svg+xml' },
-          { src: `${origin}/cloud-icon-192.png`, mimeType: 'image/png', sizes: ['192x192'] },
+          { src: `${origin}/favicon.svg`, mimeType: 'image/svg+xml' },
+          { src: `${origin}/icon-192.png`, mimeType: 'image/png', sizes: ['192x192'] },
         ],
       },
     });

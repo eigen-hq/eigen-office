@@ -99,7 +99,7 @@ export function tell(
     .trim();
   const notification = new Notification(titleOf(channel, message, aiName), {
     body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
-    icon: '/sender-icon-192.png?v=2',
+    icon: '/icon-192.png?v=3',
     tag: `sender:${channel.id}`,
   });
   notification.onclick = () => {

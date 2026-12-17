@@ -201,8 +201,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(notice.title, {
       body: notice.body ?? '',
-      icon: '/sender-icon-192.png?v=2',
-      badge: '/sender-icon-192.png?v=2',
+      icon: '/icon-192.png?v=3',
+      badge: '/icon-192.png?v=3',
       tag: notice.tag,
       data: { url: notice.url ?? '/' },
     }),
