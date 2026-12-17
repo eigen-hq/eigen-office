@@ -39,6 +39,7 @@ import type {
   MailThreadSummary,
 } from '@slider/shared';
 import {
+  MAIL_OUTBOX,
   MAX_DRAFT_TEXT,
   agentsTagged,
   callableHere,
@@ -2164,6 +2165,15 @@ describe('Sender – the workspace’s messages', () => {
       outbox: { state: 'queued', error: null },
     });
     expect(sent).toHaveLength(1);
+    // „Postausgang“: the conversations with a mail not yet gone – empty once it is taken back.
+    const outboxList = () =>
+      ok<MailThreadSummary[]>(
+        send(
+          'GET',
+          `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=${encodeURIComponent(MAIL_OUTBOX)}`,
+        ),
+      );
+    expect((await outboxList()).map((one) => one.id)).toEqual([offer.id]);
     expect(
       await ok(send('DELETE', `/mail/threads/${offer.id}/messages/${waiting.id}/outbox`)),
     ).toMatchObject({ text: 'Doch noch etwas.', bcc: ['archiv@firma.de'], threadGone: false });
@@ -2171,6 +2181,7 @@ describe('Sender – the workspace’s messages', () => {
       await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { signature: '' })),
     ).toMatchObject({ signature: null });
     expect((await outboxThread()).messages.some((one) => one.id === waiting.id)).toBe(false);
+    expect(await outboxList()).toEqual([]);
     // Left in the outbox it goes once due – with its blind copy and its own Message-ID; taken back
     // after that, it refuses.
     const due = await ok<MailThread['messages'][number]>(

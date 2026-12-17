@@ -3,11 +3,12 @@ import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react
 import {
   ALL_MAILBOXES,
   allMailboxFolders,
+  MAIL_OUTBOX,
   mailboxLabels,
   type MailAccount,
   type MailFolder,
 } from '@slider/shared';
-import { useMailAccounts } from '@/lib/api';
+import { useMailAccounts, useMailFolder } from '@/lib/api';
 import { createStoredStore } from '@/lib/storage';
 import { useMediaQuery } from '@/ui';
 import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
@@ -78,7 +79,17 @@ export function useMailView(): MailViewState {
   const current = named && asked.accountId ? asked.accountId : fallback;
   const all = current === ALL_MAILBOXES;
   const account = all ? null : (accounts?.find((each) => each.id === current) ?? null);
-  const folders = all ? allMailboxFolders(accounts ?? []) : (account?.folders ?? []);
+  const kept = all ? allMailboxFolders(accounts ?? []) : (account?.folders ?? []);
+  // „Postausgang“ while anything written here has not gone: after the special folders.
+  const outbox = useMailFolder(ui.workspace.id, current, MAIL_OUTBOX).data ?? [];
+  const folders =
+    outbox.length > 0
+      ? [
+          ...kept.filter((each) => each.role),
+          { key: MAIL_OUTBOX, name: 'Postausgang', role: null },
+          ...kept.filter((each) => !each.role),
+        ]
+      : kept;
   // A folder that is not (any more, as „Übersicht“'s `uebersicht`): the Posteingang.
   const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
   const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);

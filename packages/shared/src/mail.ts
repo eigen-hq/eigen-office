@@ -125,6 +125,13 @@ export function mailFolderList(kept: readonly MailFolder[]): MailFolder[] {
 }
 
 /**
+ * „Postausgang“: no folder on the server – the mails written here not yet gone (still to be taken
+ * back, or refused). Shown beside the special folders while it holds any; they stand nowhere else
+ * meanwhile (not in Posteingang, not in Gesendet). Its key no server path starts with.
+ */
+export const MAIL_OUTBOX = ':postausgang';
+
+/**
  * Every mailbox at once – Post's „Alle“ (`?postfach=alle`), its „Übersicht“ (`mailbox` of the
  * triage: mail alone, no chats). Never an account's id; the mail list's API leaves `account` out.
  */

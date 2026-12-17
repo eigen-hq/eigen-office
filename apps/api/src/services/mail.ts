@@ -16,6 +16,7 @@ import {
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
+  MAIL_OUTBOX,
   MAIL_SYNC_MINUTES,
   mailFolderList,
   MAX_MAIL_ATTACHED_BYTES,
@@ -1811,6 +1812,8 @@ const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailP
 
 /** A mail that came in where new mail arrives (`ARRIVES`), or was written here. */
 const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMessages.uid} is null)`;
+/** As `arrivedHere`, but of what was written here only what has gone (the rest: `MAIL_OUTBOX`). */
+const arrivedOrSent = sql`(${mailMessages.folder} in ('inbox', 'spam') or (${mailMessages.uid} is null and ${mailMessages.sendState} is null))`;
 
 /** Which conversations a list shows: one mailbox's, one folder's (by its key). */
 export interface MailThreadFilter {
@@ -1968,9 +1971,11 @@ export async function listMailThreads(
       ? sql`(${mailThreads.spam} or ${has(arrivedHere)})`
       : folder === 'spam'
         ? sql`${mailThreads.spam}`
-        : folder === 'inbox'
-          ? sql`(not ${mailThreads.spam} and ${has(arrivedHere)})`
-          : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb`)})`;
+        : folder === MAIL_OUTBOX
+          ? has(sql`${mailMessages.sendState} is not null`)
+          : folder === 'inbox'
+            ? sql`(not ${mailThreads.spam} and ${has(arrivedOrSent)})`
+            : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
   const threads = await deps.db
     .select({ thread: mailThreads })
     .from(mailThreads)

@@ -9,8 +9,8 @@ import {
 } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ALL_MAILBOXES, type MailFolderRole } from '@slider/shared';
-import { prefetchMailFolder, useSyncMailAccount } from '@/lib/api';
+import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from '@slider/shared';
+import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
 import { useKeptWidth } from '@/features/cloud';
@@ -190,10 +190,30 @@ const ROLE_ICONS: Record<MailFolderRole, IconName> = {
  * tooltip. Tab with nothing focused steps through all.
  */
 export function MailFolderPicker({ view }: { view: MailViewState }) {
+  const ui = useSender();
   const narrow = useMediaQuery('(max-width: 639px)');
   const { folders, folder, setFolder } = view;
-  const special = folders.filter((each) => each.role);
-  const own = folders.filter((each) => !each.role);
+  const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
+  const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
+  // How many conversations are unread where new mail arrives (Posteingang, Spam – as the side
+  // bar's count, from its list), how many wait in „Postausgang“ (the user, 2026-12-17).
+  const scope = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
+  const threads = useMailThreads(ui.workspace.id).data ?? [];
+  const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
+  const here = threads.filter(
+    (each) => each.unread > 0 && (view.all || each.accountId === view.account?.id),
+  );
+  const countOf = (key: string) => {
+    const count =
+      key === 'inbox'
+        ? here.filter((each) => !each.spam && mailThreadKind(each.people) === 'mail').length
+        : key === 'spam'
+          ? here.filter((each) => each.spam).length
+          : key === MAIL_OUTBOX
+            ? outbox.length
+            : 0;
+    return count > 0 ? count : undefined;
+  };
   const picked = own.find((each) => each.key === folder);
   const latest = useRef({ folders, folder, setFolder });
   useEffect(() => {
@@ -228,7 +248,8 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
         segments={special.map((each) => ({
           value: each.key,
           label: each.name,
-          icon: ROLE_ICONS[each.role ?? 'inbox'],
+          icon: each.key === MAIL_OUTBOX ? 'schedule' : ROLE_ICONS[each.role ?? 'inbox'],
+          count: countOf(each.key),
           iconOnly: narrow,
         }))}
       />
