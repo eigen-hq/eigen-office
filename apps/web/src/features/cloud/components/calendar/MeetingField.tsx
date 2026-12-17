@@ -276,8 +276,9 @@ export function MeetingField({
                         onChange: setFilter,
                         label: 'Wo angerufen wird',
                         placeholder: 'Bereich, Gruppe oder Person …',
+                        // Typed: the first hit (the Autocomplete moves to it); else nothing.
                         onEnter: () => {
-                          if (first) pick(first);
+                          if (words && first) pick(first);
                         },
                         onEscape: () => {
                           close();
@@ -287,11 +288,14 @@ export function MeetingField({
                     : undefined
                 }
               >
-                <PickItem id={NONE} label="Kein Meeting" icon="close" />
-                {meeting?.kind === 'link' && (
+                {/* Searched, only the hits: the first of them is what ↵ takes. */}
+                {!words && <PickItem id={NONE} label="Kein Meeting" icon="close" />}
+                {!words && meeting?.kind === 'link' && (
                   <PickItem id={LINK} label={hostOf(meeting.url)} icon="link" />
                 )}
-                {callsAllowed && (channels.length > 0 || others.length > 0) && <ListBoxSeparator />}
+                {!words && callsAllowed && (channels.length > 0 || others.length > 0) && (
+                  <ListBoxSeparator />
+                )}
                 {callsAllowed &&
                   channels.map((each) => (
                     <PickItem
