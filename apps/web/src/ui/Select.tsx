@@ -87,8 +87,9 @@ export function Select<T extends string>({
 }: SelectProps<T>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  // Inside a modal dialog the rest of the page is inert: the list opens in it.
-  const [dialog, setDialog] = useState<HTMLElement | null>(null);
+  // Inside a modal dialog the rest of the page is inert: the list opens in it. In fullscreen only
+  // the fullscreen element shows: there.
+  const [container, setContainer] = useState<Element | null>(null);
   useOpenOverlay(open, 'menu');
   const current = options.findIndex((option) => option.value === value);
 
@@ -142,7 +143,11 @@ export function Select<T extends string>({
       isDisabled={disabled}
       isOpen={open}
       onOpenChange={(next) => {
-        if (next) setDialog(triggerRef.current?.closest<HTMLElement>('dialog[open]') ?? null);
+        if (next) {
+          setContainer(
+            triggerRef.current?.closest('dialog[open]') ?? document.fullscreenElement ?? null,
+          );
+        }
         setOpen(next);
       }}
       className={bare ? (className ?? 'contents') : cn('inline-flex min-w-0', className)}
@@ -162,7 +167,7 @@ export function Select<T extends string>({
       )}
       <SelectPopover
         {...{ [OVERLAY_ATTR]: '', 'data-popover-panel': '', 'data-floating-menu': '' }}
-        UNSTABLE_portalContainer={dialog ?? undefined}
+        UNSTABLE_portalContainer={container ?? undefined}
         maxHeight={320}
         className="w-auto max-w-[calc(100vw-32px)] min-w-(--trigger-width)"
       >
