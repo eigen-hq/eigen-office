@@ -104,6 +104,8 @@ export class PageCollab {
   private tries = 0;
   private syncing: Promise<void> | null = null;
   private resyncWanted = false;
+  /** The server refused what was sent: the sync after it does not send it again by itself. */
+  private refused = false;
   private awarenessTimer = 0;
   private gone = false;
   private state: PageSyncState = 'saved';
@@ -340,12 +342,15 @@ export class PageCollab {
       })
       .finally(() => {
         this.syncing = null;
+        const refused = this.refused;
+        this.refused = false;
         // Asked again, or what the server lacks and what was typed while it was asked sent now
-        // (`pump` waits while a sync is under way).
+        // (`pump` waits while a sync is under way) – not after a refusal: that stays until the
+        // next change, no refusal after refusal.
         if (this.resyncWanted && !this.gone) {
           this.resyncWanted = false;
           void this.sync();
-        } else if (answered && this.pending.length > 0) void this.pump();
+        } else if (answered && !refused && this.pending.length > 0) void this.pump();
       });
     return this.syncing;
   }
@@ -434,6 +439,7 @@ export class PageCollab {
         this.options.onRefused((error as Error).message);
         // What the server has is what counts: read anew (what was typed here is undone there).
         this.tries = 0;
+        this.refused = true;
         void this.sync();
         return;
       }
