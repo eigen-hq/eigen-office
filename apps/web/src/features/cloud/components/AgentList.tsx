@@ -103,7 +103,9 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       onContextMenu={hasAgentActions(agent) ? onContextMenu : undefined}
       className={cn(
         pageRowClass,
-        'flex gap-3.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        // As a mail's row (`MailInbox`): the mark 6px from the edge, as the side bar's, the menu
+        // 4px from the other (the user, 2026-12-17).
+        'flex gap-3.5 pr-1! pl-1.5! has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
         selected && selectedRowClass,
       )}
     >
@@ -111,7 +113,7 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
       <div className="flex min-w-0 flex-1">
         <div
           data-grip
-          className={cn('flex max-w-full min-w-0 items-center gap-2.5', renaming && 'flex-1')}
+          className={cn('flex max-w-full min-w-0 items-center gap-3', renaming && 'flex-1')}
         >
           <AgentFace
             agent={agent}
@@ -169,8 +171,13 @@ function AgentRow({ agent, showArea, hrefOf, selection }: AgentItemProps) {
         <span className="truncate">{agentState(agent)}</span>
       </span>
       {/* As wide as its menu, also where there is none: the columns stay in line. */}
-      <span className="relative z-(--z-raised) flex h-8 w-8 shrink-0 items-center">
-        <AgentActions agent={agent} {...contextMenu} onRename={() => setRenaming(true)} />
+      <span className="relative z-(--z-raised) flex h-7 w-7 shrink-0 items-center">
+        <AgentActions
+          agent={agent}
+          {...contextMenu}
+          onRename={() => setRenaming(true)}
+          triggerSize="compact"
+        />
       </span>
     </li>
   );
@@ -365,13 +372,17 @@ export function AgentList({
   return (
     <div>
       {/* Over the columns of `AgentRow`, as wide and hidden where they are. */}
-      <ListHeader className="flex gap-3.5">
-        <ColumnLabel label="Name" className="flex-1" />
+      {/* As the mail list's: inset as the rows, „Name“ over the names, not their marks. */}
+      <ListHeader inset="pr-1 pl-1.5" className="flex gap-3.5">
+        <span className="flex min-w-0 flex-1 gap-3">
+          <span aria-hidden className="w-6 shrink-0" />
+          <ColumnLabel label="Name" className="flex-1" />
+        </span>
         {showArea && <ColumnLabel label="Bereich" className="w-32 shrink-0 max-md:hidden" />}
         <ColumnLabel label="Person" className="w-36 shrink-0 max-lg:hidden" />
         <ColumnLabel label="Geändert" className="w-24 shrink-0 max-md:hidden" />
         <ColumnLabel label="Status" className="w-36 shrink-0 justify-end" />
-        <span aria-hidden className="w-8 shrink-0" />
+        <span aria-hidden className="w-7 shrink-0" />
       </ListHeader>
       {list}
     </div>
