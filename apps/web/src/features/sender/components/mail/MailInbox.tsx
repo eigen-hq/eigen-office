@@ -47,7 +47,7 @@ import type { MailViewState } from '../../hooks/useMailView';
 
 /**
  * „Zeilen“ (`/einstellungen` › Post): a mail's height in the page's rows – 36px each, 2px between
- * (as a note's two, `FileBrowser`). The first holds the picture (20px, as every row's mark) with
+ * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
  * name and subject beside it, the rows under it the words, as many lines as fit. `!` because
  * `cn` merges nothing (design-system §1.4).
  */
@@ -425,16 +425,17 @@ export function MailInbox({ view }: { view: MailViewState }) {
               titleWeight={unread ? 'medium' : 'normal'}
               titleTone={unread ? 'fg' : 'muted'}
               leading={
-                // 20px as every row's mark (an area's, an agent's), its corners a quarter of it
-                // (`markRadius`) – in the middle of the first row, however many a mail takes.
-                <span className="flex h-9 items-center">
+                // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
+                // corners a quarter of it (`markRadius`) – in the middle of the first row, however
+                // many a mail takes; a group's sign in the same 24px, so names stand in one line.
+                <span className="flex h-9 w-6 shrink-0 items-center justify-center">
                   {group ? (
                     <Icon name="groups" size={20} className="text-fg-muted" />
                   ) : (
                     <MailAvatar
                       person={{ ...thread.person, userId: on?.userId }}
                       vouched={!!on?.vouched}
-                      size={20}
+                      size={24}
                     />
                   )}
                 </span>
