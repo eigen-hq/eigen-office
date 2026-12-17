@@ -128,8 +128,9 @@ Quellen: [Base UI v1](https://base-ui.com/react/overview/releases/v1-0-0.md),
   Toast (sonner), Dialog/AlertDialog/Sheet, Palette (Command), Avatar/Badge/Alert/Empty/Card/Item,
   Spinner/Progress, Calendar/DateField/DatePicker/TimeField, Farbwahl, ListBox/Autocomplete/TagGroup,
   Table, GridList mit Drag & Drop.
-- Noch eigen: die Dateilisten und Listen mit Auswahl (`collection-selection`: Dateien, Zuletzt,
-  Papierkorb, Notizen, Bereiche, Spalten, Mail, Entwürfe, Agenten, Todos) – wartet auf die Entscheidung
-  Finder-Verhalten (GridList); Picker-Popover bei Todos/Terminen (→ ListBox); Bereichsbaum der
-  Seitenleiste; @-Vorschläge im Composer und „/“-Menü (contentEditable, Kandidat `TokenField`);
-  Monats-/Wochenraster im Kalender und Ziehgriffe mit eigener Zeigerlogik.
+- Runde 4: alle Listen mit Auswahl auf `GridList` (Finder-Verhalten: Klick wählt, Doppelklick/Enter
+  öffnet, Mails und Aufgaben öffnen daneben), Picker auf `ListBox`/`Select`, @-Liste und „/“-Menü auf
+  `Autocomplete` + `ListBox` (`AutocompleteEditor`), Seitenleiste auf `NavigationTree` (`ui/Tree.tsx`) mit
+  React Arias `RouterProvider`. `collection-selection` und `multi-select` sind gelöscht.
+- Bleibt eigen, weil keine Bibliothek es hat: Rahmenauswahl (`marquee-select`), Ablegen auf die
+  Seitenleiste (`useRowDrop`, `NavigationTree` hat kein Drag & Drop), Monats-/Wochenraster im Kalender.
