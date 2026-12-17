@@ -10,7 +10,7 @@ Let's Encrypt übernimmt. Das Image wird aus dem Repo gebaut – oder, wo ein Ho
 macht, fertig gezogen (siehe [Fertiges Image](#fertiges-image-ohne-caddy)).
 
 Technische Namen tragen noch den früheren Namen Slider – der Dienst `slider`, die Variablen
-`SLIDER_*`, der Pfad `/opt/slider` – und bleiben so; Slider heißt heute die Präsentations-App.
+`SLIDER_*`, der Pfad `/opt/slider` – und bleiben so.
 
 ## Voraussetzungen
 
@@ -173,7 +173,7 @@ verwaltet alle Schlüssel zentral in ihrer Konsole. In Eigen Office trägt niema
 - **Noch aus:** Sprache zu Text und Live-Mitschrift, damit auch Notizen in Anrufen
   (`needs.speech`, eigen-platform#412), LiveKit (`needs.sfu`, #418), Postfächer der Leute aus der
   Zelle (`needs.mailboxes`, #414) – die Zelle gibt sie, Eigen Office liest sie noch nicht.
-  Freistellen, Spamfilter, MS/Google-Postfächer und -Kalender sind aus (IMAP mit Passwort und
+  Spamfilter, MS/Google-Postfächer und -Kalender sind aus (IMAP mit Passwort und
   CalDAV gehen).
 
 ## Desktop-App
@@ -194,9 +194,8 @@ Umgebungsvariable `OFFICE_SERVER`, die Desktop-Apps zur Laufzeit mit `CLOUD_SERV
 
 ## Cloud
 
-Cloud, die Dateiablage des Workspaces, ist Teil desselben Servers (`/cloud`, im Kopf der App
-neben Slider) und braucht keine eigene Einrichtung, keine eigene Domain und keinen eigenen
-Dienst.
+Cloud, die Dateiablage des Workspaces, ist Teil desselben Servers (`/cloud`) und braucht keine
+eigene Einrichtung, keine eigene Domain und keinen eigenen Dienst.
 
 - **Speicherort:** Dateien, ihre Fassungen und Vorschaubilder liegen verschlüsselt im selben
   Volume wie alles andere (`/data/blobs`), Uploads in Arbeit unter `/data/tmp/cloud-uploads`. Das
@@ -262,13 +261,6 @@ Demo-Modus (50 Anfragen pro Stunde); für mehr „Production“ beantragen, mit 
 Fotonennung im Editor und im Kommentar der KI. Eigen Office hält die Unsplash-Regeln ein (Key nur auf
 dem Server, Hotlinks, verlinkte Nennung, einmalige Meldung pro Foto). Die Datenschutz-Vorlage
 nimmt den Absatz „Fotosuche“ auf, sobald der Key gesetzt ist.
-
-## Freistellen (optional)
-
-Die KI kann Bildhintergründe entfernen, mit [rembg](https://github.com/danielgatis/rembg)
-(Modell IS-Net) auf dem eigenen Server. Starten mit `docker compose --profile rembg up -d` und
-`REMBG_URL=http://rembg:7000` in `.env`. Bis zu 2 GB RAM und 2 Kerne, einige Sekunden pro Bild.
-Ohne `REMBG_URL` hat die KI das Werkzeug nicht.
 
 ## Sprache zu Text (optional)
 
@@ -351,32 +343,9 @@ nicht läuft. Mit dem gemeinsamen Caddy aus `deploy/proxy/` steht die Site in
 `examples/slider.caddy`; TURN läuft dann nur über UDP. Ein LiveKit anderswo:
 `LIVEKIT_URL=wss://…`, `LIVEKIT_API_KEY` und `LIVEKIT_API_SECRET` statt des Profils.
 
-## Server-Chrome
-
-Folienbilder, PDFs und die Vorschauen in Cloud kommen aus einem Chrome auf dem Server
-(`apps/api/src/render`). Das Image bringt ihn mit: die
-Chrome-for-Testing-headless-shell in der aktuellen stabilen Version (`ARG RENDER_CHROME_VERSION`
-im Dockerfile, mit jedem stabilen Release angehoben; macht das Image ~290 MB größer). Er startet erst
-mit dem ersten Auftrag und erreicht nur Schriften und Bilder dieses Servers, sonst nichts im Netz.
-
-Gemessen mit Chrome 158.0.8127.88, Linux arm64 (2 vCPU, 2 GB) und Mac (M-Serie), eine Folie
-1280 × 720 mit Foto, Schrift, Verlauf und Schatten:
-
-|                                             | Linux arm64             | Mac                 |
-| ------------------------------------------- | ----------------------- | ------------------- |
-| Folienbild (WebP 3840 + 1280), warm         | 0,37–0,39 s             | 0,36–0,52 s         |
-| je Folie bei 12 gleichzeitig, 2 / 4 Chromes | 0,21 / 0,19 s (2 Kerne) | 0,19 / 0,11 s       |
-| PDF mit 30 Folien                           | 0,22 s                  | 0,37–0,45 s         |
-| Speicher (PSS) bei 1 / 2 / 4 Chromes        | 225 / 326 / 515 MB      | –                   |
-| Speicher (RSS-Summe) bei 1 / 2 / 4 Chromes  | 409 / 680 / 1027 MB     | 273 / 544 / 1086 MB |
-
-Fast die ganze Zeit eines Folienbilds kostet das Kodieren des WebP in 3840 Breite (~0,3 s). Jeder
-Chrome zeichnet eine Folie nach der anderen; `RENDER_WORKERS` = so viele Folien gleichzeitig, je
-Chrome ~100 MB mehr. Auf 2 vCPU / 4 GB reicht der Standard 2.
-
 ## Schlüssel sichern
 
-Eigen Office verschlüsselt Inhalte (Dateien, Kommentare, Folientexte) mit `OFFICE_DATA_KEY`. Ohne ihn
+Eigen Office verschlüsselt Inhalte (Dateien, Kommentare) mit `OFFICE_DATA_KEY`. Ohne ihn
 erzeugt Eigen Office ihn beim ersten Start in `/data/data-key`. Dann liegt er aber im selben Volume
 wie die Daten und schützt die Backups nicht. Deshalb nach dem ersten Start auslagern:
 
@@ -512,8 +481,6 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `OFFICE_OLD_DOMA
   (`cp .env.example .env`, `cp examples/slider.caddy sites/`, Domain eintragen,
   `docker compose up -d`). In `deploy/.env` dann
   `COMPOSE_FILE=docker-compose.yml:docker-compose.shared-proxy.yml` setzen.
-- **Firmenschriften:** `.ttf`/`.otf`-Dateien nach `deploy/fonts/` legen, `docker compose up -d`
-  und die Präsentation im ⋯-Menü **Neu rendern**.
 
 ## Umgebungsvariablen
 
@@ -563,15 +530,11 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `CLOUD_MAX_FILE_BYTES`                                 | nein              | Größte Datei in der Cloud (Standard 5 GB). Wird gestreamt, kostet keinen RAM je Upload.                                                      |
 | `CLOUD_PUBLIC_LINKS`                                   | nein              | `true` erlaubt Links für Personen außerhalb des Workspace. Standard: aus, Cloud bleibt im Workspace.                                         |
 | `CLOUD_SHARING`                                        | nein              | `true` erlaubt, Dateien einzeln mit Personen des Workspace zu teilen. Standard: aus, es gelten Rolle und Bereich.                            |
-| `RENDER_WORKERS`                                       | nein              | Server-Chromes für Folienbilder und PDFs, Standard 2, erst beim ersten Auftrag gestartet (siehe [Server-Chrome](#server-chrome)), `0` = aus. |
-| `RENDER_CHROME_PATH`                                   | nein              | Die Chrome-headless-shell; im Image gesetzt. Leer: `scripts/render-chrome.sh`, sonst Playwrights eigene.                                     |
 | `PDF_TIMEOUT_MS`                                       | nein              | Zeitlimit für das Lesen eines PDFs, Standard 2 Minuten plus 1 Sekunde pro Seite.                                                             |
 | `UNSPLASH_ACCESS_KEY`                                  | nein              | Fotosuche im Editor und Fotos der KI: Access Key einer Unsplash-App.                                                                         |
 | `ANTHROPIC_API_KEY`                                    | nein (Seite)      | KI-Key der Instanz, beim Start einmal übernommen; danach unter „Integrationen“.                                                              |
 | `MISTRAL_API_KEY`, `BFL_API_KEY`                       | nein (Seite)      | Sprache zu Text (Mistral) und Bilder (Black Forest Labs), einmal übernommen wie der KI-Key.                                                  |
 | `AI_ALLOW_INTERNAL_URLS`                               | nein              | `true`: OpenAI-kompatibler Dienst der Instanz darf intern/http sein (Ollama, vLLM).                                                          |
-| `REMBG_URL`                                            | nein              | Freistellen durch die KI: Adresse von rembg, z. B. `http://rembg:7000`.                                                                      |
-| `REMBG_MODEL`                                          | nein              | Modell von rembg, Standard `isnet-general-use`.                                                                                              |
 | `SPEECH_URL`                                           | nein              | Sprache zu Text durch einen eigenen Whisper-Dienst: Adresse bis `/v1`, z. B. `http://whisper:8000/v1`.                                       |
 | `SPEECH_MODEL`                                         | nein              | Modell des Whisper-Dienstes, Standard `whisper-large-v3-turbo`.                                                                              |
 | `RSPAMD_URL`                                           | nein              | Spamfilter: Adresse von Rspamd (Profil `spam`), z. B. `http://rspamd:11333`.                                                                 |
@@ -580,7 +543,6 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `CALL_DOMAIN`                                          | nein              | Anrufe mit bis zu 50 Personen über LiveKit (Profil `call`), siehe [oben](#anrufe-mit-vielen-personen-optional).                              |
 | `LIVEKIT_NODE_IP`                                      | nein (Compose)    | Öffentliche IPv4 für LiveKit, wenn STUN eine falsche findet.                                                                                 |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | nein              | Ein LiveKit anderswo statt des Profils (`wss://…`, Schlüsselpaar dann Pflicht); `LIVEKIT_API_URL` für seine API.                             |
-| `IMPORT_WORKERS`                                       | nein              | Gleichzeitige Importe, Standard 1 (je ~1 Kern, 1 GB RAM).                                                                                    |
 
 ## Fehlersuche
 
@@ -591,6 +553,5 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 - „redirect URI mismatch“ bei Microsoft oder Google: Die URI muss exakt wie auf der
   Einrichtungsseite eingetragen sein, ohne Schrägstrich am Ende.
 - Google „Zugriff blockiert“: Die App steht noch auf „Testen“, unter Zielgruppe veröffentlichen.
-- Folien sehen anders aus als in PowerPoint: Meist fehlen Firmenschriften (siehe oben).
 - Passkeys gehen nach einem Domainwechsel nicht mehr: Passkeys gelten nur für ihre Domain, neu
   anlegen.
