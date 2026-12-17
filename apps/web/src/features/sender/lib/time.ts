@@ -22,10 +22,16 @@ const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 
  * every row.
  */
 export function dateTimeOf(iso: string): string {
+  const { day, time } = dateAndTimeOf(iso);
+  return `${day} ${time}`;
+}
+
+/** The two halves of `dateTimeOf` – „17. Dez 26“ and „14:32“ – for an open mail's two rows. */
+export function dateAndTimeOf(iso: string): { day: string; time: string } {
   const date = new Date(iso);
   const day = String(date.getDate()).padStart(2, '0');
   const year = String(date.getFullYear() % 100).padStart(2, '0');
-  return `${day}. ${MONTHS[date.getMonth()]} ${year} ${clock.format(date)}`;
+  return { day: `${day}. ${MONTHS[date.getMonth()]} ${year}`, time: clock.format(date) };
 }
 
 /** The day a message stands under: „Heute“, „Gestern“, else the date (with the year when not this one). */

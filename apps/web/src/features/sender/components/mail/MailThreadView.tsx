@@ -77,7 +77,7 @@ import { MessageList } from '../MessageList';
 import { MailAside, MailAsideButton } from './MailAside';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
-import { dateTimeOf } from '../../lib/time';
+import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
@@ -293,15 +293,13 @@ function MailCards({
     return () => column.removeEventListener('wheel', onWheel);
   }, [thread.id]);
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
-  // One frame that stands still – round, its one edge drawn over what is in it (not under it as
-  // `glass` draws it: twice as dark over the sender as over a sheet) – and the mails scroll
-  // inside it, parted by a line; nothing is cut or redrawn as one scrolls. The latest mail fills
-  // the rest of the frame, a mail's own sheet (its HTML) to the frame's edges and foot. The reply
-  // stands under the frame: one line beside it in the column, grown under it (the column scrolls).
-  // In the list's rows (36px, 2px apart – the user, 2026-12-17): the frame from the row under the
-  // subject, in it who wrote, to whom and when in one row, the words from the second, two lines
-  // (19px) a row, so a paragraph after a blank line starts on the next; under the frame „An …“ a row and
-  // the reply a row.
+  // No frame (the user, 2026-12-17): the mails stand on the page, parted by a line, and scroll in
+  // a part of the column that stands still; the latest fills the rest of it, a mail's own sheet
+  // (its HTML) to its foot. The reply stands under it: one line, grown under it (the column
+  // scrolls). In the list's rows (36px, 2px apart): from the row under the subject, who wrote and
+  // when a row, to whom (Cc, Bcc) a row, the words from the third, two lines (19px) a row, so a
+  // paragraph after a blank line starts on the next; under them „An …“ a row and the reply a row.
+  // The picture at the column's edge, under the subject's first letter.
   return (
     <div
       ref={columnRef}
@@ -311,7 +309,7 @@ function MailCards({
         // As tall as the column less the one-line reply and the gap (2px) – until measured, the rest.
         style={replyBase === null ? undefined : { height: `calc(100% - ${replyBase + 2}px)` }}
         className={cn(
-          'glass relative flex shrink-0 flex-col overflow-hidden rounded-panel shadow-none! after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-panel after:ring-hairline',
+          'relative flex shrink-0 flex-col overflow-hidden',
           replyBase === null && 'min-h-0 flex-1',
         )}
       >
@@ -321,7 +319,16 @@ function MailCards({
         >
           <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
             {thread.messages.map((message, index) => {
-              const to = [...message.to, ...message.cc, ...(message.bcc ?? [])].map(mailName);
+              const names = (people: readonly MailMessage['to'][number][]) =>
+                people.map(mailName).join(', ');
+              // „an Anna, Ben | Cc Carla | Bcc Dora“ – one row however many.
+              const to = [
+                message.to.length > 0 && `an ${names(message.to)}`,
+                message.cc.length > 0 && `Cc ${names(message.cc)}`,
+                (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
+              ]
+                .filter(Boolean)
+                .join(' | ');
               return (
                 <li
                   key={message.id}
@@ -334,7 +341,7 @@ function MailCards({
                     setMenu({ message, at: { x: event.clientX, y: event.clientY } });
                   }}
                   className={cn(
-                    'flex flex-col px-4 pb-4',
+                    'flex flex-col pb-4',
                     index > 0 && 'border-t border-hairline',
                     message === last && 'grow',
                     message.html && 'pb-0',
@@ -355,7 +362,7 @@ function MailCards({
                         />
                       )}
                     </span>
-                    {/* One row, as a mail in the list: who, from where, to whom – and when. */}
+                    {/* Who and from where a row, as a mail in the list; to whom the next. */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex h-9 min-w-0 items-baseline gap-2">
                         <span className="max-w-[50%] shrink-0 truncate text-sm/9 font-semibold text-fg">
@@ -366,15 +373,12 @@ function MailCards({
                             {message.from.address}
                           </span>
                         )}
-                        {to.length > 0 && (
-                          <span
-                            className="min-w-0 truncate text-xs/9 text-fg-muted"
-                            title={to.join(', ')}
-                          >
-                            an {to.join(', ')}
-                          </span>
-                        )}
                       </span>
+                      {to && (
+                        <span className="h-9 truncate text-xs/9 text-fg-muted" title={to}>
+                          {to}
+                        </span>
+                      )}
                       {message.outbox && (
                         <MailOutboxLine
                           outbox={message.outbox}
@@ -388,34 +392,37 @@ function MailCards({
                         <Icon name="report" size={16} className="text-danger" />
                       </span>
                     )}
-                    {/* As the list's „Datum“: „16. Dez 26 20:16“. */}
+                    {/* As the list's „Datum“, in two rows: „16. Dez 26“ by the name, „20:16“ under it. */}
                     <time
                       dateTime={message.sentAt}
                       title={formatDateTime(message.sentAt)}
-                      className="shrink-0 text-xs/9 whitespace-nowrap text-fg-subtle tabular-nums"
+                      className="flex shrink-0 flex-col items-end gap-0.5 text-xs/9 whitespace-nowrap text-fg-subtle tabular-nums"
                     >
-                      {isPendingMail(message)
-                        ? 'Wird gesendet …'
-                        : message.outbox
-                          ? null
-                          : dateTimeOf(message.sentAt)}
+                      {isPendingMail(message) ? (
+                        'Wird gesendet …'
+                      ) : message.outbox ? null : (
+                        <>
+                          <span>{dateAndTimeOf(message.sentAt).day}</span>
+                          <span>{dateAndTimeOf(message.sentAt).time}</span>
+                        </>
+                      )}
                     </time>
                   </div>
                   {message.html ? (
-                    // Its sheet to the frame's left and right edge – attachments above it.
+                    // Its sheet the column's width – attachments above it.
                     <>
                       {message.attachments.length > 0 && (
                         <div className="mt-0.5 min-w-0 py-0.5 [&>ul]:mt-0">
                           <Attachments threadId={thread.id} attachments={message.attachments} />
                         </div>
                       )}
-                      <div className="-mx-4 mt-0.5 flex min-w-0 grow flex-col">
+                      <div className="mt-0.5 flex min-w-0 grow flex-col">
                         <MailHtml threadId={thread.id} message={message} />
                       </div>
                     </>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    // Its first line in the middle of the second row.
+                    // Its first line in the middle of the third row.
                     <div className="mt-0.5 min-w-0 pt-[8.5px]">
                       <MailText text={message.text} />
                       <Attachments threadId={thread.id} attachments={message.attachments} />
