@@ -55,17 +55,18 @@ test. Made something new perfect the user cares about → add a line here.
   nudge, lasso + „Löschen“, Radierer beside a drawing, the lasso let go as another tool is
   picked), web `lib/ink.test.ts` (`moveInk`).
 - **A page opens as it is and writes nothing** (the user, 2026-11-30) – no „Bearbeiten“/„Fertig“:
-  the tools top left in the row under the title, „Ansehen“ (V) in hand as a page opens – read
+  the tools top right in the row under the title, the page's search left of them (the user,
+  2026-12-16), „Ansehen“ (V) in hand as a page opens – read
   only, a click into the text changes nothing; „Schreiben“ (T) is the old Bearbeiten (caret,
   typing, format bar, „/“, picking blocks), Esc/⌘↵ go back to „Ansehen“. A page just made
   (`?neu`) and a Startseite not written yet open with „Schreiben“. Who may only read gets
   „Ansehen“, no tools. Opening, clicking, reading, picking „Schreiben“, leaving send nothing –
   only what was typed or drawn is sent (~30 ms after, on Esc/⌘↵, „Ansehen“, blur, leaving). A
   place's Startseite not written yet is made by typing into it, with what was typed, the caret
-  staying. The first line ~20 px under the row of tools (the sheet's own room, so a stroke can
-  begin above it). Where: `PageEditor.tsx`, `lib/pen.ts`, `lib/collab.ts` (`adopt`),
+  staying. The first line 8 px under the row of tools, as a list under its row (the sheet's own
+  20 px pulled up under the row, so a stroke can begin above it). Where: `PageEditor.tsx`, `lib/pen.ts`, `lib/collab.ts` (`adopt`),
   `InkReader.tsx` (stale drawings read on the first change, not on opening), `PlaceHome.tsx`.
-  Check: e2e `16-pages` (`edits` empty – no `/edits`, no `/page/update` – and `seq` unchanged
+  Check: e2e `16-pages` (`edits` empty – no `/page/update` – and `seq` unchanged
   after opening and after „Schreiben“; typing in „Ansehen“ does nothing; the first line's gap;
   the Startseiten typed into; the viewer).
 - **Pages are written together, live** (the user, 2026-11-30: real-time collaboration in every

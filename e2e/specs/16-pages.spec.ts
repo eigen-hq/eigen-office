@@ -75,21 +75,20 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const made: string[] = [];
   page.on('request', (request) => {
     if (request.method() !== 'POST') return;
-    if (/\/api\/documents\/[^/]+\/(edits|page\/update)$/.test(request.url()))
-      edits.push(request.url());
+    if (/\/api\/documents\/[^/]+\/page\/update$/.test(request.url())) edits.push(request.url());
     if (/\/cloud\/files\?/.test(request.url())) made.push(request.url());
   });
   type Opened = {
     content: { seq: number; blocks: { id: string; runs?: { text: string }[] }[] };
   };
-  const opened = async (pageId = id) =>
-    (await (await page.request.get(`/api/documents/${pageId}`)).json()) as Opened;
+  const opened = async () =>
+    (await (await page.request.get(`/api/documents/${id}`)).json()) as Opened;
   const seqAtStart = (await opened()).content.seq;
 
   await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
   const body = page.locator('.page-body');
   await expect(body).toContainText('Willkommen im Team');
-  // It opens to be read – „Ansehen“ in hand, top left in the row under the title; no „Bearbeiten“,
+  // It opens to be read – „Ansehen“ in hand, top right in the row under the title; no „Bearbeiten“,
   // no „Fertig“, no caret, nothing typable.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   const inHand = (name: string) =>
@@ -109,14 +108,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const embeds = page.locator('.page-diagram-embed');
   await expect(embeds.first()).toContainText('Ablauf');
   await shot(page, 'page-read');
-  // Its own search in the row under the title: each word's places marked, the one one is on
-  // stronger; ↵ / ⇧↵ step, Esc clears.
+  // Its own search in the row under the title, left of the tools: each word's places marked, the
+  // one one is on stronger; ↵ / ⇧↵ step, Esc clears.
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   const toolsAt = (await tools.boundingBox())!;
-  expect(toolsAt.x).toBeLessThan((await find.boundingBox())!.x);
-  // The first line right under the row, as a list under its row – no room of its own above it.
+  expect((await find.boundingBox())!.x).toBeLessThan(toolsAt.x);
+  // The first line right under the row, as a list under its row (8) – no room of its own above it.
   const firstLine = (await body.locator('> *').first().boundingBox())!;
-  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(8);
+  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(7.5);
   expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeLessThan(32);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
@@ -238,6 +237,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await shot(page, 'page-edit');
   // Left in „Schreiben“ and opened again in this tab: „Schreiben“ in hand, the title typable too.
   await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
+  await expect(body).toContainText('Neuer Abschnitt');
   await inHand('Schreiben');
   await expect(page.getByRole('textbox', { name: 'Titel' })).toBeVisible();
   await body.getByRole('heading', { name: 'Neuer Abschnitt' }).click();
@@ -263,7 +263,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await otherBody.getByText('Ende – ergänzt', { exact: true }).click();
   await other.keyboard.press(LINE_END);
   await other.keyboard.type(' gemeinsam');
-  await expect(body.getByText('Ende – ergänzt gemeinsam', { exact: true })).toBeVisible({
+  // The line holds the other's caret too, their name over it.
+  await expect(body.getByText('Ende – ergänzt gemeinsam')).toBeVisible({
     timeout: 3000,
   });
   const caret = page.locator('.page-caret');
@@ -332,12 +333,15 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('Escape');
   expect(made).toHaveLength(0);
   await body.click();
-  // Typed into: that makes it, with what was typed – the caret stays where it was.
+  // Typed into: that makes it, with what was typed – the caret stays where it was. What was typed
+  // until the file is there goes with it as the page's document (`page/adopt`).
+  const adopted = page.waitForResponse((response) => /\/page\/adopt$/.test(response.url()));
   await page.keyboard.type('Willkommen im Bereich');
   await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
   await expect(body).toHaveText('Willkommen im Bereich');
-  // What is typed goes to the page's live document at once (the server writes the file from it);
-  // Esc lets go of the caret – „Ansehen“ again.
+  // What is typed after goes to the page's live document at once (the server writes the file from
+  // it); Esc lets go of the caret – „Ansehen“ again.
+  await adopted;
   const sent = page.waitForResponse((response) => /\/page\/update$/.test(response.url()));
   await page.keyboard.type('!');
   await page.keyboard.press('Escape');
@@ -600,12 +604,27 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   near((await milk.boundingBox())!.y, at.y);
   near((await ink.boundingBox())!.y, inkAt.y);
   await expect(page.locator('.page-body .page-p')).toHaveCount(2);
+  // Someone else on the page too, their caret at the end of the last line.
+  const elsewhere = await browser.newContext({
+    storageState: await page.context().storageState(),
+    locale: 'de-DE',
+  });
+  const someone: Page = await elsewhere.newPage();
+  await someone.goto(page.url().replace(/\?.*$/, ''));
+  await expect(someone.locator('.page-body')).toContainText('Ende der Liste');
+  await someone.keyboard.press('t');
+  await someone.locator('.page-body').getByText('Ende der Liste', { exact: true }).click();
+  await someone.keyboard.press(LINE_END);
+  // Their step, sent once it is typed.
+  const step = async (keys: () => Promise<void>) => {
+    const sent = someone.waitForResponse((response) => /\/page\/update$/.test(response.url()));
+    await keys();
+    await sent;
+  };
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
   const endAt = (await end.boundingBox())!;
   await tools.getByRole('radio', { name: 'Stift' }).click();
   // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
-  const pageId = /\/(?:seite|notizen)\/([^/?]+)/.exec(page.url())![1]!;
-  const blocks = (await opened(pageId)).content.blocks;
   await page.mouse.move(endAt.x + 10, endAt.y + endAt.height / 2 - 2);
   await page.mouse.down();
   const strokeTo = async (points: [number, number][]) => {
@@ -613,27 +632,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
       await page.mouse.move(endAt.x + 10 + dx, endAt.y + endAt.height / 2 - 2 + dy);
   };
   await strokeTo(wave(4).slice(0, 5));
-  const plainLine = (text: string) => ({ kind: 'text', runs: text ? [{ text }] : [] });
-  const remote = await page.request.post(`/api/documents/${pageId}/edits`, {
-    data: {
-      operations: [
-        {
-          type: 'insertParagraph',
-          id: 'premote1',
-          afterId: blocks.at(-1)!.id,
-          paragraph: plainLine(''),
-        },
-        {
-          type: 'insertParagraph',
-          id: 'premote2',
-          afterId: 'premote1',
-          paragraph: plainLine('Von woanders'),
-        },
-      ],
-      clientEditId: crypto.randomUUID(),
-    },
+  await step(async () => {
+    await someone.keyboard.press('Enter');
+    await someone.keyboard.press('Enter');
+    await someone.keyboard.type('Von woanders');
   });
-  expect(remote.ok()).toBe(true);
   await page.waitForTimeout(1000);
   await strokeTo(wave(4).slice(5));
   await page.mouse.up();
@@ -709,31 +712,21 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // Someone else's step while the drawing's own pen is down: read in once it is up, the stroke kept.
   await tools.getByRole('radio', { name: 'Stift' }).click();
-  const lastBlock = (await opened(pageId)).content.blocks.at(-1)!;
   await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
   await page.mouse.down();
   for (const [dx, dy] of wave(16).slice(0, 5))
     await page.mouse.move(sheetBox.x + 40 + dx, sheetBox.y + 80 + dy);
-  const remoteInBox = await page.request.post(`/api/documents/${pageId}/edits`, {
-    data: {
-      operations: [
-        {
-          type: 'insertParagraph',
-          id: 'premote3',
-          afterId: lastBlock.id,
-          paragraph: plainLine('Auch von woanders'),
-        },
-      ],
-      clientEditId: crypto.randomUUID(),
-    },
+  await step(async () => {
+    await someone.keyboard.press('Enter');
+    await someone.keyboard.type('Auch von woanders');
   });
-  expect(remoteInBox.ok()).toBe(true);
   await page.waitForTimeout(1000);
   for (const [dx, dy] of wave(16).slice(5))
     await page.mouse.move(sheetBox.x + 40 + dx, sheetBox.y + 80 + dy);
   await page.mouse.up();
   await expect(body.getByText('Auch von woanders')).toBeVisible();
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(2);
+  await elsewhere.close();
   const lassoMilk = async () => {
     const milkNow = (await milk.boundingBox())!;
     // Round the words and their ink – drawn with the sheet narrower, it is wider now.
@@ -787,7 +780,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(notes.getByRole('listitem').first()).toContainText('Milch und Brot');
   await shot(page, 'notes');
   // A click opens one (its details by a right click); the notes stay at its left as they stood –
-  // the field and the same tiles, one wide – and a click there goes to the next.
+  // the field and the same tiles, one wide, without the row left free over the tiles of the list
+  // (36, `TILES_HEAD_ROOM`) – and a click there goes to the next.
   const fieldAt = (await page.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
   const tileAt = (await notes.getByRole('listitem').first().boundingBox())!;
   await notes.getByRole('link', { name: /^Einkauf(\.md)?$/ }).click();
@@ -804,7 +798,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
       [field.y, fieldAt.y],
       [field.height, fieldAt.height],
       [tile.x, tileAt.x],
-      [tile.y, tileAt.y],
+      [tile.y, tileAt.y - 36],
       [tile.width, tileAt.width],
       [tile.height, tileAt.height],
     ] as const) {
