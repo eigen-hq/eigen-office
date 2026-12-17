@@ -140,7 +140,11 @@ interface PdfJobSettings {
   workerUrl: URL;
 }
 
-const DEFAULT_WORKER_URL = new URL('./pdf-worker.ts', import.meta.url);
+// Bundled (the desktop app, desktop/scripts/stage.mjs) the worker lies beside as `pdf-worker.js`.
+const DEFAULT_WORKER_URL = new URL(
+  import.meta.url.endsWith('.js') ? './pdf-worker.js' : './pdf-worker.ts',
+  import.meta.url,
+);
 let settings: PdfJobSettings = {
   timeoutMs: PDF_TIMEOUT_MS,
   inProcess: false,

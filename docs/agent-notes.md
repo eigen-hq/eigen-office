@@ -1352,10 +1352,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   folder too, for side by side), and „+“ in the bar (`app.newTab`) opens one at the start
   („Zuletzt“) that is `free`: it shows wherever one goes in it instead of closing when it leaves
   a folder. Only tabs on a folder or area are kept for the next start.
-- `desktop/scripts/stage.mjs` copies every workspace's `package.json` the lockfile names (a new
-  package missing there → „lockfile had changes, but lockfile is frozen“) and what the API reads
-  beside its sources (the icon sets). It clears `build/app` and
-  `build/bin` only: `build/drive` is Cloud's.
+- `desktop/scripts/stage.mjs` bundles the API (`bun build`, no sources, no install) and clears
+  `build/app` and `build/bin` only: `build/drive` is Cloud's.
 - Tables `cloud_*` (migration 0106). A node is a file or a folder; `area_id` set = in an area,
   `null` = its owner's own files. Names are sealed → listing, sorting, searching
   and „is that name taken“ happen in the server (`tree.ts`, `searchNodes`), never in SQL; only
@@ -3358,11 +3356,22 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 - Fixed port per install (`port` in that folder, from 47821): the page origin, and with it the
   IndexedDB and service worker hang on it. `OFFICE_SECRET`/`OFFICE_DATA_KEY` are generated
   once and kept in `userData/keys.bin`, encrypted by the keychain (`safeStorage`, async API).
-- `bun run app` = `scripts/stage.mjs` + electron-builder. The stage is built like the Dockerfile
-  (production install of `@slider/api` with `--linker hoisted`, sources, web built into the
-  stage, the bun binary).
-  electron-builder drops symlinks and `node_modules` from extraResources, so the stage is
-  dereferenced (`cp -RL`) and copied in by `scripts/after-pack.cjs`. Output
+- `bun run app` = `scripts/stage.mjs` + electron-builder. The stage holds only what the service
+  loads (2026-12-18: app 664 → 380 MB, DMG 168 MB; Electron ~243 MB and bun 60 MB are the
+  floor): the API bundled by `bun build` into `apps/api/dist/{supervisor,server,pdf-worker}.js`
+  (`service.mjs` starts `supervisor.js` when the app root has it, else the sources – the check);
+  the migrations' `.sql` + `meta/_journal.json` (drizzle reads no snapshot); the web build
+  without `fonts/office` (the slide editor's, unused on main – the stage stops if an asset names
+  it again); in `node_modules` only the packages a bundle cannot hold – PGlite (wasm and data
+  beside its code), `@napi-rs/canvas` with the build machine's binary, pdf.js (legacy build,
+  fonts, cmaps) – copied out of the repo's install with their dependencies, without maps, types,
+  docs. A new package that loads files beside its code or is native goes into `EXTERNAL` there.
+  Paths from `import.meta.url` point at the bundle's file once bundled: `supervisor.ts`,
+  `db/client.ts` and `import/pdf-jobs.ts` pick theirs by the extension (`.js` = bundled). Check:
+  start the packed `Resources/app` through `useService` with a scratch folder and ask
+  `/api/health`. electron-builder drops symlinks and `node_modules` from extraResources, so the
+  stage has none and is copied in by `scripts/after-pack.cjs`. `electronLanguages` keeps
+  Electron's de/en only. Output
   `desktop/dist/mac-arm64/Eigen Office.app`, unsigned, arm64 (`bun run app`/`dmg` pass
   `-c.mac.identity=null`; the config itself is set up for signing).
 - Release (release.yml job `desktop`, after a release's Publish run passed, beside the deploy;

@@ -27,7 +27,10 @@ export async function advisoryXactLock(tx: Transaction, key: string): Promise<vo
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
 }
 
-const MIGRATIONS_DIR = fileURLToPath(new URL('../../drizzle', import.meta.url));
+// Bundled (the desktop app, desktop/scripts/stage.mjs) this runs as `apps/api/dist/server.js`.
+const MIGRATIONS_DIR = fileURLToPath(
+  new URL(import.meta.url.endsWith('.js') ? '../drizzle' : '../../drizzle', import.meta.url),
+);
 
 export interface DatabaseHandle {
   db: Database;

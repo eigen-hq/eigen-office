@@ -15,7 +15,10 @@ import { adoptOldEnvNames } from './env-names';
 
 /** Same value as in `server.ts`. */
 const RESTART_EXIT_CODE = 75;
-const SERVER = fileURLToPath(new URL('./server.ts', import.meta.url));
+// Bundled (the desktop app, desktop/scripts/stage.mjs) the server lies beside as `server.js`.
+const SERVER = fileURLToPath(
+  new URL(import.meta.url.endsWith('.js') ? './server.js' : './server.ts', import.meta.url),
+);
 
 // Old SLIDER_… names count as OFFICE_… (env-names.ts) – for this process and the server it starts.
 adoptOldEnvNames(process.env, (message) => console.warn(message));

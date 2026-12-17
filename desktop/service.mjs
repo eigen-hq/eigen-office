@@ -41,8 +41,13 @@ import path from 'node:path';
 const FIRST_PORT = 47821;
 /** The port a running service holds besides its own, so that no second one opens the data. */
 const guardPortOf = (port) => port + 1000;
-/** What the service is started as – also how a process id is told to be one (`isService`). */
-const ENTRY = 'apps/api/src/supervisor.ts';
+/**
+ * What the service is started as – also how a process id is told to be one (`isService`): the
+ * bundle the app carries (scripts/stage.mjs), or the source a start from the repo runs (the check).
+ */
+const ENTRIES = ['apps/api/dist/supervisor.js', 'apps/api/src/supervisor.ts'];
+const entryIn = (appRoot) =>
+  ENTRIES.find((entry) => existsSync(path.join(appRoot, entry))) ?? ENTRIES.at(-1);
 const START_TIMEOUT_MS = 120_000;
 const STOP_TIMEOUT_MS = 15_000;
 /**
@@ -148,7 +153,10 @@ function commandOf(pid) {
 }
 
 /** Whether this process is a service – a signal must never hit another program. */
-const isService = (pid) => commandOf(pid).includes(ENTRY);
+const isService = (pid) => {
+  const command = commandOf(pid);
+  return ENTRIES.some((entry) => command.includes(entry));
+};
 
 function readJson(file) {
   try {
@@ -461,7 +469,7 @@ async function start(paths, own, env, port) {
   );
   let ended = null;
   // Its own process group and no pipes to this app: it outlives the app that started it.
-  const child = spawn(own.bun, [ENTRY], {
+  const child = spawn(own.bun, [entryIn(own.appRoot)], {
     cwd: own.appRoot,
     env: {
       ...env(port),
