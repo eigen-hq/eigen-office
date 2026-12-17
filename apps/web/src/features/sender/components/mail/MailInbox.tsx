@@ -75,29 +75,24 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
 /**
  * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
  * sender and the subject each a width of their own, so a long one never pushes the rest; past it
- * „…“. The words take what is left. Narrow (beside an open mail) all give way alike.
+ * „…“. The words take what is left. Narrowed (pulled beside an open mail), the date goes over
+ * them from the right, one after the other – the words, then the subject, then the sender, till the
+ * picture and the time are all (the user, 2026-12-17: „keine Sondertreatments … man schiebt das
+ * einfach so“). Each column after the first holds the 12px before it (`pl-3`) and stands in a box
+ * that cuts it (`rest`): gone, it takes its gap along.
  */
 const ONE_LINE = {
-  sender: 'w-48 min-w-0 shrink',
-  subject: 'w-64 min-w-0 shrink',
-  words: 'min-w-0 flex-1',
+  sender: 'min-w-0 flex-[0_1_12rem] overflow-hidden',
+  /** What follows a column: takes what is left, nothing before the column before it is whole. */
+  rest: 'flex min-w-0 flex-1 overflow-hidden',
+  subject: 'min-w-0 flex-[0_1_268px] truncate pl-3',
+  words: 'min-w-0 flex-1 truncate pl-3',
   // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
   // As wide as it (about 93px), no room left of it beyond the gap (the user, 2026-12-17).
   time: 'w-24 shrink-0 text-right tabular-nums',
 } as const;
-/**
- * „Absender“ over the picture too – it is the sender's (the user, 2026-12-17): the sender's 192px
- * and the picture's 24px with its 12px gap, shrinking as the rows' 192px do (192 / 228) – so it
- * stays over its column as the list narrows.
- */
-const SENDER_HEAD = 'w-57 min-w-0 shrink-[0.8421]';
-/**
- * Narrower than sender, subject and 48px of words (520px, the rows' line; 556px with the picture
- * over the names): no words column at all, the subject takes its room – else its empty column kept
- * its gap and the date stood two gaps off (the user, 2026-12-17).
- */
-const NO_WORDS = { line: '@max-[520px]:hidden', head: '@max-[556px]:hidden' } as const;
-const SUBJECT_GROWS = { line: '@max-[520px]:grow', head: '@max-[556px]:grow' } as const;
+/** „Absender“ over the picture too – it is the sender's: the picture's 36px, then the sender's. */
+const SENDER_HEAD = 'min-w-9 flex-[0_1_228px]';
 
 /** The words under the subject: one line in two rows; in one, beside it in their column. */
 const WORD_LINES: Record<MailLines, string> = {
@@ -417,10 +412,14 @@ export function MailInbox({
   const columnNames = look.lines === 1 && shown.length > 0 && (
     // Over the rows' columns, as wide as they are: the sender's with its picture, then theirs.
     <ListHeader className="flex gap-3">
-      <span className="@container flex min-w-0 flex-1 gap-3">
+      <span className="flex min-w-0 flex-1">
         <ColumnLabel label="Absender" className={SENDER_HEAD} />
-        <ColumnLabel label="Betreff" className={cn(ONE_LINE.subject, SUBJECT_GROWS.head)} />
-        <ColumnLabel label="Inhalt" className={cn(ONE_LINE.words, NO_WORDS.head)} />
+        <span className={ONE_LINE.rest}>
+          <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
+          <span className={ONE_LINE.rest}>
+            <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
+          </span>
+        </span>
       </span>
       <span className="flex shrink-0 gap-2">
         <ColumnLabel label="Datum" sort={byDate} className={cn(ONE_LINE.time, 'justify-end')} />
@@ -529,7 +528,7 @@ export function MailInbox({
                 // The whole row opens it; the menu stands above that. Its name is the row's, as
                 // a file's: a box starts from the rest of it. In one line sender, subject and words
                 // each in their column (`ONE_LINE`).
-                <span className={cn(look.lines === 1 && '@container flex min-w-0 gap-3')}>
+                <span className={cn(look.lines === 1 && 'flex min-w-0')}>
                   <span
                     className={cn(
                       look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
@@ -554,29 +553,29 @@ export function MailInbox({
                     {look.lines === 1 && marks}
                   </span>
                   {look.lines === 1 && (
-                    <>
+                    <span className={ONE_LINE.rest}>
                       <span
                         className={cn(
-                          'truncate text-body',
+                          'text-body',
                           ONE_LINE.subject,
-                          SUBJECT_GROWS.line,
                           subjectClass,
                           !unread && 'text-fg-subtle',
                         )}
                       >
                         {group ? '' : thread.subject}
                       </span>
-                      <span
-                        className={cn(
-                          'truncate text-body font-normal',
-                          ONE_LINE.words,
-                          NO_WORDS.line,
-                          unread ? snippetClass : 'text-fg-subtle',
-                        )}
-                      >
-                        {thread.snippet}
+                      <span className={ONE_LINE.rest}>
+                        <span
+                          className={cn(
+                            'text-body font-normal',
+                            ONE_LINE.words,
+                            unread ? snippetClass : 'text-fg-subtle',
+                          )}
+                        >
+                          {thread.snippet}
+                        </span>
                       </span>
-                    </>
+                    </span>
                   )}
                 </span>
               }

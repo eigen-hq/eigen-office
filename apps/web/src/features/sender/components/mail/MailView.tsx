@@ -513,7 +513,11 @@ const LIST_WIDTH = 396;
  * ring room) under the handle's 36px, the grip in their middle.
  */
 const GRIP_FROM_LIST = 2;
-const LIST_MIN = 280;
+/**
+ * Pulled in as far as it goes: the picture and the time alone, the date over every column (the
+ * row's 10px, picture 24, gaps 12 + 12, time 96, 8, menu 28, 10 – and the 8px of ring room each side).
+ */
+const LIST_MIN = 216;
 /** What the open mail keeps at least when the list is pulled wide. */
 const MAIL_MIN = 480;
 
