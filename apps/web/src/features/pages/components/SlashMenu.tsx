@@ -1,11 +1,13 @@
 import type { LiveKind } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TextSelection } from '@tiptap/pm/state';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
-import { Icon, MenuItem, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/ui';
+import { AutocompleteEditor, type AutocompleteEditorField } from '@/ui/AutocompleteEditor';
+import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
 
@@ -13,7 +15,9 @@ import { usePageHost, type PageHost } from './PageHost';
  * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
  * what is typed after it (Notion's slash menu). Picked, the line becomes that block – or the block
  * goes in under it (a divider, a live block); „Seite“ makes a page beside this one and links it,
- * „Diagramm“ a diagram beside it, shown on the page and opened to be drawn.
+ * „Diagramm“ a diagram beside it, shown on the page and opened to be drawn. The list is React Aria's
+ * ListBox in an Autocomplete whose field is the page itself (`AutocompleteEditor`): ↑ ↓ move the pick
+ * while the caret stays in the text, ↵ or ⇥ takes it, Esc closes it.
  */
 
 interface Ctx {
@@ -145,16 +149,24 @@ function slashBefore(editor: Editor): { from: number; query: string } | null {
   return { from: $at.pos - match[1]!.length - 1, query: match[1]! };
 }
 
-const KEYS = new PluginKey('page-slash');
-
-export function SlashMenu({ editor }: { editor: Editor }) {
+/**
+ * The page's text (`children`, the editor) with its „/“ list: the keys go to the list before the
+ * editor sees them while it is open.
+ */
+export function SlashMenu({
+  editor,
+  enabled,
+  children,
+}: {
+  editor: Editor;
+  /** One writes on the page (the list opens only then). */
+  enabled: boolean;
+  children: ReactNode;
+}) {
   const host = usePageHost();
   const navigate = useNavigate();
   const [found, setFound] = useState<{ from: number; query: string } | null>(null);
-  const [index, setIndex] = useState(0);
   // Esc closed it: not again for this „/“ (typing on after it opens nothing).
-  /** The query last seen: typed on, the first option is picked again. */
-  const typed = useRef<string | null>(null);
   const dismissed = useRef<number | null>(null);
   const all = useMemo(() => options(host.createPage !== undefined), [host.createPage]);
   const shown = useMemo(() => {
@@ -169,19 +181,13 @@ export function SlashMenu({ editor }: { editor: Editor }) {
       .filter((option) => `${option.label} ${option.words}`.toLowerCase().includes(q))
       .sort((one, other) => rank(one) - rank(other));
   }, [all, found?.query]);
-  const open = found !== null && shown.length > 0;
+  const open = enabled && found !== null && shown.length > 0;
 
   useEffect(() => {
     const follow = () => {
       const next = editor.isEditable && editor.view.hasFocus() ? slashBefore(editor) : null;
       if (next && dismissed.current === next.from) return setFound(null);
       if (!next) dismissed.current = null;
-      // Typed on: the first option picked again.
-      const query = next?.query ?? null;
-      if (query !== typed.current) {
-        typed.current = query;
-        setIndex(0);
-      }
       setFound((was) => (was?.from === next?.from && was?.query === next?.query ? was : next));
     };
     editor.on('transaction', follow);
@@ -202,43 +208,6 @@ export function SlashMenu({ editor }: { editor: Editor }) {
     option.run({ editor, host, at: now.from, open: (href) => void navigate(href) });
   };
 
-  // The menu's keys before the page's (Enter would break the line, Esc put the tool down).
-  const live = useRef({ open, shown, index, choose, found });
-  useLayoutEffect(() => {
-    live.current = { open, shown, index, choose, found };
-  });
-  useEffect(() => {
-    const plugin = new Plugin({
-      key: KEYS,
-      props: {
-        handleKeyDown(_view, event) {
-          const { open: on, shown: list, index: at, choose: pick, found: where } = live.current;
-          if (!on) return false;
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            const step = event.key === 'ArrowDown' ? 1 : -1;
-            setIndex((at + step + list.length) % list.length);
-            return true;
-          }
-          if (event.key === 'Enter' || event.key === 'Tab') {
-            const option = list[at];
-            if (option) pick(option);
-            return true;
-          }
-          if (event.key === 'Escape') {
-            dismissed.current = where?.from ?? null;
-            setFound(null);
-            return true;
-          }
-          return false;
-        },
-      },
-    });
-    editor.registerPlugin(plugin, (mine, plugins) => [mine, ...plugins]);
-    return () => {
-      if (!editor.isDestroyed) editor.unregisterPlugin(KEYS);
-    };
-  }, [editor]);
-
   // Under the „/“, as the page stands (its view is drawn before React is told).
   const at = useMemo(() => {
     if (!found) return null;
@@ -246,36 +215,88 @@ export function SlashMenu({ editor }: { editor: Editor }) {
     return { left: box.left, top: box.bottom };
   }, [editor, found]);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [index]);
 
-  if (!open || !at) return null;
-  return createPortal(
-    <div
-      ref={list}
-      data-popover-panel=""
-      className="glass-elevated page-slash-menu fixed z-(--z-raised) rounded-panel p-1"
-      style={{ left: at.left, top: at.top }}
-      role="listbox"
-      aria-label="Blöcke"
-    >
-      {shown.map((option, position) => (
-        <MenuItem
-          key={option.label}
-          role="option"
-          aria-selected={index === position}
-          selected={index === position}
-          size="sm"
-          icon={<Icon name={option.glyph} size={18} />}
-          onMouseEnter={() => setIndex(position)}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => choose(option)}
-        >
-          {option.label}
-        </MenuItem>
-      ))}
-    </div>,
-    document.body,
+  return (
+    <Autocomplete>
+      <AutocompleteEditor
+        open={open && !!at}
+        list={list}
+        onEscape={() => {
+          dismissed.current = found?.from ?? null;
+          setFound(null);
+        }}
+      >
+        {(field) => (
+          <SlashField editor={editor} field={field}>
+            {children}
+          </SlashField>
+        )}
+      </AutocompleteEditor>
+      {open &&
+        at &&
+        createPortal(
+          // Anew with each letter typed: the first option picked again.
+          <ListBox
+            key={found?.query}
+            ref={list}
+            aria-label="Blöcke"
+            autoFocus="first"
+            shouldFocusWrap
+            onAction={(key) => {
+              const option = shown.find((one) => one.label === key);
+              if (option) choose(option);
+            }}
+            data-popover-panel=""
+            className="glass-elevated page-slash-menu fixed z-(--z-raised) rounded-panel p-1"
+            style={{ left: at.left, top: at.top }}
+          >
+            {shown.map((option) => (
+              <ListBoxItem
+                key={option.label}
+                id={option.label}
+                textValue={option.label}
+                className="h-8 gap-2 rounded-chip px-2 text-sm data-focused:bg-selected"
+              >
+                <Icon name={option.glyph} size={18} />
+                {option.label}
+              </ListBoxItem>
+            ))}
+          </ListBox>,
+          document.body,
+        )}
+    </Autocomplete>
+  );
+}
+
+/**
+ * The page as the list's field: ProseMirror's element is no React one – what React Aria gives a
+ * field goes onto it here (the list it opens, the option moved to); its keys pass this wrapper first.
+ */
+function SlashField({
+  editor,
+  field,
+  children,
+}: {
+  editor: Editor;
+  field: AutocompleteEditorField;
+  children: ReactNode;
+}) {
+  const { ref } = field;
+  useLayoutEffect(() => ref(editor.view.dom), [editor, ref]);
+  const controls = field.aria['aria-controls'];
+  const active = field.aria['aria-activedescendant'];
+  const listing = field.aria['aria-expanded'];
+  useLayoutEffect(() => {
+    const dom = editor.view.dom;
+    const set = (name: string, value: string | undefined) =>
+      value ? dom.setAttribute(name, value) : dom.removeAttribute(name);
+    set('aria-controls', listing ? controls : undefined);
+    set('aria-activedescendant', listing ? active : undefined);
+    set('aria-autocomplete', listing ? 'list' : undefined);
+  }, [editor, listing, controls, active]);
+  return (
+    <div className="contents" onKeyDownCapture={field.onKeyDownCapture}>
+      {children}
+    </div>
   );
 }

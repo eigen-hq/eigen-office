@@ -391,7 +391,10 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
         <div ref={fit} className="page-fit">
           <div ref={sheet} className="page-sheet">
             <PageEditingContext.Provider value={editing}>
-              <EditorContent editor={editor} className="contents" />
+              {/* „/“ at a line's start: the blocks to put there, the keys to them first. */}
+              <SlashMenu editor={editor} enabled={editing}>
+                <EditorContent editor={editor} className="contents" />
+              </SlashMenu>
             </PageEditingContext.Provider>
             {/* The grips beside the blocks while one writes (not with a drawing tool in hand). */}
             {editing && tool === 'select' && <BlockHandle editor={editor} sheet={sheetElement} />}
@@ -424,7 +427,6 @@ function PageTools({
     <>
       <PenCatcher editor={editor} onEdit={canEdit ? () => setPen({ tool: 'select' }) : undefined} />
       {canEdit && <InkReader editor={editor} />}
-      {editing && <SlashMenu editor={editor} />}
       {editing && <FormatBar editor={editor} />}
       {editing && <WebLinkBar editor={editor} />}
       {/* The drawing tools in the row under the title: the editor's own, put there by a portal. */}
