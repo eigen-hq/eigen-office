@@ -1,8 +1,9 @@
 // Slider desktop: runs the same API and web app as a server, for one person on this machine.
-// The API (Bun, apps/api/src/supervisor.ts) listens on 127.0.0.1 only and keeps its data in the
-// folder the family's apps share; the window shows the web app it serves. It is a service of its
-// own, started by the first app that needs it and used by every other (service.mjs). Signed in
-// to a server, it keeps the account's workspaces beside its own (`/desktop/cloud`, BER-201).
+// The API (Bun, apps/api/dist/supervisor.js – bundled by scripts/stage.mjs) listens on 127.0.0.1
+// only and keeps its data in the folder the family's apps share; the window shows the web app it
+// serves. It is a service of its own, started by the first app that needs it and used by every
+// other (service.mjs). Signed in to a server, it keeps the account's workspaces beside its own
+// (`/desktop/cloud`, BER-201).
 // The secret and the data key – which encrypts files and the AI keys at rest – live in the macOS
 // keychain (safeStorage), not next to the data.
 import { app, Menu, dialog, ipcMain, nativeTheme, safeStorage, session, shell } from 'electron';

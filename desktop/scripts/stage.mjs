@@ -58,6 +58,9 @@ run(
     path.join(app, 'apps/api/dist'),
     '--entry-naming',
     '[name].[ext]',
+    // Bun folds the libraries' `process.env.NODE_ENV` at build time: as the service runs.
+    '--define',
+    'process.env.NODE_ENV="production"',
     // Names stay: the log's stack traces still read.
     '--minify-syntax',
     '--minify-whitespace',

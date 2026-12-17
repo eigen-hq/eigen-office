@@ -3258,7 +3258,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
 ## Desktop app (`desktop/`)
 
 - Electron shell around the self-hosted setup: `main.mjs` has the staged Bun API
-  (`apps/api/src/supervisor.ts`) started with `NODE_ENV=production OFFICE_DESKTOP=true` – as a
+  (`apps/api/dist/supervisor.js`, bundled from `apps/api/src/supervisor.ts`) started with `NODE_ENV=production OFFICE_DESKTOP=true` – as a
   service of its own, see „One service per computer“ – and loads the web app it serves. Not a bun workspace: own `package.json`/`bun.lock`. From the root `bun run desktop` installs,
   stages and starts it (`bun run open` in `desktop/` starts the last stage without building).
   Started from the repo it runs a clone of Electron.app named `node_modules/.eigen-office-dev/Eigen Office.app`
@@ -3324,7 +3324,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
     of procps; **the Linux side has not run anywhere yet**). A look that fails (`null`) counts
     as running: it must not clear away a live app's marker. Markers and the lock are written
     whole (beside, then moved or hard-linked in): read half-written they looked left behind.
-  - A pid from the state is only ever signalled when it runs `supervisor.ts` (`ps`; Linux:
+  - A pid from the state is only ever signalled when it runs `supervisor.js`/`.ts` (`ps`; Linux:
     `/proc/<pid>/cmdline`). CI runs the check on Linux (test matrix „desktop service“) – look
     there first: it is the only place that side runs.
   - The database bears one process: besides the lock the _server_ – the process that has the
