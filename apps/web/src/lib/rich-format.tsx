@@ -23,7 +23,7 @@ import {
   type TextFormatType,
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
-import { cn, IconButton, Toolbar, ToolbarDivider, type IconName } from '@/ui';
+import { cn, IconButton, TextField, Toolbar, ToolbarDivider, type IconName } from '@/ui';
 
 /*
  * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender
@@ -147,12 +147,12 @@ export function RichFormatToolbar({
           editor.focus();
         }}
       >
-        <input
+        <TextField
           autoFocus
           value={linking}
           placeholder="https://"
           aria-label="Adresse des Links"
-          className="h-7 w-56 rounded-control bg-surface-1 px-2 text-body text-fg outline-none"
+          fieldClassName="h-7 w-56"
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();
