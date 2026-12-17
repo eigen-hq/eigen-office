@@ -446,9 +446,10 @@ neuen Adresse neu verbinden. Kommt niemand mehr über die alte, `OFFICE_OLD_DOMA
   Rechtsklick → „Zugriff einschränken“ lässt sich eine Präsentation auf einzelne Personen
   begrenzen. Verlässt jemand einen Workspace oder löscht das Konto, werden die verknüpften
   Präsentationen gelöscht, hochgeladene gehen an den Owner des Workspace.
-- **Löschfristen** (automatisch, stündlich geprüft): Konten und Präsentationen, die 18 Monate
-  niemand genutzt hat, werden nach Erinnerungsmails gelöscht (`DELETE_UNUSED=false` schaltet das
-  aus; Instanz-Admins sind ausgenommen). Einladungen verschwinden 30 Tage nach ihrem Ende,
+- **Löschfristen** (automatisch, stündlich geprüft): Konten, die 18 Monate niemand genutzt hat,
+  werden nach Erinnerungsmails gelöscht (`DELETE_UNUSED=false` schaltet das aus; Instanz-Admins
+  sind ausgenommen). Präsentationen aus früheren Versionen werden nicht mehr wegen Nichtnutzung
+  gelöscht. Einladungen verschwinden 30 Tage nach ihrem Ende,
   Sitzungen nach 30 Tagen ohne Nutzung, spätestens 90 Tage nach der Anmeldung, im Editor
   hochgeladene Bilder nach 7 Tagen (eingesetzte stecken dann in der Datei). Kommentare
   gelöschter Konten bleiben ohne Namen, ihre Sprach- und Videoaufnahmen werden sofort gelöscht.
@@ -506,7 +507,7 @@ bis 0.1.3 liest nur `SLIDER_…`, erst die Releases danach `OFFICE_…`.
 | `TRUSTED_PROXIES`                                      | nein (Compose)    | Adressen, deren Client-IP-Header Caddy glaubt (Cloudflare).                                                                                  |
 | `OFFICE_OLD_DOMAINS`                                   | nein (Compose)    | Frühere Hostnamen (Leerzeichen dazwischen), siehe [Domain wechseln](#domain-wechseln).                                                       |
 | `SIGNUP`, `SIGNUP_DOMAINS`                             | nein (Seite)      | `open` (Standard), `invite`, `domains` (mit Liste, z. B. `firma.de,firma.com`) oder `company`.                                               |
-| `DELETE_UNUSED`                                        | nein (Seite)      | `false` schaltet das Löschen ungenutzter Konten und Präsentationen aus.                                                                      |
+| `DELETE_UNUSED`                                        | nein (Seite)      | `false` schaltet das Löschen ungenutzter Konten aus.                                                                                         |
 | `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT`        | Login (Seite)     | Microsoft-Login.                                                                                                                             |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`             | Login (Seite)     | Google-Login.                                                                                                                                |
 | `GOOGLE_MAILBOXES`                                     | Postfächer        | `true`: „Mit Google anmelden“ auch für Gmail-Postfächer und ihre Kalender. Erst nach Googles Prüfung (eingeschränkter Scope) für alle.       |

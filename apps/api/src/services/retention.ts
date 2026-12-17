@@ -18,15 +18,15 @@ import { sweepMailLogos } from './mail-logos';
 import { sweepOldEditImages } from './old-edit-images';
 import { DAY_MS, INVITE_KEEP_DAYS } from './retention-rules';
 import { sweepUnusedAccounts } from './unused-accounts';
-import { sweepUnusedDecks } from './unused-decks';
 import { sweepCloud } from './cloud/sweep';
 import { sweepDeckTrash } from './decks';
 import { purgeIfEmpty } from './workspaces/workspaces';
 
 /**
  * Deletion deadlines (BER-143, see `docs/self-hosting.md` → Datenschutz), enforced by one
- * hourly job: unused accounts (`unused-accounts`) and decks (`unused-decks`) after reminders,
- * old invitations and expired sessions without.
+ * hourly job: unused accounts (`unused-accounts`) after reminders, old invitations and expired
+ * sessions without. Decks are no longer deleted for going unused: main cannot open them, so
+ * nobody could keep one by opening it, and a deck takes its file in Cloud with it.
  */
 
 /** Rows nobody needs any more: old invitations, expired sessions, passkey challenges, login links. */
@@ -88,7 +88,6 @@ export async function enforceRetention(deps: AppDeps): Promise<void> {
   const steps = [
     purgeStaleRows,
     purgeEmptyWorkspaces,
-    sweepUnusedDecks,
     sweepUnusedAccounts,
     retryBlobDeletions,
     sweepOldEditImages,
