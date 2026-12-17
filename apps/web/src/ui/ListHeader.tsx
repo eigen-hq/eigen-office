@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { cn } from './cn';
+import { Button } from './shadcn/button';
+import { cn } from './shadcn/utils';
 import { PAGE_ROW_INSET } from './page-row';
 
 /**
@@ -54,18 +55,20 @@ export function ColumnLabel({
       className={cn('flex min-w-0', afterMark && 'pl-9', className)}
     >
       {sort ? (
-        <button
-          type="button"
-          onClick={sort.onSort}
+        // shadcn's ghost button (`ui/shadcn/button.tsx`), its text where the plain labels stand.
+        <Button
+          variant="ghost"
+          size="xs"
+          onPress={sort.onSort}
           className={cn(
-            '-mx-1.5 truncate rounded-chip px-1.5 py-0.5 text-xs focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-            sort.on ? 'font-medium text-fg' : 'text-fg-subtle',
+            '-mx-2 min-w-0 justify-start',
+            sort.on ? 'text-foreground' : 'font-normal text-muted-foreground',
           )}
         >
-          {label}
-        </button>
+          <span className="truncate">{label}</span>
+        </Button>
       ) : (
-        <span className="truncate py-0.5 text-xs text-fg-subtle">{label}</span>
+        <span className="truncate py-0.5 text-xs text-muted-foreground">{label}</span>
       )}
     </span>
   );

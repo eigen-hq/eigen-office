@@ -1,65 +1,51 @@
-import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
-import { cn } from './cn';
+import type { ComponentProps, HTMLAttributes, MouseEvent, ReactNode } from 'react';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from './shadcn/item';
+import { cn } from './shadcn/utils';
 
 export type ListRowVariant = 'divided' | 'hover' | 'flush';
 
-const LIST_VARIANTS: Record<ListRowVariant, string> = {
-  // Rows separated by hairlines, flush with the card's content edge.
-  divided: 'flex flex-col divide-y divide-hairline',
-  // Rows with their own inset inside: the picked look starts at the page's edge, never beyond it
-  // towards the side bar – the same gap on every page (the user, 2026-12-17).
-  hover: 'flex flex-col',
-  flush: 'flex flex-col',
-};
-
-export interface RowListProps extends HTMLAttributes<HTMLUListElement> {
+export interface RowListProps extends HTMLAttributes<HTMLDivElement> {
   /** Same variant as its rows. */
   variant?: ListRowVariant;
 }
 
-/** The `<ul>` around `ListRow`s. */
+/** The list around `ListRow`s – shadcn's item group (`ui/shadcn/item.tsx`, `role="list"`). */
 export function RowList({ variant = 'divided', className, ...props }: RowListProps) {
-  return <ul className={cn(LIST_VARIANTS[variant], className)} {...props} />;
+  // Divided rows draw their own rule and stand one under the other.
+  return <ItemGroup className={cn(variant === 'divided' && 'gap-0', className)} {...props} />;
 }
 
-const ROW_VARIANTS: Record<ListRowVariant, string> = {
-  divided: 'py-3 first:pt-0 last:pb-0',
-  hover: '',
-  flush: '',
-};
-
-/** Inset and radius of `hover` / `flush` rows (the radius follows the padding, §5). */
-const ROW_PADDING = {
-  /** 8px (members, invites). */
-  sm: 'rounded-control-sm px-2 py-2',
-  /** 10px (pending invites). */
-  md: 'rounded-control-sm p-2.5',
-  /** 10px sides, 8px top/bottom, 12px radius (pending invites in the compact popover list). */
-  wide: 'rounded-control px-2.5 py-2',
-  /** Static header of a menu (account menu): 10px sides, 8px top, 10px bottom. */
-  header: 'px-2.5 pt-2 pb-2.5',
-} as const;
+/** shadcn's item sizes for our insets (kept as props for our own look later). */
+const ITEM_SIZE = { sm: 'sm', md: 'default', wide: 'sm', header: 'sm' } as const;
 
 const TITLE_TONES = {
-  fg: 'text-fg',
-  muted: 'text-fg-muted',
-  subtle: 'text-fg-subtle',
+  fg: '',
+  muted: 'text-muted-foreground',
+  subtle: 'text-muted-foreground',
 } as const;
 
 export interface ListRowProps {
   /**
-   * `divided`: hairline between rows (account logins, passkeys). `hover`: inset row with a quiet
-   * hover (members). `flush`: inset row without hover (invites).
+   * `divided`: a rule between rows (account logins, passkeys). `hover` (members) and `flush`
+   * (invites): shadcn's plain item for now.
    */
   variant?: ListRowVariant;
-  /** Inset of `hover` / `flush` rows: `sm` 8px, `md` 10px, `wide` 10×8px, `header` (menu). */
-  padding?: keyof typeof ROW_PADDING;
+  /** Inset: `md` shadcn's default item, the others its `sm` (our own insets come later). */
+  padding?: keyof typeof ITEM_SIZE;
   /** Avatar or `IconTile`. */
   leading?: ReactNode;
   title: ReactNode;
   /** Next to the title, e.g. a `Badge`. */
   badge?: ReactNode;
-  /** Second line, `text-xs` subtle, truncated. */
+  /** Second line (shadcn's item description), truncated. */
   subtitle?: ReactNode;
   /** Native tooltip on the whole subtitle line (e.g. the exact creation date). */
   subtitleTitle?: string;
@@ -90,7 +76,10 @@ export interface ListRowProps {
   itemProps?: HTMLAttributes<HTMLElement>;
 }
 
-/** A row in a settings list: leading tile or avatar, title + subtitle, trailing controls. */
+/**
+ * A row in a settings list – shadcn's item (`ui/shadcn/item.tsx`): leading tile or avatar as its
+ * media, title + subtitle, trailing controls as its actions.
+ */
 export function ListRow({
   variant = 'divided',
   padding = 'sm',
@@ -106,54 +95,54 @@ export function ListRow({
   titleWeight = 'medium',
   titleTone,
   dimmed = false,
-  as: Tag = 'li',
+  as = 'li',
   className,
   onContextMenu,
   itemProps,
 }: ListRowProps) {
-  const titleClasses = cn(
-    'truncate',
-    size === 'sm' ? 'text-sm' : 'text-body',
-    titleWeight === 'medium' && 'font-medium',
-    TITLE_TONES[titleTone ?? (dimmed ? 'muted' : 'fg')],
-  );
   return (
-    <Tag
-      {...itemProps}
+    <Item
+      // Our rows' handlers take any element; React Aria's link props type `onFocus` narrower.
+      {...(itemProps as ComponentProps<typeof Item>)}
+      role={as === 'li' ? 'listitem' : itemProps?.role}
+      size={ITEM_SIZE[padding]}
       onContextMenu={onContextMenu}
       className={cn(
-        'flex items-center gap-3',
-        ROW_VARIANTS[variant],
-        variant !== 'divided' && ROW_PADDING[padding],
+        'flex-nowrap',
+        // A rule under each but the last (shadcn's border is the row's own, so no `divide-y`).
+        variant === 'divided' && 'rounded-none border-0 border-b border-border last:border-b-0',
         className,
       )}
     >
       {leading && (
-        <span className={cn('flex shrink-0', dimmed && 'opacity-60')} data-slot="leading">
+        <ItemMedia className={cn(dimmed && 'opacity-60')} data-slot="leading">
           {leading}
-        </span>
+        </ItemMedia>
       )}
-      <span className={cn('flex min-w-0 flex-1 flex-col', textGap === 'tight' && 'gap-0.5')}>
-        {badge ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <span className={titleClasses}>{title}</span>
-            {badge}
-          </span>
-        ) : (
-          <span className={titleClasses}>{title}</span>
-        )}
+      <ItemContent className={cn('min-w-0', textGap === 'tight' ? 'gap-0.5' : 'gap-0')}>
+        <ItemTitle
+          className={cn(
+            'max-w-full min-w-0',
+            size === 'body' && 'text-body',
+            titleWeight === 'normal' && 'font-normal',
+            TITLE_TONES[titleTone ?? (dimmed ? 'muted' : 'fg')],
+          )}
+        >
+          <span className="truncate">{title}</span>
+          {badge}
+        </ItemTitle>
         {subtitle !== undefined && (
-          <span className="truncate text-xs text-fg-subtle" title={subtitleTitle}>
+          <ItemDescription className="line-clamp-none truncate" title={subtitleTitle}>
             {subtitle}
-          </span>
+          </ItemDescription>
         )}
-      </span>
-      {trailing}
+      </ItemContent>
+      {trailing && <ItemActions>{trailing}</ItemActions>}
       {actionSlot !== undefined && (
-        <span className="flex w-8 shrink-0 justify-end" data-slot="action">
+        <ItemActions className="w-8 shrink-0 justify-end" data-slot="action">
           {actionSlot}
-        </span>
+        </ItemActions>
       )}
-    </Tag>
+    </Item>
   );
 }
