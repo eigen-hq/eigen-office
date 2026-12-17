@@ -38,6 +38,12 @@ export interface MailLogin {
    * platform gives – not held to public addresses as a server a person names is. Never stored.
    */
   internal?: boolean;
+  /**
+   * A shared mailbox read through the person's own login (eigen-platform E-573, RFC 2342): its
+   * address, which the server lists as a folder in a shared namespace („Shared Folders/contact@…“).
+   * Only its folders are read, and sent mail goes into its own Gesendet. Never stored.
+   */
+  shared?: string;
 }
 
 /**
@@ -166,6 +172,8 @@ export interface MailServers {
   ): Promise<FetchedHeader[]>;
   /** Mails older than all read of a folder – the newest of them, or those a search finds. */
   older?(login: MailLogin, wanted: OlderWanted): Promise<OlderRead>;
+  /** The shared mailboxes the login may read (`sharedAddresses`), by their addresses. */
+  sharedOf?(login: MailLogin): Promise<string[]>;
 }
 
 /** On a folder's first read: this many of its latest mails. */
@@ -569,6 +577,97 @@ const ROLE_OF: Record<string, MailFolderRole> = {
 };
 const ROLE_ORDER: readonly MailFolderRole[] = ['inbox', 'sent', 'archive', 'spam', 'trash'];
 const SKIPPED = new Set(['\\All', '\\Flagged', '\\Important', '\\Drafts']);
+/**
+ * A shared mailbox's folders by name: servers mark special use on one's own folders, rarely on
+ * those of a shared namespace. `null`: drafts, not read (as `\Drafts`).
+ */
+const ROLE_BY_NAME: Record<string, MailFolderRole | null> = {
+  sent: 'sent',
+  'sent items': 'sent',
+  'sent messages': 'sent',
+  'sent mail': 'sent',
+  gesendet: 'sent',
+  'gesendete objekte': 'sent',
+  'gesendete elemente': 'sent',
+  archive: 'archive',
+  archiv: 'archive',
+  junk: 'spam',
+  'junk mail': 'spam',
+  'junk e-mail': 'spam',
+  spam: 'spam',
+  trash: 'trash',
+  'deleted items': 'trash',
+  'deleted messages': 'trash',
+  papierkorb: 'trash',
+  drafts: null,
+  entwürfe: null,
+};
+
+/**
+ * Which of a login's folders are the mailbox: those under a shared mailbox's `root`, or – one's
+ * own – all but the shared namespaces' (`skip`, prefixes ending in the delimiter), which other
+ * mailboxes are read from.
+ */
+export interface FolderScope {
+  root?: string;
+  skip?: readonly string[];
+}
+
+/** The prefixes of the namespaces a server shares other mailboxes in (RFC 2342), ending in their delimiter. */
+export function sharedPrefixes(namespaces: ImapFlow['namespaces'] | undefined): string[] {
+  const shared = [...(namespaces?.shared || []), ...(namespaces?.other || [])];
+  return shared.flatMap(({ prefix, delimiter }) => {
+    if (!prefix) return [];
+    const d = delimiter ?? '/';
+    return [prefix.endsWith(d) ? prefix : prefix + d];
+  });
+}
+
+/** A shared mailbox's folder as the server lists it: its address under a shared namespace. */
+export function sharedRoot(
+  listed: readonly ListedFolder[],
+  prefixes: readonly string[],
+  address: string,
+): string | undefined {
+  const wanted = new Set(prefixes.map((prefix) => (prefix + address).toLowerCase()));
+  return listed.find((box) => wanted.has(box.path.toLowerCase()))?.path;
+}
+
+/** The shared mailboxes a login may read: the addresses right below a shared namespace. */
+export function sharedAddresses(
+  listed: readonly ListedFolder[],
+  prefixes: readonly string[],
+): string[] {
+  const found = new Set<string>();
+  for (const box of listed)
+    for (const prefix of prefixes) {
+      if (!box.path.toLowerCase().startsWith(prefix.toLowerCase())) continue;
+      const name = box.path.slice(prefix.length);
+      const d = box.delimiter ?? prefix.slice(-1);
+      if (name.includes('@') && !name.includes(d)) found.add(name.toLowerCase());
+    }
+  return [...found].toSorted();
+}
+
+/**
+ * The folders of a login's mailbox (`foldersToRead`): one's own without the shared namespaces, a
+ * shared one (`login.shared`) under its root – gone from the list, the access was taken away.
+ */
+export async function scopedFolders(
+  client: Pick<ImapFlow, 'list'> & Partial<Pick<ImapFlow, 'namespaces'>>,
+  login: Pick<MailLogin, 'shared'>,
+): Promise<MailFolderEntry[]> {
+  const listed = await client.list();
+  const prefixes = sharedPrefixes(client.namespaces);
+  if (!login.shared) return foldersToRead(listed, { skip: prefixes });
+  const root = sharedRoot(listed, prefixes, login.shared);
+  if (!root) throw new Error(`Kein Zugriff mehr auf ${login.shared} – die Firma hat ihn beendet.`);
+  return foldersToRead(listed, { root });
+}
+
+const below = (path: string, prefix: string) =>
+  path.toLowerCase().startsWith(prefix.toLowerCase()) ||
+  path.toLowerCase() === prefix.slice(0, -1).toLowerCase();
 
 /**
  * The folders of a mailbox to read, in the order they are read: the inbox first, then the special
@@ -577,29 +676,44 @@ const SKIPPED = new Set(['\\All', '\\Flagged', '\\Important', '\\Drafts']);
  * some subscribed, only those (as mail programs show them). An own folder is named by its path
  * („Kunden / Acme“, without a leading „INBOX.“ where everything lies inside the inbox).
  */
-export function foldersToRead(listed: readonly ListedFolder[]): MailFolderEntry[] {
+export function foldersToRead(
+  listed: readonly ListedFolder[],
+  scope: FolderScope = {},
+): MailFolderEntry[] {
   const subscribing = listed.some((one) => one.subscribed);
   const roles = new Set<MailFolderRole>();
   const special: MailFolderEntry[] = [];
   const own: MailFolderEntry[] = [];
   for (const box of listed) {
     if (box.flags.has('\\Noselect') || box.flags.has('\\NonExistent')) continue;
-    const inbox = box.path.toUpperCase() === 'INBOX';
-    const use = inbox ? '\\Inbox' : box.specialUse;
+    // A shared mailbox: its folders alone, named without its root.
+    let path = box.path;
+    if (scope.root) {
+      const start = scope.root + (box.delimiter ?? '/');
+      if (!box.path.toLowerCase().startsWith(start.toLowerCase())) continue;
+      path = box.path.slice(start.length);
+    } else if (scope.skip?.some((prefix) => below(box.path, prefix))) continue;
+    const inbox = path.toUpperCase() === 'INBOX';
+    let use = inbox ? '\\Inbox' : box.specialUse;
+    if (!use && scope.root) {
+      const byName = ROLE_BY_NAME[path.toLowerCase()];
+      if (byName === null) continue;
+      if (byName) use = Object.keys(ROLE_OF).find((flag) => ROLE_OF[flag] === byName);
+    }
     if (use && SKIPPED.has(use)) continue;
     const role = use ? ROLE_OF[use] : undefined;
     if (role && !roles.has(role)) {
       roles.add(role);
       special.push({
         key: role,
-        path: inbox ? 'INBOX' : box.path,
+        path: inbox && !scope.root ? 'INBOX' : box.path,
         name: MAIL_FOLDER_NAMES[role],
         role,
       });
       continue;
     }
     if (subscribing && !box.subscribed) continue;
-    const parts = box.delimiter ? box.path.split(box.delimiter) : [box.path];
+    const parts = box.delimiter ? path.split(box.delimiter) : [path];
     if (parts.length > 1 && parts[0]?.toUpperCase() === 'INBOX') parts.shift();
     // A path the same as a role's key would read as that folder: left out (imapflow takes such
     // names for the special folders already, unless the server named another one).
@@ -875,11 +989,11 @@ export const realMailServers: MailServers = {
     };
     let folders: MailFolderEntry[] = [];
     try {
-      folders = foldersToRead(await client.list());
+      folders = await scopedFolders(client, login);
       // A folder gone from the server is forgotten; read again, it starts with a first read.
       for (const key of Object.keys(round.state))
         if (!folders.some((one) => one.key === key)) delete round.state[key];
-      if (!folders.some((one) => one.key === 'inbox'))
+      if (!login.shared && !folders.some((one) => one.key === 'inbox'))
         folders.unshift({
           key: 'inbox',
           path: 'INBOX',
@@ -904,6 +1018,20 @@ export const realMailServers: MailServers = {
     } finally {
       clearTimeout(deadline);
       if (!late) await client.logout().catch(() => client.close());
+    }
+  },
+
+  async sharedOf(login) {
+    const client = await imap(login);
+    try {
+      await client.connect();
+    } catch (error) {
+      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
+    }
+    try {
+      return sharedAddresses(await client.list(), sharedPrefixes(client.namespaces));
+    } finally {
+      await client.logout().catch(() => client.close());
     }
   },
 
@@ -1093,7 +1221,7 @@ async function keepSentCopy(
   const client = await imap(login);
   await client.connect();
   try {
-    await appendSent(client, raw, date, messageId);
+    await appendSent(client, raw, date, messageId, login);
   } finally {
     await client.logout().catch(() => client.close());
   }
@@ -1101,12 +1229,14 @@ async function keepSentCopy(
 
 /** `keepSentCopy` on a connected server: the copy's folder found, the copy put there. */
 export async function appendSent(
-  client: Pick<ImapFlow, 'list' | 'getMailboxLock' | 'search' | 'append'>,
+  client: Pick<ImapFlow, 'list' | 'getMailboxLock' | 'search' | 'append'> &
+    Partial<Pick<ImapFlow, 'namespaces'>>,
   raw: Uint8Array,
   date: Date,
   messageId: string,
+  login: Pick<MailLogin, 'shared'> = {},
 ): Promise<boolean> {
-  const sent = foldersToRead(await client.list()).find((one) => one.role === 'sent');
+  const sent = (await scopedFolders(client, login)).find((one) => one.role === 'sent');
   if (!sent) return false;
   const lock = await client.getMailboxLock(sent.path, { readOnly: true });
   let there: number[] | false | undefined;

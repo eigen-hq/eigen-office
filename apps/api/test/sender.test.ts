@@ -97,6 +97,9 @@ import { askPin, askText } from '../src/services/cloud-agent-asks';
 import {
   appendSent,
   foldersToRead,
+  sharedAddresses,
+  sharedPrefixes,
+  sharedRoot,
   MAX_RAW_BYTES,
   MailCheckError,
   mailErrorText,
@@ -2326,6 +2329,45 @@ describe('Sender – the workspace’s messages', () => {
         [box_('INBOX'), box_('INBOX.Rechnungen')].map((one) => ({ ...one, delimiter: '.' })),
       ).map((one) => one.name),
     ).toEqual(['Posteingang', 'Rechnungen']);
+    // A shared mailbox of the cell (eigen-platform E-573) lies in the shared namespace of one's
+    // own login: one's own leaves it out, the shared one reads only its folders, by their names.
+    const withShared = [
+      box_('INBOX', [], '\\Inbox'),
+      box_('Sent Items', [], '\\Sent'),
+      box_('Shared Folders', ['\\Noselect']),
+      box_('Shared Folders/contact@firma.de', ['\\Noselect']),
+      box_('Shared Folders/contact@firma.de/INBOX'),
+      box_('Shared Folders/contact@firma.de/Sent Items'),
+      box_('Shared Folders/contact@firma.de/Drafts'),
+      box_('Shared Folders/contact@firma.de/Kunden'),
+    ];
+    const prefixes = sharedPrefixes({
+      personal: [{ prefix: '', delimiter: '/' }],
+      other: false,
+      shared: [{ prefix: 'Shared Folders', delimiter: '/' }],
+    });
+    expect(prefixes).toEqual(['Shared Folders/']);
+    expect(sharedAddresses(withShared, prefixes)).toEqual(['contact@firma.de']);
+    expect(foldersToRead(withShared, { skip: prefixes }).map((one) => [one.key, one.path])).toEqual(
+      [
+        ['inbox', 'INBOX'],
+        ['sent', 'Sent Items'],
+      ],
+    );
+    const root = sharedRoot(withShared, prefixes, 'Contact@firma.de');
+    expect(root).toBe('Shared Folders/contact@firma.de');
+    expect(foldersToRead(withShared, { root }).map((one) => [one.key, one.path, one.name])).toEqual(
+      [
+        ['inbox', 'Shared Folders/contact@firma.de/INBOX', 'Posteingang'],
+        ['sent', 'Shared Folders/contact@firma.de/Sent Items', 'Gesendet'],
+        [
+          'Shared Folders/contact@firma.de/Kunden',
+          'Shared Folders/contact@firma.de/Kunden',
+          'Kunden',
+        ],
+      ],
+    );
+    expect(sharedRoot(withShared, prefixes, 'info@firma.de')).toBeUndefined();
     // Sent from here: its copy goes into the server's „Gesendet“ (APPEND, read) – once, not when a
     // mail of its Message-ID lies there already (the server keeps one itself), not without one.
     const appended: unknown[][] = [];

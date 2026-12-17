@@ -1504,8 +1504,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       smtpPort: 465,
       domain: 'cell.test',
     };
+    let sharedWithAnna: string[] = [];
     ctx.deps.mailServers = {
       fetch: () => Promise.reject(new Error('offline')),
+      sharedOf: async () => sharedWithAnna,
     } as unknown as MailServers;
     await redirectLogin('oidc', idp);
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
@@ -1537,6 +1539,30 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       internal: true,
     });
     await expect(deleteMailAccount(ctx.deps, annaId, box!.id)).rejects.toThrow(/bleibt/);
+    // A shared mailbox she reads (eigen-platform E-573): a mailbox of its own, read and sent from
+    // with her login; gone once the access ends.
+    sharedWithAnna = ['contact@cell.test'];
+    ctx.clock.advance(10 * 60_000 + 1000);
+    const withShared = await listMailAccounts(ctx.deps, annaId, company);
+    const contact = withShared.find((one) => one.address === 'contact@cell.test');
+    expect(contact).toMatchObject({ signIn: 'cell', name: 'contact@cell.test' });
+    const [contactRow] = await ctx.deps.db
+      .select()
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, contact!.id));
+    expect(await loginFor(ctx.deps, contactRow!)).toMatchObject({
+      address: 'contact@cell.test',
+      username: 'anna@cell.test',
+      shared: 'contact@cell.test',
+      internal: true,
+    });
+    expect((await loginFor(ctx.deps, boxRow!)).shared).toBeUndefined();
+    await expect(deleteMailAccount(ctx.deps, annaId, contact!.id)).rejects.toThrow(/freigibt/);
+    sharedWithAnna = [];
+    ctx.clock.advance(10 * 60_000 + 1000);
+    expect((await listMailAccounts(ctx.deps, annaId, company)).map((one) => one.address)).toEqual([
+      'anna@cell.test',
+    ]);
     await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
     await expect(loginFor(ctx.deps, boxRow!)).rejects.toThrow(CELL_MAIL_AWAY);
     ctx.deps.config.cellMailboxes = null;

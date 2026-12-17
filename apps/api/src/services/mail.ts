@@ -171,9 +171,12 @@ export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<Mail
     // The person's own token, while they are signed in; the servers as the platform names them now.
     const box = deps.config.cellMailboxes;
     const cell = box ? await cellMailToken(deps, row.userId) : null;
-    if (!box || !cell || cell.address !== row.address.toLowerCase())
+    // A shared mailbox is read with the person's own login (`username`), its address another.
+    if (!box || !cell || cell.address !== row.username.toLowerCase())
       throw new MailSignInNeeded(null, CELL_MAIL_AWAY);
+    const shared = row.address.toLowerCase() !== cell.address ? row.address : undefined;
     return {
+      ...(shared ? { shared } : {}),
       ...loginOf(row),
       imapHost: box.imapHost,
       imapPort: box.imapPort,
@@ -247,10 +250,60 @@ export async function ensureCellMailbox(deps: AppDeps, userId: string, workspace
     .select({ auth: mailAccounts.auth, address: mailAccounts.address })
     .from(mailAccounts)
     .where(and(eq(mailAccounts.workspaceId, workspaceId), eq(mailAccounts.userId, userId)));
-  if (mine.some((one) => one.auth === 'cell')) return;
   const cell = await cellMailToken(deps, userId).catch(() => null);
   if (!cell) return;
-  if (mine.some((one) => one.address.toLowerCase() === cell.address)) return;
+  if (!mine.some((one) => one.auth === 'cell' && one.address.toLowerCase() === cell.address)) {
+    if (mine.some((one) => one.address.toLowerCase() === cell.address)) return;
+    await addCellMailbox(deps, userId, workspaceId, cell.address, cell.address);
+  }
+  await ensureSharedMailboxes(deps, userId, workspaceId, cell.address);
+}
+
+/**
+ * The shared mailboxes of the cell the person reads (eigen-platform E-573: an address such as
+ * contact@ an admin lets them read) are there by themselves, each as a mailbox of its own, read
+ * and sent from with their own login; one whose access ended goes. Nothing when the server
+ * cannot be asked now.
+ */
+async function ensureSharedMailboxes(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  own: string,
+) {
+  const servers = mailServersOf(deps);
+  if (!servers.sharedOf) return;
+  const rows = await deps.db
+    .select()
+    .from(mailAccounts)
+    .where(and(eq(mailAccounts.workspaceId, workspaceId), eq(mailAccounts.userId, userId)));
+  const ownRow = rows.find((one) => one.auth === 'cell' && one.address.toLowerCase() === own);
+  if (!ownRow) return;
+  const addresses = await loginFor(deps, ownRow)
+    .then((login) => servers.sharedOf!(login))
+    .catch(() => null);
+  if (!addresses) return;
+  const shared = rows.filter(
+    (one) => one.auth === 'cell' && one.username.toLowerCase() === own && one !== ownRow,
+  );
+  for (const address of addresses)
+    if (!rows.some((one) => one.address.toLowerCase() === address))
+      await addCellMailbox(deps, userId, workspaceId, address, own);
+  for (const gone of shared)
+    if (!addresses.includes(gone.address.toLowerCase())) await dropAccount(deps, gone);
+}
+
+/** A mailbox of the cell added for the person: their own, or a shared one read with `login`. */
+async function addCellMailbox(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  address: string,
+  login: string,
+) {
+  const box = deps.config.cellMailboxes;
+  if (!box) return;
+  const now = deps.clock.now();
   const [person] = await deps.db
     .select({ name: users.name })
     .from(users)
@@ -261,15 +314,15 @@ export async function ensureCellMailbox(deps: AppDeps, userId: string, workspace
       id: crypto.randomUUID(),
       workspaceId,
       userId,
-      address: cell.address,
-      name: person?.name || cell.address,
+      address,
+      name: address === login ? person?.name || address : address,
       imapHost: box.imapHost,
       imapPort: box.imapPort,
       imapSecure: true,
       smtpHost: box.smtpHost,
       smtpPort: box.smtpPort,
       smtpSecure: true,
-      username: cell.address,
+      username: login,
       password: '',
       auth: 'cell',
       state: 'new',
@@ -467,7 +520,11 @@ export async function deleteMailAccount(deps: AppDeps, userId: string, accountId
   const row = await ownAccount(deps, userId, accountId, { calendar: true });
   // It comes with one's account at the firm: there by itself, it would only be back.
   if (row.auth === 'cell')
-    throw badRequest('Dein Postfach der Firma bleibt – es gehört zu deinem Konto.');
+    throw badRequest(
+      row.address.toLowerCase() === row.username.toLowerCase()
+        ? 'Dein Postfach der Firma bleibt – es gehört zu deinem Konto.'
+        : 'Das gemeinsame Postfach bleibt, solange die Firma es dir freigibt.',
+    );
   const [calendar] = row.withCalendars
     ? await deps.db
         .select({ id: calendars.id })

@@ -1311,7 +1311,14 @@ a scratch clone) plus Office's tests.
     had `robert@eigen-platform.com` by itself. Only people an admin made a mailbox for (console →
     Mail → Mailboxes; the platform's role `cell-mailbox`) get the scope: the start admin `admin`
     has none, so nothing appears for them, silently. The address „known to apps“ on a person's
-    console card is not a mailbox. Testing: `ensureCellMailbox` looks once per person and
+    console card is not a mailbox. Shared mailboxes (eigen-platform E-573, #686): an admin lets a
+    person read `contact@…`; the server lists it in the IMAP shared namespace of the person's own
+    login (`Shared Folders/contact@…/INBOX`). `ensureSharedMailboxes` asks `sharedOf` (namespace
+    prefixes, addresses right below) and adds each as its own `auth: 'cell'` row with `address`
+    the shared one and `username` the person's; `loginFor` then sets `shared`, `scopedFolders`
+    reads only its folders (roles by name, the namespace has no special use) and puts sent mail
+    into its Gesendet; one's own mailbox skips the shared namespaces. Access gone → the row goes.
+    Testing: `ensureCellMailbox` looks once per person and
     workspace per 10 minutes (`CELL_LOOK_MS`, in memory, set before the token check), so a
     re-sign-in shows only after that. A person without an outside address is invited with a
     one-time password the console shows the admin once (Team → person → „Send again“).
