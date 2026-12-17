@@ -179,7 +179,7 @@ export function AreaHome({
       ? {
           docTitle: area.name,
           title: <AreaViews area={area} current="home" />,
-          lead: <AreaMark area={area} size="lg" />,
+          lead: <AreaMark area={area} size="head" />,
           barRow: routes.cloudArea(workspace.id, area.id),
           crumbs: [
             ...areaTrail(workspace.id, areas ?? [], area).slice(0, -1),

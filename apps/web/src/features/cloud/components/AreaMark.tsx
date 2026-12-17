@@ -6,16 +6,18 @@ import { AreaAvatar, AreaDot } from './AreaDot';
 /**
  * What stands before an area's name – the workspace's own area shows the workspace's mark, as the
  * switcher in the header does. Small (beside a name in a line): the area's colour as a square;
- * `md` (the side bar's, open or folded the same) and `lg`: its avatar, its initials on its
- * colour, as large as the workspace's mark.
+ * `md` (the side bar's, open or folded the same), `head` (before a page's title, as high as its
+ * words) and `lg`: its avatar, its initials on its colour, as large as the workspace's mark.
  */
 export function AreaMark(props: {
   area: Pick<CloudArea, 'name' | 'color' | 'root'>;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'head' | 'lg';
 }) {
   const { workspace } = useCloud();
   return <AreaMarkOf {...props} workspace={workspace} />;
 }
+
+const MARK_SIZE = { sm: 18, md: 24, head: 28, lg: 32 } as const;
 
 /** `AreaMark` with the workspace given – outside Cloud (Sender's side bar). */
 export function AreaMarkOf({
@@ -24,20 +26,14 @@ export function AreaMarkOf({
   workspace,
 }: {
   area: Pick<CloudArea, 'name' | 'color' | 'root'>;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'head' | 'lg';
   workspace: { name: string; logoUrl?: string | null };
 }) {
   if (!area.root)
     return size === 'sm' ? (
       <AreaDot color={area.color} />
     ) : (
-      <AreaAvatar area={area} size={size === 'lg' ? 32 : 24} />
+      <AreaAvatar area={area} size={MARK_SIZE[size]} />
     );
-  return (
-    <WorkspaceMark
-      name={workspace.name}
-      logoUrl={workspace.logoUrl}
-      size={size === 'lg' ? 32 : size === 'md' ? 24 : 18}
-    />
-  );
+  return <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={MARK_SIZE[size]} />;
 }

@@ -110,27 +110,44 @@ function InlineField({
 }
 
 /** A chat's mark before its title: the person, the area, a group. */
-export function ChatMark({ channel }: { channel: SenderChannel }) {
+export function ChatMark({
+  channel,
+  size = 32,
+}: {
+  channel: SenderChannel;
+  /** 28 before a head's title, as high as its words. */
+  size?: 28 | 32;
+}) {
   const ui = useSender();
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
   // A direct chat's person (oneself in one's own): a click opens their profile beside the page.
   if (channel.kind === 'direct' && channel.person)
     return (
       <ProfileButton kind="person" id={channel.person.id} name={channel.person.name}>
-        <PersonFace person={channel.person} size={32} workspaceId={ui.workspace.id} />
+        <PersonFace person={channel.person} size={size} workspaceId={ui.workspace.id} />
       </ProfileButton>
     );
   if (channel.kind === 'area' && area) {
     return area.root ? (
-      <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={32} />
+      <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={size} />
     ) : (
-      <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2">
+      <span
+        className={cn(
+          'flex items-center justify-center rounded-chip bg-surface-2',
+          size === 28 ? 'size-7' : 'size-8',
+        )}
+      >
         <AreaDot color={area.color} size="md" />
       </span>
     );
   }
   return (
-    <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+    <span
+      className={cn(
+        'flex items-center justify-center rounded-chip bg-surface-2 text-fg-muted',
+        size === 28 ? 'size-7' : 'size-8',
+      )}
+    >
       <Icon name={channel.kind === 'group' ? 'groups' : 'chatBubble'} size={18} />
     </span>
   );
@@ -491,7 +508,7 @@ export function Conversation({
             style={chatCover.cover?.style}
           >
             <MenuButton />
-            {!compact && <ChatMark channel={channel} />}
+            {!compact && <ChatMark channel={channel} size={28} />}
             <div className="flex min-w-0 flex-1 flex-col">
               {compact && renaming !== 'name' ? null : renaming === 'name' ? (
                 <InlineField
@@ -777,4 +794,3 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
     </div>
   );
 }
-

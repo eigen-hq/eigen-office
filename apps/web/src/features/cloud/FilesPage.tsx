@@ -339,7 +339,7 @@ function Place({
       }
       lead={
         atAreaTop && area ? (
-          <AreaMark area={area} size="lg" />
+          <AreaMark area={area} size="head" />
         ) : folder ? (
           <FileIcon kind="folder" type={null} />
         ) : null

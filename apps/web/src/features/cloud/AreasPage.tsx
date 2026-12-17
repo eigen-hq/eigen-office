@@ -361,7 +361,7 @@ export function Component() {
       title={root ? <AreaViews area={root} current="areas" /> : 'Bereiche'}
       crumbs={root ? [{ label: root.name }] : undefined}
       barRow={root ? routes.cloudArea(ui.workspace.id, root.id) : undefined}
-      lead={root ? <AreaMark area={root} size="lg" /> : null}
+      lead={root ? <AreaMark area={root} size="head" /> : null}
       cover={cover}
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.

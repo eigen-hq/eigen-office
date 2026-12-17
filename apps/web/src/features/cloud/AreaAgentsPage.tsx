@@ -31,7 +31,7 @@ export function Component() {
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
       docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
       title={area ? <AreaViews area={area} current="agents" /> : ' '}
-      lead={area ? <AreaMark area={area} size="lg" /> : null}
+      lead={area ? <AreaMark area={area} size="head" /> : null}
       cover={cover}
       crumbs={
         area

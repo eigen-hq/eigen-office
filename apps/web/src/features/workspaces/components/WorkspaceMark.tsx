@@ -16,7 +16,7 @@ export function WorkspaceMark({
 }: {
   name: string;
   logoUrl?: string | null;
-  size?: 18 | 24 | 32 | 40 | 64;
+  size?: 18 | 24 | 28 | 32 | 40 | 64;
   className?: string;
   children?: ReactNode;
 }) {

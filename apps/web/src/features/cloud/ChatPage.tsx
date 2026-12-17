@@ -30,7 +30,7 @@ export function Component() {
     <CloudPage
       docTitle={view === 'files' ? `${name} | Dateien` : name}
       title={channel ? <ChatViews name={name} view={view} href={href} /> : ' '}
-      lead={channel ? <ChatMark channel={channel} /> : null}
+      lead={channel ? <ChatMark channel={channel} size={28} /> : null}
       crumbs={[{ label: 'Kontakte', to: routes.cloudContacts(ui.workspace.id) }, { label: name }]}
       head={chatHead(channelId)}
       nodes={[]}

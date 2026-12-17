@@ -98,7 +98,7 @@ export function Component() {
         agent ? (
           // At work: the green dot on its picture, as a person's who is there. A click: its profile.
           <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-control">
-            <AgentAvatar id={agent.id} size={40} working={agent.running} />
+            <AgentAvatar id={agent.id} size={28} working={agent.running} />
           </ProfileButton>
         ) : (
           <Icon name="autoAwesome" size={28} className="shrink-0 text-fg-muted" />

@@ -51,7 +51,7 @@ export function Component() {
     <CloudPage
       docTitle={area ? `${area.name} | ${view === 'files' ? 'Dateien' : 'Chat'}` : 'Chat'}
       title={area ? <AreaViews area={area} current={view} /> : ' '}
-      lead={area ? <AreaMark area={area} size="lg" /> : null}
+      lead={area ? <AreaMark area={area} size="head" /> : null}
       cover={cover}
       // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.
       crumbs={
