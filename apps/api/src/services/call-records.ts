@@ -207,7 +207,7 @@ const NOTES_TOOL = {
         type: 'array',
         items: { type: 'string' },
         description:
-          'Namen von Dateien, Ordnern, Präsentationen oder Bereichen, die im Gespräch genannt wurden – so wie sie gesagt wurden, ohne Erfundenes.',
+          'Namen von Dateien, Ordnern, Seiten oder Bereichen, die im Gespräch genannt wurden – so wie sie gesagt wurden, ohne Erfundenes.',
       },
     },
     required: ['zusammenfassung', 'beschluesse', 'aufgaben', 'offen', 'genannt'],

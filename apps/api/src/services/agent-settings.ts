@@ -72,7 +72,7 @@ export const SETTINGS_TOOLS = [
 ];
 
 const BROWSER_ONLY =
-  'Kept in the person’s browser only, set by them under „Einstellungen“ (/einstellungen): light or dark, notifications, where each app’s pages open, how files and presentations open and are sorted, how the mail list looks.';
+  'Kept in the person’s browser only, set by them under „Einstellungen“ (/einstellungen): light or dark, notifications, where each app’s pages open, how files open and are sorted, how the mail list looks.';
 
 const companionWord = (mode: CompanionMode) =>
   mode === 'auto'

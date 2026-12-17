@@ -23,7 +23,7 @@ import { workspaceLiveConnection } from './integration-keys';
 
 /** What a voice reads in the settings, to be heard before it is picked. */
 const VOICE_SAMPLE =
-  'Hallo, so klinge ich in euren Anrufen. Soll ich die Präsentation für Donnerstag vorbereiten?';
+  'Hallo, so klinge ich in euren Anrufen. Soll ich die Notizen von heute an alle schicken?';
 /** Samples made, per key and voice: each costs the workspace a request – asked once. */
 const voiceSamples = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 const MAX_VOICE_SAMPLES = 200;

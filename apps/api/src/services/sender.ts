@@ -1494,7 +1494,7 @@ async function callAgent(
           ]
         : []),
       '',
-      `Antworte dort mit post_message (conversation ${row.id}) – kurz, wie im Chat. Von hier aus liest du nur diese Unterhaltung (read_conversation) und antwortest dort – an Dateien, Präsentationen, andere Unterhaltungen und Dienste kommst du so nicht.`,
+      `Antworte dort mit post_message (conversation ${row.id}) – kurz, wie im Chat. Von hier aus liest du nur diese Unterhaltung (read_conversation) und antwortest dort – an Dateien, andere Unterhaltungen und Dienste kommst du so nicht.`,
       ...(before.length > 0
         ? [
             '',

@@ -17,7 +17,7 @@ import { PRODUCT_NAME } from '@slider/shared';
 export const HELPER_TOOL: Anthropic.Beta.BetaTool = {
   name: 'ask_helper',
   description:
-    'Hands a question to a helper that finds things out for you: it reads files, documents, presentations, conversations, to-dos, the calendar … with your rights, and changes nothing. Its reading stays out of your context – you get only its answer. Use it for what needs much searching and reading (look through an area for something, compare several files, collect what was said on a topic); call several at once for questions that do not depend on each other. It sees nothing of this chat: say all it needs – names, ids, where to look, what to bring back. Not for what one tool call answers, and never for changing anything.',
+    'Hands a question to a helper that finds things out for you: it reads files, pages, mail, conversations, to-dos, the calendar … with your rights, and changes nothing. Its reading stays out of your context – you get only its answer. Use it for what needs much searching and reading (look through an area for something, compare several files, collect what was said on a topic); call several at once for questions that do not depend on each other. It sees nothing of this chat: say all it needs – names, ids, where to look, what to bring back. Not for what one tool call answers, and never for changing anything.',
   input_schema: {
     type: 'object',
     properties: {

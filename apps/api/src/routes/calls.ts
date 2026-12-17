@@ -341,7 +341,7 @@ export function callRoutes(
           throw new ApiError(
             409,
             'bad_request',
-            'Am Computer läuft gerade eine Präsentation oder ein Anruf.',
+            'Am Computer läuft gerade ein Anruf.',
           );
         return c.body(null, 204);
       })

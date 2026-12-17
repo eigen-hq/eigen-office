@@ -434,7 +434,7 @@ const DESK_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'move',
-    description: `Moves files, folders and presentations (by a presentation's id: its file moves), at once. ${WHERE} Moving into another area or out of one changes who sees them.`,
+    description: `Moves files and folders, at once. ${WHERE} Moving into another area or out of one changes who sees them.`,
     input_schema: {
       type: 'object',
       properties: {
