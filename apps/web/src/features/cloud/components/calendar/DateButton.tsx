@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Button, Calendar, cn, Icon, PopoverPanel } from '@/ui';
+import { Button, Calendar, cn, Icon, PopoverPanel, TextLink } from '@/ui';
 import { dayFormat, iso, todayNoon } from './days';
 import { useBusyDays } from './useBusyDays';
 
@@ -76,8 +76,7 @@ export function DateButton({
       onPointerLeave={(event) => event.pointerType === 'mouse' && later(false)}
     >
       {row ? (
-        <button
-          type="button"
+        <TextLink
           onClick={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums"
@@ -86,7 +85,7 @@ export function DateButton({
           {/* With the bar's width: the weekday written out, the date at the right end. */}
           <span className="truncate">{weekdayFormat.format(today)}</span>
           <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
-        </button>
+        </TextLink>
       ) : (
         <Button
           variant="ghost"

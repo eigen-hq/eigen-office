@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from 'react';
-import { cn } from '@/ui';
+import { cn, TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { useShownTodo } from '../todos/TodoList';
 import {
@@ -83,8 +83,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
   const done = entry.todo && !isOpenTodo(entry.todo.status);
   const picked = isOpen(entry);
   return (
-    <button
-      type="button"
+    <TextLink
       aria-pressed={picked}
       onClick={(event) => {
         event.stopPropagation();
@@ -113,7 +112,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
         </span>
       )}
       <span className="truncate">{entry.title}</span>
-    </button>
+    </TextLink>
   );
 }
 
@@ -129,8 +128,7 @@ function DayNumber({
 }) {
   const isToday = iso(day) === iso(todayNoon());
   return (
-    <button
-      type="button"
+    <TextLink
       onClick={(event) => {
         event.stopPropagation();
         onOpen('tag', iso(day));
@@ -143,7 +141,7 @@ function DayNumber({
       )}
     >
       {day.getDate()}
-    </button>
+    </TextLink>
   );
 }
 
@@ -229,8 +227,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
               <EntryChip key={entry.key} entry={entry} />
             ))}
             {shown.length < here.length && (
-              <button
-                type="button"
+              <TextLink
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpen('tag', key);
@@ -240,7 +237,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
                 <span className="@min-[4.5rem]:hidden">+{here.length - shown.length}</span>
-              </button>
+              </TextLink>
             )}
           </div>,
         ];
@@ -432,8 +429,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
   const picked = isOpen(entry);
   const short = Number(style.height) < 40;
   return (
-    <button
-      type="button"
+    <TextLink
       aria-pressed={picked}
       onClick={(event) => {
         event.stopPropagation();
@@ -456,7 +452,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
         {clock(entry.start)}
         {!short && entry.location ? ` | ${entry.location}` : ''}
       </span>
-    </button>
+    </TextLink>
   );
 }
 
@@ -485,8 +481,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
         const days = monthDays(month);
         return (
           <section key={index} data-month={iso(month).slice(0, 7)} className="flex flex-col gap-1">
-            <button
-              type="button"
+            <TextLink
               onClick={() => onOpen('monat', iso(month))}
               className={cn(
                 'self-start rounded-control-sm px-1 text-sm font-semibold',
@@ -494,7 +489,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
               )}
             >
               {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
-            </button>
+            </TextLink>
             <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-[11px]">
               <span aria-hidden className="text-fg-faint">
                 KW
@@ -521,9 +516,8 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                   outside ? (
                     <span key={key} aria-hidden />
                   ) : (
-                    <button
+                    <TextLink
                       key={key}
-                      type="button"
                       onClick={() => onOpen('tag', key)}
                       aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
                       data-day={key}
@@ -542,7 +536,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                           )}
                         />
                       )}
-                    </button>
+                    </TextLink>
                   ),
                 ];
               })}
@@ -575,8 +569,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
         const key = iso(day);
         return (
           <section key={key} className="grid grid-cols-[11rem_minmax(0,1fr)] gap-x-4">
-            <button
-              type="button"
+            <TextLink
               onClick={() => onOpen('tag', key)}
               className={cn(
                 'flex h-9 items-center gap-2 self-start rounded-control px-3 text-left text-sm whitespace-nowrap',
@@ -587,7 +580,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
               <span className="text-xs font-normal text-fg-faint tabular-nums">
                 KW {weekNumber(day)}
               </span>
-            </button>
+            </TextLink>
             <ul className="flex flex-col">
               {daysOf.get(key)!.map((entry) => (
                 <li key={entry.key}>

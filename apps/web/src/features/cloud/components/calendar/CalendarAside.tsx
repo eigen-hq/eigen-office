@@ -3,7 +3,7 @@ import type { Calendar } from '@slider/shared';
 import { useCalendarOverview, useOrderCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { createStoredStore } from '@/lib/storage';
-import { Button, Calendar as MonthPicker, Icon } from '@/ui';
+import { Button, Calendar as MonthPicker, Icon, TextLink } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { AsideAgent, AsideBullets, AsidePart } from '../AsidePart';
 import { CalendarList } from './CalendarList';
@@ -107,8 +107,7 @@ export function CalendarAside({
             <ul className="flex flex-col gap-1">
               {ready.suggestions.map((text, index) => (
                 <li key={index}>
-                  <button
-                    type="button"
+                  <TextLink
                     disabled={order.isPending}
                     title="Einem Agenten auftragen"
                     onClick={() => propose(text)}
@@ -116,7 +115,7 @@ export function CalendarAside({
                   >
                     <Icon name="send" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
                     <span className="min-w-0 flex-1">{text}</span>
-                  </button>
+                  </TextLink>
                 </li>
               ))}
             </ul>

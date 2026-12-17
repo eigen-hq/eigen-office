@@ -16,11 +16,13 @@ import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
+  Checkbox,
   ConfirmDialog,
   ContextMenu,
   Icon,
   IconButton,
   Menu,
+  TextField,
   Tooltip,
   cn,
   type MenuAction,
@@ -351,32 +353,28 @@ function Check({
   /** A right click: the row's „…“ at the pointer. */
   onContextMenu?: (event: MouseEvent) => void;
 }) {
+  const id = useId();
   return (
     <li
-      className="group flex h-8 min-w-0 items-center rounded-control pl-2"
+      className="group flex h-8 min-w-0 items-center gap-2 rounded-control pl-2"
+      style={{ '--check': color } as CSSProperties}
+      title={checked ? `${label} ausblenden` : `${label} einblenden`}
       onContextMenu={onContextMenu}
     >
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={checked}
-        onClick={onChange}
-        title={checked ? `${label} ausblenden` : `${label} einblenden`}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 text-left text-sm"
-      >
-        <span
-          aria-hidden
-          style={{ '--check': color } as CSSProperties}
-          className={cn(
-            'flex size-4 shrink-0 items-center justify-center rounded-mark border-[1.5px] border-(--check)',
-            checked && 'bg-(--check)',
-          )}
-        >
-          {checked && <Icon name="check" size={12} className="text-white" />}
-        </span>
+      {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
+      <Checkbox
+        id={id}
+        checked={checked}
+        onChange={onChange}
+        aria-labelledby={`${id}-label`}
+        className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
+      />
+      <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
-        <span className={cn('truncate', checked ? 'text-fg' : 'text-fg-muted')}>{label}</span>
-      </button>
+        <span id={`${id}-label`} className={cn('truncate', checked ? 'text-fg' : 'text-fg-muted')}>
+          {label}
+        </span>
+      </label>
       {trailing && <span className="flex shrink-0 items-center pr-1">{trailing}</span>}
     </li>
   );
@@ -593,7 +591,7 @@ function NameField({
   const [name, setName] = useState(initial);
   return (
     <li className="flex h-8 items-center pl-2">
-      <input
+      <TextField
         autoFocus
         value={name}
         onChange={(event) => setName(event.target.value)}
@@ -608,7 +606,8 @@ function NameField({
         maxLength={80}
         placeholder={label}
         aria-label={label}
-        className="focus-field h-7 min-w-0 flex-1 rounded-control-sm bg-surface-1 px-2 text-sm text-fg outline-none placeholder:text-fg-faint"
+        className="min-w-0 flex-1"
+        inputClassName="h-7 px-2"
       />
     </li>
   );

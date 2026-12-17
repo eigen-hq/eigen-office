@@ -3,7 +3,7 @@ import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
-import { Avatar, Button, Icon, MenuDivider, MenuItem } from '@/ui';
+import { Avatar, Button, Icon, MenuDivider, MenuItem, TextField } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { Picker } from '../todos/TodoList';
@@ -273,20 +273,18 @@ export function MeetingField({
                 {callsAllowed && (
                   <>
                     <MenuDivider />
-                    <label className="flex h-8 items-center gap-2 px-2 text-sm">
-                      <Icon name="search" size="sm" className="shrink-0 text-fg-subtle" />
-                      <input
-                        value={filter}
-                        placeholder="Bereich, Gruppe oder Person …"
-                        aria-label="Wo angerufen wird"
-                        onChange={(event) => setFilter(event.target.value)}
-                        onKeyDown={(event) => {
-                          // Typed letters stay in the field; Esc closes the picker as anywhere.
-                          if (event.key !== 'Escape') event.stopPropagation();
-                        }}
-                        className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
-                      />
-                    </label>
+                    <TextField
+                      icon="search"
+                      value={filter}
+                      placeholder="Bereich, Gruppe oder Person …"
+                      aria-label="Wo angerufen wird"
+                      onChange={(event) => setFilter(event.target.value)}
+                      onKeyDown={(event) => {
+                        // Typed letters stay in the field; Esc closes the picker as anywhere.
+                        if (event.key !== 'Escape') event.stopPropagation();
+                      }}
+                      className="my-1"
+                    />
                     {[
                       ...places.areas.map((each) => each.channel),
                       ...places.groups,
@@ -344,7 +342,7 @@ export function MeetingField({
       </div>
       {linkShown && (
         <div className="flex items-center gap-2 pl-6">
-          <input
+          <TextField
             value={typing ?? (meeting?.kind === 'link' ? meeting.url : '')}
             readOnly={!canEdit}
             onFocus={() => {
@@ -358,7 +356,8 @@ export function MeetingField({
             inputMode="url"
             placeholder="https://zoom.us/j/…"
             aria-label="Link zum Meeting"
-            className="h-7 min-w-0 flex-1 rounded-control-sm bg-transparent px-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:bg-hover"
+            className="min-w-0 flex-1"
+            inputClassName="h-7 px-2"
           />
         </div>
       )}

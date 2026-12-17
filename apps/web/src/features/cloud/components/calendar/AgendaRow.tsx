@@ -1,5 +1,5 @@
 import { isOpenTodo } from '@slider/shared';
-import { cn } from '@/ui';
+import { cn, TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { clock, iso } from './days';
 import { entryDays, type Entry } from './entries';
@@ -27,8 +27,7 @@ export function AgendaRow({
       : 'Ganztägig'
     : `${iso(entry.start) === day ? clock(entry.start) : '00:00'} – ${iso(new Date(entry.end.getTime() - 1)) === day ? clock(entry.end) : '24:00'}`;
   return (
-    <button
-      type="button"
+    <TextLink
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
@@ -60,6 +59,6 @@ export function AgendaRow({
         <span className="truncate text-fg-subtle">{entry.location}</span>
       )}
       <span className="ml-auto shrink-0 truncate text-xs text-fg-faint">{entry.place}</span>
-    </button>
+    </TextLink>
   );
 }

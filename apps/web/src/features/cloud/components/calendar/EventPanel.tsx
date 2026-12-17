@@ -43,8 +43,8 @@ import {
   IconButton,
   Menu,
   SidePanel,
+  TextField,
   Toggle,
-  cn,
 } from '@/ui';
 import {
   AttachButton,
@@ -1001,7 +1001,7 @@ function When({
         )}
       </Picker>
       {time !== null && (
-        <input
+        <TextField
           value={typed}
           disabled={disabled}
           onChange={(event) => setTyped(event.target.value)}
@@ -1011,9 +1011,9 @@ function When({
           }}
           inputMode="numeric"
           aria-label={`${label}: Uhrzeit`}
-          className={cn(
-            'h-7 w-16 rounded-control-sm bg-transparent px-2 text-sm text-fg tabular-nums outline-none focus:bg-hover',
-          )}
+          // Typed as spoken („930“, „9.30“): a text field, read on leaving it.
+          className="w-16"
+          inputClassName="h-7 px-2 tabular-nums"
         />
       )}
     </div>

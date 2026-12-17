@@ -30,7 +30,6 @@ import {
   Badge,
   Button,
   ButtonLink,
-  cn,
   ConfirmDialog,
   ContextMenu,
   EmptyState,
@@ -40,6 +39,7 @@ import {
   Menu,
   MicrosoftMark,
   RowList,
+  TextField,
   TextLink,
   type MenuAction,
 } from '@/ui';
@@ -265,7 +265,7 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
     finish();
   };
   return (
-    <input
+    <TextField
       ref={ref}
       value={name}
       onChange={(event) => setName(event.target.value)}
@@ -285,11 +285,9 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label="Name des Kontos"
-      // Inside the row's truncated title: a ring outside it would be cut off.
-      className={cn(
-        'w-full max-w-80 min-w-0 rounded-badge bg-surface-1 px-1 text-fg [font:inherit]',
-        'ring-2 ring-focus outline-none ring-inset',
-      )}
+      className="w-full max-w-80 min-w-0"
+      // As tall as the title it stands in for, its font the row's.
+      inputClassName="h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
     />
   );
 }
