@@ -1,4 +1,4 @@
-// The session the four apps keep alike (Cloud, Writer, Reader, Sender – each `*/main.mjs`): sealed
+// The session the two apps keep alike (Cloud, Sender – each `*/main.mjs`): sealed
 // in the app's data folder by the system's keychain, its server kept beside it for the start
 // screen's next time. The folder is read when asked: each app names it (`app.setPath`) first.
 import { app, safeStorage, session } from 'electron';

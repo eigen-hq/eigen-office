@@ -15,7 +15,7 @@ if (location.protocol === 'file:') {
     /** The apps' pages open in this window's tabs: the page offers the way there. */
     tabs: true,
     /**
-     * Where each app's pages open: `{ slider, writer, reader, sender }`, each `{ where, installed }` – `tab` (in
+     * Where each app's pages open: `{ sender }`, each `{ where, installed }` – `tab` (in
      * this window) or `own` (in the app of its own, if `installed`).
      */
     apps: () => ipcRenderer.invoke('cloud:apps'),

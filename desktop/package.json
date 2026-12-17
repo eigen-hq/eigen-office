@@ -17,12 +17,6 @@
     "cloud": "node scripts/dev-name.mjs --cloud cloud/main.mjs",
     "cloud:app": "electron-builder --mac --dir --arm64 -c cloud/builder.json -c.mac.identity=null && DRIVE_IDENTITY=- sh cloud/sign-dev.sh",
     "cloud:dmg": "sh cloud/pack.sh",
-    "writer": "node scripts/dev-name.mjs --writer writer/main.mjs",
-    "writer:app": "electron-builder --mac --dir --arm64 -c writer/builder.json -c.mac.identity=null",
-    "writer:dmg": "electron-builder --mac dmg --arm64 -c writer/builder.json -c.mac.identity=null",
-    "reader": "node scripts/dev-name.mjs --reader reader/main.mjs",
-    "reader:app": "electron-builder --mac --dir --arm64 -c reader/builder.json -c.mac.identity=null",
-    "reader:dmg": "electron-builder --mac dmg --arm64 -c reader/builder.json -c.mac.identity=null",
     "sender": "node scripts/dev-name.mjs --sender sender/main.mjs",
     "sender:app": "electron-builder --mac --dir --arm64 -c sender/builder.json -c.mac.identity=null",
     "sender:dmg": "electron-builder --mac dmg --arm64 -c sender/builder.json -c.mac.identity=null",
@@ -48,8 +42,6 @@
     "files": [
       "start.mjs",
       "main.mjs",
-      "render-helper.mjs",
-      "render-helper-preload.cjs",
       "live.mjs",
       "service.mjs",
       "updates.mjs",
@@ -109,18 +101,6 @@
         "schemes": [
           "slider"
         ]
-      }
-    ],
-    "fileAssociations": [
-      {
-        "ext": [
-          "odp",
-          "otp"
-        ],
-        "name": "OpenDocument-Präsentation",
-        "role": "Editor",
-        "mimeType": "application/vnd.oasis.opendocument.presentation",
-        "rank": "Default"
       }
     ]
   }

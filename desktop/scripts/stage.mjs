@@ -1,6 +1,5 @@
 // Stages what the desktop app runs, like the Docker image does (Dockerfile): the API's production
-// dependencies, the sources of the API and its packages, the built web app, the server Chrome's
-// bundles and the Bun runtime.
+// dependencies, the sources of the API and its packages, the built web app and the Bun runtime.
 //   build/app  – a slim checkout: Bun runs apps/api/src/supervisor.ts in it
 //   build/bin  – bun
 // The repo itself is only read; the web build goes straight into build/app.
@@ -46,15 +45,13 @@ mkdirSync(bin, { recursive: true });
 // ── Workspace manifests, then the API's production dependencies (native ones for this Mac) ──
 copy('package.json');
 copy('bun.lock');
+// Every workspace the lockfile names – without one the frozen install refuses.
 for (const workspace of [
   'apps/api',
   'apps/web',
   'packages/shared',
   'packages/odp',
   'packages/odt',
-  // Not installed (the filter below), but the lockfile names them – without them the install refuses.
-  'packages/render',
-  'packages/templates',
 ]) {
   copy(`${workspace}/package.json`);
 }
@@ -82,47 +79,12 @@ for (const pkg of ['shared', 'odp', 'odt']) {
 copy('apps/api/tsconfig.json');
 copy('apps/api/drizzle');
 copy('apps/api/src');
-// The templates Slider brings along (services/slider-templates.ts).
-copy('packages/templates/library');
-// The symbol sets the AI searches and draws (services/icons.ts).
-copy('apps/web/src/features/icons/sets');
 
 // ── Web app, built into the stage (the repo's apps/web/dist stays untouched) ─────────────────
 run(
   path.join(repo, 'apps/web/node_modules/.bin/vite'),
   ['build', '--outDir', path.join(app, 'apps/web/dist'), '--emptyOutDir'],
   path.join(repo, 'apps/web'),
-);
-
-// ── What the server Chrome loads (render/bundle.ts, services/document-pages.ts), built as the
-// image builds them (Dockerfile): the slide renderer, Writer's print pages and their styles ──
-const renderDist = path.join(app, 'packages/render/dist');
-const browserBundle = ['--target', 'browser', '--production', '--format', 'iife'];
-run(
-  'bun',
-  [
-    'build',
-    'src/standalone.tsx',
-    '--outfile',
-    path.join(renderDist, 'standalone.js'),
-    ...browserBundle,
-  ],
-  path.join(repo, 'packages/render'),
-);
-run(
-  'bun',
-  [
-    'build',
-    'apps/web/src/features/writer/print/standalone.ts',
-    '--outfile',
-    path.join(renderDist, 'writer-print.js'),
-    ...browserBundle,
-  ],
-  repo,
-);
-copyFileSync(
-  path.join(repo, 'apps/web/src/features/writer/editor/writer.css'),
-  path.join(renderDist, 'writer-print.css'),
 );
 
 // ── The start screen's logo animations, from the web app's stylesheet ──────────────────────

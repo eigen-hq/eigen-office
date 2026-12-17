@@ -123,7 +123,7 @@
         outline: 2px solid #3b82f6;
         outline-offset: -2px;
       }
-      /* The presentation's buttons, top right – the deck pill's in the web app. */
+      /* The buttons top right („Nebeneinander“). */
       .actions {
         display: flex;
         flex: 0 0 auto;
@@ -190,21 +190,6 @@
         text-overflow: ellipsis;
         text-align: left;
       }
-      /* The name being typed (a click on the tab in front). */
-      .edit {
-        height: 22px;
-        margin-left: -6px;
-        padding: 0 6px;
-        border: 0;
-        border-radius: 6px;
-        background: var(--canvas);
-        color: var(--fg);
-        font: inherit;
-        outline: 2px solid #3b82f6;
-        outline-offset: -2px;
-        user-select: text;
-        cursor: text;
-      }
       .close {
         display: grid;
         place-items: center;
@@ -257,8 +242,8 @@
   </head>
   <body>
     <header>
-      <nav role="tablist" aria-label="Geöffnete Präsentationen"></nav>
-      <div class="actions" role="toolbar" aria-label="Präsentation" hidden></div>
+      <nav role="tablist" aria-label="Geöffnete Tabs"></nav>
+      <div class="actions" role="toolbar" aria-label="Ansicht" hidden></div>
     </header>
     <script src="./tabbar.js"></script>
   </body>

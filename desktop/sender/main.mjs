@@ -1,7 +1,7 @@
-// Sender desktop: the workspace's messages as an app of their own, beside Slider, Cloud and
-// Writer. A window on the Sender pages of the server signed in to – one page, no tabs. As a chat
-// app does it stays when its window closes (macOS: in the Dock; elsewhere: in the tray), so what
-// is written to one still comes as a notification; the Dock shows how much waits.
+// Sender desktop: the workspace's messages as an app of their own, beside Cloud. A window on
+// the Sender pages of the server signed in to – one page, no tabs. As a chat app does it stays
+// when its window closes (macOS: in the Dock; elsewhere: in the tray), so what is written to one
+// still comes as a notification; the Dock shows how much waits.
 // Nothing is kept here but the session, sealed in the system's keychain (safeStorage).
 import {
   app,

@@ -1,12 +1,11 @@
-// One window, Slider's own tab bar on top (no macOS title bar), a tab per open presentation
-// below it – like Figma's desktop app. The first tab, „Präsentationen“, is the app's home and
-// stays; a presentation picked there opens in a tab of its own (or the one it has), and when a
-// presentation tab leaves its presentation („Präsentation schließen“) the tab closes and home
-// shows where it went. Every tab is the web app in a view of its own, all on one origin – one
-// outbox, one service worker, as in browser tabs.
+// One window, the app's own tab bar on top (no macOS title bar), tabs below it – like Figma's
+// desktop app. The first tab is the app's home and stays; a page that has a tab of its own
+// (`app.tabOf`: Cloud's folders and areas) opens in one (or the one it has), and when a tab
+// leaves its page the tab closes and home shows where it went. Every tab is the web app in a view
+// of its own, all on one origin – one outbox, one service worker, as in browser tabs.
 //
-// Cloud (`cloud/main.mjs`) is the same window with its own words (`app`): its home is the
-// files, a tab is a folder, an area or – when Slider is not there to take it – a presentation.
+// Cloud (`cloud/main.mjs`) and Sender (`sender/main.mjs`) bring their own words (`app`); left
+// out, it is Slider's window (`main.mjs`): home alone.
 import {
   BaseWindow,
   Menu,
@@ -21,24 +20,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BAR_HEIGHT = 40;
-const HOME_TITLE = 'Präsentationen';
-/** The tab bar's buttons for the presentation in front (`slider:desktop-bar` in the page). */
-const DECK_ACTIONS = ['present', 'presenter', 'share', 'close'];
+const HOME_TITLE = 'Start';
 /**
- * How a page and the bar's buttons speak: the presentation's, unless an app brings its own
- * (`app.bar`, Writer's document). `channel`: the page's offer in; `event`: the click out, in the
- * page; `offer`: what is kept of an offer; `allows`: whether the offer has that button.
+ * How a page and the bar speak (`app.bar`, Sender's menu): `channel`: the page's offer in;
+ * `event`: an action out, in the page; `offer`: what is kept of an offer; `allows`: whether the
+ * offer has that button. Without one, pages offer nothing.
  */
-const DECK_BAR = {
-  channel: 'tabs:deckBar',
+const NO_BAR = {
+  channel: 'tabs:pageBar',
   event: 'slider:desktop-bar',
-  actions: DECK_ACTIONS,
-  offer: (offer) => ({
-    share: offer.share === true,
-    shareOpen: offer.shareOpen === true,
-    template: offer.template === true,
-  }),
-  allows: (action, bar) => action !== 'share' || bar.share,
+  actions: [],
+  offer: () => null,
+  allows: () => false,
 };
 /** `--color-canvas` per theme. */
 const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
@@ -49,9 +42,9 @@ const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
  * @param {string} options.stateFile – where the open tabs are kept for the next start
  * @param {string} options.themeFile – where the app's theme choice is kept for the next start
  * @param {'light' | 'dark'} options.theme – the theme to open in
- * @param {(url: string) => boolean} options.isOwn – Slider's own address
+ * @param {(url: string) => boolean} options.isOwn – the app's own address
  * @param {(url: string) => void} options.openExternal
- * @param {object} [options.app] – another app's window (Cloud); left out: Slider's
+ * @param {object} [options.app] – another app's window (Cloud, Sender); left out: Slider's
  * @param {string} options.app.name – which mark home wears in the bar (`tabbar.js`)
  * @param {string} options.app.title – the window's name
  * @param {string} options.app.homeTitle
@@ -67,8 +60,8 @@ const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
  * @param {(url: URL) => boolean} [options.app.guest] – a page of another app shown in this
  *   window: home gives it a tab, a tab goes there itself and is free from then on
  * @param {boolean} [options.app.split] – two tabs side by side, and files dropped onto a tab
- * @param {typeof DECK_BAR} [options.app.bar] – the page's buttons in the bar, if not the deck's
- * @param {(front: { kind: 'home' | 'deck' | null, bar: object | null }) => void} [options.app.onFront]
+ * @param {typeof NO_BAR} [options.app.bar] – how the page and the bar speak, if at all
+ * @param {(front: { kind: 'home' | 'page' | null, bar: object | null }) => void} [options.app.onFront]
  *   – told with every state the bar gets: what is in front (the app's menu follows it)
  * @param {(url: string) => boolean} [options.elsewhere] – a page of the other app, handed to it
  *   (`true`): this window stays where it was
@@ -84,7 +77,7 @@ export function createTabWindow({
   elsewhere = null,
 }) {
   const homeTitle = app?.homeTitle ?? HOME_TITLE;
-  const pageBar = app?.bar ?? DECK_BAR;
+  const pageBar = app?.bar ?? NO_BAR;
   // A BaseWindow with the bar as a view of its own, only 40 px high: a BrowserWindow's own page
   // spans the whole window, and on macOS it – with its drag region – took the real mouse clicks
   // meant for the tab views laid over it (views are siblings there since Electron 30).
@@ -121,9 +114,9 @@ export function createTabWindow({
   bar.webContents.once('did-finish-load', () => window.show());
 
   /**
-   * `bar`: what the presentation offers in the tab bar (Präsentieren, Referentenansicht,
-   * Exportieren, ✕), as its page reported it; `fullscreen`: the page is presenting in full screen.
-   * @type {{ id: number, kind: 'home' | 'deck', view: WebContentsView, title: string, deckId?: string, renamable?: boolean, bar?: { share: boolean, shareOpen: boolean, template: boolean } | null, fullscreen?: boolean }[]}
+   * `key`: what the tab shows (`app.tabOf`); `bar`: what its page offers (`app.bar`);
+   * `fullscreen`: the page is in full screen (a video, a shared screen).
+   * @type {{ id: number, kind: 'home' | 'page', view: WebContentsView, title: string, key?: string | null, free?: boolean, bar?: object | null, fullscreen?: boolean }[]}
    */
   const tabs = [];
   let active = null;
@@ -144,18 +137,15 @@ export function createTabWindow({
   let nextId = 1;
   let closing = false;
 
-  // A presentation on this computer or on the Slider server signed in to (BER-201). Only an id
-  // as Slider makes them (a UUID): it goes into scripts run in the page.
-  // In another app's window: the key of what has a tab there (`app.tabOf`).
-  const deckIdOf = (url) => {
-    if (!origin || !isOwn(url)) return null;
-    if (app) return app.tabOf(new URL(url));
-    return new URL(url).pathname.match(/^\/d\/([A-Za-z0-9-]{1,100})(?:\/|$)/)?.[1] ?? null;
+  // The key of what has a tab of its own (`app.tabOf`); Slider's window has none.
+  const keyOf = (url) => {
+    if (!origin || !isOwn(url) || !app) return null;
+    return app.tabOf(new URL(url));
   };
   /** A page of another app that this window shows in its tabs (`app.guest`). */
   const guestAt = (url) => Boolean(origin && app?.guest && isOwn(url) && app.guest(new URL(url)));
   /**
-   * A page of another app (Cloud's files in Slider, a presentation in Writer): that app takes
+   * A page of another app (Sender's in Cloud, when Sender opens by itself): that app takes
    * it, and this page steps back to where it was. `loaded`: a page load, not a step of the router.
    */
   const handedOver = (contents, url, loaded = false) => {
@@ -167,7 +157,6 @@ export function createTabWindow({
   };
   /** Where home starts: Slider at the top, another app on its own page. */
   const homeUrl = () => origin + (app?.start ?? '');
-  const deckApi = (deckId) => JSON.stringify(`/api/decks/${encodeURIComponent(deckId)}`);
 
   /** Out of Slider's pages only into the default browser; of this computer only the app's own. */
   const local = (url) => {
@@ -214,21 +203,21 @@ export function createTabWindow({
         sandbox: true,
         nodeIntegration: false,
         spellcheck: true,
-        // `window.sliderDesktop`: files on this computer (BER-201), answered for Slider's own pages only.
+        // `window.sliderDesktop`: this computer's sign-in (BER-201), for Slider's own pages only.
         preload: app?.preload ?? path.join(here, 'page-preload.cjs'),
       },
     });
     view.setBackgroundColor(canvas(theme));
     const contents = view.webContents;
-    // Links out of Slider open in the default browser; Slider's own new windows (presenting) stay.
+    // Links out of the app open in the default browser; its own new windows stay.
     contents.setWindowOpenHandler(({ url, disposition }) => {
       if (origin && isOwn(url) && elsewhere?.(url)) return { action: 'deny' };
       // A link that asks for a new tab (an agent's desk) gets one: its page's own, or – with
-      // „+“ in the bar – a free one. A window asked for as such (presenting: `popup`) stays a
-      // window, and so does what is no page (a file's content).
+      // „+“ in the bar – a free one. A window asked for as such (`popup`) stays a window, and so
+      // does what is no page (a file's content).
       if (origin && isOwn(url) && disposition !== 'new-window') {
-        if (deckIdOf(url)) {
-          openDeck(url, true);
+        if (keyOf(url)) {
+          openTab(url, true);
           return { action: 'deny' };
         }
         if (app?.newTab && !new URL(url).pathname.startsWith('/api/')) {
@@ -241,7 +230,7 @@ export function createTabWindow({
       return { action: 'deny' };
     });
     guard(contents);
-    // Slider's own new windows (presenting): the same rules as the tab they came from.
+    // The app's own new windows: the same rules as the tab they came from.
     contents.on('did-create-window', (child) => {
       guard(child.webContents);
       child.webContents.setWindowOpenHandler(({ url }) => {
@@ -255,12 +244,7 @@ export function createTabWindow({
   const send = () => {
     if (window.isDestroyed()) return;
     bar.webContents.send('tabs:state', {
-      tabs: tabs.map(({ id, kind, title, renamable }) => ({
-        id,
-        kind,
-        title,
-        renamable: !!renamable,
-      })),
+      tabs: tabs.map(({ id, kind, title }) => ({ id, kind, title })),
       // The tab on its way is the one picked: the bar does not wait for its page.
       active: (arriving ?? active)?.id ?? null,
       beside: beside?.id ?? null,
@@ -270,7 +254,6 @@ export function createTabWindow({
       fresh: Boolean(app?.newTab) && Boolean(origin),
       // Beside it: the apps a new tab can start on.
       freshMenu: Boolean(app?.newTab && app.newTabs) && Boolean(origin),
-      deck: active?.kind === 'deck' ? (active.bar ?? null) : null,
       theme,
       fullscreen: window.isFullScreen(),
     });
@@ -281,11 +264,9 @@ export function createTabWindow({
     // Not before start() – the tabs of last time are read there – nor while the window closes.
     if (!origin || closing) return;
     // (A „+“ tab on a page without a tab of its own is not kept: the start shows that anyway.)
-    const decks = tabs
-      .filter((tab) => tab.kind === 'deck' && deckIdOf(tab.url))
-      .map((tab) => tab.url);
+    const pages = tabs.filter((tab) => tab.kind === 'page' && keyOf(tab.url)).map((tab) => tab.url);
     try {
-      writeFileSync(stateFile, JSON.stringify({ decks, active: tabs.indexOf(active) }));
+      writeFileSync(stateFile, JSON.stringify({ pages, active: tabs.indexOf(active) }));
     } catch {
       // Not worth stopping for: the tabs just don't come back.
     }
@@ -293,7 +274,7 @@ export function createTabWindow({
 
   function layout() {
     const { width, height } = window.getContentBounds();
-    // Presenting in full screen: the page takes the whole window, the bar steps aside.
+    // A page in full screen takes the whole window, the bar steps aside.
     const top = active?.fullscreen ? 0 : BAR_HEIGHT;
     bar.setVisible(top > 0);
     bar.setBounds({ x: 0, y: 0, width, height: BAR_HEIGHT });
@@ -322,7 +303,7 @@ export function createTabWindow({
     if (arriving && active) window.contentView.addChildView(active.view);
   }
 
-  // A call one is in follows into a tab a page opens (a presentation, another app's page – as the
+  // A call one is in follows into a tab a page opens (a folder, another app's page – as the
   // web app's window for another app, `lib/call-handover.ts`) and out of a tab that closes: the
   // page in front before says its call (`data-call`), the page now in front is named after it and
   // takes it over – never a call left behind in a hidden tab. Only on opening and closing: a
@@ -421,58 +402,20 @@ export function createTabWindow({
     if (focus) tab.view.webContents.focus();
     send();
     save();
-    if (tab.kind === 'deck') refreshTitle(tab);
+    if (tab.kind === 'page') refreshTitle(tab);
     // Opened from the tab in front before, which is out of sight now (not the other half): its
     // call comes along.
     if (follow && before && before !== tab && before !== beside) void followCall(before, tab);
   }
 
-  async function refreshTitle(tab) {
-    if (app) {
-      const title = app.pageTitle(tab.view.webContents.getTitle());
-      if (title && title !== tab.title) {
-        tab.title = title;
-        send();
-      }
-      return;
+  /** A tab's name from its page's title (`app.pageTitle`). */
+  function refreshTitle(tab) {
+    if (!app) return;
+    const title = app.pageTitle(tab.view.webContents.getTitle());
+    if (title && title !== tab.title) {
+      tab.title = title;
+      send();
     }
-    try {
-      const deck = await tab.view.webContents.executeJavaScript(
-        `fetch(${deckApi(tab.deckId)}).then((r) => (r.ok ? r.json() : null))
-           .then((d) => d && { title: d.title, renamable: !!d.permissions?.canManage })`,
-      );
-      if (deck && (deck.title !== tab.title || deck.renamable !== tab.renamable)) {
-        tab.title = deck.title;
-        // „Umbenennen“ as in the deck's menu: for those who may manage it.
-        tab.renamable = deck.renamable;
-        send();
-      }
-    } catch {
-      // The page is still loading; the next pick asks again.
-    }
-  }
-
-  /** A double click on a tab renames its presentation, as „Umbenennen“ does in its menu. */
-  async function renameTab(tab, title) {
-    if (!tab?.renamable || !tab.deckId) return;
-    tab.title = title;
-    send();
-    try {
-      const ok = await tab.view.webContents.executeJavaScript(
-        `fetch(${deckApi(tab.deckId)}, {
-           method: 'PATCH',
-           credentials: 'same-origin',
-           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-           body: ${JSON.stringify(JSON.stringify({ title }))},
-         }).then((r) => r.ok, () => false)`,
-      );
-      // The list at home follows when it shows again (its page's visibility changes).
-      if (ok) return;
-    } catch {
-      // between pages
-    }
-    // Refused or not reachable: the server's name again.
-    refreshTitle(tab);
   }
 
   function addTab(kind, url) {
@@ -482,43 +425,43 @@ export function createTabWindow({
       kind,
       view,
       url,
-      title: kind === 'home' ? homeTitle : (app?.tabTitle ?? 'Präsentation'),
+      title: kind === 'home' ? homeTitle : (app?.tabTitle ?? 'Tab'),
     };
     tabs.push(tab);
     window.contentView.addChildView(view);
     const contents = view.webContents;
     if (kind === 'home') {
-      // A presentation picked at home opens as a tab; home stays where it was.
+      // A page with a tab of its own, picked at home, opens there; home stays where it was.
       const onNavigate = (url, loaded) => {
         if (handedOver(contents, url, loaded)) return;
-        // Another app's page (a presentation among the files): a tab of this window shows it.
+        // Another app's page: a tab of this window shows it.
         const guest = guestAt(url);
-        if (!deckIdOf(url)) {
+        if (!keyOf(url)) {
           if (!guest) return;
           openFree(url, true);
           return backToList();
         }
         if (app && !loaded && !guest) return openFromHome(url);
-        openDeck(url, true);
+        openTab(url, true);
         backToList();
       };
       contents.on('did-navigate-in-page', (_event, url) => onNavigate(url, false));
       contents.on('did-navigate', (_event, url) => onNavigate(url, true));
     } else {
-      tab.deckId = deckIdOf(url);
-      // Leaving the presentation (closing it, a link elsewhere): the tab goes, home takes over.
+      tab.key = keyOf(url);
+      // Leaving its page (a link elsewhere): the tab goes, home takes over.
       contents.on('did-navigate-in-page', (_event, next) => {
         // Closed, its page still handing its call on (`closeOnceOut`): nothing of it shows.
         if (!tabs.includes(tab)) return;
         if (handedOver(contents, next)) return;
-        const deckId = deckIdOf(next);
+        const key = keyOf(next);
         // The tab itself opens another app's page, and is free from there on.
         if (guestAt(next)) tab.free = true;
         // A tab opened with „+“ is one's own to move about in: it shows wherever one goes.
-        if (deckId || tab.free) {
+        if (key || tab.free) {
           tab.url = next;
-          if (deckId !== tab.deckId) {
-            tab.deckId = deckId;
+          if (key !== tab.key) {
+            tab.key = key;
             refreshTitle(tab);
           }
           save();
@@ -529,21 +472,21 @@ export function createTabWindow({
       });
       contents.on('did-finish-load', () => refreshTitle(tab));
       contents.on('page-title-updated', () => refreshTitle(tab));
-      // A new page offers its buttons anew. Loaded anew away from the presentation (the account
-      // was switched, the session ended): the tab goes, home shows where things are now.
+      // A new page offers anew. Loaded anew away from its page (the account was switched, the
+      // session ended): the tab goes, home shows where things are now.
       contents.on('did-navigate', (_event, next) => {
         if (!tabs.includes(tab)) return;
         if (guestAt(next)) tab.free = true;
-        if (isOwn(next) && !deckIdOf(next) && !tab.free) return closeTab(tab);
+        if (isOwn(next) && !keyOf(next) && !tab.free) return closeTab(tab);
         if (tab.free) {
           tab.url = next;
-          tab.deckId = deckIdOf(next);
+          tab.key = keyOf(next);
         }
         tab.bar = null;
         if (tab === active) send();
       });
     }
-    // The page's full screen (the slide show) – `layout` gives it the whole window.
+    // The page's full screen (a video) – `layout` gives it the whole window.
     contents.on('enter-html-full-screen', () => {
       tab.fullscreen = true;
       layout();
@@ -561,10 +504,7 @@ export function createTabWindow({
     return tab;
   }
 
-  /**
-   * Home after it handed a presentation to a tab: back to where it was – past „Neue
-   * Präsentation“ too (its upload is done), to the list.
-   */
+  /** Home after it handed a page to a tab: back to where it was – past a `…/neu` page too. */
   function backToList() {
     // In the page, one step after the other: the router has to take each step before the next.
     tabs[0].view.webContents
@@ -605,15 +545,15 @@ export function createTabWindow({
   }
 
   /** `follow`: opened by a page – its call comes along (not from the bar or from outside). */
-  function openDeck(url, follow = false) {
-    const deckId = deckIdOf(url);
-    const open = tabs.find((tab) => tab.kind === 'deck' && tab.deckId === deckId);
-    select(open ?? addTab('deck', url), { follow });
+  function openTab(url, follow = false) {
+    const key = keyOf(url);
+    const open = tabs.find((tab) => tab.kind === 'page' && tab.key === key);
+    select(open ?? addTab('page', url), { follow });
   }
 
   /** A tab that is one's own to move about in („+“, a link that asks for a new tab). */
   function openFree(url, follow = false) {
-    const tab = addTab('deck', url);
+    const tab = addTab('page', url);
     tab.free = true;
     select(tab, { follow });
   }
@@ -625,13 +565,13 @@ export function createTabWindow({
    */
   function openFromHome(url) {
     const home = tabs[0];
-    const key = deckIdOf(url);
-    const open = tabs.find((tab) => tab.kind === 'deck' && tab.deckId === key);
+    const key = keyOf(url);
+    const open = tabs.find((tab) => tab.kind === 'page' && tab.key === key);
     if (open) {
       select(open, { follow: true });
       return backToList();
     }
-    const tab = addTab('deck', url);
+    const tab = addTab('page', url);
     arriving = tab;
     layout();
     send();
@@ -739,20 +679,10 @@ export function createTabWindow({
   ipcMain.on('tabs:close', (event, id) => {
     if (event.sender === bar.webContents) closeTab(tabs.find((tab) => tab.id === id));
   });
-  // A click alone leaves the keys with the page in front (a real mouse, unlike Playwright's).
-  ipcMain.on('tabs:typing', (event) => {
-    if (event.sender === bar.webContents) bar.webContents.focus();
-  });
-  ipcMain.on('tabs:rename', (event, id, title) => {
-    if (event.sender !== bar.webContents || typeof title !== 'string') return;
-    const name = title.trim().slice(0, 200);
-    const tab = tabs.find((each) => each.id === id);
-    if (name && tab && name !== tab.title) renameTab(tab, name);
-  });
-  // A presentation's page: what it offers in the tab bar right now (`null`: nothing).
+  // A page: what it offers in the tab bar right now (`null`: nothing).
   ipcMain.on(pageBar.channel, (event, offer) => {
     const tab = tabs.find((each) => each.view.webContents === event.sender);
-    if (tab?.kind !== 'deck' || !isOwn(event.senderFrame?.url ?? '')) return;
+    if (tab?.kind !== 'page' || !isOwn(event.senderFrame?.url ?? '')) return;
     tab.bar = offer && typeof offer === 'object' ? pageBar.offer(offer) : null;
     if (tab === active) send();
   });
@@ -766,13 +696,6 @@ export function createTabWindow({
       )
       .catch(() => {});
   };
-  // A button of the bar: the presentation in front does it as if clicked there – the slide show
-  // goes full screen and the presenter view opens its window only within a click.
-  ipcMain.on('tabs:deckAction', (event, action) => {
-    if (event.sender !== bar.webContents || active?.kind !== 'deck' || !active.bar) return;
-    if (!pageBar.actions.includes(action) || !pageBar.allows(action, active.bar)) return;
-    tell(active.view.webContents, action);
-  });
   ipcMain.on('tabs:new', (event) => {
     if (event.sender !== bar.webContents || !app?.newTab || !origin) return;
     openFree(homeUrl());
@@ -819,10 +742,7 @@ export function createTabWindow({
     clearInterval(themeTimer);
     ipcMain.removeAllListeners('tabs:select');
     ipcMain.removeAllListeners('tabs:close');
-    ipcMain.removeAllListeners('tabs:rename');
-    ipcMain.removeAllListeners('tabs:typing');
     ipcMain.removeAllListeners(pageBar.channel);
-    ipcMain.removeAllListeners('tabs:deckAction');
     ipcMain.removeAllListeners('tabs:split');
     ipcMain.removeAllListeners('tabs:new');
     ipcMain.removeAllListeners('tabs:newMenu');
@@ -865,16 +785,17 @@ export function createTabWindow({
       } catch {
         saved = null;
       }
-      for (const deck of saved?.decks ?? []) {
+      // `decks`: as the file was named up to now (Cloud kept its tabs there too).
+      for (const page of saved?.pages ?? saved?.decks ?? []) {
         // Nothing to move to (made offline, not up yet): it stays where it was.
-        const there = move(deck) ?? deck;
-        if (deckIdOf(there)) addTab('deck', there);
+        const there = move(page) ?? page;
+        if (keyOf(there)) addTab('page', there);
       }
       select(tabs[saved?.active] ?? home);
     },
     /**
      * Online ↔ offline (BER-201): every tab moves to the side at `url`, its address by `move`.
-     * Nothing to move to: home goes to the start, a presentation tab stays where it is – or,
+     * Nothing to move to: home goes to the start, another tab stays where it is – or,
      * `dropUnknown` (signed out), closes.
      */
     moveTo(url, move, { dropUnknown = false } = {}) {
@@ -886,7 +807,7 @@ export function createTabWindow({
         const there = move(now);
         if (there) {
           tab.url = there;
-          if (tab.kind === 'deck') tab.deckId = deckIdOf(there);
+          if (tab.kind === 'page') tab.key = keyOf(there);
           contents.loadURL(there);
         } else if (tab.kind === 'home') contents.loadURL(url);
         else if (dropUnknown) closeTab(tab);
@@ -909,14 +830,14 @@ export function createTabWindow({
       origin = null;
       for (const tab of [...tabs]) closeTab(tab);
       try {
-        writeFileSync(stateFile, JSON.stringify({ decks: [], active: 0 }));
+        writeFileSync(stateFile, JSON.stringify({ pages: [], active: 0 }));
       } catch {
         // The tabs of last time then fail to open – they close by themselves.
       }
     },
-    /** ⌘W: closes the presentation tab; on home, the window. */
+    /** ⌘W: closes the tab in front; on home, the window. */
     closeActive() {
-      if (active?.kind === 'deck') closeTab(active);
+      if (active?.kind === 'page') closeTab(active);
       else window.close();
     },
     /** ⌘1 … ⌘9 (⌘9: the last tab, as in browsers). */
@@ -931,22 +852,12 @@ export function createTabWindow({
     /** A page of this app, from outside (a link, the other app): in its tab, or at home. */
     show(url) {
       if (!origin || !isOwn(url)) return;
-      if (deckIdOf(url)) return openDeck(url);
+      if (keyOf(url)) return openTab(url);
       showAtHome(url);
       select(tabs[0]);
     },
-    /** A presentation as a tab (or its tab picked). */
-    openDeck(url) {
-      openDeck(url);
-    },
-    /** The presentation of the tab in front, if it is one. */
-    activeDeckId() {
-      return active?.kind === 'deck'
-        ? (active.deckId ?? deckIdOf(active.view.webContents.getURL()))
-        : null;
-    },
     /**
-     * The app's menu (Writer's „Neues Dokument“): the page in front – home or a tab – does
+     * The app's menu (Sender's „Neue Gruppe“): the page in front – home or a tab – does
      * `action` as a button of the bar would. `false`: no page of the app's is in front.
      */
     pageAction(action) {

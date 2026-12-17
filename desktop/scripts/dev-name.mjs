@@ -12,24 +12,18 @@ const electron = createRequire(import.meta.url)('electron');
 
 /**
  * `--cloud` first: the clone is Cloud.app (`cloud/main.mjs`), with an id of its own so its
- * links (`slider-cloud://`) do not land in Slider's clone. `--writer`: Writer.app
- * (`writer/main.mjs`, `slider-writer://`) likewise, `--reader` Reader.app (`reader/main.mjs`,
- * `slider-reader://`), `--sender` Sender.app (`sender/main.mjs`, `slider-sender://`).
+ * links (`slider-cloud://`) do not land in Slider's clone. `--sender`: Sender.app
+ * (`sender/main.mjs`, `slider-sender://`) likewise.
  */
 const OTHER = {
   '--cloud': { name: 'Cloud', id: 'eigen.office.cloud.dev', folder: '../cloud/' },
-  '--writer': { name: 'Writer', id: 'eigen.office.writer.dev', folder: '../writer/' },
-  '--reader': { name: 'Reader', id: 'eigen.office.reader.dev', folder: '../reader/' },
   '--sender': { name: 'Sender', id: 'eigen.office.sender.dev', folder: '../sender/' },
 };
 const other = OTHER[process.argv[2]] ?? null;
 const NAME = other?.name ?? 'Slider';
 /** Where the app's `main.mjs` and `icon.png` lie. */
 const FOLDER = other?.folder ?? '../';
-/**
- * What the app starts with: Slider's `start.mjs` – its main, or the render helper its service
- * starts this very binary as (`--eigen-render-helper`, render-helper.mjs).
- */
+/** What the app starts with: Slider's `start.mjs` (package.json's `main`), the others' main. */
 const ENTRY = other ? 'main.mjs' : 'start.mjs';
 const args = process.argv.slice(other ? 3 : 2);
 

@@ -1,9 +1,10 @@
 // Slider desktop: runs the same API and web app as a server, for one person on this machine.
 // The API (Bun, apps/api/src/supervisor.ts) listens on 127.0.0.1 only and keeps its data in the
 // folder the family's apps share; the window shows the web app it serves. It is a service of its
-// own, started by the first app that needs it and used by every other (service.mjs). Everything
-// but the AI's calls works offline. The secret and the data key – which encrypts files, slides and the AI keys at rest –
-// live in the macOS keychain (safeStorage), not next to the data.
+// own, started by the first app that needs it and used by every other (service.mjs). Signed in
+// to a server, it keeps the account's workspaces beside its own (`/desktop/cloud`, BER-201).
+// The secret and the data key – which encrypts files and the AI keys at rest – live in the macOS
+// keychain (safeStorage), not next to the data.
 import { app, Menu, dialog, ipcMain, nativeTheme, safeStorage, session, shell } from 'electron';
 import { execFileSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
@@ -29,9 +30,6 @@ import {
 } from './service.mjs';
 import { createTabWindow } from './tabs.mjs';
 import { checkFromMenu, startUpdates } from './updates.mjs';
-
-// A render helper that came in here past start.mjs would be a second Slider on the person's data.
-if (process.argv.includes('--eigen-render-helper')) throw new Error('Start through start.mjs');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Packaged: Contents/Resources; from the repo (`bun run desktop`): the stage of scripts/stage.mjs. */
@@ -65,20 +63,18 @@ let cloudOrigin = null;
 let apiSecret = null;
 /** Online and signed in: the tabs show the server's pages, live (live.mjs). */
 let live = false;
-/** Local id → the server's, for decks and workspaces on both (`/desktop/cloud/session`). */
-let ids = { decks: {}, workspaces: {} };
-/** The API answers and the tabs started: links and files are taken from now on, else they wait. */
+/** Local workspace id → the server's (`/desktop/cloud/session`). */
+let ids = { workspaces: {} };
+/** The API answers and the tabs started: links are taken from now on, else they wait. */
 let ready = false;
 
-/** A second start hands its links and files to the first and goes – it starts nothing. */
+/** A second start hands its links to the first and goes – it starts nothing. */
 const firstInstance = app.requestSingleInstanceLock();
 if (!firstInstance) app.quit();
 
-app.on('second-instance', (_event, argv, workingDirectory) => {
-  // Linux and Windows hand slider:// links and files over as an argument to a second start –
-  // relative to where that start was made.
+app.on('second-instance', (_event, argv) => {
+  // Linux and Windows hand slider:// links over as an argument to a second start.
   for (const arg of argv) if (arg.startsWith('slider://')) takeLink(arg);
-  takeFiles(filesIn(argv.slice(1), workingDirectory));
   toFront();
 });
 
@@ -111,36 +107,7 @@ app.on('open-url', (event, url) => {
 // On Linux a link that starts Slider comes as an argument.
 for (const arg of process.argv.slice(1)) if (arg.startsWith('slider://')) linksWaiting.push(arg);
 
-// ── Files on this computer (BER-201) ─────────────────────────────────────────────────────────
-// An ODP opened (Finder, Dock, ⌘O, an argument on Linux) is linked: the API writes every step back
-// into it and takes changes made elsewhere in. A PDF opens as a copy.
-
-/** What Slider opens from the file system (as package.json's fileAssociations). */
-const OPENS = /\.(odp|otp|pdf|key)$/i;
-const filesIn = (args, cwd = process.cwd()) =>
-  args
-    .filter((arg) => !arg.startsWith('-') && OPENS.test(arg))
-    .map((arg) => path.resolve(cwd, arg))
-    .filter((file) => existsSync(file));
-
-/** Files that came before the API was up. */
-const filesWaiting = [];
-
-function takeFiles(paths) {
-  if (paths.length === 0) return;
-  if (ready && serving) void openFiles(paths);
-  else filesWaiting.push(...paths);
-}
-
-// macOS: a file double-clicked in the Finder or dropped on the Dock icon – also before `ready`.
-app.on('open-file', (event, filePath) => {
-  event.preventDefault();
-  takeFiles([filePath]);
-});
-// Linux: files the app is started with.
-filesWaiting.push(...filesIn(process.argv.slice(1)));
-
-/** The local API as Electron: the app's secret proves it (routes that take a path, the session). */
+/** The local API as Electron: the app's secret proves it (the session). */
 function callApi(route, { method = 'GET', body, timeout } = {}) {
   return fetch(`${origin}/api${route}`, {
     method,
@@ -161,68 +128,6 @@ async function askApi(route, body, failed = 'Das hat nicht geklappt.') {
   return answer;
 }
 
-async function openFiles(paths) {
-  if (paths.length === 0) return;
-  // macOS: the app runs on without a window – the files open in a new one.
-  if (!tabsWindow) {
-    openWindow();
-    await startTabs();
-  }
-  for (const filePath of paths) {
-    try {
-      const { deckId } = await askApi('/desktop/files/open', { path: filePath });
-      app.addRecentDocument(filePath);
-      tabsWindow?.openDeck(await pageOfDeck(deckId));
-    } catch (error) {
-      dialog.showErrorBox(`„${path.basename(filePath)}“ öffnet nicht`, error.message);
-    }
-  }
-  toFront();
-}
-
-/**
- * Where a deck of this computer opens: online the server's page – a deck just made here goes up
- * first (a pass) – else, or when it could not go up, here.
- */
-async function pageOfDeck(deckId) {
-  const here = `${origin}/d/${deckId}`;
-  if (!live) return here;
-  if (!ids.decks[deckId]) {
-    await askApi('/desktop/cloud/sync', {}).catch(() => {});
-    await syncCloud();
-  }
-  return toPageOrigin(here) ?? here;
-}
-
-/** „Öffnen …“ (⌘O, and from the page): the system's file dialog. */
-async function chooseFiles() {
-  if (!mainWindow) return;
-  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
-    properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Präsentationen', extensions: ['odp', 'otp', 'pdf', 'key'] }],
-  });
-  if (!canceled) await openFiles(filePaths);
-}
-
-/** „Als Datei sichern …“ (⌘⇧S, and from the page): the presentation is that ODP from then on. */
-async function saveAsFile(deckId, title) {
-  if (!mainWindow || !deckId) return false;
-  const name = `${(title || 'Präsentation').replace(/[/\\:]/g, '-')}.odp`;
-  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-    defaultPath: path.join(app.getPath('documents'), name),
-    filters: [{ name: 'ODP-Präsentation', extensions: ['odp'] }],
-  });
-  if (canceled || !filePath) return false;
-  try {
-    await askApi(`/desktop/files/${encodeURIComponent(deckId)}/save`, { path: filePath });
-    app.addRecentDocument(filePath);
-    return true;
-  } catch (error) {
-    dialog.showErrorBox('Sichern hat nicht geklappt', error.message);
-    return false;
-  }
-}
-
 /** The bridge of Slider's pages (page-preload.cjs): only its own local pages are answered. */
 const fromOwnPage = (event) => {
   try {
@@ -232,23 +137,9 @@ const fromOwnPage = (event) => {
     return false;
   }
 };
-ipcMain.handle('files:open', async (event) => {
-  if (fromOwnPage(event)) await chooseFiles();
-});
-ipcMain.handle('files:save', async (event, deckId, title) =>
-  fromOwnPage(event) && typeof deckId === 'string'
-    ? saveAsFile(localDeckOf(event, deckId), String(title ?? ''))
-    : false,
-);
-
-/** The asking page is the server's: its deck ids are the server's. */
+/** The asking page is the server's. */
 const fromServerPage = (event) =>
   cloudOrigin !== null && new URL(event.senderFrame?.url ?? origin).origin === cloudOrigin;
-
-/** A deck id of the asking page (the server's on its pages) as this computer's. */
-function localDeckOf(event, deckId) {
-  return fromServerPage(event) ? (flip(ids.decks)[deckId] ?? null) : deckId;
-}
 
 /** The local API as Electron (GET). */
 async function readApi(route) {
@@ -257,60 +148,16 @@ async function readApi(route) {
   return response.json();
 }
 
-/**
- * What this computer adds to a page, by the page's own deck ids: the account's decks brought here
- * (and whether kept after signing out), the decks that are a file here, the platform.
- */
+/** What this computer adds to a page: the platform, the server signed in to and its account. */
 ipcMain.handle('desktop:state', async (event) => {
   if (!fromOwnPage(event) || !origin) return null;
-  const [cloud, files] = await Promise.all([
-    readApi('/desktop/cloud').catch(() => null),
-    readApi('/desktop/files').catch(() => ({})),
-  ]);
-  const onServer = fromServerPage(event);
-  const pageId = (deckId) => (onServer ? ids.decks[deckId] : deckId);
-  const kept = {};
-  for (const [deckId, { keep }] of Object.entries(cloud?.cloudDecks ?? {})) {
-    if (pageId(deckId)) kept[pageId(deckId)] = keep;
-  }
-  const local = {};
-  for (const [deckId, file] of Object.entries(files)) {
-    if (pageId(deckId)) {
-      local[pageId(deckId)] = { missing: file.missing, changedAt: file.changedAt ?? null };
-    }
-  }
+  const cloud = await readApi('/desktop/cloud').catch(() => null);
   return {
     platform: process.platform,
     account: cloud?.account ?? null,
     server: cloud?.server ?? null,
     live,
-    kept,
-    files: local,
   };
-});
-
-ipcMain.handle('desktop:keep', async (event, deckId, keep) => {
-  if (!fromOwnPage(event) || typeof deckId !== 'string') return false;
-  const id = localDeckOf(event, deckId);
-  if (!id) return false;
-  const response = await callApi(`/desktop/cloud/decks/${encodeURIComponent(id)}/keep`, {
-    method: 'PUT',
-    body: { keep: keep === true },
-  });
-  return response.ok;
-});
-
-ipcMain.handle('desktop:reveal', async (event, deckId) => {
-  if (!fromOwnPage(event) || typeof deckId !== 'string') return false;
-  const id = localDeckOf(event, deckId);
-  if (!id) return false;
-  return askApi(`/desktop/files/${encodeURIComponent(id)}/reveal`, {}).then(
-    ({ path: filePath }) => {
-      shell.showItemInFolder(filePath);
-      return true;
-    },
-    () => false,
-  );
 });
 
 // ── One more account on the server's pages (like Figma): signed in in the browser ─────────────
@@ -382,7 +229,7 @@ async function addAccount({ verifier, server }, code) {
   });
   await syncing;
   logLive('account added to the pages');
-  // Every page anew, as the new account: presentation tabs close, home shows its workspaces.
+  // Every page anew, as the new account: home shows its workspaces.
   for (const contents of [...(tabsWindow?.contents() ?? [])]) void contents.loadURL(server);
 }
 
@@ -410,7 +257,7 @@ ipcMain.handle('desktop:signOut', async (event) => {
 /**
  * Signed out – here, or the server ended the session: the tabs leave the server's pages for this
  * computer's, by the ids they were shown with (`before`, the ids are gone by now). What stays here
- * (made here, kept) moves across; a tab with nothing here closes.
+ * (made here) moves across; a tab with nothing here closes.
  */
 function leaveServer(before) {
   live = false;
@@ -418,20 +265,9 @@ function leaveServer(before) {
   tabsWindow.moveTo(
     origin,
     (url) =>
-      moveUrl(url, {
-        from: before.server,
-        to: origin,
-        decks: flip(before.ids.decks),
-        workspaces: flip(before.ids.workspaces),
-      }),
+      moveUrl(url, { from: before.server, to: origin, workspaces: flip(before.ids.workspaces) }),
     { dropUnknown: true },
   );
-}
-
-/** A pass over the files on this computer now: changes come in, the last step goes out. */
-async function flushFiles() {
-  if (!origin || !serving) return;
-  await callApi('/desktop/files/sync', { method: 'POST', body: {}, timeout: 5000 }).catch(() => {});
 }
 
 // ── Online: the server's pages; offline: this computer's (live.mjs) ─────────────────────────
@@ -441,12 +277,7 @@ function toPageOrigin(url) {
   return live
     ? moveUrl(url, { from: origin, to: cloudOrigin, ...ids })
     : cloudOrigin
-      ? moveUrl(url, {
-          from: cloudOrigin,
-          to: origin,
-          decks: flip(ids.decks),
-          workspaces: flip(ids.workspaces),
-        })
+      ? moveUrl(url, { from: cloudOrigin, to: origin, workspaces: flip(ids.workspaces) })
       : url;
 }
 
@@ -508,50 +339,6 @@ function followConnection() {
   return following;
 }
 
-/** A page the Cloud app handed over, kept until this app is signed in at its server. */
-let pageWaiting = null;
-
-/** Where „Anmelden“ goes: the server signed in to last, at first the configured one. */
-async function signInServer() {
-  try {
-    const response = await callApi('/desktop/cloud', { timeout: 5000 });
-    if (!response.ok) return null;
-    const { server } = await response.json();
-    return server ? new URL(server).origin : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * A presentation from the Cloud app while this app is signed in nowhere. Asked, since signing in
- * brings that account's presentations here – only for the server this app signs in to: any web
- * page can hand over a `slider://open` link, and must not offer signing in to one of its choosing.
- */
-async function offerSignIn(page) {
-  const server = new URL(page).origin;
-  if (server !== (await signInServer())) return void shell.openExternal(page);
-  toFront();
-  const { response } = await dialog.showMessageBox(mainWindow, {
-    type: 'question',
-    message: `Slider an ${new URL(page).host} anmelden?`,
-    detail:
-      'Die Präsentation liegt auf diesem Server. Angemeldet öffnet Slider sie hier – sonst zeigt sie der Browser.',
-    buttons: ['Anmelden', 'Im Browser öffnen'],
-    defaultId: 0,
-    cancelId: 1,
-  });
-  if (response !== 0) return void shell.openExternal(page);
-  try {
-    const { url } = await askApi('/desktop/cloud/start', { server });
-    pageWaiting = page;
-    openExternal(url);
-  } catch (error) {
-    dialog.showErrorBox('Anmelden hat nicht geklappt', error.message);
-    void shell.openExternal(page);
-  }
-}
-
 async function followLink(link) {
   let url;
   try {
@@ -560,25 +347,6 @@ async function followLink(link) {
     return;
   }
   if (url.protocol !== 'slider:') return;
-  // `slider://open?url=…`: a page of Slider's from the Cloud app (a presentation opened from the
-  // files). Shown here if it is this account's server and it answers, else in the browser.
-  if (url.hostname === 'open') {
-    const page = url.searchParams.get('url');
-    if (!page || !/^https?:/i.test(page)) return;
-    let own;
-    try {
-      own = live && cloudOrigin !== null && new URL(page).origin === cloudOrigin;
-    } catch {
-      return;
-    }
-    if (own && tabsWindow) {
-      tabsWindow.show(page);
-      return toFront();
-    }
-    // Signed in nowhere: the way here is signing in at that server – offered, not taken.
-    if (cloudOrigin === null && tabsWindow) return void offerSignIn(page);
-    return void shell.openExternal(page);
-  }
   if (url.hostname !== 'auth') return;
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
@@ -596,12 +364,8 @@ async function followLink(link) {
   try {
     await askApi('/desktop/cloud/finish', { code, state }, 'Die Anmeldung hat nicht geklappt.');
     await syncCloud({ force: true });
-    // Signed in: the first pass brought the account's decks; the tabs move to the server's pages.
+    // Signed in: the first pass brought the account's workspaces; the tabs move to the server's.
     await followConnection();
-    // What the Cloud app handed over before (`offerSignIn`) opens now.
-    const page = pageWaiting;
-    pageWaiting = null;
-    if (page && live && cloudOrigin === new URL(page).origin) tabsWindow?.show(page);
   } catch (error) {
     dialog.showErrorBox('Anmelden hat nicht geklappt', error.message);
   }
@@ -668,7 +432,7 @@ async function readCloud({ force = false } = {}) {
   }
   const { server, token } = answer;
   const before = { server: cloudOrigin, ids };
-  ids = { decks: answer.decks ?? {}, workspaces: answer.workspaces ?? {} };
+  ids = { workspaces: answer.workspaces ?? {} };
   const secure = server.startsWith('https://');
   // As the server names it (apps/api/src/auth/cookies.ts): `__Host-` on https.
   const name = `${secure ? '__Host-' : ''}slider_session`;
@@ -784,11 +548,6 @@ function serviceEnv(port, keys) {
     ...(process.env.OFFICE_CLOUD_URL && { OFFICE_CLOUD_URL: process.env.OFFICE_CLOUD_URL }),
     // The release (CI sets it from the tag); from the repo package.json's 0.1.0 would mislead.
     ...(app.isPackaged && { OFFICE_VERSION: app.getVersion() }),
-    // The service's server Chrome is this app's own Electron, started as its render helper
-    // (render-helper.mjs; apps/api/src/render/electron.ts) – the AppImage itself on Linux, not
-    // the binary of its mount that goes with it. From the repo the binary needs this folder.
-    RENDER_ELECTRON_PATH: process.env.APPIMAGE ?? process.execPath,
-    ...(!app.isPackaged && { RENDER_ELECTRON_APP: here }),
   };
 }
 
@@ -906,19 +665,6 @@ const isOwn = (url) => {
   }
 };
 
-/** Cloud's pages (`appOfPath` in apps/web/src/lib/apps.ts). */
-const CLOUD_PAGE = /^\/(cloud|office|w\/[^/]+\/dateien(\/.*)?)\/?$/;
-/**
- * The app is Slider only: a page of Cloud's on the server opens in the browser, where one moves
- * between the apps. This computer's own pages have no browser to go to and stay.
- */
-function inBrowser(url) {
-  const { origin: server, pathname } = new URL(url);
-  if (server !== cloudOrigin || !CLOUD_PAGE.test(pathname)) return false;
-  shell.openExternal(url);
-  return true;
-}
-
 function openExternal(url) {
   if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
 }
@@ -929,29 +675,8 @@ function setMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
-      {
-        // „Ablage“ as macOS calls it; elsewhere „Datei“, which carries Beenden too.
-        label: process.platform === 'darwin' ? 'Ablage' : 'Datei',
-        submenu: [
-          { label: 'Öffnen …', accelerator: 'CmdOrCtrl+O', click: () => void chooseFiles() },
-          ...(process.platform === 'darwin'
-            ? [
-                {
-                  label: 'Zuletzt geöffnet',
-                  role: 'recentDocuments',
-                  submenu: [{ label: 'Liste löschen', role: 'clearRecentDocuments' }],
-                },
-              ]
-            : []),
-          { type: 'separator' },
-          {
-            label: 'Als Datei sichern …',
-            accelerator: 'CmdOrCtrl+Shift+S',
-            click: () => void saveFromMenu(),
-          },
-          ...(process.platform === 'darwin' ? [] : [{ type: 'separator' }, { role: 'quit' }]),
-        ],
-      },
+      // Elsewhere „Datei“ carries Beenden (macOS: the app menu).
+      ...(process.platform === 'darwin' ? [] : [{ label: 'Datei', submenu: [{ role: 'quit' }] }]),
       { role: 'editMenu' },
       {
         role: 'viewMenu',
@@ -1009,17 +734,6 @@ function setMenu() {
   );
 }
 
-/** ⌘⇧S: the presentation in front, its title from the API. */
-async function saveFromMenu() {
-  const shown = tabsWindow?.activeDeckId();
-  if (!shown || !origin) return;
-  // On the server's page its id; the file is this computer's copy.
-  const deckId = live ? (flip(ids.decks)[shown] ?? null) : shown;
-  if (!deckId) return;
-  const deck = await readApi(`/decks/${encodeURIComponent(deckId)}`).catch(() => null);
-  await saveAsFile(deckId, deck?.title ?? '');
-}
-
 // ── Lifecycle ─────────────────────────────────────────────────────────────────────────────────
 
 app.whenReady().then(async () => {
@@ -1043,7 +757,7 @@ app.whenReady().then(async () => {
     logLive(`start: ${live ? `live on ${cloudOrigin}` : `here (server ${cloudOrigin ?? 'none'})`}`);
     if (live) {
       await askApi('/desktop/cloud/sync', {}).catch(() => {});
-      // The pass brought decks made offline up: their server ids, for the tabs of last time.
+      // The pass brought workspaces made offline up: their server ids, for the tabs of last time.
       await syncCloud();
       live = cloudOrigin !== null;
     }
@@ -1055,7 +769,6 @@ app.whenReady().then(async () => {
     // seconds even where no focus or link told so.
     setInterval(() => void syncCloud().then(followConnection), 10_000);
     for (const link of linksWaiting.splice(0)) void followLink(link);
-    void openFiles(filesWaiting.splice(0));
     startUpdates({ logDir, window: () => mainWindow });
   } catch (error) {
     if (quitting) return;
@@ -1095,16 +808,9 @@ function openWindow() {
     theme: startTheme(),
     isOwn,
     openExternal,
-    elsewhere: inBrowser,
   });
   mainWindow = tabsWindow.window;
-  mainWindow.on('focus', () => {
-    void syncCloud().then(followConnection);
-    // Back from another app: a file changed there comes in now.
-    void flushFiles();
-  });
-  // Off to another app (to open the file there): the last step is in it.
-  mainWindow.on('blur', () => void flushFiles());
+  mainWindow.on('focus', () => void syncCloud().then(followConnection));
   mainWindow.on('closed', () => {
     mainWindow = null;
     tabsWindow = null;
@@ -1131,8 +837,5 @@ app.on('before-quit', (event) => {
   if (quitting || !firstInstance) return;
   quitting = true;
   event.preventDefault();
-  // The last step into its file, rested or not.
-  flushFiles()
-    .then(stopService)
-    .then(() => app.exit(0));
+  void stopService().then(() => app.exit(0));
 });

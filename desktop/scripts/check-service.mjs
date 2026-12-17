@@ -173,7 +173,7 @@ try {
     paths.lockFile,
     JSON.stringify({ pid: 999_999, started: 'Thu Jan  1 00:00:00 1970', token: 'left' }),
   );
-  const [a, b] = await Promise.all([startApp('Slider', '1.0.0'), startApp('Writer', '1.0.0')]);
+  const [a, b] = await Promise.all([startApp('Slider', '1.0.0'), startApp('Sender', '1.0.0')]);
   const first = state();
   expect(
     'two apps starting at once over a lock left behind: one starts the service, both use it',
@@ -259,7 +259,7 @@ try {
   const third = state();
   writeFileSync(
     path.join(paths.appsDir, String(bystander.pid)),
-    JSON.stringify({ app: 'Writer', version: '1.1.0', started: 'Thu Jan  1 00:00:00 1970' }),
+    JSON.stringify({ app: 'Sender', version: '1.1.0', started: 'Thu Jan  1 00:00:00 1970' }),
   );
   await e.kill();
   expect(
@@ -277,7 +277,7 @@ try {
   );
   bystander.kill();
 
-  const [g, h] = await Promise.all([startApp('Writer', '2.0.0'), startApp('Cloud', '2.0.0')]);
+  const [g, h] = await Promise.all([startApp('Sender', '2.0.0'), startApp('Cloud', '2.0.0')]);
   expect(
     'two apps starting at once with one running: both use it',
     !g.started && !h.started && g.port === f.port && h.port === f.port,

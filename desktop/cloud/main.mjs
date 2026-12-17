@@ -357,17 +357,12 @@ const isOwn = (url) => {
  * A folder has a tab of its own, and so has an area – a folder too, to work in side by side.
  * An area's agents („…/bereich/<id>/agenten“) are its second view: the same tab – taken for
  * another place the tab would close and the home tab load it anew at every switch.
- * A presentation, a document and a PDF have one as well: the window shows the apps in its tabs.
  */
 function tabOf(url) {
   const place = url.pathname.match(
     /^\/w\/[^/]+\/dateien\/(?:(ordner)\/([A-Za-z0-9-]{1,100})|(bereich)\/([A-Za-z0-9-]{1,100})(?:\/agenten)?)\/?$/,
   );
-  if (place) return `${place[1] ?? place[3]}:${place[2] ?? place[4]}`;
-  const made = url.pathname.match(/^\/(d|t|r)\/([A-Za-z0-9_-]{1,100})(?:\/|$)/);
-  // Only while its app opens here: one that opens by itself has no tab (none comes back at start).
-  if (!made || !opensHere({ d: 'slider', t: 'writer', r: 'reader' }[made[1]])) return null;
-  return `${made[1]}:${made[2]}`;
+  return place ? `${place[1] ?? place[3]}:${place[2] ?? place[4]}` : null;
 }
 
 /**
@@ -376,16 +371,10 @@ function tabOf(url) {
  * tab goes there itself.
  */
 const APP_PAGES = {
-  slider: /^\/(d\/[^/]+.*|neu|w\/[^/]+(\/(material|agenten)(\/.*)?)?)\/?$/,
-  writer: /^\/(w\/[^/]+\/dokumente(\/.*)?|writer|t\/[^/]+.*)\/?$/,
-  reader: /^\/(w\/[^/]+\/pdfs(\/.*)?|reader|r\/[^/]+.*)\/?$/,
   sender: /^\/(w\/[^/]+\/nachrichten(\/.*)?|sender)\/?$/,
 };
 /** Where an app starts, and what it is called in the menus. */
 const APPS = {
-  slider: { label: 'Slider', start: '/', scheme: 'slider' },
-  writer: { label: 'Writer', start: '/writer', scheme: 'slider-writer' },
-  reader: { label: 'Reader', start: '/reader', scheme: 'slider-reader' },
   sender: { label: 'Sender', start: '/sender', scheme: 'slider-sender' },
 };
 /** The app of that name is on this computer: something takes its links (`DESKTOP_SCHEMES`). */
@@ -411,7 +400,7 @@ const appOfPage = (pathname) =>
 const appsFile = path.join(app.getPath('userData'), 'apps.json');
 const WHERE = new Set(['tab', 'own']);
 function readApps() {
-  const kept = { slider: 'tab', writer: 'tab', reader: 'tab', sender: 'tab' };
+  const kept = { sender: 'tab' };
   try {
     const saved = JSON.parse(readFileSync(appsFile, 'utf8'));
     for (const each of Object.keys(kept)) if (WHERE.has(saved?.[each])) kept[each] = saved[each];
@@ -428,9 +417,8 @@ const guest = (url) => {
   return of !== null && opensHere(of);
 };
 /**
- * A page of an app that opens in its own app: handed there as `<scheme>://open?url=…` (Slider's
- * `followLink`, Writer's, Reader's and Sender's `takeLink` – shown there if it is that app's
- * server, else it says so),
+ * A page of an app that opens in its own app: handed there as `<scheme>://open?url=…` (Sender's
+ * `takeLink` – shown there if it is that app's server, else it says so),
  * and this window stays where it was.
  */
 function byItself(url) {

@@ -1,5 +1,5 @@
 /**
- * The apps' icons – Slider, Cloud, Writer, Sender, Reader: the brand guide's „App Icon“ frames
+ * The apps' icons – Slider, Cloud, Sender: the brand guide's „App Icon“ frames
  * (Figma, 256 units) as flat layers in an Icon Composer document (`brand/logo/icon/<App>.icon`),
  * which Apple's `ictool` turns into the 1024 px picture with the glass edges
  * (`brand/logo/icon/<app>-app-icon.png`). One source, one way, one frame: the tile, the comment
@@ -80,14 +80,14 @@ interface Icon {
 
 const SLIDER = '#e3583d';
 const CLOUD = '#6a3fc4';
-const WRITER = '#003399';
+/** A blue the tiles' glass picks up. */
+const BLUE = '#003399';
 const SENDER = '#e8590c';
-const READER = '#b3261e';
 const icons: Icon[] = [
   {
     app: 'Slider',
     file: 'slider-app-icon.png',
-    background: `${tile([SLIDER, '#009572', WRITER, CLOUD])}, ${SLIDER}`,
+    background: `${tile([SLIDER, '#009572', BLUE, CLOUD])}, ${SLIDER}`,
     // a projection screen on a tripod, under its roll, a title and a bar chart on it („Zugband – Balken“)
     layers: [
       { name: 'Comment box', ...BOX, svg: box(SLIDER) },
@@ -151,7 +151,7 @@ const icons: Icon[] = [
   {
     app: 'Cloud',
     file: 'cloud-app-icon.png',
-    background: `${tile([CLOUD, '#e3583d', '#009572', WRITER])}, ${CLOUD}`,
+    background: `${tile([CLOUD, '#e3583d', '#009572', BLUE])}, ${CLOUD}`,
     layers: [
       { name: 'Comment box', ...BOX, svg: box(CLOUD) },
       {
@@ -183,33 +183,9 @@ const icons: Icon[] = [
     ],
   },
   {
-    app: 'Writer',
-    file: 'writer-app-icon.png',
-    background: `${tile([WRITER, CLOUD, '#e3583d', '#009572'])}, ${WRITER}`,
-    layers: [
-      { name: 'Comment box', ...BOX, svg: box(WRITER) },
-      {
-        name: 'Page',
-        x: 28,
-        y: 34,
-        w: 146,
-        h: 189,
-        glass: true,
-        svg:
-          over('<rect x="28" y="34" width="146" height="189" rx="23.3"/>', WRITER, 0.5) +
-          `<path transform="translate(43.74 168.86)" d="M0 25.49C10.92 23.44 26.21 12.17 31.67 3.98C36.04 -4.21 21.84 .91 18.56 13.2C13.1 34.7 29.48 27.53 41.5 17.29C49.14 11.15 50.23 13.2 45.86 20.36C41.5 27.53 50.23 25.49 58.97 21.39C70.98 15.24 79.72 18.32 96.1 19.34" stroke="${WRITER}" stroke-width="5.82" stroke-linejoin="round" fill="none"/>`,
-      },
-    ],
-    outputs: [
-      ['desktop/writer/icon.png', 1024],
-      ['apps/web/public/writer-icon-512.png', 512],
-      ['apps/web/public/writer-icon-192.png', 192],
-    ],
-  },
-  {
     app: 'Sender',
     file: 'sender-app-icon.png',
-    background: `${tile([SENDER, WRITER, CLOUD, '#009572'])}, ${SENDER}`,
+    background: `${tile([SENDER, BLUE, CLOUD, '#009572'])}, ${SENDER}`,
     // built like Slider's: two speech bubbles for its slides – the back one with its sender and
     // the message as lines, the front one with reactions stacked on it (heart, laugh, smile)
     layers: [
@@ -254,46 +230,6 @@ const icons: Icon[] = [
       ['desktop/sender/icon.png', 1024],
       ['apps/web/public/sender-icon-512.png', 512],
       ['apps/web/public/sender-icon-192.png', 192],
-    ],
-  },
-  {
-    app: 'Reader',
-    file: 'reader-app-icon.png',
-    background: `${tile([READER, WRITER, CLOUD, '#009572'])}, ${READER}`,
-    layers: [
-      { name: 'Comment box', ...BOX, svg: box(READER) },
-      // the corner folded over, top left, on a layer of its own so it casts its shadow on the page
-      {
-        name: 'Fold',
-        x: 28,
-        y: 34,
-        w: 52,
-        h: 52,
-        svg: over('<path d="M80 34V65.72C80 76.92 70.92 86 59.72 86H28L80 34Z"/>', READER, 0.2),
-      },
-      // a document: a picture and three lines of text under the comment box
-      {
-        name: 'Page',
-        x: 28,
-        y: 34,
-        w: 146,
-        h: 189,
-        glass: true,
-        svg:
-          over(
-            '<path d="M80 34H150.7C163.57 34 174 44.43 174 57.3V199.7C174 212.57 163.57 223 150.7 223H51.3C38.43 223 28 212.57 28 199.7V86L80 34Z"/>',
-            READER,
-            0.5,
-          ) +
-          `<rect x="44" y="165" width="38" height="38" rx="7" fill="${READER}" fill-opacity="0.9"/>` +
-          '<path d="M48 196L59.54 178L67.62 189.57L72.23 183.14L78 196Z" fill="#f3d4d2" stroke="#f3d4d2" stroke-width="2.3" stroke-linejoin="round"/>' +
-          `<path d="M94 173H152M94 187H144M94 201H128" stroke="${READER}" stroke-width="6" stroke-linecap="round" fill="none"/>`,
-      },
-    ],
-    outputs: [
-      ['desktop/reader/icon.png', 1024],
-      ['apps/web/public/reader-icon-512.png', 512],
-      ['apps/web/public/reader-icon-192.png', 192],
     ],
   },
 ];
