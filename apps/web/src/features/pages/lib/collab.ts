@@ -333,19 +333,27 @@ export class PageCollab {
       this.resyncWanted = true;
       return this.syncing;
     }
-    this.syncing = this.syncOnce().finally(() => {
-      this.syncing = null;
-      if (this.resyncWanted && !this.gone) {
-        this.resyncWanted = false;
-        void this.sync();
-      }
-    });
+    let answered = false;
+    this.syncing = this.syncOnce()
+      .then((ok) => {
+        answered = ok;
+      })
+      .finally(() => {
+        this.syncing = null;
+        // Asked again, or what the server lacks and what was typed while it was asked sent now
+        // (`pump` waits while a sync is under way).
+        if (this.resyncWanted && !this.gone) {
+          this.resyncWanted = false;
+          void this.sync();
+        } else if (answered && this.pending.length > 0) void this.pump();
+      });
     return this.syncing;
   }
 
-  private async syncOnce() {
+  /** False when there was no answer to go on with. */
+  private async syncOnce(): Promise<boolean> {
     const id = this.documentId;
-    if (!id || this.gone) return;
+    if (!id || this.gone) return false;
     let answer: PageSyncAnswer;
     try {
       answer = await api.post<PageSyncAnswer>(`${pagePath(id)}/sync`, {
@@ -360,9 +368,9 @@ export class PageCollab {
         window.clearTimeout(this.retryTimer);
         this.retryTimer = window.setTimeout(() => void this.sync(), RECONNECT_MS);
       }
-      return;
+      return false;
     }
-    if (this.gone) return;
+    if (this.gone) return false;
     if (answer.schema !== PAGE_SCHEMA_VERSION) {
       this.outdated = true;
       this.options.onRefused(
@@ -392,9 +400,10 @@ export class PageCollab {
     if (this.canSend && aheadOf(this.doc, fromBase64(answer.sv))) {
       this.pending = [Y.encodeStateAsUpdate(this.doc, fromBase64(answer.sv))];
     }
-    if (this.pending.length > 0) void this.pump();
-    else if (this.state !== 'signedOut') this.set('saved');
+    // Sent once this sync is done (`sync`).
+    if (this.pending.length === 0 && this.state !== 'signedOut') this.set('saved');
     this.sendAwarenessSoon();
+    return true;
   }
 
   private updateBody(update: Uint8Array) {
