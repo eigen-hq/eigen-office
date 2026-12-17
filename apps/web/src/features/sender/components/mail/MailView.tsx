@@ -566,24 +566,24 @@ export function MailBody({
                 ? { width: listWidth ?? LIST_WIDTH, maxWidth: `calc(100% - ${MAIL_MIN}px)` }
                 : undefined
             }
-            // Up to the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat;
-            // down to the page's foot, over its 24px (`-mb-6`), its last row scrolled up into
-            // view by its own.
+            // Down to the page's foot, over its 24px (`-mb-6`), its last row scrolled up into
+            // view by its own. Up: the rows end 20px under the toolbar (`-mt-5` and the slot's
+            // `pt-5`), under the column names where they stand – never under the toolbar, in
+            // either view (the user, 2026-12-17).
             className={cn(
               '-mx-2 -mt-5 -mb-6 flex min-h-0 flex-col',
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
           >
-            {/* The column names (one line): they stay, the rows roll away under them – the
-                rows end at them, not under the toolbar (the user, 2026-12-17). */}
-            <div ref={setHeadSlot} className="peer shrink-0 px-2 pt-5 empty:hidden" />
+            {/* The column names (one line): they stay, the rows roll away under them. */}
+            <div ref={setHeadSlot} className="shrink-0 px-2 pt-5" />
             <div
               ref={listRef}
               data-mail-scroll
               // As high as the page leaves in both apps: an empty state stands in the middle of
               // it. Room for a focused row's ring at the sides: as much padding, so nothing is cut
               // and nothing scrolls sideways; the rows themselves stand at the page's edge.
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6 peer-[:not(:empty)]:pt-0"
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-6"
             >
               {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
               {contentRef ? (
