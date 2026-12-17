@@ -27,8 +27,8 @@ const FOLDER = other?.folder ?? '../';
 const ENTRY = other ? 'main.mjs' : 'start.mjs';
 const args = process.argv.slice(other ? 3 : 2);
 
-/** Made anew when Electron changes – or how the clone is made (`+app`). */
-const stampOf = (version) => `${version}+entry`;
+/** Made anew when Electron changes – or how the clone is made (`+app`) or its icon. */
+const stampOf = (version) => `${version}+entry+eigen-icon`;
 
 function devApp() {
   const dist = fileURLToPath(new URL('../node_modules/electron/dist/', import.meta.url));

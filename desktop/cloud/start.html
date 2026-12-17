@@ -80,9 +80,10 @@
         font-weight: 600;
         letter-spacing: -0.02em;
       }
-      .logo img {
-        width: 62px;
-        height: 55px;
+      /* Eigen's mark (`LogoMark`), in the text's colour: Cloud and Sender have no marks of their own. */
+      .logo svg {
+        width: 56px;
+        height: 56px;
       }
       p {
         margin: 0;
@@ -167,7 +168,16 @@
   </head>
   <body>
     <main>
-      <div class="logo"><img src="./mark.svg" alt="" />Cloud</div>
+      <div class="logo">
+        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          <rect width="18" height="8" rx="1" />
+          <path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1Z" />
+          <path
+            d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z"
+          />
+        </svg>
+        Cloud
+      </div>
       <p>Deine Dateien als App und als Ort im Finder. Melde dich bei deinem Konto an.</p>
       <form id="form">
         <label id="field" hidden>

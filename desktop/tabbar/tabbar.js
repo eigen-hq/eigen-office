@@ -8,8 +8,6 @@ document.documentElement.dataset.theme =
   new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark';
 // macOS leaves room for the traffic lights; Linux has its own window frame.
 document.documentElement.dataset.platform = new URLSearchParams(location.search).get('platform');
-/** Whose window this is (`app.name` in ../tabs.mjs): Eigen Office's, Cloud's or Sender's. */
-const APP = new URLSearchParams(location.search).get('app');
 
 // The app's own icons (apps/web/src/ui/icon-paths.ts).
 const ICONS = {
@@ -23,19 +21,10 @@ const ICONS = {
 };
 
 /**
- * Eigen's mark (LogoMark in apps/web/src/ui/Logo.tsx), in the text's colour, for home.
- * Static markup, no input in it.
+ * Eigen's mark (LogoMark in apps/web/src/ui/Logo.tsx), in the text's colour, for home – in every
+ * app's window (Cloud and Sender have no marks of their own). Static markup, no input in it.
  */
 function mark() {
-  // Cloud's window (`../cloud/main.mjs`): its mark, in its own colours. Sender's likewise.
-  if (APP === 'cloud' || APP === 'sender') {
-    const image = document.createElement('img');
-    image.src = `../${APP}/mark.svg`;
-    image.width = 18;
-    image.height = APP === 'cloud' ? 16 : 16.5;
-    image.alt = '';
-    return image;
-  }
   const template = document.createElement('template');
   template.innerHTML = `<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true" class="mark">
     <rect width="18" height="8" rx="1" />
