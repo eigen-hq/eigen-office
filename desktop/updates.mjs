@@ -38,7 +38,7 @@ export function startUpdates({ logDir, window }) {
     const parent = window();
     const options = {
       type: 'info',
-      message: `Slider ${version} ist bereit`,
+      message: `Eigen Office ${version} ist bereit`,
       detail: 'Neu starten und die neue Version nutzen? Sonst kommt sie beim nächsten Beenden.',
       buttons: ['Neu starten', 'Später'],
       defaultId: 0,
@@ -68,9 +68,9 @@ export async function checkFromMenu(parent) {
     const result = await autoUpdater.checkForUpdates();
     const latest = result?.updateInfo?.version;
     if (result?.isUpdateAvailable && latest) {
-      await show(`Slider ${latest} wird geladen`, 'Ist sie da, fragt Slider nach dem Neustart.');
+      await show(`Eigen Office ${latest} wird geladen`, 'Ist sie da, fragt Eigen Office nach dem Neustart.');
     } else {
-      await show('Slider ist aktuell', `Version ${app.getVersion()}`);
+      await show('Eigen Office ist aktuell', `Version ${app.getVersion()}`);
     }
   } catch (error) {
     await show('Nach Updates suchen hat nicht geklappt', error.message);

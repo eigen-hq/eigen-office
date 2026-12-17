@@ -86,7 +86,7 @@ export function createTabWindow({
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    title: app?.title ?? 'Slider',
+    title: app?.title ?? 'Eigen Office',
     show: false,
     // macOS: the tab bar is the title bar, traffic lights inside it. Linux keeps its own frame.
     ...(process.platform === 'darwin'

@@ -482,7 +482,7 @@ async function readCloud({ force = false } = {}) {
 async function loadKeys() {
   if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     throw new Error(
-      'Der Schlüsselbund ist nicht verfügbar – Slider kann seine Schlüssel nicht sicher ablegen.',
+      'Der Schlüsselbund ist nicht verfügbar – Eigen Office kann seine Schlüssel nicht sicher ablegen.',
     );
   }
   const store = async (keys) => {
@@ -511,7 +511,9 @@ async function loadKeys() {
 
 /** The service this app carries: started when none runs, or in place of an older one. */
 const ownService = () => ({
-  app: 'Slider',
+  // The name shown when another app's service is newer („Bitte … aktualisieren“); the bundle,
+  // its data folder and keychain entry stay „Slider“ (package.json `productName`).
+  app: 'Eigen Office',
   // From the repo `getVersion` is Electron's own: a start from there is older than any release,
   // and among themselves the later stage is the newer.
   version: app.isPackaged ? app.getVersion() : '0.0.0',
@@ -614,7 +616,7 @@ function watchService(keys) {
       if (quitting) return;
       quitting = true;
       dialog.showErrorBox(
-        'Slider wurde beendet',
+        'Eigen Office wurde beendet',
         `Der lokale Dienst läuft nicht mehr. ${error.message}\n\nProtokoll: ${path.join(logDir, 'api.log')}`,
       );
       await stopService();
@@ -698,7 +700,7 @@ function setMenu() {
           { role: 'zoom' },
           { type: 'separator' },
           // No shortcut: ⌘[ is the editor's. Only off a login provider's page (`back`).
-          { label: 'Zurück zu Slider', click: () => tabsWindow?.back() },
+          { label: 'Zurück zu Eigen Office', click: () => tabsWindow?.back() },
           {
             label: 'Tab schließen',
             accelerator: 'CmdOrCtrl+W',
@@ -773,7 +775,7 @@ app.whenReady().then(async () => {
   } catch (error) {
     if (quitting) return;
     dialog.showErrorBox(
-      'Slider startet nicht',
+      'Eigen Office startet nicht',
       `${error.message}\n\nProtokoll: ${path.join(logDir, 'api.log')}`,
     );
     quitting = true;
