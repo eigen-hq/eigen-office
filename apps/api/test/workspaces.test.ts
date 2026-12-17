@@ -789,10 +789,10 @@ describe('invitation mails', () => {
     expect(mail?.text).toContain(created.url);
     expect(mail?.html).toContain(`href="${created.url}"`);
     expect(JSON.stringify(mail)).not.toContain('robert@example.org');
-    // A workspace is the whole office: the mail is Eigen Office's – its name, no app's mark.
+    // A workspace is the whole office: the mail is Eigen Office's – its name beside Eigen's mark.
     expect(mail?.html).toContain('>Eigen Office</td>');
-    expect(mail?.html).not.toContain('cid:');
-    expect(mail?.attachments).toEqual([]);
+    expect(mail?.html).toContain('cid:eigen-logo');
+    expect(mail?.attachments).toMatchObject([{ cid: 'eigen-logo', contentType: 'image/png' }]);
     expect(mail?.text).toContain('auf Eigen Office eingeladen');
     expect(mail?.text).toContain('\n– Eigen Office\n');
 
