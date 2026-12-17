@@ -6,9 +6,14 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { DropIndicator, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
-import { Button, cn, ContextMenu, Icon, Toggle, useRowMenu, type IconName } from '@/ui';
-import { Button as ShadcnButton } from '@/ui/shadcn/button';
+import { Button, cn, ContextMenu, Toggle, useRowMenu, type IconName } from '@/ui';
+import {
+  GridList,
+  GridListDragHandle,
+  GridListDropIndicator,
+  GridListItem,
+  useDragAndDrop,
+} from '@/ui/GridList';
 import { useSideBarFolded } from './SideBar';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
@@ -122,9 +127,7 @@ export function SideBarPlaces({
         ids.splice(Math.max(at, 0), 0, ...[...keys].map(String));
         return inOrder(list, ids);
       }),
-    renderDropIndicator: (target) => (
-      <DropIndicator target={target} className="h-0.5 rounded-full data-drop-target:bg-focus" />
-    ),
+    renderDropIndicator: (target) => <GridListDropIndicator target={target} />,
   });
   const move = (id: string, by: number) =>
     change((list) => {
@@ -150,20 +153,16 @@ export function SideBarPlaces({
           dragAndDropHooks={dragAndDropHooks}
           // Tab steps from a handle to its switch and on, as it did.
           keyboardNavigationBehavior="tab"
-          className="flex flex-col gap-0.5 outline-none"
+          className="flex flex-col gap-0.5"
         >
           {({ place, shown }) => (
             <GridListItem
               id={place.id}
               textValue={place.label}
-              className="flex h-9 shrink-0 items-center gap-1 rounded-control pr-2 text-sm outline-none data-dragging:bg-selected data-focus-visible:ring-2 data-focus-visible:ring-focus"
+              className="flex h-9 shrink-0 items-center gap-1 pr-2 text-sm"
             >
-              <ShadcnButton
-                slot="drag"
-                variant="ghost"
-                size="icon"
-                aria-label={`${place.label} verschieben`}
-                className="cursor-grab text-muted-foreground"
+              <GridListDragHandle
+                label={`${place.label} verschieben`}
                 // ↑ ↓ on the handle move it a step at once; every other key goes on.
                 onKeyDown={(event) => {
                   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
@@ -173,9 +172,7 @@ export function SideBarPlaces({
                   event.preventDefault();
                   move(place.id, event.key === 'ArrowUp' ? -1 : 1);
                 }}
-              >
-                <Icon name="dragIndicator" size={20} />
-              </ShadcnButton>
+              />
               <Toggle
                 size="sm"
                 icon={place.icon}

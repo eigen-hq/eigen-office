@@ -7,10 +7,10 @@ import {
 } from '@slider/shared';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { GridList, GridListItem } from 'react-aria-components';
 import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn, Spinner, TextField } from '@/ui';
+import { GridList, GridListItem } from '@/ui/GridList';
 import { useTypeIntoField } from './useTypeIntoField';
 import type { usePhotoTerm } from './photo-term';
 
@@ -192,7 +192,7 @@ export function PhotoGrid({
               if (photo) void pick(photo);
             }}
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-            className="grid content-start gap-2 outline-none"
+            className="grid content-start gap-2"
           >
             {(photo) => (
               <GridListItem
@@ -201,7 +201,7 @@ export function PhotoGrid({
                 aria-label={`Foto von ${photo.credit.name} nehmen`}
                 // 4:3 by its padding, not `aspect-ratio`: in the scrolling grid that gave way and
                 // the tiles slid over each other.
-                className="group relative h-0 cursor-default overflow-hidden rounded-thumb pb-[75%] outline-none data-focus-visible:ring-2 data-focus-visible:ring-fg/60 data-focus-visible:ring-inset"
+                className="group relative h-0 cursor-default overflow-hidden rounded-thumb pb-[75%] data-focus-visible:ring-inset"
                 style={{ backgroundColor: photo.color ?? undefined }}
               >
                 <img
@@ -224,6 +224,7 @@ export function PhotoGrid({
                   target="_blank"
                   rel="noopener noreferrer"
                   onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => event.stopPropagation()}
                   className="absolute inset-x-0 bottom-0 truncate bg-scrim dark-ink px-1.5 py-0.5 text-tiny leading-4 text-fg opacity-0 transition-opacity group-hover:opacity-100 group-data-focus-visible:opacity-100"
                 >
                   {photo.credit.name}
