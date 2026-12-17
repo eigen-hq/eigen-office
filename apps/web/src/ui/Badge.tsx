@@ -1,19 +1,23 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { cn } from './cn';
+import { Badge as ShadcnBadge } from './shadcn/badge';
+import { cn } from './shadcn/utils';
 
 export type BadgeTone =
   'success' | 'warning' | 'info' | 'danger' | 'powerpoint' | 'neutral' | 'overlay';
 
-/** UI kit "Badge": 20px pill, 10 % tinted background, coloured medium 11px text. */
-const toneClasses: Record<BadgeTone, string> = {
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  info: 'bg-info/10 text-info',
-  danger: 'bg-destructive/10 text-destructive dark:bg-destructive/20',
-  powerpoint: 'bg-powerpoint/10 text-powerpoint',
-  neutral: 'bg-secondary text-secondary-foreground',
+/**
+ * shadcn's badge (`ui/shadcn/badge.tsx`): `neutral` its `secondary`, `danger` its `destructive`;
+ * the other tones tint as `destructive` does (10 % fill, coloured text).
+ */
+const TONES: Record<BadgeTone, { variant: 'secondary' | 'destructive'; className?: string }> = {
+  success: { variant: 'secondary', className: 'bg-success/10 text-success' },
+  warning: { variant: 'secondary', className: 'bg-warning/10 text-warning' },
+  info: { variant: 'secondary', className: 'bg-info/10 text-info' },
+  danger: { variant: 'destructive' },
+  powerpoint: { variant: 'secondary', className: 'bg-powerpoint/10 text-powerpoint' },
+  neutral: { variant: 'secondary' },
   /** Over a slide or thumbnail: dark frosted chip; full `fg` so it reads over bright slides. */
-  overlay: 'glass-dark text-fg',
+  overlay: { variant: 'secondary', className: 'bg-scrim text-fg backdrop-blur-sm dark-ink' },
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -33,20 +37,19 @@ export function Badge({
   className,
   ...props
 }: BadgeProps) {
+  const { variant, className: toneClass } = TONES[tone];
   return (
-    <span
+    <ShadcnBadge
+      variant={variant}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap',
-        iconOnly
-          ? 'size-6 justify-center rounded-lg'
-          : // shadcn's badge (`ui/shadcn/badge.tsx`)
-            'h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium',
-        toneClasses[tone],
+        toneClass,
+        // The mark keeps its own size (shadcn shrinks a badge's svg to 12px).
+        iconOnly && 'size-6 rounded-lg px-0 py-0 [&>svg]:size-auto!',
         className,
       )}
       {...props}
     >
       {children}
-    </span>
+    </ShadcnBadge>
   );
 }
