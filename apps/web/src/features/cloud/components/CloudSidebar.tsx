@@ -346,7 +346,7 @@ function AreaRow({
   const adds = area.root && !!ui.home?.canCreateAreas && !folded;
   const areaTo = routes.cloudArea(ui.workspace.id, area.id);
   return (
-    <div className="group/area relative flex shrink-0 flex-col">
+    <div data-side-row="" className="group/area relative flex shrink-0 flex-col">
       <NavLink
         to={areaTo}
         title={folded ? area.name : undefined}

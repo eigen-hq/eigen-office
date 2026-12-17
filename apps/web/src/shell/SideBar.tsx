@@ -32,8 +32,9 @@ export const sideBarNav = (folded: boolean) =>
   );
 
 /**
- * A row's look: a place (36px high, as a page's fields and rows of choices) or – `h-8` added – an area or a chat. Unread, it
- * is bold.
+ * A row's look: a place (36px high, as a page's fields and rows of choices) or – `h-8` added – an
+ * area or a chat; „Aktuell“ the same. Picked, on the ink (black, white in the dark – `on-ink`);
+ * unread, bold.
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(
@@ -41,7 +42,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // would cut one drawn around it.
     'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2',
     isActive
-      ? 'bg-selected font-medium text-fg'
+      ? 'on-ink bg-primary font-medium text-on-primary'
       : unread
         ? 'font-semibold text-fg'
         : 'text-fg-muted',
