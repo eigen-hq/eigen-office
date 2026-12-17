@@ -432,7 +432,13 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
                 // corners a quarter of it (`markRadius`) – in the middle of the first row, however
                 // many a mail takes; a group's sign in the same 24px, so names stand in one line.
-                <span className="flex h-9 w-6 shrink-0 items-center justify-center">
+                // Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out.
+                <span
+                  className={cn(
+                    'flex h-9 w-6 shrink-0 items-center justify-center',
+                    !unread && 'opacity-50',
+                  )}
+                >
                   {group ? (
                     <Icon name="groups" size={20} className="text-fg-muted" />
                   ) : (
