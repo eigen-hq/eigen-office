@@ -1,8 +1,10 @@
 import type { AccentColor } from '@slider/shared';
 import { BRAND_COLORS } from '@slider/shared';
-import type { KeyboardEvent } from 'react';
+import { parseColor } from 'react-aria-components';
 import { accentColor, ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
-import { cn } from './cn';
+import { usePickAgain } from './hooks/usePickAgain';
+import { cn } from './shadcn/utils';
+import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from './shadcn/color';
 import { Icon } from './Icon';
 
 /** The surface right behind the swatches – the gap of the selection ring is painted in it. */
@@ -34,16 +36,36 @@ interface ColorSwatchesProps {
   /** Button size in px. */
   size?: 28 | 32;
   /**
-   * `fill`: the swatch is the colour, the selected one has a check and a ring (a radio group –
-   * pick your colour). `dot`: a small dot on a ghost button, the picked one ringed (pressed
-   * buttons – pick a pen colour in a tool bar).
+   * `fill`: the swatch is the colour, the picked one has a check and a ring (pick your colour).
+   * `dot`: a small dot, the picked one ringed (a pen's colour in a tool bar).
    */
   variant?: 'fill' | 'dot';
   ringOffset?: SwatchRingOffset;
   className?: string;
 }
 
-/** Accent colour picker: preferences, the avatar popover and the sketch tool bar. */
+/**
+ * A colour that names the accent for React Aria (its picker knows colours by value): the token's
+ * own, read from the page; where there is none (a test's page), one of its own per place.
+ */
+function accentKey(color: AccentColor, index: number): string {
+  const token =
+    typeof document === 'undefined'
+      ? ''
+      : getComputedStyle(document.documentElement)
+          .getPropertyValue(`--color-accent-${color}`)
+          .trim();
+  return /^#[0-9a-f]{6}$/i.test(token) ? token : `hsl(${index * 37}, 50%, 50%)`;
+}
+
+/** None of the swatches picked (React Aria's picker always holds a colour). */
+const NONE = '#0000';
+
+/**
+ * Accent colour picker (React Aria's swatch picker, in shadcn's manner): preferences, the avatar
+ * popover and the sketch tool bar. The arrows move between the colours, Space or Enter picks; a
+ * press on the picked one picks it again.
+ */
 export function ColorSwatches({
   value,
   onChange,
@@ -59,93 +81,79 @@ export function ColorSwatches({
   className,
 }: ColorSwatchesProps) {
   const fill = variant === 'fill';
-  // A radio group (WAI-ARIA): one Tab stop – the picked colour, else the first – and the arrow
-  // keys, Home and End pick and move.
-  const focusable = value && colors.includes(value) ? value : colors[0];
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!fill || disabled || colors.length === 0) return;
-    const index = focusable ? colors.indexOf(focusable) : 0;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        next = (index + 1) % colors.length;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        next = (index - 1 + colors.length) % colors.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = colors.length - 1;
-        break;
-      default:
-        return;
-    }
-    // Handled: page shortcuts (the viewer's ←/→ slide navigation) skip prevented keys.
-    event.preventDefault();
-    const color = colors[next]!;
-    onChange(color);
-    event.currentTarget.querySelector<HTMLElement>(`[data-swatch="${color}"]`)?.focus();
-  };
+  const keys = colors.map((color, index) => accentKey(color, index));
+  const colorOf = (key: string) => colors[keys.findIndex((each) => sameKey(each, key))];
+  const { picked, pickAgain } = usePickAgain((element) => {
+    const color = element.dataset.swatch as AccentColor | undefined;
+    if (color && !disabled) onChange(color);
+  });
+  const ring = cn('ring-2 ring-foreground ring-offset-2', ringOffsetClasses[ringOffset]);
+  const pickedKey = value ? keys[colors.indexOf(value)] : undefined;
   return (
-    <div
-      role={fill ? 'radiogroup' : 'group'}
-      aria-labelledby={labelledBy}
-      aria-label={labelledBy ? undefined : label}
-      onKeyDown={onKeyDown}
-      className={cn('flex items-center', className)}
-    >
-      {colors.map((color) => {
-        const selected = color === value;
-        const name = swatchLabel(color);
-        const title =
-          swatchTitle === undefined
-            ? name
-            : typeof swatchTitle === 'function'
-              ? swatchTitle(color)
-              : swatchTitle;
-        const ring = cn('ring-2 ring-fg ring-offset-2', ringOffsetClasses[ringOffset]);
-        return (
-          <button
-            key={color}
-            type="button"
-            role={fill ? 'radio' : undefined}
-            data-swatch={color}
-            tabIndex={fill && color !== focusable ? -1 : undefined}
-            aria-checked={fill ? selected : undefined}
-            aria-pressed={fill ? undefined : selected}
-            aria-label={name}
-            title={title}
-            disabled={disabled}
-            onClick={() => onChange(color)}
-            className={cn(
-              'flex items-center justify-center rounded-full',
-              size === 32 ? 'size-8' : 'size-7',
-              fill
-                ? cn('outline-offset-2 disabled:cursor-wait', selected && ring)
-                : 'disabled:cursor-wait',
-            )}
-            style={fill ? { backgroundColor: accentColor(color) } : undefined}
-          >
-            {fill ? (
-              selected && (
-                <Icon name="check" size={size === 32 ? 16 : 14} className={onAccentClass(color)} />
-              )
-            ) : (
-              <span
-                className={cn(
-                  'size-4 rounded-full inset-ring inset-ring-surface-4',
-                  selected && ring,
-                )}
-                style={{ backgroundColor: accentColor(color) }}
-              />
-            )}
-          </button>
-        );
-      })}
+    <div className="contents" {...pickAgain}>
+      <ColorSwatchPicker
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : label}
+        value={pickedKey ?? NONE}
+        onChange={(next) => {
+          const color = colorOf(next.toString('hex'));
+          if (!color || disabled) return;
+          picked();
+          onChange(color);
+        }}
+        className={cn('flex-nowrap gap-0', className)}
+      >
+        {colors.map((color, index) => {
+          const name = swatchLabel(color);
+          const title =
+            swatchTitle === undefined
+              ? name
+              : typeof swatchTitle === 'function'
+                ? swatchTitle(color)
+                : swatchTitle;
+          return (
+            <ColorSwatchPickerItem
+              key={color}
+              color={keys[index]!}
+              aria-label={name}
+              isDisabled={disabled}
+              data-swatch={color}
+              className={size === 32 ? 'size-8' : 'size-7'}
+            >
+              {({ isSelected }) => (
+                <span
+                  title={title}
+                  className={cn(
+                    'relative flex items-center justify-center rounded-full',
+                    fill ? 'size-full' : 'size-4',
+                    isSelected && ring,
+                  )}
+                >
+                  <ColorSwatch
+                    // The token itself: it follows the theme.
+                    style={{ background: accentColor(color) }}
+                  />
+                  {fill && isSelected && (
+                    <Icon
+                      name="check"
+                      size={size === 32 ? 16 : 14}
+                      className={cn('absolute', onAccentClass(color))}
+                    />
+                  )}
+                </span>
+              )}
+            </ColorSwatchPickerItem>
+          );
+        })}
+      </ColorSwatchPicker>
     </div>
   );
 }
+
+const sameKey = (a: string, b: string) => {
+  try {
+    return parseColor(a).toString('hex') === parseColor(b).toString('hex');
+  } catch {
+    return false;
+  }
+};
